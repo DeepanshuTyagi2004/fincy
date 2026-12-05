@@ -48,7 +48,7 @@
 
 Paths in this section are relative to `mobile/`. The backend is in `backend/` (see §11).
 
-**Stack:** Flutter, Dart, Riverpod, GoRouter, Dio, Drift + SQLite (SQLCipher is an open question), flutter_secure_storage, Pigeon (platform contract).
+**Stack:** Flutter, Dart, Riverpod, GoRouter, Dio, Drift + SQLite encrypted with SQLite3MultipleCiphers (#56), flutter_secure_storage, Pigeon (platform contract).
 
 ```
 packages/fincy_engine/          PURE DART. pubspec: drift, meta, crypto. NO flutter, dio, dart:ui.
@@ -223,7 +223,7 @@ AA becomes another source that skips parsing: an adapter maps AA data to `Struct
 
 ## 13. Open questions
 
-1. SQLCipher for the ledger in Phase 0?
+1. ~~SQLCipher for the ledger in Phase 0?~~ Decided: encrypted from the first build with SQLite3MultipleCiphers (#56).
 2. Ship `HEADLESS_DRAIN_ENABLED=false` until the Xiaomi/Oppo/Vivo/Samsung device matrix passes?
 3. Do target banks send alerts over RCS (which never fires `SMS_RECEIVED`)? Measure on real devices early.
 4. The window values need tuning against real-device corpora (kept out of the repo): identity 120 s; cross-channel window base 2 min, capped at 30 min; lifecycle chain 30 min; offset lookback 45 days; poison threshold 3; systemic limit 5.
