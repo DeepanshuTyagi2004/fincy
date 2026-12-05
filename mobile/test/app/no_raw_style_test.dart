@@ -65,6 +65,6 @@ final ok = EdgeInsets.all(Space.s8);
 ''');
     final hits = scan([file]);
     expect(hits, hasLength(9));
-    expect(hits.any((h) => h.contains(':14:')), isFalse);
+    expect(hits.any((h) => h.contains(':12:')), isFalse);
   });
 }
