@@ -68,7 +68,7 @@
     ok($('#sh-new-split').classList.contains('on') && $('#sh-new-split').dataset.step === '1', 'step');
     ok($$('#sh-new-split .payrow').length === 6, 'rows');
     ok(text('.payrow[data-pay="bescom"]').includes('Usually with Flat 302'), 'hint');
-    ok($('[data-act="sp-back"]').hidden, 'back visible on step 1');
+    ok($('[data-act="sp-back"]').hidden, 'back button shown on step 1');
   });
   check('chip opens step 2 with that payment', async () => {
     await openFromChooser('.paychip[data-pay="bescom"]');
@@ -85,10 +85,35 @@
   check('typed amount with note', async () => {
     await openFromChooser('[data-act="split-new"]');
     click('[data-act="sp-type"]'); await wait(50);
-    ok($('[data-act="sp-amount-next"]').disabled, 'next enabled when empty');
+    ok($('[data-act="sp-amount-next"]').disabled, 'Next not disabled while amount empty');
     for (const k of ['0', '1', '0', '0', '0']) click(`[data-spkey="${k}"]`);
     $('#spNote').value = 'Dinner'; click('[data-act="sp-amount-next"]'); await wait(50);
     ok(text('#spTitle') === 'Split ₹1,000 · Dinner', text('#spTitle'));
+  });
+  check('row tap inside open sheet animates the step change', async () => {
+    await openFromChooser('[data-act="split-new"]');
+    const html = document.documentElement;
+    html.classList.remove('reduce');
+    try {
+      click('.payrow[data-pay="uber"]');
+      ok($('#sh-new-split').dataset.step === '2', 'step must be 2 at once');
+      ok($('#sh-new-split').getAnimations({ subtree: true }).length > 0, 'row tap did not animate the step change');
+    } finally { html.classList.add('reduce'); }
+  });
+  check('typed entry after back starts clean', async () => {
+    await openFromChooser('[data-act="split-new"]');
+    click('.payrow[data-pay="uber"]'); await wait(50);
+    click('[data-act="sp-back"]'); await wait(50);
+    click('[data-act="sp-type"]'); await wait(50);
+    ok($('[data-act="sp-amount-next"]').disabled, 'typed entry kept the earlier payment amount');
+    for (const k of ['5', '0']) click(`[data-spkey="${k}"]`);
+    $('#spNote').value = ''; click('[data-act="sp-amount-next"]'); await wait(50);
+    ok(text('#spTitle') === 'Split ₹50 · Cash', 'title: ' + text('#spTitle'));
+  });
+  check('nav tab closes an open chooser', async () => {
+    click('#fab'); await wait(50);
+    click('[data-go="insights"]'); await wait(50);
+    ok(!$('#chooser').classList.contains('on'), 'chooser stayed open after nav tab tap');
   });
   // ---- end of checks ----
 

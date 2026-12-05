@@ -911,11 +911,18 @@ function goStep(n) {
 }
 function spTyping(on) {
   if (S.sp.typing === on) return;
-  spAnimate(() => { S.sp.typing = on; spRender(); }, on ? 1 : -1);
+  spAnimate(() => {
+    if (on) { Object.assign(S.sp, { pay: null, paise: 0, note: '' }); $('#spNote', phone).value = ''; }
+    S.sp.typing = on; spRender();
+  }, on ? 1 : -1);
 }
 function openSplit(payId) {
   closeChooser();
   const pay = payId && PAY.find((x) => x.id === payId);
+  if (pay && S.sheet === 'new-split') { // row tap inside the open sheet: animate like any step change
+    Object.assign(S.sp, { pay: pay.id, paise: pay.paise, note: '', typing: false });
+    return goStep(2);
+  }
   S.sp = newSp();
   if (pay) { S.sp.pay = pay.id; S.sp.paise = pay.paise; S.sp.step = 2; }
   $('#spNote', phone).value = '';
