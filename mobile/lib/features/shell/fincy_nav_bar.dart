@@ -148,7 +148,7 @@ class _NavItem extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: () => onTap(tab),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Sizes.fab),
+          constraints: const BoxConstraints(minHeight: Sizes.navItemMinHeight),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: Space.s8),
             child: Column(

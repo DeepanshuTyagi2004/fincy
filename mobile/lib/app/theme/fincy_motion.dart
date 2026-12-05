@@ -51,6 +51,10 @@ abstract final class FincyStagger {
 
   /// Delay between lit dots in a dot-matrix chart.
   static const Duration dot = Duration(milliseconds: 7);
+
+  /// Pop-order gap between neighbouring bars in a chart: a bar's dots pop
+  /// bottom to top, and the next bar starts this many dots later.
+  static const int barColumnStride = 3;
 }
 
 /// Scale, distance and turn values for motion.

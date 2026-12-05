@@ -42,6 +42,9 @@ abstract final class Sizes {
   static const double navBarMinHeight = 72;
   static const double navIndicatorWidth = 62;
 
+  /// Smallest height of one nav tab (icon, label and padding).
+  static const double navItemMinHeight = 56;
+
   /// Widest share of a list row the trailing amount takes before it scales down.
   static const double rowTrailingShare = .45;
 

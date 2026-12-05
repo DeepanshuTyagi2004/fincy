@@ -22,6 +22,10 @@ const Map<String, List<String>> _glyphs = {
 
 const int _glyphRows = 7;
 
+/// A dot's extent in radii: centre-to-centre pitch excludes the outer half-dot
+/// on each side.
+const int _radiiPerDot = 2;
+
 /// How long one dot takes to pop from 20% to full size.
 const Duration _popDuration = FincyDurations.dotPop;
 
@@ -200,20 +204,17 @@ class _DotMatrixState extends State<DotMatrix>
                   : g == widget._accentIndex
                   ? _Tone.accent
                   : _Tone.on,
-              g * 3 + y,
+              g * FincyStagger.barColumnStride + y,
             ),
           );
         }
       }
     }
     final columns = widget._values.length * widget._cols;
-    return (
-      dots,
-      Size(
-        columns > 0 ? (columns - 1) * step + 2 * r : 0,
-        rows > 0 ? (rows - 1) * step + 2 * r : 0,
-      ),
-    );
+    final dotExtent = r * _radiiPerDot;
+    final width = columns > 0 ? (columns - 1) * step + dotExtent : 0.0;
+    final height = rows > 0 ? (rows - 1) * step + dotExtent : 0.0;
+    return (dots, Size(width, height));
   }
 
   @override
@@ -244,6 +245,10 @@ class _DotMatrixState extends State<DotMatrix>
   }
 }
 
+/// Fractional milliseconds, so staggers shorter than a frame keep their order.
+double _millis(Duration d) =>
+    d.inMicroseconds / Duration.microsecondsPerMillisecond;
+
 class _DotPainter extends CustomPainter {
   _DotPainter({
     required this.dots,
@@ -267,18 +272,15 @@ class _DotPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final elapsed = total.inMicroseconds * progress.value / 1000;
+    final elapsed = _millis(total) * progress.value;
     final paint = Paint();
     for (final dot in dots) {
       final center = Offset(dot.x, dot.y);
       paint.color = off;
       canvas.drawCircle(center, radius, paint);
       if (dot.tone == _Tone.off) continue;
-      final start =
-          delay.inMicroseconds / 1000 +
-          dot.order * FincyStagger.dot.inMicroseconds / 1000;
-      final t = ((elapsed - start) / (_popDuration.inMicroseconds / 1000))
-          .clamp(0.0, 1.0);
+      final start = _millis(delay) + dot.order * _millis(FincyStagger.dot);
+      final t = ((elapsed - start) / _millis(_popDuration)).clamp(0.0, 1.0);
       paint.color = dot.tone == _Tone.accent ? accent : on;
       canvas.drawCircle(
         center,
