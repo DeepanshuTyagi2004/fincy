@@ -103,6 +103,7 @@ void main() {
       tester,
     ) async {
       final states = <Widget>[
+        // Deliberately non-const: covers the constructor line itself.
         LoadingState(message: 'Reading messages from your inbox'.toString()),
         const EmptyState(
           title: 'No transactions yet for this month so far',

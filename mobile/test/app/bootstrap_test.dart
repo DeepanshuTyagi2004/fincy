@@ -24,7 +24,7 @@ class _NoCipherDb implements CommonDatabase {
 class _ThrowingDb implements CommonDatabase {
   @override
   void execute(String sql, [List<Object?> parameters = const []]) =>
-      throw StateError('bad \$sql');
+      throw StateError('bad $sql');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -158,6 +158,7 @@ void main() {
             contains('PRAGMA key failed'),
             isNot(contains('abab')),
             isNot(contains('PRAGMA key =')),
+            isNot(contains('bad')),
           ),
         ),
       ),
