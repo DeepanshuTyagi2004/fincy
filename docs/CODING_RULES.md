@@ -1,6 +1,6 @@
 # Fincy — Coding Rules
 
-How to write code in Fincy. Read this before writing or reviewing any code. These rules apply to the app (`mobile/`), the engine (`packages/fincy_engine`), native code, and the backend (`backend/`).
+How to write code in Fincy. Read this before writing or reviewing any code. UI code also follows `UI_RULES.md`. These rules apply to the app (`mobile/`), the engine (`packages/fincy_engine`), native code, and the backend (`backend/`).
 
 Where a rule here conflicts with an approved design in ARCHITECTURE.md or a decision in DECISIONS.md, the design or decision wins. Raise the conflict with the owner rather than working around it.
 

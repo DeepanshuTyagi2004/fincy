@@ -57,6 +57,8 @@ For each supported bank or provider template:
 - [ ] Consent revocation stops ingestion immediately.
 
 ## UI (widget tests)
+- [ ] Each screen and shared component: safe-area padding, text scale 2.0, 320 × 568 dp, dark theme, keyboard open, every data state, long text and a very large amount — no overflow (`UI_RULES.md` §6).
+- [ ] Token test: no raw colours, font sizes or numeric `EdgeInsets` outside `lib/app/theme/`.
 - [ ] Onboarding flow, including the permission-denied path.
 - [ ] Dashboard with no data, little data, and lots of data.
 - [ ] Correction flow updates the category and future suggestions.

@@ -71,6 +71,9 @@ lib/                            Flutter app, THIN
   main.dart, background_main.dart   UI and headless entrypoints, one bootstrap
   app/bootstrap.dart            builds the DB executor and keys, opens the engine (sole drift import)
   app/providers.dart            Riverpod over engine streams and the one command door
+  app/theme/                    design tokens: ColorScheme, FincyColors, TextTheme, Space, Radii, Durations (UI_RULES.md)
+  app/format.dart               the one money and date formatter (₹ Indian grouping, IST)
+  widgets/                      shared Fincy components (FincyScaffold, AmountText, states, ...)
   platform/android_bridge.dart  implements the engine ports; sole Pigeon importer; sole RawText creator
   sync/sync_worker.dart         sole dio importer; sends engine-projected SyncEnvelopes
   features/                     UI only (onboarding, dashboard, transactions, review, settings)
