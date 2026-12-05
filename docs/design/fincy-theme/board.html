@@ -32,8 +32,8 @@ const t = location.hash.slice(1) || 'dark';
 if (t === 'light') document.documentElement.classList.add('light');
 const sw = t === 'dark'
   ? [['Background', '#0B0B0C'], ['Surface', '#151517'], ['Surface 2', '#1E1E21'], ['Text', '#F4F4F5'], ['Text 2', '#A1A1AA'], ['Fincy Teal', '#5CC8B2']]
-  : [['Background', '#F4F4F2'], ['Surface', '#FFFFFF'], ['Surface 2', '#EDEDEA'], ['Text', '#111113'], ['Text 2', '#5C5C64'], ['Fincy Teal', '#0A7363']];
-const shots = [['01-home', 'Home'], ['02-insights', 'Insights'], ['03-budgets', 'Budgets'], ['04-splits', 'Splits'], ['05-detail', 'Transaction'], ['06-split', 'Split the bill'], ['07-categorise', 'Categorise a UPI payment'], ['08-add', 'Add expense']];
+  : [['Background', '#EFEFEC'], ['Surface', '#FFFFFF'], ['Surface 2', '#EDEDEA'], ['Text', '#111113'], ['Text 2', '#5C5C64'], ['Fincy Teal', '#0A7363'], ['Ink', '#121214']];
+const shots = [['01-home', 'Home'], ['02-insights', 'Insights'], ['03-budgets', 'Budgets'], ['04-splits', 'Splits'], ['05-detail', 'Transaction'], ['06-split', 'Split the bill'], ['07-categorise', 'Categorise a UPI payment'], ['08-add', 'Add expense'], ['09-chooser', 'New: chooser'], ['10-split-who', 'Split with whom']];
 document.getElementById('b').innerHTML = `<div class="head"><div class="brand"><div class="mark">f</div><div><h1>Fincy · ${t === 'dark' ? 'Dark' : 'Light'} theme</h1><p>Fluted glass, dot matrix, one teal accent, Geist. Stills from prototype.html. Draft, 2026-12-05.</p></div></div>
   <div class="sw">${sw.map(([n, h]) => `<div><i style="background:${h}"></i><b>${n}</b><span>${h}</span></div>`).join('')}</div></div>
   <div class="grid">${shots.map(([f, c]) => `<div class="ph"><img src="screens/${t}-${f}.png" alt="${c}"><p>${c}</p></div>`).join('')}</div>`;

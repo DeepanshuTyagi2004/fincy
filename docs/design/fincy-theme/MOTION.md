@@ -32,6 +32,9 @@ How Fincy moves, and the two surface styles it adds on top of the colour tokens:
 | Tab change | Fade-through: old screen fades and shrinks to 0.985, new screen fades in from 1.015; nav indicator slides to the tab | 90 ms out (accelerate), 240 ms in (emphasized); indicator 520 ms overshoot |
 | Page push (Split the bill) | New page slides in from the right; old page moves 28% left and dims to 55%; nav drops away | 480 ms emphasized; back 300 ms accelerate. Back gestures stay native (`UI_RULES.md` §1) |
 | Container transform (row to Transaction) | The tapped row's box grows to full screen, then the detail fades in; back shrinks it into the same row | 500 ms emphasized; back 420 ms |
+| + chooser | Scrim fades in; the card and the two pills rise from the FAB with overshoot, one after another. Tapping a tab closes it | 520 ms overshoot, 40 ms apart; close reversed, 200 ms accelerate |
+| Sheet step change (Split a payment) | Shared axis: old content slides 30 px and fades out, new content slides in 30 px and fades in; back reverses the direction | 120 ms accelerate out, 300 ms emphasized in |
+| Sheet height | The sheet animates to the height of the new step | 300 ms emphasized |
 | Sheet (Categorise, Add expense) | Sheet rises with the spring curve; scrim fades in; FAB turns into a close (45° turn) | 560 ms spring; close 300 ms accelerate |
 | Screen entrance | Items fade up 16 px in reading order, one `stagger.item` apart; bubbles scale from 0.6 with overshoot | 360 ms fade, 600 ms move |
 | Numbers | Amounts count up from 0 (or from the old value) with an exponential ease out, always landing on the exact value | 700–1000 ms |
@@ -44,16 +47,17 @@ How Fincy moves, and the two surface styles it adds on top of the colour tokens:
 The home hero and the Split bill card sit on a slow abstract sculpture (teal sphere, graphite sphere, a turning ring) seen through **reeded glass**: vertical flutes, each magnifying its slice 1.75× sideways, with a light edge and a shadow edge per flute. Frosted glass panels (blur about 22 px, 1 px light border, top highlight) carry the text on top.
 
 - The sculpture drifts on 12–26 s loops. It stops under reduced motion.
-- Glass panels: `glass` fill (white 6% dark / 55% light), `glass-line` border, inner top highlight.
+- Glass panels: `glass` fill (white 6% dark / white 82% light, with a 1 px black 6% border and a layered shadow), `glass-line` border, inner top highlight.
 - **Performance budget:** at most two live blur layers on screen (the floating nav and one card or sheet). On Android devices that cannot keep 60 fps, replace blur with the solid `surface` colour at 90% opacity. The fluted art can be one fragment shader or a pre-rendered image; it does not need to be live.
+- **Ink panel (light theme):** the dark fluted sculpture sits on an ink panel (`#121214`) on the Home hero and the Split bill card, with light text inside. At most one ink panel per screen.
 - Text on glass must keep 4.5:1 against the darkest or lightest point behind it; the hero panel uses a stronger tint (`hero-glass`) for that.
 
 ## 5. Dot matrix
 
 Fincy's data layer. Numbers and charts are drawn as dots on a faint dot grid, like an LED display.
 
-- **Grid:** dots 6–7 px wide on a 10–14 px pitch. Unlit dots use `dm-off` (white 7% / black 7%).
-- **Lit dots:** `text-2` by default, `text` for emphasis, teal only for the selected or current item (today, this month, the chosen category).
+- **Grid:** dots 6–7 px wide on a 10–14 px pitch. Unlit dots use `dm-off` (white 7% / black 5%).
+- **Lit dots:** `text-2` by default (`#A3A3AA` in light), `text` for emphasis, teal only for the selected or current item (today, this month, the chosen category).
 - **Uses:** this-week chart (Home), category minis and the spending total (Insights), the budget gauge and progress rows (Budgets), the merchant month strip (Transaction), the amount display (Add expense), the splash logo.
 - **Digits:** a 5×7 dot font for 0–9, comma and full stop, drawn by Fincy. The ₹ sign stays in Geist next to the dots.
 - **Motion:** lit dots pop in from 20% scale with the overshoot curve, 7 ms apart, starting about 240 ms after their card. New digits on the Add display pop as they are typed.

@@ -8,12 +8,12 @@ shot() { # out, width, height, url
   "$CHROME" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
     --virtual-time-budget=4000 --window-size="$2,$3" --screenshot="$PWD/$1" "$4" 2>/dev/null
 }
-views=(home insights budgets splits detail split cat add)
-names=(01-home 02-insights 03-budgets 04-splits 05-detail 06-split 07-categorise 08-add)
+views=(home insights budgets splits detail split cat add chooser who)
+names=(01-home 02-insights 03-budgets 04-splits 05-detail 06-split 07-categorise 08-add 09-chooser 10-split-who)
 for theme in dark light; do
   for i in "${!views[@]}"; do
     shot "screens/$theme-${names[$i]}.png" 390 844 "file://$PWD/prototype.html#still-$theme-${views[$i]}"
   done
 done
-for theme in dark light; do shot "fincy-$theme.png" 1896 2170 "file://$PWD/board.html#$theme"; done
+for theme in dark light; do shot "fincy-$theme.png" 1896 3120 "file://$PWD/board.html#$theme"; done
 echo "Rendered to $PWD"

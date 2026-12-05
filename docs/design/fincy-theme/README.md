@@ -4,9 +4,10 @@ Fincy's own visual direction, in both themes, for owner review. Created on 2026-
 
 - `prototype.html`: the clickable prototype with every animation. Open it in a browser (it loads `fonts/`). Published copy: https://claude.ai/artifact/PTtc3ncvGziCoCwSh9meGm (private to the owner until shared).
 - `MOTION.md`: the motion tokens, transitions, fluted glass and dot-matrix rules.
-- `fincy-dark.png`, `fincy-light.png`: eight screens per theme on one board.
-- `screens/`: each screen on its own at 2x (`dark-01-home.png` … `light-08-add.png`).
+- `fincy-dark.png`, `fincy-light.png`: ten screens per theme on one board.
+- `screens/`: each screen on its own at 2x (`dark-01-home.png` … `light-10-split-who.png`).
 - `board.html`, `render.sh`: re-render the stills and boards with headless Chrome after a change to `prototype.html` (`prototype.html#still-dark-home` shows one still).
+- `selftest.js`, `selftest.sh`: DOM self-test of the prototype in headless Chrome (`prototype.html#selftest`).
 - `fonts/`: Geist (SIL Open Font License 1.1, `fonts/OFL.txt`).
 
 These are design files, not app code. The app gets its values from the tokens in `mobile/lib/app/theme/` (`UI_RULES.md` §2) once they are agreed.
@@ -29,7 +30,7 @@ Colour is grey everywhere except **Fincy Teal**, used only for: the primary butt
 
 | Token | Dark | Light | Use |
 |---|---|---|---|
-| `bg` | `#0B0B0C` | `#F4F4F2` | Page background |
+| `bg` | `#0B0B0C` | `#EFEFEC` | Page background |
 | `surface` | `#151517` | `#FFFFFF` | Cards, sheets |
 | `surface-2` | `#1E1E21` | `#EDEDEA` | Icon tiles, chips, secondary buttons |
 | `surface-3` | `#2A2A2E` | `#E0E0DC` | Chart tracks, unselected bars, selected nav item |
@@ -40,9 +41,11 @@ Colour is grey everywhere except **Fincy Teal**, used only for: the primary butt
 | `accent` (Fincy Teal) | `#5CC8B2` | `#0A7363` | See above |
 | `on-accent` | `#04211C` | `#FFFFFF` | Text and icons on teal |
 | `accent-soft` | teal 14% | `#DDF0EB` | Teal chips ("Pick category", "Paid") |
+| `ink` | n/a | `#121214` | Light theme only: panel behind the fluted sculpture (Home hero, Split bill card), at most one per screen |
+| Glass and dots (light) | n/a | white 82% glass, 1 px black 6% border; unlit dots black 5%, lit `#A3A3AA` | Cards and the dot matrix |
 | Hero card | dark radial gradient `#2C2C30` to `#111113` | same as dark | Main figure on Home and Split |
 
-Contrast (WCAG): every text pair above is at least 4.5:1, checked on 2026-12-05. Lowest: dark `text-3` on `surface-2` 4.61, light `text-3` on `surface-2` 4.57, light teal on `accent-soft` 4.87.
+Contrast (WCAG): every text pair above is at least 4.5:1, checked on 2026-12-05. Lowest: light `text-3` on `surface-2` 4.57, on `bg` 4.65; dark `text-3` on `surface-2` 4.61; light teal on `accent-soft` 4.87.
 
 ## Type
 
@@ -65,9 +68,12 @@ Contrast (WCAG): every text pair above is at least 4.5:1, checked on 2026-12-05.
 6. **Split the bill**: pushed page; bill card on fluted glass, equal split, people's states, save.
 7. **Categorise a UPI payment**: sheet with what other Fincy users chose for this UPI ID.
 8. **Add expense**: sheet with the dot-matrix amount display, categories and keypad.
+9. **New: chooser** (+ button): glass card "Split a recent payment" with the last three found payments, plus "÷ Split" and "+ Add expense".
+10. **Split with whom**: step 2 of the split sheet (groups, people, search, contacts), Flat 302 selected.
 
 ## Still open
 
 - Typeface: Geist is a proposal (STATUS, "Waiting on owner").
 - Motion details still open: `MOTION.md` §7.
+- Contacts permission: "Allow contacts" needs `GOOGLE_PLAY_COMPLIANCE.md` and the iOS privacy details to cover it before it ships (`DECISIONS.md` #43).
 - Not designed yet: loading, empty, error and permission-missing states; text scale 200%; small screens (320 dp). `UI_RULES.md` §5 requires all of these before a screen ships.

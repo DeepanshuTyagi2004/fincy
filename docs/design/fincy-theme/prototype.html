@@ -387,7 +387,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
       <li><b>Swiggy</b> opens with a container transform. Back reverses it.</li>
       <li><b>Pick category</b> raises a spring sheet with the shared suggestions.</li>
       <li><b>Split</b> pushes a page. Save morphs into a check and the island.</li>
-      <li><b>+</b> adds an expense on the dot-matrix display.</li>
+      <li><b>+</b> opens the chooser: tap a recent payment to split it in two more taps.</li>
       <li><b>Tabs</b> fade through, with a sliding glass indicator.</li>
     </ol>
     <h2>Motion tokens</h2>
@@ -1434,10 +1434,12 @@ if (still) {
   if (base === 'split') slide(null, $('#sseg .si', phone), $('#sseg .on', phone));
   if (v === 'cat') openSheet('cat');
   if (v === 'add') { openSheet('add'); S.amount = '486'; renderAmt(false); }
+  if (v === 'chooser') openChooser();
+  if (v === 'who') openSplit('bescom');
 } else if (location.hash === '#selftest') {
   setMotion('reduce');
   scr('home').classList.add('show'); enter(scr('home'));
-  window.__fincy = { S, reset };
+  window.__fincy = { S, reset: () => { reset(); setTheme('dark'); } }; // a failing light check must not leak light mode
   const st = document.createElement('script'); st.src = 'selftest.js'; document.body.appendChild(st);
 } else {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) setMotion('reduce');
