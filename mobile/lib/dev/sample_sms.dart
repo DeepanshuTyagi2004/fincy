@@ -19,6 +19,14 @@ const _groupOfTwo = 2;
 const _hundred = 100;
 const _recent = 3;
 
+/// Number of debit message formats the samples cycle through.
+const _debitFormats = 5;
+
+/// Made-up helpline numbers shown in the sample bodies.
+const _hdfcHelpline = '18002586161';
+const _sbiHelpline = '1800111109';
+const _iciciHelpline = '18002662';
+
 /// IST hours of day at which the sample payments happen.
 const _hours = [8, 9, 13, 19, 21, 12, 17, 10];
 
@@ -129,25 +137,25 @@ DateTime _receivedAt(DateTime nowUtc, int i) {
   String amount,
   String payee,
   String ref,
-) => switch (i % 5) {
+) => switch (i % _debitFormats) {
   0 => (
     'AD-HDFCBK',
     'Sent Rs.$amount\nFrom HDFC Bank A/C *1234\nTo $payee\n'
         'On ${_dmy(ist, '/')}\nRef $ref\nNot You?\n'
-        'Call 18002586161/SMS BLOCK UPI to 7308080808',
+        'Call $_hdfcHelpline/SMS BLOCK UPI to 7308080808',
   ),
   1 => (
     'VM-SBIUPI',
     'Dear UPI user A/C X5678 debited by Rs $amount on date '
         '${_two(ist.day)}${_months[ist.month - 1]}${_two(ist.year % _hundred)} '
-        'trf to $payee Refno $ref. If not u? call 1800111109. -SBI',
+        'trf to $payee Refno $ref. If not u? call $_sbiHelpline. -SBI',
   ),
   2 => (
     'JD-ICICIT',
     'ICICI Bank Acct XX9012 debited for Rs $amount on '
         '${_two(ist.day)}-${_months[ist.month - 1]}-'
         '${_two(ist.year % _hundred)}; $payee credited. UPI:$ref. '
-        'Call 18002662 for dispute. SMS BLOCK 9012 to 9215676766.',
+        'Call $_iciciHelpline for dispute. SMS BLOCK 9012 to 9215676766.',
   ),
   3 => (
     'AX-AXISBK',
@@ -160,7 +168,7 @@ DateTime _receivedAt(DateTime nowUtc, int i) {
     'Spent Rs.${amount.replaceAll(RegExp(r'\.00$'), '')} On HDFC Bank Card '
         '1234 At $payee On ${ist.year}-${_two(ist.month)}-${_two(ist.day)}:'
         '${_two(ist.hour)}:${_two(ist.minute)}:00. Not You? To Block+Reissue '
-        'Call 18002586161. Never share your OTP with anyone.',
+        'Call $_hdfcHelpline. Never share your OTP with anyone.',
   ),
 };
 

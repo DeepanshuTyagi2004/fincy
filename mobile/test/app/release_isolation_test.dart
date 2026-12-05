@@ -6,8 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// this file may import it, and only to use it inside `if (kDebugMode)`.
 const _callSite = 'lib/features/home/home_page.dart';
 
+/// An `import`, `export` or `part` directive that points into `lib/dev/`,
+/// by package or relative path.
 final _devImport = RegExp(
-  r'''import\s+['"](?:package:fincy/dev/|(?:\.\./|\./)*dev/)''',
+  r'''(?:import|export|part)\s+['"](?:package:fincy/dev/|(?:\.\./|\./)*dev/)''',
 );
 
 List<File> _dartFiles() => Directory('lib')
@@ -19,6 +21,23 @@ List<File> _dartFiles() => Directory('lib')
 String _rel(File f) => f.path.replaceAll(r'\', '/');
 
 void main() {
+  test('the directive pattern catches import, export and part', () {
+    for (final directive in ['import', 'export', 'part']) {
+      for (final target in [
+        'package:fincy/dev/x.dart',
+        'dev/x.dart',
+        '../dev/x.dart',
+        '../../dev/x.dart',
+      ]) {
+        expect(_devImport.hasMatch("$directive '$target';"), isTrue);
+      }
+    }
+    expect(
+      _devImport.hasMatch("import 'package:fincy/app/dev_x.dart';"),
+      isFalse,
+    );
+  });
+
   test('only the Home call site imports lib/dev', () {
     final importers = [
       for (final f in _dartFiles())
