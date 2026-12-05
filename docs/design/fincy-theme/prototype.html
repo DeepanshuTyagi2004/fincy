@@ -875,6 +875,8 @@ function reset() {
   while (S.stack.length) { const top = S.stack.pop(); scr(top.name).classList.remove('show'); scr(top.name).style.zIndex = ''; }
   $$('.scr', phone).forEach((s) => { s.classList.remove('show', 'entered'); s.getAnimations().forEach((a) => a.cancel()); });
   $('#nav', phone).classList.remove('away');
+  $('#isl', phone).classList.remove('wide');
+  $('#sugg', phone).style.display = '';
   S.tab = 'home'; moveInd('home'); scr('home').classList.add('show');
 }
 
@@ -915,6 +917,11 @@ if (still) {
   if (base === 'split') slide(null, $('#sseg .si', phone), $('#sseg .on', phone));
   if (v === 'cat') openSheet('cat');
   if (v === 'add') { openSheet('add'); S.amount = '486'; renderAmt(false); }
+} else if (location.hash === '#selftest') {
+  setMotion('reduce');
+  scr('home').classList.add('show'); enter(scr('home'));
+  window.__fincy = { S, reset };
+  const st = document.createElement('script'); st.src = 'selftest.js'; document.body.appendChild(st);
 } else {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) setMotion('reduce');
   if (matchMedia('(prefers-color-scheme: light)').matches) setTheme('light');
