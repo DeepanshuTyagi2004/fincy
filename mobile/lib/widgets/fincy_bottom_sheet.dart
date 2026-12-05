@@ -14,6 +14,8 @@ Future<T?> showFincyBottomSheet<T>(
   final reduced = MediaQuery.disableAnimationsOf(context);
   return showModalBottomSheet<T>(
     context: context,
+    // Above the shell and its floating nav bar, whichever tab opened it.
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: context.fincyColors.bg.withValues(alpha: 0),

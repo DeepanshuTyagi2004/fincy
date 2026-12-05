@@ -30,6 +30,17 @@ abstract final class FincyDurations {
   static const Duration tabOut = Duration(milliseconds: 90);
   static const Duration tabIn = Duration(milliseconds: 240);
 
+  /// Amount count-up on the Home hero (MOTION.md §3, 700-1000 ms).
+  static const Duration countUp = Duration(milliseconds: 900);
+
+  /// Row to detail container transform and back.
+  static const Duration containerOpen = Duration(milliseconds: 500);
+  static const Duration containerClose = Duration(milliseconds: 420);
+
+  /// Screen entrance: the fade and the move of one item.
+  static const Duration entranceFade = Duration(milliseconds: 360);
+  static const Duration entranceMove = Duration(milliseconds: 600);
+
   /// Nav indicator slide.
   static const Duration indicator = Duration(milliseconds: 520);
 }
@@ -39,6 +50,9 @@ abstract final class FincyCurves {
   static const Cubic emphasized = Cubic(.05, .7, .1, 1);
   static const Cubic accelerate = Cubic(.3, 0, .8, .15);
   static const Cubic spring = Cubic(.32, .72, 0, 1);
+
+  /// Exponential ease out: fast start, long settle (count-up).
+  static const Cubic countUp = Cubic(.16, 1, .3, 1);
   static const Cubic overshoot = Cubic(.34, 1.56, .64, 1);
 
   /// Symmetric ease for ambient back-and-forth loops (hero drift).
@@ -48,6 +62,9 @@ abstract final class FincyCurves {
 abstract final class FincyStagger {
   /// Delay between entering items on a screen.
   static const Duration item = Duration(milliseconds: 45);
+
+  /// Wait before the first item of a screen enters.
+  static const Duration entranceLead = Duration(milliseconds: 40);
 
   /// Delay between lit dots in a dot-matrix chart.
   static const Duration dot = Duration(milliseconds: 7);
@@ -79,6 +96,13 @@ abstract final class FincyMotion {
   /// Fade-through scales: old screen shrinks to, new screen grows from.
   static const double tabOutScale = .985;
   static const double tabInScale = 1.015;
+
+  /// Entering items rise this far (16 px).
+  static const double entranceRise = 16;
+
+  /// The detail content starts fading in this far into the container
+  /// transform, once the box has mostly grown.
+  static const double containerFadeStart = .35;
 
   /// An eighth of a turn (45 degrees): the + becomes a close mark.
   static const double plusCloseTurns = .125;

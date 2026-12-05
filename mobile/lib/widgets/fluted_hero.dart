@@ -12,7 +12,10 @@ import '../app/theme/tokens.dart';
 /// The art fills the widget's box, anchored at the top. The drift stops under
 /// reduced motion.
 class FlutedHero extends StatefulWidget {
-  const FlutedHero({super.key, required this.child});
+  const FlutedHero({super.key, required this.child, this.animate = true});
+
+  /// False holds the art still (tests, or a paused app).
+  final bool animate;
 
   /// Drawn over the art (the glass hero card and greeting).
   final Widget child;
@@ -32,7 +35,17 @@ class _FlutedHeroState extends State<FlutedHero>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    _syncDrift();
+  }
+
+  @override
+  void didUpdateWidget(FlutedHero old) {
+    super.didUpdateWidget(old);
+    _syncDrift();
+  }
+
+  void _syncDrift() {
+    if (MediaQuery.disableAnimationsOf(context) || !widget.animate) {
       _drift.stop();
       _drift.value = FincyMotion.heroRest;
     } else if (!_drift.isAnimating) {

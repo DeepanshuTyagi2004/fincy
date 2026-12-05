@@ -23,6 +23,12 @@ PaintPattern _circles(List<Color> colors) {
 }
 
 void main() {
+  testWidgets('digits built from a runtime string', (tester) async {
+    final text = ['4', '2'].join();
+    await pumpFincy(tester, _wrap(DotMatrix.digits(text)));
+    expect(find.bySemanticsLabel('42'), findsOneWidget);
+  });
+
   testWidgets('digits paint dots and expose the real value', (tester) async {
     await pumpFincy(tester, _wrap(const DotMatrix.digits('42,380')));
     expect(find.bySemanticsLabel('42,380'), findsOneWidget);

@@ -6,6 +6,11 @@ import '../app/theme/tokens.dart';
 
 enum FincyButtonKind { primary, secondary, text }
 
+/// True when the text is large enough that buttons meant to sit side by side
+/// should stack (see [TextScaling.stackButtons]).
+bool stackButtons(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(1) >= TextScaling.stackButtons;
+
 /// The Fincy button: a pill (`Sizes.button` tall) that scales on press
 /// (MOTION.md §2, none under reduced motion). A null [onPressed] disables it.
 class FincyButton extends StatefulWidget {

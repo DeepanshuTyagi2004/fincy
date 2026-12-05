@@ -119,5 +119,302 @@
   "notFoundAction": "Go home",
   "@notFoundAction": {
     "description": "Button on the not-found screen."
+  },
+  "homeGreetingMorning": "Good morning",
+  "@homeGreetingMorning": {
+    "description": "Home greeting before noon."
+  },
+  "homeGreetingAfternoon": "Good afternoon",
+  "@homeGreetingAfternoon": {
+    "description": "Home greeting from noon to 5 pm."
+  },
+  "homeGreetingEvening": "Good evening",
+  "@homeGreetingEvening": {
+    "description": "Home greeting from 5 pm."
+  },
+  "homeLoading": "Loading your transactions",
+  "@homeLoading": {
+    "description": "Shown while the ledger loads."
+  },
+  "homeErrorTitle": "Could not load your transactions",
+  "@homeErrorTitle": {
+    "description": "Title of the Home error state."
+  },
+  "homeErrorMessage": "Something went wrong reading the data on this phone.",
+  "@homeErrorMessage": {
+    "description": "Message of the Home error state."
+  },
+  "homeErrorRetry": "Try again",
+  "@homeErrorRetry": {
+    "description": "Retry button of the Home error state."
+  },
+  "homeEmptyTitle": "No transactions yet",
+  "@homeEmptyTitle": {
+    "description": "Title of the Home empty state."
+  },
+  "homeEmptyMessage": "New bank messages show up here once Fincy has read them.",
+  "@homeEmptyMessage": {
+    "description": "Message of the Home empty state on Android."
+  },
+  "homeEmptyIos": "SMS tracking on iPhone comes later.",
+  "@homeEmptyIos": {
+    "description": "Message of the Home empty state on iPhone."
+  },
+  "homePermissionTitle": "Allow SMS access",
+  "@homePermissionTitle": {
+    "description": "Title of the Home state when SMS access is missing."
+  },
+  "homePermissionMessage": "Fincy reads your bank messages on this phone to find your transactions.",
+  "@homePermissionMessage": {
+    "description": "Message of the Home state when SMS access is missing."
+  },
+  "homePermissionAction": "Allow SMS access",
+  "@homePermissionAction": {
+    "description": "Button that starts the SMS access flow."
+  },
+  "homeSmsAccessFeature": "SMS access",
+  "@homeSmsAccessFeature": {
+    "description": "Name of the SMS access step in the coming-soon sheet."
+  },
+  "heroSpentLabel": "Spent in {month}",
+  "@heroSpentLabel": {
+    "description": "Label above the Home hero amount when it shows spending.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "heroReceivedLabel": "Received in {month}",
+  "@heroReceivedLabel": {
+    "description": "Label above the Home hero amount when it shows income.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "heroSwapToReceived": "Show received",
+  "@heroSwapToReceived": {
+    "description": "Spoken label of the swap button while spent is shown."
+  },
+  "heroSwapToSpent": "Show spent",
+  "@heroSwapToSpent": {
+    "description": "Spoken label of the swap button while received is shown."
+  },
+  "heroLess": "{percent}% less than {month}",
+  "@heroLess": {
+    "description": "Hero pill: spending fell against last month.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "heroMore": "{percent}% more than {month}",
+  "@heroMore": {
+    "description": "Hero pill: spending rose against last month.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "heroSame": "Same as {month}",
+  "@heroSame": {
+    "description": "Hero pill: spending equals last month.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "heroToReview": "{count, plural, =1{1 transaction to review} other{{count} transactions to review}}",
+  "@heroToReview": {
+    "description": "Hero pill on the received view: transactions with an unknown direction.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeAdd": "Add",
+  "@homeAdd": {
+    "description": "Home action that adds an expense."
+  },
+  "homeSplit": "Split",
+  "@homeSplit": {
+    "description": "Home action that splits a payment."
+  },
+  "weekTitle": "This week",
+  "@weekTitle": {
+    "description": "Title of the weekly spending card."
+  },
+  "weekSummary": "{amount} spent · {day} highest",
+  "@weekSummary": {
+    "description": "Caption of the weekly card.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "weekEmpty": "Nothing spent this week yet",
+  "@weekEmpty": {
+    "description": "Caption of the weekly card with no spending."
+  },
+  "recentTitle": "Recent",
+  "@recentTitle": {
+    "description": "Title of the recent transactions list."
+  },
+  "unknownPayee": "Unknown payee",
+  "@unknownPayee": {
+    "description": "Shown when a transaction has no payee."
+  },
+  "txnDirectionSpent": "Spent",
+  "@txnDirectionSpent": {
+    "description": "Direction pill of a debit."
+  },
+  "txnDirectionReceived": "Received",
+  "@txnDirectionReceived": {
+    "description": "Direction pill of a credit."
+  },
+  "txnDirectionReview": "Needs review",
+  "@txnDirectionReview": {
+    "description": "Direction pill when the direction is unknown."
+  },
+  "txnWhen": "When",
+  "@txnWhen": {
+    "description": "Detail row label: date and time."
+  },
+  "txnWhenValue": "{date}, {time}",
+  "@txnWhenValue": {
+    "description": "Detail row value: date and time.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "txnPaidFrom": "Paid from",
+  "@txnPaidFrom": {
+    "description": "Detail row label for a debit."
+  },
+  "txnReceivedIn": "Received in",
+  "@txnReceivedIn": {
+    "description": "Detail row label for a credit."
+  },
+  "txnAccount": "Account",
+  "@txnAccount": {
+    "description": "Detail row label when the direction is unknown."
+  },
+  "txnBankAccount": "{bank} ••{last4}",
+  "@txnBankAccount": {
+    "description": "Bank name and last four digits of the account.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "txnMethod": "Method",
+  "@txnMethod": {
+    "description": "Detail row label: payment method."
+  },
+  "methodUpi": "UPI",
+  "@methodUpi": {
+    "description": "Payment method name."
+  },
+  "methodCard": "Card",
+  "@methodCard": {
+    "description": "Payment method name."
+  },
+  "methodOther": "Other",
+  "@methodOther": {
+    "description": "Payment method name."
+  },
+  "txnSource": "Source",
+  "@txnSource": {
+    "description": "Detail row label: where the data came from."
+  },
+  "txnSourceValue": "Bank SMS, read on this phone",
+  "@txnSourceValue": {
+    "description": "Detail row value: the data source."
+  },
+  "txnPayeeThisMonth": "{payee} this month",
+  "@txnPayeeThisMonth": {
+    "description": "Title of the payee strip for the current month.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "txnPayeeInMonth": "{payee} in {month}",
+  "@txnPayeeInMonth": {
+    "description": "Title of the payee strip for an earlier month.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "txnPayeeSummary": "{amount} · {count, plural, =1{1 payment} other{{count} payments}}",
+  "@txnPayeeSummary": {
+    "description": "Total and count of payments to the payee.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "txnChangeCategory": "Change category",
+  "@txnChangeCategory": {
+    "description": "Button on the detail screen."
+  },
+  "txnSplitThis": "Split this",
+  "@txnSplitThis": {
+    "description": "Button on the detail screen."
+  },
+  "txnNotFoundTitle": "Transaction not found",
+  "@txnNotFoundTitle": {
+    "description": "Title when the transaction id is unknown."
+  },
+  "txnNotFoundMessage": "It may have been removed from this phone.",
+  "@txnNotFoundMessage": {
+    "description": "Message when the transaction id is unknown."
+  },
+  "recentSubtitle": "{method} · {when}",
+  "@recentSubtitle": {
+    "description": "Subtitle of a recent transaction row: payment method and time or date.",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
   }
 }

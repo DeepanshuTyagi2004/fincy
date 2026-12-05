@@ -10,6 +10,9 @@ abstract final class Space {
 
   /// Smallest touch target (UI_RULES.md §5).
   static const double minTarget = 48;
+
+  /// Side margin of a screen's content (the prototype's `.pad`).
+  static const double screen = 20;
 }
 
 /// Corner radii from the Fincy theme README ("Shape and spacing").
@@ -18,6 +21,9 @@ abstract final class Radii {
   static const double card = 26;
   static const double tile = 14;
   static const double small = 12;
+
+  /// Today's chip under the week chart.
+  static const double chip = 11;
 
   /// Large enough to make any button or pill fully rounded.
   static const double pill = 999;
@@ -55,6 +61,26 @@ abstract final class Sizes {
   static const double chooserCardRise = 48;
   static const double chooserActionsRise = 16;
 
+  /// Home: height of the fluted hero art behind the greeting and hero card.
+  static const double homeArtHeight = 448;
+
+  /// Pill and its icon (`.pill`), and the day label chip under the week chart.
+  static const double pillHeight = 32;
+  static const double pillIcon = 14;
+  static const double dayChipHeight = 22;
+
+  /// Large icon tile on the detail screen, its icon, and a detail row's icon.
+  static const double heroTile = 72;
+  static const double heroTileIcon = 30;
+  static const double detailRowIcon = 18;
+
+  /// Icon in the Home action buttons.
+  static const double actionIcon = 19;
+
+  /// Dot columns per weekday and rows of the payee strip.
+  static const int weekDotCols = 3;
+  static const int payeeStripRows = 4;
+
   /// Dot matrix: pitch and dot radius for digits (amount display) and charts.
   static const double dotDigitStep = 8;
   static const double dotChartStep = 10;
@@ -91,4 +117,11 @@ abstract final class HeroFade {
 
   /// The top tint fades out by this fraction.
   static const double topTintUntil = .28;
+}
+
+/// Text scale thresholds for layout changes.
+abstract final class TextScaling {
+  /// From this text scale on, side-by-side buttons stack so a long word such as
+  /// "category" is never squeezed into half the width.
+  static const double stackButtons = 1.25;
 }

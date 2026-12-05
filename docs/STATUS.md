@@ -21,7 +21,7 @@ Phase 0 (architecture) was approved on 2026-11-09. The app and backend scaffolds
 
 ## In progress
 
-App milestone 1 on branch `feat/app-shell`: design `docs/superpowers/specs/2026-12-06-app-shell-and-sms-history-design.md` (#53-#56). Next step: the implementation plan, then build.
+App milestone 1 on branch `feat/app-shell`: design `docs/superpowers/specs/2026-12-06-app-shell-and-sms-history-design.md` (#53-#56). Built so far: shell and nav, shared widgets, live Home and transaction detail (2026-12-06). Next: Android SMS history import and the disclosure screen (the Home "Allow SMS access" action is a coming-soon placeholder until then, marked `// ponytail:` in `home_page.dart`).
 
 ## Next up
 

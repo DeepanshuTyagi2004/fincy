@@ -26,6 +26,10 @@ void main() {
     final app = (await tester.runAsync(
       () => startApp(keys: keys, dataDir: dir, bundleJson: bundleJson),
     ))!;
+    // The hero sculpture drifts for ever; reduced motion holds it still.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
     await tester.pumpWidget(app);
     await tester.pumpAndSettle();
   }

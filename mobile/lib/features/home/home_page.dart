@@ -1,16 +1,304 @@
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/format.dart';
+import '../../app/providers.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/entrance.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/states.dart';
+import '../shell/coming_soon_sheet.dart';
+import 'hero_card.dart';
+import 'recent_list.dart';
+import 'week_card.dart';
 
-/// Placeholder body of the home tab; the real screen replaces it.
-class HomePage extends StatelessWidget {
+/// The Home tab: greeting, the month's total on the hero art, quick actions,
+/// this week's spending and the recent transactions. Loading, empty, error
+/// and permission-missing each get their own state.
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Text(
-      AppLocalizations.of(context).tabHome,
-      style: Theme.of(context).textTheme.headlineMedium,
-    ),
-  );
+  ConsumerState<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends ConsumerState<HomePage> {
+  /// The hero shows received instead of spent.
+  bool _received = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final inset = FincyContentInset.of(context);
+    final ledger = ref.watch(ledgerProvider);
+
+    Widget state(Widget child) => Padding(
+      padding: EdgeInsets.only(bottom: inset),
+      child: child,
+    );
+
+    return ledger.when(
+      loading: () => state(LoadingState(message: l10n.homeLoading)),
+      error: (_, _) => state(
+        ErrorState(
+          title: l10n.homeErrorTitle,
+          message: l10n.homeErrorMessage,
+          actionLabel: l10n.homeErrorRetry,
+          onAction: () => ref.invalidate(ledgerProvider),
+        ),
+      ),
+      data: (entries) {
+        if (entries.isNotEmpty) return _content(context, entries, inset);
+        if (defaultTargetPlatform == TargetPlatform.iOS) {
+          return state(
+            EmptyState(title: l10n.homeEmptyTitle, message: l10n.homeEmptyIos),
+          );
+        }
+        if (ref.watch(smsPermissionGrantedProvider)) {
+          return state(
+            EmptyState(
+              title: l10n.homeEmptyTitle,
+              message: l10n.homeEmptyMessage,
+            ),
+          );
+        }
+        return state(
+          PermissionState(
+            title: l10n.homePermissionTitle,
+            message: l10n.homePermissionMessage,
+            actionLabel: l10n.homePermissionAction,
+            // ponytail: Task 12 routes this to the SMS disclosure screen
+            // (`/onboarding`, which does not exist yet).
+            onAction: () =>
+                showComingSoonSheet(context, ComingSoonFeature.smsAccess),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    List<LedgerEntry> entries,
+    double inset,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final colors = context.fincyColors;
+    final now = ref.watch(nowProvider);
+    final ist = istNow(now);
+    final locale = Localizations.localeOf(context).toString();
+    final month = monthName(ist.month, locale);
+
+    final summary = ref.watch(currentMonthSummaryProvider).value;
+    final previous = ref
+        .watch(
+          monthSummaryProvider((
+            year: ist.month == DateTime.january ? ist.year - 1 : ist.year,
+            month: ist.month == DateTime.january
+                ? DateTime.december
+                : ist.month - 1,
+          )),
+        )
+        .value;
+    final previousMonth = monthName(
+      ist.month == DateTime.january ? DateTime.december : ist.month - 1,
+      locale,
+    );
+
+    final spent = summary?.spend ?? const Paise(0);
+    final received = summary?.income ?? const Paise(0);
+    final toReview = summary?.needsReview ?? 0;
+
+    final String? pill;
+    if (_received) {
+      pill = toReview > 0 ? l10n.heroToReview(toReview) : null;
+    } else if (previous == null || previous.spend.value == 0) {
+      pill = null;
+    } else {
+      final diff = spent.value - previous.spend.value;
+      final percent =
+          (diff.abs() * 100 + previous.spend.value ~/ 2) ~/
+          previous.spend.value;
+      pill = diff == 0 || percent == 0
+          ? l10n.heroSame(previousMonth)
+          : diff < 0
+          ? l10n.heroLess(percent, previousMonth)
+          : l10n.heroMore(percent, previousMonth);
+    }
+
+    final greeting = ist.hour < 12
+        ? l10n.homeGreetingMorning
+        : ist.hour < 17
+        ? l10n.homeGreetingAfternoon
+        : l10n.homeGreetingEvening;
+
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: Space.s16),
+                Entrance(
+                  index: 0,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        greeting,
+                        style: text.bodySmall!.copyWith(color: colors.text2),
+                      ),
+                      Text(l10n.appName, style: text.titleLarge),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: Space.s24),
+                Entrance(
+                  index: 1,
+                  child: HeroCard(
+                    amount: _received ? received : spent,
+                    label: _received
+                        ? l10n.heroReceivedLabel(month)
+                        : l10n.heroSpentLabel(month),
+                    pill: pill,
+                  ),
+                ),
+                const SizedBox(height: Space.s16),
+                Entrance(
+                  index: 2,
+                  child: _Actions(
+                    add: FincyButton(
+                      label: l10n.homeAdd,
+                      icon: Icons.add_rounded,
+                      kind: FincyButtonKind.secondary,
+                      onPressed: () => showComingSoonSheet(
+                        context,
+                        ComingSoonFeature.addExpense,
+                      ),
+                    ),
+                    swapLabel: _received
+                        ? l10n.heroSwapToSpent
+                        : l10n.heroSwapToReceived,
+                    onSwap: () => setState(() => _received = !_received),
+                    split: FincyButton(
+                      label: l10n.homeSplit,
+                      icon: Icons.call_split_rounded,
+                      kind: FincyButtonKind.secondary,
+                      onPressed: () =>
+                          showComingSoonSheet(context, ComingSoonFeature.split),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Space.s24),
+                Entrance(
+                  index: 3,
+                  child: WeekCard(week: ref.watch(weekSpendProvider)),
+                ),
+                const SizedBox(height: Space.s24),
+                Entrance(
+                  index: 4,
+                  child: SectionHeader(title: l10n.recentTitle),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+          sliver: RecentList(entries: entries, now: now),
+        ),
+        SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),
+      ],
+    );
+  }
+}
+
+/// Add, ⇅ and Split in a row; stacked, with the swap as a labelled button,
+/// at large text sizes.
+class _Actions extends StatelessWidget {
+  const _Actions({
+    required this.add,
+    required this.swapLabel,
+    required this.onSwap,
+    required this.split,
+  });
+
+  final Widget add;
+  final String swapLabel;
+  final VoidCallback onSwap;
+  final Widget split;
+
+  @override
+  Widget build(BuildContext context) {
+    if (stackButtons(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          add,
+          const SizedBox(height: Space.s12),
+          FincyButton(
+            key: const ValueKey('hero-swap'),
+            label: swapLabel,
+            icon: Icons.swap_vert_rounded,
+            kind: FincyButtonKind.secondary,
+            onPressed: onSwap,
+          ),
+          const SizedBox(height: Space.s12),
+          split,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: add),
+        const SizedBox(width: Space.s12),
+        _SwapButton(
+          key: const ValueKey('hero-swap'),
+          label: swapLabel,
+          onPressed: onSwap,
+        ),
+        const SizedBox(width: Space.s12),
+        Expanded(child: split),
+      ],
+    );
+  }
+}
+
+/// The round ⇅ button between Add and Split.
+class _SwapButton extends StatelessWidget {
+  const _SwapButton({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: colors.glass,
+        shape: CircleBorder(side: BorderSide(color: colors.glassLine)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox.square(
+            dimension: Sizes.button,
+            child: Icon(Icons.swap_vert_rounded, color: colors.text),
+          ),
+        ),
+      ),
+    );
+  }
 }

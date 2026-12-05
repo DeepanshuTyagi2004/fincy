@@ -72,6 +72,10 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Analyzer diagnostics are not compile errors.** `implementation_imports` and `invalid_use_of_internal_member` do not fail `flutter build`. CI must run `analyze --fatal-infos` and the architecture tests.
 - **Riverpod 3 moved `StateProvider` to legacy.** It is not exported from `flutter_riverpod`'s main library. Use `Notifier`.
 - **Stale generated Drift code.** Editing `store/tables.dart` without re-running `dart run build_runner build --delete-conflicting-outputs` leaves `database.g.dart` out of date. CI runs the build and `git diff --exit-code`, so commit the regenerated file.
+- **Riverpod 3 retries a failing provider.** A throwing stream or future stays in a loading state while it retries, so the error state never shows. `ledgerProvider` sets `retry: (_, _) => null`; the screen's retry button invalidates it.
+- **An endless animation stops `pumpAndSettle`.** The Home hero drift never ends, so tests that settle time out. `ambientMotionProvider` is overridden off in `test/support/shell_harness.dart`; widget tests that start the real app set reduced motion instead.
+- **A bottom sheet opened from a tab sits under the floating nav.** The tab's navigator is nested inside the shell. `showFincyBottomSheet` uses the root navigator.
+- **Text-scale 2.0 and side-by-side buttons.** A long word ("category") cannot wrap inside half the width and overflows. Use `stackButtons(context)` to stack them. In tests the font is wide (Ahem), so this shows up there first.
 - **Drift row classes shadow domain names.** Generated `Transaction` and `Category` collide with domain types. Use `@DataClassName`.
 
 ## Process

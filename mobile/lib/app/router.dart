@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/budgets/budgets_page.dart';
@@ -7,6 +8,7 @@ import '../features/shell/fade_through_branches.dart';
 import '../features/shell/not_found_page.dart';
 import '../features/shell/shell_page.dart';
 import '../features/splits/splits_page.dart';
+import '../features/transaction/container_transform.dart';
 import '../features/transaction/transaction_page.dart';
 
 /// The app's routes: four tabs in a shell that keeps each tab's state, and
@@ -45,8 +47,12 @@ GoRouter createRouter({String initialLocation = '/home'}) => GoRouter(
       path: '/txn/:id',
       redirect: (context, state) =>
           int.tryParse(state.pathParameters['id']!) == null ? '/home' : null,
-      builder: (_, state) =>
-          TransactionPage(id: int.parse(state.pathParameters['id']!)),
+      pageBuilder: (context, state) => containerTransformPage(
+        key: state.pageKey,
+        origin: state.extra as Rect?,
+        reduced: MediaQuery.disableAnimationsOf(context),
+        child: TransactionPage(id: int.parse(state.pathParameters['id']!)),
+      ),
     ),
   ],
 );

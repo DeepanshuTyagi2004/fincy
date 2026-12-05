@@ -1,4 +1,5 @@
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
+import 'package:intl/intl.dart';
 
 /// How the sign of an amount is shown. Never colour alone (UI_RULES.md §4).
 enum AmountSign { none, spend, income }
@@ -88,3 +89,18 @@ String formatIstTime(DateTime utc) {
   final from = monday.subtract(_istOffset);
   return (fromUtc: from, toUtc: from.add(const Duration(days: 7)));
 }
+
+/// Full month name (`December`) for [month] 1-12 in [locale].
+String monthName(int month, String locale) =>
+    DateFormat.MMMM(locale).format(DateTime.utc(_nameYear, month));
+
+/// Short (`Mon`) or full (`Monday`) weekday name for [weekday] 1 (Monday) to
+/// 7 in [locale].
+String weekdayName(int weekday, String locale, {bool full = false}) {
+  // 2024-01-01 was a Monday.
+  final day = DateTime.utc(_nameYear, DateTime.january, weekday);
+  return (full ? DateFormat.EEEE(locale) : DateFormat.E(locale)).format(day);
+}
+
+/// A year in which 1 January is a Monday, for naming weekdays and months.
+const int _nameYear = 2024;

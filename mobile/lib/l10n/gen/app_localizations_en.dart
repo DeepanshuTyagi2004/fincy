@@ -88,4 +88,201 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notFoundAction => 'Go home';
+
+  @override
+  String get homeGreetingMorning => 'Good morning';
+
+  @override
+  String get homeGreetingAfternoon => 'Good afternoon';
+
+  @override
+  String get homeGreetingEvening => 'Good evening';
+
+  @override
+  String get homeLoading => 'Loading your transactions';
+
+  @override
+  String get homeErrorTitle => 'Could not load your transactions';
+
+  @override
+  String get homeErrorMessage =>
+      'Something went wrong reading the data on this phone.';
+
+  @override
+  String get homeErrorRetry => 'Try again';
+
+  @override
+  String get homeEmptyTitle => 'No transactions yet';
+
+  @override
+  String get homeEmptyMessage =>
+      'New bank messages show up here once Fincy has read them.';
+
+  @override
+  String get homeEmptyIos => 'SMS tracking on iPhone comes later.';
+
+  @override
+  String get homePermissionTitle => 'Allow SMS access';
+
+  @override
+  String get homePermissionMessage =>
+      'Fincy reads your bank messages on this phone to find your transactions.';
+
+  @override
+  String get homePermissionAction => 'Allow SMS access';
+
+  @override
+  String get homeSmsAccessFeature => 'SMS access';
+
+  @override
+  String heroSpentLabel(String month) {
+    return 'Spent in $month';
+  }
+
+  @override
+  String heroReceivedLabel(String month) {
+    return 'Received in $month';
+  }
+
+  @override
+  String get heroSwapToReceived => 'Show received';
+
+  @override
+  String get heroSwapToSpent => 'Show spent';
+
+  @override
+  String heroLess(int percent, String month) {
+    return '$percent% less than $month';
+  }
+
+  @override
+  String heroMore(int percent, String month) {
+    return '$percent% more than $month';
+  }
+
+  @override
+  String heroSame(String month) {
+    return 'Same as $month';
+  }
+
+  @override
+  String heroToReview(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions to review',
+      one: '1 transaction to review',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeAdd => 'Add';
+
+  @override
+  String get homeSplit => 'Split';
+
+  @override
+  String get weekTitle => 'This week';
+
+  @override
+  String weekSummary(String amount, String day) {
+    return '$amount spent · $day highest';
+  }
+
+  @override
+  String get weekEmpty => 'Nothing spent this week yet';
+
+  @override
+  String get recentTitle => 'Recent';
+
+  @override
+  String get unknownPayee => 'Unknown payee';
+
+  @override
+  String get txnDirectionSpent => 'Spent';
+
+  @override
+  String get txnDirectionReceived => 'Received';
+
+  @override
+  String get txnDirectionReview => 'Needs review';
+
+  @override
+  String get txnWhen => 'When';
+
+  @override
+  String txnWhenValue(String date, String time) {
+    return '$date, $time';
+  }
+
+  @override
+  String get txnPaidFrom => 'Paid from';
+
+  @override
+  String get txnReceivedIn => 'Received in';
+
+  @override
+  String get txnAccount => 'Account';
+
+  @override
+  String txnBankAccount(String bank, String last4) {
+    return '$bank ••$last4';
+  }
+
+  @override
+  String get txnMethod => 'Method';
+
+  @override
+  String get methodUpi => 'UPI';
+
+  @override
+  String get methodCard => 'Card';
+
+  @override
+  String get methodOther => 'Other';
+
+  @override
+  String get txnSource => 'Source';
+
+  @override
+  String get txnSourceValue => 'Bank SMS, read on this phone';
+
+  @override
+  String txnPayeeThisMonth(String payee) {
+    return '$payee this month';
+  }
+
+  @override
+  String txnPayeeInMonth(String payee, String month) {
+    return '$payee in $month';
+  }
+
+  @override
+  String txnPayeeSummary(String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return '$amount · $_temp0';
+  }
+
+  @override
+  String get txnChangeCategory => 'Change category';
+
+  @override
+  String get txnSplitThis => 'Split this';
+
+  @override
+  String get txnNotFoundTitle => 'Transaction not found';
+
+  @override
+  String get txnNotFoundMessage => 'It may have been removed from this phone.';
+
+  @override
+  String recentSubtitle(String method, String when) {
+    return '$method · $when';
+  }
 }

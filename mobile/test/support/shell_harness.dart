@@ -9,6 +9,7 @@ import 'package:fincy/app/router.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 List<Map<String, Object?>> _fixtures() =>
@@ -85,6 +86,9 @@ Future<void> pumpApp(
   Size size = const Size(390, 844),
   bool reducedMotion = false,
   String initialLocation = '/home',
+  DateTime? now,
+  bool smsGranted = false,
+  List<Override> overrides = const [],
 }) async {
   tester.view
     ..physicalSize = size
@@ -101,11 +105,15 @@ Future<void> pumpApp(
     tester.view.reset();
     tester.platformDispatcher.clearAllTestValues();
   });
+  now ??= DateTime.utc(2026, 12, 9, 6);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         engineProvider.overrideWithValue(engine),
-        nowProvider.overrideWithValue(DateTime.utc(2026, 12, 9, 6)),
+        nowProvider.overrideWithValue(now),
+        ambientMotionProvider.overrideWithValue(false),
+        if (smsGranted) smsPermissionGrantedProvider.overrideWithValue(true),
+        ...overrides,
       ],
       child: FincyApp(router: createRouter(initialLocation: initialLocation)),
     ),

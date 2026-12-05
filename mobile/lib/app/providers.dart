@@ -12,9 +12,18 @@ final engineProvider = Provider<FincyEngine>(
 final nowProvider = Provider<DateTime>((ref) => DateTime.now().toUtc());
 
 /// Every transaction, newest first.
+///
+/// No automatic retry: a failure shows the error state and its retry button
+/// at once instead of staying in a loading state while Riverpod retries.
 final ledgerProvider = StreamProvider<List<LedgerEntry>>(
   (ref) => ref.watch(engineProvider).watchLedger(),
+  retry: (_, _) => null,
 );
+
+/// Whether Android has granted READ_SMS.
+// ponytail: Task 12 replaces this with the real permission status; until
+// then an empty ledger on Android shows the "Allow SMS access" state.
+final smsPermissionGrantedProvider = Provider<bool>((ref) => false);
 
 typedef YearMonth = ({int year, int month});
 
@@ -60,3 +69,7 @@ final recentDebitsProvider = Provider<List<LedgerEntry>>((ref) {
   final entries = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
   return entries.where((e) => e.direction == Direction.debit).take(3).toList();
 });
+
+/// Whether ambient motion (the hero sculpture's drift) runs. Overridden off
+/// in tests, where an endless animation would stop `pumpAndSettle`.
+final ambientMotionProvider = Provider<bool>((ref) => true);

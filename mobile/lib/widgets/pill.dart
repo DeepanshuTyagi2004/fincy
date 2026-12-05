@@ -1,0 +1,52 @@
+import 'package:flutter/material.dart';
+
+import '../app/theme/fincy_colors.dart';
+import '../app/theme/tokens.dart';
+
+/// A small rounded label with an optional icon (the prototype's `.pill`).
+/// Wraps to a second line rather than overflow at large text sizes.
+class FincyPill extends StatelessWidget {
+  const FincyPill({super.key, required this.label, this.icon});
+
+  final String label;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.glass,
+        borderRadius: BorderRadius.circular(Radii.pill),
+        border: Border.all(color: colors.glassLine),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Sizes.pillHeight),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.s12,
+            vertical: Space.s4,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                ExcludeSemantics(
+                  child: Icon(icon, size: Sizes.pillIcon, color: colors.text),
+                ),
+                const SizedBox(width: Space.s8),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

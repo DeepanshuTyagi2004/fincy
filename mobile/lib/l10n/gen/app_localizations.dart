@@ -231,6 +231,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Go home'**
   String get notFoundAction;
+
+  /// Home greeting before noon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get homeGreetingMorning;
+
+  /// Home greeting from noon to 5 pm.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get homeGreetingAfternoon;
+
+  /// Home greeting from 5 pm.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get homeGreetingEvening;
+
+  /// Shown while the ledger loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your transactions'**
+  String get homeLoading;
+
+  /// Title of the Home error state.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your transactions'**
+  String get homeErrorTitle;
+
+  /// Message of the Home error state.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong reading the data on this phone.'**
+  String get homeErrorMessage;
+
+  /// Retry button of the Home error state.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get homeErrorRetry;
+
+  /// Title of the Home empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yet'**
+  String get homeEmptyTitle;
+
+  /// Message of the Home empty state on Android.
+  ///
+  /// In en, this message translates to:
+  /// **'New bank messages show up here once Fincy has read them.'**
+  String get homeEmptyMessage;
+
+  /// Message of the Home empty state on iPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS tracking on iPhone comes later.'**
+  String get homeEmptyIos;
+
+  /// Title of the Home state when SMS access is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow SMS access'**
+  String get homePermissionTitle;
+
+  /// Message of the Home state when SMS access is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads your bank messages on this phone to find your transactions.'**
+  String get homePermissionMessage;
+
+  /// Button that starts the SMS access flow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow SMS access'**
+  String get homePermissionAction;
+
+  /// Name of the SMS access step in the coming-soon sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS access'**
+  String get homeSmsAccessFeature;
+
+  /// Label above the Home hero amount when it shows spending.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent in {month}'**
+  String heroSpentLabel(String month);
+
+  /// Label above the Home hero amount when it shows income.
+  ///
+  /// In en, this message translates to:
+  /// **'Received in {month}'**
+  String heroReceivedLabel(String month);
+
+  /// Spoken label of the swap button while spent is shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Show received'**
+  String get heroSwapToReceived;
+
+  /// Spoken label of the swap button while received is shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Show spent'**
+  String get heroSwapToSpent;
+
+  /// Hero pill: spending fell against last month.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% less than {month}'**
+  String heroLess(int percent, String month);
+
+  /// Hero pill: spending rose against last month.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% more than {month}'**
+  String heroMore(int percent, String month);
+
+  /// Hero pill: spending equals last month.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as {month}'**
+  String heroSame(String month);
+
+  /// Hero pill on the received view: transactions with an unknown direction.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 transaction to review} other{{count} transactions to review}}'**
+  String heroToReview(int count);
+
+  /// Home action that adds an expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get homeAdd;
+
+  /// Home action that splits a payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get homeSplit;
+
+  /// Title of the weekly spending card.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get weekTitle;
+
+  /// Caption of the weekly card.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} spent · {day} highest'**
+  String weekSummary(String amount, String day);
+
+  /// Caption of the weekly card with no spending.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing spent this week yet'**
+  String get weekEmpty;
+
+  /// Title of the recent transactions list.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get recentTitle;
+
+  /// Shown when a transaction has no payee.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown payee'**
+  String get unknownPayee;
+
+  /// Direction pill of a debit.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get txnDirectionSpent;
+
+  /// Direction pill of a credit.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get txnDirectionReceived;
+
+  /// Direction pill when the direction is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs review'**
+  String get txnDirectionReview;
+
+  /// Detail row label: date and time.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get txnWhen;
+
+  /// Detail row value: date and time.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, {time}'**
+  String txnWhenValue(String date, String time);
+
+  /// Detail row label for a debit.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid from'**
+  String get txnPaidFrom;
+
+  /// Detail row label for a credit.
+  ///
+  /// In en, this message translates to:
+  /// **'Received in'**
+  String get txnReceivedIn;
+
+  /// Detail row label when the direction is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get txnAccount;
+
+  /// Bank name and last four digits of the account.
+  ///
+  /// In en, this message translates to:
+  /// **'{bank} ••{last4}'**
+  String txnBankAccount(String bank, String last4);
+
+  /// Detail row label: payment method.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get txnMethod;
+
+  /// Payment method name.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get methodUpi;
+
+  /// Payment method name.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get methodCard;
+
+  /// Payment method name.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get methodOther;
+
+  /// Detail row label: where the data came from.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get txnSource;
+
+  /// Detail row value: the data source.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank SMS, read on this phone'**
+  String get txnSourceValue;
+
+  /// Title of the payee strip for the current month.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee} this month'**
+  String txnPayeeThisMonth(String payee);
+
+  /// Title of the payee strip for an earlier month.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee} in {month}'**
+  String txnPayeeInMonth(String payee, String month);
+
+  /// Total and count of payments to the payee.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · {count, plural, =1{1 payment} other{{count} payments}}'**
+  String txnPayeeSummary(String amount, int count);
+
+  /// Button on the detail screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Change category'**
+  String get txnChangeCategory;
+
+  /// Button on the detail screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Split this'**
+  String get txnSplitThis;
+
+  /// Title when the transaction id is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction not found'**
+  String get txnNotFoundTitle;
+
+  /// Message when the transaction id is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'It may have been removed from this phone.'**
+  String get txnNotFoundMessage;
+
+  /// Subtitle of a recent transaction row: payment method and time or date.
+  ///
+  /// In en, this message translates to:
+  /// **'{method} · {when}'**
+  String recentSubtitle(String method, String when);
 }
 
 class _AppLocalizationsDelegate

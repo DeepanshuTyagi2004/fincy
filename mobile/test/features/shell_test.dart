@@ -15,6 +15,8 @@ import '../support/shell_harness.dart';
 Finder _tab(int i) => find.byKey(ValueKey('nav-tab-$i'));
 final _plus = find.byKey(const ValueKey('nav-plus'));
 final _scrim = find.byKey(const ValueKey('chooser-scrim'));
+Finder _inChooser(String text) =>
+    find.descendant(of: find.byType(Chooser), matching: find.text(text));
 
 void main() {
   shellTest('starts on the Home tab', (tester) async {
@@ -99,8 +101,8 @@ void main() {
       expect(find.text('CHAI POINT · ₹120'), findsOneWidget);
       expect(find.text('SWIGGY · ₹250'), findsOneWidget);
       expect(find.textContaining('BIGBASKET'), findsNothing);
-      expect(find.text('Split'), findsOneWidget);
-      expect(find.text('Add expense'), findsOneWidget);
+      expect(_inChooser('Split'), findsOneWidget);
+      expect(_inChooser('Add expense'), findsOneWidget);
     });
 
     shellTest('+ turns into a close button and back', (tester) async {
@@ -169,16 +171,15 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      final engine = await openEngine(tester);
+      final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
-      // Nav label and the Home placeholder body.
-      expect(find.semantics.byLabel('Home'), findsNWidgets(2));
+      expect(find.semantics.byLabel('This week'), findsOneWidget);
       await tester.tap(_plus);
       await tester.pumpAndSettle();
-      expect(find.semantics.byLabel('Home'), findsOneWidget);
+      expect(find.semantics.byLabel('This week'), findsNothing);
       await tester.tap(_plus);
       await tester.pumpAndSettle();
-      expect(find.semantics.byLabel('Home'), findsNWidgets(2));
+      expect(find.semantics.byLabel('This week'), findsOneWidget);
       handle.dispose();
     });
 
@@ -193,7 +194,7 @@ void main() {
       await pumpApp(tester, engine);
       await tester.tap(_plus);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Split'));
+      await tester.tap(_inChooser('Split'));
       await tester.pumpAndSettle();
       expect(find.byType(Chooser), findsNothing);
       expect(find.byType(ComingSoonSheet), findsOneWidget);

@@ -60,6 +60,24 @@ void main() {
     expect(isStill(tester), isTrue);
   });
 
+  testWidgets('animate: false holds the art still, true lets it drift', (
+    tester,
+  ) async {
+    Widget hero({required bool animate}) => Scaffold(
+      body: FlutedHero(animate: animate, child: const Text('Hero card')),
+    );
+    await pumpFincy(tester, hero(animate: true), settle: false);
+    await tester.pump(const Duration(seconds: 5));
+    expect(_drift(tester), isNot(0));
+    await pumpFincy(tester, hero(animate: false), settle: false);
+    await tester.pump();
+    expect(_drift(tester), 0);
+    expect(isStill(tester), isTrue);
+    await pumpFincy(tester, hero(animate: true), settle: false);
+    await tester.pump(const Duration(seconds: 5));
+    expect(_drift(tester), isNot(0));
+  });
+
   testWidgets('fits 320 x 568 at text scale 2.0 with a notch', (tester) async {
     await pumpFincy(
       tester,
