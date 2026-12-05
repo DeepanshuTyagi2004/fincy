@@ -255,8 +255,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .cur{width:3px;height:52px;border-radius:2px;background:var(--accent);animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px 4px}
-.chips button{height:36px;padding:0 14px;border-radius:18px;font-size:13.5px;font-weight:500;background:var(--glass);border:1px solid var(--glass-line);white-space:nowrap;flex:none;transition:background var(--d-s),color var(--d-s)}
-.chips button.on{background:var(--selected);color:var(--on-selected);border-color:transparent}
+.chips button,.sp-row button{height:36px;padding:0 14px;border-radius:18px;font-size:13.5px;font-weight:500;background:var(--glass);border:1px solid var(--glass-line);white-space:nowrap;flex:none;transition:background var(--d-s),color var(--d-s)}
+.chips button.on,.sp-row button.on{background:var(--selected);color:var(--on-selected);border-color:transparent}
 /* split sheet */
 .sheet [hidden]{display:none!important}
 .btn:disabled{opacity:.4;pointer-events:none}
@@ -277,6 +277,50 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .sp-note::placeholder{color:var(--text-3)}
 .sp-note:focus{border-color:var(--accent)}
 .reduce .spdots i{transition-duration:1ms!important}
+.sp-search{position:relative;margin-top:12px}
+.sp-search svg{position:absolute;left:16px;top:15px;width:18px;height:18px;color:var(--text-3)}
+.sp-search .sp-note{padding-left:42px}
+.sp-lbl{margin:16px 0 8px}
+.sp-row{display:flex;flex-wrap:wrap;gap:8px}
+.sp-row button svg{width:15px;height:15px;margin-right:4px;vertical-align:-2px}
+.sp-row .person{padding-left:5px}
+.sp-row .person .pv{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;margin-right:7px;font-size:12px;font-weight:600;background:var(--surface-3);color:var(--text);vertical-align:middle}
+.sp-row .person.on .pv{background:var(--accent);color:var(--on-accent)}
+.sp-card{padding:14px 16px;border-radius:20px}
+.sp-card p{margin:0 0 12px;font-size:13.5px;line-height:1.4;color:var(--text-2)}
+.sp-card .btn{height:44px;border-radius:22px;font-size:14.5px}
+.sp-phone{display:flex;gap:8px}
+.sp-phone .sp-note{height:44px;flex:1;min-width:0}
+.sp-phone .btn{width:84px;flex:none}
+.sp-err{margin-top:8px;font-size:12.5px;color:#FF8A80}
+:root[data-theme=light] .sp-err{color:#B3261E}
+.contact{display:flex;align-items:center;gap:12px;width:100%;padding:8px 0;text-align:left;border-bottom:1px solid var(--line)}
+.contact:last-child{border-bottom:0}
+.contact .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;background:var(--surface-3);flex:none}
+.contact.on .av{background:var(--accent);color:var(--on-accent)}
+.contact .m{flex:1;min-width:0}.contact .n{display:block;font-size:14.5px;font-weight:500}.contact .s{display:block;font-size:12.5px;color:var(--text-3)}
+.contact svg{width:18px;height:18px;color:var(--accent);opacity:0}.contact.on svg{opacity:1}
+.sp-save{margin-top:14px;padding:12px 14px;border-radius:20px;display:flex;flex-direction:column;gap:10px}
+.sp-save .row{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:500}
+.sp-save .tg{position:relative;width:46px;height:28px;border-radius:14px;background:var(--surface-3);transition:background var(--d-s)}
+.sp-save .tg::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--text-2);transition:transform var(--d-s) var(--e-std),background var(--d-s)}
+.sp-save .tg[aria-pressed=true]{background:var(--accent)}
+.sp-save .tg[aria-pressed=true]::after{transform:translateX(18px);background:var(--on-accent)}
+.sp-foot{flex:none;margin:8px -20px 0;padding:12px 20px 0;border-top:1px solid var(--line)}
+.sp-foot .sum{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sp-foot #spSum{font-size:15px;font-weight:600;flex:1;min-width:0}
+.sp-foot .btn.pr{width:auto;flex:none;padding:0 22px;height:48px}
+.sp-foot .adj{display:block;width:100%;height:36px;margin-top:4px;font-size:13.5px;font-weight:500;color:var(--text-2)}
+.sp-foot .adj:disabled{opacity:.4;pointer-events:none}
+.sysp{position:absolute;inset:0;z-index:55;background:rgba(0,0,0,.4);display:grid;place-items:center}
+.sysp[hidden]{display:none}
+.sysp .box{width:270px;border-radius:14px;background:rgba(242,242,247,.97);color:#000;text-align:center;overflow:hidden;font-family:-apple-system,system-ui,sans-serif}
+.sysp .tx2{padding:18px 16px 16px}
+.sysp b{display:block;font-size:17px;font-weight:600;margin-bottom:4px}
+.sysp span{display:block;font-size:13px;line-height:1.35}
+.sysp .bt{display:flex;border-top:1px solid rgba(60,60,67,.29)}
+.sysp .bt button{flex:1;height:44px;font-size:17px;color:#007AFF}
+.sysp .bt button+button{border-left:1px solid rgba(60,60,67,.29);font-weight:600}
 .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 .keys button{height:56px;border-radius:20px;font-size:24px;font-weight:500;background:var(--glass);border:1px solid var(--glass-line);display:grid;place-items:center;font-feature-settings:"tnum" 1}
 .keys button svg{width:24px;height:24px}
@@ -686,6 +730,18 @@ const PAY = [
   { id: 'uber', name: 'Uber', paise: 38000, when: '3 Dec', time: '8:05 PM', icon: 'car' },
   { id: 'dmart', name: 'DMart', paise: 215600, when: '2 Dec', time: '6:40 PM', icon: 'cart', group: 'flat', hint: 'Usually with Flat 302' },
 ];
+const mkPerson = (id, name, n, onFincy = true) => ({ id, name, phone: `+91 98765 0${n}`, onFincy });
+const PEOPLE = Object.fromEntries([
+  mkPerson('rohan', 'Rohan Mehta', 1001), mkPerson('priya', 'Priya Nair', 1002), mkPerson('kabir', 'Kabir Shah', 1003, false),
+  mkPerson('meera', 'Meera Iyer', 1004), mkPerson('dev', 'Dev Malhotra', 1005), mkPerson('sana', 'Sana Khan', 1006),
+  mkPerson('tanvi', 'Tanvi Rao', 1007), mkPerson('vikram', 'Vikram Joshi', 1008),
+].map((x) => [x.id, x]));
+const RECENT = ['rohan', 'priya', 'kabir', 'meera', 'dev'];
+const GROUPS = { flat: { name: 'Flat 302', members: ['rohan', 'priya', 'kabir'] }, goa: { name: 'Goa trip', members: ['meera', 'sana', 'tanvi', 'dev'] }, office: { name: 'Office lunch', members: ['dev', 'vikram'] } };
+const CONTACTS = Object.fromEntries([
+  mkPerson('ananya', 'Ananya Gupta', 2001), mkPerson('arjun', 'Arjun Reddy', 2002, false), mkPerson('ishaan', 'Ishaan Kapoor', 2003),
+  mkPerson('neha', 'Neha Singh', 2004, false), mkPerson('zoya', 'Zoya Ahmed', 2005),
+].map((x) => [x.id, x]));
 const keyPad = (attr) => ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'del'].map((k) => `<button class="p" ${attr}="${k}" ${k === 'del' ? 'aria-label="Delete"' : ''}>${k === 'del' ? ic('del') : k}</button>`).join('');
 const splitSheet = `
 <div class="sheet sp" id="sh-new-split" data-step="1" role="dialog" aria-label="Split a payment">
@@ -712,10 +768,27 @@ const splitSheet = `
     </div>
     <div class="sp-pane" data-pane="2" hidden>
       <div class="h2" id="spTitle"></div>
-      <div id="spStep2"></div>
+      <div class="sp-search">${ic('search')}<input class="sp-note" id="spSearch" type="search" placeholder="Search name or phone number" autocomplete="off" aria-label="Search people"></div>
+      <div class="lbl sp-lbl">Groups</div>
+      <div class="sp-row" id="spGroups"></div>
+      <div class="lbl sp-lbl">People</div>
+      <div class="sp-row" id="spPeople"></div>
+      <div id="spContacts"></div>
+      <div class="gc sp-save" id="spSaveGroup" hidden>
+        <div class="row"><span>Save as group</span><button class="tg p" data-act="sp-savegroup" aria-pressed="false" aria-label="Save as group"></button></div>
+        <input class="sp-note" id="spGroupName" type="text" placeholder="Group name" maxlength="24" autocomplete="off" hidden>
+      </div>
     </div>
     <div class="sp-pane" data-pane="3" hidden></div>
   </div>
+  <div class="sp-foot" id="spFoot" hidden>
+    <div class="sum"><div id="spSum"></div><button class="btn pr p" data-act="sp-save">Save split</button></div>
+    <button class="adj p" data-act="sp-adjust">Adjust shares ›</button>
+  </div>
+</div>`;
+const sysPromptHTML = `<div class="sysp" id="sysPrompt" role="alertdialog" aria-label="Contacts permission" hidden>
+  <div class="box"><div class="tx2"><b>Allow Fincy to access your contacts?</b><span>Fincy uses names and numbers to find people to split with. They stay on this phone.</span></div>
+    <div class="bt"><button data-act="sys-deny">Don't allow</button><button data-act="sys-allow">Allow</button></div></div>
 </div>`;
 const chooserHTML = `<div class="chooser" id="chooser" role="dialog" aria-label="New">
   <div class="gc ch-card"><div class="ch-t">Split a recent payment</div>
@@ -734,12 +807,12 @@ phone.innerHTML = `
     <button class="ni p" data-go="budgets">${ic('target')}<span>Budgets</span></button>
     <button class="ni p" data-go="splits">${ic('users')}<span>Splits</span></button>
   </nav>
-  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}
+  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${sysPromptHTML}
   <div class="splash gone" id="splash"><div class="lg"><span id="logo"></span><span class="bd"></span></div></div>
   <div class="homebar"></div>`;
 
 // ---------- state ----------
-const S = { tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, owed: 1620 };
+const S = { contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, owed: 1620 };
 const scr = (n) => $(`[data-s="${n}"]`, phone);
 const reduced = () => html.classList.contains('reduce');
 
@@ -874,6 +947,66 @@ function renderSpAmt(pop) {
   $('#spAmt', phone).innerHTML = dmText(v, { step: 7.6, r: 2.9, on: d ? 'var(--text)' : 'var(--text-3)', popFrom: pop ? v.length - 1 : -1 }).replace('class="dm"', 'class="dm st"');
   $('[data-act="sp-amount-next"]', phone).disabled = !d;
 }
+const splitCount = () => S.sp.people.size + 1;
+const eachPaise = () => Math.floor(S.sp.paise / splitCount());
+const initial = (n) => n.trim()[0].toUpperCase();
+function spMatch(person, q) {
+  const digits = q.replace(/\D/g, '');
+  return !q || person.name.toLowerCase().includes(q) || (digits.length >= 2 && person.phone.replace(/\D/g, '').includes(digits));
+}
+// people in the row: the five recent, then anyone else who is selected (group members, contacts, typed numbers)
+function spWho() {
+  const sp = S.sp, q = $('#spSearch', phone).value.trim().toLowerCase();
+  const ids = [...RECENT, ...Object.keys(PEOPLE).filter((id) => !RECENT.includes(id) && sp.people.has(id))];
+  $('#spGroups', phone).innerHTML = Object.entries(GROUPS).map(([id, g]) => `<button class="grp p ${sp.group === id ? 'on' : ''}" data-grp="${id}" aria-pressed="${sp.group === id}" ${spMatch({ name: g.name, phone: '' }, q) ? '' : 'hidden'}>${sp.group === id ? ic('check') : ''}${g.name}</button>`).join('')
+    + '<button class="p" data-act="sp-newgroup">+ New group</button>';
+  $('#spPeople', phone).innerHTML = ids.map((id) => { const x = PEOPLE[id]; return `<button class="person p ${sp.people.has(id) ? 'on' : ''}" data-person="${id}" aria-pressed="${sp.people.has(id)}" ${spMatch(x, q) ? '' : 'hidden'}><span class="pv">${initial(x.name)}</span>${id.startsWith('ph') ? x.name : x.name.split(' ')[0]}</button>`; }).join('');
+  const box = $('#spContacts', phone), keep = $('#spPhone', phone)?.value || '';
+  if (S.contacts === 'ask') box.innerHTML = `<div class="gc sp-card" style="margin-top:16px"><p>Find anyone in your contacts. Fincy reads names and numbers only on this phone.</p><button class="btn sc p" data-act="sp-allow">Allow contacts</button></div>`;
+  else if (S.contacts === 'denied') {
+    if (!$('#spPhone', phone)) box.innerHTML = `<div class="gc sp-card" style="margin-top:16px"><p>Type a phone number</p><div class="sp-phone"><input class="sp-note" id="spPhone" type="tel" inputmode="tel" placeholder="98765 43210" autocomplete="off" aria-label="Phone number"><button class="btn pr p" data-act="sp-add-phone">Add</button></div><div class="sp-err" id="spPhoneErr" role="alert"></div></div>`;
+    $('#spPhone', phone).value = keep;
+  } else {
+    box.innerHTML = '<div class="lbl sp-lbl">From contacts</div>' + Object.values(CONTACTS).map((c) => `<button class="contact p ${sp.people.has(c.id) ? 'on' : ''}" data-contact="${c.id}" aria-pressed="${sp.people.has(c.id)}" ${spMatch(c, q) ? '' : 'hidden'}><span class="av">${initial(c.name)}</span><span class="m"><span class="n">${c.name}</span><span class="s">${c.onFincy ? c.phone : 'Not on Fincy yet · invite by SMS'}</span></span>${ic('check')}</button>`).join('');
+  }
+  const n = sp.people.size, none = n === 0;
+  $('#spSum', phone).textContent = none ? 'Pick people to split with' : `${splitCount()} people · ${rsText(eachPaise())} each`;
+  $('[data-act="sp-save"]', phone).disabled = none; $('[data-act="sp-adjust"]', phone).disabled = none;
+  $('#spSaveGroup', phone).hidden = sp.group || !(n >= 2 || sp.saveGroup);
+  $('[data-act="sp-savegroup"]', phone).setAttribute('aria-pressed', sp.saveGroup);
+  $('#spGroupName', phone).hidden = !sp.saveGroup;
+}
+function spPickGroup(id) {
+  const sp = S.sp;
+  if (sp.group === id) { sp.group = null; sp.people = new Set(); }
+  else { sp.group = id; sp.people = new Set(GROUPS[id].members); sp.saveGroup = false; }
+  spWho();
+}
+function spTogglePerson(id) {
+  const sp = S.sp;
+  sp.people.has(id) ? sp.people.delete(id) : sp.people.add(id);
+  sp.group = null; spWho();
+}
+function spAddPerson(x) { // contact or typed number: joins the people list for this session and is selected
+  PEOPLE[x.id] ||= { ...x, added: true };
+  S.sp.people.add(x.id); S.sp.group = null; spWho();
+}
+function spAddPhone() {
+  const d = $('#spPhone', phone).value.replace(/[\s-]/g, '').replace(/^\+91/, '').replace(/^0/, '');
+  const err = $('#spPhoneErr', phone);
+  if (!/^\d{10}$/.test(d)) { err.textContent = 'Enter a 10-digit mobile number'; return; }
+  const phoneTxt = `+91 ${d.slice(0, 5)} ${d.slice(5)}`;
+  err.textContent = ''; $('#spPhone', phone).value = '';
+  spAddPerson({ id: 'ph' + d, name: phoneTxt, phone: phoneTxt, onFincy: false });
+}
+function spContactsAnswer(allow) {
+  S.contacts = allow ? 'allowed' : 'denied';
+  $('#sysPrompt', phone).hidden = true; spWho();
+}
+function spPreselect(pay) {
+  const sp = S.sp, g = pay && pay.group;
+  sp.group = g || null; sp.people = new Set(g ? GROUPS[g].members : []); sp.saveGroup = false;
+}
 function spTitle() {
   const sp = S.sp, p = sp.pay && PAY.find((x) => x.id === sp.pay);
   return `Split ${rsText(sp.paise)} · ${p ? p.name : (sp.note || 'Cash')}`;
@@ -886,7 +1019,8 @@ function spRender() {
   $$('.spdots i', sh).forEach((d, i) => d.classList.toggle('on', i + 1 === sp.step));
   $('#spList', sh).hidden = sp.typing; $('#spType', sh).hidden = !sp.typing;
   $('[data-act="sp-back"]', sh).hidden = sp.step === 1 && !sp.typing;
-  if (sp.step === 2) $('#spTitle', sh).textContent = spTitle();
+  if (sp.step === 2) { $('#spTitle', sh).textContent = spTitle(); spWho(); }
+  $('#spFoot', sh).hidden = sp.step < 2;
   if (sp.typing) renderSpAmt(false);
 }
 // pane and height change: change() sets the final state at once; WAAPI only decorates it
@@ -912,20 +1046,25 @@ function goStep(n) {
 function spTyping(on) {
   if (S.sp.typing === on) return;
   spAnimate(() => {
-    if (on) { Object.assign(S.sp, { pay: null, paise: 0, note: '' }); $('#spNote', phone).value = ''; }
+    if (on) { Object.assign(S.sp, { pay: null, paise: 0, note: '' }); spPreselect(null); spClearInputs(); $('#spNote', phone).value = ''; }
     S.sp.typing = on; spRender();
   }, on ? 1 : -1);
+}
+function spClearInputs() {
+  $('#spSearch', phone).value = ''; $('#spGroupName', phone).value = '';
+  const ph = $('#spPhone', phone); if (ph) ph.value = '';
+  const er = $('#spPhoneErr', phone); if (er) er.textContent = '';
 }
 function openSplit(payId) {
   closeChooser();
   const pay = payId && PAY.find((x) => x.id === payId);
   if (pay && S.sheet === 'new-split') { // row tap inside the open sheet: animate like any step change
-    Object.assign(S.sp, { pay: pay.id, paise: pay.paise, note: '', typing: false });
+    Object.assign(S.sp, { pay: pay.id, paise: pay.paise, note: '', typing: false }); spPreselect(pay); spClearInputs();
     return goStep(2);
   }
   S.sp = newSp();
-  if (pay) { S.sp.pay = pay.id; S.sp.paise = pay.paise; S.sp.step = 2; }
-  $('#spNote', phone).value = '';
+  if (pay) { S.sp.pay = pay.id; S.sp.paise = pay.paise; S.sp.step = 2; spPreselect(pay); }
+  $('#spNote', phone).value = ''; spClearInputs();
   spRender();
   openSheet('new-split');
 }
@@ -974,8 +1113,10 @@ function itab(btn) {
 }
 
 // actions
+$('#spSearch', phone).addEventListener('input', spWho);
+$('#spGroupName', phone).addEventListener('input', (e) => { S.sp.groupName = e.target.value; });
 phone.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-act],[data-go],[data-open],[data-opt],[data-key],[data-spkey],[data-chip],[data-tab],[data-seg],[data-pay],#scrim');
+  const t = e.target.closest('[data-act],[data-go],[data-open],[data-opt],[data-key],[data-spkey],[data-chip],[data-tab],[data-seg],[data-pay],[data-grp],[data-person],[data-contact],#scrim');
   if (!t) return;
   if (t.id === 'scrim') return S.chooser ? closeChooser() : closeSheet();
   if (t.dataset.pay) return openSplit(t.dataset.pay);
@@ -1002,6 +1143,14 @@ phone.addEventListener('click', (e) => {
   if (a === 'plus') return S.sheet ? closeSheet() : S.chooser ? closeChooser() : openChooser();
   if (a === 'split-new') return openSplit();
   if (a === 'sp-type') return spTyping(true);
+  if (t.dataset.grp) return spPickGroup(t.dataset.grp);
+  if (t.dataset.person) return spTogglePerson(t.dataset.person);
+  if (t.dataset.contact) { const id = t.dataset.contact; return PEOPLE[id] ? spTogglePerson(id) : spAddPerson(CONTACTS[id]); }
+  if (a === 'sp-allow') { $('#sysPrompt', phone).hidden = false; return; }
+  if (a === 'sys-allow' || a === 'sys-deny') return spContactsAnswer(a === 'sys-allow');
+  if (a === 'sp-add-phone') return spAddPhone();
+  if (a === 'sp-newgroup') { S.sp.group = null; S.sp.saveGroup = true; spWho(); return $('#spGroupName', phone).focus(); }
+  if (a === 'sp-savegroup') { S.sp.saveGroup = !S.sp.saveGroup; spWho(); return S.sp.saveGroup && $('#spGroupName', phone).focus(); }
   if (a === 'sp-back') return S.sp.step > 1 ? goStep(S.sp.step - 1) : spTyping(false);
   if (a === 'sp-amount-next') return spAmountNext();
   if (a === 'add-new') { closeChooser(); return openSheet('add'); }
@@ -1060,6 +1209,8 @@ function splash() {
 }
 function reset() {
   closeSheet(); closeChooser();
+  S.contacts = 'ask'; $('#sysPrompt', phone).hidden = true;
+  for (const id of Object.keys(PEOPLE)) if (PEOPLE[id].added) delete PEOPLE[id];
   while (S.stack.length) { const top = S.stack.pop(); scr(top.name).classList.remove('show'); scr(top.name).style.zIndex = ''; }
   $$('.scr', phone).forEach((s) => { s.classList.remove('show', 'entered'); s.getAnimations().forEach((a) => a.cancel()); });
   $('#nav', phone).classList.remove('away');

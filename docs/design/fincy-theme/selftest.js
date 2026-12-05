@@ -115,6 +115,60 @@
     click('[data-go="insights"]'); await wait(50);
     ok(!$('#chooser').classList.contains('on'), 'chooser stayed open after nav tab tap');
   });
+  const openPay = (id) => openFromChooser(`.paychip[data-pay="${id}"]`);
+  const on = (sel) => $(sel).classList.contains('on');
+  check('bescom preselects Flat 302', async () => {
+    await openPay('bescom');
+    ok(on('.grp[data-grp="flat"]') && ['rohan', 'priya', 'kabir'].every((p) => on(`.person[data-person="${p}"]`)), 'selection');
+    ok(text('#spSum') === '4 people · ₹810 each', text('#spSum'));
+    ok(!$('[data-act="sp-save"]').disabled, 'save disabled');
+  });
+  check('swiggy starts empty', async () => {
+    await openPay('swiggy');
+    ok(text('#spSum') === 'Pick people to split with', text('#spSum'));
+    ok($('[data-act="sp-save"]').disabled && $('[data-act="sp-adjust"]').disabled, 'buttons enabled');
+  });
+  check('people without a group offer save as group', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]'); await wait(50);
+    ok(text('#spSum') === '3 people · ₹162 each', text('#spSum'));
+    ok(!$('#spSaveGroup').hidden, 'save-as-group hidden');
+  });
+  check('editing people clears the group', async () => {
+    await openPay('bescom'); click('.person[data-person="dev"]'); await wait(50);
+    ok(!on('.grp[data-grp="flat"]') && text('#spSum') === '5 people · ₹648 each', text('#spSum'));
+  });
+  check('group chip selects members, paise shown', async () => {
+    await openPay('swiggy'); click('.grp[data-grp="goa"]'); await wait(50);
+    ok(text('#spSum') === '5 people · ₹97.20 each', text('#spSum'));
+  });
+  check('search by name and by phone digits', async () => {
+    await openPay('swiggy');
+    const s = $('#spSearch'); s.value = 'pri'; s.dispatchEvent(new Event('input')); await wait(50);
+    const shown = $$('.person').filter((b) => !b.hidden).map((b) => b.dataset.person);
+    ok(shown.join() === 'priya', 'name: ' + shown);
+    s.value = '01001'; s.dispatchEvent(new Event('input')); await wait(50);
+    ok($$('.person').filter((b) => !b.hidden).map((b) => b.dataset.person).join() === 'rohan', 'phone');
+  });
+  check('no contacts prompt on open', async () => {
+    await openPay('bescom'); ok($('#sysPrompt').hidden, 'prompt shown before tap');
+  });
+  check('contacts allowed', async () => {
+    await openPay('swiggy'); click('[data-act="sp-allow"]'); await wait(50);
+    ok(!$('#sysPrompt').hidden, 'prompt hidden'); click('[data-act="sys-allow"]'); await wait(50);
+    ok($$('.contact').length === 5 && text('#spContacts').includes('Not on Fincy yet · invite by SMS'), 'contacts');
+    click('.contact'); await wait(50); ok(text('#spSum').startsWith('2 people'), text('#spSum'));
+  });
+  check('phone number fallback', async () => {
+    await openPay('swiggy'); click('[data-act="sp-allow"]'); await wait(50); click('[data-act="sys-deny"]'); await wait(50);
+    const p = $('#spPhone'); p.value = '12345'; click('[data-act="sp-add-phone"]'); await wait(50);
+    ok(text('#spPhoneErr') === 'Enter a 10-digit mobile number', 'error');
+    p.value = '+91 98765 43210'; click('[data-act="sp-add-phone"]'); await wait(50);
+    ok(text('#sh-new-split').includes('+91 98765 43210') && text('#spSum').startsWith('2 people'), 'added');
+  });
+  check('new group button', async () => {
+    await openPay('bescom'); click('[data-act="sp-newgroup"]'); await wait(50);
+    ok(!on('.grp[data-grp="flat"]') && $('[data-act="sp-savegroup"]').getAttribute('aria-pressed') === 'true' && !$('#spGroupName').hidden, 'state');
+  });
   // ---- end of checks ----
 
   (async () => {
