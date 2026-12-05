@@ -195,24 +195,30 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .tabs button.on{color:var(--on-selected)}
 .tabs .ti{position:absolute;top:4px;left:0;height:40px;border-radius:20px;background:var(--selected);transition:transform 460ms var(--e-bounce),width 460ms var(--e-bounce)}
 .dcard{margin-top:18px;padding:16px}
-.pies{position:relative;width:318px;height:300px}
-.pie{position:absolute;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--text);background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-shadow);opacity:0;transition:background 200ms var(--e-std),border-color 200ms var(--e-std)}
-.pie.on{background:var(--accent-soft);border-color:var(--accent)}
+.pies{position:relative;width:318px;height:306px}
+.pie{position:absolute;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--text);background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-shadow);opacity:0;transition:transform 260ms var(--e-bounce),background 200ms var(--e-std),border-color 200ms var(--e-std)}
+.pie.on{background:var(--accent-soft);border-color:transparent;transform:scale(1.04)}
 .pie .dots{position:absolute;inset:-1px;display:block;overflow:visible;pointer-events:none}
 .pie .dots circle{fill:var(--dm-off);transition:fill 200ms var(--e-std)}
-.pie .dots .lit.ca{fill:var(--cat-a)}.pie .dots .lit.cb{fill:var(--cat-b)}.pie.on .dots .lit{fill:var(--accent)}
-.pie .pt{width:30px;height:30px;border-radius:50%;background:var(--bg);display:grid;place-items:center;margin-bottom:4px}
+.pie .dots .lit{fill:var(--text)}.pie.on .dots .lit{fill:var(--accent)}
+.pie .pt{width:28px;height:28px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;margin-bottom:3px}
 .pie .pt svg{width:15px;height:15px}
-.pie .pn{font-size:11.5px;color:var(--text-2);line-height:1.2;max-width:calc(100% - 44px)}
-.pie .pp{font-size:14px;font-weight:600;font-feature-settings:"tnum" 1;line-height:1.25}
-.pie .pa{font-size:11.5px;color:var(--text-2);font-feature-settings:"tnum" 1;line-height:1.2}
-.pie.sm .pn{font-size:10px;max-width:calc(100% - 34px)}.pie.sm .pp{font-size:12px}
+.pie .pn{font-size:11.5px;color:var(--text-2);line-height:1.2;max-width:calc(100% - 24px)}
+.pie .pp{font-size:16px;font-weight:700;font-feature-settings:"tnum" 1;line-height:1.2;transition:color 200ms var(--e-std)}
+.pie.on .pp{color:var(--accent)}
+.pie .pa{font-size:11px;color:var(--text-3);font-feature-settings:"tnum" 1;line-height:1.2}
+.pie.sm .pn{font-size:10.5px}
 .entered .pie{animation:pieIn 460ms var(--e-bounce) calc(var(--k,0)*60ms) both}
 .entered .pie .dots .lit{transform-box:fill-box;transform-origin:center;animation:dotPop 420ms var(--e-bounce) calc(240ms + var(--k,0)*60ms + var(--i,0)*7ms) backwards}
-@keyframes pieIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes pieIn{from{opacity:0;transform:scale(.6)}to{opacity:1}}
 @keyframes dotPop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
-.dread{min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px;margin-top:10px;font-size:13.5px}
-.dread b{font-weight:600}.dread .r{color:var(--text-2);font-feature-settings:"tnum" 1;white-space:nowrap}
+.pdh{display:flex;justify-content:space-between;align-items:baseline}
+.pdh .v{font-size:22px;font-weight:600;letter-spacing:-.02em;font-feature-settings:"tnum" 1}
+.pdet{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:18px;background:var(--surface-2);border:1px solid var(--line)}
+.pdet .ic{width:34px;height:34px;border-radius:50%;background:var(--bg);display:grid;place-items:center;flex:none}.pdet .ic svg{width:16px;height:16px}
+.pdet .m{flex:1}.pdet .m b{display:block;font-size:14px;font-weight:600}.pdet .m span{font-size:12px;color:var(--text-3)}
+.pdet .x{text-align:right}.pdet .x b{display:block;font-size:15px;font-weight:600;font-feature-settings:"tnum" 1}
+.pchg{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--bg);color:var(--text-2);font-feature-settings:"tnum" 1;white-space:nowrap}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .mini{padding:14px}
 .mini .tc{width:36px;height:36px}.mini .tc svg{width:17px;height:17px}
@@ -372,8 +378,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .reduce .art i,.reduce .splash *,.reduce .pulse,.reduce .cur{animation:none!important}
 .reduce [data-in]{transform:none!important;transition:opacity 150ms linear!important}
 .reduce .dm .d1,.reduce .dm .d2{opacity:1!important;transform:none!important;transition:none!important}
-.reduce .pie,.reduce .pie .dots circle{animation:none!important;transition:none!important}
-.reduce .pie{opacity:1!important;transform:none!important}
+.reduce .pie,.reduce .pie .dots circle,.reduce .pie .pp{animation:none!important;transition:none!important}
+.reduce .pie{opacity:1!important}
 .reduce .dm.st .pop{animation:none!important}
 .reduce .nav .ind,.reduce .tabs .ti,.reduce .seg .si,.reduce .isl,.reduce .sheet,.reduce .fab{transition-duration:1ms!important}
 .still,.still *{transition:none!important;animation-play-state:paused!important}
@@ -616,49 +622,52 @@ const DON = {
 };
 const rsPlain = (v) => inr(v).replace(/<[^>]+>/g, '');
 const PIE = { // icon and short name (circles are small) per category, same order as DON
-  spent: [['food', 'Food & dining'], ['rent', 'Rent'], ['bag', 'Shopping'], ['car', 'Travel'], ['zap', 'Bills'], ['more', 'Others']],
+  spent: [['food', 'Food'], ['rent', 'Rent'], ['bag', 'Shopping'], ['car', 'Travel'], ['zap', 'Bills'], ['more', 'Others']],
   received: [['wallet', 'Salary'], ['receipt', 'Refunds'], ['users', 'Splits back'], ['bank', 'Interest'], ['plus', 'Gifts'], ['more', 'Others']],
 };
-const PIE_W = 318, PIE_H = 300, PIE_K = 12.5, PIE_MIN = 30, PIE_GAP = 5;
-const piePack = (set) => { // area follows share (r = k*sqrt(pct), minimum 30); fixed-iteration relaxation: pull to centre, push apart, clamp. Deterministic.
-  const rs = DON[set].map(([, , p]) => Math.max(PIE_MIN, PIE_K * Math.sqrt(p)));
-  const P = rs.map((_, i) => { const d = i ? 30 + i * 18 : 0; return [PIE_W / 2 + d * Math.cos(i * 2.4), PIE_H / 2 + d * Math.sin(i * 2.4)]; });
-  for (let it = 0; it < 400; it++) {
-    const pull = it < 300 ? 0.04 : 0;
-    P.forEach((q) => { q[0] += (PIE_W / 2 - q[0]) * pull; q[1] += (PIE_H / 2 - q[1]) * pull; });
+const PIE_W = 318, PIE_H = 306, PIE_K = 10.2, PIE_MIN = 28, PIE_GAP = 24, PIE_RING = 15; // ring rows sit 7 and 12.5 outside the edge, dot radius 2.3
+const piePack = (set, k) => { // area follows share (r = k*sqrt(pct), minimum 28); fixed-iteration relaxation, then the cluster's bounding box is centred. Deterministic.
+  const rs = DON[set].map(([, , p]) => Math.max(PIE_MIN, k * Math.sqrt(p)));
+  const P = rs.map((_, i) => [PIE_W / 2 + Math.cos(i * 2.4) * 40, PIE_H / 2 + Math.sin(i * 2.4) * 34]);
+  for (let it = 0; it < 900; it++) {
+    P.forEach((q) => { q[0] += (PIE_W / 2 - q[0]) * 0.03; q[1] += (PIE_H / 2 - q[1]) * 0.03; });
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
       const dx = P[j][0] - P[i][0], dy = P[j][1] - P[i][1], d = Math.hypot(dx, dy) || 0.01, m = rs[i] + rs[j] + PIE_GAP;
       if (d < m) { const f = (m - d) / 2 / d; P[i][0] -= dx * f; P[i][1] -= dy * f; P[j][0] += dx * f; P[j][1] += dy * f; }
     }
-    P.forEach((q, i) => { q[0] = Math.min(PIE_W - rs[i], Math.max(rs[i], q[0])); q[1] = Math.min(PIE_H - rs[i], Math.max(rs[i], q[1])); });
   }
   const x0 = Math.min(...P.map((q, i) => q[0] - rs[i])), x1 = Math.max(...P.map((q, i) => q[0] + rs[i]));
   const y0 = Math.min(...P.map((q, i) => q[1] - rs[i])), y1 = Math.max(...P.map((q, i) => q[1] + rs[i]));
-  const dx = (PIE_W - x0 - x1) / 2, dy = (PIE_H - y0 - y1) / 2; // centre the cluster in the box
-  return P.map((q, i) => ({ x: q[0] + dx, y: q[1] + dy, r: rs[i] }));
+  const dx = (PIE_W - x0 - x1) / 2, dy = (PIE_H - y0 - y1) / 2;
+  return { fits: x1 - x0 + 2 * PIE_RING <= PIE_W && y1 - y0 + 2 * PIE_RING <= PIE_H, geo: P.map((q, i) => ({ x: q[0] + dx, y: q[1] + dy, r: rs[i] })) };
 };
-const PIE_GEO = { spent: piePack('spent'), received: piePack('received') };
+const piePackFit = (set) => { for (let k = PIE_K; ; k *= 0.96) { const g = piePack(set, k); if (g.fits || k < 4) return g.geo; } }; // shrink k for a set until cluster and rings fit the card
+const PIE_GEO = { spent: piePackFit('spent'), received: piePackFit('received') };
 const esc = (t) => t.replace(/&/g, '&amp;');
-const pieDots = (r, pct, ci) => { // ring just inside the edge, lit clockwise from 12 o'clock for pct% of it
-  const n = Math.round(2 * Math.PI * r / 9), lit = pct > 0 ? Math.max(1, Math.round(n * pct / 100)) : 0, R = r - 6.5;
+const pieDots = (r, pct) => { // two rows outside the edge (r+7, r+12.5), lit clockwise from 12 o'clock for pct% of each
   let out = '';
-  for (let k = 0; k < n; k++) {
-    const t = k / n * 2 * Math.PI - Math.PI / 2;
-    out += `<circle class="${k < lit ? `lit ${ci % 2 ? 'cb' : 'ca'}` : ''}" style="--i:${k}" cx="${(r + 1 + R * Math.cos(t)).toFixed(1)}" cy="${(r + 1 + R * Math.sin(t)).toFixed(1)}" r="2.4"/>`;
-  }
+  [7, 12.5].forEach((off) => {
+    const R = r + off, n = Math.round(2 * Math.PI * R / (2.3 * 3.1)), lit = pct > 0 ? Math.max(1, Math.round(n * pct / 100)) : 0;
+    for (let k = 0; k < n; k++) {
+      const t = k / n * 2 * Math.PI - Math.PI / 2;
+      out += `<circle class="${k < lit ? 'lit' : ''}" style="--i:${k}" cx="${(r + 1 + R * Math.cos(t)).toFixed(1)}" cy="${(r + 1 + R * Math.sin(t)).toFixed(1)}" r="2.3"/>`;
+    }
+  });
   return `<svg class="dots" viewBox="0 0 ${2 * r + 2} ${2 * r + 2}" aria-hidden="true">${out}</svg>`;
 };
 const pies = (set, sel) => DON[set].map(([n, a, p], ci) => {
-  const { x, y, r } = PIE_GEO[set][ci], [icon, short] = PIE[set][ci], big = r >= 50;
-  return `<button class="pie${big ? '' : ' sm'}${ci === sel ? ' on' : ''}" data-cat="${ci}" data-cx="${x.toFixed(1)}" data-cy="${y.toFixed(1)}" data-r="${r.toFixed(1)}" style="left:${(x - r).toFixed(1)}px;top:${(y - r).toFixed(1)}px;width:${(2 * r).toFixed(1)}px;height:${(2 * r).toFixed(1)}px;--k:${ci}" aria-label="${esc(n)}, ${p}%, ${rsPlain(a)}">${pieDots(r, p, ci)}${big ? `<span class="pt">${ic(icon)}</span>` : ''}<span class="pn">${esc(short)}</span><b class="pp">${p}%</b>${big ? `<span class="pa">${rsPlain(a)}</span>` : ''}</button>`;
+  const { x, y, r } = PIE_GEO[set][ci], [icon, short] = PIE[set][ci], big = r >= 52;
+  return `<button class="pie${big ? '' : ' sm'}${ci === sel ? ' on' : ''}" data-cat="${ci}" data-cx="${x.toFixed(1)}" data-cy="${y.toFixed(1)}" data-r="${r.toFixed(1)}" style="left:${(x - r).toFixed(1)}px;top:${(y - r).toFixed(1)}px;width:${(2 * r).toFixed(1)}px;height:${(2 * r).toFixed(1)}px;--k:${ci}" aria-label="${esc(n)}, ${p}%, ${rsPlain(a)}">${pieDots(r, p)}${big ? `<span class="pt">${ic(icon)}</span>` : ''}<span class="pn">${esc(big ? n : short).replace(' &amp; ', ' &amp;<br>')}</span><b class="pp">${p}%</b>${big ? `<span class="pa">${rsPlain(a)}</span>` : ''}</button>`;
 }).join('');
-const pieRead = (set, i) => { const [n, a, p, ch] = DON[set][i]; return `<span class="l"><b>${esc(n)}</b> · ${rsPlain(a)}</span><span class="r">${p}% · ${ch}</span>`; };
-const pieCard = (set) => `<div class="pies" id="pies" role="group" aria-label="${set === 'spent' ? 'Spending' : 'Income'} by category">${pies(set, 0)}</div><div class="dread" id="catRead" aria-live="polite">${pieRead(set, 0)}</div>`;
+const pieRead = (set, i) => { const [n, a, p, ch] = DON[set][i]; return `<div class="pdet"><span class="ic">${ic(PIE[set][i][0])}</span><span class="m"><b>${esc(n)}</b><span>${p}% of December</span></span><span class="x"><b>${rsPlain(a)}</b><span class="pchg">${ch} vs Nov</span></span></div>`; };
+const pieHead = (set) => `<div class="pdh"><div><div class="cap">${set === 'spent' ? 'Spent' : 'Received'} in December</div><div class="v">${set === 'spent' ? '₹42,380' : '₹85,000'}</div></div><span class="cap">${DON[set].length} categories</span></div>`;
+const pieCard = (set) => `${pieHead(set)}<div class="pies" id="pies" role="group" aria-label="${set === 'spent' ? 'Spending' : 'Income'} by category">${pies(set, 0)}</div><div id="catRead" aria-live="polite">${pieRead(set, 0)}</div>`;
 function selectCat(i) {
   const set = $('#dcard', phone).dataset.set;
   if (!DON[set][i]) return;
   $$('#pies .pie', phone).forEach((b) => b.classList.toggle('on', +b.dataset.cat === i));
-  $('#catRead', phone).innerHTML = pieRead(set, i);
+  const read = $('#catRead', phone); read.innerHTML = pieRead(set, i);
+  if (!reduced()) read.firstElementChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: E.std });
 }
 const insightsHTML = `
 <section class="scr" data-s="insights">

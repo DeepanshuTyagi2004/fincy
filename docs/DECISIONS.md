@@ -78,3 +78,4 @@ Do not record routine implementation choices that the code already makes obvious
 
 None yet.
 | 49 | 2026-12-06 | Light Home uses the same layout as dark Home in light colours: the light fluted sculpture runs full-bleed behind the greeting and hero, light glass on top, no dark band. Supersedes #48; the Split bill card keeps its ink panel (#44) | Owner asked for a light background on light Home | Active |
+| 50 | 2026-12-06 | Insights pies get bold dot rings outside each circle (two rows, lit to share in ink, teal when selected), a centred cluster, the month total in the card header, and a detail row under the chart (icon, name, share, amount, change vs last month). Refines #47 | Owner picked option B (bold dot rings) over weighted circles | Active |
