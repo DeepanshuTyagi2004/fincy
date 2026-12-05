@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fincy/app/bootstrap.dart';
+import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:fincy_engine/fincy_engine.dart';
@@ -15,6 +16,15 @@ class _NoCipherDb implements CommonDatabase {
   @override
   ResultSet select(String sql, [List<Object?> parameters = const []]) =>
       ResultSet(const [], null, const []);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _ThrowingDb implements CommonDatabase {
+  @override
+  void execute(String sql, [List<Object?> parameters = const []]) =>
+      throw StateError('bad \$sql');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -108,10 +118,52 @@ void main() {
     expect(second.startedFresh, isTrue);
   });
 
-  test('other open failures are rethrown, not treated as a lost key', () {
+  test('other open failures are rethrown, not treated as a lost key', () async {
     // A directory where the database file should be: SQLITE_CANTOPEN.
     Directory('${dir.path}/fincy.db').createSync();
-    expect(start(), throwsA(anything));
+    await expectLater(start(), throwsA(anything));
+  });
+
+  test('a failing close still renames the unreadable file', () async {
+    final first = await start();
+    await first.engine.ingest([_sms('hdfc_upi_sent')]);
+    await first.engine.close();
+    keys.values.remove('ledger_db_key');
+    final second = await bootstrap(
+      keys: keys,
+      dataDir: dir,
+      bundleJson: bundleJson,
+      closeEngine: (e) async {
+        await e.close();
+        throw StateError('close failed');
+      },
+    );
+    addTearDown(second.engine.close);
+    expect(second.startedFresh, isTrue);
+    final names = dir.listSync().map((e) => e.uri.pathSegments.last);
+    expect(
+      names.where((n) => n.startsWith('fincy.db.unreadable-')),
+      hasLength(1),
+    );
+  });
+
+  test('PRAGMA key failure hides the statement and key', () {
+    expect(
+      () => applyKey(_ThrowingDb(), List<int>.filled(32, 0xab)),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.toString(),
+          'text',
+          allOf(contains('PRAGMA key failed'), isNot(contains('abab'))),
+        ),
+      ),
+    );
+  });
+
+  test('a corrupt stored key reads as absent', () {
+    expect(decodeStoredKey(null), isNull);
+    expect(decodeStoredKey('not base64!!'), isNull);
+    expect(decodeStoredKey(base64Encode([1, 2, 3])), [1, 2, 3]);
   });
 
   test('cipher check fails loudly without sqlite3mc', () {

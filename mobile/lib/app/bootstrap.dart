@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:drift/native.dart';
 import 'package:drift/isolate.dart' show DriftRemoteException;
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:sqlite3/common.dart';
 
 import 'key_store.dart';
@@ -30,11 +31,22 @@ void checkCipher(CommonDatabase db) {
   }
 }
 
+/// Keys the database. Any failure becomes a [StateError] without SQL or key
+/// text: the sqlite3 exception's text includes the statement.
+void applyKey(CommonDatabase db, List<int> key) {
+  try {
+    db.execute("PRAGMA key = \"x'${_hex(key)}'\"");
+  } on Object {
+    throw StateError('PRAGMA key failed');
+  }
+}
+
 /// Opens the encrypted ledger in [dataDir] and the engine on top of it.
 Future<AppStart> bootstrap({
   required KeyStore keys,
   required Directory dataDir,
   required String bundleJson,
+  @visibleForTesting Future<void> Function(FincyEngine engine)? closeEngine,
 }) async {
   final dbKey = await _loadOrCreate(keys, _dbKeyName);
   final fingerprintKey = await _loadOrCreate(keys, _fingerprintKeyName);
@@ -45,7 +57,7 @@ Future<AppStart> bootstrap({
       file,
       setup: (db) {
         checkCipher(db);
-        db.execute("PRAGMA key = \"x'${_hex(dbKey)}'\"");
+        applyKey(db, dbKey);
       },
     ),
     parserBundleJson: bundleJson,
@@ -62,7 +74,11 @@ Future<AppStart> bootstrap({
     // errors from its background isolate.
     final cause = e is DriftRemoteException ? e.remoteCause : e;
     if (cause is! SqliteException || cause.resultCode != 26) rethrow;
-    await engine.close();
+    try {
+      await (closeEngine ?? (e) => e.close())(engine);
+    } on Object {
+      // The file is unreadable anyway; rename it regardless.
+    }
     final stamp = DateTime.now().toUtc().millisecondsSinceEpoch;
     file.renameSync('${file.path}.unreadable-$stamp');
     engine = await open();

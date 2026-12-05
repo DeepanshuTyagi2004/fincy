@@ -24,11 +24,21 @@ class SecureKeyStore implements KeyStore {
 
   @override
   Future<List<int>?> read(String name) async {
-    final value = await _storage.read(key: name);
-    return value == null ? null : base64Decode(value);
+    return decodeStoredKey(await _storage.read(key: name));
   }
 
   @override
   Future<void> write(String name, List<int> value) =>
       _storage.write(key: name, value: base64Encode(value));
+}
+
+/// Decodes a stored key; null when absent or not valid base64, so the caller
+/// generates a fresh one.
+List<int>? decodeStoredKey(String? value) {
+  if (value == null) return null;
+  try {
+    return base64Decode(value);
+  } on FormatException {
+    return null;
+  }
 }
