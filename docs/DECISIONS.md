@@ -63,6 +63,8 @@ Do not record routine implementation choices that the code already makes obvious
 | 36 | 2026-12-05 | Every visual value (colours, type, spacing, radius, motion) comes from design tokens from day one; every screen handles safe areas, keyboard, text scale up to 200%, small screens, content extremes, the five data states and accessibility | Owner rule: consistent UI that covers edge cases from the start | Active |
 | 37 | 2026-12-05 | Transaction facts and references are stored as columns on `source_events`, not in separate `event_facts_rows` / `event_refs` tables (ARCHITECTURE.md §9) | Simpler schema with the same information; one row per event | Active |
 | 38 | 2026-12-05 | Until `v_ledger` exists, the ledger is read from `transactions` directly. `v_ledger` is added when classifications and user decisions exist | The view has nothing to merge yet; adding it early is unused code | Active |
+| 39 | 2026-12-05 | Visual direction: monochrome base with one teal accent (Fincy Teal), built from three references the owner picked (Nexux Lab lead, Ayesha Riaz, Tino; `docs/design/INSPIRATION.md`). Draft tokens and mockups in `docs/design/fincy-theme/` | Owner choice: calm, premium look with one brand colour that works in both themes | Active |
+| 40 | 2026-12-05 | The look adds glassmorphism (frosted panels, fluted glass hero on a Nexux-style home), a dot-matrix layer for numbers and charts, and a defined motion system with real transitions. Rules in `docs/design/fincy-theme/MOTION.md`; builds on #39 | Owner found the flat mockups too plain and asked for these | Active |
 
 ## Details
 

@@ -1,0 +1,70 @@
+# Fincy motion and surface system (draft)
+
+How Fincy moves, and the two surface styles it adds on top of the colour tokens: fluted glass and dot matrix. `prototype.html` in this folder shows every item here working. Draft for owner review, 2026-12-05.
+
+## 1. Principles
+
+- **Motion explains, it does not decorate.** Every move says where something came from or went: a row grows into its detail, a sheet rises from the bottom, a saved split shrinks into the island.
+- **Fast in, calm out.** Entrances use the emphasized curve (quick start, long settle). Exits are shorter and accelerate away.
+- **One overshoot family.** Only small indicators (nav pill, tab pill, segment, island, FAB) overshoot slightly. Screens and sheets never bounce.
+- **Reduced motion is a first-class mode.** When the system asks for less motion (`MediaQuery.disableAnimations`, `UI_RULES.md` §5), every transition below becomes a fade of 150 ms or less, numbers appear at their final value, and ambient animation stops.
+
+## 2. Tokens
+
+| Token | Value | Use |
+|---|---|---|
+| `duration.xs` | 120 ms | Press feedback (scale to 0.96) |
+| `duration.s` | 200 ms | Colour and selection changes |
+| `duration.m` | 320 ms | Scrim fade, small fades |
+| `duration.l` | 480 ms | Page push, entrances |
+| `curve.standard` | cubic-bezier(.2, 0, 0, 1) | Default |
+| `curve.emphasized` | cubic-bezier(.05, .7, .1, 1) | Entrances, push, container transform |
+| `curve.accelerate` | cubic-bezier(.3, 0, .8, .15) | Exits |
+| `curve.spring` | cubic-bezier(.32, .72, 0, 1) | Bottom sheets |
+| `curve.overshoot` | cubic-bezier(.34, 1.56, .64, 1) | Indicators, island, FAB, dots |
+| `stagger.item` | 45 ms | Delay between entering items on a screen |
+| `stagger.dot` | 7 ms | Delay between lit dots in a dot-matrix chart |
+
+## 3. Transitions
+
+| Moment | What moves | Timing |
+|---|---|---|
+| Tab change | Fade-through: old screen fades and shrinks to 0.985, new screen fades in from 1.015; nav indicator slides to the tab | 90 ms out (accelerate), 240 ms in (emphasized); indicator 520 ms overshoot |
+| Page push (Split the bill) | New page slides in from the right; old page moves 28% left and dims to 55%; nav drops away | 480 ms emphasized; back 300 ms accelerate. Back gestures stay native (`UI_RULES.md` §1) |
+| Container transform (row to Transaction) | The tapped row's box grows to full screen, then the detail fades in; back shrinks it into the same row | 500 ms emphasized; back 420 ms |
+| Sheet (Categorise, Add expense) | Sheet rises with the spring curve; scrim fades in; FAB turns into a close (45° turn) | 560 ms spring; close 300 ms accelerate |
+| Screen entrance | Items fade up 16 px in reading order, one `stagger.item` apart; bubbles scale from 0.6 with overshoot | 360 ms fade, 600 ms move |
+| Numbers | Amounts count up from 0 (or from the old value) with an exponential ease out, always landing on the exact value | 700–1000 ms |
+| Island confirmation | The Dynamic Island area widens into a black pill with a teal check and a two-line message, then shrinks back | 520 ms overshoot, held 2.8 s |
+| Save (Split) | Button narrows to a circle, the check draws itself, then the island confirms and the page pops | 380 ms, check 360 ms |
+| New row | A saved row opens its height from 0 and flashes the teal soft colour once | 420 ms, flash 1.4 s |
+
+## 4. Fluted glass
+
+The home hero and the Split bill card sit on a slow abstract sculpture (teal sphere, graphite sphere, a turning ring) seen through **reeded glass**: vertical flutes, each magnifying its slice 1.75× sideways, with a light edge and a shadow edge per flute. Frosted glass panels (blur about 22 px, 1 px light border, top highlight) carry the text on top.
+
+- The sculpture drifts on 12–26 s loops. It stops under reduced motion.
+- Glass panels: `glass` fill (white 6% dark / 55% light), `glass-line` border, inner top highlight.
+- **Performance budget:** at most two live blur layers on screen (the floating nav and one card or sheet). On Android devices that cannot keep 60 fps, replace blur with the solid `surface` colour at 90% opacity. The fluted art can be one fragment shader or a pre-rendered image; it does not need to be live.
+- Text on glass must keep 4.5:1 against the darkest or lightest point behind it; the hero panel uses a stronger tint (`hero-glass`) for that.
+
+## 5. Dot matrix
+
+Fincy's data layer. Numbers and charts are drawn as dots on a faint dot grid, like an LED display.
+
+- **Grid:** dots 6–7 px wide on a 10–14 px pitch. Unlit dots use `dm-off` (white 7% / black 7%).
+- **Lit dots:** `text-2` by default, `text` for emphasis, teal only for the selected or current item (today, this month, the chosen category).
+- **Uses:** this-week chart (Home), category minis and the spending total (Insights), the budget gauge and progress rows (Budgets), the merchant month strip (Transaction), the amount display (Add expense), the splash logo.
+- **Digits:** a 5×7 dot font for 0–9, comma and full stop, drawn by Fincy. The ₹ sign stays in Geist next to the dots.
+- **Motion:** lit dots pop in from 20% scale with the overshoot curve, 7 ms apart, starting about 240 ms after their card. New digits on the Add display pop as they are typed.
+- **Accessibility:** a dot chart is decoration over a real value. Each one has a screen-reader label with the number it shows, and the exact amount is also printed in Geist nearby.
+
+## 6. Splash
+
+The dot-matrix "fincy" wordmark gathers from scattered dots (about 1 s), the teal dot pops in, then the splash fades as Home enters (about 2.3 s in all). Under reduced motion it shows still for 0.5 s.
+
+## 7. Not decided yet
+
+- Haptics per interaction (press, save, sheet snap).
+- Whether the hero sculpture reacts to scroll or device tilt.
+- Exact Flutter building blocks (for example a container-transform helper package): to be chosen when the first screen is built, per `CODING_RULES.md`.

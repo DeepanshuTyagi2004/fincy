@@ -13,3 +13,6 @@ coverage/
 # Editors
 .idea/
 *.iml
+
+# Third-party design inspiration (copyrighted, local only)
+docs/design/inspiration/
