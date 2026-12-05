@@ -22,6 +22,14 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] No Kotlin type that holds message text is a `data class`. Pigeon DTOs carrying text are built only in `ContractHost.kt`.
 - [ ] Nothing after `Parser.parse` accepts `RawText`. No new free-text field without a closed-construction type (like `CounterpartyName`).
 
+## Payments, premium and security (`SECURITY.md`)
+- [ ] Purchases, entitlements and refunds are decided on the backend only; no feature unlocks from a client-side flag or client-supplied price, product or state.
+- [ ] Google purchases are verified server to server and acknowledged within 3 days; Apple transactions and notifications are verified to Apple's root; webhooks are authenticated, idempotent and re-read state from the store.
+- [ ] On-phone premium extras need a valid, unexpired, device-bound entitlement token; free features, export and delete never depend on integrity checks.
+- [ ] Every API query is scoped to the authenticated user in the data layer, with a cross-user access test; request schemas are strict.
+- [ ] New endpoints have rate limits; errors and logs carry no tokens, OTPs, purchase tokens or message text.
+- [ ] Tokens and keys live only in Keystore/Keychain or the secret manager; release builds keep obfuscation, R8 and `debuggable=false`.
+
 ## Ingestion and parsing
 - [ ] New or changed templates have regression fixtures, both positive and negative.
 - [ ] Parser rules are config or data driven, not one-off regexes scattered across files.
