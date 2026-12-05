@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('formatRupees', () {
     test('whole rupees by default', () {
-      expect(formatRupees(const Paise(4238050)), '₹42,380');
+      expect(formatRupees(const Paise(4238020)), '₹42,380');
     });
 
     test('paise when asked', () {
@@ -30,6 +30,24 @@ void main() {
         '+₹1,000',
       );
       expect(formatRupees(const Paise(100000)), isNot(contains('+')));
+    });
+
+    test('whole rupees round half up', () {
+      expect(formatRupees(const Paise(4238099)), '₹42,381');
+      expect(formatRupees(const Paise(4238049)), '₹42,380');
+      expect(formatRupees(const Paise(4238050)), '₹42,381');
+      expect(formatRupees(const Paise(99)), '₹1');
+    });
+
+    test('an explicit sign wins over the sign of the amount', () {
+      expect(
+        formatRupees(const Paise(-25000), sign: AmountSign.spend),
+        '−₹250',
+      );
+      expect(
+        formatRupees(const Paise(-25000), sign: AmountSign.income),
+        '+₹250',
+      );
     });
 
     test('a negative amount keeps its magnitude', () {

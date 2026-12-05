@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// counts as a numeric literal only when it is not part of a name (`Space.s8`).
 final _banned = <String, RegExp>{
   'raw colour': RegExp(r'Color\(\s*0x'),
+  'Color.fromARGB': RegExp(r'Color\s*\.\s*fromARGB\s*\('),
+  'Color.fromRGBO': RegExp(r'Color\s*\.\s*fromRGBO\s*\('),
   'Colors.*': RegExp(r'\bColors\.'),
   'fontSize': RegExp(r'\bfontSize\s*:'),
   'numeric EdgeInsets': RegExp(
@@ -16,14 +18,13 @@ final _banned = <String, RegExp>{
 List<String> scan(Iterable<File> files) {
   final hits = <String>[];
   for (final file in files) {
-    final lines = file.readAsLinesSync();
-    for (var i = 0; i < lines.length; i++) {
-      _banned.forEach((name, pattern) {
-        if (pattern.hasMatch(lines[i])) {
-          hits.add('${file.path}:${i + 1}: $name');
-        }
-      });
-    }
+    final text = file.readAsStringSync();
+    _banned.forEach((name, pattern) {
+      for (final match in pattern.allMatches(text)) {
+        final line = '\n'.allMatches(text.substring(0, match.start)).length + 1;
+        hits.add('${file.path}:$line: $name');
+      }
+    });
   }
   return hits;
 }
@@ -54,11 +55,16 @@ final b = Colors.red;
 final c = TextStyle(fontSize: 12);
 final d = EdgeInsets.all(8);
 final e = EdgeInsets.symmetric(horizontal: 12);
+final g = Color.fromARGB(255, 0, 0, 0);
+final h = Color.fromRGBO(0, 0, 0, 1);
+final i = EdgeInsets.symmetric(
+  horizontal: 16,
+);
 final f = EdgeInsets.only(left: 4);
 final ok = EdgeInsets.all(Space.s8);
 ''');
     final hits = scan([file]);
-    expect(hits, hasLength(6));
-    expect(hits.any((h) => h.contains(':7:')), isFalse);
+    expect(hits, hasLength(9));
+    expect(hits.any((h) => h.contains(':14:')), isFalse);
   });
 }
