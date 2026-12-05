@@ -37,7 +37,7 @@ How Fincy moves, and the two surface styles it adds on top of the colour tokens:
 | Sheet height | The sheet animates to the height of the new step | 300 ms emphasized |
 | Sheet (Categorise, Add expense) | Sheet rises with the spring curve; scrim fades in; FAB turns into a close (45° turn) | 560 ms spring; close 300 ms accelerate |
 | Screen entrance | Items fade up 16 px in reading order, one `stagger.item` apart; Insights pies scale in from 0.6 with the overshoot curve, 60 ms apart (largest first), then each ring's lit dots pop in clockwise, `stagger.dot` apart | 360 ms fade, 600 ms move |
-| Category pick (Insights) | Picking a pie crossfades its fill, border and lit dots to teal and the old one back (200 ms); Spent / Received rebuilds the cluster and replays only its entrance | 200 ms standard |
+| Category pick (Insights) | Picking a pie crossfades its fill, share text and lit dots to teal and the old one back (200 ms), the picked pie lifts to 1.04 with the overshoot curve (260 ms) and the detail row crossfades (200 ms); none of it in reduced motion; Spent / Received rebuilds the cluster and replays only its entrance | 200 ms standard |
 | Numbers | Amounts count up from 0 (or from the old value) with an exponential ease out, always landing on the exact value | 700–1000 ms |
 | Island confirmation | The Dynamic Island area widens into a black pill with a teal check and a two-line message, then shrinks back | 520 ms overshoot, held 2.8 s |
 | Save (Split) | Button narrows to a circle, the check draws itself, then the island confirms and the page pops | 380 ms, check 360 ms |
@@ -50,7 +50,7 @@ The home hero and the Split bill card sit on a slow abstract sculpture (teal sph
 - The sculpture drifts on 12–26 s loops. It stops under reduced motion.
 - Glass panels: `glass` fill (white 6% dark / white 82% light, with a 1 px black 6% border and a layered shadow), `glass-line` border, inner top highlight.
 - **Performance budget:** at most two live blur layers on screen (the floating nav and one card or sheet). On Android devices that cannot keep 60 fps, replace blur with the solid `surface` colour at 90% opacity. The fluted art can be one fragment shader or a pre-rendered image; it does not need to be live.
-- **Ink panel (light theme):** the dark fluted sculpture sits on an ink panel (`#121214`) on the Split bill card; Home uses a full-bleed ink band behind the greeting, hero and action row (bottom corners 32 px), and the status bar text turns light while Home is at rest. Light text inside. At most one ink panel per screen.
+- **Ink panel (light theme):** the dark fluted sculpture sits on an ink panel (`#121214`) on the Split bill card; Home has no dark band in light (#49): the light sculpture runs full-bleed behind the greeting and hero, and the status bar text stays dark. Light text inside the ink panel. At most one ink panel per screen.
 - Text on glass must keep 4.5:1 against the darkest or lightest point behind it; the hero panel uses a stronger tint (`hero-glass`) for that.
 
 ## 5. Dot matrix

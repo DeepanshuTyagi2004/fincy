@@ -41,7 +41,7 @@ Colour is grey everywhere except **Fincy Teal**, used only for: the primary butt
 | `accent` (Fincy Teal) | `#5CC8B2` | `#0A7363` | See above |
 | `on-accent` | `#04211C` | `#FFFFFF` | Text and icons on teal |
 | `accent-soft` | teal 14% | `#DDF0EB` | Teal chips ("Pick category", "Paid") |
-| `ink` | n/a | `#121214` | Light theme only: dark scope behind the fluted sculpture: Home's full-bleed top band (greeting, hero, actions, rounded bottom corners) and the Split bill card, at most one per screen |
+| `ink` | n/a | `#121214` | Light theme only: dark scope behind the fluted sculpture on the Split bill card only (Home has no dark band in light, #49) |
 | Glass and dots (light) | n/a | white 82% glass, 1 px black 6% border; unlit dots black 5%, lit `#A3A3AA` | Cards and the dot matrix |
 | Hero card | dark radial gradient `#2C2C30` to `#111113` | same as dark | Main figure on Home and Split |
 
@@ -61,7 +61,7 @@ Contrast (WCAG): every text pair above is at least 4.5:1, checked on 2026-12-05.
 ## Screens
 
 1. **Home**: greeting, spent this month on frosted glass over the fluted sculpture, Add / swap / Split, this week as a dot chart, recent payments.
-2. **Insights**: Overview / Spent / Received, a cluster of dot pies sized by share (a ring of dots lit clockwise to each category's share, icon, name, share and amount inside, the picked one in teal) with a readout under it, then the month total in dot digits and two category cards with dot charts.
+2. **Insights**: Overview / Spent / Received, the month total in the card header, a centred cluster of pies sized by share (each wrapped by a two-row dot ring outside its edge, lit clockwise to its share in ink; icon, name, share and amount inside; the picked one in teal) with a detail row under it (icon, name, share, amount, change vs last month), then the month total in dot digits and two category cards with dot charts.
 3. **Budgets**: dot-matrix gauge for what is left, per-category dot progress (over budget marked with an icon and "over"), a savings goal.
 4. **Splits**: what you get back and owe, a bill found in SMS with a one-tap split, groups.
 5. **Transaction**: opened from a row by container transform; details, source, this merchant this month.
