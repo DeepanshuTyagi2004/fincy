@@ -169,6 +169,59 @@
     await openPay('bescom'); click('[data-act="sp-newgroup"]'); await wait(50);
     ok(!on('.grp[data-grp="flat"]') && $('[data-act="sp-savegroup"]').getAttribute('aria-pressed') === 'true' && !$('#spGroupName').hidden, 'state');
   });
+  const setShares = async (vals) => { for (const [w, v] of Object.entries(vals)) { const i = $(`[data-share="${w}"]`); i.value = v; i.dispatchEvent(new Event('input')); } await wait(50); };
+  check('adjust shares shows equal rows', async () => {
+    await openPay('bescom'); click('[data-act="sp-adjust"]'); await wait(50);
+    ok($('#sh-new-split').dataset.step === '3' && $$('.sharerow').length === 4, 'rows');
+    ok($$('.sharerow').every((r) => r.textContent.includes('₹810')), 'amounts');
+  });
+  check('exact must add up', async () => {
+    await openPay('bescom'); click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); await wait(50);
+    await setShares({ me: 1000, rohan: 1000, priya: 1000, kabir: 240 });
+    ok(text('#spLeft') === 'Adds up' && !$('[data-act="sp-save"]').disabled, 'balanced');
+    await setShares({ kabir: 200 }); ok(text('#spLeft') === '₹40 left to assign' && $('[data-act="sp-save"]').disabled, text('#spLeft'));
+    await setShares({ kabir: 300 }); ok(text('#spLeft') === '₹60 over', text('#spLeft'));
+  });
+  check('percent must reach 100', async () => {
+    await openPay('bescom'); click('[data-act="sp-adjust"]'); click('[data-spmode="pc"]'); await wait(50);
+    await setShares({ me: 25, rohan: 25, priya: 25, kabir: 20 });
+    ok(text('#spLeft') === '5% left' && $('[data-act="sp-save"]').disabled, text('#spLeft'));
+  });
+  check('equal remainder goes to you', async () => {
+    await openFromChooser('[data-act="split-new"]'); click('[data-act="sp-type"]');
+    for (const k of ['1', '0', '0', '0']) click(`[data-spkey="${k}"]`);
+    click('[data-act="sp-amount-next"]'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-adjust"]'); await wait(50);
+    ok(text('.sharerow[data-who="me"]').includes('₹333.34') && text('.sharerow[data-who="rohan"]').includes('₹333.33'), 'shares');
+  });
+  check('save from step 2', async () => {
+    await openPay('bescom'); click('[data-act="sp-save"]'); await wait(1600);
+    ok(!$('#sh-new-split').classList.contains('on'), 'sheet open');
+    ok(text('#tb') === 'Split saved in Flat 302' && text('#ts') === 'Rohan, Priya +1 owe you ₹810', text('#tb') + ' / ' + text('#ts'));
+    ok($('#owed').dataset.count === '4050' && $('#sugg').style.display === 'none', 'totals');
+  });
+  check('save as a new group', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-savegroup"]'); await wait(50);
+    ok($('[data-act="sp-save"]').disabled, 'new group needs a name');
+    $('#spGroupName').value = 'Movie night'; $('#spGroupName').dispatchEvent(new Event('input'));
+    click('[data-act="sp-save"]'); await wait(1600);
+    ok(text('#tb') === 'Split saved in Movie night' && text('#ts') === 'Rohan and Priya owe you ₹162', text('#ts'));
+    ok(text('#groups').includes('Movie night'), 'group row');
+  });
+  check('paid by someone else', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-adjust"]'); click('[data-paid="rohan"]'); click('[data-act="sp-save"]'); await wait(1600);
+    ok(text('#ts') === 'You owe Rohan ₹162' && $('#owe').dataset.count === '512', text('#ts'));
+  });
+  check('typed number of a known person selects them', async () => {
+    await openPay('swiggy'); click('[data-act="sp-allow"]'); await wait(50); click('[data-act="sys-deny"]'); await wait(50);
+    $('#spPhone').value = '98765 01001'; click('[data-act="sp-add-phone"]'); await wait(50);
+    ok(on('.person[data-person="rohan"]') && !$('.person[data-person^="ph"]') && text('#spSum').startsWith('2 people'), text('#spSum'));
+    $('#spPhone').value = '12345'; click('[data-act="sp-add-phone"]'); await wait(50);
+    ok(text('#spPhoneErr') !== '', 'error shown');
+    $('#spPhone').dispatchEvent(new Event('input')); ok(text('#spPhoneErr') === '', 'error not cleared on edit');
+  });
   // ---- end of checks ----
 
   (async () => {

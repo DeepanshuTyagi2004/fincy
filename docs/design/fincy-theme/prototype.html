@@ -312,6 +312,24 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .sp-foot .btn.pr{width:auto;flex:none;padding:0 22px;height:48px}
 .sp-foot .adj{display:block;width:100%;height:36px;margin-top:4px;font-size:13.5px;font-weight:500;color:var(--text-2)}
 .sp-foot .adj:disabled{opacity:.4;pointer-events:none}
+.sp-seg{display:flex;margin-top:12px}.sp-seg button{flex:1;padding:0;text-align:center}
+.sharerow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sharerow:last-child{border-bottom:0}
+.sharerow .pv{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;background:var(--surface-3);flex:none}
+.sharerow .nm{flex:1;min-width:0;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sharerow .am{font-size:15px;font-weight:600;font-feature-settings:"tnum" 1}
+.shin{display:flex;align-items:center;gap:4px;height:40px;width:112px;padding:0 12px;border-radius:14px;background:var(--glass);border:1px solid var(--glass-line);color:var(--text-2)}
+.shin:focus-within{border-color:var(--accent)}
+.shin input{flex:1;min-width:0;width:100%;font:inherit;font-size:15px;font-weight:600;color:var(--text);background:none;border:0;outline:0;text-align:right}
+.sp-left{margin:10px 0 0;font-size:13.5px;font-weight:500;color:var(--text-2)}
+.sp-left.bad{color:#FF8A80}
+:root[data-theme=light] .sp-left.bad{color:#B3261E}
+.sp-foot .btn.pr{transition:width 380ms var(--e-emph)}
+.sp-foot .btn.pr .ok{display:none}
+.sp-foot .btn.pr.done{padding:0;pointer-events:none}.sp-foot .btn.pr.done .lb{display:none}.sp-foot .btn.pr.done .ok{display:block;width:24px;height:24px}
+.sp-foot .btn.pr.done .ok path{stroke-dasharray:24;stroke-dashoffset:24;animation:draw 360ms var(--e-std) 220ms forwards}
+.reduce .sp-foot .btn.pr{transition-duration:1ms!important}
+.reduce .sp-foot .btn.pr.done .ok path{animation:none;stroke-dashoffset:0}
 .sysp{position:absolute;inset:0;z-index:55;background:rgba(0,0,0,.4);display:grid;place-items:center}
 .sysp[hidden]{display:none}
 .sysp .box{width:270px;border-radius:14px;background:rgba(242,242,247,.97);color:#000;text-align:center;overflow:hidden;font-family:-apple-system,system-ui,sans-serif}
@@ -631,7 +649,7 @@ const splitsHTML = `
     <div class="row between" data-in><div class="ttl">Splits</div><button class="gb p" aria-label="New group">${ic('plus')}</button></div>
     <div class="gc" style="padding:18px;margin-top:16px;display:grid;grid-template-columns:1fr 1fr" data-in>
       <div><div class="lbl">You get back</div><div class="bigs" style="font-size:26px;color:var(--accent)" id="owed" data-count="1620" data-sign="+">₹0</div></div>
-      <div style="border-left:1px solid var(--line);padding-left:16px"><div class="lbl">You owe</div><div class="bigs" style="font-size:26px" data-count="350" data-sign="-">₹0</div></div>
+      <div style="border-left:1px solid var(--line);padding-left:16px"><div class="lbl">You owe</div><div class="bigs" style="font-size:26px" id="owe" data-count="350" data-sign="-">₹0</div></div>
     </div>
     <div class="gc" style="padding:16px;margin-top:12px" data-in id="sugg">
       <div class="row g8"><span class="pulse"></span><span class="lbl">Found in your SMS · 4:05 PM</span></div>
@@ -639,7 +657,7 @@ const splitsHTML = `
       <button class="btn pr p" style="height:46px;margin-top:14px;font-size:15px" data-act="split">Split with Flat 302</button>
     </div>
     <div class="h2" style="margin:24px 0 6px" data-in>Groups</div>
-    <div class="gc" style="padding:2px 16px" data-in>
+    <div class="gc" style="padding:2px 16px" data-in id="groups">
       <div class="prow"><div class="stack"><span>R</span><span>P</span><span>K</span></div><div style="flex:1"><div style="font-size:15px;font-weight:500">Flat 302</div><div class="cap">4 people · rent, bills, groceries</div></div><div class="amt in" style="font-size:14px">+₹1,620</div></div>
       <div class="prow"><div class="stack"><span>M</span><span>S</span><span>T</span></div><div style="flex:1"><div style="font-size:15px;font-weight:500">Goa trip</div><div class="cap">5 people · March 2027</div></div><div class="amt" style="font-size:14px">−₹350</div></div>
       <div class="prow"><div class="stack"><span>D</span><span>V</span></div><div style="flex:1"><div style="font-size:15px;font-weight:500">Office lunch</div><div class="cap">3 people</div></div><div class="cap">Settled</div></div>
@@ -776,13 +794,20 @@ const splitSheet = `
       <div id="spContacts"></div>
       <div class="gc sp-save" id="spSaveGroup" hidden>
         <div class="row"><span>Save as group</span><button class="tg p" data-act="sp-savegroup" aria-pressed="false" aria-label="Save as group"></button></div>
-        <input class="sp-note" id="spGroupName" type="text" placeholder="Group name" maxlength="24" autocomplete="off" hidden>
+        <input class="sp-note" id="spGroupName" type="text" placeholder="Name the group" maxlength="24" autocomplete="off" hidden>
       </div>
     </div>
-    <div class="sp-pane" data-pane="3" hidden></div>
+    <div class="sp-pane" data-pane="3" hidden>
+      <div class="h2">How to split</div>
+      <div class="seg sp-seg" id="spMode"><span class="si"></span><button class="p on" data-spmode="eq">Equally</button><button class="p" data-spmode="ex">Exact</button><button class="p" data-spmode="pc">Percent</button></div>
+      <div id="spShares" style="margin-top:8px"></div>
+      <div class="sp-left" id="spLeft" aria-live="polite"></div>
+      <div class="lbl sp-lbl">Paid by</div>
+      <div class="sp-row" id="spPaid"></div>
+    </div>
   </div>
   <div class="sp-foot" id="spFoot" hidden>
-    <div class="sum"><div id="spSum"></div><button class="btn pr p" data-act="sp-save">Save split</button></div>
+    <div class="sum"><div id="spSum"></div><button class="btn pr p" data-act="sp-save"><span class="lb">Save split</span><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button></div>
     <button class="adj p" data-act="sp-adjust">Adjust shares ›</button>
   </div>
 </div>`;
@@ -938,7 +963,7 @@ function renderAmt(pop) {
 }
 
 // split sheet
-const newSp = () => ({ step: 1, pay: null, paise: 0, note: '', group: null, people: new Set(), saveGroup: false, groupName: '', mode: 'eq', shares: {}, paidBy: 'me', typing: false });
+const newSp = () => ({ step: 1, pay: null, paise: 0, note: '', group: null, people: new Set(), saveGroup: false, groupName: '', mode: 'eq', shares: {}, paidBy: 'me', typing: false, saving: false });
 S.sp = newSp();
 const spSheet = () => $('#sh-new-split', phone);
 const spDigits = () => (S.sp.paise ? String(S.sp.paise / 100) : '');
@@ -966,15 +991,15 @@ function spWho() {
   else if (S.contacts === 'denied') {
     if (!$('#spPhone', phone)) box.innerHTML = `<div class="gc sp-card" style="margin-top:16px"><p>Type a phone number</p><div class="sp-phone"><input class="sp-note" id="spPhone" type="tel" inputmode="tel" placeholder="98765 43210" autocomplete="off" aria-label="Phone number"><button class="btn pr p" data-act="sp-add-phone">Add</button></div><div class="sp-err" id="spPhoneErr" role="alert"></div></div>`;
     $('#spPhone', phone).value = keep;
+    if (!$('#spPhone', phone).dataset.bound) { $('#spPhone', phone).dataset.bound = 1; $('#spPhone', phone).addEventListener('input', () => { $('#spPhoneErr', phone).textContent = ''; }); }
   } else {
     box.innerHTML = '<div class="lbl sp-lbl">From contacts</div>' + Object.values(CONTACTS).map((c) => `<button class="contact p ${sp.people.has(c.id) ? 'on' : ''}" data-contact="${c.id}" aria-pressed="${sp.people.has(c.id)}" ${spMatch(c, q) ? '' : 'hidden'}><span class="av">${initial(c.name)}</span><span class="m"><span class="n">${c.name}</span><span class="s">${c.onFincy ? c.phone : 'Not on Fincy yet · invite by SMS'}</span></span>${ic('check')}</button>`).join('');
   }
-  const n = sp.people.size, none = n === 0;
-  $('#spSum', phone).textContent = none ? 'Pick people to split with' : `${splitCount()} people · ${rsText(eachPaise())} each`;
-  $('[data-act="sp-save"]', phone).disabled = none; $('[data-act="sp-adjust"]', phone).disabled = none;
+  const n = sp.people.size;
   $('#spSaveGroup', phone).hidden = sp.group || !(n >= 2 || sp.saveGroup);
   $('[data-act="sp-savegroup"]', phone).setAttribute('aria-pressed', sp.saveGroup);
   $('#spGroupName', phone).hidden = !sp.saveGroup;
+  spFoot();
 }
 function spPickGroup(id) {
   const sp = S.sp;
@@ -997,6 +1022,8 @@ function spAddPhone() {
   if (!/^\d{10}$/.test(d)) { err.textContent = 'Enter a 10-digit mobile number'; return; }
   const phoneTxt = `+91 ${d.slice(0, 5)} ${d.slice(5)}`;
   err.textContent = ''; $('#spPhone', phone).value = '';
+  const known = [...Object.values(PEOPLE), ...Object.values(CONTACTS)].find((x) => x.phone.replace(/\D/g, '').slice(-10) === d);
+  if (known) return spAddPerson(known);
   spAddPerson({ id: 'ph' + d, name: phoneTxt, phone: phoneTxt, onFincy: false });
 }
 function spContactsAnswer(allow) {
@@ -1021,6 +1048,7 @@ function spRender() {
   $('[data-act="sp-back"]', sh).hidden = sp.step === 1 && !sp.typing;
   if (sp.step === 2) { $('#spTitle', sh).textContent = spTitle(); spWho(); }
   $('#spFoot', sh).hidden = sp.step < 2;
+  if (sp.step === 3) spStep3();
   if (sp.typing) renderSpAmt(false);
 }
 // pane and height change: change() sets the final state at once; WAAPI only decorates it
@@ -1051,7 +1079,7 @@ function spTyping(on) {
   }, on ? 1 : -1);
 }
 function spClearInputs() {
-  $('#spSearch', phone).value = ''; $('#spGroupName', phone).value = '';
+  $('#spSearch', phone).value = ''; $('#spGroupName', phone).value = ''; S.sp.groupName = '';
   const ph = $('#spPhone', phone); if (ph) ph.value = '';
   const er = $('#spPhoneErr', phone); if (er) er.textContent = '';
 }
@@ -1062,7 +1090,7 @@ function openSplit(payId) {
     Object.assign(S.sp, { pay: pay.id, paise: pay.paise, note: '', typing: false }); spPreselect(pay); spClearInputs();
     return goStep(2);
   }
-  S.sp = newSp();
+  S.sp = newSp(); spSaveBtnReset();
   if (pay) { S.sp.pay = pay.id; S.sp.paise = pay.paise; S.sp.step = 2; spPreselect(pay); }
   $('#spNote', phone).value = ''; spClearInputs();
   spRender();
@@ -1079,6 +1107,118 @@ function spAmountNext() {
   if (!S.sp.paise) return;
   S.sp.note = $('#spNote', phone).value.trim();
   goStep(2);
+}
+
+// step 3 and save
+const spIds = () => ['me', ...S.sp.people];
+const spName = (w) => (w === 'me' ? 'You' : w.startsWith('ph') ? PEOPLE[w].name : PEOPLE[w].name.split(' ')[0]);
+const toPaise = (v) => { const x = Math.round(parseFloat(v) * 100); return Number.isNaN(x) ? 0 : x; }; // rupees or percent, 2 decimals, empty = 0
+const trimNum = (h) => String(+(h / 100).toFixed(2)); // hundredths to "333.34" / "25"
+function equalShares() {
+  const sp = S.sp, ids = spIds(), e = eachPaise(), out = {};
+  ids.forEach((w) => { out[w] = e; });
+  out.me = sp.paise - e * (ids.length - 1); // the payer's share takes the extra paise
+  return out;
+}
+function sharesPaise() {
+  const sp = S.sp, ids = spIds(), out = {};
+  if (sp.mode === 'eq') return equalShares();
+  if (sp.mode === 'ex') { ids.forEach((w) => { out[w] = toPaise(sp.shares[w]); }); return out; }
+  ids.forEach((w) => { out[w] = Math.round(sp.paise * toPaise(sp.shares[w]) / 10000); });
+  out.me += sp.paise - ids.reduce((a, w) => a + out[w], 0); // rounding difference goes to me
+  return out;
+}
+function spPrefill() { // start Exact / Percent from the equal split so the user edits a balanced set
+  const sp = S.sp, ids = spIds(), n = ids.length; sp.shares = {};
+  if (sp.mode === 'ex') { const eq = equalShares(); ids.forEach((w) => { sp.shares[w] = trimNum(eq[w]); }); }
+  if (sp.mode === 'pc') { const o = Math.floor(10000 / n); ids.forEach((w) => { sp.shares[w] = trimNum(w === 'me' ? 10000 - o * (n - 1) : o); }); }
+}
+function spLeft() {
+  const sp = S.sp, ids = spIds();
+  if (sp.mode === 'eq') return { ok: true, msg: 'Adds up' };
+  if (sp.mode === 'ex') {
+    const d = sp.paise - ids.reduce((a, w) => a + toPaise(sp.shares[w]), 0);
+    return d === 0 ? { ok: true, msg: 'Adds up' } : { ok: false, msg: d > 0 ? `${rsText(d)} left to assign` : `${rsText(-d)} over` };
+  }
+  const d = 10000 - ids.reduce((a, w) => a + toPaise(sp.shares[w]), 0);
+  return d === 0 ? { ok: true, msg: 'Adds up' } : { ok: false, msg: d > 0 ? `${trimNum(d)}% left` : `${trimNum(-d)}% over` };
+}
+function spFoot() {
+  const sp = S.sp, n = sp.people.size, btn = $('[data-act="sp-save"]', phone);
+  $('#spSum', phone).textContent = n === 0 ? 'Pick people to split with' : sp.step === 3 ? `${rsText(sp.paise)} · ${splitCount()} people` : `${splitCount()} people · ${rsText(eachPaise())} each`;
+  const nameOk = !sp.saveGroup || sp.group || sp.groupName.trim();
+  btn.disabled = !n || !nameOk || (sp.step === 3 && !spLeft().ok);
+  $('[data-act="sp-adjust"]', phone).disabled = !n; $('[data-act="sp-adjust"]', phone).hidden = sp.step === 3;
+}
+function spLeftUpdate() {
+  const L = spLeft(), el = $('#spLeft', phone);
+  el.textContent = L.msg; el.classList.toggle('bad', !L.ok); el.hidden = S.sp.mode === 'eq';
+  spFoot();
+}
+function spStep3() {
+  const sp = S.sp, sh = spSheet(), sp3 = sharesPaise();
+  $$('#spMode button', sh).forEach((b) => b.classList.toggle('on', b.dataset.spmode === sp.mode));
+  slide(null, $('#spMode .si', sh), $('#spMode .on', sh));
+  $('#spShares', sh).innerHTML = spIds().map((w) => `<div class="sharerow" data-who="${w}"><span class="pv">${initial(spName(w))}</span><span class="nm">${spName(w)}</span>${
+    sp.mode === 'eq' ? `<span class="am">${rsText(sp3[w])}</span>`
+      : `<label class="shin">${sp.mode === 'ex' ? '₹' : ''}<input data-share="${w}" inputmode="decimal" autocomplete="off" aria-label="${spName(w)}" value="${sp.shares[w] ?? ''}">${sp.mode === 'pc' ? '%' : ''}</label>`}</div>`).join('');
+  $$('[data-share]', sh).forEach((i) => i.addEventListener('input', () => { sp.shares[i.dataset.share] = i.value; spLeftUpdate(); }));
+  $('#spPaid', sh).innerHTML = spIds().map((w) => `<button class="p ${sp.paidBy === w ? 'on' : ''}" data-paid="${w}" aria-pressed="${sp.paidBy === w}">${spName(w)}</button>`).join('');
+  spLeftUpdate();
+}
+function spAdjust() {
+  const sp = S.sp; sp.mode = 'eq'; sp.shares = {};
+  if (sp.paidBy !== 'me' && !sp.people.has(sp.paidBy)) sp.paidBy = 'me';
+  goStep(3);
+}
+function spSetMode(m) { S.sp.mode = m; spPrefill(); spStep3(); }
+function spSetPaid(w) { S.sp.paidBy = w; $$('#spPaid button', phone).forEach((b) => { b.classList.toggle('on', b.dataset.paid === w); b.setAttribute('aria-pressed', b.dataset.paid === w); }); }
+const spTimers = [];
+const spLater = (fn, ms) => spTimers.push(setTimeout(fn, ms));
+function spSaveBtnReset() {
+  const b = $('[data-act="sp-save"]', phone); b.classList.remove('done'); b.style.width = '';
+}
+function owedSub(sh, ids) {
+  const who = ids.filter((w) => w !== 'me' && sh[w] > 0);
+  if (!who.length) return 'Nothing to collect';
+  const names = who.map(spName), total = who.reduce((a, w) => a + sh[w], 0);
+  const x = who.every((w) => sh[w] === sh[who[0]]) ? rsText(sh[who[0]]) : `${rsText(total)} in all`;
+  if (who.length === 1) return `${names[0]} owes you ${x}`;
+  if (who.length === 2) return `${names[0]} and ${names[1]} owe you ${x}`;
+  return `${names[0]}, ${names[1]} +${who.length - 2} owe you ${x}`;
+}
+function bumpTotal(el, add, sign) {
+  const from = +el.dataset.count, to = Math.round((from + add / 100) * 100) / 100;
+  el.dataset.count = to;
+  if (S.tab === 'splits' && !S.stack.length) countTo(el, to, { from, sign }); else el.innerHTML = inr(Math.round(to), { sign });
+}
+function spSave() {
+  const sp = S.sp, btn = $('[data-act="sp-save"]', phone);
+  if (sp.saving || btn.disabled) return;
+  if (sp.step === 2) { sp.mode = 'eq'; sp.paidBy = 'me'; }
+  if (sp.paidBy !== 'me' && !sp.people.has(sp.paidBy)) sp.paidBy = 'me';
+  const ids = spIds(), sh = sharesPaise(), pay = sp.pay;
+  const grp = sp.group ? GROUPS[sp.group].name : sp.saveGroup ? sp.groupName.trim() : '';
+  const title = grp ? `Split saved in ${grp}` : 'Split saved';
+  const sub = sp.paidBy === 'me' ? owedSub(sh, ids) : `You owe ${spName(sp.paidBy)} ${rsText(sh.me)}`;
+  const owedTotal = ids.reduce((a, w) => a + (w === 'me' ? 0 : sh[w]), 0), members = [...sp.people], paidBy = sp.paidBy;
+  const newGroup = !sp.group && sp.saveGroup && grp;
+  sp.saving = true;
+  btn.style.width = btn.offsetWidth + 'px'; void btn.offsetWidth; btn.style.width = '48px'; btn.classList.add('done');
+  spLater(() => toast(title, sub), 520);
+  spLater(() => {
+    if (paidBy === 'me') bumpTotal($('#owed', phone), owedTotal, '+'); else bumpTotal($('#owe', phone), sh.me, '-');
+    if (pay === 'bescom') $('#sugg', phone).style.display = 'none';
+    if (newGroup) {
+      GROUPS['g' + Date.now()] = { name: grp, members, added: true };
+      const row = document.createElement('div'); row.className = 'prow flash'; row.dataset.new = '';
+      row.innerHTML = `<div class="stack">${members.slice(0, 3).map((id) => `<span>${initial(PEOPLE[id].name)}</span>`).join('')}</div><div style="flex:1"><div style="font-size:15px;font-weight:500"></div><div class="cap">${members.length + 1} people</div></div>`;
+      row.querySelector('div[style]').textContent = grp;
+      $('#groups', phone).appendChild(row);
+    }
+    closeSheet();
+    spLater(spSaveBtnReset, 400);
+  }, 1100);
 }
 
 // island toast
@@ -1114,9 +1254,9 @@ function itab(btn) {
 
 // actions
 $('#spSearch', phone).addEventListener('input', spWho);
-$('#spGroupName', phone).addEventListener('input', (e) => { S.sp.groupName = e.target.value; });
+$('#spGroupName', phone).addEventListener('input', (e) => { S.sp.groupName = e.target.value; spFoot(); });
 phone.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-act],[data-go],[data-open],[data-opt],[data-key],[data-spkey],[data-chip],[data-tab],[data-seg],[data-pay],[data-grp],[data-person],[data-contact],#scrim');
+  const t = e.target.closest('[data-act],[data-go],[data-open],[data-opt],[data-key],[data-spkey],[data-chip],[data-tab],[data-seg],[data-pay],[data-grp],[data-person],[data-contact],[data-spmode],[data-paid],#scrim');
   if (!t) return;
   if (t.id === 'scrim') return S.chooser ? closeChooser() : closeSheet();
   if (t.dataset.pay) return openSplit(t.dataset.pay);
@@ -1153,6 +1293,10 @@ phone.addEventListener('click', (e) => {
   if (a === 'sp-savegroup') { S.sp.saveGroup = !S.sp.saveGroup; spWho(); return S.sp.saveGroup && $('#spGroupName', phone).focus(); }
   if (a === 'sp-back') return S.sp.step > 1 ? goStep(S.sp.step - 1) : spTyping(false);
   if (a === 'sp-amount-next') return spAmountNext();
+  if (a === 'sp-adjust') return spAdjust();
+  if (a === 'sp-save') return spSave();
+  if (t.dataset.spmode) return spSetMode(t.dataset.spmode);
+  if (t.dataset.paid) return spSetPaid(t.dataset.paid);
   if (a === 'add-new') { closeChooser(); return openSheet('add'); }
   if (a === 'add') return S.sheet === 'add' ? closeSheet() : openSheet('add');
   if (a === 'close') return closeSheet();
@@ -1208,7 +1352,12 @@ function splash() {
   setTimeout(() => sp.classList.add('gone'), 2300);
 }
 function reset() {
+  spTimers.splice(0).forEach(clearTimeout);
   closeSheet(); closeChooser();
+  for (const id of Object.keys(GROUPS)) if (GROUPS[id].added) delete GROUPS[id];
+  $$('#groups [data-new]', phone).forEach((n) => n.remove());
+  { const o = $('#owed', phone), w = $('#owe', phone); o.dataset.count = 1620; o.innerHTML = inr(1620, { sign: '+' }); w.dataset.count = 350; w.innerHTML = inr(350, { sign: '-' }); }
+  S.sp = newSp(); spSaveBtnReset(); spClearInputs(); $('#spNote', phone).value = ''; spRender();
   S.contacts = 'ask'; $('#sysPrompt', phone).hidden = true;
   for (const id of Object.keys(PEOPLE)) if (PEOPLE[id].added) delete PEOPLE[id];
   while (S.stack.length) { const top = S.stack.pop(); scr(top.name).classList.remove('show'); scr(top.name).style.zIndex = ''; }
