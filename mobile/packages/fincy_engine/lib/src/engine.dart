@@ -1,0 +1,161 @@
+import 'package:drift/drift.dart';
+import 'package:meta/meta.dart';
+
+import 'domain/money.dart';
+import 'domain/time.dart';
+import 'domain/transaction.dart';
+import 'ingest/incoming_sms.dart';
+import 'parse/bundle.dart';
+import 'parse/parser.dart';
+import 'pipeline/ingest.dart';
+import 'store/database.dart';
+
+/// How many messages of each kind one [FincyEngine.ingest] call handled.
+final class IngestReport {
+  const IngestReport({
+    required this.parsed,
+    required this.duplicates,
+    required this.nonFinancial,
+    required this.rejected,
+    required this.unknown,
+  });
+
+  final int parsed;
+  final int duplicates;
+  final int nonFinancial;
+  final int rejected;
+  final int unknown;
+}
+
+final class LedgerEntry {
+  const LedgerEntry({
+    required this.id,
+    required this.amount,
+    required this.direction,
+    required this.ledgerClass,
+    required this.occurredAt,
+    required this.bank,
+    required this.method,
+    this.accountLast4,
+    this.counterparty,
+    this.upiId,
+  });
+
+  final int id;
+  final Paise amount;
+  final Direction direction;
+  final LedgerClass ledgerClass;
+  final DateTime occurredAt;
+  final String bank;
+  final String? accountLast4;
+  final String? counterparty;
+  final String? upiId;
+  final PaymentMethod method;
+}
+
+/// Totals for one IST calendar month. [spend] is a positive amount.
+final class MonthSummary {
+  const MonthSummary({
+    required this.spend,
+    required this.income,
+    required this.needsReview,
+  });
+
+  final Paise spend;
+  final Paise income;
+  final int needsReview;
+}
+
+/// The one entry point the app uses: SMS in, ledger out.
+final class FincyEngine {
+  FincyEngine._(this._db, this._parser, this._key);
+
+  final FincyDatabase _db;
+  final Parser _parser;
+  final List<int> _key;
+
+  static Future<FincyEngine> open({
+    required QueryExecutor executor,
+    required String parserBundleJson,
+    required List<int> fingerprintKey,
+  }) async {
+    if (fingerprintKey.length != 32) {
+      throw ArgumentError.value(
+        fingerprintKey.length,
+        'fingerprintKey',
+        'must be 32 bytes',
+      );
+    }
+    return FincyEngine._(
+      FincyDatabase(executor),
+      Parser(ParserBundle.fromJson(parserBundleJson)),
+      List.unmodifiable(fingerprintKey),
+    );
+  }
+
+  @visibleForTesting
+  FincyDatabase get database => _db;
+
+  Future<IngestReport> ingest(List<IncomingSms> messages) async {
+    final counts = <IngestResult, int>{};
+    for (final sms in messages) {
+      final result = await ingestOne(_db, _parser, _key, sms);
+      counts.update(result, (n) => n + 1, ifAbsent: () => 1);
+    }
+    return IngestReport(
+      parsed: counts[IngestResult.parsed] ?? 0,
+      duplicates: counts[IngestResult.duplicate] ?? 0,
+      nonFinancial: counts[IngestResult.nonFinancial] ?? 0,
+      rejected: counts[IngestResult.rejected] ?? 0,
+      unknown: counts[IngestResult.unknown] ?? 0,
+    );
+  }
+
+  /// Every transaction, newest first. Emits again whenever the ledger changes.
+  Stream<List<LedgerEntry>> watchLedger() {
+    final query = _db.select(_db.transactions)
+      ..orderBy([
+        (t) => OrderingTerm.desc(t.occurredAt),
+        (t) => OrderingTerm.desc(t.id),
+      ]);
+    return query.watch().map((rows) => rows.map(_entryOf).toList());
+  }
+
+  Future<MonthSummary> monthSummary(int year, int month) async {
+    final range = istMonthRangeUtc(year, month);
+    final rows =
+        await (_db.select(_db.transactions)..where(
+              (t) =>
+                  t.occurredAt.isBiggerOrEqualValue(range.fromUtc) &
+                  t.occurredAt.isSmallerThanValue(range.toUtc),
+            ))
+            .get();
+    var spend = const Paise(0);
+    var income = const Paise(0);
+    var needsReview = 0;
+    for (final row in rows) {
+      final amount = Paise(row.amountPaise);
+      final ledgerClass = LedgerClass.values.byName(row.ledgerClass);
+      if (ledgerClass == LedgerClass.spend) spend += amount;
+      if (ledgerClass == LedgerClass.income) income += amount;
+      if (ledgerClass == LedgerClass.needsReview) needsReview++;
+    }
+    return MonthSummary(spend: spend, income: income, needsReview: needsReview);
+  }
+
+  Future<void> close() => _db.close();
+}
+
+LedgerEntry _entryOf(TxnRow row) => LedgerEntry(
+  id: row.id,
+  amount: Paise(row.amountPaise),
+  direction: Direction.values.byName(row.direction),
+  ledgerClass: LedgerClass.values.byName(row.ledgerClass),
+  // Drift reads DateTime columns back in local time.
+  occurredAt: row.occurredAt.toUtc(),
+  bank: row.bank,
+  accountLast4: row.accountLast4,
+  counterparty: row.counterparty,
+  upiId: row.upiId,
+  method: PaymentMethod.values.byName(row.method),
+);

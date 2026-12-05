@@ -1,0 +1,239 @@
+import 'package:drift/native.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/store/database.dart'
+    show TransactionsCompanion;
+import 'package:test/test.dart';
+
+import 'support.dart';
+
+void main() {
+  final key = List<int>.generate(32, (i) => i);
+  final fixtures = loadFixtures();
+
+  Map<String, Object?> fixture(String name) =>
+      fixtures.firstWhere((f) => f['name'] == name);
+
+  IncomingSms smsOf(
+    String name, {
+    String? sender,
+    String? body,
+    DateTime? receivedAt,
+  }) => smsFromFixture(
+    fixture(name),
+    sender: sender,
+    body: body,
+    receivedAt: receivedAt,
+  );
+
+  List<IncomingSms> allMessages() => [
+    for (final f in fixtures) smsFromFixture(f),
+  ];
+
+  late FincyEngine engine;
+
+  setUp(() async {
+    engine = await FincyEngine.open(
+      executor: NativeDatabase.memory(),
+      parserBundleJson: bundleJson(),
+      fingerprintKey: key,
+    );
+  });
+
+  tearDown(() => engine.close());
+
+  Future<List<LedgerEntry>> ledger() => engine.watchLedger().first;
+
+  Future<int> countRows(String table) async {
+    final row = await engine.database
+        .customSelect('SELECT COUNT(*) AS n FROM $table')
+        .getSingle();
+    return row.read<int>('n');
+  }
+
+  test('ingesting every fixture reports each outcome', () async {
+    final report = await engine.ingest(allMessages());
+    expect(report.parsed, 9);
+    expect(report.duplicates, 0);
+    expect(report.nonFinancial, 7);
+    expect(report.rejected, 2);
+    expect(report.unknown, 1);
+
+    final entries = await ledger();
+    expect(entries, hasLength(6));
+    final times = entries.map((e) => e.occurredAt).toList();
+    expect(times, [...times]..sort((a, b) => b.compareTo(a)));
+    expect(times.every((t) => t.isUtc), isTrue);
+    final upi = entries.firstWhere((e) => e.counterparty == null);
+    expect(upi.bank, 'HDFC');
+    expect(entries.map((e) => e.amount.value), contains(49900));
+  });
+
+  test('non-financial messages leave no event row, only a count', () async {
+    await engine.ingest(allMessages());
+    expect(await countRows('source_events'), 12);
+    final stats = await engine.database
+        .customSelect('SELECT kind, count FROM ingest_stats')
+        .get();
+    final total = stats.fold<int>(0, (sum, r) => sum + r.read<int>('count'));
+    expect(total, 7);
+    final otp = stats.firstWhere((r) => r.read<String>('kind') == 'otp');
+    expect(otp.read<int>('count'), 1);
+  });
+
+  test('re-ingesting the same batch only counts duplicates', () async {
+    await engine.ingest(allMessages());
+    final report = await engine.ingest(allMessages());
+    expect(report.duplicates, 12);
+    expect(report.nonFinancial, 7);
+    expect(report.parsed, 0);
+    expect((await ledger()), hasLength(6));
+  });
+
+  test('same inbox id is a duplicate even if the text differs', () async {
+    final first = IncomingSms(
+      sender: 'AD-HDFCBK',
+      body: smsOf('hdfc_upi_credit').body,
+      receivedAt: DateTime.utc(2026, 12, 5, 11),
+      inboxId: 7,
+    );
+    final second = IncomingSms(
+      sender: 'AD-HDFCBK',
+      body: smsOf('hdfc_card_spent').body,
+      receivedAt: DateTime.utc(2026, 12, 6, 11),
+      inboxId: 7,
+    );
+    await engine.ingest([first]);
+    final report = await engine.ingest([second]);
+    expect(report.duplicates, 1);
+    expect(await ledger(), hasLength(1));
+  });
+
+  test(
+    'same text inside 120 s is a duplicate, after that a new charge',
+    () async {
+      await engine.ingest([smsOf('hdfc_card_spent')]);
+      final at = DateTime.parse(
+        fixture('hdfc_card_spent')['receivedAt'] as String,
+      );
+
+      final near = await engine.ingest([
+        smsOf(
+          'hdfc_card_spent',
+          receivedAt: at.add(const Duration(seconds: 10)),
+        ),
+      ]);
+      expect(near.duplicates, 1);
+      expect(await ledger(), hasLength(1));
+
+      final far = await engine.ingest([
+        smsOf(
+          'hdfc_card_spent',
+          receivedAt: at.add(const Duration(seconds: 200)),
+        ),
+      ]);
+      expect(far.parsed, 1);
+      expect(await ledger(), hasLength(2));
+    },
+  );
+
+  test(
+    'a prefixed sender is a new event linked to the same transaction',
+    () async {
+      await engine.ingest(allMessages());
+      final report = await engine.ingest([
+        smsOf('sbi_upi_debit', sender: 'BX-SBIUPI'),
+      ]);
+      expect(report.duplicates, 0);
+      expect(report.parsed, 1);
+      expect(await ledger(), hasLength(6));
+      final links = await engine.database
+          .customSelect(
+            'SELECT COUNT(*) AS n FROM txn_events te '
+            'JOIN transactions t ON t.id = te.txn_id '
+            "WHERE t.reference = '634511122233'",
+          )
+          .getSingle();
+      expect(links.read<int>('n'), 3);
+    },
+  );
+
+  test(
+    'the IST month boundary decides which month a charge falls in',
+    () async {
+      final changed = IncomingSms(
+        sender: 'AD-HDFCBK',
+        body: RawText(
+          (fixture('hdfc_upi_sent')['body'] as String).replaceAll(
+            '634512345678',
+            '634500000001',
+          ),
+        ),
+        receivedAt: DateTime.utc(2026, 11, 30, 19),
+      );
+      await engine.ingest([changed]);
+      final december = await engine.monthSummary(2026, 12);
+      final november = await engine.monthSummary(2026, 11);
+      expect(december.spend, const Paise(25000));
+      expect(november.spend, const Paise(0));
+    },
+  );
+
+  test(
+    'a transaction with unknown direction counts as needing review',
+    () async {
+      final db = engine.database;
+      await db
+          .into(db.transactions)
+          .insert(
+            TransactionsCompanion.insert(
+              amountPaise: 100,
+              direction: Direction.unknown.name,
+              ledgerClass: LedgerClass.needsReview.name,
+              occurredAt: DateTime.utc(2026, 12, 5),
+              bank: 'HDFC',
+              method: PaymentMethod.other.name,
+            ),
+          );
+      final summary = await engine.monthSummary(2026, 12);
+      expect(summary.needsReview, 1);
+      expect(summary.spend, const Paise(0));
+    },
+  );
+
+  test('watchLedger emits again after a later ingest', () async {
+    final emissions = <int>[];
+    final sub = engine.watchLedger().listen((l) => emissions.add(l.length));
+    await engine.ingest([smsOf('hdfc_card_spent')]);
+    await pumpEventQueue();
+    await engine.ingest([smsOf('hdfc_upi_credit')]);
+    await pumpEventQueue();
+    await sub.cancel();
+    expect(emissions.last, 2);
+    expect(emissions, contains(1));
+  });
+
+  test('a rejected event keeps its parser stamp and has no facts', () async {
+    await engine.ingest([smsOf('hdfc_bad_amount')]);
+    final row = await engine.database
+        .customSelect(
+          'SELECT outcome, reason, template_id, template_rev, bundle_version,'
+          ' amount_paise FROM source_events',
+        )
+        .getSingle();
+    expect(row.read<String>('outcome'), 'rejected');
+    expect(row.read<String>('template_id'), 'hdfc_upi_sent');
+    expect(row.read<int>('bundle_version'), 1);
+    expect(row.read<int?>('amount_paise'), isNull);
+  });
+
+  test('open rejects a fingerprint key that is not 32 bytes', () {
+    expect(
+      FincyEngine.open(
+        executor: NativeDatabase.memory(),
+        parserBundleJson: bundleJson(),
+        fingerprintKey: List<int>.filled(16, 1),
+      ),
+      throwsArgumentError,
+    );
+  });
+}

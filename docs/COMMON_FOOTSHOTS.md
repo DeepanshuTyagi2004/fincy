@@ -20,6 +20,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Live SMS and inbox rows disagree.** The `SMS_RECEIVED` copy has no inbox `_id` and a different timestamp from the stored row. Identity by `_id` alone, or by (sender, body, time), double-ingests or collapses. Use the inbox `_id` when known, else a keyed fingerprint within a tolerance, then backfill the id.
 - **Notification keys are reused and updated in place.** Apps reuse one notification id across payments. A notification key alone is not an identity, and never a merge reference. Use key + content fingerprint.
 - **Union-find through an unknown direction.** An unknown-direction event sharing one UTR with both a debit and a credit (own-account transfer) chain-merges them. Keep it alone and flag `ambiguousStrongMatch`.
+- **Drift reads `dateTime()` columns back in local time.** Call `.toUtc()` on every DateTime read from the store, or month boundaries and ordering shift on non-UTC devices. Tests assert `isUtc`.
 
 ## Privacy
 - **Logging raw SMS.** `print(sms.body)` during debugging ends up in logcat, crash reports and bug tickets. Use the redacting logger only.
