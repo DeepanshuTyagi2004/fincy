@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:meta/meta.dart';
 
-/// The parser's data: classifier patterns now, bank templates in Task 4.
+import '../domain/transaction.dart';
+
+/// The parser's data: classifier patterns and bank templates.
 /// Loaded once; a bad bundle fails here, never while parsing a message.
 final class ParserBundle {
   ParserBundle._({
@@ -14,6 +16,7 @@ final class ParserBundle {
     required this.promo,
     required this.reminder,
     required this.balanceOnly,
+    required this.templates,
   });
 
   /// Throws [FormatException] on bad JSON, a missing or mistyped key, or an
@@ -33,6 +36,10 @@ final class ParserBundle {
       promo: _regexes(classifier, 'promo'),
       reminder: _regexes(classifier, 'reminder'),
       balanceOnly: _regexes(classifier, 'balanceOnly'),
+      templates: [
+        for (final t in _expect<List<Object?>>(root['templates'], 'templates'))
+          BankTemplate._fromJson(_expect<Map<String, Object?>>(t, 'template')),
+      ],
     );
   }
 
@@ -52,6 +59,83 @@ final class ParserBundle {
   final List<RegExp> reminder;
   @internal
   final List<RegExp> balanceOnly;
+
+  /// Tried in file order; the first match wins.
+  @internal
+  final List<BankTemplate> templates;
+}
+
+const _dateGroups = ['day', 'month', 'year', 'hour', 'minute', 'second'];
+
+/// One bank SMS shape. [pattern] has the named groups `amount` (required),
+/// optional `account`, `counterparty`, `upi`, `ref`, and either all of
+/// [_dateGroups] or none.
+@internal
+final class BankTemplate {
+  BankTemplate._({
+    required this.id,
+    required this.rev,
+    required this.bank,
+    required this.senders,
+    required this.direction,
+    required this.method,
+    required this.pattern,
+    required this.groups,
+  });
+
+  factory BankTemplate._fromJson(Map<String, Object?> json) {
+    final source = _expect<String>(json['pattern'], 'pattern');
+    final groups = {
+      for (final m in RegExp(r'\(\?<(\w+)>').allMatches(source)) m.group(1)!,
+    };
+    if (!groups.contains('amount')) {
+      throw const FormatException(
+        'Parser bundle: template pattern needs an "amount" group',
+      );
+    }
+    if (!(groups.containsAll(_dateGroups) ||
+        groups.intersection(_dateGroups.toSet()).isEmpty)) {
+      throw const FormatException(
+        'Parser bundle: template date groups must be all six or none',
+      );
+    }
+    return BankTemplate._(
+      id: _expect<String>(json['id'], 'id'),
+      rev: _expect<int>(json['rev'], 'rev'),
+      bank: _expect<String>(json['bank'], 'bank'),
+      senders: [
+        for (final s in _expect<List<Object?>>(json['senders'], 'senders'))
+          _expect<String>(s, 'senders').toUpperCase(),
+      ],
+      direction: _enumValue(Direction.values, json['direction'], 'direction'),
+      method: _enumValue(PaymentMethod.values, json['method'], 'method'),
+      pattern: _compile(source),
+      groups: groups,
+    );
+  }
+
+  final String id;
+  final int rev;
+  final String bank;
+
+  /// Upper-case sender codes, compared with the `bankSender` capture group.
+  final List<String> senders;
+  final Direction direction;
+  final PaymentMethod method;
+  final RegExp pattern;
+
+  /// Named groups in [pattern]; reading an absent name from a match throws.
+  final Set<String> groups;
+
+  bool get hasDate => groups.contains('day');
+}
+
+T _enumValue<T extends Enum>(List<T> values, Object? raw, String name) {
+  final value = _expect<String>(raw, name);
+  for (final v in values) {
+    if (v.name == value) return v;
+  }
+  throw FormatException('Parser bundle: unknown $name "$value"');
 }
 
 T _expect<T>(Object? value, String name) {
