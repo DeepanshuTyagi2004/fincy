@@ -1,0 +1,137 @@
+import '../ingest/incoming_sms.dart';
+import '../parse/parser.dart';
+import '../ports.dart';
+import '../store/database.dart';
+import 'ingest.dart';
+
+/// Cumulative counts for one import run.
+final class ImportProgress {
+  const ImportProgress({
+    required this.scanned,
+    required this.admitted,
+    required this.parsed,
+    required this.duplicates,
+    required this.rejected,
+    required this.unknown,
+    required this.nonFinancial,
+    required this.done,
+  });
+
+  final int scanned;
+  final int admitted;
+  final int parsed;
+  final int duplicates;
+  final int rejected;
+  final int unknown;
+  final int nonFinancial;
+  final bool done;
+}
+
+/// Where the history import stands, from the stored cursors.
+typedef ImportState = ({bool backfillDone, int? lowestId, int? highestId});
+
+Future<ImportState> readImportState(FincyDatabase db) async => (
+  backfillDone: (await db.cursor(smsBackfillDone)) == 1,
+  lowestId: await db.cursor(smsBackfillLow),
+  highestId: await db.cursor(smsCatchupHigh),
+);
+
+final class _Run {
+  _Run(this.db, this.parser, this.key);
+
+  final FincyDatabase db;
+  final Parser parser;
+  final List<int> key;
+
+  int scanned = 0;
+  int admitted = 0;
+  final counts = <IngestResult, int>{};
+
+  ImportProgress progress({bool done = false}) => ImportProgress(
+    scanned: scanned,
+    admitted: admitted,
+    parsed: counts[IngestResult.parsed] ?? 0,
+    duplicates: counts[IngestResult.duplicate] ?? 0,
+    rejected: counts[IngestResult.rejected] ?? 0,
+    unknown: counts[IngestResult.unknown] ?? 0,
+    nonFinancial: counts[IngestResult.nonFinancial] ?? 0,
+    done: done,
+  );
+
+  /// Ingests a page and writes its cursors in one transaction, so a crash or
+  /// a thrown error never leaves a cursor past messages that were not saved.
+  /// Each `ingestOne` transaction nests as a savepoint inside this one.
+  Future<void> commitPage(SmsPage page, Future<void> Function() cursors) async {
+    final pageCounts = <IngestResult, int>{};
+    await db.transaction(() async {
+      for (final IncomingSms sms in page.admitted) {
+        final result = await ingestOne(db, parser, key, sms);
+        pageCounts.update(result, (n) => n + 1, ifAbsent: () => 1);
+      }
+      await cursors();
+    });
+    // Counted only after the commit, so a rolled-back page adds nothing.
+    scanned += page.scanned;
+    admitted += page.admitted.length;
+    pageCounts.forEach(
+      (result, n) => counts.update(result, (t) => t + n, ifAbsent: () => n),
+    );
+  }
+}
+
+/// Walks the inbox newest to oldest from the stored low cursor.
+Stream<ImportProgress> runBackfill(
+  FincyDatabase db,
+  Parser parser,
+  List<int> key,
+  SmsArchive archive,
+  int pageLimit,
+) async* {
+  final run = _Run(db, parser, key);
+  while (true) {
+    final low = await db.cursor(smsBackfillLow);
+    final page = await archive.pageBefore(low, pageLimit);
+    if (page.scanned == 0) {
+      await db.setCursor(smsBackfillDone, 1);
+      yield run.progress(done: true);
+      return;
+    }
+    await run.commitPage(page, () async {
+      // First page seeds the catch-up mark; later pages leave it alone.
+      if (await db.cursor(smsCatchupHigh) == null) {
+        await db.setCursor(smsCatchupHigh, page.highestId!);
+      }
+      await db.setCursor(smsBackfillLow, page.lowestId!);
+    });
+    yield run.progress();
+  }
+}
+
+/// Reads messages newer than the high cursor, oldest first. Runs the backfill
+/// instead while it is unfinished.
+Stream<ImportProgress> runCatchUp(
+  FincyDatabase db,
+  Parser parser,
+  List<int> key,
+  SmsArchive archive,
+  int pageLimit,
+) async* {
+  if ((await db.cursor(smsBackfillDone)) != 1) {
+    yield* runBackfill(db, parser, key, archive, pageLimit);
+    return;
+  }
+  final run = _Run(db, parser, key);
+  while (true) {
+    final high = await db.cursor(smsCatchupHigh) ?? 0;
+    final page = await archive.pageAfter(high, pageLimit);
+    if (page.scanned == 0) {
+      yield run.progress(done: true);
+      return;
+    }
+    await run.commitPage(
+      page,
+      () => db.setCursor(smsCatchupHigh, page.highestId!),
+    );
+    yield run.progress();
+  }
+}

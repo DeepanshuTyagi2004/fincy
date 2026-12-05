@@ -8,7 +8,9 @@ import 'ingest/incoming_sms.dart';
 import 'parse/bundle.dart';
 import 'parse/gate_policy.dart';
 import 'parse/parser.dart';
+import 'pipeline/history.dart';
 import 'pipeline/ingest.dart';
+import 'ports.dart';
 import 'store/database.dart';
 
 /// How many messages of each kind one [FincyEngine.ingest] call handled.
@@ -118,6 +120,17 @@ final class FincyEngine {
       unknown: counts[IngestResult.unknown] ?? 0,
     );
   }
+
+  /// Imports the inbox newest to oldest, resuming from the stored cursor.
+  Stream<ImportProgress> backfill(SmsArchive archive, {int pageLimit = 200}) =>
+      runBackfill(_db, _parser, _key, archive, pageLimit);
+
+  /// Imports messages newer than the last import; runs [backfill] first if it
+  /// has not finished.
+  Stream<ImportProgress> catchUp(SmsArchive archive, {int pageLimit = 200}) =>
+      runCatchUp(_db, _parser, _key, archive, pageLimit);
+
+  Future<ImportState> importState() => readImportState(_db);
 
   /// Every transaction, newest first. Emits again whenever the ledger changes.
   Stream<List<LedgerEntry>> watchLedger() {
