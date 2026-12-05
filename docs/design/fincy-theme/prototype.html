@@ -179,8 +179,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .chooser.on .ch-card{transition-delay:0s}.chooser.on .ch-pills{transition-delay:40ms}
 .ch-t{font-size:13px;font-weight:600;color:var(--text-2);margin-bottom:10px}
 .paychip{display:block;width:100%;text-align:left;height:44px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:500;color:var(--text);background:var(--glass-2);border:1px solid var(--glass-line)}
+.paychip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .paychip+.paychip{margin-top:8px}
-.chooser .pill{height:44px;padding:0 20px;border-radius:22px;font-size:14px}.chooser .pill svg{width:16px;height:16px}
+.chooser .pill{height:44px;padding:0 20px;border-radius:22px;font-size:14px;background:color-mix(in srgb,var(--surface) 94%,transparent)}.chooser .pill svg{width:16px;height:16px}
 .reduce .chooser,.reduce .chooser .ch-card,.reduce .chooser .ch-pills{transition-duration:1ms!important;transition-delay:0s!important}
 
 /* insights */
@@ -256,6 +257,26 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px 4px}
 .chips button{height:36px;padding:0 14px;border-radius:18px;font-size:13.5px;font-weight:500;background:var(--glass);border:1px solid var(--glass-line);white-space:nowrap;flex:none;transition:background var(--d-s),color var(--d-s)}
 .chips button.on{background:var(--selected);color:var(--on-selected);border-color:transparent}
+/* split sheet */
+.sheet [hidden]{display:none!important}
+.btn:disabled{opacity:.4;pointer-events:none}
+.sheet.sp{max-height:790px;display:flex;flex-direction:column}
+.sp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
+.sp-head .gb{width:40px;height:40px}
+.sp-head .gb[hidden]{display:block!important;visibility:hidden}
+.spdots{display:flex;gap:6px}
+.spdots i{width:7px;height:7px;border-radius:4px;background:var(--surface-3);transition:width var(--d-s),background var(--d-s)}
+.spdots i.on{width:22px;background:var(--accent)}
+.sp-body{position:relative;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+.sp-body::-webkit-scrollbar{display:none}
+.sp-pane.ghost{position:absolute;left:20px;right:20px;top:0;pointer-events:none}
+.sp-pane .h2{margin-top:16px}
+.payrow .s.hint{color:var(--text-2)}
+.sp-type{display:block;width:100%;height:48px;margin-top:10px;border-radius:24px;font-size:14.5px;font-weight:500;color:var(--text-2)}
+.sp-note{width:100%;height:48px;border-radius:16px;padding:0 16px;font:inherit;font-size:15px;color:var(--text);background:var(--glass);border:1px solid var(--glass-line);outline:0}
+.sp-note::placeholder{color:var(--text-3)}
+.sp-note:focus{border-color:var(--accent)}
+.reduce .spdots i{transition-duration:1ms!important}
 .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 .keys button{height:56px;border-radius:20px;font-size:24px;font-weight:500;background:var(--glass);border:1px solid var(--glass-line);display:grid;place-items:center;font-feature-settings:"tnum" 1}
 .keys button svg{width:24px;height:24px}
@@ -665,6 +686,37 @@ const PAY = [
   { id: 'uber', name: 'Uber', paise: 38000, when: '3 Dec', time: '8:05 PM', icon: 'car' },
   { id: 'dmart', name: 'DMart', paise: 215600, when: '2 Dec', time: '6:40 PM', icon: 'cart', group: 'flat', hint: 'Usually with Flat 302' },
 ];
+const keyPad = (attr) => ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'del'].map((k) => `<button class="p" ${attr}="${k}" ${k === 'del' ? 'aria-label="Delete"' : ''}>${k === 'del' ? ic('del') : k}</button>`).join('');
+const splitSheet = `
+<div class="sheet sp" id="sh-new-split" data-step="1" role="dialog" aria-label="Split a payment">
+  <div class="handle"></div>
+  <div class="sp-head">
+    <button class="gb p" data-act="sp-back" aria-label="Back" hidden>${ic('back')}</button>
+    <div class="spdots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+    <button class="gb p" data-act="close" aria-label="Close">${ic('x')}</button>
+  </div>
+  <div class="sp-body" id="spBody">
+    <div class="sp-pane" data-pane="1">
+      <div id="spList">
+        <div class="h2">What are you splitting?</div>
+        <div class="cap" style="margin:4px 0 6px">Found in the last 7 days</div>
+        ${PAY.map((x) => `<button class="tx payrow p" data-pay="${x.id}"><span class="tc">${ic(x.icon)}</span><span class="m"><span class="n" style="display:block">${x.name}</span><span class="s" style="display:block">${x.when} · ${x.time}</span>${x.hint ? `<span class="s hint" style="display:block">${x.hint}</span>` : ''}</span><span class="amt">${rsText(x.paise)}</span></button>`).join('')}
+        <button class="sp-type p" data-act="sp-type">Type an amount instead</button>
+      </div>
+      <div id="spType" hidden>
+        <div class="disp"><span class="rs">₹</span><span id="spAmt"></span><span class="cur"></span></div>
+        <input class="sp-note" id="spNote" type="text" placeholder="What was it for? (optional)" maxlength="40" autocomplete="off">
+        <div class="keys">${keyPad('data-spkey')}</div>
+        <button class="btn pr p" data-act="sp-amount-next" disabled>Next</button>
+      </div>
+    </div>
+    <div class="sp-pane" data-pane="2" hidden>
+      <div class="h2" id="spTitle"></div>
+      <div id="spStep2"></div>
+    </div>
+    <div class="sp-pane" data-pane="3" hidden></div>
+  </div>
+</div>`;
 const chooserHTML = `<div class="chooser" id="chooser" role="dialog" aria-label="New">
   <div class="gc ch-card"><div class="ch-t">Split a recent payment</div>
     ${PAY.slice(0, 3).map((x) => `<button class="paychip p" data-pay="${x.id}">${x.name.split(' ')[0]} ${rsText(x.paise)} · ${x.time}</button>`).join('')}
@@ -682,7 +734,7 @@ phone.innerHTML = `
     <button class="ni p" data-go="budgets">${ic('target')}<span>Budgets</span></button>
     <button class="ni p" data-go="splits">${ic('users')}<span>Splits</span></button>
   </nav>
-  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}
+  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}
   <div class="splash gone" id="splash"><div class="lg"><span id="logo"></span><span class="bd"></span></div></div>
   <div class="homebar"></div>`;
 
@@ -798,6 +850,7 @@ function openSheet(name) {
   const sh = $('#sh-' + name, phone);
   sh.classList.remove('closing'); sh.classList.add('on'); $('#scrim', phone).classList.add('on');
   if (name === 'add') { $('#fab', phone).classList.add('open'); S.amount = ''; renderAmt(false); }
+  if (name === 'new-split') $('#fab', phone).classList.add('open');
 }
 function closeSheet() {
   if (!S.sheet) return;
@@ -809,6 +862,77 @@ function renderAmt(pop) {
   const v = S.amount ? (+S.amount).toLocaleString('en-IN') : '0';
   const svg = dmText(v, { step: 7.6, r: 2.9, on: S.amount ? 'var(--text)' : 'var(--text-3)', popFrom: pop ? v.length - 1 : -1 });
   $('#dmAmt', phone).innerHTML = svg.replace('class="dm"', 'class="dm st"');
+}
+
+// split sheet
+const newSp = () => ({ step: 1, pay: null, paise: 0, note: '', group: null, people: new Set(), saveGroup: false, groupName: '', mode: 'eq', shares: {}, paidBy: 'me', typing: false });
+S.sp = newSp();
+const spSheet = () => $('#sh-new-split', phone);
+const spDigits = () => (S.sp.paise ? String(S.sp.paise / 100) : '');
+function renderSpAmt(pop) {
+  const d = spDigits(), v = d ? (+d).toLocaleString('en-IN') : '0';
+  $('#spAmt', phone).innerHTML = dmText(v, { step: 7.6, r: 2.9, on: d ? 'var(--text)' : 'var(--text-3)', popFrom: pop ? v.length - 1 : -1 }).replace('class="dm"', 'class="dm st"');
+  $('[data-act="sp-amount-next"]', phone).disabled = !d;
+}
+function spTitle() {
+  const sp = S.sp, p = sp.pay && PAY.find((x) => x.id === sp.pay);
+  return `Split ${rsText(sp.paise)} · ${p ? p.name : (sp.note || 'Cash')}`;
+}
+// sync pane visibility, dots, back button and title to S.sp (no animation)
+function spRender() {
+  const sp = S.sp, sh = spSheet();
+  sh.dataset.step = sp.step;
+  $$('.sp-pane', sh).forEach((n) => { n.hidden = +n.dataset.pane !== sp.step; });
+  $$('.spdots i', sh).forEach((d, i) => d.classList.toggle('on', i + 1 === sp.step));
+  $('#spList', sh).hidden = sp.typing; $('#spType', sh).hidden = !sp.typing;
+  $('[data-act="sp-back"]', sh).hidden = sp.step === 1 && !sp.typing;
+  if (sp.step === 2) $('#spTitle', sh).textContent = spTitle();
+  if (sp.typing) renderSpAmt(false);
+}
+// pane and height change: change() sets the final state at once; WAAPI only decorates it
+function spAnimate(change, dir) {
+  const sh = spSheet(), body = $('#spBody', sh);
+  if (reduced() || !sh.classList.contains('on')) { change(); return; }
+  const h0 = sh.offsetHeight, old = $('.sp-pane:not([hidden])', sh);
+  const ghost = old.cloneNode(true);
+  ghost.classList.add('ghost'); ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
+  $$('[id]', ghost).forEach((n) => n.removeAttribute('id'));
+  change();
+  body.appendChild(ghost);
+  ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-30 * dir}px)` }], { duration: 120, easing: E.accel, fill: 'forwards' });
+  setTimeout(() => ghost.remove(), 140);
+  $('.sp-pane:not([hidden]):not(.ghost)', sh).animate([{ opacity: 0, transform: `translateX(${30 * dir}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 120, easing: E.emph, fill: 'backwards' });
+  const h1 = sh.offsetHeight;
+  if (h0 !== h1) sh.animate([{ height: h0 + 'px', overflow: 'hidden' }, { height: h1 + 'px', overflow: 'hidden' }], { duration: 300, easing: E.emph });
+}
+function goStep(n) {
+  const sp = S.sp; if (n === sp.step) return;
+  spAnimate(() => { sp.step = n; spRender(); }, n > sp.step ? 1 : -1);
+}
+function spTyping(on) {
+  if (S.sp.typing === on) return;
+  spAnimate(() => { S.sp.typing = on; spRender(); }, on ? 1 : -1);
+}
+function openSplit(payId) {
+  closeChooser();
+  const pay = payId && PAY.find((x) => x.id === payId);
+  S.sp = newSp();
+  if (pay) { S.sp.pay = pay.id; S.sp.paise = pay.paise; S.sp.step = 2; }
+  $('#spNote', phone).value = '';
+  spRender();
+  openSheet('new-split');
+}
+function spKey(k) {
+  let d = spDigits();
+  if (k === 'del') d = d.slice(0, -1);
+  else if ((!d && k.startsWith('0')) || (d + k).length > 6) return;
+  else d += k;
+  S.sp.paise = d ? +d * 100 : 0; renderSpAmt(k !== 'del');
+}
+function spAmountNext() {
+  if (!S.sp.paise) return;
+  S.sp.note = $('#spNote', phone).value.trim();
+  goStep(2);
 }
 
 // island toast
@@ -844,12 +968,13 @@ function itab(btn) {
 
 // actions
 phone.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-act],[data-go],[data-open],[data-opt],[data-key],[data-chip],[data-tab],[data-seg],[data-pay],#scrim');
+  const t = e.target.closest('[data-act],[data-go],[data-open],[data-opt],[data-key],[data-spkey],[data-chip],[data-tab],[data-seg],[data-pay],#scrim');
   if (!t) return;
   if (t.id === 'scrim') return S.chooser ? closeChooser() : closeSheet();
-  if (t.dataset.pay) return closeChooser();
+  if (t.dataset.pay) return openSplit(t.dataset.pay);
+  if (t.dataset.spkey) return spKey(t.dataset.spkey);
   const a = t.dataset.act;
-  if (t.dataset.go) return tab(t.dataset.go);
+  if (t.dataset.go) { closeChooser(); return tab(t.dataset.go); }
   if (t.dataset.open) return openDetail(t);
   if (t.dataset.tab) return itab(t);
   if (t.dataset.seg) { $$('#sseg button', phone).forEach((b) => b.classList.toggle('on', b === t)); return slide(null, $('#sseg .si', phone), t); }
@@ -868,7 +993,10 @@ phone.addEventListener('click', (e) => {
   }
   if (a === 'cat') { e.stopPropagation(); return openSheet('cat'); }
   if (a === 'plus') return S.sheet ? closeSheet() : S.chooser ? closeChooser() : openChooser();
-  if (a === 'split-new') return closeChooser();
+  if (a === 'split-new') return openSplit();
+  if (a === 'sp-type') return spTyping(true);
+  if (a === 'sp-back') return S.sp.step > 1 ? goStep(S.sp.step - 1) : spTyping(false);
+  if (a === 'sp-amount-next') return spAmountNext();
   if (a === 'add-new') { closeChooser(); return openSheet('add'); }
   if (a === 'add') return S.sheet === 'add' ? closeSheet() : openSheet('add');
   if (a === 'close') return closeSheet();
