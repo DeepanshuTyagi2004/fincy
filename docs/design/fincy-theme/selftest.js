@@ -256,6 +256,12 @@
     ok($('#sh-new-split').classList.contains('on') && $('#sh-new-split').dataset.step === '2', 'sheet closed on new session');
     ok(!$('[data-act="sp-save"]').classList.contains('done'), 'save still morphed');
   });
+  check('closing mid-save still commits the split', async () => {
+    await openPay('bescom'); click('[data-act="sp-save"]'); await wait(60); click('#scrim'); await wait(1600);
+    ok(!$('#sh-new-split').classList.contains('on'), 'sheet open');
+    ok($('#owed').dataset.count === '4050' && text('#tb') === 'Split saved in Flat 302', $('#owed').dataset.count + ' / ' + text('#tb'));
+    ok($('#sugg').style.display === 'none', 'sugg');
+  });
   // ---- end of checks ----
 
   (async () => {

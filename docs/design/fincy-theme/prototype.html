@@ -1186,7 +1186,10 @@ function spSetPaid(w) { S.sp.paidBy = w; spStep3(); }
 const spTimers = [];
 const spLater = (fn, ms) => spTimers.push(setTimeout(fn, ms));
 function spCancelSave() {
-  spTimers.splice(0).forEach(clearTimeout); S.sp.saving = false; spSaveBtnReset();
+  const commit = S.sp.pending; S.sp.pending = null; // a tapped Save is never lost: commit now, drop the timers
+  spTimers.splice(0).forEach(clearTimeout);
+  if (commit) commit();
+  S.sp.saving = false; spSaveBtnReset();
 }
 function spSaveBtnReset() {
   const b = $('[data-act="sp-save"]', phone); b.classList.remove('done'); b.style.width = '';
@@ -1217,8 +1220,10 @@ function spSave() {
   const newGroup = !sp.group && sp.saveGroup && grp;
   sp.saving = true;
   btn.style.width = btn.offsetWidth + 'px'; void btn.offsetWidth; btn.style.width = '48px'; btn.classList.add('done');
-  spLater(() => toast(title, sub), 520);
-  spLater(() => {
+  let toasted = false, done = false;
+  const doToast = () => { if (!toasted) { toasted = true; toast(title, sub); } };
+  const doCommit = () => {
+    if (done) return; done = true;
     if (paidBy === 'me') bumpTotal($('#owed', phone), owedTotal, '+'); else bumpTotal($('#owe', phone), sh.me, '-');
     if (pay === 'bescom') $('#sugg', phone).style.display = 'none';
     if (newGroup) {
@@ -1228,9 +1233,10 @@ function spSave() {
       row.querySelector('div[style]').textContent = grp;
       $('#groups', phone).appendChild(row);
     }
-    closeSheet(true);
-    spLater(spSaveBtnReset, 400);
-  }, 1100);
+  };
+  sp.pending = () => { doToast(); doCommit(); };
+  spLater(doToast, 520);
+  spLater(() => { doCommit(); sp.pending = null; closeSheet(true); spLater(spSaveBtnReset, 400); }, 1100);
 }
 
 // island toast
@@ -1364,7 +1370,7 @@ function splash() {
   setTimeout(() => sp.classList.add('gone'), 2300);
 }
 function reset() {
-  spTimers.splice(0).forEach(clearTimeout);
+  spTimers.splice(0).forEach(clearTimeout); S.sp.pending = null;
   closeSheet(); closeChooser();
   for (const id of Object.keys(GROUPS)) if (GROUPS[id].added) delete GROUPS[id];
   $$('#groups [data-new]', phone).forEach((n) => n.remove());
