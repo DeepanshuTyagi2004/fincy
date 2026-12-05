@@ -1,6 +1,6 @@
 # Fincy — Coding Rules
 
-How to write code in Fincy. Read this before writing or reviewing any code. These rules apply to the app (`mobile/`), the engine (`packages/fincy_engine`), native code, and the backend (`backend/`).
+How to write code in Fincy. Read this before writing or reviewing any code. UI code also follows `UI_RULES.md`. These rules apply to the app (`mobile/`), the engine (`packages/fincy_engine`), native code, and the backend (`backend/`).
 
 Where a rule here conflicts with an approved design in ARCHITECTURE.md or a decision in DECISIONS.md, the design or decision wins. Raise the conflict with the owner rather than working around it.
 
@@ -95,6 +95,6 @@ Do **not** launch an emulator, simulator or device, or run the app, to test a fe
 ### Coverage
 
 - **100% line coverage** of hand-written Dart (app and engine) and TypeScript (backend), enforced in CI. A drop fails the build.
-- **Excluded from coverage:** generated code (Drift, Pigeon, MikroORM metadata), and native Kotlin and Swift. Exclusions are listed in the coverage config, each with a reason. Nothing else is excluded to reach 100%.
+- **Excluded from coverage:** generated code (Drift, Pigeon, MikroORM metadata), and native Kotlin and Swift. Exclusions are listed in the coverage config, each with a reason (engine: `mobile/packages/fincy_engine/tool/check_coverage.dart`, `_excluded`). Nothing else is excluded to reach 100%.
 - Native code stays thin (§2). Its logic has plain unit tests; the rest is glue to platform APIs.
 - If a line cannot be reached by any feature test, the line is probably not needed. Delete it rather than writing a test for it.

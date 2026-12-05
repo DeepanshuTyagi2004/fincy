@@ -18,7 +18,7 @@ Shared spending is common (flatmates, trips, group dinners), but bill-splitting 
 
 ### Tracking (core)
 
-- **Detects transactions automatically.** On Android, bank transaction SMS are the primary source and UPI and banking app notifications are a secondary source. iOS does not let apps read SMS, so on iPhone an iOS Shortcuts automation passes incoming bank SMS to Fincy; setting it up should take one tap.
+- **Detects transactions automatically.** On Android, bank transaction SMS are the primary source and UPI and banking app notifications are a secondary source. iOS does not let apps read SMS, so on iPhone an iOS Shortcuts automation passes incoming bank SMS to Fincy. Setup is a short guided flow: about 3 steps on iOS 27 and later, about 5 on iOS 17-26.
 - **Imports and manual entry.** On both platforms, users can import bank statements and add transactions by hand. These are the fallback, not the normal workflow.
 - **Extracts transaction details.** Amount, direction (debit or credit), date and time, bank, masked account, payment method, merchant, UPI ID, and reference numbers.
 - **Counts each transaction once.** One payment often produces both an SMS and a notification. Fincy reconciles these into a single transaction.

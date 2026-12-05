@@ -20,6 +20,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Live SMS and inbox rows disagree.** The `SMS_RECEIVED` copy has no inbox `_id` and a different timestamp from the stored row. Identity by `_id` alone, or by (sender, body, time), double-ingests or collapses. Use the inbox `_id` when known, else a keyed fingerprint within a tolerance, then backfill the id.
 - **Notification keys are reused and updated in place.** Apps reuse one notification id across payments. A notification key alone is not an identity, and never a merge reference. Use key + content fingerprint.
 - **Union-find through an unknown direction.** An unknown-direction event sharing one UTR with both a debit and a credit (own-account transfer) chain-merges them. Keep it alone and flag `ambiguousStrongMatch`.
+- **Drift reads `dateTime()` columns back in local time.** Call `.toUtc()` on every DateTime read from the store, or month boundaries and ordering shift on non-UTC devices. Tests assert `isUtc`.
 
 ## Privacy
 - **Logging raw SMS.** `print(sms.body)` during debugging ends up in logcat, crash reports and bug tickets. Use the redacting logger only.
@@ -31,6 +32,12 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Real SMS in fixtures.** Never commit real personal messages. Write synthetic fixtures.
 - **Hashing is not anonymisation.** UPI IDs and phone numbers are low-entropy. Plain hashes can be brute-forced. Use keyed HMAC plus cohort thresholds for anything shared.
 - **Uploading raw content "just for debugging".** The default is no raw SMS off-device, with no exceptions in production builds.
+
+## iOS
+- **An App Intent that returns a value.** iOS then asks "Allow … to output …?" on the first run, which a locked phone cannot answer, and the message is lost. The ingestion intent returns nothing (`IOS_INGESTION.md` §2).
+- **Intent compiled into a plugin or pod.** It can go missing from the Shortcuts action list. Keep it in the main app target.
+- **Screen Unknown Senders on.** Bank SMS from business names are screened and the automation never runs. Setup must check for it.
+- **Queue file unavailable before first unlock.** With the default data protection class, writes fail after a restart until the user unlocks. Use a class that allows writes after first unlock.
 
 ## Android and platform
 - **Assuming the manifest permission equals Play approval.** `READ_SMS` / `RECEIVE_SMS` are restricted. Without an approved declaration the app is rejected. Treat it as a release gate.
@@ -64,6 +71,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Secrets in `--dart-define` or source.** These ship in the APK and are extractable. Keep real secrets server-side.
 - **Analyzer diagnostics are not compile errors.** `implementation_imports` and `invalid_use_of_internal_member` do not fail `flutter build`. CI must run `analyze --fatal-infos` and the architecture tests.
 - **Riverpod 3 moved `StateProvider` to legacy.** It is not exported from `flutter_riverpod`'s main library. Use `Notifier`.
+- **Stale generated Drift code.** Editing `store/tables.dart` without re-running `dart run build_runner build --delete-conflicting-outputs` leaves `database.g.dart` out of date. CI runs the build and `git diff --exit-code`, so commit the regenerated file.
 - **Drift row classes shadow domain names.** Generated `Transaction` and `Category` collide with domain types. Use `@DataClassName`.
 
 ## Process

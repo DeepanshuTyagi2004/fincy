@@ -1,6 +1,6 @@
 # Fincy — Architecture
 
-> **Status:** The Phase 0 architecture was approved on 2026-11-09. The repo is a monorepo (`mobile/` Flutter app, `backend/` Node). On 2026-12-05 the backend stack changed from FastAPI to Node + Express + TypeScript (see §11 and `DECISIONS.md` #12). Only the scaffolds are built. Everything below is the approved design and is **(planned)** until §2 says it is built. When code and this document disagree, fix whichever one is wrong.
+> **Status:** The Phase 0 architecture was approved on 2026-11-09. The repo is a monorepo (`mobile/` Flutter app, `backend/` Node). On 2026-12-05 the backend stack changed from FastAPI to Node + Express + TypeScript (see §11 and `DECISIONS.md` #12). The app and backend scaffolds and the engine foundation are built (§2). Everything below is the approved design and is **(planned)** until §2 says it is built. When code and this document disagree, fix whichever one is wrong.
 
 ## 1. High-level shape
 
@@ -38,9 +38,10 @@
 |---|---|
 | Repo | Monorepo: Flutter app in `mobile/`, Node backend in `backend/`, shared `docs/`. Root `package.json` holds convenience scripts only (no npm workspaces). |
 | Flutter app | Default scaffold (`mobile/lib/main.dart`). Platforms: Android, iOS. Package `com.fincy.fincy`. |
-| Engine package | Not started (design approved). |
+| Engine package | Built in `mobile/packages/fincy_engine`: `Paise` money and IST time helpers, `RawText`, parser (non-financial classifier plus HDFC, SBI, ICICI and Axis templates from `mobile/assets/parser/bundle.json`), Drift store, event identity, reconciliation by shared reference, and the `FincyEngine` facade (`open`, `ingest`, `watchLedger`, `monthSummary`, `close`). Gated by 100% line coverage (`tool/check_coverage.dart`). Not yet: notifications and proximity matching, refunds and reversals, classification, user decisions, sync, export and erase. |
 | Native Android | Default Flutter host only. No custom Kotlin yet. |
 | Backend | Express 5 + TypeScript scaffold: env config (zod), `GET /health`, 404 and error handlers, Vitest + Supertest tests. No database yet. |
+| CI | `.github/workflows/ci.yml`: `engine` (generated Drift code current, analyze, 100% coverage gate), `mobile` (analyze, test) and `backend` (typecheck, test) jobs on push and pull request to `main`. |
 | Docs | Overview, status (session handoff), decision log, coding rules, architecture (Phase 0 approved), Google Play compliance, checklists, footshots. |
 
 ## 3. Repository layout (planned)
@@ -64,11 +65,15 @@ packages/fincy_engine/          PURE DART. pubspec: drift, meta, crypto. NO flut
   lib/src/classify/             classifier (8 levels), policy, calibration, merchant
   lib/src/pipeline/             ingest, settle, reprocessor, decisions
   lib/src/store/                Drift tables + views, ledger_store, queries, lifecycle registry, consents
+                                (built: `tables.dart`, `database.dart`; the rest is planned)
   lib/src/sync/                 wire (SyncEnvelope), outbox
 lib/                            Flutter app, THIN
   main.dart, background_main.dart   UI and headless entrypoints, one bootstrap
   app/bootstrap.dart            builds the DB executor and keys, opens the engine (sole drift import)
   app/providers.dart            Riverpod over engine streams and the one command door
+  app/theme/                    design tokens: ColorScheme, FincyColors, TextTheme, Space, Radii, Durations (UI_RULES.md)
+  app/format.dart               the one money and date formatter (₹ Indian grouping, IST)
+  widgets/                      shared Fincy components (FincyScaffold, AmountText, states, ...)
   platform/android_bridge.dart  implements the engine ports; sole Pigeon importer; sole RawText creator
   sync/sync_worker.dart         sole dio importer; sends engine-projected SyncEnvelopes
   features/                     UI only (onboarding, dashboard, transactions, review, settings)
@@ -76,6 +81,8 @@ pigeons/platform_contract.dart  the ONE source for both sides of the platform co
 assets/parser/                  per-bank template bundle (JSON) + synthetic fixtures
 tool/                           gen_contract (fingerprint), fixtures runner, ci.sh
 ```
+
+**Built so far** (the rest of the tree above is planned): `domain/` counterparty, money, time, transaction; `privacy/` raw_text; `ingest/` incoming_sms, event_identity; `parse/` bundle, outcome, parser; `reconcile/` reconciler; `store/` database, tables; `pipeline/` ingest; `engine.dart`. The built public surface is the interim `open`, `ingest`, `watchLedger`, `monthSummary`, `close`. Ports, `drain`, `catchUp`, `queries`, `apply` and the rest of the surface below are still planned.
 
 **FincyEngine public surface:** `open`, `gatePolicy`, `drain(EventInbox)`, `catchUp(SmsArchive, …)`, `reparseStale`, `ingestStructured`, `queries`, `apply(UserDecision)`, `consents`, `sync`, `exportAll`/`eraseAll`, `notifyExternalWrite`, `close`. The engine exposes no `parse`, `reconcile` or `classify` method. Callers hand it events and read back a ledger.
 
@@ -173,6 +180,7 @@ Every table has one writer. Derived tables can be rebuilt from the input tables 
 | `consents` | Consents |
 | `sync_outbox` | ledger apply + decisions (enqueue), SyncSource (drain) |
 
+- **Built differently from the table above (engine foundation, 2026-12-05; approved, `DECISIONS.md` #37, #38):** facts and references are columns on `source_events`, not separate `event_facts_rows` / `event_refs` tables. The ledger is read from `transactions` directly until `v_ledger` exists, because it needs classifications and decisions first. Built tables: `source_events`, `transactions`, `txn_events`, `ingest_stats`.
 - `v_ledger` merges transaction, classification and user decision, and states the precedence once, in SQL. UI, sync and export read only `v_ledger`.
 - Staleness is derived (`based_on_rev < rev`), never stored as a flag.
 - `recipient_profiles` is a view (`v_recipient_stats`). Parser versions are `ParserStamp` columns plus `template_revs`.
@@ -188,7 +196,7 @@ Every table has one writer. Derived tables can be rebuilt from the input tables 
 | Logging raw text | `Log.event(LogEvent, {LogField: LogValue})` accepts no String values. Kotlin `FLog` has the same shape. `print` and `android.util.Log` fail architecture tests. |
 | Kotlin `toString` | Types that hold text are not `data class`. Pigeon DTOs are built only in `ContractHost.kt`. |
 | Exception text | `tryParse` and sealed results. Faults are enums only. `Parser.parse` never throws (fuzz test). |
-| Storing raw text | No column can hold it. `RawText` has no `toJson`, and its `toString` shows only the length. Nothing after `Parser.parse` accepts it. `Skeleton` and `CounterpartyName` have closed construction. |
+| Storing raw text | No column can hold it. `RawText` has no `toJson`, and its `toString` shows only the length. Nothing after identity (fingerprint) and `Parser.parse` stores or logs it. `Skeleton` and `CounterpartyName` have closed construction. |
 | Storing OTPs or non-financial messages | `NonFinancial` writes no row. The native gate drops credential shapes before disk. **Accepted exception:** an OTP that carries an amount and evades the shapes may sit AES-GCM-encrypted in the native queue for up to 72 h, deleted on ack. Dart drops it without writing a row. |
 | Upload | `SyncEnvelope` has no field that can carry message text. The payload is projected at send time under the current consent scope. |
 | Revoked consent | Components are disabled, the queue is purged, and the engine refuses events one by one. |
@@ -228,7 +236,7 @@ AA becomes another source that skips parsing: an adapter maps AA data to `Struct
 13. Shared expenses and splitting (`DECISIONS.md` #17, #21, #22) are not in the Phase 0 design: data model, split inference, prompt surfaces, syncing groups between users, and settle-up via UPI intent. A non-user is identified by phone number (#25). Storing that number on the backend is personal data the non-user never consented to, so it needs a DPDP Act check. One design to evaluate: keep non-user splits and their numbers only on the inviting user's device, and sync them only after the person joins. Fallback (#25): people must join first.
 14. The UPI ID category registry (`DECISIONS.md` #16, #20) extends level 6 to P2P UPI IDs. It shares only an allowlist of general categories and returns top-5 percentages per UPI ID. Percentages are shown only once at least 5 distinct users have categorised the UPI ID (#24); the server must enforce this, not the app.
 15. Investment tracking (`DECISIONS.md` #19): sources and data model are not designed.
-16. iOS ingestion (`DECISIONS.md` #30, #31) is not in the Phase 0 design, which assumed an Android-first launch. Needed: a feasibility check of the iOS Shortcuts "message received" automation on current iOS (can it run without a confirmation tap, can the app ship it so setup is one tap, or must the user create the automation themselves), an App Intent entry point that wraps the text in `RawText` and hands it to the engine like an Android event, bank statement import (format, on-device parsing), and an App Store review check (the iOS counterpart of `GOOGLE_PLAY_COMPLIANCE.md`).
+16. iOS ingestion (`DECISIONS.md` #30, #31): feasibility checked on 2026-12-05, see `IOS_INGESTION.md`. A Shortcuts Message automation calls an App Intent that gates and queues the text; Dart drains the queue on the next app open. Still to design: the iOS queue and Pigeon calls, the trigger keyword set, setup and "automation went silent" UX, bank statement import (format, on-device parsing), and an App Store review check.
 
 ## 14. Decision log
 

@@ -10,8 +10,10 @@ Read the `docs/` folder before starting work. It holds the project context.
 | `docs/STATUS.md` | Always, at session start: phase, what is built, in progress, next up, session log |
 | `docs/DECISIONS.md` | Before proposing anything that might contradict an earlier decision |
 | `docs/CODING_RULES.md` | Always, before writing or reviewing code: clean code, ponytail, both platforms, databases, tests |
+| `docs/UI_RULES.md` | Always, before writing or reviewing UI code in `mobile/lib/`: design tokens, components, edge cases |
 | `docs/ARCHITECTURE.md` | Before any structural, data-flow or tech-stack change |
 | `docs/GOOGLE_PLAY_COMPLIANCE.md` | Before touching permissions, the manifest, SDKs, the store listing, or anything that uses, shares or uploads SMS-derived data |
+| `docs/IOS_INGESTION.md` | Before touching iOS ingestion: Shortcuts automation, App Intent, setup UX |
 | `docs/COMMON_FOOTSHOTS.md` | Before touching money, dates, parsing, dedup, privacy or Android background code |
 | `docs/REVIEW_CHECKLIST.md` | Before finishing a change or reviewing one |
 | `docs/TESTING_CHECKLIST.md` | When writing tests or verifying a change |

@@ -1,0 +1,99 @@
+# Fincy — UI Rules
+
+How the app's screens are built and styled. Read this before writing or reviewing any UI code in `mobile/lib/`. It adds to `CODING_RULES.md`; where they overlap, both apply.
+
+## 1. Design language
+
+Fincy has **its own design system built on Flutter's Material 3** (`DECISIONS.md` #35).
+
+- **One Fincy look on Android and iPhone.** The same colours, type, spacing, shapes and components on both.
+- **Platform behaviour stays native.** Back navigation (iOS swipe back, Android predictive back), scroll physics, text selection, date and time pickers, haptics and system bars behave the way each platform's users expect. Use Flutter's adaptive APIs (`.adaptive` constructors, `ThemeData.platform`-aware defaults) instead of hand-rolled platform checks.
+- **The design system is followed from day one.** No screen ships with one-off styling "to fix later".
+
+## 2. Design tokens: one source of truth
+
+Every visual value comes from the theme. Tokens live in `mobile/lib/app/theme/`:
+
+| Token | Where | Rule |
+|---|---|---|
+| Colours | `ColorScheme` plus a `FincyColors` `ThemeExtension` for finance meanings (`spend`, `income`, `needsReview`, `transfer`) | Widgets read `Theme.of(context).colorScheme` / `context.fincyColors`. Never `Color(0x…)` or `Colors.*` in features. |
+| Typography | `TextTheme` roles (`displayLarge` … `labelSmall`) plus an `amount` style for money | Widgets use a named role. Never `TextStyle(fontSize: …)` in features; adjust with `copyWith` only for weight or colour from tokens. |
+| Spacing | `Space` constants on a 4-point scale: 4, 8, 12, 16, 24, 32, 48 | Padding, gaps and margins use `Space.*`. No other numbers. |
+| Radius, elevation | `Radii`, Material 3 elevation levels | Shapes come from component themes, not per widget. |
+| Motion | `Durations` and `Curves` constants | Standard short / medium / long; no ad-hoc durations. |
+| Icons | One icon set, sizes from tokens | No mixing icon families. |
+
+- **Light and dark themes exist from day one**, both built from the same tokens. Every screen works in both.
+- **Contrast:** text meets WCAG AA (4.5:1 for body text, 3:1 for large text and icons) in both themes.
+- **Typeface:** one family, bundled with the app as an asset (no runtime font downloads: the app must work offline and send nothing it does not need to). Money uses tabular figures (`FontFeature.tabularFigures()`) so amounts line up.
+- **Need a new value?** Add a token first, then use it. A value that exists only in one widget is a bug.
+
+## 3. Shared components
+
+Reusable widgets live in `mobile/lib/widgets/`. Feature screens (`lib/features/`) compose them and do not restyle them.
+
+Start with: `FincyScaffold` (safe areas, app bar, background), `AmountText` (money display), `FincyButton` variants, `ListRow`, `SectionHeader`, `EmptyState`, `ErrorState`, `LoadingState`, `FincyBottomSheet`.
+
+- A new visual pattern used twice becomes a component.
+- Components take semantic inputs (`AmountText(paise, kind: AmountKind.spend)`), not styling inputs.
+
+## 4. Text, money and dates
+
+- **One formatter for money** (`mobile/lib/app/format.dart`): rupee sign plus Indian grouping (`₹1,00,000.00`; whole rupees as `₹1,00,000` where the design calls for it). Input is integer paise from the engine; never `double`.
+- **Spend and income are never shown by colour alone.** Pair colour with a sign or label (`−₹250`, `+₹1,000`, "Spent", "Received").
+- **One formatter for dates and times**, shown in Indian Standard Time (the engine stores UTC).
+- **All user-facing text goes through Flutter localisation** (`flutter gen-l10n`, ARB files), English only for now. No string literals in widgets. This keeps text consistent and makes Indian languages possible later.
+- **Tone:** plain, short, specific. Same word for the same thing everywhere (one term per concept, e.g. always "Spent", never sometimes "Debited").
+
+## 5. Edge cases every screen handles
+
+### Safe areas and system bars
+- Content never sits under a notch, punch-hole camera, Dynamic Island, status bar, home indicator, or Android navigation bar (gesture or 3-button).
+- The app draws edge to edge (Android 15+ enforces it). Backgrounds may extend under system bars; **text and touch targets stay inside the safe area**. `FincyScaffold` does this, so screens use it instead of placing `SafeArea` ad hoc.
+- Bottom sheets, floating buttons and bottom bars add the bottom inset.
+- Status and navigation bar icon colours follow the theme (light icons on dark backgrounds and vice versa).
+
+### Keyboard
+- Text fields scroll into view above the keyboard; the primary action stays reachable.
+- The keyboard dismisses on scroll or tapping outside.
+- Numeric fields use the numeric keyboard.
+
+### Text size and display size
+- Layouts work at system text scale up to **200%** (Android font size, iOS Dynamic Type including accessibility sizes): no clipped or overlapping text, no overflow stripes.
+- No fixed heights around text. Rows grow with their content.
+- Respect "display size" / zoom settings the same way.
+
+### Screen sizes and orientation
+- Works from **320 dp wide** (small phones) to large phones. On wide screens (tablets, foldables unfolded) content is centred with a maximum width (600 dp) rather than stretched.
+- Does not break in landscape or Android split-screen; content scrolls rather than overflows.
+
+### Content extremes
+- Long merchant names and labels truncate with an ellipsis (or wrap where the design says), never overflow.
+- Very large amounts (`₹99,99,99,999.99`) fit without clipping.
+- Missing values (no merchant, no account) show a defined placeholder, never `null` or an empty gap.
+- Lists use lazy builders and stay smooth from 0 to 10,000+ items.
+
+### States
+Every screen that shows data has five designed states: **loading, empty, error, content, and permission missing** (SMS or notification access denied on Android, Shortcuts automation not set up on iOS). None is left blank.
+
+### Accessibility
+- Touch targets at least **48 × 48 dp**.
+- Icons and amounts have screen-reader labels (e.g. "Spent 250 rupees at Swiggy").
+- Information is never conveyed by colour alone.
+- Animations respect "reduce motion" (`MediaQuery.disableAnimations`).
+
+## 6. Tests
+
+UI is tested with widget tests only, run on the development machine (`CODING_RULES.md` §4; no emulators or devices). For each screen or shared component, cover the edge cases above by overriding `MediaQuery` and the theme:
+
+- notch and home-indicator padding (e.g. top 59, bottom 34) and Android gesture-bar insets,
+- text scale 2.0,
+- a 320 × 568 dp screen,
+- dark theme,
+- keyboard open (`viewInsets.bottom`),
+- each data state (loading, empty, error, content, permission missing),
+- long text and a very large amount.
+
+A test passes only if the screen renders with no layout overflow (`tester.takeException()` is null) and its key content is visible. No golden image tests.
+
+A test in `mobile/test/` checks that `lib/features/` and `lib/widgets/` contain no raw colours (`Color(0x`, `Colors.`), no `fontSize:` and no numeric `EdgeInsets` outside `lib/app/theme/`.

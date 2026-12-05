@@ -56,6 +56,13 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] DB schema changes include a Drift or backend migration.
 - [ ] Names, types and API contracts are explicit, with no `dynamic` where a type is known.
 
+## UI
+- [ ] No raw colours, font sizes or spacing numbers in `lib/features/` or `lib/widgets/`: everything comes from theme tokens (`UI_RULES.md` §2).
+- [ ] Screens use `FincyScaffold` and shared components; no one-off restyling.
+- [ ] Safe areas, keyboard, 200% text scale, 320 dp width, dark theme, long text and large amounts are handled, and widget tests cover them (`UI_RULES.md` §5-§6).
+- [ ] Loading, empty, error, content and permission-missing states exist.
+- [ ] Money uses the shared formatter (Indian grouping) and is never shown by colour alone. User-facing text comes from localisation files.
+
 ## Tests
 - [ ] Tests are feature-level unit or integration tests, not bloated, and need no emulator or device (`CODING_RULES.md` §4). Coverage stays at 100%.
 - [ ] Unit tests cover parsing, classification and reconciliation changes.
