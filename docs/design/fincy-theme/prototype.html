@@ -129,14 +129,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .art-wrap::after{content:"";position:absolute;inset:0;background:linear-gradient(var(--art-top),transparent 28%)}
 .hdr .av{width:46px;height:46px;border-radius:50%;padding:2px;background:conic-gradient(var(--accent),var(--glass-line),var(--accent));flex:none}
 .hdr .av span{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:var(--surface-3);font-weight:600;color:var(--text)}
-.hero-art{display:none}
 .hero-wrap{margin-top:26px}
-:root[data-theme=light] .art-wrap{display:none}
 :root[data-theme=light] .ink{background:var(--ink);color:var(--text);border-radius:32px;box-shadow:var(--glass-shadow)}
-:root[data-theme=light] .hero-wrap{padding:14px;overflow:hidden;position:relative}
-:root[data-theme=light] .hero-art{display:block;position:absolute;inset:0}
-:root[data-theme=light] .hero-art svg{display:block;width:100%;height:100%}
-:root[data-theme=light] .hero-wrap .hero{position:relative;margin-top:0}
+/* light Home: the dark art band (dark tokens via .ink) runs full-bleed behind greeting, hero and actions; the page below is light */
+:root[data-theme=light] .home-band{position:relative;overflow:hidden;padding-bottom:26px;background:var(--bg);border-radius:0 0 32px 32px;box-shadow:0 1px 2px rgba(17,17,19,.05),0 10px 28px rgba(17,17,19,.07)}
+:root[data-theme=light] .status.on-band{color:#F4F4F5}
 .hero{border-radius:30px;padding:20px 20px 22px;text-align:center;background:var(--hero-glass);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-shadow)}
 .big{font-size:50px;font-weight:500;letter-spacing:-.04em;line-height:1.1;font-feature-settings:"tnum" 1;margin:6px 0 12px;white-space:nowrap}
 .acts{display:flex;gap:10px;margin-top:16px}
@@ -581,13 +578,14 @@ const txRow = ({ id = '', icon, name, sub, amt, inc, chip }) => `
 const homeHTML = `
 <section class="scr" data-s="home">
   <div class="scroll">
+    <div class="home-band ink">
     <div class="art-wrap">${fluted(390, 448, 24)}</div>
     <div style="position:relative" class="top">
       <div class="pad row between hdr" data-in>
         <div class="row g12"><span class="av"><span>A</span></span><div><div style="font-size:13px;color:var(--text-2)">Good evening</div><div style="font-size:18px;font-weight:600;letter-spacing:-.01em">Aarav</div></div></div>
         <div class="row g8"><button class="gb p" aria-label="Search">${ic('search')}</button><button class="gb p" aria-label="Notifications">${ic('bell')}<span class="dot"></span></button></div>
       </div>
-      <div class="pad"><div class="hero-wrap ink" data-in><div class="hero-art">${fluted(350, 236, 16)}</div><div class="hero">
+      <div class="pad"><div class="hero-wrap" data-in><div class="hero">
         <div class="lbl" id="heroLbl">Spent in December</div>
         <div class="big" id="heroNum">${inr(42380.5, { paise: true })}</div>
         <span class="pill" id="heroPill">${ic('down')}12% less than November</span>
@@ -597,6 +595,7 @@ const homeHTML = `
         <button class="gbtn rd p" data-act="swap" aria-label="Switch spent and received">${ic('swap')}</button>
         <button class="gbtn p" data-act="split">${ic('divide')}Split</button>
       </div>
+    </div>
     </div>
     <div class="pad" style="margin-top:22px">
       <div class="gc" style="padding:18px" data-in>
@@ -646,7 +645,7 @@ const piePack = (set) => { // area follows share (r = k*sqrt(pct), minimum 30); 
 const PIE_GEO = { spent: piePack('spent'), received: piePack('received') };
 const esc = (t) => t.replace(/&/g, '&amp;');
 const pieDots = (r, pct, ci) => { // ring just inside the edge, lit clockwise from 12 o'clock for pct% of it
-  const n = Math.round(2 * Math.PI * r / 9), lit = Math.round(n * pct / 100), R = r - 6.5;
+  const n = Math.round(2 * Math.PI * r / 9), lit = pct > 0 ? Math.max(1, Math.round(n * pct / 100)) : 0, R = r - 6.5;
   let out = '';
   for (let k = 0; k < n; k++) {
     const t = k / n * 2 * Math.PI - Math.PI / 2;
@@ -914,6 +913,7 @@ const S = { contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null,
 const scr = (n) => $(`[data-s="${n}"]`, phone);
 const reduced = () => html.classList.contains('reduce');
 
+function syncStatus() { $('.status', phone).classList.toggle('on-band', S.tab === 'home' && !S.stack.length); }
 function enter(el) {
   $$('[data-in]', el).forEach((n, k) => n.style.setProperty('--k', k));
   el.classList.remove('entered'); void el.offsetWidth; el.classList.add('entered');
@@ -934,7 +934,7 @@ function moveInd(name) {
 function tab(name) {
   if (name === S.tab || S.stack.length) return;
   const from = scr(S.tab), to = scr(name);
-  S.tab = name; moveInd(name);
+  S.tab = name; moveInd(name); syncStatus();
   to.classList.add('show');
   if (name === 'insights') requestAnimationFrame(() => slide(null, $('#itabs .ti', phone), $('#itabs .on', phone)));
   if (reduced()) { from.classList.remove('show'); enter(to); return; }
@@ -946,7 +946,7 @@ function tab(name) {
 // push / pop
 function push(name) {
   const from = S.stack.length ? scr(S.stack[S.stack.length - 1].name) : scr(S.tab), to = scr(name);
-  S.stack.push({ type: 'push', name, from });
+  S.stack.push({ type: 'push', name, from }); syncStatus();
   $('#nav', phone).classList.add('away');
   to.classList.add('show'); to.style.zIndex = 2;
   if (name === 'split') requestAnimationFrame(() => slide(null, $('#sseg .si', phone), $('#sseg .on', phone)));
@@ -957,6 +957,7 @@ function push(name) {
 }
 function back() {
   const top = S.stack.pop(); if (!top) return;
+  syncStatus();
   const to = scr(top.name), from = top.from;
   from.classList.add('show');
   if (!S.stack.length) $('#nav', phone).classList.remove('away');
@@ -974,7 +975,7 @@ function rectOf(el) {
 }
 function openDetail(row) {
   const from = scr(S.tab), to = scr('detail'), r = rectOf(row);
-  S.stack.push({ type: 'container', name: 'detail', from, row });
+  S.stack.push({ type: 'container', name: 'detail', from, row }); syncStatus();
   $('#nav', phone).classList.add('away');
   if (reduced()) { to.classList.add('show'); to.style.zIndex = 2; enter(to); from.classList.remove('show'); return; }
   const m = document.createElement('div'); m.className = 'morph'; phone.appendChild(m);
@@ -1491,7 +1492,7 @@ function reset() {
   $('#sugg', phone).style.display = '';
   $('#dcard', phone).dataset.set = 'spent'; $('#dcard', phone).innerHTML = pieCard('spent'); // back to Spent, largest category
   $$('#itabs button', phone).forEach((b) => b.classList.toggle('on', b.dataset.tab === 'spent'));
-  S.tab = 'home'; moveInd('home'); scr('home').classList.add('show');
+  S.tab = 'home'; moveInd('home'); scr('home').classList.add('show'); syncStatus();
 }
 
 // ---------- controls ----------
@@ -1519,13 +1520,14 @@ addEventListener('resize', fit);
 
 // ---------- start ----------
 fit(); moveInd('home'); renderAmt(false);
+syncStatus();
 if (still) {
   // #still-<theme>-<view>
   html.classList.add('still'); setTheme(hashParts[1] || 'dark');
   const v = hashParts[2] || 'home';
   const base = ['home', 'insights', 'budgets', 'splits'].includes(v) ? v : (v === 'detail' || v === 'split') ? v : 'home';
-  if (['detail', 'split'].includes(base)) { $('#nav', phone).classList.add('away'); }
-  else { S.tab = base; moveInd(base); }
+  if (['detail', 'split'].includes(base)) { $('#nav', phone).classList.add('away'); $('.status', phone).classList.remove('on-band'); }
+  else { S.tab = base; moveInd(base); syncStatus(); }
   scr(base).classList.add('show'); enter(scr(base));
   if (base === 'insights') slide(null, $('#itabs .ti', phone), $('#itabs .on', phone));
   if (base === 'split') slide(null, $('#sseg .si', phone), $('#sseg .on', phone));

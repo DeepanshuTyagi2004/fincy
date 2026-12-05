@@ -15,7 +15,7 @@ Phase 0 (architecture) was approved on 2026-11-09. The app and backend scaffolds
 - `mobile/packages/fincy_engine`: pure-Dart engine foundation (money, IST time, parser for HDFC, SBI, ICICI and Axis, Drift store, event identity, reference reconciliation, `FincyEngine` facade) with a 100% coverage gate.
 - `.github/workflows/ci.yml`: engine, mobile and backend checks.
 - `docs/`: overview, architecture, decision log, coding rules, Google Play compliance, checklists, footshots, this file.
-- `docs/design/fincy-theme/`: draft Fincy theme, dark and light: clickable motion prototype (`prototype.html`) with the always-available + chooser and 3-step split sheet (#41-#43), reworked light theme (#44), Insights dot pies (#47); motion and surface rules (`MOTION.md`); 10 screens as stills and boards; tokens; Geist font; render script; DOM self-test (`selftest.sh`, 59 checks, headless Chrome).
+- `docs/design/fincy-theme/`: draft Fincy theme, dark and light: clickable motion prototype (`prototype.html`) with the always-available + chooser and 3-step split sheet (#41-#43), reworked light theme (#44), light Home band matching dark Home (#48), Insights dot pies (#47); motion and surface rules (`MOTION.md`); 10 screens as stills and boards; tokens; Geist font; render script; DOM self-test (`selftest.sh`, 59 checks, headless Chrome).
 - `docs/design/INSPIRATION.md`: 24 Dribbble reference shots (12 dark, 12 light) with links and patterns. Images are local only in `docs/design/inspiration/` (git-ignored, third-party copyright).
 - Root `package.json` with convenience scripts (`mobile`, `backend`, `analyze`, `typecheck`, `test`).
 

@@ -269,13 +269,27 @@
     document.documentElement.dataset.theme = 'light'; await wait(50);
     ok(cssVar(document.documentElement, '--bg') === '#EFEFEC', 'bg ' + cssVar(document.documentElement, '--bg'));
     ok(cssVar(document.documentElement, '--dm-on') === '#A3A3AA', 'dm-on');
-    ok(cssVar($('.hero-wrap'), '--text') === '#F4F4F5', 'ink not dark inside');
-    ok(getComputedStyle($('.art-wrap')).display === 'none', 'art-wrap shown in light');
+    ok(cssVar($('.home-band'), '--text') === '#F4F4F5', 'band not dark inside');
+    ok(cssVar($('.hero-wrap'), '--text') === '#F4F4F5', 'hero not on dark tokens');
+    ok(getComputedStyle($('.art-wrap')).display !== 'none', 'art-wrap hidden in light');
+    ok($('.home-band .art-wrap') && $('.home-band .hero-wrap') && $('.home-band .acts') && $('.home-band .hdr'), 'band holds art, header, hero, actions');
+    ok(!$('.hero-wrap').classList.contains('ink') && !$('.hero-art'), 'separate hero ink panel');
     ok($$('[data-s="home"] .ink').length === 1 && $$('[data-s="split"] .ink').length === 1, 'one ink per screen');
+    const b = $('.home-band'), cs = getComputedStyle(b), r = b.getBoundingClientRect(), a = $('.home-band .acts').getBoundingClientRect();
+    ok(r.width === $('[data-s="home"]').getBoundingClientRect().width, 'band not full-bleed ' + r.width);
+    ok(cs.borderBottomLeftRadius === '32px' && cs.borderBottomRightRadius === '32px' && cs.borderTopLeftRadius === '0px', 'band corners ' + cs.borderRadius);
+    ok(r.bottom > a.bottom && r.bottom - a.bottom < 40, 'band ends just below actions ' + (r.bottom - a.bottom));
+    ok(getComputedStyle($('.status')).color === 'rgb(244, 244, 245)', 'status on home ' + getComputedStyle($('.status')).color);
+    click('[data-go="insights"]'); await wait(50);
+    ok(getComputedStyle($('.status')).color === 'rgb(17, 17, 19)', 'status on insights ' + getComputedStyle($('.status')).color);
+    click('[data-go="home"]'); await wait(50);
+    ok(getComputedStyle($('.status')).color === 'rgb(244, 244, 245)', 'status back on home');
     document.documentElement.dataset.theme = 'dark';
   });
   check('dark home unchanged structure', async () => {
-    ok(getComputedStyle($('.hero-art')).display === 'none' && getComputedStyle($('.art-wrap')).display !== 'none', 'dark');
+    ok(getComputedStyle($('.art-wrap')).display !== 'none' && !$('.hero-art'), 'dark');
+    const cs = getComputedStyle($('.home-band'));
+    ok(cs.borderBottomLeftRadius === '0px' && cs.boxShadow === 'none' && cs.overflow === 'visible', 'dark band styled');
   });
   check('changing people resets custom shares and keeps the payer', async () => {
     await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
@@ -369,15 +383,23 @@
     ok(text('#catRead .r') === '28% · ↑ 12%', text('#catRead .r'));
     ok(food.classList.contains('on') && $$('#pies .pie.on').length === 1, 'largest selected');
   });
-  check('pies do not overlap, stay in the card and are sized by share', async () => {
+  check('pies do not overlap, stay in the card and are sized by share (spent and received)', async () => {
     await openInsights();
-    const g = $$('#pies .pie').map((p) => ({ x: +p.dataset.cx, y: +p.dataset.cy, r: +p.dataset.r }));
-    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) {
-      const d = Math.hypot(g[i].x - g[j].x, g[i].y - g[j].y);
-      ok(d >= g[i].r + g[j].r, `pies ${i} and ${j} overlap: ${d.toFixed(1)} < ${(g[i].r + g[j].r).toFixed(1)}`);
+    for (const set of ['spent', 'received']) {
+      if (set === 'received') { click('#itabs [data-tab="received"]'); await wait(50); }
+      const g = $$('#pies .pie').map((p) => ({ x: +p.dataset.cx, y: +p.dataset.cy, r: +p.dataset.r }));
+      for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) {
+        const d = Math.hypot(g[i].x - g[j].x, g[i].y - g[j].y);
+        ok(d >= g[i].r + g[j].r, `${set} pies ${i} and ${j} overlap: ${d.toFixed(1)} < ${(g[i].r + g[j].r).toFixed(1)}`);
+      }
+      ok(g.every((c) => c.x - c.r >= -0.5 && c.y - c.r >= -0.5 && c.x + c.r <= 318.5 && c.y + c.r <= 300.5), set + ' inside the box');
+      ok(g.every((c) => c.r >= 30) && g[0].r > g[1].r && g[1].r >= g[2].r, set + ' sizes follow share, minimum 30');
     }
-    ok(g.every((c) => c.x - c.r >= -0.5 && c.y - c.r >= -0.5 && c.x + c.r <= 318.5 && c.y + c.r <= 300.5), 'inside the box');
-    ok(g.every((c) => c.r >= 30) && g[0].r > g[1].r && g[1].r > g[2].r, 'sizes follow share, minimum 30');
+  });
+  check('every pie has at least one lit dot, even for a 1-2% share', async () => {
+    await openInsights(); click('#itabs [data-tab="received"]'); await wait(50);
+    const lit = $$('#pies .pie').map((p) => p.querySelectorAll('.dots circle.lit').length);
+    ok(lit.every((n) => n >= 1), 'received lit dots ' + lit.join(','));
   });
   check('rent pie selects rent and only one pie is on', async () => {
     await openInsights(); click('.pie[data-cat="1"]'); await wait(50);
