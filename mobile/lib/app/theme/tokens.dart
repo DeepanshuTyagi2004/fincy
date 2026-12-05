@@ -54,6 +54,9 @@ abstract final class Sizes {
   /// Widest share of a list row the trailing amount takes before it scales down.
   static const double rowTrailingShare = .45;
 
+  /// Lines the payee name may take on the detail screen before ellipsis.
+  static const int payeeMaxLines = 2;
+
   /// Spinner stroke width.
   static const double spinnerStroke = 2;
 

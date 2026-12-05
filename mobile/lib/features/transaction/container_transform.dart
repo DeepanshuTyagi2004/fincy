@@ -41,26 +41,24 @@ class _ContainerTransform extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final grow = CurvedAnimation(
-      parent: animation,
-      curve: FincyCurves.emphasized,
-    );
+    // Read here, not when the page is built, so a change mid-transition counts.
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    // Driven curves hold no listeners, so nothing needs disposing.
+    final grow = animation.drive(CurveTween(curve: FincyCurves.emphasized));
     final from = origin;
     if (from == null) {
       return FadeTransition(
-        opacity: CurvedAnimation(
-          parent: animation,
-          curve: FincyCurves.standard,
-        ),
+        opacity: animation.drive(CurveTween(curve: FincyCurves.standard)),
         child: child,
       );
     }
-    final fade = CurvedAnimation(
-      parent: animation,
-      curve: Interval(
-        FincyMotion.containerFadeStart,
-        1,
-        curve: FincyCurves.standard,
+    final fade = animation.drive(
+      CurveTween(
+        curve: Interval(
+          FincyMotion.containerFadeStart,
+          1,
+          curve: FincyCurves.standard,
+        ),
       ),
     );
     final colors = context.fincyColors;

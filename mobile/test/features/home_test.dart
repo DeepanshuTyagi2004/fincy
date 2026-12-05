@@ -83,6 +83,43 @@ void main() {
       expect(tester.getTopLeft(find.byType(FlutedHero)).dy, 0);
     });
 
+    shellTest('a failed month summary shows a dash and retries, not zero', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      var calls = 0;
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [
+          currentMonthSummaryProvider.overrideWith((ref) async {
+            if (++calls == 1) throw StateError('read failed');
+            return _month(spend: 12300);
+          }),
+        ],
+      );
+      expect(find.text('—'), findsOneWidget);
+      expect(_money(const Paise(0)), findsNothing);
+      expect(find.byKey(const ValueKey('hero-retry')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('hero-retry')));
+      await tester.pumpAndSettle();
+      expect(find.text('—'), findsNothing);
+      expect(_money(const Paise(12300)), findsOneWidget);
+    });
+
+    shellTest('the hero is a live region so the swap is announced', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      final node = tester.getSemantics(
+        find.bySemanticsLabel('Spent in December'),
+      );
+      expect(node.flagsCollection.isLiveRegion, isTrue);
+      handle.dispose();
+    });
+
     shellTest('the swap button says what it will show', (tester) async {
       final handle = tester.ensureSemantics();
       final engine = await openEngine(tester, messages: sampleMessages);

@@ -166,6 +166,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get heroUnavailable => 'Could not read this month\'s total.';
+
+  @override
   String heroToReview(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

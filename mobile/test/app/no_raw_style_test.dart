@@ -38,6 +38,7 @@ final _plain = <String, RegExp>{
     r'\.\s*(?:withValues\s*\(\s*alpha\s*:|withOpacity\s*\()\s*' + _lit,
   ),
   'numeric strokeWidth': RegExp(r'\bstrokeWidth\s*:\s*' + _lit),
+  'numeric maxLines': RegExp(r'\bmaxLines\s*:\s*' + _lit),
   'numeric elevation': RegExp(r'\belevation\s*:\s*' + _lit),
 };
 
@@ -183,10 +184,13 @@ final el = Material(elevation: 4);
 final sq = Size.square(48);
 final sh = Size.fromHeight(56);
 final po = Positioned(top: 8, child: x);
+final ml = Text(x, maxLines: 2);
 ''');
     final okFile = File('${dir.path}/ok.dart')
       ..writeAsStringSync('''
 final a = SizedBox(height: 0, width: double.infinity);
+final ml = Text(x, maxLines: 1);
+final ml2 = Text(x, maxLines: Sizes.payeeMaxLines);
 final b = SizedBox.square(dimension: Sizes.tile);
 final c = Radius.circular(Radii.card);
 final d = Offset(0, GlassTokens.shadowOffsetY);
@@ -210,7 +214,7 @@ final t = Positioned(top: Space.s8, left: 0, child: x);
     for (final name in _ruleNames) {
       expect(hits.any((h) => h.endsWith(name)), isTrue, reason: name);
     }
-    expect(hits, hasLength(35));
+    expect(hits, hasLength(36));
     expect(scan([okFile]), isEmpty);
   });
 }

@@ -26,7 +26,11 @@ void main() {
     expect(page.reverseTransitionDuration, Duration.zero);
   });
 
-  Future<GoRouter> pumpRouter(WidgetTester tester, {Rect? origin}) async {
+  Future<GoRouter> pumpRouter(
+    WidgetTester tester, {
+    Rect? origin,
+    bool disableAnimations = false,
+  }) async {
     final router = GoRouter(
       routes: [
         GoRoute(
@@ -54,6 +58,7 @@ void main() {
           backButtonDispatcher: RootBackButtonDispatcher(),
         ),
       ),
+      disableAnimations: disableAnimations,
     );
     return router;
   }
@@ -92,5 +97,20 @@ void main() {
     expect(find.byType(FadeTransition), findsWidgets);
     await tester.pumpAndSettle();
     expect(find.text('B'), findsOneWidget);
+  });
+
+  testWidgets('reduced motion read at build skips the growing box', (
+    tester,
+  ) async {
+    final router = await pumpRouter(
+      tester,
+      origin: const Rect.fromLTWH(20, 300, 350, 60),
+      disableAnimations: true,
+    );
+    router.push('/b');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('B'), findsOneWidget);
+    expect(find.byType(ClipRRect), findsNothing);
   });
 }

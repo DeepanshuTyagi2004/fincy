@@ -19,6 +19,15 @@ import 'home_backdrop.dart';
 import 'recent_list.dart';
 import 'week_card.dart';
 
+/// Percent of a month-on-month change is rounded to nearest: x * 100 plus half
+/// the divisor, integer-divided.
+const _percentScale = 100;
+const _halfDivisor = 2;
+
+/// Hours (IST, 24 h clock) at which the greeting changes.
+const _noon = 12;
+const _eveningStart = 17;
+
 /// The Home tab: greeting, the month's total on the hero art, quick actions,
 /// this week's spending and the recent transactions. Loading, empty, error
 /// and permission-missing each get their own state.
@@ -115,7 +124,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     final locale = Localizations.localeOf(context).toString();
     final month = monthName(ist.month, locale);
 
-    final summary = ref.watch(currentMonthSummaryProvider).value;
+    final summaryState = ref.watch(currentMonthSummaryProvider);
+    final summary = summaryState.value;
+    // A failed read shows a dash and a retry, never a made-up zero.
+    final summaryFailed = summaryState.hasError && summary == null;
     final previous = ref
         .watch(
           monthSummaryProvider((
@@ -143,7 +155,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     } else {
       final diff = spent.value - previous.spend.value;
       final percent =
-          (diff.abs() * 100 + previous.spend.value ~/ 2) ~/
+          (diff.abs() * _percentScale + previous.spend.value ~/ _halfDivisor) ~/
           previous.spend.value;
       pill = diff == 0 || percent == 0
           ? l10n.heroSame(previousMonth)
@@ -152,9 +164,9 @@ class _HomePageState extends ConsumerState<HomePage> {
           : l10n.heroMore(percent, previousMonth);
     }
 
-    final greeting = ist.hour < 12
+    final greeting = ist.hour < _noon
         ? l10n.homeGreetingMorning
-        : ist.hour < 17
+        : ist.hour < _eveningStart
         ? l10n.homeGreetingAfternoon
         : l10n.homeGreetingEvening;
 
@@ -185,7 +197,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                 Entrance(
                   index: 1,
                   child: HeroCard(
-                    amount: _received ? received : spent,
+                    amount: summaryFailed
+                        ? null
+                        : (_received ? received : spent),
+                    onRetry: () => ref.invalidate(currentMonthSummaryProvider),
                     label: _received
                         ? l10n.heroReceivedLabel(month)
                         : l10n.heroSpentLabel(month),

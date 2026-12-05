@@ -178,7 +178,7 @@ class _Detail extends StatelessWidget {
                 Text(
                   entry.payeeName(l10n),
                   textAlign: TextAlign.center,
-                  maxLines: 2,
+                  maxLines: Sizes.payeeMaxLines,
                   overflow: TextOverflow.ellipsis,
                   style: text.titleLarge,
                 ),
