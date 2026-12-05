@@ -3,6 +3,7 @@ import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/insights/insights_page.dart';
 import 'package:fincy/features/shell/chooser.dart';
 import 'package:fincy/features/shell/coming_soon_sheet.dart';
+import 'package:fincy/features/shell/not_found_page.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:flutter/material.dart';
@@ -144,6 +145,41 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TransactionPage), findsNothing);
       expect(find.byType(HomePage), findsOneWidget);
+    });
+
+    shellTest('a deep link to a transaction goes home on back', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/txn/7');
+      expect(find.byType(TransactionPage), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomePage), findsOneWidget);
+    });
+
+    shellTest('an unknown route shows a way home', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/nope');
+      expect(find.byType(NotFoundPage), findsOneWidget);
+      await tester.tap(find.text('Go home'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomePage), findsOneWidget);
+    });
+
+    shellTest('the tabs behind the scrim are hidden from screen readers', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine);
+      // Nav label and the Home placeholder body.
+      expect(find.semantics.byLabel('Home'), findsNWidgets(2));
+      await tester.tap(_plus);
+      await tester.pumpAndSettle();
+      expect(find.semantics.byLabel('Home'), findsOneWidget);
+      await tester.tap(_plus);
+      await tester.pumpAndSettle();
+      expect(find.semantics.byLabel('Home'), findsNWidgets(2));
+      handle.dispose();
     });
 
     shellTest('a bad transaction id goes home', (tester) async {

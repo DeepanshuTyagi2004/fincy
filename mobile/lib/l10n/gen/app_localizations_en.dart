@@ -79,4 +79,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get freshStartNotice =>
       'Fincy could not open your saved data on this device, so it started fresh.';
+
+  @override
+  String get notFoundTitle => 'Page not found';
+
+  @override
+  String get notFoundMessage => 'That screen does not exist.';
+
+  @override
+  String get notFoundAction => 'Go home';
 }

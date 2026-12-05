@@ -154,7 +154,11 @@ void main() {
         isA<StateError>().having(
           (e) => e.toString(),
           'text',
-          allOf(contains('PRAGMA key failed'), isNot(contains('abab'))),
+          allOf(
+            contains('PRAGMA key failed'),
+            isNot(contains('abab')),
+            isNot(contains('PRAGMA key =')),
+          ),
         ),
       ),
     );

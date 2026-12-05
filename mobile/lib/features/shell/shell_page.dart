@@ -31,10 +31,26 @@ class _ShellPageState extends ConsumerState<ShellPage>
     duration: FincyDurations.chooserOpen,
     reverseDuration: FincyDurations.chooserClose,
   );
+  // Created once: a CurvedAnimation listens to its parent for as long as it
+  // lives, so building one per frame would pile up listeners.
+  late final CurvedAnimation _scrimFade = CurvedAnimation(
+    parent: _chooser,
+    curve: FincyCurves.standard,
+  );
+  late final CurvedAnimation _plusCurve = CurvedAnimation(
+    parent: _chooser,
+    curve: FincyCurves.overshoot,
+  );
+  late final Animation<double> _plusTurns = Tween<double>(
+    begin: 0,
+    end: FincyMotion.plusCloseTurns,
+  ).animate(_plusCurve);
   bool _open = false;
 
   @override
   void dispose() {
+    _scrimFade.dispose();
+    _plusCurve.dispose();
     _chooser.dispose();
     super.dispose();
   }
@@ -82,7 +98,8 @@ class _ShellPageState extends ConsumerState<ShellPage>
           children: [
             // The router builds the tab container (fade-through) around the
             // branch navigators.
-            widget.navigationShell,
+            // Hidden from screen readers while the chooser covers it.
+            ExcludeSemantics(excluding: _open, child: widget.navigationShell),
             AnimatedBuilder(
               animation: _chooser,
               builder: (context, _) {
@@ -93,10 +110,7 @@ class _ShellPageState extends ConsumerState<ShellPage>
                   fit: StackFit.expand,
                   children: [
                     FadeTransition(
-                      opacity: CurvedAnimation(
-                        parent: _chooser,
-                        curve: FincyCurves.standard,
-                      ),
+                      opacity: _scrimFade,
                       child: GestureDetector(
                         key: const ValueKey('chooser-scrim'),
                         behavior: HitTestBehavior.opaque,
@@ -141,10 +155,7 @@ class _ShellPageState extends ConsumerState<ShellPage>
           currentIndex: index,
           onTab: _goTab,
           onPlus: () => _setOpen(!_open),
-          plusTurns: Tween<double>(begin: 0, end: FincyMotion.plusCloseTurns)
-              .animate(
-                CurvedAnimation(parent: _chooser, curve: FincyCurves.overshoot),
-              ),
+          plusTurns: _plusTurns,
           plusOpen: _open,
         ),
       ),

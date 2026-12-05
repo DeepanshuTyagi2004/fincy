@@ -213,6 +213,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fincy could not open your saved data on this device, so it started fresh.'**
   String get freshStartNotice;
+
+  /// Title shown for an unknown route.
+  ///
+  /// In en, this message translates to:
+  /// **'Page not found'**
+  String get notFoundTitle;
+
+  /// Message shown for an unknown route.
+  ///
+  /// In en, this message translates to:
+  /// **'That screen does not exist.'**
+  String get notFoundMessage;
+
+  /// Button on the not-found screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Go home'**
+  String get notFoundAction;
 }
 
 class _AppLocalizationsDelegate

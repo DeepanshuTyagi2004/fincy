@@ -4,6 +4,7 @@ import '../features/budgets/budgets_page.dart';
 import '../features/home/home_page.dart';
 import '../features/insights/insights_page.dart';
 import '../features/shell/fade_through_branches.dart';
+import '../features/shell/not_found_page.dart';
 import '../features/shell/shell_page.dart';
 import '../features/splits/splits_page.dart';
 import '../features/transaction/transaction_page.dart';
@@ -13,6 +14,7 @@ import '../features/transaction/transaction_page.dart';
 /// SMS disclosure screen.
 GoRouter createRouter({String initialLocation = '/home'}) => GoRouter(
   initialLocation: initialLocation,
+  errorBuilder: (_, _) => const NotFoundPage(),
   routes: [
     StatefulShellRoute(
       builder: (context, state, shell) => ShellPage(navigationShell: shell),

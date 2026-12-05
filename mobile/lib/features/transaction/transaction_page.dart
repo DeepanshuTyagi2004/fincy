@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_scaffold.dart';
@@ -20,7 +21,9 @@ class TransactionPage extends StatelessWidget {
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: BackButton(
-              onPressed: () => Navigator.of(context).maybePop(),
+              onPressed: () =>
+                  // A deep link opens this as the only route: back goes home.
+                  context.canPop() ? context.pop() : context.go('/home'),
             ),
           ),
           Expanded(

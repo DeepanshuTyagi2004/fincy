@@ -103,7 +103,7 @@ void main() {
       tester,
     ) async {
       final states = <Widget>[
-        const LoadingState(message: 'Reading messages from your inbox'),
+        LoadingState(message: 'Reading messages from your inbox'.toString()),
         const EmptyState(
           title: 'No transactions yet for this month so far',
           message: 'They appear here as bank messages arrive on this phone.',

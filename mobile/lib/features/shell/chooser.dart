@@ -20,7 +20,7 @@ final double _cardEnd =
 /// The + chooser card: "Split a recent payment" with up to three recent
 /// debits, and the Split and Add expense row at the bottom. [animation] runs
 /// 0 (closed) to 1 (open); the scrim lives in the shell.
-class Chooser extends StatelessWidget {
+class Chooser extends StatefulWidget {
   const Chooser({
     super.key,
     required this.animation,
@@ -37,28 +37,43 @@ class Chooser extends StatelessWidget {
   final VoidCallback onAddExpense;
 
   @override
+  State<Chooser> createState() => _ChooserState();
+}
+
+class _ChooserState extends State<Chooser> {
+  // Created once and disposed with the card: each CurvedAnimation listens to
+  // [Chooser.animation] until disposed.
+  late final CurvedAnimation _card = CurvedAnimation(
+    parent: widget.animation,
+    curve: Interval(0, _cardEnd, curve: FincyCurves.overshoot),
+    reverseCurve: FincyCurves.accelerate,
+  );
+  late final CurvedAnimation _actions = CurvedAnimation(
+    parent: widget.animation,
+    curve: Interval(_rowShare, 1, curve: FincyCurves.overshoot),
+    reverseCurve: FincyCurves.accelerate,
+  );
+
+  @override
+  void dispose() {
+    _card.dispose();
+    _actions.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final recents = widget.recents;
     final colors = context.fincyColors;
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-
-    final card = CurvedAnimation(
-      parent: animation,
-      curve: Interval(0, _cardEnd, curve: FincyCurves.overshoot),
-      reverseCurve: FincyCurves.accelerate,
-    );
-    final actions = CurvedAnimation(
-      parent: animation,
-      curve: Interval(_rowShare, 1, curve: FincyCurves.overshoot),
-      reverseCurve: FincyCurves.accelerate,
-    );
 
     return Semantics(
       scopesRoute: true,
       explicitChildNodes: true,
       label: l10n.navNew,
       child: _Rise(
-        animation: card,
+        animation: _card,
         rise: Sizes.chooserCardRise,
         scaled: true,
         child: GlassPanel(
@@ -86,14 +101,17 @@ class Chooser extends StatelessWidget {
                       ),
                       const SizedBox(height: Space.s12),
                       for (final entry in recents) ...[
-                        _PayChip(entry: entry, onTap: () => onChip(entry)),
+                        _PayChip(
+                          entry: entry,
+                          onTap: () => widget.onChip(entry),
+                        ),
                         const SizedBox(height: Space.s8),
                       ],
                     ],
                   ),
                 ),
               _Rise(
-                animation: actions,
+                animation: _actions,
                 rise: Sizes.chooserActionsRise,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -114,7 +132,7 @@ class Chooser extends StatelessWidget {
                           child: _ActionPill(
                             icon: Icons.call_split_rounded,
                             label: l10n.chooserSplit,
-                            onTap: onSplit,
+                            onTap: widget.onSplit,
                           ),
                         ),
                         const SizedBox(width: Space.s12),
@@ -122,7 +140,7 @@ class Chooser extends StatelessWidget {
                           child: _ActionPill(
                             icon: Icons.add_rounded,
                             label: l10n.chooserAddExpense,
-                            onTap: onAddExpense,
+                            onTap: widget.onAddExpense,
                           ),
                         ),
                       ],

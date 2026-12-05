@@ -107,5 +107,17 @@
   "freshStartNotice": "Fincy could not open your saved data on this device, so it started fresh.",
   "@freshStartNotice": {
     "description": "Plain notice shown once when the local database could not be opened."
+  },
+  "notFoundTitle": "Page not found",
+  "@notFoundTitle": {
+    "description": "Title shown for an unknown route."
+  },
+  "notFoundMessage": "That screen does not exist.",
+  "@notFoundMessage": {
+    "description": "Message shown for an unknown route."
+  },
+  "notFoundAction": "Go home",
+  "@notFoundAction": {
+    "description": "Button on the not-found screen."
   }
 }
