@@ -4,3 +4,4 @@ export 'src/engine.dart'
     show FincyEngine, IngestReport, LedgerEntry, MonthSummary;
 export 'src/ingest/incoming_sms.dart' show IncomingSms;
 export 'src/privacy/raw_text.dart' show RawText;
+export 'src/parse/gate_policy.dart' show GatePolicy, GatePolicyWire;
