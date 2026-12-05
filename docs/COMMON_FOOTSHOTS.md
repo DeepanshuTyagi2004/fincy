@@ -71,6 +71,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Secrets in `--dart-define` or source.** These ship in the APK and are extractable. Keep real secrets server-side.
 - **Analyzer diagnostics are not compile errors.** `implementation_imports` and `invalid_use_of_internal_member` do not fail `flutter build`. CI must run `analyze --fatal-infos` and the architecture tests.
 - **Riverpod 3 moved `StateProvider` to legacy.** It is not exported from `flutter_riverpod`'s main library. Use `Notifier`.
+- **Stale generated Drift code.** Editing `store/tables.dart` without re-running `dart run build_runner build --delete-conflicting-outputs` leaves `database.g.dart` out of date. CI runs the build and `git diff --exit-code`, so commit the regenerated file.
 - **Drift row classes shadow domain names.** Generated `Transaction` and `Category` collide with domain types. Use `@DataClassName`.
 
 ## Process

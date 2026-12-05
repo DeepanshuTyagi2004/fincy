@@ -6,12 +6,14 @@ The handoff between sessions. Read it at the start of every session. Update it b
 
 ## Phase
 
-Phase 0 (architecture) was approved on 2026-11-09. The app and backend scaffolds are built. Feature implementation has not started.
+Phase 0 (architecture) was approved on 2026-11-09. The app and backend scaffolds and the engine foundation are built. Platform ingestion and the app UI have not started.
 
 ## Built
 
 - `mobile/`: default Flutter scaffold (Android, iOS), package `com.fincy.fincy`.
 - `backend/`: Express 5 + TypeScript scaffold: zod env config, `GET /health`, 404 and error handlers, Vitest + Supertest tests. No database.
+- `mobile/packages/fincy_engine`: pure-Dart engine foundation (money, IST time, parser for HDFC, SBI, ICICI and Axis, Drift store, event identity, reference reconciliation, `FincyEngine` facade) with a 100% coverage gate.
+- `.github/workflows/ci.yml`: engine, mobile and backend checks.
 - `docs/`: overview, architecture, decision log, coding rules, Google Play compliance, checklists, footshots, this file.
 - Root `package.json` with convenience scripts (`mobile`, `backend`, `analyze`, `typecheck`, `test`).
 
@@ -23,10 +25,12 @@ Nothing.
 
 Candidates taken from the docs. The order is not agreed. Confirm with the owner before starting one.
 
-- Create the `packages/fincy_engine` skeleton with its architecture tests and `--fatal-infos` CI (ARCHITECTURE.md §3).
+- Android SMS ingestion (native Kotlin, Pigeon bridge to the engine).
+- Classification and categories in the engine.
+- App wiring: open the engine in the Flutter app and show the ledger.
 - Choose the backend job queue (ARCHITECTURE.md §11). The ORM is MikroORM (`DECISIONS.md` #28).
-- Design iOS ingestion and statement import (ARCHITECTURE.md §13 #16, `IOS_INGESTION.md`). Feasibility is confirmed.
-- Set up coverage enforcement (100%) in CI for the app, the engine and the backend (`CODING_RULES.md` §4).
+- iOS ingestion: design iOS ingestion and statement import (ARCHITECTURE.md §13 #16, `IOS_INGESTION.md`). Feasibility is confirmed.
+- Add 100% coverage enforcement in CI for the app and the backend (the engine is done, `CODING_RULES.md` §4).
 - Design shared expenses and splitting in ARCHITECTURE.md (data model, inference, prompts, sync between users). Not covered by Phase 0.
 - Resolve the open questions in ARCHITECTURE.md §13 that block engine work, starting with #1 (SQLCipher) and #9 (`BEGIN IMMEDIATE` support in Drift).
 
@@ -43,6 +47,7 @@ Proposals and questions that need an owner decision. Once decided, move the resu
 
 Newest first. One entry per session: date, what changed, what is left open. Keep about the last 10 entries and delete older ones once git history holds them.
 
+- **2026-12-05 (5):** Built the engine foundation on `feat/engine-foundation`: money, IST time, parser with 4 banks, Drift store, event identity, reference reconciliation, facade, 100% coverage gate, CI workflow. Two deviations from §9 recorded there (facts as columns, no `v_ledger` yet). Open: CI workflow not yet run on GitHub; notifications, refunds, classification, decisions, sync, app wiring.
 - **2026-12-05 (4):** Checked iOS feasibility and wrote `IOS_INGESTION.md`: the Shortcuts Message automation plus an App Intent works (several shipping apps use it); one-tap setup is not possible; no SMS history on iOS; screened senders block it. Added iOS footshots. Owner accepted the 3-step (iOS 27+) and 5-step (iOS 17-26) setup; edge cases go into the iOS ingestion design (#34). Open: which piece to build first.
 - **2026-12-05 (3):** Wrote `CODING_RULES.md`: clean simple code with ponytail, every feature on both platforms, PostgreSQL by default with MongoDB only where needed, MikroORM, 100% feature-level coverage without test bloat. Android and iOS now launch together; iOS ingestion is a Shortcuts automation plus statement import and manual entry (decisions #26-#31). Updated overview, architecture §11/§13, checklists and `CLAUDE.md`. Then added the testing rule: unit and integration tests only, no emulator or device testing per feature (#32); device checklists kept and run on real devices before every release (#33). Open: iOS Shortcuts feasibility check; job queue; coverage CI.
 - **2026-12-05 (2):** Wrote `GOOGLE_PLAY_COMPLIANCE.md` from Play policy pages checked on 2026-12-05: Fincy applies under the "SMS-based money management" exception with only `READ_SMS` and `RECEIVE_SMS`. Added the related checks to `REVIEW_CHECKLIST.md`, two footshots, and pointers in ARCHITECTURE.md §4 and `CLAUDE.md`. Open: Financial features category; re-check the notification-access policy before building the listener.

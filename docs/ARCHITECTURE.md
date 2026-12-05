@@ -1,6 +1,6 @@
 # Fincy — Architecture
 
-> **Status:** The Phase 0 architecture was approved on 2026-11-09. The repo is a monorepo (`mobile/` Flutter app, `backend/` Node). On 2026-12-05 the backend stack changed from FastAPI to Node + Express + TypeScript (see §11 and `DECISIONS.md` #12). Only the scaffolds are built. Everything below is the approved design and is **(planned)** until §2 says it is built. When code and this document disagree, fix whichever one is wrong.
+> **Status:** The Phase 0 architecture was approved on 2026-11-09. The repo is a monorepo (`mobile/` Flutter app, `backend/` Node). On 2026-12-05 the backend stack changed from FastAPI to Node + Express + TypeScript (see §11 and `DECISIONS.md` #12). The app and backend scaffolds and the engine foundation are built (§2). Everything below is the approved design and is **(planned)** until §2 says it is built. When code and this document disagree, fix whichever one is wrong.
 
 ## 1. High-level shape
 
@@ -38,9 +38,10 @@
 |---|---|
 | Repo | Monorepo: Flutter app in `mobile/`, Node backend in `backend/`, shared `docs/`. Root `package.json` holds convenience scripts only (no npm workspaces). |
 | Flutter app | Default scaffold (`mobile/lib/main.dart`). Platforms: Android, iOS. Package `com.fincy.fincy`. |
-| Engine package | Not started (design approved). |
+| Engine package | Built in `mobile/packages/fincy_engine`: `Paise` money and IST time helpers, `RawText`, parser (non-financial classifier plus HDFC, SBI, ICICI and Axis templates from `mobile/assets/parser/bundle.json`), Drift store, event identity, reconciliation by shared reference, and the `FincyEngine` facade (`open`, `ingest`, `watchLedger`, `monthSummary`, `close`). Gated by 100% line coverage (`tool/check_coverage.dart`). Not yet: notifications and proximity matching, refunds and reversals, classification, user decisions, sync, export and erase. |
 | Native Android | Default Flutter host only. No custom Kotlin yet. |
 | Backend | Express 5 + TypeScript scaffold: env config (zod), `GET /health`, 404 and error handlers, Vitest + Supertest tests. No database yet. |
+| CI | `.github/workflows/ci.yml`: `engine` (generated Drift code current, analyze, 100% coverage gate), `mobile` (analyze, test) and `backend` (typecheck, test) jobs on push and pull request to `main`. |
 | Docs | Overview, status (session handoff), decision log, coding rules, architecture (Phase 0 approved), Google Play compliance, checklists, footshots. |
 
 ## 3. Repository layout (planned)
@@ -64,6 +65,7 @@ packages/fincy_engine/          PURE DART. pubspec: drift, meta, crypto. NO flut
   lib/src/classify/             classifier (8 levels), policy, calibration, merchant
   lib/src/pipeline/             ingest, settle, reprocessor, decisions
   lib/src/store/                Drift tables + views, ledger_store, queries, lifecycle registry, consents
+                                (built: `tables.dart`, `database.dart`; the rest is planned)
   lib/src/sync/                 wire (SyncEnvelope), outbox
 lib/                            Flutter app, THIN
   main.dart, background_main.dart   UI and headless entrypoints, one bootstrap
@@ -173,6 +175,7 @@ Every table has one writer. Derived tables can be rebuilt from the input tables 
 | `consents` | Consents |
 | `sync_outbox` | ledger apply + decisions (enqueue), SyncSource (drain) |
 
+- **Built differently from the table above (engine foundation, 2026-12-05):** facts and references are columns on `source_events`, not separate `event_facts_rows` / `event_refs` tables. The ledger is read from `transactions` directly until `v_ledger` exists, because it needs classifications and decisions first. Built tables: `source_events`, `transactions`, `txn_events`, `ingest_stats`.
 - `v_ledger` merges transaction, classification and user decision, and states the precedence once, in SQL. UI, sync and export read only `v_ledger`.
 - Staleness is derived (`based_on_rev < rev`), never stored as a flag.
 - `recipient_profiles` is a view (`v_recipient_stats`). Parser versions are `ParserStamp` columns plus `template_revs`.

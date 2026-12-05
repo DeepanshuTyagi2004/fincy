@@ -8,6 +8,7 @@ Features are tested with unit and integration tests only. Nobody launches an emu
 - [ ] `flutter analyze --fatal-infos` (app) and `dart analyze --fatal-infos` (`packages/fincy_engine`) report no issues.
 - [ ] `flutter test` and `dart test` (engine) pass, including both architecture tests and the lifecycle registry test.
 - [ ] Backend `npm run typecheck` and `npm test` pass (in `backend/`).
+- [ ] Engine coverage gate passes: `dart run coverage:test_with_coverage` then `dart run tool/check_coverage.dart` (in `packages/fincy_engine`). Generated Drift code is current: `dart run build_runner build --delete-conflicting-outputs` leaves no `git diff`.
 - [ ] Coverage is 100% for the app, the engine and the backend (generated and native code excluded, `CODING_RULES.md` §4).
 
 ## Parsing (unit tests, pure Dart)
