@@ -27,11 +27,12 @@ class HeroCard extends StatelessWidget {
     this.onRetry,
   });
 
-  /// Null when the total could not be read: the hero shows a dash and a retry
-  /// instead of a made-up zero.
+  /// Null while the total loads or when it could not be read: the hero shows a
+  /// dash instead of a made-up zero.
   final Paise? amount;
 
-  /// Retries reading the total; shown only while [amount] is null.
+  /// Retries reading the total. Set only when the read failed; while loading
+  /// there is no retry.
   final VoidCallback? onRetry;
 
   final String label;
@@ -106,7 +107,9 @@ class HeroCard extends StatelessWidget {
                   ),
                   child: AnimatedSwitcher(
                     duration: duration,
-                    child: shown == null
+                    child: shown == null && onRetry == null
+                        ? const SizedBox.shrink(key: ValueKey('no-pill'))
+                        : shown == null
                         ? FincyButton(
                             key: const ValueKey('hero-retry'),
                             label: l10n.homeErrorRetry,

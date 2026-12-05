@@ -237,7 +237,7 @@
   },
   "heroUnavailable": "Could not read this month's total.",
   "@heroUnavailable": {
-    "description": "Spoken and shown in the Home hero when the month summary failed to load."
+    "description": "Spoken by screen readers for the Home hero when the month summary failed to load."
   },
   "heroToReview": "{count, plural, =1{1 transaction to review} other{{count} transactions to review}}",
   "@heroToReview": {

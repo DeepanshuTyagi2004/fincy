@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy/app/format.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
@@ -83,18 +85,23 @@ void main() {
       expect(tester.getTopLeft(find.byType(FlutedHero)).dy, 0);
     });
 
-    shellTest('a failed month summary shows a dash and retries, not zero', (
+    shellTest('a failed month summary shows a dash, and retry recovers', (
       tester,
     ) async {
       final engine = await openEngine(tester, messages: sampleMessages);
+      final real = (await tester.runAsync(
+        () => engine.monthSummary(2026, 12),
+      ))!;
       var calls = 0;
       await pumpApp(
         tester,
         engine,
         overrides: [
-          currentMonthSummaryProvider.overrideWith((ref) async {
-            if (++calls == 1) throw StateError('read failed');
-            return _month(spend: 12300);
+          // The source of the totals fails once, then answers for real.
+          monthSummaryProvider.overrideWith((ref, m) async {
+            ref.watch(ledgerProvider);
+            if (m.month == 12 && ++calls == 1) throw StateError('read failed');
+            return engine.monthSummary(m.year, m.month);
           }),
         ],
       );
@@ -104,7 +111,26 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('hero-retry')));
       await tester.pumpAndSettle();
       expect(find.text('—'), findsNothing);
-      expect(_money(const Paise(12300)), findsOneWidget);
+      expect(_money(real.spend), findsOneWidget);
+    });
+
+    shellTest('while the summary loads there is no amount and no retry', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [
+          currentMonthSummaryProvider.overrideWith(
+            (ref) => Completer<MonthSummary>().future,
+          ),
+        ],
+      );
+      expect(find.text('—'), findsOneWidget);
+      expect(_money(const Paise(0)), findsNothing);
+      expect(find.byKey(const ValueKey('hero-retry')), findsNothing);
+      expect(find.byType(FincyPill), findsNothing);
     });
 
     shellTest('the hero is a live region so the swap is announced', (

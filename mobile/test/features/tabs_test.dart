@@ -136,7 +136,7 @@ void main() {
         engine,
         initialLocation: '/insights',
         overrides: [
-          currentMonthSummaryProvider.overrideWith((ref) async {
+          monthSummaryProvider.overrideWith((ref, m) async {
             if (++calls == 1) throw StateError('read failed');
             return const MonthSummary(
               spend: Paise(12300),

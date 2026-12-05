@@ -163,7 +163,9 @@ class _HomePageState extends ConsumerState<HomePage> {
     final toReview = summary?.needsReview ?? 0;
 
     final String? pill;
-    if (_received) {
+    if (summary == null) {
+      pill = null;
+    } else if (_received) {
       pill = toReview > 0 ? l10n.heroToReview(toReview) : null;
     } else if (previous == null || previous.spend.value == 0) {
       pill = null;
@@ -212,10 +214,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                 Entrance(
                   index: 1,
                   child: HeroCard(
-                    amount: summaryFailed
+                    amount: summary == null
                         ? null
                         : (_received ? received : spent),
-                    onRetry: () => ref.invalidate(currentMonthSummaryProvider),
+                    onRetry: summaryFailed
+                        ? () => ref.invalidate(monthSummaryProvider)
+                        : null,
                     label: _received
                         ? l10n.heroReceivedLabel(month)
                         : l10n.heroSpentLabel(month),

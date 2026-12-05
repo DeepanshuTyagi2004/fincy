@@ -34,7 +34,8 @@ class InsightTabs extends StatelessWidget {
         height: Space.minTarget,
         child: LayoutBuilder(
           builder: (context, box) {
-            final slot = (box.maxWidth - 2 * Space.s4) / labels.length;
+            // Space.s4 inset on each side of the track.
+            final slot = (box.maxWidth - Space.s8) / labels.length;
             return Stack(
               children: [
                 AnimatedPositioned(

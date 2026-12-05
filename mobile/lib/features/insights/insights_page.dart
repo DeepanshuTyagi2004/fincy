@@ -119,7 +119,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                   title: l10n.insightsErrorTitle,
                   message: l10n.insightsErrorMessage,
                   actionLabel: l10n.homeErrorRetry,
-                  onAction: () => ref.invalidate(currentMonthSummaryProvider),
+                  onAction: () => ref.invalidate(monthSummaryProvider),
                 ),
               ),
               data: (s) => _tab == _InsightTab.overview

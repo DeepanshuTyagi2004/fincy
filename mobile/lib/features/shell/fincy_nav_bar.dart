@@ -57,7 +57,8 @@ class FincyNavBar extends StatelessWidget {
         fill: colors.navGlass,
         child: LayoutBuilder(
           builder: (context, box) {
-            final slot = (box.maxWidth - 2 * Space.s4) / _slots;
+            // Space.s4 inset on each side of the track.
+            final slot = (box.maxWidth - Space.s8) / _slots;
             final width = slot < Sizes.navIndicatorWidth
                 ? slot
                 : Sizes.navIndicatorWidth;

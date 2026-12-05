@@ -358,7 +358,7 @@ abstract class AppLocalizations {
   /// **'Same as {month}'**
   String heroSame(String month);
 
-  /// Spoken and shown in the Home hero when the month summary failed to load.
+  /// Spoken by screen readers for the Home hero when the month summary failed to load.
   ///
   /// In en, this message translates to:
   /// **'Could not read this month\'s total.'**
