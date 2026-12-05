@@ -79,6 +79,58 @@ final class _Run {
   }
 }
 
+/// Walks the inbox newest to oldest from the stored low cursor, until the
+/// archive runs dry. Marks the backfill done but emits no final `done`.
+Stream<ImportProgress> _backfillPass(
+  _Run run,
+  SmsArchive archive,
+  int limit,
+) async* {
+  final db = run.db;
+  while (true) {
+    final low = await db.cursor(smsBackfillLow);
+    final page = await archive.pageBefore(low, limit);
+    if (page.scanned == 0) {
+      await db.setCursor(smsBackfillDone, 1);
+      return;
+    }
+    await run.commitPage(page, () async {
+      // A page must go strictly lower, or the walk would never end.
+      if (low != null && page.lowestId! >= low) {
+        throw StateError('backfill page did not move the cursor down');
+      }
+      // First page seeds the catch-up mark; later pages leave it alone.
+      if (await db.cursor(smsCatchupHigh) == null) {
+        await db.setCursor(smsCatchupHigh, page.highestId!);
+      }
+      await db.setCursorIfLower(smsBackfillLow, page.lowestId!);
+    });
+    yield run.progress();
+  }
+}
+
+/// Reads messages newer than the high cursor, oldest first, until none are
+/// left.
+Stream<ImportProgress> _catchUpPass(
+  _Run run,
+  SmsArchive archive,
+  int limit,
+) async* {
+  final db = run.db;
+  while (true) {
+    final high = await db.cursor(smsCatchupHigh) ?? 0;
+    final page = await archive.pageAfter(high, limit);
+    if (page.scanned == 0) return;
+    await run.commitPage(page, () async {
+      if (page.highestId! <= high) {
+        throw StateError('catch-up page did not move the cursor up');
+      }
+      await db.setCursorIfHigher(smsCatchupHigh, page.highestId!);
+    });
+    yield run.progress();
+  }
+}
+
 /// Walks the inbox newest to oldest from the stored low cursor.
 Stream<ImportProgress> runBackfill(
   FincyDatabase db,
@@ -88,27 +140,12 @@ Stream<ImportProgress> runBackfill(
   int pageLimit,
 ) async* {
   final run = _Run(db, parser, key);
-  while (true) {
-    final low = await db.cursor(smsBackfillLow);
-    final page = await archive.pageBefore(low, pageLimit);
-    if (page.scanned == 0) {
-      await db.setCursor(smsBackfillDone, 1);
-      yield run.progress(done: true);
-      return;
-    }
-    await run.commitPage(page, () async {
-      // First page seeds the catch-up mark; later pages leave it alone.
-      if (await db.cursor(smsCatchupHigh) == null) {
-        await db.setCursor(smsCatchupHigh, page.highestId!);
-      }
-      await db.setCursor(smsBackfillLow, page.lowestId!);
-    });
-    yield run.progress();
-  }
+  yield* _backfillPass(run, archive, pageLimit);
+  yield run.progress(done: true);
 }
 
-/// Reads messages newer than the high cursor, oldest first. Runs the backfill
-/// instead while it is unfinished.
+/// Reads messages newer than the high cursor, oldest first. Finishes an
+/// unfinished backfill first, then catches up on what arrived meanwhile.
 Stream<ImportProgress> runCatchUp(
   FincyDatabase db,
   Parser parser,
@@ -116,22 +153,10 @@ Stream<ImportProgress> runCatchUp(
   SmsArchive archive,
   int pageLimit,
 ) async* {
-  if ((await db.cursor(smsBackfillDone)) != 1) {
-    yield* runBackfill(db, parser, key, archive, pageLimit);
-    return;
-  }
   final run = _Run(db, parser, key);
-  while (true) {
-    final high = await db.cursor(smsCatchupHigh) ?? 0;
-    final page = await archive.pageAfter(high, pageLimit);
-    if (page.scanned == 0) {
-      yield run.progress(done: true);
-      return;
-    }
-    await run.commitPage(
-      page,
-      () => db.setCursor(smsCatchupHigh, page.highestId!),
-    );
-    yield run.progress();
+  if ((await db.cursor(smsBackfillDone)) != 1) {
+    yield* _backfillPass(run, archive, pageLimit);
   }
+  yield* _catchUpPass(run, archive, pageLimit);
+  yield run.progress(done: true);
 }

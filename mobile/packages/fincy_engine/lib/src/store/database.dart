@@ -41,6 +41,23 @@ class FincyDatabase extends _$FincyDatabase {
     mode: InsertMode.insertOrReplace,
   );
 
+  /// Keeps the smaller of the stored value and [value]; no branch in Dart, so
+  /// a stale write can never move the cursor back up.
+  Future<void> setCursorIfLower(String name, int value) =>
+      _setCursorKeeping('MIN', name, value);
+
+  /// Keeps the larger of the stored value and [value].
+  Future<void> setCursorIfHigher(String name, int value) =>
+      _setCursorKeeping('MAX', name, value);
+
+  Future<void> _setCursorKeeping(String fn, String name, int value) =>
+      customInsert(
+        'INSERT INTO cursors (name, value) VALUES (?, ?) '
+        'ON CONFLICT(name) DO UPDATE SET value = $fn(value, excluded.value)',
+        variables: [Variable<String>(name), Variable<int>(value)],
+        updates: {cursors},
+      );
+
   /// True if [inboxId] was already ingested, or the same [fingerprint] arrived
   /// within [window] of [receivedAt]. Two indexed lookups, not one OR query.
   Future<bool> isDuplicate({

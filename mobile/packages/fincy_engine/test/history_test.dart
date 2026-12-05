@@ -77,18 +77,144 @@ void main() {
   });
 
   test('a failing page rolls back its messages and its cursor', () async {
-    final rows = [
-      for (var i = 1; i <= 4; i++)
-        (id: i, sms: syntheticParsed(base, i, inboxId: i)),
-    ];
-    // The page's messages ingest, then its cursor write throws.
+    // Page 1 (ids 3-4) commits. Page 2 ingests fresh messages, then its
+    // contract check throws, so none of them may stay.
+    final archive = _ScriptedArchive([
+      SmsPage(
+        admitted: [for (var i = 3; i <= 4; i++) _msg(base, i)],
+        scanned: 2,
+        lowestId: 3,
+        highestId: 4,
+      ),
+      SmsPage(
+        admitted: [for (var i = 1; i <= 2; i++) _msg(base, i)],
+        scanned: 2,
+        lowestId: 3,
+        highestId: 2,
+      ),
+    ]);
     await expectLater(
-      engine.backfill(_NullIdArchive(rows), pageLimit: 2).drain<void>(),
-      throwsA(isA<TypeError>()),
+      engine.backfill(archive, pageLimit: 2).drain<void>(),
+      throwsStateError,
     );
-    expect(await countRows('transactions'), 0);
-    expect(await countRows('source_events'), 0);
-    expect((await engine.importState()).lowestId, isNull);
+    expect(await countRows('transactions'), 2);
+    expect(await countRows('source_events'), 2);
+    expect((await engine.importState()).lowestId, 3);
+    expect((await engine.importState()).backfillDone, isFalse);
+  });
+
+  test('backfill rejects a page that does not go lower', () async {
+    final archive = _ScriptedArchive([
+      SmsPage(admitted: [_msg(base, 3)], scanned: 1, lowestId: 3, highestId: 3),
+      SmsPage(admitted: [_msg(base, 9)], scanned: 1, lowestId: 3, highestId: 3),
+    ]);
+    await expectLater(
+      engine.backfill(archive, pageLimit: 1).drain<void>(),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          isNot(contains(base['body'] as String)),
+        ),
+      ),
+    );
+    expect(await countRows('transactions'), 1);
+    expect((await engine.importState()).lowestId, 3);
+  });
+
+  test('catchUp rejects a page that does not go higher', () async {
+    await engine.backfill(parsedInbox(2), pageLimit: 5).drain<void>();
+    final archive = _ScriptedArchive([
+      SmsPage(admitted: [_msg(base, 9)], scanned: 1, lowestId: 2, highestId: 2),
+    ]);
+    await expectLater(
+      engine.catchUp(archive, pageLimit: 1).drain<void>(),
+      throwsStateError,
+    );
+    expect(await countRows('transactions'), 2);
+    expect((await engine.importState()).highestId, 2);
+  });
+
+  test('cursor writes only ever move the right way', () async {
+    final db = engine.database;
+    await db.setCursorIfLower('c', 10);
+    await db.setCursorIfLower('c', 12);
+    expect(await db.cursor('c'), 10);
+    await db.setCursorIfLower('c', 4);
+    expect(await db.cursor('c'), 4);
+    await db.setCursorIfHigher('h', 5);
+    await db.setCursorIfHigher('h', 3);
+    expect(await db.cursor('h'), 5);
+    await db.setCursorIfHigher('h', 8);
+    expect(await db.cursor('h'), 8);
+  });
+
+  test('a second import while one runs fails, then the flag clears', () async {
+    final archive = parsedInbox(6);
+    final attempts = <Future<void>>[];
+    archive.onPage = (n) {
+      // Called while the first run is mid-flight.
+      if (n == 2) {
+        for (final s in [engine.catchUp(archive), engine.backfill(archive)]) {
+          attempts.add(
+            expectLater(
+              s.drain<void>(),
+              throwsA(
+                isA<StateError>().having(
+                  (e) => e.message,
+                  'message',
+                  'history import already running',
+                ),
+              ),
+            ),
+          );
+        }
+      }
+    };
+    await engine.backfill(archive, pageLimit: 2).drain<void>();
+    await Future.wait(attempts);
+    expect(attempts, hasLength(2));
+    archive.onPage = null;
+    expect((await lastOf(engine.catchUp(archive))).done, isTrue);
+  });
+
+  test('the flag clears after an error and after a cancel', () async {
+    final archive = parsedInbox(6)
+      ..onPage = (n) {
+        if (n == 2) throw StateError('read failed');
+      };
+    await expectLater(
+      engine.backfill(archive, pageLimit: 2).drain<void>(),
+      throwsStateError,
+    );
+    archive.onPage = null;
+    await engine.backfill(archive, pageLimit: 2).first; // cancels after one
+    final last = await lastOf(engine.backfill(archive, pageLimit: 2));
+    expect(last.done, isTrue);
+  });
+
+  test('catchUp finishes an unfinished backfill, then new messages', () async {
+    final archive = parsedInbox(4);
+    archive.onPage = (n) {
+      // Mail arrives while the backfill is between pages.
+      if (n == 2) {
+        archive.rows.addAll([
+          for (var i = 5; i <= 7; i++)
+            (id: i, sms: syntheticParsed(base, i, inboxId: i)),
+        ]);
+      }
+    };
+    final seen = <ImportProgress>[];
+    await engine.catchUp(archive, pageLimit: 2).forEach(seen.add);
+
+    expect(seen.where((p) => p.done), hasLength(1));
+    expect(seen.last.done, isTrue);
+    expect(seen.last.parsed, 7);
+    expect(await countRows('transactions'), 7);
+    final state = await engine.importState();
+    expect(state.backfillDone, isTrue);
+    expect(state.lowestId, 1);
+    expect(state.highestId, 7);
   });
 
   test('cursor advances past pages with nothing admitted', () async {
@@ -170,33 +296,39 @@ void main() {
     expect(await countRows('source_events'), 6);
   });
 
-  test(
-    'a page of only non-financial rows needs no cursor seed twice',
-    () async {
-      final archive = FakeArchive([
-        (id: 1, sms: smsFromFixture(otp, receivedAt: DateTime.utc(2026))),
-        (id: 2, sms: null),
-      ]);
-      await engine.backfill(archive, pageLimit: 1).drain<void>();
-      expect((await engine.importState()).highestId, 2);
-    },
-  );
+  test('a zero-admitted first page seeds the high-water mark', () async {
+    final archive = FakeArchive([
+      (id: 1, sms: smsFromFixture(otp, receivedAt: DateTime.utc(2026))),
+      (id: 2, sms: null),
+    ]);
+    await engine.backfill(archive, pageLimit: 1).drain<void>();
+    final state = await engine.importState();
+    expect(state.highestId, 2);
+    expect(state.lowestId, 1);
+  });
 }
 
-/// Serves rows whose page has no highest id, which makes the cursor write
-/// throw after the page's messages were ingested.
-final class _NullIdArchive implements SmsArchive {
-  _NullIdArchive(this.rows);
-  final List<({int id, IncomingSms? sms})> rows;
+IncomingSms _msg(Map<String, Object?> fixture, int n) =>
+    syntheticParsed(fixture, n, inboxId: n);
+
+/// Serves the given pages in order, whatever the cursor says.
+final class _ScriptedArchive implements SmsArchive {
+  _ScriptedArchive(this.pages);
+  final List<SmsPage> pages;
+  int _next = 0;
+
+  SmsPage _take() => _next < pages.length
+      ? pages[_next++]
+      : const SmsPage(
+          admitted: [],
+          scanned: 0,
+          lowestId: null,
+          highestId: null,
+        );
 
   @override
-  Future<SmsPage> pageBefore(int? beforeId, int limit) async => SmsPage(
-    admitted: [for (final r in rows) r.sms!],
-    scanned: rows.length,
-    lowestId: 1,
-    highestId: null,
-  );
+  Future<SmsPage> pageBefore(int? beforeId, int limit) async => _take();
 
   @override
-  Future<SmsPage> pageAfter(int afterId, int limit) => pageBefore(null, limit);
+  Future<SmsPage> pageAfter(int afterId, int limit) async => _take();
 }

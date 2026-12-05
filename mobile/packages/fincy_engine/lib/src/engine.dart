@@ -123,12 +123,28 @@ final class FincyEngine {
 
   /// Imports the inbox newest to oldest, resuming from the stored cursor.
   Stream<ImportProgress> backfill(SmsArchive archive, {int pageLimit = 200}) =>
-      runBackfill(_db, _parser, _key, archive, pageLimit);
+      _singleFlight(() => runBackfill(_db, _parser, _key, archive, pageLimit));
 
   /// Imports messages newer than the last import; runs [backfill] first if it
   /// has not finished.
   Stream<ImportProgress> catchUp(SmsArchive archive, {int pageLimit = 200}) =>
-      runCatchUp(_db, _parser, _key, archive, pageLimit);
+      _singleFlight(() => runCatchUp(_db, _parser, _key, archive, pageLimit));
+
+  bool _historyRunning = false;
+
+  /// At most one history run per engine. The flag is taken when the stream is
+  /// listened to and cleared on completion, error and cancellation.
+  Stream<ImportProgress> _singleFlight(
+    Stream<ImportProgress> Function() start,
+  ) async* {
+    if (_historyRunning) throw StateError('history import already running');
+    _historyRunning = true;
+    try {
+      yield* start();
+    } finally {
+      _historyRunning = false;
+    }
+  }
 
   Future<ImportState> importState() => readImportState(_db);
 
