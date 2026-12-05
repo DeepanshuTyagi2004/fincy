@@ -950,8 +950,9 @@ function openSheet(name) {
   if (name === 'add') { $('#fab', phone).classList.add('open'); S.amount = ''; renderAmt(false); }
   if (name === 'new-split') $('#fab', phone).classList.add('open');
 }
-function closeSheet() {
+function closeSheet(fromSave) {
   if (!S.sheet) return;
+  if (S.sheet === 'new-split' && !fromSave) spCancelSave(); // closing mid-save abandons it
   const sh = $('#sh-' + S.sheet, phone);
   sh.classList.add('closing'); sh.classList.remove('on'); $('#scrim', phone).classList.remove('on');
   $('#fab', phone).classList.remove('open'); S.sheet = null; syncFab();
@@ -1084,7 +1085,7 @@ function spClearInputs() {
   const er = $('#spPhoneErr', phone); if (er) er.textContent = '';
 }
 function openSplit(payId) {
-  closeChooser();
+  closeChooser(); spCancelSave();
   const pay = payId && PAY.find((x) => x.id === payId);
   if (pay && S.sheet === 'new-split') { // row tap inside the open sheet: animate like any step change
     Object.assign(S.sp, { pay: pay.id, paise: pay.paise, note: '', typing: false }); spPreselect(pay); spClearInputs();
@@ -1114,10 +1115,11 @@ const spIds = () => ['me', ...S.sp.people];
 const spName = (w) => (w === 'me' ? 'You' : w.startsWith('ph') ? PEOPLE[w].name : PEOPLE[w].name.split(' ')[0]);
 const toPaise = (v) => { const x = Math.round(parseFloat(v) * 100); return Number.isNaN(x) ? 0 : x; }; // rupees or percent, 2 decimals, empty = 0
 const trimNum = (h) => String(+(h / 100).toFixed(2)); // hundredths to "333.34" / "25"
+const spPayer = () => (S.sp.paidBy === 'me' || S.sp.people.has(S.sp.paidBy) ? S.sp.paidBy : 'me');
 function equalShares() {
   const sp = S.sp, ids = spIds(), e = eachPaise(), out = {};
   ids.forEach((w) => { out[w] = e; });
-  out.me = sp.paise - e * (ids.length - 1); // the payer's share takes the extra paise
+  out[spPayer()] = sp.paise - e * (ids.length - 1); // the payer's share takes the extra paise
   return out;
 }
 function sharesPaise() {
@@ -1125,7 +1127,12 @@ function sharesPaise() {
   if (sp.mode === 'eq') return equalShares();
   if (sp.mode === 'ex') { ids.forEach((w) => { out[w] = toPaise(sp.shares[w]); }); return out; }
   ids.forEach((w) => { out[w] = Math.round(sp.paise * toPaise(sp.shares[w]) / 10000); });
-  out.me += sp.paise - ids.reduce((a, w) => a + out[w], 0); // rounding difference goes to me
+  const py = spPayer();
+  out[py] += sp.paise - ids.reduce((a, w) => a + out[w], 0); // rounding difference goes to the payer
+  if (out[py] < 0) { // never leave the payer negative: push the shortfall to the largest share
+    const big = ids.filter((w) => w !== py).sort((a, b) => out[b] - out[a])[0];
+    if (big) out[big] += out[py]; out[py] = 0;
+  }
   return out;
 }
 function spPrefill() { // start Exact / Percent from the equal split so the user edits a balanced set
@@ -1136,6 +1143,7 @@ function spPrefill() { // start Exact / Percent from the equal split so the user
 function spLeft() {
   const sp = S.sp, ids = spIds();
   if (sp.mode === 'eq') return { ok: true, msg: 'Adds up' };
+  if (ids.some((w) => toPaise(sp.shares[w]) < 0)) return { ok: false, msg: "Shares can't be negative" };
   if (sp.mode === 'ex') {
     const d = sp.paise - ids.reduce((a, w) => a + toPaise(sp.shares[w]), 0);
     return d === 0 ? { ok: true, msg: 'Adds up' } : { ok: false, msg: d > 0 ? `${rsText(d)} left to assign` : `${rsText(-d)} over` };
@@ -1145,9 +1153,11 @@ function spLeft() {
 }
 function spFoot() {
   const sp = S.sp, n = sp.people.size, btn = $('[data-act="sp-save"]', phone);
-  $('#spSum', phone).textContent = n === 0 ? 'Pick people to split with' : sp.step === 3 ? `${rsText(sp.paise)} · ${splitCount()} people` : `${splitCount()} people · ${rsText(eachPaise())} each`;
+  sp.paidBy = spPayer();
+  const custom = sp.mode !== 'eq', by = sp.paidBy !== 'me' ? `Paid by ${spName(sp.paidBy)} · ` : '';
+  $('#spSum', phone).textContent = n === 0 ? 'Pick people to split with' : sp.step === 3 ? `${rsText(sp.paise)} · ${splitCount()} people` : `${by}${splitCount()} people · ${custom ? 'custom shares' : `${rsText(eachPaise())} each`}`;
   const nameOk = !sp.saveGroup || sp.group || sp.groupName.trim();
-  btn.disabled = !n || !nameOk || (sp.step === 3 && !spLeft().ok);
+  btn.disabled = !n || !nameOk || !spLeft().ok;
   $('[data-act="sp-adjust"]', phone).disabled = !n; $('[data-act="sp-adjust"]', phone).hidden = sp.step === 3;
 }
 function spLeftUpdate() {
@@ -1167,14 +1177,17 @@ function spStep3() {
   spLeftUpdate();
 }
 function spAdjust() {
-  const sp = S.sp; sp.mode = 'eq'; sp.shares = {};
-  if (sp.paidBy !== 'me' && !sp.people.has(sp.paidBy)) sp.paidBy = 'me';
+  const sp = S.sp; sp.paidBy = spPayer();
+  if (sp.mode !== 'eq' && spIds().some((w) => sp.shares[w] === undefined)) { sp.mode = 'eq'; sp.shares = {}; } // people changed since
   goStep(3);
 }
 function spSetMode(m) { S.sp.mode = m; spPrefill(); spStep3(); }
-function spSetPaid(w) { S.sp.paidBy = w; $$('#spPaid button', phone).forEach((b) => { b.classList.toggle('on', b.dataset.paid === w); b.setAttribute('aria-pressed', b.dataset.paid === w); }); }
+function spSetPaid(w) { S.sp.paidBy = w; spStep3(); }
 const spTimers = [];
 const spLater = (fn, ms) => spTimers.push(setTimeout(fn, ms));
+function spCancelSave() {
+  spTimers.splice(0).forEach(clearTimeout); S.sp.saving = false; spSaveBtnReset();
+}
 function spSaveBtnReset() {
   const b = $('[data-act="sp-save"]', phone); b.classList.remove('done'); b.style.width = '';
 }
@@ -1195,8 +1208,7 @@ function bumpTotal(el, add, sign) {
 function spSave() {
   const sp = S.sp, btn = $('[data-act="sp-save"]', phone);
   if (sp.saving || btn.disabled) return;
-  if (sp.step === 2) { sp.mode = 'eq'; sp.paidBy = 'me'; }
-  if (sp.paidBy !== 'me' && !sp.people.has(sp.paidBy)) sp.paidBy = 'me';
+  sp.paidBy = spPayer();
   const ids = spIds(), sh = sharesPaise(), pay = sp.pay;
   const grp = sp.group ? GROUPS[sp.group].name : sp.saveGroup ? sp.groupName.trim() : '';
   const title = grp ? `Split saved in ${grp}` : 'Split saved';
@@ -1216,7 +1228,7 @@ function spSave() {
       row.querySelector('div[style]').textContent = grp;
       $('#groups', phone).appendChild(row);
     }
-    closeSheet();
+    closeSheet(true);
     spLater(spSaveBtnReset, 400);
   }, 1100);
 }

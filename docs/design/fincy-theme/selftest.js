@@ -222,6 +222,40 @@
     ok(text('#spPhoneErr') !== '', 'error shown');
     $('#spPhone').dispatchEvent(new Event('input')); ok(text('#spPhoneErr') === '', 'error not cleared on edit');
   });
+  check('back from step 3 keeps payer when saving', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-adjust"]'); click('[data-paid="rohan"]'); click('[data-act="sp-back"]'); await wait(50);
+    ok(text('#spSum') === 'Paid by Rohan · 3 people · ₹162 each', text('#spSum'));
+    click('[data-act="sp-save"]'); await wait(1600);
+    ok(text('#ts') === 'You owe Rohan ₹162' && $('#owe').dataset.count === '512' && $('#owed').dataset.count === '1620', text('#ts'));
+  });
+  check('back from step 3 keeps exact shares', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); await wait(50);
+    await setShares({ me: 100, rohan: 200, priya: 186 });
+    click('[data-act="sp-back"]'); await wait(50);
+    ok(text('#spSum') === '3 people · custom shares', text('#spSum'));
+    click('[data-act="sp-save"]'); await wait(1600);
+    ok(text('#ts') === 'Rohan and Priya owe you ₹386 in all', text('#ts'));
+  });
+  check('equal remainder goes to the payer', async () => {
+    await openFromChooser('[data-act="split-new"]'); click('[data-act="sp-type"]');
+    for (const k of ['1', '0', '0', '0']) click(`[data-spkey="${k}"]`);
+    click('[data-act="sp-amount-next"]'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-adjust"]'); click('[data-paid="rohan"]'); await wait(50);
+    ok(text('.sharerow[data-who="rohan"]').includes('₹333.34') && text('.sharerow[data-who="me"]').includes('₹333.33'), 'shares');
+  });
+  check('negative share is invalid', async () => {
+    await openPay('bescom'); click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); await wait(50);
+    await setShares({ me: 1700, rohan: 1000, priya: 1000, kabir: -460 });
+    ok(text('#spLeft') === "Shares can't be negative" && $('[data-act="sp-save"]').disabled, text('#spLeft'));
+  });
+  check('new session during save window is clean', async () => {
+    await openPay('bescom'); click('[data-act="sp-save"]'); await wait(700);
+    click('.payrow[data-pay="uber"]'); await wait(900);
+    ok($('#sh-new-split').classList.contains('on') && $('#sh-new-split').dataset.step === '2', 'sheet closed on new session');
+    ok(!$('[data-act="sp-save"]').classList.contains('done'), 'save still morphed');
+  });
   // ---- end of checks ----
 
   (async () => {
