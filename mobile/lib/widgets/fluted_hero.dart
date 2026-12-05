@@ -1,0 +1,114 @@
+import 'package:flutter/material.dart';
+
+import '../app/theme/fincy_colors.dart';
+
+/// The Home hero sculpture seen through reeded glass (MOTION.md §4): a
+/// pre-rendered image per theme (`tool/render_hero.sh`) behind [child],
+/// drifting slowly and faded out towards the bottom like the prototype's
+/// `art-wrap` mask.
+///
+/// The art fills the widget's box, anchored at the top. The drift stops under
+/// reduced motion.
+class FlutedHero extends StatefulWidget {
+  const FlutedHero({super.key, required this.child});
+
+  /// Drawn over the art (the glass hero card and greeting).
+  final Widget child;
+
+  @override
+  State<FlutedHero> createState() => _FlutedHeroState();
+}
+
+class _FlutedHeroState extends State<FlutedHero>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _drift = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 20),
+    value: .5,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _drift.stop();
+      _drift.value = .5;
+    } else if (!_drift.isAnimating) {
+      _drift.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _drift.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final asset = dark
+        ? 'assets/images/hero_dark.png'
+        : 'assets/images/hero_light.png';
+
+    final art = RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _drift,
+        builder: (context, image) {
+          final t = Curves.easeInOut.transform(_drift.value);
+          return Transform.scale(
+            scale: 1.1,
+            child: FractionalTranslation(
+              translation: Offset((t - .5) * .08, 0),
+              child: image,
+            ),
+          );
+        },
+        child: Image.asset(
+          asset,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          gaplessPlayback: true,
+          excludeFromSemantics: true,
+        ),
+      ),
+    );
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (rect) => LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [colors.bg, colors.bg, colors.bg.withValues(alpha: 0)],
+              stops: const [0, .64, 1],
+            ).createShader(rect),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                art,
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        colors.bg.withValues(alpha: dark ? .55 : .6),
+                        colors.bg.withValues(alpha: 0),
+                      ],
+                      stops: const [0, .28],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        widget.child,
+      ],
+    );
+  }
+}

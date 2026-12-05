@@ -1,0 +1,101 @@
+import 'package:flutter/material.dart';
+
+import '../app/theme/fincy_colors.dart';
+import '../app/theme/fincy_motion.dart';
+import '../app/theme/tokens.dart';
+
+const double _maxSheetWidth = 600;
+
+/// Opens a Fincy bottom sheet: rises on the spring curve (560 ms, 300 ms
+/// back), appears at once under reduced motion, and lifts above the keyboard.
+Future<T?> showFincyBottomSheet<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  String? title,
+}) {
+  final reduced = MediaQuery.disableAnimationsOf(context);
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: context.fincyColors.bg.withValues(alpha: 0),
+    elevation: 0,
+    constraints: const BoxConstraints(maxWidth: _maxSheetWidth),
+    sheetAnimationStyle: reduced
+        ? AnimationStyle.noAnimation
+        : const AnimationStyle(
+            duration: Duration(milliseconds: 560),
+            curve: FincyCurves.spring,
+            reverseDuration: Duration(milliseconds: 300),
+            reverseCurve: FincyCurves.accelerate,
+          ),
+    builder: (context) =>
+        FincyBottomSheet(title: title, child: builder(context)),
+  );
+}
+
+/// The sheet surface: rounded top, drag handle, optional title, scrollable
+/// content that stays clear of the keyboard and the home indicator.
+class FincyBottomSheet extends StatelessWidget {
+  const FincyBottomSheet({super.key, this.title, required this.child});
+
+  final String? title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(Radii.hero),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              Space.s24,
+              Space.s12,
+              Space.s24,
+              Space.s24,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: ExcludeSemantics(
+                    child: SizedBox(
+                      width: Space.s32,
+                      height: Space.s4,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.surface3,
+                          borderRadius: BorderRadius.circular(Radii.pill),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (title != null) ...[
+                  const SizedBox(height: Space.s16),
+                  Semantics(
+                    header: true,
+                    child: Text(title!, style: text.titleLarge),
+                  ),
+                ],
+                const SizedBox(height: Space.s16),
+                child,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -3,5 +3,26 @@
   "appName": "Fincy",
   "@appName": {
     "description": "The app name, shown on the placeholder home."
+  },
+  "amountSpentLabel": "minus {amount} rupees",
+  "@amountSpentLabel": {
+    "description": "Screen reader label for an amount spent. The amount is already grouped, for example 1,250.50.",
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "amountReceivedLabel": "plus {amount} rupees",
+  "@amountReceivedLabel": {
+    "description": "Screen reader label for an amount received.",
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "amountLabel": "{amount} rupees",
+  "@amountLabel": {
+    "description": "Screen reader label for an amount with no direction.",
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
   }
 }

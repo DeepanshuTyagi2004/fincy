@@ -10,4 +10,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appName => 'Fincy';
+
+  @override
+  String amountSpentLabel(String amount) {
+    return 'minus $amount rupees';
+  }
+
+  @override
+  String amountReceivedLabel(String amount) {
+    return 'plus $amount rupees';
+  }
+
+  @override
+  String amountLabel(String amount) {
+    return '$amount rupees';
+  }
 }

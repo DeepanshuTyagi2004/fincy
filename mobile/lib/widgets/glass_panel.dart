@@ -1,0 +1,85 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+
+import '../app/theme/fincy_colors.dart';
+import '../app/theme/tokens.dart';
+
+/// [blur] is a live frosted panel. [solid] is the fallback with no blur, for
+/// screens that already hold two live blurs (MOTION.md §4) or devices that
+/// cannot keep 60 fps.
+enum GlassKind { blur, solid }
+
+/// A frosted glass panel: blur, fill, 1 px line, inner top highlight and a
+/// soft shadow. Use at most two live [GlassKind.blur] layers per screen.
+class GlassPanel extends StatelessWidget {
+  const GlassPanel({
+    super.key,
+    required this.child,
+    this.kind = GlassKind.blur,
+    this.radius = Radii.card,
+    this.padding = EdgeInsets.zero,
+  });
+
+  final Widget child;
+  final GlassKind kind;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final shape = BorderRadius.circular(radius);
+    final fill = kind == GlassKind.blur
+        ? colors.glass
+        : colors.surface.withValues(alpha: .9);
+
+    final panel = DecoratedBox(
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: shape,
+        border: Border.all(color: colors.glassLine),
+      ),
+      child: Stack(
+        children: [
+          Padding(padding: padding, child: child),
+          // The inner top highlight of the CSS `inset 0 1px 0 glass-hi`.
+          Positioned(
+            top: 0,
+            left: radius / 2,
+            right: radius / 2,
+            height: 1,
+            child: IgnorePointer(child: ColoredBox(color: colors.glassHi)),
+          ),
+        ],
+      ),
+    );
+
+    if (kind == GlassKind.blur) {
+      return ClipRRect(
+        borderRadius: shape,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: panel,
+        ),
+      );
+    }
+
+    // Flutter paints a shadow under the whole box, so it would show through
+    // translucent glass; only the near-opaque solid fallback casts one.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: shape,
+        boxShadow: [
+          BoxShadow(
+            color: colors.ink.withValues(alpha: dark ? .35 : .08),
+            blurRadius: 32,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: panel,
+    );
+  }
+}

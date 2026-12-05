@@ -99,6 +99,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fincy'**
   String get appName;
+
+  /// Screen reader label for an amount spent. The amount is already grouped, for example 1,250.50.
+  ///
+  /// In en, this message translates to:
+  /// **'minus {amount} rupees'**
+  String amountSpentLabel(String amount);
+
+  /// Screen reader label for an amount received.
+  ///
+  /// In en, this message translates to:
+  /// **'plus {amount} rupees'**
+  String amountReceivedLabel(String amount);
+
+  /// Screen reader label for an amount with no direction.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} rupees'**
+  String amountLabel(String amount);
 }
 
 class _AppLocalizationsDelegate
