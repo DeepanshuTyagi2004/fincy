@@ -1,10 +1,14 @@
 # Fincy — Testing Checklist
 
+The testing rules (feature-level tests, 100% coverage, no test bloat, unit and integration tests only) are in `CODING_RULES.md` §4. This list says *what* to cover.
+
+Features are tested with unit and integration tests only. Nobody launches an emulator, simulator or device to test a feature. The device checks at the end are run before every release, not as part of feature work.
+
 ## Before every PR
 - [ ] `flutter analyze --fatal-infos` (app) and `dart analyze --fatal-infos` (`packages/fincy_engine`) report no issues.
 - [ ] `flutter test` and `dart test` (engine) pass, including both architecture tests and the lifecycle registry test.
 - [ ] Backend `npm run typecheck` and `npm test` pass (in `backend/`).
-- [ ] The app builds and launches in debug (`flutter run` from `mobile/`, or "Fincy (debug)" in VS Code).
+- [ ] Coverage is 100% for the app, the engine and the backend (generated and native code excluded, `CODING_RULES.md` §4).
 
 ## Parsing (unit tests, pure Dart)
 For each supported bank or provider template:
@@ -45,7 +49,28 @@ For each supported bank or provider template:
 - [ ] P2P recipients move from ask, to suggest, to auto only after the threshold is met.
 - [ ] Provenance is recorded for each classification.
 
-## Android (real device, not just emulator)
+## Privacy and security
+- [ ] Tests assert that log calls, analytics events and sync payloads carry no SMS text, OTPs or full account numbers.
+- [ ] A backend test asserts that no sync endpoint accepts a field that could carry raw message text.
+- [ ] Data export contains the user's data. Delete removes it locally and on the backend.
+- [ ] Consent revocation stops ingestion immediately.
+
+## UI (widget tests)
+- [ ] Onboarding flow, including the permission-denied path.
+- [ ] Dashboard with no data, little data, and lots of data.
+- [ ] Correction flow updates the category and future suggestions.
+- [ ] Amounts are displayed in Indian format (`₹1,00,000`).
+
+## Before release
+- [ ] Release builds work on both platforms (`flutter build appbundle`, `flutter build ipa`), with obfuscation and minification checked.
+- [ ] Google Play SMS permission declaration and Data Safety form are reviewed.
+- [ ] Migrations are tested on a DB from the previous version.
+
+## Release QA (devices, before every release)
+
+These behaviours depend on real OS and OEM behaviour that unit and integration tests cannot reproduce. They are not run per feature (`DECISIONS.md` #32). Run them on real devices before every release (`DECISIONS.md` #33).
+
+### Android
 - [ ] SMS permission granted, denied, "don't ask again", and revoked from settings mid-use.
 - [ ] Notification access enabled and disabled.
 - [ ] Live SMS is processed while the app is in the foreground, in the background, swiped away, and after a device reboot.
@@ -59,19 +84,12 @@ For each supported bank or provider template:
 - [ ] Dual-SIM device.
 - [ ] Minimum supported Android version and the latest version.
 
-## Privacy and security
-- [ ] Logs, crash reports and analytics contain no SMS text, OTPs or full account numbers. Grep the logcat output.
-- [ ] Network traffic (proxy) shows no raw SMS uploaded.
-- [ ] Data export contains the user's data. Delete removes it locally and on the backend.
-- [ ] Consent revocation stops ingestion immediately.
 
-## UI (widget tests)
-- [ ] Onboarding flow, including the permission-denied path.
-- [ ] Dashboard with no data, little data, and lots of data.
-- [ ] Correction flow updates the category and future suggestions.
-- [ ] Amounts are displayed in Indian format (`₹1,00,000`).
+### iOS
+- [ ] The Shortcuts automation setup works as designed, and a bank SMS reaches Fincy through it, with the app in the foreground, in the background and not running.
+- [ ] The automation is removed or disabled: Fincy notices and tells the user.
+- [ ] Bank statement import and manual entry produce the same transactions and categories as on Android.
+- [ ] Every feature in the release works on iOS as on Android (`CODING_RULES.md` §2).
+- [ ] Minimum supported iOS version and the latest version.
 
-## Before release
-- [ ] Release build (`flutter build appbundle`) works, with obfuscation and minification checked.
-- [ ] Google Play SMS permission declaration and Data Safety form are reviewed.
-- [ ] Migrations are tested on a DB from the previous version.
+- [ ] Logs (logcat / Console) and network traffic (proxy) show no SMS text, OTPs or full account numbers.

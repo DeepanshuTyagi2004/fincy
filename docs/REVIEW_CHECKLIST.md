@@ -39,8 +39,15 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] The app behaves correctly when permissions are denied, revoked or never granted.
 - [ ] No Accessibility Service misuse, hidden APIs, or permission workarounds.
 - [ ] No new manifest permissions without a stated justification (and a Play policy check for restricted ones).
+- [ ] From the SMS group, only `READ_SMS` and `RECEIVE_SMS` are declared. No `QUERY_ALL_PACKAGES`; other apps are found through `<queries>`.
+- [ ] The notification listener allowlist contains no SMS apps.
+- [ ] A change in how SMS-derived data is used, shared or sent (new backend field, new SDK, registry change) is checked against `GOOGLE_PLAY_COMPLIANCE.md` §2.4, and the Permissions Declaration Form, Data safety form and privacy policy are updated if needed.
+- [ ] No SMS-derived data (amounts, merchants, UPI IDs, categories) reaches analytics, crash reporting or ads SDKs.
 
 ## Architecture and code quality
+- [ ] The code follows `CODING_RULES.md`: clean, simple, readable, no unrequested abstraction or dependency (ponytail).
+- [ ] The feature works on both Android and iOS. Platform-specific code is limited to what the platform forces.
+- [ ] Backend data access goes through MikroORM. MongoDB is used only with a logged decision.
 - [ ] Business logic stays out of widgets, and parsing and classification are pure Dart.
 - [ ] Business logic lives in `packages/fincy_engine`, never in `lib/`. A new public engine symbol is an explicit `show` diff in the barrel.
 - [ ] Each table keeps one writer (ARCHITECTURE §9). The UI mutates only through `engine.apply`.
@@ -50,6 +57,7 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] Names, types and API contracts are explicit, with no `dynamic` where a type is known.
 
 ## Tests
+- [ ] Tests are feature-level unit or integration tests, not bloated, and need no emulator or device (`CODING_RULES.md` §4). Coverage stays at 100%.
 - [ ] Unit tests cover parsing, classification and reconciliation changes.
 - [ ] Tests pass locally (`flutter test`, `dart test` in the engine, backend `npm test` and `npm run typecheck`), and `analyze --fatal-infos` is clean in both packages, including the architecture tests.
 - [ ] See `TESTING_CHECKLIST.md` for what to test.

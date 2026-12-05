@@ -1,0 +1,145 @@
+# Fincy — Google Play Compliance
+
+How Fincy qualifies for Google Play's restricted SMS permissions, and what the app, backend and store listing must do to keep that approval. This is the release gate referenced in ARCHITECTURE.md §4.
+
+> **Policy checked on:** 2026-12-05, against the live Google Play Help Center pages listed under Sources. Google changes these policies several times a year. Re-check them before every Permissions Declaration submission and every release that changes how SMS data is used, and update this date.
+>
+> This document is an engineering reading of Play policy, not legal advice. Indian law (DPDP Act 2023) is a separate question; see `STATUS.md`.
+
+## 1. The route Fincy uses
+
+The SMS permission group is restricted. By default, only an app that is the user's **default SMS, Phone or Assistant handler** may declare it. Fincy is not, and will not become, a default SMS app.
+
+Google Play "may provide a temporary exception to apps that aren't Default SMS, Phone, or Assistant handlers" when the permission enables a listed core functionality and "there's currently no alternative method to provide the core functionality". The exception table includes:
+
+| Exception | Example (Google's wording) | Eligible permissions |
+|---|---|---|
+| **SMS-based money management** | "apps that track and manage budget" | `READ_SMS`, `RECEIVE_MMS`, `RECEIVE_SMS`, `RECEIVE_WAP_PUSH` |
+| SMS-based financial transactions | "Unified Payments Interface (UPI), verifications for financial transactions" | the above plus `SEND_SMS` |
+
+Every exception is "Subject to Google Play review and approval".
+
+**Fincy applies under "SMS-based money management"** and requests only `READ_SMS` (historical inbox scan) and `RECEIVE_SMS` (live alerts). It does not request `RECEIVE_MMS`, `RECEIVE_WAP_PUSH`, `SEND_SMS` or `WRITE_SMS`. Requesting a permission the core feature does not need weakens the declaration.
+
+Fincy does not qualify under "SMS-based financial transactions": it does not make payments (`DECISIONS.md` #18, #22).
+
+### What "temporary exception" means for us
+
+The exception can be narrowed or withdrawn by a later policy update. Fincy must keep working, in a reduced form, without SMS access:
+
+- Notification-based ingestion (separately consented) still works.
+- Account Aggregator is the long-term source that needs no SMS permission (ARCHITECTURE.md §12).
+- The user can add or correct transactions by hand, which Play also expects as an alternative for anyone who declines a non-critical permission.
+
+## 2. Requirements and how Fincy meets them
+
+### 2.1 Core functionality
+
+- **Policy:** only use SMS permissions "to enable your app's critical core functionality". Core functionality is "the main purpose of your app … Without which, the app is broken or rendered unusable". The app's description must "prominently document and promote its core feature(s)".
+- **Fincy:** automatic expense tracking from bank SMS is the main purpose (PROJECT_OVERVIEW.md, principle 1). The Play listing's short and full description must lead with it, for example: "Tracks your spending automatically from bank transaction SMS."
+- **Risk:** splitting, the UPI registry and investment tracking must read as features built on top of SMS-based tracking, not as the app's main purpose. A listing that leads with "Splitwise alternative" weakens the money-management case.
+
+### 2.2 Permissions Declaration Form
+
+- Declare `READ_SMS` and `RECEIVE_SMS` in Play Console (Policy > App content > Sensitive permissions). An app that lacks the form "may be removed from Google Play".
+- The form needs a **video demonstration** (a YouTube link is preferred). The video shows: the app opening on a real device, the flow to the prominent disclosure (whole text visible), the permission prompt, and the core feature working (a bank SMS arriving and turning into a categorised transaction). Use synthetic SMS sent to a test device, never real personal messages.
+- Submitting starts an **extended review that can take several weeks**. Plan the first submission well before any launch date, on an internal or closed testing track.
+- **Re-submit** the form whenever the way Fincy uses SMS changes ("If you change the way your app uses these restricted permissions, you must submit the Permissions Declaration Form again").
+- A build that is not approved must not ship `READ_SMS` / `RECEIVE_SMS` in its manifest. Apps "may not declare use of the above permissions in the manifest. This includes placeholder text in the manifest."
+
+### 2.3 Prominent disclosure and consent
+
+Required by the User Data policy, and checked in the declaration video.
+
+- An **in-app disclosure screen** comes immediately before the Android SMS permission prompt. It is not enough to put this in the privacy policy or the store listing.
+- It says, in plain language: Fincy reads bank and payment SMS on this device to track spending; it ignores personal messages and OTPs; message text never leaves the phone; what does leave the phone (transaction data for sync and backup, and only if the user opts in, a category for a UPI ID).
+- Consent is a **distinct affirmative action** (a button such as "Allow SMS access"). Tapping away, back, home, or a timeout is not consent.
+- Notification access has its own disclosure and consent (ARCHITECTURE.md §4).
+- The user can decline and still use the app with manual entry. "Users may not be manipulated or forced into consenting to any non-critical permission."
+- Revoking access in settings stops collection (components disabled, queue purged; ARCHITECTURE.md §4, §10).
+
+### 2.4 Data use limits
+
+Google's policy on SMS-derived data, and how Fincy's design maps to it:
+
+| Policy (quoted) | Fincy |
+|---|---|
+| "Apps may only use the permission (and any data derived from the permission) to provide approved core app functionality" | Transaction data is used only for tracking, categorisation, analytics, splitting and sync inside Fincy. |
+| Use "may not be extended for any other purpose (for example, improving other apps or services, advertising, or marketing purposes)" | No ads targeted on spending data. No marketing use. No feeding other products. |
+| "may never be sold nor shared for a purpose facilitating sale"; invalid: "Any transfer that results in a sale of this data (including SDKs that sell this data)" | Never sell data, aggregated or not. Every SDK is checked for data resale before it is added. |
+| Invalid: "Research (like market research based on SMS)" | No spending-trend reports or insights sold or given to third parties. |
+| "personal loans or budgeting apps may not exfiltrate or share non-financial or personal SMS history of a user" | The native gate admits only alphanumeric senders with a currency token; non-financial messages are counted, never stored (`DECISIONS.md` #6, #10). |
+| "Don't store or share unnecessary SMS or Call Log data." | No raw message text is stored or uploaded anywhere (`DECISIONS.md` #6). |
+| "You may not use alternative methods (including other permissions, APIs, or third-party sources) to derive data attributed to Call Log or SMS related permissions." | The notification listener reads only an allowlist of bank and UPI app packages. It must never include SMS apps (Google Messages, OEM messaging apps), or it would read SMS through a side door. |
+
+**UPI ID category registry.** The registry shares data derived from SMS (a keyed identifier for a UPI ID and a category) across users. Fincy's position is that this serves a core feature inside the app (categorisation), which the policy allows. Keep it that way:
+
+- opt-in, with its own disclosure;
+- only general categories, shown only once at least 5 distinct users agree (`DECISIONS.md` #20, #24);
+- no amounts, times or payer identities;
+- never used outside Fincy, never sold, never offered as a dataset or API to anyone else.
+
+Describe it explicitly in the declaration and the privacy policy. A reviewer who finds an undisclosed cross-user data flow can reject the app.
+
+### 2.5 Privacy policy
+
+A public privacy policy URL is required in Play Console and must be linked inside the app. It describes what Fincy reads, what it stores on the device, what it sends to the backend, the UPI registry, retention, deletion and export, and a contact address. It must match the prominent disclosure and the Data safety form.
+
+### 2.6 Data safety form
+
+Play Console > App content > Data safety. Declare, consistently with the privacy policy:
+
+- **Financial info** (transaction details), collected; transferred to the backend for sync and backup; encrypted in transit; the user can request deletion.
+- **Messages:** SMS are read and processed on the device. Raw message text is not collected (not transmitted off the device). Re-check Google's definition of "collected" when filling this in.
+- The UPI registry contribution, as optional.
+- Phone numbers, if splits with non-users store them (pending the DPDP check, `DECISIONS.md` #25).
+
+### 2.7 Financial features declaration
+
+Every app on Play must complete Play Console > App content > Financial features, even apps with no financial features. Fincy offers no loans, so the India RBI digital-lending rules do not apply. Which category to select is an owner decision (see `STATUS.md`). If Fincy ever adds lending, credit scores or loan offers, the RBI and Play lending rules apply in full.
+
+## 3. Other permissions and APIs
+
+| Need | Approach | Play status |
+|---|---|---|
+| Read payment app notifications | `NotificationListenerService`, user-granted in system settings, allowlisted packages only | No Play declaration form found (2026-12-05). The User Data policy (disclosure and consent) applies. Android 15+ hides OTP notifications from ordinary listeners, which suits Fincy since it never wants OTPs. |
+| Open UPI apps for settle-up (`DECISIONS.md` #22) | `<queries>` element with a `upi://pay` intent signature | Do **not** use `QUERY_ALL_PACKAGES`. It is a high-risk permission that needs its own declaration, and Play requires the narrower `<queries>` route when it works. |
+| Popups over other apps | `SYSTEM_ALERT_WINDOW` | Deferred (`DECISIONS.md` #23). Check its policy before adopting. |
+| Background drain | WorkManager | No special permission. Avoid foreground services unless needed; foreground service types have their own Play declarations. |
+| Accessibility services | Not used | Never use them to read other apps' screens. That is a policy violation (REVIEW_CHECKLIST.md). |
+
+## 4. Submission checklist
+
+Before the first submission, and again before any release that changes how SMS data is used:
+
+- [ ] Policy pages re-checked; the "Policy checked on" date above updated.
+- [ ] Manifest declares only `READ_SMS` and `RECEIVE_SMS` from the SMS group.
+- [ ] Prominent disclosure screen comes before the permission prompt, with an affirmative button; declining still leaves a usable app.
+- [ ] Store listing leads with SMS-based expense tracking.
+- [ ] Privacy policy published, linked in Play Console and in the app, and matching the disclosure.
+- [ ] Data safety form matches the privacy policy and the actual network traffic.
+- [ ] Financial features declaration completed.
+- [ ] Permissions Declaration Form completed for `READ_SMS` and `RECEIVE_SMS`, with a demo video using synthetic SMS only.
+- [ ] Every SDK in the build checked: no SMS-derived data reaches analytics, crash reporting or ads SDKs, and no SDK resells data.
+- [ ] Notification listener allowlist contains no SMS apps.
+- [ ] No `QUERY_ALL_PACKAGES`; UPI apps found through `<queries>`.
+- [ ] Submitted to an internal or closed testing track first, with weeks of slack before launch.
+
+## 5. Open items
+
+- **Financial features category** to declare (owner decision, `STATUS.md`).
+- **Notification listener policy:** Google's "Permissions and APIs that Access Sensitive Information" page could not be read in full on 2026-12-05. Re-check it for notification-access rules before building the listener.
+- **India-specific Play rules** for non-lending finance apps: none found on 2026-12-05. Re-check before launch.
+
+## Sources
+
+Read on 2026-12-05:
+
+- [Use of SMS or Call Log permission groups](https://support.google.com/googleplay/android-developer/answer/10208820) (exception table, core functionality, declaration form, invalid uses)
+- [Preview: Use of SMS or Call Log permission groups, July 2026 policy updates](https://support.google.com/googleplay/android-developer/answer/17225965) (the money-management row is unchanged; the only change removes phone-call account verification from `READ_CALL_LOG`, effective 2027-01-27)
+- [Permissions and APIs that Access Sensitive Information](https://support.google.com/googleplay/android-developer/answer/16558241) (default-handler rule, data use limits, no derivation through other APIs)
+- [Prominent Disclosure and Consent Requirement](https://support.google.com/googleplay/android-developer/answer/11150561)
+- [User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311)
+- [Permissions Declaration Form](https://support.google.com/googleplay/android-developer/answer/9214102) (video demo, extended review)
+- [Financial features declaration](https://support.google.com/googleplay/android-developer/answer/13849271) and [Financial Services policy](https://support.google.com/googleplay/android-developer/answer/9876821)
+- [QUERY_ALL_PACKAGES policy](https://support.google.com/googleplay/android-developer/answer/10158779) and [Declare package visibility needs](https://developer.android.com/training/package-visibility/declaring)

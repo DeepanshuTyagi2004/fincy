@@ -41,7 +41,7 @@
 | Engine package | Not started (design approved). |
 | Native Android | Default Flutter host only. No custom Kotlin yet. |
 | Backend | Express 5 + TypeScript scaffold: env config (zod), `GET /health`, 404 and error handlers, Vitest + Supertest tests. No database yet. |
-| Docs | Overview, status (session handoff), decision log, architecture (Phase 0 approved), checklists, footshots. |
+| Docs | Overview, status (session handoff), decision log, coding rules, architecture (Phase 0 approved), Google Play compliance, checklists, footshots. |
 
 ## 3. Repository layout (planned)
 
@@ -96,11 +96,11 @@ Location: `android/app/src/main/kotlin/com/fincy/fincy/`. Native code filters an
 - **`PendingQueue`:** an AES-GCM SQLite queue with an AndroidKeyStore key and a 72 h TTL. A row is deleted when Dart acks it. Rows carry their own schema version, because Pigeon's codec is not a storage format.
 - **Drain:** WorkManager with `APPEND_OR_REPLACE` (not `KEEP`). `DrainWorker` pings the UI engine if one is attached. Otherwise it starts a headless FlutterEngine on `fincyBackgroundMain`, if `HEADLESS_DRAIN_ENABLED` is set. When that is off, draining and catch-up wait for the next app open. Dart pulls with a process-wide drain lease plus per-row claim leases, and acks each row after its DB commit. A headless write ends with `ledgerChangedElsewhere`, which makes the UI engine call `notifyExternalWrite()`.
 - **Historical scan (`InboxReader`):** stateless paging of `Telephony.Sms` by `_id`. Dart owns the cursors (backfill newest-first, catch-up high-water mark) and saves each one in the same DB transaction as the event it covers.
-- **NotificationListenerService:** optional and separately consented. It reads only allowlisted payment and bank packages and goes through the same gate and queue.
+- **NotificationListenerService:** optional and separately consented. It reads only allowlisted payment and bank packages and goes through the same gate and queue. The allowlist never includes SMS apps: Play forbids deriving SMS data through other APIs (`GOOGLE_PLAY_COMPLIANCE.md` §2.4).
 - **Revocation:** receiver and listener components ship `enabled="false"`. They are enabled on consent and disabled on revocation, so the OS stops delivery and the queue is purged. `AccessMonitor` checks on every resume.
 - **Kotlin types that hold message text are never `data class`.** A generated `toString` would print the body. Pigeon emits `data class` DTOs, so text-carrying DTOs are built only in `contract/ContractHost.kt` and converted right away.
 
-> **Release gate:** `READ_SMS` / `RECEIVE_SMS` are restricted by Google Play policy. Production use needs Play approval. See `GOOGLE_PLAY_COMPLIANCE.md` (Phase 0).
+> **Release gate:** `READ_SMS` / `RECEIVE_SMS` are restricted by Google Play policy. Production use needs Play approval. Fincy applies under the "SMS-based money management" exception, requesting only `READ_SMS` and `RECEIVE_SMS`. See `GOOGLE_PLAY_COMPLIANCE.md`.
 
 ## 5. Platform contract (planned)
 
@@ -196,7 +196,7 @@ Every table has one writer. Derived tables can be rebuilt from the input tables 
 
 ## 11. Backend (planned)
 
-- Node, Express 5, TypeScript (ESM), zod for validation. PostgreSQL and Redis are planned. The ORM, migration tool and job queue are not chosen yet (they replace SQLAlchemy + Alembic and Celery from the earlier FastAPI plan). Docker Compose for local development.
+- Node, Express 5, TypeScript (ESM), zod for validation. PostgreSQL by default, MongoDB only for a module that clearly needs document storage (`DECISIONS.md` #27). MikroORM for both, including migrations (#28). Redis is planned. The job queue is not chosen yet (it replaces Celery from the earlier FastAPI plan). Docker Compose for local development.
 - Layout (built): `backend/src/server.ts` (entrypoint), `src/app.ts` (`createApp`: middleware, routes, error handlers), `src/config.ts` (env, zod), `src/http/` (shared HTTP pieces), `src/modules/<name>/` (one folder per module), `test/` (Vitest + Supertest).
 - A **modular monolith**: no microservices until there is a proven need.
 - Responsibilities: auth, multi-device sync, backup, consent records, global merchant intelligence (opt-in), audit logs, export and deletion.
@@ -228,6 +228,7 @@ AA becomes another source that skips parsing: an adapter maps AA data to `Struct
 13. Shared expenses and splitting (`DECISIONS.md` #17, #21, #22) are not in the Phase 0 design: data model, split inference, prompt surfaces, syncing groups between users, and settle-up via UPI intent. A non-user is identified by phone number (#25). Storing that number on the backend is personal data the non-user never consented to, so it needs a DPDP Act check. One design to evaluate: keep non-user splits and their numbers only on the inviting user's device, and sync them only after the person joins. Fallback (#25): people must join first.
 14. The UPI ID category registry (`DECISIONS.md` #16, #20) extends level 6 to P2P UPI IDs. It shares only an allowlist of general categories and returns top-5 percentages per UPI ID. Percentages are shown only once at least 5 distinct users have categorised the UPI ID (#24); the server must enforce this, not the app.
 15. Investment tracking (`DECISIONS.md` #19): sources and data model are not designed.
+16. iOS ingestion (`DECISIONS.md` #30, #31) is not in the Phase 0 design, which assumed an Android-first launch. Needed: a feasibility check of the iOS Shortcuts "message received" automation on current iOS (can it run without a confirmation tap, can the app ship it so setup is one tap, or must the user create the automation themselves), an App Intent entry point that wraps the text in `RawText` and hands it to the engine like an Android event, bank statement import (format, on-device parsing), and an App Store review check (the iOS counterpart of `GOOGLE_PLAY_COMPLIANCE.md`).
 
 ## 14. Decision log
 

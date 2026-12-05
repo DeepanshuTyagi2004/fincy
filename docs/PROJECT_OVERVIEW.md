@@ -18,7 +18,8 @@ Shared spending is common (flatmates, trips, group dinners), but bill-splitting 
 
 ### Tracking (core)
 
-- **Detects transactions automatically.** Bank transaction SMS are the primary source. UPI and banking app notifications are a secondary source.
+- **Detects transactions automatically.** On Android, bank transaction SMS are the primary source and UPI and banking app notifications are a secondary source. iOS does not let apps read SMS, so on iPhone an iOS Shortcuts automation passes incoming bank SMS to Fincy; setting it up should take one tap.
+- **Imports and manual entry.** On both platforms, users can import bank statements and add transactions by hand. These are the fallback, not the normal workflow.
 - **Extracts transaction details.** Amount, direction (debit or credit), date and time, bank, masked account, payment method, merchant, UPI ID, and reference numbers.
 - **Counts each transaction once.** One payment often produces both an SMS and a notification. Fincy reconciles these into a single transaction.
 - **Identifies merchants.** Different descriptions of the same merchant resolve to one merchant identity.
@@ -62,8 +63,7 @@ Individuals in India who pay digitally (UPI, cards, net banking) and want to und
 ## Platform and scope
 
 - **Market:** India.
-- **Initial platform:** Android, because SMS-based tracking depends on Android SMS access.
-- **Later:** iOS. The architecture keeps a path open for it.
+- **Platforms:** Android and iOS, launched together. Every feature works on both. Only the way transactions come in differs (Android reads SMS and notifications; iOS uses a Shortcuts automation), and both platforms support statement import and manual entry.
 - **Future data source:** Account Aggregator (AA), through an eligible partner arrangement. AA is not part of the initial product.
 
 ## Guiding principles
@@ -79,6 +79,6 @@ Individuals in India who pay digitally (UPI, cards, net banking) and want to und
 
 ## Current status
 
-Early stage. The Phase 0 architecture was approved on 2026-11-09 (`ARCHITECTURE.md`). A monorepo holds a Flutter app scaffold (`mobile/`, Android and iOS) and a Node + Express backend scaffold (`backend/`). Feature implementation has not started. The Phase 0 architecture does not yet cover shared expenses or investment tracking.
+Early stage. The Phase 0 architecture was approved on 2026-11-09 (`ARCHITECTURE.md`). Coding rules are in `CODING_RULES.md`. A monorepo holds a Flutter app scaffold (`mobile/`, Android and iOS) and a Node + Express backend scaffold (`backend/`). Feature implementation has not started. The Phase 0 architecture does not yet cover shared expenses or investment tracking.
 
 For what is in progress and what comes next, see `STATUS.md`. For why things are the way they are, see `DECISIONS.md`.

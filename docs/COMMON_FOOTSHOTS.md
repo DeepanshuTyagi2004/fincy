@@ -34,6 +34,8 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 
 ## Android and platform
 - **Assuming the manifest permission equals Play approval.** `READ_SMS` / `RECEIVE_SMS` are restricted. Without an approved declaration the app is rejected. Treat it as a release gate.
+- **Reading SMS through the notification listener.** Adding Google Messages or an OEM messaging app to the listener allowlist reads SMS without the SMS permission. Play bans deriving SMS data "using alternative methods", and it can cost the SMS exception. Allowlist bank and UPI apps only.
+- **SMS-derived data in third-party SDKs.** An analytics event like `txn_categorised {merchant: …}` or a crash breadcrumb holding an amount sends SMS-derived data to a third party. Play allows SMS data only for core features, never for analytics, ads or resale. Log enums and counts only.
 - **Heavy work in `BroadcastReceiver.onReceive`.** It has about 10 seconds and runs on the main thread. Use `goAsync()`, do only the gate and the encrypted queue append on a background executor, kick WorkManager, then `finish()`.
 - **WorkManager `KEEP` drops triggers.** An SMS arriving while a drain is running is ignored until the next kick. Use `APPEND_OR_REPLACE`.
 - **One poison event blocks the queue.** A batch-wide transaction, or an event that always throws, stalls every event behind it. Use one write unit per event and dead-letter after 3 faults, with a systemic stop so a bad release cannot dead-letter everything.

@@ -9,7 +9,9 @@ Read the `docs/` folder before starting work. It holds the project context.
 | `docs/PROJECT_OVERVIEW.md` | Always first: what Fincy is, scope, principles |
 | `docs/STATUS.md` | Always, at session start: phase, what is built, in progress, next up, session log |
 | `docs/DECISIONS.md` | Before proposing anything that might contradict an earlier decision |
+| `docs/CODING_RULES.md` | Always, before writing or reviewing code: clean code, ponytail, both platforms, databases, tests |
 | `docs/ARCHITECTURE.md` | Before any structural, data-flow or tech-stack change |
+| `docs/GOOGLE_PLAY_COMPLIANCE.md` | Before touching permissions, the manifest, SDKs, the store listing, or anything that uses, shares or uploads SMS-derived data |
 | `docs/COMMON_FOOTSHOTS.md` | Before touching money, dates, parsing, dedup, privacy or Android background code |
 | `docs/REVIEW_CHECKLIST.md` | Before finishing a change or reviewing one |
 | `docs/TESTING_CHECKLIST.md` | When writing tests or verifying a change |
@@ -66,3 +68,4 @@ Monorepo:
 - App in VS Code: Run and Debug, then "Fincy (debug)" (`.vscode/launch.json`). CLI: `cd mobile && flutter run`.
 - Backend in VS Code: "Backend (debug)". CLI: `npm run backend` from the root (copy `backend/.env.example` to `backend/.env` first).
 - Checks from the root: `npm run analyze`, `npm run typecheck`, `npm test`.
+- To verify a change, run these checks (unit and integration tests). Do not launch an emulator, simulator, device or the app to test a feature (`docs/CODING_RULES.md` §4).
