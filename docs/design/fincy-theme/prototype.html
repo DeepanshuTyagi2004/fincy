@@ -29,6 +29,7 @@
   --ring:conic-gradient(#5CC8B2,#1E1E21,#8E8E96,#0E3A33,#5CC8B2);
   --amb1:rgba(92,200,178,.2);--amb2:rgba(150,150,160,.12);
   --nav-shadow:0 16px 40px rgba(0,0,0,.25);--scrim:rgba(0,0,0,.5);--board:#050506;--frame:#26262A;--selected:#F4F4F5;--on-selected:#0B0B0C;
+  --cat-a:#DADADE;--cat-b:#7A7A82;
 }
 :root[data-theme=light]{
   color-scheme:light;
@@ -43,6 +44,7 @@
   --ring:conic-gradient(#0A7363,#FFFFFF,#A9A9AE,#BDEBE0,#0A7363);
   --amb1:rgba(10,115,99,.13);--amb2:rgba(120,120,130,.12);
   --scrim:rgba(17,17,19,.3);--board:#E6E6E2;--frame:#D3D3CE;--selected:#111113;--on-selected:#FFFFFF;
+  --cat-a:#2E2E33;--cat-b:#A3A3AA;
 }
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
 html,body{background:var(--board);color:var(--text)}
@@ -198,16 +200,25 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .tabs button{position:relative;z-index:1;height:40px;padding:0 18px;border-radius:20px;font-size:15px;font-weight:500;color:var(--text-2);transition:color var(--d-s)}
 .tabs button.on{color:var(--on-selected)}
 .tabs .ti{position:absolute;top:4px;left:0;height:40px;border-radius:20px;background:var(--selected);transition:transform 460ms var(--e-bounce),width 460ms var(--e-bounce)}
-.bubs{position:relative;height:282px;margin-top:18px}
-.bub{position:absolute;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-shadow)}
-.bub[data-in]{transform:scale(.6)}
-.entered .bub[data-in]{transform:none;transition-timing-function:var(--e-std),var(--e-bounce)}
-.bub .w{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -24deg,var(--wedge) 0 calc(var(--p)*3.6deg),transparent 0)}
-.entered .bub .w{--p:var(--pct);transition:--p 1200ms var(--e-emph) calc(var(--k)*45ms + 300ms)}
-.bub>:not(.w){position:relative}
-.bub .ic{width:36px;height:36px;border-radius:50%;background:var(--bg);display:grid;place-items:center;margin-bottom:6px}
-.bub .ic svg{width:17px;height:17px}
-.bub .bl{font-size:12.5px;color:var(--text-2);line-height:1.25}.bub .bp{font-size:15px;font-weight:600;font-feature-settings:"tnum" 1}
+.dcard{margin-top:18px;padding:16px}
+.dwrap{position:relative;width:318px;height:318px}
+.dwrap>svg{display:block;width:318px;height:318px}
+.dcen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.dcen .cap{color:var(--text-2);font-size:13px}.dcen .num{font-feature-settings:"tnum" 1}
+.dcen .amtrow{display:flex;align-items:center;gap:7px;margin:9px 0 7px}
+.dcen .amtrow>span{font-family:Geist,system-ui,sans-serif;font-size:20px;font-weight:500;color:var(--text-2);line-height:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.dm .dt{cursor:pointer}
+.dm .dt.ca{fill:var(--cat-a)}.dm .dt.cb{fill:var(--cat-b)}.dm .dt.on{fill:var(--accent)}
+.entered .dm .dt{transition:opacity 220ms var(--e-std) calc(240ms + var(--i,0)*7ms),transform 420ms var(--e-bounce) calc(240ms + var(--i,0)*7ms),fill 200ms var(--e-std)}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.dchips button{height:30px;padding:0 10px;border-radius:15px;font-size:12px;font-weight:500;border:1px solid var(--glass-line);background:var(--glass);display:inline-flex;align-items:center;gap:6px;color:var(--text-2);transition:background 200ms var(--e-std),color 200ms var(--e-std)}
+.dchips button i{width:8px;height:8px;border-radius:50%;display:block;background:var(--cat-a);transition:background 200ms var(--e-std)}
+.dchips button i.cb{background:var(--cat-b)}
+.dchips button.on{background:var(--selected);color:var(--on-selected)}
+.dchips button.on i{background:var(--accent)}
+.dread{min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px;margin-top:10px;font-size:13.5px}
+.dread b{font-weight:600}.dread .r{color:var(--text-2);font-feature-settings:"tnum" 1;white-space:nowrap}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .mini{padding:14px}
 .mini .tc{width:36px;height:36px}.mini .tc svg{width:17px;height:17px}
@@ -367,7 +378,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .reduce .art i,.reduce .splash *,.reduce .pulse,.reduce .cur{animation:none!important}
 .reduce [data-in]{transform:none!important;transition:opacity 150ms linear!important}
 .reduce .dm .d1,.reduce .dm .d2{opacity:1!important;transform:none!important;transition:none!important}
-.reduce .bub .w{--p:var(--pct);transition:none!important}
+.reduce .dchips button,.reduce .dchips button i{transition:none!important}
 .reduce .nav .ind,.reduce .tabs .ti,.reduce .seg .si,.reduce .isl,.reduce .sheet,.reduce .fab{transition-duration:1ms!important}
 .still,.still *{transition:none!important;animation-play-state:paused!important}
 .still .dm .pop{animation:none!important}
@@ -601,19 +612,46 @@ const homeHTML = `
   </div>
 </section>`;
 
-const BUB = {
-  spent: [['food', 'Food &amp;<br>dining', 28], ['rent', 'Rent', 24], ['bag', 'Shopping', 18], ['car', 'Travel', 11]],
-  received: [['wallet', 'Salary', 92], ['receipt', 'Refunds', 5], ['users', 'From<br>friends', 3]],
+// insights donut: [name, rupees, share %, change vs last month]; each set sums to 100% with Others last
+const DON = {
+  spent: [['Food & dining', 11866, 28, '↑ 12%'], ['Rent', 10171, 24, '→ 0%'], ['Shopping', 7628, 18, '↓ 8%'], ['Travel', 4662, 11, '↑ 31%'], ['Bills', 3814, 9, '↓ 3%'], ['Others', 4239, 10, '↑ 5%']],
+  received: [['Salary', 74800, 88, '→ 0%'], ['Refunds', 3400, 4, '↑ 22%'], ['Splits paid back', 2550, 3, '↓ 10%'], ['Interest', 1700, 2, '↑ 2%'], ['Gifts', 1700, 2, '↓ 15%'], ['Others', 850, 1, '→ 0%']],
 };
-const BPOS = [[0, 8, 168], [182, 0, 132], [208, 150, 112], [96, 184, 96]];
-const bubbles = (set) => BUB[set].map(([i, l, p], k) => { const [x, y, d] = BPOS[k]; return `<div class="bub" data-in style="left:${x}px;top:${y}px;width:${d}px;height:${d}px;--pct:${p}"><div class="w"></div><div class="ic">${ic(i)}</div><div class="bl">${l}</div><div class="bp">${p}%</div></div>`; }).join('');
+const rsPlain = (v) => inr(v).replace(/<[^>]+>/g, '');
+const donutRing = (set, sel) => { // one dot pair (two rows) per 1%, one empty position between categories, clockwise from 12 o'clock
+  const cats = DON[set], N = 100 + cats.length, c = 159, rows = [136, 120];
+  let out = '', pos = 0;
+  cats.forEach(([, , pct], ci) => {
+    for (let k = 0; k < pct; k++, pos++) {
+      const t = pos / N * 2 * Math.PI - Math.PI / 2;
+      rows.forEach((r) => { out += `<circle class="dt d1 ${ci % 2 ? 'cb' : 'ca'}${ci === sel ? ' on' : ''}" data-cat="${ci}" data-pos="${pos}" style="--i:${pos}" cx="${(c + r * Math.cos(t)).toFixed(1)}" cy="${(c + r * Math.sin(t)).toFixed(1)}" r="3.2"/>`; });
+    }
+    pos++;
+  });
+  const label = `${set === 'spent' ? 'Spent' : 'Received'} by category: ${cats.map(([n, , p]) => `${n} ${p}%`).join(', ')}`;
+  return `<svg class="dm" viewBox="0 0 318 318" role="img" aria-label="${label.replace(/&/g, '&amp;')}">${out}</svg><div class="dcen" id="dcen">${donutCentre(set, sel)}</div>`;
+};
+const donutCentre = (set, i) => {
+  const [n, a, p] = DON[set][i];
+  return `<div class="cap">${n.replace(/&/g, '&amp;')}</div><div class="amtrow"><span aria-hidden="true">₹</span>${dmText(a.toLocaleString('en-IN'), { step: 5.2, r: 2, on: 'var(--text)', popFrom: 0 }).replace('class="dm"', 'class="dm st"')}</div><div class="cap num">${p}% of December</div><span class="sr">${n.replace(/&/g, '&amp;')} ${rsPlain(a)}, ${p}% of December</span>`;
+};
+const donutRead = (set, i) => { const [n, a, p, ch] = DON[set][i]; return `<span class="l"><b>${n.replace(/&/g, '&amp;')}</b> · ${rsPlain(a)}</span><span class="r">${p}% · ${ch}</span>`; };
+const donutChips = (set, sel) => DON[set].map(([n, , p], ci) => `<button data-cat="${ci}"${ci === sel ? ' class="on"' : ''}><i class="${ci % 2 ? 'cb' : 'ca'}"></i>${n.replace(/&/g, '&amp;')} ${p}%</button>`).join('');
+const donutCard = (set) => `<div class="dwrap" id="donut">${donutRing(set, 0)}</div><div class="dchips" id="dchips">${donutChips(set, 0)}</div><div class="dread" id="catRead" aria-live="polite">${donutRead(set, 0)}</div>`;
+function selectCat(i) {
+  const card = $('#dcard', phone), set = card.dataset.set;
+  if (!DON[set][i]) return;
+  $$('#donut .dt', phone).forEach((d) => d.classList.toggle('on', +d.dataset.cat === i));
+  $$('#dchips button', phone).forEach((b) => b.classList.toggle('on', +b.dataset.cat === i));
+  $('#dcen', phone).innerHTML = donutCentre(set, i); $('#catRead', phone).innerHTML = donutRead(set, i);
+}
 const insightsHTML = `
 <section class="scr" data-s="insights">
   ${amb('left:-60px;top:150px', 'right:-90px;top:330px')}
   <div class="scroll"><div class="pad top">
     <div class="row between" data-in><div class="ttl">Insights</div><span class="pill">${ic('cal')}Dec 2026</span></div>
     <div style="margin-top:16px" data-in><div class="tabs" id="itabs"><span class="ti"></span><button data-tab="overview">Overview</button><button data-tab="spent" class="on">Spent</button><button data-tab="received">Received</button></div></div>
-    <div class="bubs" id="bubs">${bubbles('spent')}</div>
+    <div class="gc dcard" id="dcard" data-set="spent" data-in>${donutCard('spent')}</div>
     <div class="row between" style="margin-top:6px" data-in><div class="h2">Spending overview</div><span class="link">View all</span></div>
     <div class="row" style="gap:12px;margin-top:14px" data-in><span style="font-size:34px;font-weight:500;color:var(--text-2);line-height:1">₹</span>${dmText('42,380', { step: 7.4, r: 2.7, on: 'var(--text)' })}</div>
     <div class="two">
@@ -1309,9 +1347,9 @@ function swap() {
 function itab(btn) {
   $$('#itabs button', phone).forEach((b) => b.classList.toggle('on', b === btn));
   slide(null, $('#itabs .ti', phone), btn);
-  const set = btn.dataset.tab === 'received' ? 'received' : 'spent', box = $('#bubs', phone);
+  const set = btn.dataset.tab === 'received' ? 'received' : 'spent', box = $('#dcard', phone);
   if (box.dataset.set === set) return;
-  box.dataset.set = set; box.innerHTML = bubbles(set);
+  box.dataset.set = set; box.innerHTML = donutCard(set);
   const s = scr('insights'); $$('[data-in]', s).forEach((n, k) => n.style.setProperty('--k', k));
   s.classList.remove('entered'); void s.offsetWidth; s.classList.add('entered');
 }
@@ -1320,7 +1358,7 @@ function itab(btn) {
 $('#spSearch', phone).addEventListener('input', spWho);
 $('#spGroupName', phone).addEventListener('input', (e) => { S.sp.groupName = e.target.value; spFoot(); });
 phone.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-act],[data-go],[data-open],[data-opt],[data-key],[data-spkey],[data-chip],[data-tab],[data-seg],[data-pay],[data-grp],[data-person],[data-contact],[data-spmode],[data-paid],#scrim');
+  const t = e.target.closest('[data-act],[data-go],[data-open],[data-opt],[data-key],[data-spkey],[data-chip],[data-tab],[data-cat],[data-seg],[data-pay],[data-grp],[data-person],[data-contact],[data-spmode],[data-paid],#scrim');
   if (!t) return;
   if (t.id === 'scrim') return S.chooser ? closeChooser() : closeSheet();
   if (t.dataset.pay) return openSplit(t.dataset.pay);
@@ -1329,6 +1367,7 @@ phone.addEventListener('click', (e) => {
   if (t.dataset.go) { closeChooser(); return tab(t.dataset.go); }
   if (t.dataset.open) return openDetail(t);
   if (t.dataset.tab) return itab(t);
+  if (t.dataset.cat !== undefined) return selectCat(+t.dataset.cat);
   if (t.dataset.seg) { $$('#sseg button', phone).forEach((b) => b.classList.toggle('on', b === t)); return slide(null, $('#sseg .si', phone), t); }
   if (t.dataset.opt) {
     S.cat = +t.dataset.opt;
@@ -1399,6 +1438,8 @@ phone.addEventListener('click', (e) => {
     setTimeout(() => {
       $('#sugg', phone).style.display = 'none';
       back(); setTimeout(() => b.classList.remove('done'), 400);
+      if (S.split.has('bescom')) return; // already split in the new flow: never add the ₹2,430 twice
+      S.split.set('bescom', 'Flat 302'); markSplit(); renderChooser();
       bumpTotal($('#owed', phone), 243000, '+'); // BESCOM: Rohan and Priya owe ₹810 each, added to the running total
     }, 1100);
   }

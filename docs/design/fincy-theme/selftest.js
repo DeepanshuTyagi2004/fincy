@@ -165,7 +165,7 @@
     p.value = '+91 98765 43210'; click('[data-act="sp-add-phone"]'); await wait(50);
     ok(text('#sh-new-split').includes('+91 98765 43210') && text('#spSum').startsWith('2 people'), 'added');
     p.value = '0 98765 43211'; click('[data-act="sp-add-phone"]'); await wait(50);
-    ok(text('#spPhoneErr') === '' && text('#sh-new-split').includes('+91 98765 43211') && text('#spSum').startsWith('3 people'), 'leading 0 not accepted');
+    ok(text('#spPhoneErr') === '' && text('#sh-new-split').includes('+91 98765 43211') && text('#spSum').startsWith('3 people'), 'leading 0 and spaces in a phone number are accepted');
   });
   check('new group button', async () => {
     await openPay('bescom'); click('[data-act="sp-newgroup"]'); await wait(50);
@@ -355,6 +355,56 @@
     click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); await wait(50);
     await setShares({ me: 0, rohan: 243, priya: 243 }); click('[data-paid="rohan"]'); click('[data-act="sp-save"]'); await wait(1600);
     ok(text('#ts') === 'Nothing for you to pay' && $('#owe').dataset.count === '350', text('#ts') + ' / ' + $('#owe').dataset.count);
+  });
+  // ---- insights dot donut ----
+  const openInsights = async () => { click('[data-go="insights"]'); await wait(50); };
+  check('donut lights 100 positions on two rows and defaults to the largest', async () => {
+    await openInsights();
+    const dots = $$('#donut .dt');
+    ok(dots.length === 200, 'dots ' + dots.length);
+    ok(new Set(dots.map((d) => d.dataset.pos)).size === 100, 'positions');
+    ok(text('#catRead .l') === 'Food & dining · ₹11,866', text('#catRead .l'));
+    ok(text('#catRead .r') === '28% · ↑ 12%', text('#catRead .r'));
+  });
+  check('rent chip selects rent', async () => {
+    await openInsights(); click('button[data-cat="1"]'); await wait(50);
+    ok(text('#catRead .l') === 'Rent · ₹10,171', text('#catRead .l'));
+    ok(text('#catRead .r') === '24% · → 0%', text('#catRead .r'));
+    const rent = $$('#donut .dt[data-cat="1"]');
+    ok(rent.length === 48 && rent.every((d) => d.classList.contains('on')), 'rent dots teal');
+    ok($$('#donut .dt.on').length === 48, 'only rent is teal');
+    ok($('button[data-cat="1"]').classList.contains('on') && !$('button[data-cat="0"]').classList.contains('on'), 'chip on');
+    $('#donut .dt[data-cat="2"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); await wait(50);
+    ok(text('#catRead .l').startsWith('Shopping'), 'ring dot taps select');
+  });
+  check('received tab selects its largest category', async () => {
+    await openInsights(); click('#itabs [data-tab="received"]'); await wait(50);
+    ok(text('#catRead .l') === 'Salary · ₹74,800', text('#catRead .l'));
+    ok($$('#donut .dt').length === 200 && $('#donut svg[role="img"]').getAttribute('aria-label').includes('Salary 88%'), 'ring redrawn');
+    click('#itabs [data-tab="spent"]'); await wait(50);
+    ok(text('#catRead .l') === 'Food & dining · ₹11,866', 'back to spent');
+  });
+  check('donut is described for screen readers', async () => {
+    await openInsights();
+    const ring = $('#donut svg[role="img"]');
+    ok(ring && ring.getAttribute('aria-label').includes('Food & dining 28%'), 'label');
+    ok($('#dcen .sr').textContent.includes('₹11,866'), 'centre amount as text');
+  });
+  check('old split page does not add BESCOM again after the new flow', async () => {
+    await openFromChooser('.paychip[data-pay="bescom"]');
+    click('[data-act="sp-save"]'); await wait(1600);
+    const after = $('#owed').dataset.count;
+    click('[data-s="home"] [data-act="split"]'); await wait(50);
+    click('[data-act="save-split"]'); await wait(1600);
+    ok($('#owed').dataset.count === after, 'owed ' + after + ' -> ' + $('#owed').dataset.count);
+  });
+  check('old split page records BESCOM as split', async () => {
+    click('[data-s="home"] [data-act="split"]'); await wait(50);
+    click('[data-act="save-split"]'); await wait(1600);
+    ok($('#owed').dataset.count === '4050', 'owed ' + $('#owed').dataset.count);
+    ok($('#sugg').style.display === 'none', 'sugg hidden');
+    click('#fab'); await wait(50);
+    ok(!$('.paychip[data-pay="bescom"]'), 'bescom still offered');
   });
   // ---- end of checks ----
 

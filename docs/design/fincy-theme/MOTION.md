@@ -36,7 +36,7 @@ How Fincy moves, and the two surface styles it adds on top of the colour tokens:
 | Sheet step change (Split a payment) | Shared axis: old content slides 30 px and fades out, new content slides in 30 px and fades in; back reverses the direction | 120 ms accelerate out, 300 ms emphasized in |
 | Sheet height | The sheet animates to the height of the new step | 300 ms emphasized |
 | Sheet (Categorise, Add expense) | Sheet rises with the spring curve; scrim fades in; FAB turns into a close (45° turn) | 560 ms spring; close 300 ms accelerate |
-| Screen entrance | Items fade up 16 px in reading order, one `stagger.item` apart; bubbles scale from 0.6 with overshoot | 360 ms fade, 600 ms move |
+| Screen entrance | Items fade up 16 px in reading order, one `stagger.item` apart; donut dots pop in clockwise, `stagger.dot` apart; picking a category crossfades arc colours (200 ms) and pops the centre digits | 360 ms fade, 600 ms move |
 | Numbers | Amounts count up from 0 (or from the old value) with an exponential ease out, always landing on the exact value | 700–1000 ms |
 | Island confirmation | The Dynamic Island area widens into a black pill with a teal check and a two-line message, then shrinks back | 520 ms overshoot, held 2.8 s |
 | Save (Split) | Button narrows to a circle, the check draws itself, then the island confirms and the page pops | 380 ms, check 360 ms |

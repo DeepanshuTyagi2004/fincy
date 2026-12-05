@@ -18,7 +18,7 @@ The owner picked three references from `docs/design/INSPIRATION.md` and the dire
 
 | Reference | What Fincy takes |
 |---|---|
-| Nexux Lab (`dark/12`, lead) | Monochrome, near-black base; the home layout (greeting, glass balance panel over reeded glass, two pills and a round button, recent list); floating glass navigation; category bubbles with a share wedge; thin-bar spending cards (drawn as dots here) |
+| Nexux Lab (`dark/12`, lead) | Monochrome, near-black base; the home layout (greeting, glass balance panel over reeded glass, two pills and a round button, recent list); floating glass navigation; a dot donut for categories; thin-bar spending cards (drawn as dots here) |
 | Ayesha Riaz (`dark/03`) | The teal accent; pill tabs (Overview / Spent / Received); week capsules with vertical day labels; tall rounded monthly bars; centre add button |
 | Tino (`dark/02`) | Split-the-bill screen; savings goal with a striped progress bar; half-circle budget gauge; dimmed paise after the rupees |
 
@@ -61,7 +61,7 @@ Contrast (WCAG): every text pair above is at least 4.5:1, checked on 2026-12-05.
 ## Screens
 
 1. **Home**: greeting, spent this month on frosted glass over the fluted sculpture, Add / swap / Split, this week as a dot chart, recent payments.
-2. **Insights**: Overview / Spent / Received, glass category bubbles with a share wedge, the month total in dot digits, two category cards with dot charts.
+2. **Insights**: Overview / Spent / Received, a dot donut (two rings, one dot pair per 1%, selected category in teal, amount in dot digits at the centre) with category chips and a readout, then the month total in dot digits and two category cards with dot charts.
 3. **Budgets**: dot-matrix gauge for what is left, per-category dot progress (over budget marked with an icon and "over"), a savings goal.
 4. **Splits**: what you get back and owe, a bill found in SMS with a one-tap split, groups.
 5. **Transaction**: opened from a row by container transform; details, source, this merchant this month.
