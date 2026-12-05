@@ -144,6 +144,49 @@ void main() {
     }
   });
 
+  test('parser never throws on mutated fixture bodies', () {
+    final random = Random(42);
+    final digitRun = RegExp(r'\d+');
+    final date = RegExp(r'\d{2}[-/]\d{2}[-/]\d{2}');
+    String mutate(String body) {
+      final i = random.nextInt(body.length);
+      switch (random.nextInt(5)) {
+        case 0:
+          return body.replaceRange(i, i + 1, '');
+        case 1:
+          return body.replaceRange(i, i + 1, body[i] * 2);
+        case 2:
+          final j = random.nextInt(body.length);
+          final chars = body.split('');
+          final tmp = chars[i];
+          chars[i] = chars[j];
+          chars[j] = tmp;
+          return chars.join();
+        case 3:
+          final runs = digitRun.allMatches(body).toList();
+          if (runs.isEmpty) return body;
+          final run = runs[random.nextInt(runs.length)];
+          return body.replaceRange(run.start, run.end, '9' * 50);
+        default:
+          return body.replaceFirst(date, '99-99-99');
+      }
+    }
+
+    for (final raw in fixtures) {
+      final fixture = raw as Map<String, Object?>;
+      final outcome = (fixture['expect'] as Map)['outcome'];
+      if (outcome != 'parsed' && outcome != 'rejected') continue;
+      for (var n = 0; n < 200; n++) {
+        final body = mutate(fixture['body'] as String);
+        expect(
+          () => parser.parse(sms(fixture['sender'] as String, body)),
+          returnsNormally,
+          reason: '${fixture['name']}: $body',
+        );
+      }
+    }
+  });
+
   test('Parsed and Rejected carry their parser stamp', () {
     const stamp = ParserStamp(1, 'hdfc_debit', 2);
     final facts = TransactionFacts(
