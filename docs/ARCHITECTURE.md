@@ -204,6 +204,8 @@ Every table has one writer. Derived tables can be rebuilt from the input tables 
 
 ## 11. Backend (planned)
 
+Security, sign-in, payments and premium entitlements follow `SECURITY.md` (#51, #52).
+
 - Node, Express 5, TypeScript (ESM), zod for validation. PostgreSQL by default, MongoDB only for a module that clearly needs document storage (`DECISIONS.md` #27). MikroORM for both, including migrations (#28). Redis is planned. The job queue is not chosen yet (it replaces Celery from the earlier FastAPI plan). Docker Compose for local development.
 - Layout (built): `backend/src/server.ts` (entrypoint), `src/app.ts` (`createApp`: middleware, routes, error handlers), `src/config.ts` (env, zod), `src/http/` (shared HTTP pieces), `src/modules/<name>/` (one folder per module), `test/` (Vitest + Supertest).
 - A **modular monolith**: no microservices until there is a proven need.
