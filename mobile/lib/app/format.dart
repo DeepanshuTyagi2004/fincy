@@ -1,0 +1,86 @@
+import 'package:fincy_engine/fincy_engine.dart' show Paise;
+
+/// How the sign of an amount is shown. Never colour alone (UI_RULES.md §4).
+enum AmountSign { none, spend, income }
+
+const Duration _istOffset = Duration(hours: 5, minutes: 30);
+const String _minus = '−';
+const List<String> _months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// `₹1,00,000` (or `₹1,00,000.50` with [paise]) from integer paise.
+/// [AmountSign.spend] prefixes U+2212, [AmountSign.income] a plus; with
+/// [AmountSign.none] a negative amount still gets U+2212.
+String formatRupees(
+  Paise amount, {
+  bool paise = false,
+  AmountSign sign = AmountSign.none,
+}) {
+  final magnitude = amount.value.abs();
+  final whole = _indianGrouping('${magnitude ~/ 100}');
+  final fraction = paise
+      ? '.${(magnitude % 100).toString().padLeft(2, '0')}'
+      : '';
+  final prefix = switch (sign) {
+    AmountSign.spend => _minus,
+    AmountSign.income => '+',
+    AmountSign.none => amount.value < 0 ? _minus : '',
+  };
+  return '$prefix₹$whole$fraction';
+}
+
+/// Last three digits together, then pairs: 12345678 becomes 1,23,45,678.
+String _indianGrouping(String digits) {
+  if (digits.length <= 3) return digits;
+  final head = digits.substring(0, digits.length - 3);
+  final tail = digits.substring(digits.length - 3);
+  final groups = <String>[];
+  for (var end = head.length; end > 0; end -= 2) {
+    groups.add(head.substring(end < 2 ? 0 : end - 2, end));
+  }
+  return '${groups.reversed.join(',')},$tail';
+}
+
+/// The IST wall clock for a UTC instant, as a UTC-flagged [DateTime] whose
+/// fields read as IST. Use it for calendar maths only, never to store.
+DateTime istNow([DateTime? nowUtc]) =>
+    (nowUtc ?? DateTime.now()).toUtc().add(_istOffset);
+
+/// `6 Dec 2026`, in IST.
+String formatIstDate(DateTime utc) {
+  final ist = istNow(utc);
+  return '${ist.day} ${_months[ist.month - 1]} ${ist.year}';
+}
+
+/// `1:00 pm`, in IST.
+String formatIstTime(DateTime utc) {
+  final ist = istNow(utc);
+  final hour12 = ist.hour % 12 == 0 ? 12 : ist.hour % 12;
+  final minute = ist.minute.toString().padLeft(2, '0');
+  return '$hour12:$minute ${ist.hour < 12 ? 'am' : 'pm'}';
+}
+
+/// UTC bounds of the IST week (Monday to Sunday) holding [nowUtc].
+/// [toUtc] is exclusive.
+({DateTime fromUtc, DateTime toUtc}) istWeekRangeUtc(DateTime nowUtc) {
+  final ist = istNow(nowUtc);
+  final monday = DateTime.utc(
+    ist.year,
+    ist.month,
+    ist.day - (ist.weekday - DateTime.monday),
+  );
+  final from = monday.subtract(_istOffset);
+  return (fromUtc: from, toUtc: from.add(const Duration(days: 7)));
+}

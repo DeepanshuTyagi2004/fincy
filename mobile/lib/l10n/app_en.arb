@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "appName": "Fincy",
+  "@appName": {
+    "description": "The app name, shown on the placeholder home."
+  }
+}

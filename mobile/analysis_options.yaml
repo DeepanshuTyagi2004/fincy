@@ -11,6 +11,10 @@ include: package:flutter_lints/flutter.yaml
 
 # The engine package is analyzed by its own `dart analyze`.
 analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
   exclude:
     - packages/**
 

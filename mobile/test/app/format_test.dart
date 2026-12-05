@@ -1,0 +1,88 @@
+import 'package:fincy/app/format.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('formatRupees', () {
+    test('whole rupees by default', () {
+      expect(formatRupees(const Paise(4238050)), '₹42,380');
+    });
+
+    test('paise when asked', () {
+      expect(formatRupees(const Paise(4238050), paise: true), '₹42,380.50');
+      expect(formatRupees(const Paise(5), paise: true), '₹0.05');
+    });
+
+    test('Indian grouping', () {
+      expect(formatRupees(const Paise(1000000000)), '₹1,00,00,000');
+      expect(formatRupees(const Paise(100000)), '₹1,000');
+      expect(formatRupees(const Paise(0)), '₹0');
+      expect(
+        formatRupees(const Paise(9999999999), paise: true),
+        '₹9,99,99,999.99',
+      );
+    });
+
+    test('spend uses U+2212, income uses plus, none has no sign', () {
+      expect(formatRupees(const Paise(25000), sign: AmountSign.spend), '−₹250');
+      expect(
+        formatRupees(const Paise(100000), sign: AmountSign.income),
+        '+₹1,000',
+      );
+      expect(formatRupees(const Paise(100000)), isNot(contains('+')));
+    });
+
+    test('a negative amount keeps its magnitude', () {
+      expect(formatRupees(const Paise(-25000)), '−₹250');
+    });
+  });
+
+  group('IST time', () {
+    final utc = DateTime.utc(2026, 12, 5, 18, 45);
+
+    test('date rolls over to the next IST day', () {
+      expect(formatIstDate(utc), '6 Dec 2026');
+    });
+
+    test('time is 12-hour in IST', () {
+      expect(formatIstTime(utc), '12:15 am');
+      expect(formatIstTime(DateTime.utc(2026, 12, 5, 7, 30)), '1:00 pm');
+      expect(formatIstTime(DateTime.utc(2026, 12, 5, 6, 30)), '12:00 pm');
+    });
+
+    test('istNow is an IST wall clock built from a UTC instant', () {
+      final now = istNow(DateTime.utc(2026, 12, 5, 18, 45));
+      expect(now.hour, 0);
+      expect(now.day, 6);
+    });
+
+    test('istNow defaults to the system clock', () {
+      final before = DateTime.now().toUtc().add(
+        const Duration(hours: 5, minutes: 30),
+      );
+      final now = istNow();
+      expect(now.difference(before).inSeconds.abs(), lessThan(5));
+    });
+  });
+
+  group('istWeekRangeUtc', () {
+    test('Thursday gives its Monday 00:00 IST to the next Monday', () {
+      // Thu 2026-12-03 10:00 IST.
+      final r = istWeekRangeUtc(DateTime.utc(2026, 12, 3, 4, 30));
+      expect(r.fromUtc, DateTime.utc(2026, 11, 29, 18, 30));
+      expect(r.toUtc, DateTime.utc(2026, 12, 6, 18, 30));
+    });
+
+    test('Sunday late night IST stays in the same week', () {
+      // Sun 2026-12-06 23:30 IST.
+      final r = istWeekRangeUtc(DateTime.utc(2026, 12, 6, 18, 0));
+      expect(r.fromUtc, DateTime.utc(2026, 11, 29, 18, 30));
+    });
+
+    test('Monday 00:10 IST starts a new week', () {
+      final r = istWeekRangeUtc(DateTime.utc(2026, 12, 6, 18, 40));
+      expect(r.fromUtc, DateTime.utc(2026, 12, 6, 18, 30));
+      expect(r.toUtc, DateTime.utc(2026, 12, 13, 18, 30));
+    });
+  });
+}
