@@ -2,6 +2,7 @@ import 'package:fincy/app/format.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/widgets/fluted_hero.dart';
 import 'package:fincy/features/home/recent_list.dart';
 import 'package:fincy/features/shell/coming_soon_sheet.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
@@ -61,6 +62,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Spent in December'), findsOneWidget);
       expect(_money(month.spend), findsOneWidget);
+    });
+
+    shellTest('the hero art scrolls with the page', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, size: smallPhone);
+      final art = find.byType(FlutedHero);
+      final rest = tester.getTopLeft(art).dy;
+      expect(rest, 0);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -120));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(art).dy, lessThan(rest));
+    });
+
+    shellTest('the hero art stays under the status bar at rest', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      expect(tester.getTopLeft(find.byType(FlutedHero)).dy, 0);
     });
 
     shellTest('the swap button says what it will show', (tester) async {

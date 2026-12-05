@@ -16,10 +16,19 @@ class FincyContentInset extends InheritedWidget {
   const FincyContentInset({
     super.key,
     required this.bottom,
+    this.top = 0,
     required super.child,
   });
 
   final double bottom;
+
+  /// The status bar height the body is padded by.
+  final double top;
+
+  /// The status bar height above a body, for art that runs under it; 0
+  /// outside a [FincyScaffold].
+  static double topOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<FincyContentInset>()?.top ?? 0;
 
   /// The bottom padding a scrolling body should add; 0 outside a
   /// [FincyScaffold].
@@ -28,7 +37,8 @@ class FincyContentInset extends InheritedWidget {
       0;
 
   @override
-  bool updateShouldNotify(FincyContentInset old) => bottom != old.bottom;
+  bool updateShouldNotify(FincyContentInset old) =>
+      bottom != old.bottom || top != old.top;
 }
 
 /// The screen frame: edge-to-edge background, system bar icons that follow the
@@ -96,7 +106,11 @@ class _FincyScaffoldState extends State<FincyScaffold> {
         centred(
           Padding(
             padding: EdgeInsets.only(top: media.padding.top),
-            child: FincyContentInset(bottom: covered, child: widget.body),
+            child: FincyContentInset(
+              bottom: covered,
+              top: media.padding.top,
+              child: widget.body,
+            ),
           ),
         ),
         if (nav != null)

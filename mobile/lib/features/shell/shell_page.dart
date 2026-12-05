@@ -7,7 +7,6 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/tokens.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../home/home_backdrop.dart';
 import 'chooser.dart';
 import 'coming_soon_sheet.dart';
 import 'fincy_nav_bar.dart';
@@ -92,7 +91,6 @@ class _ShellPageState extends ConsumerState<ShellPage>
         if (!didPop) _setOpen(false);
       },
       child: FincyScaffold(
-        background: index == 0 ? const HomeBackdrop() : null,
         body: Stack(
           fit: StackFit.expand,
           children: [

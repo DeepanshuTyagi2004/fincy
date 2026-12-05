@@ -15,6 +15,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../shell/coming_soon_sheet.dart';
 import 'hero_card.dart';
+import 'home_backdrop.dart';
 import 'recent_list.dart';
 import 'week_card.dart';
 
@@ -32,8 +33,26 @@ class _HomePageState extends ConsumerState<HomePage> {
   /// The hero shows received instead of spent.
   bool _received = false;
 
+  /// Drives the hero art, which scrolls with the page.
+  final _scroll = ScrollController();
+
   @override
-  Widget build(BuildContext context) {
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    clipBehavior: Clip.none,
+    children: [
+      HomeBackdrop(scroll: _scroll),
+      _body(context),
+    ],
+  );
+
+  Widget _body(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final inset = FincyContentInset.of(context);
     final ledger = ref.watch(ledgerProvider);
@@ -140,6 +159,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         : l10n.homeGreetingEvening;
 
     return CustomScrollView(
+      controller: _scroll,
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: Space.screen),
