@@ -62,3 +62,12 @@ class IngestStats extends Table {
   @override
   Set<Column<Object>> get primaryKey => {kind};
 }
+
+/// Named integer cursors, e.g. how far the SMS history import has reached.
+class Cursors extends Table {
+  TextColumn get name => text()();
+  IntColumn get value => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {name};
+}
