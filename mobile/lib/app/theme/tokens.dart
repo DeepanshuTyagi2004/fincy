@@ -54,6 +54,9 @@ abstract final class Sizes {
   /// Widest share of a list row the trailing amount takes before it scales down.
   static const double rowTrailingShare = .45;
 
+  /// Height of the empty-state card that stands in for a chart or a list.
+  static const double emptyCardHeight = 280;
+
   /// Lines the payee name may take on the detail screen before ellipsis.
   static const int payeeMaxLines = 2;
 

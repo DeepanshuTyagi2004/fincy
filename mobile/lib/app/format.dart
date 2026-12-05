@@ -94,6 +94,10 @@ String formatIstTime(DateTime utc) {
 String monthName(int month, String locale) =>
     DateFormat.MMMM(locale).format(DateTime.utc(_nameYear, month));
 
+/// Short month and year (`Dec 2026`) of an IST date.
+String monthYear(DateTime ist, String locale) =>
+    DateFormat.yMMM(locale).format(DateTime.utc(ist.year, ist.month));
+
 /// Short (`Mon`) or full (`Monday`) weekday name for [weekday] 1 (Monday) to
 /// 7 in [locale].
 String weekdayName(int weekday, String locale, {bool full = false}) {

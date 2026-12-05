@@ -549,6 +549,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{method} · {when}'**
   String recentSubtitle(String method, String when);
+
+  /// Insights tab showing spent and received together.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get insightsTabOverview;
+
+  /// Insights tab showing money spent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get insightsTabSpent;
+
+  /// Insights tab showing money received.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get insightsTabReceived;
+
+  /// Insights section title on the Overview tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending overview'**
+  String get insightsOverviewTitle;
+
+  /// Title of the empty category chart card on Insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories arrive with the next update'**
+  String get insightsCategoriesTitle;
+
+  /// Message of the empty category chart card on Insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending by category shows here once Fincy can sort your transactions.'**
+  String get insightsCategoriesMessage;
+
+  /// Shown while the Insights totals load.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding up this month'**
+  String get insightsLoading;
+
+  /// Title of the Insights totals error state.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not add up this month'**
+  String get insightsErrorTitle;
+
+  /// Message of the Insights totals error state.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong reading the data on this phone.'**
+  String get insightsErrorMessage;
+
+  /// Title of the Budgets empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets are coming'**
+  String get budgetsEmptyTitle;
+
+  /// Message of the Budgets empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon you will set a monthly limit for each category and see what is left. This arrives with the next update.'**
+  String get budgetsEmptyMessage;
+
+  /// Title of the Splits empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Splits are coming'**
+  String get splitsEmptyTitle;
+
+  /// Message of the Splits empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon you will share an expense with friends and see who owes what. This arrives with the next update.'**
+  String get splitsEmptyMessage;
 }
 
 class _AppLocalizationsDelegate

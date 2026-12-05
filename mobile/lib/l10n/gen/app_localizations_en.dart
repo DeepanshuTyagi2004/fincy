@@ -288,4 +288,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String recentSubtitle(String method, String when) {
     return '$method · $when';
   }
+
+  @override
+  String get insightsTabOverview => 'Overview';
+
+  @override
+  String get insightsTabSpent => 'Spent';
+
+  @override
+  String get insightsTabReceived => 'Received';
+
+  @override
+  String get insightsOverviewTitle => 'Spending overview';
+
+  @override
+  String get insightsCategoriesTitle =>
+      'Categories arrive with the next update';
+
+  @override
+  String get insightsCategoriesMessage =>
+      'Spending by category shows here once Fincy can sort your transactions.';
+
+  @override
+  String get insightsLoading => 'Adding up this month';
+
+  @override
+  String get insightsErrorTitle => 'Could not add up this month';
+
+  @override
+  String get insightsErrorMessage =>
+      'Something went wrong reading the data on this phone.';
+
+  @override
+  String get budgetsEmptyTitle => 'Budgets are coming';
+
+  @override
+  String get budgetsEmptyMessage =>
+      'Soon you will set a monthly limit for each category and see what is left. This arrives with the next update.';
+
+  @override
+  String get splitsEmptyTitle => 'Splits are coming';
+
+  @override
+  String get splitsEmptyMessage =>
+      'Soon you will share an expense with friends and see who owes what. This arrives with the next update.';
 }

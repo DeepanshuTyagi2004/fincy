@@ -420,5 +420,57 @@
         "type": "String"
       }
     }
+  },
+  "insightsTabOverview": "Overview",
+  "@insightsTabOverview": {
+    "description": "Insights tab showing spent and received together."
+  },
+  "insightsTabSpent": "Spent",
+  "@insightsTabSpent": {
+    "description": "Insights tab showing money spent."
+  },
+  "insightsTabReceived": "Received",
+  "@insightsTabReceived": {
+    "description": "Insights tab showing money received."
+  },
+  "insightsOverviewTitle": "Spending overview",
+  "@insightsOverviewTitle": {
+    "description": "Insights section title on the Overview tab."
+  },
+  "insightsCategoriesTitle": "Categories arrive with the next update",
+  "@insightsCategoriesTitle": {
+    "description": "Title of the empty category chart card on Insights."
+  },
+  "insightsCategoriesMessage": "Spending by category shows here once Fincy can sort your transactions.",
+  "@insightsCategoriesMessage": {
+    "description": "Message of the empty category chart card on Insights."
+  },
+  "insightsLoading": "Adding up this month",
+  "@insightsLoading": {
+    "description": "Shown while the Insights totals load."
+  },
+  "insightsErrorTitle": "Could not add up this month",
+  "@insightsErrorTitle": {
+    "description": "Title of the Insights totals error state."
+  },
+  "insightsErrorMessage": "Something went wrong reading the data on this phone.",
+  "@insightsErrorMessage": {
+    "description": "Message of the Insights totals error state."
+  },
+  "budgetsEmptyTitle": "Budgets are coming",
+  "@budgetsEmptyTitle": {
+    "description": "Title of the Budgets empty state."
+  },
+  "budgetsEmptyMessage": "Soon you will set a monthly limit for each category and see what is left. This arrives with the next update.",
+  "@budgetsEmptyMessage": {
+    "description": "Message of the Budgets empty state."
+  },
+  "splitsEmptyTitle": "Splits are coming",
+  "@splitsEmptyTitle": {
+    "description": "Title of the Splits empty state."
+  },
+  "splitsEmptyMessage": "Soon you will share an expense with friends and see who owes what. This arrives with the next update.",
+  "@splitsEmptyMessage": {
+    "description": "Message of the Splits empty state."
   }
 }
