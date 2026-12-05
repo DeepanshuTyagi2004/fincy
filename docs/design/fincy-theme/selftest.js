@@ -1,0 +1,468 @@
+// DOM self-test for prototype.html#selftest. Run with selftest.sh (headless Chrome).
+// Classic script, loaded after the prototype script: it only sees window.__fincy.
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const text = (s) => $(s).textContent.trim();
+  const click = (s) => {
+    const el = $(s);
+    if (!el) throw new Error('missing element: ' + s);
+    el.click();
+  };
+  const ok = (cond, msg) => { if (!cond) throw new Error(msg || 'assertion failed'); };
+
+  const TESTS = [];
+  const check = (name, fn) => TESTS.push({ name, fn });
+
+  // ---- checks (later tasks append below) ----
+  check('tab change shows insights', async () => {
+    click('[data-go="insights"]'); await wait(50);
+    ok($('[data-s="insights"]').classList.contains('show'), 'insights not shown');
+    ok(!$('[data-s="home"]').classList.contains('show'), 'home still shown');
+  });
+  check('home Add opens add sheet and saves', async () => {
+    click('[data-s="home"] [data-act="add"]'); await wait(50);
+    ok($('#sh-add').classList.contains('on'), 'add sheet not open');
+    for (const k of ['4', '8', '6']) click(`[data-key="${k}"]`);
+    click('[data-act="save-add"]'); await wait(500);
+    ok(!$('#sh-add').classList.contains('on'), 'sheet still open');
+    ok(text('#tb') === 'Added ₹486', 'toast: ' + text('#tb'));
+  });
+  check('split page save raises get-back total', async () => {
+    click('[data-s="home"] [data-act="split"]'); await wait(50);
+    click('[data-act="save-split"]'); await wait(1600);
+    ok($('#owed').dataset.count === '4050', 'owed ' + $('#owed').dataset.count);
+  });
+  check('plus opens chooser with 3 newest payments', async () => {
+    click('#fab'); await wait(50);
+    ok($('#chooser').classList.contains('on'), 'chooser closed');
+    ok($('#scrim').classList.contains('on') && $('#fab').classList.contains('open'), 'scrim or fab');
+    ok($('#fab').getAttribute('aria-label') === 'Close', 'fab label');
+    const ids = $$('#chooser .paychip').map((b) => b.dataset.pay);
+    ok(ids.join() === 'swiggy,bescom,rajesh', 'chips ' + ids);
+  });
+  check('scrim and fab close chooser', async () => {
+    click('#fab'); await wait(50); click('#scrim'); await wait(50);
+    ok(!$('#chooser').classList.contains('on') && !$('#fab').classList.contains('open'), 'scrim close');
+    click('#fab'); await wait(50); click('#fab'); await wait(50);
+    ok(!$('#chooser').classList.contains('on'), 'fab close');
+  });
+  check('add expense pill opens add sheet', async () => {
+    click('#fab'); await wait(50); click('[data-act="add-new"]'); await wait(50);
+    ok($('#sh-add').classList.contains('on') && !$('#chooser').classList.contains('on'), 'state');
+  });
+  check('plus closes an open sheet', async () => {
+    click('[data-s="home"] [data-act="add"]'); await wait(50); click('#fab'); await wait(50);
+    ok(!$('#sh-add').classList.contains('on') && !$('#chooser').classList.contains('on'), 'state');
+  });
+  check('chooser opens on every tab', async () => {
+    for (const t of ['insights', 'budgets', 'splits', 'home']) {
+      click(`[data-go="${t}"]`); await wait(50); click('#fab'); await wait(50);
+      ok($('#chooser').classList.contains('on'), 'closed on ' + t); click('#scrim'); await wait(50);
+    }
+  });
+  const openFromChooser = async (sel) => { click('#fab'); await wait(50); click(sel); await wait(50); };
+  check('split pill opens step 1 with found payments', async () => {
+    await openFromChooser('[data-act="split-new"]');
+    ok($('#sh-new-split').classList.contains('on') && $('#sh-new-split').dataset.step === '1', 'step');
+    ok($$('#sh-new-split .payrow').length === 6, 'rows');
+    ok(text('.payrow[data-pay="bescom"]').includes('Usually with Flat 302'), 'hint');
+    ok($('[data-act="sp-back"]').hidden, 'back button shown on step 1');
+  });
+  check('chip opens step 2 with that payment', async () => {
+    await openFromChooser('.paychip[data-pay="bescom"]');
+    ok($('#sh-new-split').dataset.step === '2', 'step');
+    ok(text('#spTitle') === 'Split ₹3,240 · BESCOM electricity', text('#spTitle'));
+  });
+  check('row to step 2 and back to step 1', async () => {
+    await openFromChooser('[data-act="split-new"]');
+    click('.payrow[data-pay="uber"]'); await wait(50);
+    ok($('#sh-new-split').dataset.step === '2' && text('#spTitle') === 'Split ₹380 · Uber', 'forward');
+    click('[data-act="sp-back"]'); await wait(50);
+    ok($('#sh-new-split').dataset.step === '1', 'back');
+  });
+  check('typed amount with note', async () => {
+    await openFromChooser('[data-act="split-new"]');
+    click('[data-act="sp-type"]'); await wait(50);
+    ok($('[data-act="sp-amount-next"]').disabled, 'Next not disabled while amount empty');
+    for (const k of ['0', '1', '0', '0', '0']) click(`[data-spkey="${k}"]`);
+    $('#spNote').value = 'Dinner'; click('[data-act="sp-amount-next"]'); await wait(50);
+    ok(text('#spTitle') === 'Split ₹1,000 · Dinner', text('#spTitle'));
+  });
+  check('row tap inside open sheet animates the step change', async () => {
+    await openFromChooser('[data-act="split-new"]');
+    const html = document.documentElement;
+    html.classList.remove('reduce');
+    try {
+      click('.payrow[data-pay="uber"]');
+      ok($('#sh-new-split').dataset.step === '2', 'step must be 2 at once');
+      ok($('#sh-new-split').getAnimations({ subtree: true }).length > 0, 'row tap did not animate the step change');
+    } finally { html.classList.add('reduce'); }
+  });
+  check('typed entry after back starts clean', async () => {
+    await openFromChooser('[data-act="split-new"]');
+    click('.payrow[data-pay="uber"]'); await wait(50);
+    click('[data-act="sp-back"]'); await wait(50);
+    click('[data-act="sp-type"]'); await wait(50);
+    ok($('[data-act="sp-amount-next"]').disabled, 'typed entry kept the earlier payment amount');
+    for (const k of ['5', '0']) click(`[data-spkey="${k}"]`);
+    $('#spNote').value = ''; click('[data-act="sp-amount-next"]'); await wait(50);
+    ok(text('#spTitle') === 'Split ₹50 · Cash', 'title: ' + text('#spTitle'));
+  });
+  check('nav tab closes an open chooser', async () => {
+    click('#fab'); await wait(50);
+    click('[data-go="insights"]'); await wait(50);
+    ok(!$('#chooser').classList.contains('on'), 'chooser stayed open after nav tab tap');
+  });
+  const openPay = (id) => openFromChooser(`.paychip[data-pay="${id}"]`);
+  const on = (sel) => $(sel).classList.contains('on');
+  check('bescom preselects Flat 302', async () => {
+    await openPay('bescom');
+    ok(on('.grp[data-grp="flat"]') && ['rohan', 'priya', 'kabir'].every((p) => on(`.person[data-person="${p}"]`)), 'selection');
+    ok(text('#spSum') === '4 people · ₹810 each', text('#spSum'));
+    ok(!$('[data-act="sp-save"]').disabled, 'save disabled');
+  });
+  check('swiggy starts empty', async () => {
+    await openPay('swiggy');
+    ok(text('#spSum') === 'Pick people to split with', text('#spSum'));
+    ok($('[data-act="sp-save"]').disabled && $('[data-act="sp-adjust"]').disabled, 'buttons enabled');
+  });
+  check('people without a group offer save as group', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]'); await wait(50);
+    ok(text('#spSum') === '3 people · ₹162 each', text('#spSum'));
+    ok(!$('#spSaveGroup').hidden, 'save-as-group hidden');
+  });
+  check('editing people clears the group', async () => {
+    await openPay('bescom'); click('.person[data-person="dev"]'); await wait(50);
+    ok(!on('.grp[data-grp="flat"]') && text('#spSum') === '5 people · ₹648 each', text('#spSum'));
+  });
+  check('group chip selects members, paise shown', async () => {
+    await openPay('swiggy'); click('.grp[data-grp="goa"]'); await wait(50);
+    ok(text('#spSum') === '5 people · ₹97.20 each', text('#spSum'));
+  });
+  check('search by name and by phone digits', async () => {
+    await openPay('swiggy');
+    const s = $('#spSearch'); s.value = 'pri'; s.dispatchEvent(new Event('input')); await wait(50);
+    const shown = $$('.person').filter((b) => !b.hidden).map((b) => b.dataset.person);
+    ok(shown.join() === 'priya', 'name: ' + shown);
+    s.value = '01001'; s.dispatchEvent(new Event('input')); await wait(50);
+    ok($$('.person').filter((b) => !b.hidden).map((b) => b.dataset.person).join() === 'rohan', 'phone');
+  });
+  check('no contacts prompt on open', async () => {
+    await openPay('bescom'); ok($('#sysPrompt').hidden, 'prompt shown before tap');
+  });
+  check('contacts allowed', async () => {
+    await openPay('swiggy'); click('[data-act="sp-allow"]'); await wait(50);
+    ok(!$('#sysPrompt').hidden, 'prompt hidden'); click('[data-act="sys-allow"]'); await wait(50);
+    ok($$('.contact').length === 5 && text('#spContacts').includes('Not on Fincy yet · invite by SMS'), 'contacts');
+    click('.contact'); await wait(50); ok(text('#spSum').startsWith('2 people'), text('#spSum'));
+  });
+  check('phone number fallback', async () => {
+    await openPay('swiggy'); click('[data-act="sp-allow"]'); await wait(50); click('[data-act="sys-deny"]'); await wait(50);
+    const p = $('#spPhone'); p.value = '12345'; click('[data-act="sp-add-phone"]'); await wait(50);
+    ok(text('#spPhoneErr') === 'Enter a 10-digit mobile number', 'error');
+    p.value = '+91 98765 43210'; click('[data-act="sp-add-phone"]'); await wait(50);
+    ok(text('#sh-new-split').includes('+91 98765 43210') && text('#spSum').startsWith('2 people'), 'added');
+    p.value = '0 98765 43211'; click('[data-act="sp-add-phone"]'); await wait(50);
+    ok(text('#spPhoneErr') === '' && text('#sh-new-split').includes('+91 98765 43211') && text('#spSum').startsWith('3 people'), 'leading 0 and spaces in a phone number are accepted');
+  });
+  check('new group button', async () => {
+    await openPay('bescom'); click('[data-act="sp-newgroup"]'); await wait(50);
+    ok(!on('.grp[data-grp="flat"]') && $('[data-act="sp-savegroup"]').getAttribute('aria-pressed') === 'true' && !$('#spGroupName').hidden, 'state');
+  });
+  const setShares = async (vals) => { for (const [w, v] of Object.entries(vals)) { const i = $(`[data-share="${w}"]`); i.value = v; i.dispatchEvent(new Event('input')); } await wait(50); };
+  check('adjust shares shows equal rows', async () => {
+    await openPay('bescom'); click('[data-act="sp-adjust"]'); await wait(50);
+    ok($('#sh-new-split').dataset.step === '3' && $$('.sharerow').length === 4, 'rows');
+    ok($$('.sharerow').every((r) => r.textContent.includes('₹810')), 'amounts');
+  });
+  check('exact must add up', async () => {
+    await openPay('bescom'); click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); await wait(50);
+    await setShares({ me: 1000, rohan: 1000, priya: 1000, kabir: 240 });
+    ok(text('#spLeft') === 'Adds up' && !$('[data-act="sp-save"]').disabled, 'balanced');
+    await setShares({ kabir: 200 }); ok(text('#spLeft') === '₹40 left to assign' && $('[data-act="sp-save"]').disabled, text('#spLeft'));
+    await setShares({ kabir: 300 }); ok(text('#spLeft') === '₹60 over', text('#spLeft'));
+  });
+  check('percent must reach 100', async () => {
+    await openPay('bescom'); click('[data-act="sp-adjust"]'); click('[data-spmode="pc"]'); await wait(50);
+    await setShares({ me: 25, rohan: 25, priya: 25, kabir: 20 });
+    ok(text('#spLeft') === '5% left' && $('[data-act="sp-save"]').disabled, text('#spLeft'));
+  });
+  check('equal remainder goes to you', async () => {
+    await openFromChooser('[data-act="split-new"]'); click('[data-act="sp-type"]');
+    for (const k of ['1', '0', '0', '0']) click(`[data-spkey="${k}"]`);
+    click('[data-act="sp-amount-next"]'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-adjust"]'); await wait(50);
+    ok(text('.sharerow[data-who="me"]').includes('₹333.34') && text('.sharerow[data-who="rohan"]').includes('₹333.33'), 'shares');
+  });
+  check('save from step 2', async () => {
+    await openPay('bescom'); click('[data-act="sp-save"]'); await wait(1600);
+    ok(!$('#sh-new-split').classList.contains('on'), 'sheet open');
+    ok(text('#tb') === 'Split saved in Flat 302' && text('#ts') === 'Rohan, Priya +1 owe you ₹810', text('#tb') + ' / ' + text('#ts'));
+    ok($('#owed').dataset.count === '4050' && $('#sugg').style.display === 'none', 'totals');
+  });
+  check('save as a new group', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-savegroup"]'); await wait(50);
+    ok($('[data-act="sp-save"]').disabled, 'new group needs a name');
+    $('#spGroupName').value = 'Movie night'; $('#spGroupName').dispatchEvent(new Event('input'));
+    click('[data-act="sp-save"]'); await wait(1600);
+    ok(text('#tb') === 'Split saved in Movie night' && text('#ts') === 'Rohan and Priya owe you ₹162', text('#ts'));
+    ok(text('#groups').includes('Movie night'), 'group row');
+  });
+  check('paid by someone else', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-adjust"]'); click('[data-paid="rohan"]'); click('[data-act="sp-save"]'); await wait(1600);
+    ok(text('#ts') === 'You owe Rohan ₹162' && $('#owe').dataset.count === '512', text('#ts'));
+  });
+  check('typed number of a known person selects them', async () => {
+    await openPay('swiggy'); click('[data-act="sp-allow"]'); await wait(50); click('[data-act="sys-deny"]'); await wait(50);
+    $('#spPhone').value = '98765 01001'; click('[data-act="sp-add-phone"]'); await wait(50);
+    ok(on('.person[data-person="rohan"]') && !$('.person[data-person^="ph"]') && text('#spSum').startsWith('2 people'), text('#spSum'));
+    $('#spPhone').value = '12345'; click('[data-act="sp-add-phone"]'); await wait(50);
+    ok(text('#spPhoneErr') !== '', 'error shown');
+    $('#spPhone').dispatchEvent(new Event('input')); ok(text('#spPhoneErr') === '', 'error not cleared on edit');
+  });
+  check('back from step 3 keeps payer when saving', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-adjust"]'); click('[data-paid="rohan"]'); click('[data-act="sp-back"]'); await wait(50);
+    ok(text('#spSum') === 'Paid by Rohan · 3 people · ₹162 each', text('#spSum'));
+    click('[data-act="sp-save"]'); await wait(1600);
+    ok(text('#ts') === 'You owe Rohan ₹162' && $('#owe').dataset.count === '512' && $('#owed').dataset.count === '1620', text('#ts'));
+  });
+  check('back from step 3 keeps exact shares', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); await wait(50);
+    await setShares({ me: 100, rohan: 200, priya: 186 });
+    click('[data-act="sp-back"]'); await wait(50);
+    ok(text('#spSum') === '3 people · custom shares', text('#spSum'));
+    click('[data-act="sp-save"]'); await wait(1600);
+    ok(text('#ts') === 'Rohan and Priya owe you ₹386 in all', text('#ts'));
+  });
+  check('equal remainder goes to the payer', async () => {
+    await openFromChooser('[data-act="split-new"]'); click('[data-act="sp-type"]');
+    for (const k of ['1', '0', '0', '0']) click(`[data-spkey="${k}"]`);
+    click('[data-act="sp-amount-next"]'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-adjust"]'); click('[data-paid="rohan"]'); await wait(50);
+    ok(text('.sharerow[data-who="rohan"]').includes('₹333.34') && text('.sharerow[data-who="me"]').includes('₹333.33'), 'shares');
+  });
+  check('negative share is invalid', async () => {
+    await openPay('bescom'); click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); await wait(50);
+    await setShares({ me: 1700, rohan: 1000, priya: 1000, kabir: -460 });
+    ok(text('#spLeft') === "Shares can't be negative" && $('[data-act="sp-save"]').disabled, text('#spLeft'));
+  });
+  check('new session during save window is clean', async () => {
+    await openPay('bescom'); click('[data-act="sp-save"]'); await wait(700);
+    click('.payrow[data-pay="uber"]'); await wait(900);
+    ok($('#sh-new-split').classList.contains('on') && $('#sh-new-split').dataset.step === '2', 'sheet closed on new session');
+    ok(!$('[data-act="sp-save"]').classList.contains('done'), 'save still morphed');
+  });
+  check('closing mid-save still commits the split', async () => {
+    await openPay('bescom'); click('[data-act="sp-save"]'); await wait(60); click('#scrim'); await wait(1600);
+    ok(!$('#sh-new-split').classList.contains('on'), 'sheet open');
+    ok($('#owed').dataset.count === '4050' && text('#tb') === 'Split saved in Flat 302', $('#owed').dataset.count + ' / ' + text('#tb'));
+    ok($('#sugg').style.display === 'none', 'sugg');
+  });
+  const cssVar = (el, v) => getComputedStyle(el).getPropertyValue(v).trim();
+  check('light tokens and ink scope', async () => {
+    document.documentElement.dataset.theme = 'light'; await wait(50);
+    ok(cssVar(document.documentElement, '--bg') === '#EFEFEC', 'bg ' + cssVar(document.documentElement, '--bg'));
+    ok(cssVar(document.documentElement, '--dm-on') === '#A3A3AA', 'dm-on');
+    ok(cssVar($('.home-band'), '--text') === '#F4F4F5', 'band not dark inside');
+    ok(cssVar($('.hero-wrap'), '--text') === '#F4F4F5', 'hero not on dark tokens');
+    ok(getComputedStyle($('.art-wrap')).display !== 'none', 'art-wrap hidden in light');
+    ok($('.home-band .art-wrap') && $('.home-band .hero-wrap') && $('.home-band .acts') && $('.home-band .hdr'), 'band holds art, header, hero, actions');
+    ok(!$('.hero-wrap').classList.contains('ink') && !$('.hero-art'), 'separate hero ink panel');
+    ok($$('[data-s="home"] .ink').length === 1 && $$('[data-s="split"] .ink').length === 1, 'one ink per screen');
+    const b = $('.home-band'), cs = getComputedStyle(b), r = b.getBoundingClientRect(), a = $('.home-band .acts').getBoundingClientRect();
+    ok(r.width === $('[data-s="home"]').getBoundingClientRect().width, 'band not full-bleed ' + r.width);
+    ok(cs.borderBottomLeftRadius === '32px' && cs.borderBottomRightRadius === '32px' && cs.borderTopLeftRadius === '0px', 'band corners ' + cs.borderRadius);
+    ok(r.bottom > a.bottom && r.bottom - a.bottom < 40, 'band ends just below actions ' + (r.bottom - a.bottom));
+    ok(getComputedStyle($('.status')).color === 'rgb(244, 244, 245)', 'status on home ' + getComputedStyle($('.status')).color);
+    click('[data-go="insights"]'); await wait(50);
+    ok(getComputedStyle($('.status')).color === 'rgb(17, 17, 19)', 'status on insights ' + getComputedStyle($('.status')).color);
+    click('[data-go="home"]'); await wait(50);
+    ok(getComputedStyle($('.status')).color === 'rgb(244, 244, 245)', 'status back on home');
+    document.documentElement.dataset.theme = 'dark';
+  });
+  check('dark home unchanged structure', async () => {
+    ok(getComputedStyle($('.art-wrap')).display !== 'none' && !$('.hero-art'), 'dark');
+    const cs = getComputedStyle($('.home-band'));
+    ok(cs.borderBottomLeftRadius === '0px' && cs.boxShadow === 'none' && cs.overflow === 'visible', 'dark band styled');
+  });
+  check('changing people resets custom shares and keeps the payer', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); click('[data-paid="rohan"]'); click('[data-act="sp-back"]'); await wait(50);
+    click('.person[data-person="priya"]'); await wait(50);
+    ok(text('#spSum') === 'Paid by Rohan · 2 people · ₹243 each', text('#spSum'));
+    ok(!$('[data-act="sp-save"]').disabled, 'save disabled');
+    click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); click('[data-act="sp-back"]'); await wait(50);
+    click('.person[data-person="rohan"]'); await wait(50);
+    ok(!text('#spSum').includes('custom') && !text('#spSum').includes('Paid by'), text('#spSum'));
+  });
+  check('split page adds to the running total', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-save"]'); await wait(1600);
+    ok($('#owed').dataset.count === '1944', 'after swiggy ' + $('#owed').dataset.count);
+    click('[data-s="home"] [data-act="split"]'); await wait(50);
+    click('[data-act="save-split"]'); await wait(1600);
+    ok($('#owed').dataset.count === '4374' && text('#owed') === '+₹4,374', $('#owed').dataset.count + ' / ' + text('#owed'));
+  });
+  check('totals with paise render the same after save and after a tab change', async () => {
+    await openFromChooser('[data-act="split-new"]'); click('[data-act="sp-type"]');
+    for (const k of ['1', '0', '0', '0']) click(`[data-spkey="${k}"]`);
+    click('[data-act="sp-amount-next"]'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-save"]'); await wait(1600);
+    ok(text('#owed') === '+₹2,286.66', 'after save: ' + text('#owed'));
+    click('[data-go="splits"]'); await wait(50);
+    ok(text('#owed') === '+₹2,286.66' && $('#owed').dataset.paise === '1', 'after tab: ' + text('#owed'));
+    click('[data-go="home"]'); await wait(50); click('[data-go="splits"]'); await wait(50);
+    ok(text('#owed') === '+₹2,286.66', 'after second tab: ' + text('#owed'));
+  });
+  check('a split payment is not offered again', async () => {
+    await openPay('bescom'); click('[data-act="sp-save"]'); await wait(1600);
+    click('#fab'); await wait(50);
+    const chips = $$('#chooser .paychip').map((b) => b.dataset.pay).join();
+    ok(chips === 'swiggy,rajesh,bluetokai', 'chips ' + chips);
+    click('[data-act="split-new"]'); await wait(50);
+    const r = $('.payrow[data-pay="bescom"]');
+    ok(r.disabled && r.textContent.includes('Split · Flat 302'), 'row: ' + r.textContent);
+    click('.payrow[data-pay="bescom"]'); await wait(50);
+    ok($('#sh-new-split').dataset.step === '1', 'split row opened step 2');
+  });
+  check('chooser actions sit inside the card', async () => {
+    ok($$('#chooser .ch-card [data-act="split-new"], #chooser .ch-card [data-act="add-new"]').length === 2, 'actions outside the card');
+  });
+  check('nav stays lifted until the scrim has faded', async () => {
+    click('#fab'); await wait(50); click('#scrim'); await wait(100);
+    ok($('#nav').classList.contains('lift'), 'lift dropped too early');
+    await wait(400);
+    ok(!$('#nav').classList.contains('lift'), 'lift never dropped');
+    click('#fab'); await wait(50); click('#scrim'); await wait(100); click('#fab'); await wait(400);
+    ok($('#nav').classList.contains('lift'), 'lift dropped while the chooser is open');
+  });
+  check('search finds people outside the top five', async () => {
+    await openPay('swiggy');
+    const s = $('#spSearch'); s.value = 'sana'; s.dispatchEvent(new Event('input')); await wait(50);
+    ok($$('.person').filter((b) => !b.hidden).map((b) => b.dataset.person).join() === 'sana', 'sana');
+    ok($('#spNone').hidden, 'none shown');
+    s.value = 'zzzz'; s.dispatchEvent(new Event('input')); await wait(50);
+    ok(!$('#spNone').hidden && text('#spNone') === 'No one found · try a phone number', 'no message');
+    s.value = 'vik'; s.dispatchEvent(new Event('input')); await wait(50);
+    click('.person[data-person="vikram"]'); s.value = ''; s.dispatchEvent(new Event('input')); await wait(50);
+    click('.person[data-person="vikram"]'); await wait(50);
+    ok($('.person[data-person="vikram"]') && !on('.person[data-person="vikram"]'), 'mis-tap cannot be undone');
+  });
+  check('step 2 says why Save is off', async () => {
+    await openPay('bescom'); click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); await wait(50);
+    await setShares({ kabir: 200 }); click('[data-act="sp-back"]'); await wait(50);
+    ok($('[data-act="sp-save"]').disabled && text('#spSum') === "Shares don't add up · adjust shares", text('#spSum'));
+  });
+  check('tapping the current mode keeps typed shares', async () => {
+    await openPay('bescom'); click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); await wait(50);
+    await setShares({ kabir: 200 }); click('[data-spmode="ex"]'); await wait(50);
+    ok($('[data-share="kabir"]').value === '200', 'shares wiped: ' + $('[data-share="kabir"]').value);
+  });
+  check('paid by someone else with a zero share', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); await wait(50);
+    await setShares({ me: 0, rohan: 243, priya: 243 }); click('[data-paid="rohan"]'); click('[data-act="sp-save"]'); await wait(1600);
+    ok(text('#ts') === 'Nothing for you to pay' && $('#owe').dataset.count === '350', text('#ts') + ' / ' + $('#owe').dataset.count);
+  });
+  // ---- insights dot pies ----
+  const openInsights = async () => { click('[data-go="insights"]'); await wait(50); };
+  check('spent shows six pies and the food ring is lit to 28%', async () => {
+    await openInsights();
+    const pies = $$('#pies .pie');
+    ok(pies.length === 6, 'pies ' + pies.length);
+    ok($('#pies').getAttribute('role') === 'group' && $('#pies').getAttribute('aria-label') === 'Spending by category', 'group label');
+    const food = pies[0], total = food.querySelectorAll('.dots circle').length, lit = food.querySelectorAll('.dots circle.lit').length;
+    ok(total > 30 && Math.abs(lit - Math.round(total * 0.28)) <= 1, 'lit ' + lit + ' of ' + total);
+    ok(text('#catRead .l') === 'Food & dining · ₹11,866', text('#catRead .l'));
+    ok(text('#catRead .r') === '28% · ↑ 12%', text('#catRead .r'));
+    ok(food.classList.contains('on') && $$('#pies .pie.on').length === 1, 'largest selected');
+  });
+  check('pies do not overlap, stay in the card and are sized by share (spent and received)', async () => {
+    await openInsights();
+    for (const set of ['spent', 'received']) {
+      if (set === 'received') { click('#itabs [data-tab="received"]'); await wait(50); }
+      const g = $$('#pies .pie').map((p) => ({ x: +p.dataset.cx, y: +p.dataset.cy, r: +p.dataset.r }));
+      for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) {
+        const d = Math.hypot(g[i].x - g[j].x, g[i].y - g[j].y);
+        ok(d >= g[i].r + g[j].r, `${set} pies ${i} and ${j} overlap: ${d.toFixed(1)} < ${(g[i].r + g[j].r).toFixed(1)}`);
+      }
+      ok(g.every((c) => c.x - c.r >= -0.5 && c.y - c.r >= -0.5 && c.x + c.r <= 318.5 && c.y + c.r <= 300.5), set + ' inside the box');
+      ok(g.every((c) => c.r >= 30) && g[0].r > g[1].r && g[1].r >= g[2].r, set + ' sizes follow share, minimum 30');
+    }
+  });
+  check('every pie has at least one lit dot, even for a 1-2% share', async () => {
+    await openInsights(); click('#itabs [data-tab="received"]'); await wait(50);
+    const lit = $$('#pies .pie').map((p) => p.querySelectorAll('.dots circle.lit').length);
+    ok(lit.every((n) => n >= 1), 'received lit dots ' + lit.join(','));
+  });
+  check('rent pie selects rent and only one pie is on', async () => {
+    await openInsights(); click('.pie[data-cat="1"]'); await wait(50);
+    ok(text('#catRead .l') === 'Rent · ₹10,171', text('#catRead .l'));
+    ok(text('#catRead .r') === '24% · → 0%', text('#catRead .r'));
+    ok($('.pie[data-cat="1"]').classList.contains('on') && $$('#pies .pie.on').length === 1, 'only rent on');
+  });
+  check('received has six pies and selects salary; back to spent restores food', async () => {
+    await openInsights(); click('#itabs [data-tab="received"]'); await wait(50);
+    ok($$('#pies .pie').length === 6, 'pies');
+    ok(text('#catRead .l') === 'Salary · ₹74,800', text('#catRead .l'));
+    ok($('.pie[data-cat="0"]').classList.contains('on') && +$('.pie[data-cat="0"]').dataset.r > 100, 'salary big and on');
+    click('#itabs [data-tab="spent"]'); await wait(50);
+    ok($$('#pies .pie').length === 6 && text('#catRead .l') === 'Food & dining · ₹11,866', 'back to spent');
+  });
+  check('pies are described for screen readers', async () => {
+    await openInsights();
+    ok($('.pie[data-cat="0"]').getAttribute('aria-label') === 'Food & dining, 28%, ₹11,866', $('.pie[data-cat="0"]').getAttribute('aria-label'));
+    ok($$('#pies .pie').every((p) => p.tagName === 'BUTTON'), 'buttons');
+  });
+  check('reduced motion: the pies have no running animation', async () => {
+    ok(document.documentElement.classList.contains('reduce'), 'reduce on');
+    await openInsights(); click('.pie[data-cat="1"]'); await wait(50);
+    const all = [$('#pies'), ...$$('#pies *')];
+    ok(all.every((n) => n.getAnimations().length === 0), 'running animations');
+    ok($$('#pies .pie').every((p) => getComputedStyle(p).animationName === 'none' && getComputedStyle(p).opacity === '1'), 'pies visible at once');
+    ok($$('#pies .dots circle.lit').every((c) => getComputedStyle(c).animationName === 'none' && getComputedStyle(c).opacity === '1'), 'dots visible at once');
+  });
+  check('old split page does not add BESCOM again after the new flow', async () => {
+    await openFromChooser('.paychip[data-pay="bescom"]');
+    click('[data-act="sp-save"]'); await wait(1600);
+    const after = $('#owed').dataset.count;
+    click('[data-s="home"] [data-act="split"]'); await wait(50);
+    click('[data-act="save-split"]'); await wait(1600);
+    ok($('#owed').dataset.count === after, 'owed ' + after + ' -> ' + $('#owed').dataset.count);
+  });
+  check('old split page records BESCOM as split', async () => {
+    click('[data-s="home"] [data-act="split"]'); await wait(50);
+    click('[data-act="save-split"]'); await wait(1600);
+    ok($('#owed').dataset.count === '4050', 'owed ' + $('#owed').dataset.count);
+    ok($('#sugg').style.display === 'none', 'sugg hidden');
+    click('#fab'); await wait(50);
+    ok(!$('.paychip[data-pay="bescom"]'), 'bescom still offered');
+  });
+  // ---- end of checks ----
+
+  (async () => {
+    const lines = [];
+    let pass = 0, fail = 0;
+    for (const t of TESTS) {
+      try {
+        window.__fincy.reset();
+        await wait(0);
+        await t.fn();
+        pass++; lines.push('PASS ' + t.name);
+      } catch (e) {
+        fail++; lines.push('FAIL ' + t.name + ': ' + (e && e.message || e));
+      }
+    }
+    lines.push(`DONE ${pass} passed ${fail} failed`);
+    const pre = document.createElement('pre');
+    pre.id = 'selftest-out';
+    pre.textContent = lines.join('\n');
+    document.body.appendChild(pre);
+  })();
+})();
