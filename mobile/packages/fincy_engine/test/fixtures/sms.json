@@ -1,0 +1,10 @@
+[
+  {"name": "otp", "sender": "AD-HDFCBK", "body": "123456 is your OTP for txn of Rs 500.00 at AMAZON on HDFC Bank card XX1234. Valid for 5 mins. Do not share OTP with anyone.", "receivedAt": "2026-12-05T10:00:00Z", "expect": {"outcome": "nonFinancial", "kind": "otp"}},
+  {"name": "promo", "sender": "AD-HDFCBK", "body": "Get Rs 500 cashback on your first UPI payment with HDFC Bank! T&C apply.", "receivedAt": "2026-12-05T10:00:00Z", "expect": {"outcome": "nonFinancial", "kind": "promo"}},
+  {"name": "loan_ad", "sender": "AD-HDFCBK", "body": "Pre-approved loan of Rs 2,00,000 for you. Apply now: hdfc.bank/x", "receivedAt": "2026-12-05T10:00:00Z", "expect": {"outcome": "nonFinancial", "kind": "loanAd"}},
+  {"name": "reminder", "sender": "AD-HDFCBK", "body": "Your HDFC Bank Credit Card bill of Rs 5,000.00 is due on 10-12-26. Pay now to avoid charges.", "receivedAt": "2026-12-05T10:00:00Z", "expect": {"outcome": "nonFinancial", "kind": "reminder"}},
+  {"name": "balance_only", "sender": "VM-SBIINB", "body": "Avl Bal in A/c X5678 is Rs 12,345.67 as on 05-12-26. -SBI", "receivedAt": "2026-12-05T10:00:00Z", "expect": {"outcome": "nonFinancial", "kind": "balanceOnly"}},
+  {"name": "personal_sender", "sender": "+919876543210", "body": "Sent you Rs 500 for dinner", "receivedAt": "2026-12-05T10:00:00Z", "expect": {"outcome": "nonFinancial", "kind": "notBankSender"}},
+  {"name": "other", "sender": "AD-HDFCBK", "body": "Your HDFC Bank NetBanking password was changed on 05-12-26.", "receivedAt": "2026-12-05T10:00:00Z", "expect": {"outcome": "nonFinancial", "kind": "other"}},
+  {"name": "verb_without_template", "sender": "AD-HDFCBK", "body": "Rs 500.00 debited from A/c XX1234 on 05-12-26.", "receivedAt": "2026-12-05T10:00:00Z", "inboxId": 7, "expect": {"outcome": "unknown", "reason": "noTemplate"}}
+]

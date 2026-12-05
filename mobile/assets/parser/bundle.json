@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "classifier": {
+    "bankSender": "^[A-Z]{2}-([A-Z0-9]{3,9})(?:-[A-Z])?$",
+    "otp": ["\\b\\d{4,8}\\b is (?:your|the) (?:otp|one time password)", "\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}"],
+    "transactionVerb": "\\b(?:debited|credited|sent|spent|withdrawn|received)\\b",
+    "loanAd": ["pre-?approved loan", "loan of (?:rs|inr|₹)"],
+    "promo": ["cashback", "\\boffer\\b", "t&c", "apply now"],
+    "reminder": ["\\bis due\\b", "\\bdue on\\b"],
+    "balanceOnly": ["avl\\.? bal", "available balance"]
+  },
+  "templates": []
+}
