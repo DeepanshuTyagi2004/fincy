@@ -50,7 +50,7 @@ The home hero and the Split bill card sit on a slow abstract sculpture (teal sph
 - The sculpture drifts on 12–26 s loops. It stops under reduced motion.
 - Glass panels: `glass` fill (white 6% dark / white 82% light, with a 1 px black 6% border and a layered shadow), `glass-line` border, inner top highlight.
 - **Performance budget:** at most two live blur layers on screen (the floating nav and one card or sheet). On Android devices that cannot keep 60 fps, replace blur with the solid `surface` colour at 90% opacity. The fluted art can be one fragment shader or a pre-rendered image; it does not need to be live.
-- **Ink panel (light theme):** the dark fluted sculpture sits on an ink panel (`#121214`) on the Split bill card; Home uses a full-bleed ink band behind the greeting, hero and action row (bottom corners 32 px), and the status bar text turns light while Home is at rest. Light text inside. At most one ink panel per screen.
+- **Ink panel (light theme):** the dark fluted sculpture sits on an ink panel (`#121214`) on the Split bill card; Home has no dark band in light (#49): the light sculpture runs full-bleed behind the greeting and hero, and the status bar text stays dark. Light text inside the ink panel. At most one ink panel per screen.
 - Text on glass must keep 4.5:1 against the darkest or lightest point behind it; the hero panel uses a stronger tint (`hero-glass`) for that.
 
 ## 5. Dot matrix

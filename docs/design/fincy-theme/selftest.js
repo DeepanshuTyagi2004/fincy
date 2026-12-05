@@ -269,27 +269,21 @@
     document.documentElement.dataset.theme = 'light'; await wait(50);
     ok(cssVar(document.documentElement, '--bg') === '#EFEFEC', 'bg ' + cssVar(document.documentElement, '--bg'));
     ok(cssVar(document.documentElement, '--dm-on') === '#A3A3AA', 'dm-on');
-    ok(cssVar($('.home-band'), '--text') === '#F4F4F5', 'band not dark inside');
-    ok(cssVar($('.hero-wrap'), '--text') === '#F4F4F5', 'hero not on dark tokens');
-    ok(getComputedStyle($('.art-wrap')).display !== 'none', 'art-wrap hidden in light');
-    ok($('.home-band .art-wrap') && $('.home-band .hero-wrap') && $('.home-band .acts') && $('.home-band .hdr'), 'band holds art, header, hero, actions');
-    ok(!$('.hero-wrap').classList.contains('ink') && !$('.hero-art'), 'separate hero ink panel');
-    ok($$('[data-s="home"] .ink').length === 1 && $$('[data-s="split"] .ink').length === 1, 'one ink per screen');
-    const b = $('.home-band'), cs = getComputedStyle(b), r = b.getBoundingClientRect(), a = $('.home-band .acts').getBoundingClientRect();
-    ok(r.width === $('[data-s="home"]').getBoundingClientRect().width, 'band not full-bleed ' + r.width);
-    ok(cs.borderBottomLeftRadius === '32px' && cs.borderBottomRightRadius === '32px' && cs.borderTopLeftRadius === '0px', 'band corners ' + cs.borderRadius);
-    ok(r.bottom > a.bottom && r.bottom - a.bottom < 40, 'band ends just below actions ' + (r.bottom - a.bottom));
-    ok(getComputedStyle($('.status')).color === 'rgb(244, 244, 245)', 'status on home ' + getComputedStyle($('.status')).color);
+    ok(cssVar($('.hero-wrap'), '--text') === '#111113', 'hero on light tokens ' + cssVar($('.hero-wrap'), '--text'));
+    ok(getComputedStyle($('.art-wrap')).display !== 'none' && $('[data-s="home"] .art-wrap'), 'art-wrap hidden in light');
+    ok($$('[data-s="home"] .ink').length === 0 && !$('.home-band') && !$('.hero-art'), 'no ink on Home');
+    ok($$('[data-s="split"] .ink').length === 1, 'one ink on Split');
+    ok(getComputedStyle($('.hero')).backgroundColor === 'rgba(255, 255, 255, 0.66)', 'light hero glass ' + getComputedStyle($('.hero')).backgroundColor);
+    ok(getComputedStyle($('.status')).color === 'rgb(17, 17, 19)', 'status on home ' + getComputedStyle($('.status')).color);
     click('[data-go="insights"]'); await wait(50);
     ok(getComputedStyle($('.status')).color === 'rgb(17, 17, 19)', 'status on insights ' + getComputedStyle($('.status')).color);
     click('[data-go="home"]'); await wait(50);
-    ok(getComputedStyle($('.status')).color === 'rgb(244, 244, 245)', 'status back on home');
+    ok(getComputedStyle($('.status')).color === 'rgb(17, 17, 19)', 'status back on home');
     document.documentElement.dataset.theme = 'dark';
   });
   check('dark home unchanged structure', async () => {
     ok(getComputedStyle($('.art-wrap')).display !== 'none' && !$('.hero-art'), 'dark');
-    const cs = getComputedStyle($('.home-band'));
-    ok(cs.borderBottomLeftRadius === '0px' && cs.boxShadow === 'none' && cs.overflow === 'visible', 'dark band styled');
+    ok($$('[data-s="home"] .ink').length === 0 && !$('.home-band'), 'dark home structure');
   });
   check('changing people resets custom shares and keeps the payer', async () => {
     await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
