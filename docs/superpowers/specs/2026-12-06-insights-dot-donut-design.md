@@ -1,5 +1,9 @@
 # Design: Insights dot donut
 
+## Update 2026-12-06 (#47)
+
+The single donut became a cluster of dot pies, one circle per category, sized by share (`DECISIONS.md` #47, supersedes #46). Circle radius is 12.5 * sqrt(share), minimum 30 px, packed without overlap (5 px gap) by a fixed-iteration relaxation: pull to centre, push apart, clamp, computed once per set. Each circle has the glass fill and a ring of dots just inside its edge, lit clockwise from 12 o'clock for its share (alternating `--cat-a` / `--cat-b`); the selected circle is accent-soft with teal dots. Inside: icon (radius 50 px and up), name, share, amount (radius 50 px and up); small circles use short names. Entrance: circles scale in 60 ms apart, then dots pop 7 ms apart; reduced motion shows everything at once. The readout under the chart is unchanged. The text below describes the superseded donut.
+
 Date: 2026-12-06. Scope: the Insights screen in the design prototype (`docs/design/fincy-theme/prototype.html`). Decision: `DECISIONS.md` #46. Reference mockup: option A on the owner's private comparison page ("Fincy Insights: four ways to show where the money went").
 
 ## Why

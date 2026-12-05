@@ -356,50 +356,55 @@
     await setShares({ me: 0, rohan: 243, priya: 243 }); click('[data-paid="rohan"]'); click('[data-act="sp-save"]'); await wait(1600);
     ok(text('#ts') === 'Nothing for you to pay' && $('#owe').dataset.count === '350', text('#ts') + ' / ' + $('#owe').dataset.count);
   });
-  // ---- insights dot donut ----
+  // ---- insights dot pies ----
   const openInsights = async () => { click('[data-go="insights"]'); await wait(50); };
-  check('donut lights 100 positions on two rows and defaults to the largest', async () => {
+  check('spent shows six pies and the food ring is lit to 28%', async () => {
     await openInsights();
-    const dots = $$('#donut .dt');
-    ok(dots.length === 200, 'dots ' + dots.length);
-    ok(new Set(dots.map((d) => d.dataset.pos)).size === 100, 'positions');
+    const pies = $$('#pies .pie');
+    ok(pies.length === 6, 'pies ' + pies.length);
+    ok($('#pies').getAttribute('role') === 'group' && $('#pies').getAttribute('aria-label') === 'Spending by category', 'group label');
+    const food = pies[0], total = food.querySelectorAll('.dots circle').length, lit = food.querySelectorAll('.dots circle.lit').length;
+    ok(total > 30 && Math.abs(lit - Math.round(total * 0.28)) <= 1, 'lit ' + lit + ' of ' + total);
     ok(text('#catRead .l') === 'Food & dining · ₹11,866', text('#catRead .l'));
     ok(text('#catRead .r') === '28% · ↑ 12%', text('#catRead .r'));
+    ok(food.classList.contains('on') && $$('#pies .pie.on').length === 1, 'largest selected');
   });
-  check('rent chip selects rent', async () => {
-    await openInsights(); click('button[data-cat="1"]'); await wait(50);
+  check('pies do not overlap, stay in the card and are sized by share', async () => {
+    await openInsights();
+    const g = $$('#pies .pie').map((p) => ({ x: +p.dataset.cx, y: +p.dataset.cy, r: +p.dataset.r }));
+    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) {
+      const d = Math.hypot(g[i].x - g[j].x, g[i].y - g[j].y);
+      ok(d >= g[i].r + g[j].r, `pies ${i} and ${j} overlap: ${d.toFixed(1)} < ${(g[i].r + g[j].r).toFixed(1)}`);
+    }
+    ok(g.every((c) => c.x - c.r >= -0.5 && c.y - c.r >= -0.5 && c.x + c.r <= 318.5 && c.y + c.r <= 300.5), 'inside the box');
+    ok(g.every((c) => c.r >= 30) && g[0].r > g[1].r && g[1].r > g[2].r, 'sizes follow share, minimum 30');
+  });
+  check('rent pie selects rent and only one pie is on', async () => {
+    await openInsights(); click('.pie[data-cat="1"]'); await wait(50);
     ok(text('#catRead .l') === 'Rent · ₹10,171', text('#catRead .l'));
     ok(text('#catRead .r') === '24% · → 0%', text('#catRead .r'));
-    const rent = $$('#donut .dt[data-cat="1"]');
-    ok(rent.length === 48 && rent.every((d) => d.classList.contains('on')), 'rent dots teal');
-    ok($$('#donut .dt.on').length === 48, 'only rent is teal');
-    ok($('button[data-cat="1"]').classList.contains('on') && !$('button[data-cat="0"]').classList.contains('on'), 'chip on');
-    $('#donut .dt[data-cat="2"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); await wait(50);
-    ok(text('#catRead .l').startsWith('Shopping'), 'ring dot taps select');
+    ok($('.pie[data-cat="1"]').classList.contains('on') && $$('#pies .pie.on').length === 1, 'only rent on');
   });
-  check('received tab selects its largest category', async () => {
+  check('received has six pies and selects salary; back to spent restores food', async () => {
     await openInsights(); click('#itabs [data-tab="received"]'); await wait(50);
+    ok($$('#pies .pie').length === 6, 'pies');
     ok(text('#catRead .l') === 'Salary · ₹74,800', text('#catRead .l'));
-    ok($$('#donut .dt').length === 200 && $('#donut svg[role="img"]').getAttribute('aria-label').includes('Salary 88%'), 'ring redrawn');
+    ok($('.pie[data-cat="0"]').classList.contains('on') && +$('.pie[data-cat="0"]').dataset.r > 100, 'salary big and on');
     click('#itabs [data-tab="spent"]'); await wait(50);
-    ok(text('#catRead .l') === 'Food & dining · ₹11,866', 'back to spent');
+    ok($$('#pies .pie').length === 6 && text('#catRead .l') === 'Food & dining · ₹11,866', 'back to spent');
   });
-  check('reduced motion: centre digits do not pop', async () => {
+  check('pies are described for screen readers', async () => {
+    await openInsights();
+    ok($('.pie[data-cat="0"]').getAttribute('aria-label') === 'Food & dining, 28%, ₹11,866', $('.pie[data-cat="0"]').getAttribute('aria-label'));
+    ok($$('#pies .pie').every((p) => p.tagName === 'BUTTON'), 'buttons');
+  });
+  check('reduced motion: the pies have no running animation', async () => {
     ok(document.documentElement.classList.contains('reduce'), 'reduce on');
-    await openInsights(); click('button[data-cat="1"]'); await wait(50);
-    const pops = $$('#dcen .pop');
-    ok(pops.length > 0 && pops.every((c) => getComputedStyle(c).animationName === 'none' && getComputedStyle(c).opacity === '1'), 'digits animate or hidden');
-  });
-  check('chips have a 44px hit area', async () => {
-    await openInsights();
-    const b = $('#dchips button'), r = b.getBoundingClientRect(), q = getComputedStyle(b, '::before');
-    ok(r.height < 36 && parseFloat(q.height) >= 44, 'chip ' + r.height + ', before height ' + q.height);
-  });
-  check('donut is described for screen readers', async () => {
-    await openInsights();
-    const ring = $('#donut svg[role="img"]');
-    ok(ring && ring.getAttribute('aria-label').includes('Food & dining 28%'), 'label');
-    ok($('#dcen .sr').textContent.includes('₹11,866'), 'centre amount as text');
+    await openInsights(); click('.pie[data-cat="1"]'); await wait(50);
+    const all = [$('#pies'), ...$$('#pies *')];
+    ok(all.every((n) => n.getAnimations().length === 0), 'running animations');
+    ok($$('#pies .pie').every((p) => getComputedStyle(p).animationName === 'none' && getComputedStyle(p).opacity === '1'), 'pies visible at once');
+    ok($$('#pies .dots circle.lit').every((c) => getComputedStyle(c).animationName === 'none' && getComputedStyle(c).opacity === '1'), 'dots visible at once');
   });
   check('old split page does not add BESCOM again after the new flow', async () => {
     await openFromChooser('.paychip[data-pay="bescom"]');
