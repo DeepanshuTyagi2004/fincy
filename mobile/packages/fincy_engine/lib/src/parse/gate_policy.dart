@@ -2,7 +2,8 @@ import '../privacy/raw_text.dart';
 import 'bundle.dart';
 
 /// The gate's patterns as plain strings, for the platform side to mirror.
-/// All patterns are case-insensitive.
+/// Every pattern is matched case-insensitively and with dot-matches-all
+/// (Kotlin must use `CASE_INSENSITIVE` and `DOTALL`).
 typedef GatePolicyWire = ({
   String senderPattern,
   String currencyPattern,
