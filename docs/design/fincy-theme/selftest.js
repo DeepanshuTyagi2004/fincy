@@ -34,6 +34,34 @@
     click('[data-act="save-split"]'); await wait(1600);
     ok($('#owed').dataset.count === '4050', 'owed ' + $('#owed').dataset.count);
   });
+  check('plus opens chooser with 3 newest payments', async () => {
+    click('#fab'); await wait(50);
+    ok($('#chooser').classList.contains('on'), 'chooser closed');
+    ok($('#scrim').classList.contains('on') && $('#fab').classList.contains('open'), 'scrim or fab');
+    ok($('#fab').getAttribute('aria-label') === 'Close', 'fab label');
+    const ids = $$('#chooser .paychip').map((b) => b.dataset.pay);
+    ok(ids.join() === 'swiggy,bescom,rajesh', 'chips ' + ids);
+  });
+  check('scrim and fab close chooser', async () => {
+    click('#fab'); await wait(50); click('#scrim'); await wait(50);
+    ok(!$('#chooser').classList.contains('on') && !$('#fab').classList.contains('open'), 'scrim close');
+    click('#fab'); await wait(50); click('#fab'); await wait(50);
+    ok(!$('#chooser').classList.contains('on'), 'fab close');
+  });
+  check('add expense pill opens add sheet', async () => {
+    click('#fab'); await wait(50); click('[data-act="add-new"]'); await wait(50);
+    ok($('#sh-add').classList.contains('on') && !$('#chooser').classList.contains('on'), 'state');
+  });
+  check('plus closes an open sheet', async () => {
+    click('[data-s="home"] [data-act="add"]'); await wait(50); click('#fab'); await wait(50);
+    ok(!$('#sh-add').classList.contains('on') && !$('#chooser').classList.contains('on'), 'state');
+  });
+  check('chooser opens on every tab', async () => {
+    for (const t of ['insights', 'budgets', 'splits', 'home']) {
+      click(`[data-go="${t}"]`); await wait(50); click('#fab'); await wait(50);
+      ok($('#chooser').classList.contains('on'), 'closed on ' + t); click('#scrim'); await wait(50);
+    }
+  });
   // ---- end of checks ----
 
   (async () => {

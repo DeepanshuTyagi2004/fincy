@@ -167,6 +167,22 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .fab{justify-self:center;width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 45%,transparent);transition:transform var(--d-m) var(--e-bounce)}
 .fab svg{width:24px;height:24px}.fab.open{transform:rotate(45deg)}
 
+/* + chooser */
+.nav.lift{z-index:47}
+.chooser{position:absolute;left:16px;right:16px;bottom:112px;z-index:46;display:flex;flex-direction:column;gap:10px;pointer-events:none;visibility:hidden;transition:visibility 0s 240ms}
+.chooser.on{pointer-events:auto;visibility:visible;transition-delay:0s}
+.chooser .ch-card{padding:16px;transform-origin:50% 100%}
+.chooser .ch-pills{display:flex;gap:10px;justify-content:center;transform-origin:50% 100%}
+.chooser .ch-card,.chooser .ch-pills{opacity:0;transform:translateY(48px) scale(.92);transition:opacity 200ms var(--e-accel),transform 200ms var(--e-accel)}
+.chooser .ch-card{transition-delay:40ms}
+.chooser.on .ch-card,.chooser.on .ch-pills{opacity:1;transform:none;transition:opacity 260ms var(--e-emph),transform 520ms var(--e-bounce)}
+.chooser.on .ch-card{transition-delay:0s}.chooser.on .ch-pills{transition-delay:40ms}
+.ch-t{font-size:13px;font-weight:600;color:var(--text-2);margin-bottom:10px}
+.paychip{display:block;width:100%;text-align:left;height:44px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:500;color:var(--text);background:var(--glass-2);border:1px solid var(--glass-line)}
+.paychip+.paychip{margin-top:8px}
+.chooser .pill{height:44px;padding:0 20px;border-radius:22px;font-size:14px}.chooser .pill svg{width:16px;height:16px}
+.reduce .chooser,.reduce .chooser .ch-card,.reduce .chooser .ch-pills{transition-duration:1ms!important;transition-delay:0s!important}
+
 /* insights */
 .tabs{position:relative;display:inline-flex;padding:4px;border-radius:24px;background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .tabs button{position:relative;z-index:1;height:40px;padding:0 18px;border-radius:20px;font-size:15px;font-weight:500;color:var(--text-2);transition:color var(--d-s)}
@@ -353,6 +369,10 @@ const inr = (v, { paise = false, sign = '' } = {}) => {
   const a = Math.abs(v), whole = Math.floor(a + 1e-9).toLocaleString('en-IN');
   const pp = Math.round((a - Math.floor(a + 1e-9)) * 100).toString().padStart(2, '0');
   return `${sign === '-' ? '−' : sign}₹${whole}${paise ? `<span class="dim">.${pp}</span>` : ''}`;
+};
+const rsText = (paise) => {
+  const r = Math.floor(paise / 100), f = paise % 100;
+  return `₹${r.toLocaleString('en-IN')}${f ? '.' + String(f).padStart(2, '0') : ''}`;
 };
 const easeOut = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
 function countTo(el, to, { from = 0, dur = 900, paise = false, sign = '' } = {}) {
@@ -637,6 +657,20 @@ const addSheet = `
   <button class="btn pr p" data-act="save-add">Save</button>
 </div>`;
 
+const PAY = [
+  { id: 'swiggy', name: 'Swiggy', paise: 48600, when: 'Today', time: '9:42 PM', icon: 'food' },
+  { id: 'bescom', name: 'BESCOM electricity', paise: 324000, when: 'Today', time: '4:05 PM', icon: 'zap', group: 'flat', hint: 'Usually with Flat 302' },
+  { id: 'rajesh', name: 'rajesh.k@okhdfcbank', paise: 120000, when: 'Today', time: '1:15 PM', icon: 'send' },
+  { id: 'bluetokai', name: 'Blue Tokai Coffee', paise: 64000, when: 'Yesterday', time: '10:20 AM', icon: 'food' },
+  { id: 'uber', name: 'Uber', paise: 38000, when: '3 Dec', time: '8:05 PM', icon: 'car' },
+  { id: 'dmart', name: 'DMart', paise: 215600, when: '2 Dec', time: '6:40 PM', icon: 'cart', group: 'flat', hint: 'Usually with Flat 302' },
+];
+const chooserHTML = `<div class="chooser" id="chooser" role="dialog" aria-label="New">
+  <div class="gc ch-card"><div class="ch-t">Split a recent payment</div>
+    ${PAY.slice(0, 3).map((x) => `<button class="paychip p" data-pay="${x.id}">${x.name.split(' ')[0]} ${rsText(x.paise)} · ${x.time}</button>`).join('')}
+  </div>
+  <div class="ch-pills"><button class="pill p" data-act="split-new">${ic('divide')}Split</button><button class="pill p" data-act="add-new">${ic('plus')}Add expense</button></div>
+</div>`;
 phone.innerHTML = `
   ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}
   ${statusBar}
@@ -644,16 +678,16 @@ phone.innerHTML = `
   <nav class="nav" id="nav"><span class="ind" id="ind"></span>
     <button class="ni on p" data-go="home">${ic('home')}<span>Home</span></button>
     <button class="ni p" data-go="insights">${ic('chart')}<span>Insights</span></button>
-    <button class="fab p" data-act="add" id="fab" aria-label="Add expense">${ic('plus')}</button>
+    <button class="fab p" data-act="plus" id="fab" aria-label="New">${ic('plus')}</button>
     <button class="ni p" data-go="budgets">${ic('target')}<span>Budgets</span></button>
     <button class="ni p" data-go="splits">${ic('users')}<span>Splits</span></button>
   </nav>
-  <div class="scrim" id="scrim"></div>${catSheet}${addSheet}
+  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}
   <div class="splash gone" id="splash"><div class="lg"><span id="logo"></span><span class="bd"></span></div></div>
   <div class="homebar"></div>`;
 
 // ---------- state ----------
-const S = { tab: 'home', stack: [], hero: 'spent', sheet: null, amount: '', chip: 'Food & dining', cat: 0, owed: 1620 };
+const S = { tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, owed: 1620 };
 const scr = (n) => $(`[data-s="${n}"]`, phone);
 const reduced = () => html.classList.contains('reduce');
 
@@ -742,10 +776,25 @@ function closeMorph(top, done) {
     { left: r.l + 'px', top: r.t + 'px', width: r.w + 'px', height: r.h + 'px', borderRadius: '18px', opacity: 0 }], { duration: 420, easing: E.emph, fill: 'forwards' }).onfinish = () => m.remove();
 }
 
+// + chooser
+function syncFab() { $('#fab', phone).setAttribute('aria-label', S.chooser || S.sheet ? 'Close' : 'New'); }
+function openChooser() {
+  if (S.sheet || S.chooser) return;
+  S.chooser = true;
+  $('#chooser', phone).classList.add('on'); $('#scrim', phone).classList.add('on');
+  $('#fab', phone).classList.add('open'); $('#nav', phone).classList.add('lift'); syncFab();
+}
+function closeChooser() {
+  if (!S.chooser) return;
+  S.chooser = false;
+  $('#chooser', phone).classList.remove('on'); $('#scrim', phone).classList.remove('on');
+  $('#fab', phone).classList.remove('open'); $('#nav', phone).classList.remove('lift'); syncFab();
+}
+
 // sheets
 function openSheet(name) {
   if (S.sheet) return;
-  S.sheet = name;
+  S.sheet = name; syncFab();
   const sh = $('#sh-' + name, phone);
   sh.classList.remove('closing'); sh.classList.add('on'); $('#scrim', phone).classList.add('on');
   if (name === 'add') { $('#fab', phone).classList.add('open'); S.amount = ''; renderAmt(false); }
@@ -754,7 +803,7 @@ function closeSheet() {
   if (!S.sheet) return;
   const sh = $('#sh-' + S.sheet, phone);
   sh.classList.add('closing'); sh.classList.remove('on'); $('#scrim', phone).classList.remove('on');
-  $('#fab', phone).classList.remove('open'); S.sheet = null;
+  $('#fab', phone).classList.remove('open'); S.sheet = null; syncFab();
 }
 function renderAmt(pop) {
   const v = S.amount ? (+S.amount).toLocaleString('en-IN') : '0';
@@ -795,9 +844,10 @@ function itab(btn) {
 
 // actions
 phone.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-act],[data-go],[data-open],[data-opt],[data-key],[data-chip],[data-tab],[data-seg],#scrim');
+  const t = e.target.closest('[data-act],[data-go],[data-open],[data-opt],[data-key],[data-chip],[data-tab],[data-seg],[data-pay],#scrim');
   if (!t) return;
-  if (t.id === 'scrim') return closeSheet();
+  if (t.id === 'scrim') return S.chooser ? closeChooser() : closeSheet();
+  if (t.dataset.pay) return closeChooser();
   const a = t.dataset.act;
   if (t.dataset.go) return tab(t.dataset.go);
   if (t.dataset.open) return openDetail(t);
@@ -817,6 +867,9 @@ phone.addEventListener('click', (e) => {
     S.amount += k; renderAmt(true); return;
   }
   if (a === 'cat') { e.stopPropagation(); return openSheet('cat'); }
+  if (a === 'plus') return S.sheet ? closeSheet() : S.chooser ? closeChooser() : openChooser();
+  if (a === 'split-new') return closeChooser();
+  if (a === 'add-new') { closeChooser(); return openSheet('add'); }
   if (a === 'add') return S.sheet === 'add' ? closeSheet() : openSheet('add');
   if (a === 'close') return closeSheet();
   if (a === 'swap') return swap();
@@ -871,7 +924,7 @@ function splash() {
   setTimeout(() => sp.classList.add('gone'), 2300);
 }
 function reset() {
-  closeSheet();
+  closeSheet(); closeChooser();
   while (S.stack.length) { const top = S.stack.pop(); scr(top.name).classList.remove('show'); scr(top.name).style.zIndex = ''; }
   $$('.scr', phone).forEach((s) => { s.classList.remove('show', 'entered'); s.getAnimations().forEach((a) => a.cancel()); });
   $('#nav', phone).classList.remove('away');
