@@ -70,7 +70,10 @@ void main() {
   _excludedPrefixes.forEach(
     (prefix, why) => stdout.writeln('excluded $prefix*: $why'),
   );
-  stdout.writeln('excluded *.g.dart: build_runner output, not hand-written');
+  stdout.writeln(
+    'excluded *.g.dart: generated (build_runner, Pigeon contract.g.dart), '
+    'not hand-written',
+  );
 
   final percent = total == 0 ? 0.0 : covered * 100 / total;
   stdout.writeln('$covered/$total ${percent.toStringAsFixed(1)}%');

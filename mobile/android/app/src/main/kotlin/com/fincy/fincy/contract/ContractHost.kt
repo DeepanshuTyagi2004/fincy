@@ -1,0 +1,69 @@
+package com.fincy.fincy.contract
+
+import com.fincy.fincy.gate.IngestGate
+import com.fincy.fincy.inbox.InboxPage
+import com.fincy.fincy.inbox.InboxReader
+import com.fincy.fincy.permission.PermissionState
+import com.fincy.fincy.permission.SmsPermissionPort
+
+/**
+ * Implements the generated [FincyHostApi]. This is the only place Pigeon DTOs
+ * that carry message text ([InboxSmsMsg]) are built: they are generated as
+ * `data class`es, whose `toString` would print the body, so they are created
+ * here and handed straight to the codec. Nothing here logs.
+ */
+class ContractHost(
+    private val gate: IngestGate,
+    private val reader: InboxReader,
+    private val permissions: SmsPermissionPort,
+) : FincyHostApi {
+    override fun applyGatePolicy(policy: GatePolicyWireMsg) {
+        try {
+            gate.apply(policy.senderPattern, policy.currencyPattern, policy.credentialPatterns)
+        } catch (e: IllegalArgumentException) {
+            throw FlutterError("bad-gate-policy", "gate pattern does not compile", null)
+        }
+    }
+
+    override fun smsPermissionState(): SmsPermissionStateMsg = permissions.state().toMsg()
+
+    override fun requestSmsPermission(callback: (Result<SmsPermissionStateMsg>) -> Unit) {
+        permissions.request { callback(Result.success(it.toMsg())) }
+    }
+
+    override fun openAppSettings() = permissions.openAppSettings()
+
+    override fun inboxPageBefore(beforeId: Long?, limit: Long): InboxPageMsg =
+        read { reader.pageBefore(beforeId, limit.toInt()) }
+
+    override fun inboxPageAfter(afterId: Long, limit: Long): InboxPageMsg =
+        read { reader.pageAfter(afterId, limit.toInt()) }
+
+    private fun read(page: () -> InboxPage): InboxPageMsg {
+        val result = try {
+            page()
+        } catch (e: SecurityException) {
+            // Permission revoked: a code, never the exception's text.
+            throw FlutterError("permission-denied", "SMS permission is not granted", null)
+        }
+        return InboxPageMsg(
+            admitted = result.admitted.map {
+                InboxSmsMsg(
+                    id = it.id,
+                    sender = it.sender,
+                    body = it.body,
+                    receivedAtMillis = it.receivedAtMillis,
+                )
+            },
+            scanned = result.scanned.toLong(),
+            lowestId = result.lowestId,
+            highestId = result.highestId,
+        )
+    }
+
+    private fun PermissionState.toMsg() = when (this) {
+        PermissionState.GRANTED -> SmsPermissionStateMsg.GRANTED
+        PermissionState.DENIED -> SmsPermissionStateMsg.DENIED
+        PermissionState.PERMANENTLY_DENIED -> SmsPermissionStateMsg.PERMANENTLY_DENIED
+    }
+}
