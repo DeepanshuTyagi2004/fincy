@@ -2,7 +2,7 @@
 
 The handoff between sessions. Read it at the start of every session. Update it before the session ends.
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-06
 
 ## Phase
 
@@ -15,7 +15,7 @@ Phase 0 (architecture) was approved on 2026-11-09. The app and backend scaffolds
 - `mobile/packages/fincy_engine`: pure-Dart engine foundation (money, IST time, parser for HDFC, SBI, ICICI and Axis, Drift store, event identity, reference reconciliation, `FincyEngine` facade) with a 100% coverage gate.
 - `.github/workflows/ci.yml`: engine, mobile and backend checks.
 - `docs/`: overview, architecture, decision log, coding rules, Google Play compliance, checklists, footshots, this file.
-- `docs/design/fincy-theme/`: draft Fincy theme, dark and light: clickable motion prototype (`prototype.html`), motion and surface rules (`MOTION.md`), 8 screens as stills and boards, tokens, Geist font, render script.
+- `docs/design/fincy-theme/`: draft Fincy theme, dark and light: clickable motion prototype (`prototype.html`) with the always-available + chooser and 3-step split sheet (#41-#43), reworked light theme (#44), Insights dot donut (#46); motion and surface rules (`MOTION.md`); 10 screens as stills and boards; tokens; Geist font; render script; DOM self-test (`selftest.sh`, 59 checks, headless Chrome).
 - `docs/design/INSPIRATION.md`: 24 Dribbble reference shots (12 dark, 12 light) with links and patterns. Images are local only in `docs/design/inspiration/` (git-ignored, third-party copyright).
 - Root `package.json` with convenience scripts (`mobile`, `backend`, `analyze`, `typecheck`, `test`).
 
@@ -42,6 +42,8 @@ Candidates taken from the docs. The order is not agreed. Confirm with the owner 
 Proposals and questions that need an owner decision. Once decided, move the result to `DECISIONS.md` and remove it here.
 
 - **Fincy theme draft** (`docs/design/fincy-theme/`): approve or change the prototype, tokens and `MOTION.md`, and the typeface (Geist is proposed). Direction is decided (#39, #40). Once approved, the tokens go into `UI_RULES.md` and `mobile/lib/app/theme/`.
+- **Chooser layout refinement:** the final review moved Split and Add expense inside the chooser card as its bottom row (the spec sketch had them under the card). Keep it or move them back.
+- **Before splits ship:** the contacts permission must be covered in `GOOGLE_PLAY_COMPLIANCE.md` and the iOS privacy details (#43); UI_RULES needs an error colour token.
 - The order of the "Next up" items.
 - **Play Financial features declaration:** which category to select in Play Console. Fincy offers no loans; the candidates are "doesn't provide any financial features", "Other" or "Financial advice" (if the analytics count as advice). See `GOOGLE_PLAY_COMPLIANCE.md` §2.7.
 - **Legal check (DPDP Act 2023):** may the backend store the phone number of a person who has not joined Fincy, for splits? If not, people must join first (`DECISIONS.md` #25). Get legal advice before building splits with non-users.
@@ -51,6 +53,7 @@ Proposals and questions that need an owner decision. Once decided, move the resu
 
 Newest first. One entry per session: date, what changed, what is left open. Keep about the last 10 entries and delete older ones once git history holds them.
 
+- **2026-12-06 (10):** Owner asked for an always-available way to split and a better light mode. Decisions #41-#44 (chooser on +, start from found payments, past people plus contacts, bright glass with an ink hero), #45 (dot matrix stays after comparing capsule bars, Meter, Station board, Mint, Pulli and Paisa) and #46 (Insights dot donut). Spec `docs/superpowers/specs/2026-12-05-split-entry-and-light-mode-design.md`, plan `docs/superpowers/plans/2026-12-05-split-entry-and-light-mode.md`, dot donut note `docs/superpowers/specs/2026-12-06-insights-dot-donut-design.md`. Built in the prototype with a self-test (59 checks), reviewed per task and as a whole branch; dark theme unchanged (pixel-checked). Open: owner review of the prototype and the chooser refinement; contacts compliance before splits ship.
 - **2026-12-05 (9):** Owner found the static mockups plain and asked for a Nexux-style home, glassmorphism, dot matrix and real transitions (#40). Replaced the mockups with a clickable prototype (`docs/design/fincy-theme/prototype.html`, also published privately as an artifact), wrote `MOTION.md`, re-rendered 8 screens per theme. All flows clicked through in Chrome with no script errors. Open: owner review; haptics and Flutter building blocks for motion.
 - **2026-12-05 (8):** Owner picked three references (Nexux, Ayesha, Tino) and a monochrome base with one teal accent (#39). Built Fincy's own theme draft in `docs/design/fincy-theme/`: Home, Insights, Budgets & savings, Split the bill and Categorise a UPI payment, in dark and light, with tokens checked for WCAG AA contrast. Open: owner review of the draft and the typeface (Geist proposed); states and edge-case designs.
 - **2026-12-05 (7):** Collected dark and light design references from Dribbble: 24 shots in `docs/design/inspiration/` (git-ignored, the repo is public and the images are third-party) and an index with links and patterns in `docs/design/INSPIRATION.md`. One Dribbble concept (Odama, shot 27277816) is named "Fincy - AI Finance Mobile App". Open: brand colour and typeface; check the Fincy name before the store listing.
