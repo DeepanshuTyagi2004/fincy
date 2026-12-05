@@ -332,4 +332,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get splitsEmptyMessage =>
       'Soon you will share an expense with friends and see who owes what. This arrives with the next update.';
+
+  @override
+  String get debugMenuTitle => 'Debug menu';
+
+  @override
+  String get debugLoadSamples => 'Load sample SMS';
+
+  @override
+  String get debugLoading => 'Loading sample messages';
+
+  @override
+  String get debugError => 'Could not load the sample messages';
+
+  @override
+  String get debugReportTitle => 'Ingest report';
+
+  @override
+  String get debugReportParsed => 'Parsed';
+
+  @override
+  String get debugReportDuplicates => 'Duplicates';
+
+  @override
+  String get debugReportNonFinancial => 'Not financial';
+
+  @override
+  String get debugReportRejected => 'Rejected';
+
+  @override
+  String get debugReportUnknown => 'Unknown format';
 }

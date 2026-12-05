@@ -627,6 +627,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Soon you will share an expense with friends and see who owes what. This arrives with the next update.'**
   String get splitsEmptyMessage;
+
+  /// Title of the debug-only menu sheet (debug builds only).
+  ///
+  /// In en, this message translates to:
+  /// **'Debug menu'**
+  String get debugMenuTitle;
+
+  /// Debug-only button that adds synthetic bank messages to the ledger.
+  ///
+  /// In en, this message translates to:
+  /// **'Load sample SMS'**
+  String get debugLoadSamples;
+
+  /// Debug-only status while the sample messages are processed.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading sample messages'**
+  String get debugLoading;
+
+  /// Debug-only error shown when loading the sample messages fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the sample messages'**
+  String get debugError;
+
+  /// Heading above the counts after loading sample messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingest report'**
+  String get debugReportTitle;
+
+  /// Ingest report count of parsed messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Parsed'**
+  String get debugReportParsed;
+
+  /// Ingest report count of duplicate messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicates'**
+  String get debugReportDuplicates;
+
+  /// Ingest report count of non-financial messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Not financial'**
+  String get debugReportNonFinancial;
+
+  /// Ingest report count of rejected messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get debugReportRejected;
+
+  /// Ingest report count of messages with no template.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown format'**
+  String get debugReportUnknown;
 }
 
 class _AppLocalizationsDelegate

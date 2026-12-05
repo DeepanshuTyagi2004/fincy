@@ -472,5 +472,35 @@
   "splitsEmptyMessage": "Soon you will share an expense with friends and see who owes what. This arrives with the next update.",
   "@splitsEmptyMessage": {
     "description": "Message of the Splits empty state."
-  }
+  },
+  "debugMenuTitle": "Debug menu",
+  "@debugMenuTitle": {
+    "description": "Title of the debug-only menu sheet (debug builds only)."
+  },
+  "debugLoadSamples": "Load sample SMS",
+  "@debugLoadSamples": {
+    "description": "Debug-only button that adds synthetic bank messages to the ledger."
+  },
+  "debugLoading": "Loading sample messages",
+  "@debugLoading": {
+    "description": "Debug-only status while the sample messages are processed."
+  },
+  "debugError": "Could not load the sample messages",
+  "@debugError": {
+    "description": "Debug-only error shown when loading the sample messages fails."
+  },
+  "debugReportTitle": "Ingest report",
+  "@debugReportTitle": {
+    "description": "Heading above the counts after loading sample messages."
+  },
+  "debugReportParsed": "Parsed",
+  "@debugReportParsed": {"description": "Ingest report count of parsed messages."},
+  "debugReportDuplicates": "Duplicates",
+  "@debugReportDuplicates": {"description": "Ingest report count of duplicate messages."},
+  "debugReportNonFinancial": "Not financial",
+  "@debugReportNonFinancial": {"description": "Ingest report count of non-financial messages."},
+  "debugReportRejected": "Rejected",
+  "@debugReportRejected": {"description": "Ingest report count of rejected messages."},
+  "debugReportUnknown": "Unknown format",
+  "@debugReportUnknown": {"description": "Ingest report count of messages with no template."}
 }

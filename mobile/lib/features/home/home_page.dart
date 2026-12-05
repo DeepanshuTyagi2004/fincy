@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/format.dart';
+import '../../dev/debug_menu.dart';
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
@@ -52,14 +53,28 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    clipBehavior: Clip.none,
-    children: [
-      HomeBackdrop(scroll: _scroll),
-      _body(context),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final page = Stack(
+      fit: StackFit.expand,
+      clipBehavior: Clip.none,
+      children: [
+        HomeBackdrop(scroll: _scroll),
+        _body(context),
+      ],
+    );
+    // Debug builds only: long-press Home for the debug menu. It covers the
+    // whole page because the greeting is absent from the empty, loading and
+    // error states, where a fresh debug install needs the menu most. The one
+    // place outside `lib/dev/` that may reference it.
+    if (kDebugMode) {
+      return GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onLongPress: () => showDebugMenu(context),
+        child: page,
+      );
+    }
+    return page;
+  }
 
   Widget _body(BuildContext context) {
     final l10n = AppLocalizations.of(context);
