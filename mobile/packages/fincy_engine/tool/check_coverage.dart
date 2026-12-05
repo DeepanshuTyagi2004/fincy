@@ -1,5 +1,11 @@
 import 'dart:io';
 
+/// Hand-written files left out of the gate, each with its reason.
+const _excluded = {
+  'lib/src/store/tables.dart':
+      'Drift table declarations, read by drift_dev at build time, never executed',
+};
+
 /// Fails (exit 1) unless every line of hand-written code under `lib/` is
 /// covered in `coverage/lcov.info`.
 void main() {
@@ -20,7 +26,10 @@ void main() {
   for (final line in lcov.readAsLinesSync()) {
     if (line.startsWith('SF:')) {
       file = _relativeToPackage(line.substring(3), packageRoot);
-      inScope = file.startsWith('lib/') && !file.endsWith('.g.dart');
+      inScope =
+          file.startsWith('lib/') &&
+          !file.endsWith('.g.dart') &&
+          !_excluded.containsKey(file);
     } else if (inScope && line.startsWith('DA:')) {
       final parts = line.substring(3).split(',');
       total++;
@@ -31,6 +40,8 @@ void main() {
       }
     }
   }
+
+  _excluded.forEach((file, why) => stdout.writeln('excluded $file: $why'));
 
   final percent = total == 0 ? 0.0 : covered * 100 / total;
   stdout.writeln('$covered/$total ${percent.toStringAsFixed(1)}%');

@@ -1,0 +1,62 @@
+import 'package:drift/drift.dart';
+
+// Table definitions are read by drift_dev at build time and never run.
+@TableIndex(name: 'source_events_fingerprint', columns: {#fingerprint})
+@TableIndex(name: 'source_events_reference', columns: {#reference})
+class SourceEvents extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get sender => text()();
+  IntColumn get inboxId => integer().nullable()();
+  TextColumn get fingerprint => text()();
+  DateTimeColumn get receivedAt => dateTime()();
+
+  /// `parsed`, `rejected` or `unknown`.
+  TextColumn get outcome => text()();
+  TextColumn get reason => text().nullable()();
+  IntColumn get bundleVersion => integer().nullable()();
+  TextColumn get templateId => text().nullable()();
+  IntColumn get templateRev => integer().nullable()();
+
+  IntColumn get amountPaise => integer().nullable()();
+  TextColumn get direction => text().nullable()();
+  DateTimeColumn get occurredAt => dateTime().nullable()();
+  TextColumn get bank => text().nullable()();
+  TextColumn get accountLast4 => text().nullable()();
+  TextColumn get counterparty => text().nullable()();
+  TextColumn get upiId => text().nullable()();
+  TextColumn get reference => text().nullable()();
+  TextColumn get method => text().nullable()();
+}
+
+@DataClassName('TxnRow')
+@TableIndex(name: 'transactions_occurred_at', columns: {#occurredAt})
+class Transactions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get amountPaise => integer()();
+  TextColumn get direction => text()();
+  TextColumn get ledgerClass => text()();
+  DateTimeColumn get occurredAt => dateTime()();
+  TextColumn get bank => text()();
+  TextColumn get accountLast4 => text().nullable()();
+  TextColumn get counterparty => text().nullable()();
+  TextColumn get upiId => text().nullable()();
+  TextColumn get reference => text().nullable()();
+  TextColumn get method => text()();
+}
+
+class TxnEvents extends Table {
+  IntColumn get txnId => integer()();
+  IntColumn get eventId => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {txnId, eventId};
+}
+
+class IngestStats extends Table {
+  /// `NonFinancialKind.name`.
+  TextColumn get kind => text()();
+  IntColumn get count => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {kind};
+}

@@ -157,6 +157,14 @@ void main() {
     },
   );
 
+  test('month summary totals spend, income and review rows', () async {
+    await engine.ingest(allMessages());
+    final summary = await engine.monthSummary(2026, 12);
+    expect(summary.spend, const Paise(25000 + 49900 + 12000 + 149900 + 200000));
+    expect(summary.income, const Paise(10000000));
+    expect(summary.needsReview, 0);
+  });
+
   test(
     'the IST month boundary decides which month a charge falls in',
     () async {

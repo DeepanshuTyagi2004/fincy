@@ -25,72 +25,91 @@ Future<IngestResult> ingestOne(
   IncomingSms sms,
 ) {
   final outcome = parser.parse(sms);
-  return db.transaction(() async {
-    if (outcome is NonFinancial) {
-      await db.countNonFinancial(outcome.kind.name);
-      return IngestResult.nonFinancial;
-    }
-    final fingerprint = fingerprintOf(fingerprintKey, sms.sender, sms.body);
-    final duplicate = await db.isDuplicate(
-      inboxId: sms.inboxId,
-      fingerprint: fingerprint,
-      receivedAt: sms.receivedAt,
-      window: _duplicateWindow,
-    );
-    if (duplicate) return IngestResult.duplicate;
+  Future<int?> insertNew({
+    required String kind,
+    String? reason,
+    ParserStamp? stamp,
+    TransactionFacts? facts,
+  }) => _insertNewEvent(
+    db,
+    fingerprintKey,
+    sms,
+    outcome: kind,
+    reason: reason,
+    stamp: stamp,
+    facts: facts,
+  );
 
-    final eventId = await db
-        .into(db.sourceEvents)
-        .insert(_eventRow(sms, fingerprint, outcome));
-    if (outcome is Parsed) {
-      await _recordTransaction(db, eventId, outcome.facts);
-      return IngestResult.parsed;
+  return db.transaction(() async {
+    switch (outcome) {
+      case NonFinancial(:final kind):
+        await db.countNonFinancial(kind.name);
+        return IngestResult.nonFinancial;
+      case Parsed(:final facts, :final stamp):
+        final eventId = await insertNew(
+          kind: 'parsed',
+          stamp: stamp,
+          facts: facts,
+        );
+        if (eventId == null) return IngestResult.duplicate;
+        await _recordTransaction(db, eventId, facts);
+        return IngestResult.parsed;
+      case Rejected(:final reason, :final stamp):
+        final eventId = await insertNew(
+          kind: 'rejected',
+          reason: reason.name,
+          stamp: stamp,
+        );
+        return eventId == null ? IngestResult.duplicate : IngestResult.rejected;
+      case Unknown(:final reason):
+        final eventId = await insertNew(kind: 'unknown', reason: reason.name);
+        return eventId == null ? IngestResult.duplicate : IngestResult.unknown;
     }
-    return outcome is Rejected ? IngestResult.rejected : IngestResult.unknown;
   });
 }
 
-SourceEventsCompanion _eventRow(
-  IncomingSms sms,
-  String fingerprint,
-  ParseOutcome outcome,
-) {
-  final base = SourceEventsCompanion.insert(
-    sender: sms.sender,
-    inboxId: Value(sms.inboxId),
+/// Inserts the event row, or returns null if the message is a duplicate.
+Future<int?> _insertNewEvent(
+  FincyDatabase db,
+  List<int> fingerprintKey,
+  IncomingSms sms, {
+  required String outcome,
+  String? reason,
+  ParserStamp? stamp,
+  TransactionFacts? facts,
+}) async {
+  final fingerprint = fingerprintOf(fingerprintKey, sms.sender, sms.body);
+  final duplicate = await db.isDuplicate(
+    inboxId: sms.inboxId,
     fingerprint: fingerprint,
     receivedAt: sms.receivedAt,
-    outcome: switch (outcome) {
-      Parsed() => 'parsed',
-      Rejected() => 'rejected',
-      _ => 'unknown',
-    },
+    window: _duplicateWindow,
   );
-  return switch (outcome) {
-    Parsed(:final facts, :final stamp) => base.copyWith(
-      bundleVersion: Value(stamp.bundleVersion),
-      templateId: Value(stamp.templateId),
-      templateRev: Value(stamp.templateRev),
-      amountPaise: Value(facts.amount.value),
-      direction: Value(facts.direction.name),
-      occurredAt: Value(facts.occurredAt),
-      bank: Value(facts.bank),
-      accountLast4: Value(facts.accountLast4),
-      counterparty: Value(facts.counterparty?.value),
-      upiId: Value(facts.upiId?.value),
-      reference: Value(facts.reference),
-      method: Value(facts.method.name),
-    ),
-    Rejected(:final reason, :final stamp) => base.copyWith(
-      reason: Value(reason.name),
-      bundleVersion: Value(stamp.bundleVersion),
-      templateId: Value(stamp.templateId),
-      templateRev: Value(stamp.templateRev),
-    ),
-    Unknown(:final reason) => base.copyWith(reason: Value(reason.name)),
-    // Handled before any event is written; kept for an exhaustive switch.
-    NonFinancial() => base, // coverage:ignore-line
-  };
+  if (duplicate) return null;
+  return db
+      .into(db.sourceEvents)
+      .insert(
+        SourceEventsCompanion.insert(
+          sender: sms.sender,
+          inboxId: Value(sms.inboxId),
+          fingerprint: fingerprint,
+          receivedAt: sms.receivedAt,
+          outcome: outcome,
+          reason: Value(reason),
+          bundleVersion: Value(stamp?.bundleVersion),
+          templateId: Value(stamp?.templateId),
+          templateRev: Value(stamp?.templateRev),
+          amountPaise: Value(facts?.amount.value),
+          direction: Value(facts?.direction.name),
+          occurredAt: Value(facts?.occurredAt),
+          bank: Value(facts?.bank),
+          accountLast4: Value(facts?.accountLast4),
+          counterparty: Value(facts?.counterparty?.value),
+          upiId: Value(facts?.upiId?.value),
+          reference: Value(facts?.reference),
+          method: Value(facts?.method.name),
+        ),
+      );
 }
 
 Future<void> _recordTransaction(
