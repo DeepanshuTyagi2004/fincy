@@ -203,6 +203,98 @@ void main() {
     );
   });
 
+  group('date ranges', () {
+    ParseOutcome cardSpent(String date) => parser.parse(
+      sms(
+        'AD-HDFCBK',
+        'Spent Rs.499 On HDFC Bank Card 1234 At NETFLIX On $date.',
+      ),
+    );
+
+    test('impossible dates are rejected as invalidDate', () {
+      for (final date in [
+        '2026-11-31:09:15:00',
+        '2026-02-29:09:15:00',
+        '2026-12-05:24:15:00',
+      ]) {
+        expect(
+          (cardSpent(date) as Rejected).reason,
+          RejectReason.invalidDate,
+          reason: date,
+        );
+      }
+    });
+
+    test('a leap day is accepted', () {
+      expect(cardSpent('2028-02-29:09:15:00'), isA<Parsed>());
+    });
+  });
+
+  group('bundle shapes that load but could break parsing', () {
+    Parser parserFor({
+      String bankSender = r'^[A-Z]{2}-([A-Z0-9]{3,9})$',
+      required String pattern,
+    }) {
+      final good = jsonDecode(bundleJson()) as Map<String, Object?>;
+      return Parser(
+        ParserBundle.fromJson(
+          jsonEncode({
+            'version': 1,
+            'classifier': {
+              ...(good['classifier'] as Map<String, Object?>),
+              'bankSender': bankSender,
+            },
+            'templates': [
+              {
+                'id': 't',
+                'rev': 1,
+                'bank': 'HDFC',
+                'senders': ['HDFCBK'],
+                'direction': 'debit',
+                'method': 'upi',
+                'pattern': pattern,
+              },
+            ],
+          }),
+        ),
+      );
+    }
+
+    const datePattern =
+        r'debited (?<amount>\d+) on (?<day>\d+)-(?<month>\d+)-(?<year>\d+) '
+        r'(?<hour>\d+):(?<minute>\d+):(?<second>\d+)';
+
+    test('an optional amount group that is absent is invalidAmount', () {
+      final outcome = parserFor(
+        pattern: r'debited(?: Rs (?<amount>\d+))?',
+      ).parse(sms('AD-HDFCBK', 'debited'));
+      expect((outcome as Rejected).reason, RejectReason.invalidAmount);
+    });
+
+    test('a date group too large for an int is invalidDate', () {
+      final p = parserFor(pattern: datePattern);
+      for (final body in [
+        'debited 5 on ${'9' * 30}-12-26 10:00:00',
+        'debited 5 on 05-12-${'9' * 30} 10:00:00',
+        'debited 5 on 05-12-99999999999 10:00:00',
+      ]) {
+        expect(
+          (p.parse(sms('AD-HDFCBK', body)) as Rejected).reason,
+          RejectReason.invalidDate,
+          reason: body,
+        );
+      }
+    });
+
+    test('a bankSender pattern without a capture group is not a bank', () {
+      final outcome = parserFor(
+        bankSender: r'^[A-Z]{2}-HDFCBK$',
+        pattern: r'debited (?<amount>\d+)',
+      ).parse(sms('AD-HDFCBK', 'debited 5'));
+      expect((outcome as NonFinancial).kind, NonFinancialKind.notBankSender);
+    });
+  });
+
   group('bundle loading', () {
     test('exposes the version', () {
       expect(loadBundle().version, 1);

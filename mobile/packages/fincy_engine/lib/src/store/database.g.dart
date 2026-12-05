@@ -2167,6 +2167,10 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
   late final $TransactionsTable transactions = $TransactionsTable(this);
   late final $TxnEventsTable txnEvents = $TxnEventsTable(this);
   late final $IngestStatsTable ingestStats = $IngestStatsTable(this);
+  late final Index sourceEventsInboxId = Index(
+    'source_events_inbox_id',
+    'CREATE INDEX source_events_inbox_id ON source_events (inbox_id)',
+  );
   late final Index sourceEventsFingerprint = Index(
     'source_events_fingerprint',
     'CREATE INDEX source_events_fingerprint ON source_events (fingerprint)',
@@ -2188,6 +2192,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     transactions,
     txnEvents,
     ingestStats,
+    sourceEventsInboxId,
     sourceEventsFingerprint,
     sourceEventsReference,
     transactionsOccurredAt,

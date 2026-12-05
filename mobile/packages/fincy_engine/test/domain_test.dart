@@ -120,6 +120,9 @@ void main() {
       expect(CounterpartyName.tryFrom(''), isNull);
       expect(CounterpartyName.tryFrom('A' * 65), isNull);
       expect(CounterpartyName.tryFrom('ACC 1234567890'), isNull);
+      expect(CounterpartyName.tryFrom('4111 1111 1111 1111'), isNull);
+      expect(CounterpartyName.tryFrom('9876-543-210'), isNull);
+      expect(CounterpartyName.tryFrom('SHOP 24 7'), isNotNull);
     });
 
     test('UpiId lower-cases and validates', () {

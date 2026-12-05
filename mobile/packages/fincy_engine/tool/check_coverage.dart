@@ -2,6 +2,7 @@ import 'dart:io';
 
 /// Hand-written files left out of the gate, each with its reason.
 const _excluded = {
+  'lib/fincy_engine.dart': 'export list only, no executable lines',
   'lib/src/store/tables.dart':
       'Drift table declarations, read by drift_dev at build time, never executed',
 };
@@ -22,10 +23,12 @@ void main() {
   var total = 0;
   var inScope = false;
   var file = '';
+  final seen = <String>{};
 
   for (final line in lcov.readAsLinesSync()) {
     if (line.startsWith('SF:')) {
       file = _relativeToPackage(line.substring(3), packageRoot);
+      seen.add(file);
       inScope =
           file.startsWith('lib/') &&
           !file.endsWith('.g.dart') &&
@@ -41,11 +44,23 @@ void main() {
     }
   }
 
+  // A file no test imports is absent from lcov, and would pass unnoticed.
+  var missing = 0;
+  for (final entity in Directory('lib').listSync(recursive: true)) {
+    final path = entity.path.replaceAll('\\', '/');
+    if (entity is! File || !path.endsWith('.dart')) continue;
+    if (path.endsWith('.g.dart') || _excluded.containsKey(path)) continue;
+    if (!seen.contains(path)) {
+      stdout.writeln('not in lcov: $path');
+      missing++;
+    }
+  }
+
   _excluded.forEach((file, why) => stdout.writeln('excluded $file: $why'));
 
   final percent = total == 0 ? 0.0 : covered * 100 / total;
   stdout.writeln('$covered/$total ${percent.toStringAsFixed(1)}%');
-  if (total == 0 || covered != total) exit(1);
+  if (total == 0 || covered != total || missing > 0) exit(1);
 }
 
 String _relativeToPackage(String path, String packageRoot) {

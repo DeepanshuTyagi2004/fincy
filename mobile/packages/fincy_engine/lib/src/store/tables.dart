@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 // Table definitions are read by drift_dev at build time and never run.
+@TableIndex(name: 'source_events_inbox_id', columns: {#inboxId})
 @TableIndex(name: 'source_events_fingerprint', columns: {#fingerprint})
 @TableIndex(name: 'source_events_reference', columns: {#reference})
 class SourceEvents extends Table {
@@ -52,6 +53,7 @@ class TxnEvents extends Table {
   Set<Column<Object>> get primaryKey => {txnId, eventId};
 }
 
+/// Counts are times seen: a re-scan of the same message counts again.
 class IngestStats extends Table {
   /// `NonFinancialKind.name`.
   TextColumn get kind => text()();

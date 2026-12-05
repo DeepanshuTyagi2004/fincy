@@ -12,28 +12,34 @@ class FincyDatabase extends _$FincyDatabase {
   int get schemaVersion => 1;
 
   /// True if [inboxId] was already ingested, or the same [fingerprint] arrived
-  /// within [window] of [receivedAt].
+  /// within [window] of [receivedAt]. Two indexed lookups, not one OR query.
   Future<bool> isDuplicate({
     required int? inboxId,
     required String fingerprint,
     required DateTime receivedAt,
     required Duration window,
   }) async {
-    final sameInbox = inboxId == null
-        ? const Constant(false)
-        : sourceEvents.inboxId.equals(inboxId);
+    if (inboxId != null) {
+      final sameInbox =
+          await (select(sourceEvents)
+                ..where((e) => e.inboxId.equals(inboxId))
+                ..limit(1))
+              .get();
+      if (sameInbox.isNotEmpty) return true;
+    }
     final sameText =
-        sourceEvents.fingerprint.equals(fingerprint) &
-        sourceEvents.receivedAt.isBetweenValues(
-          receivedAt.subtract(window),
-          receivedAt.add(window),
-        );
-    final hit =
         await (select(sourceEvents)
-              ..where((e) => sameInbox | sameText)
+              ..where(
+                (e) =>
+                    e.fingerprint.equals(fingerprint) &
+                    e.receivedAt.isBetweenValues(
+                      receivedAt.subtract(window),
+                      receivedAt.add(window),
+                    ),
+              )
               ..limit(1))
             .get();
-    return hit.isNotEmpty;
+    return sameText.isNotEmpty;
   }
 
   /// Transactions already linked to an event carrying [reference].

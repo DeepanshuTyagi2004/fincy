@@ -109,7 +109,7 @@ void main() {
   });
 
   test(
-    'same text inside 120 s is a duplicate, after that a new charge',
+    'same text up to 120 s apart is a duplicate, after that a new charge',
     () async {
       await engine.ingest([smsOf('hdfc_card_spent')]);
       final at = DateTime.parse(
@@ -119,7 +119,7 @@ void main() {
       final near = await engine.ingest([
         smsOf(
           'hdfc_card_spent',
-          receivedAt: at.add(const Duration(seconds: 10)),
+          receivedAt: at.add(const Duration(seconds: 120)),
         ),
       ]);
       expect(near.duplicates, 1);
@@ -128,7 +128,7 @@ void main() {
       final far = await engine.ingest([
         smsOf(
           'hdfc_card_spent',
-          receivedAt: at.add(const Duration(seconds: 200)),
+          receivedAt: at.add(const Duration(seconds: 121)),
         ),
       ]);
       expect(far.parsed, 1);
@@ -136,15 +136,48 @@ void main() {
     },
   );
 
+  test('the same alert from another sender prefix is a duplicate', () async {
+    await engine.ingest([smsOf('hdfc_card_spent')]);
+    final at = DateTime.parse(
+      fixture('hdfc_card_spent')['receivedAt'] as String,
+    );
+    final report = await engine.ingest([
+      smsOf(
+        'hdfc_card_spent',
+        sender: 'VM-HDFCBK',
+        receivedAt: at.add(const Duration(seconds: 5)),
+      ),
+    ]);
+    expect(report.duplicates, 1);
+    final entries = await ledger();
+    expect(entries, hasLength(1));
+    expect(entries.single.counterparty, 'NETFLIX');
+  });
+
   test(
-    'a prefixed sender is a new event linked to the same transaction',
+    'a prefixed sender repeats within the window, then links later',
     () async {
       await engine.ingest(allMessages());
-      final report = await engine.ingest([
-        smsOf('sbi_upi_debit', sender: 'BX-SBIUPI'),
+      final at = DateTime.parse(
+        fixture('sbi_upi_debit')['receivedAt'] as String,
+      );
+      final soon = await engine.ingest([
+        smsOf(
+          'sbi_upi_debit',
+          sender: 'BX-SBIUPI',
+          receivedAt: at.add(const Duration(seconds: 5)),
+        ),
       ]);
-      expect(report.duplicates, 0);
-      expect(report.parsed, 1);
+      expect(soon.duplicates, 1);
+
+      final later = await engine.ingest([
+        smsOf(
+          'sbi_upi_debit',
+          sender: 'BX-SBIUPI',
+          receivedAt: at.add(const Duration(seconds: 300)),
+        ),
+      ]);
+      expect(later.parsed, 1);
       expect(await ledger(), hasLength(6));
       final links = await engine.database
           .customSelect(
@@ -242,6 +275,22 @@ void main() {
         fingerprintKey: List<int>.filled(16, 1),
       ),
       throwsArgumentError,
+    );
+  });
+
+  test('monthSummary rejects a month outside 1..12', () {
+    expect(engine.monthSummary(2026, 0), throwsArgumentError);
+    expect(engine.monthSummary(2026, 13), throwsArgumentError);
+  });
+
+  test('open rejects a bad parser bundle with FormatException', () {
+    expect(
+      FincyEngine.open(
+        executor: NativeDatabase.memory(),
+        parserBundleJson: 'not json',
+        fingerprintKey: key,
+      ),
+      throwsFormatException,
     );
   });
 }

@@ -69,7 +69,8 @@ const _dateGroups = ['day', 'month', 'year', 'hour', 'minute', 'second'];
 
 /// One bank SMS shape. [pattern] has the named groups `amount` (required),
 /// optional `account`, `counterparty`, `upi`, `ref`, and either all of
-/// [_dateGroups] or none.
+/// [_dateGroups] or none. A template is only tried when the message contains
+/// a `transactionVerb`, so its pattern need not repeat that check.
 @internal
 final class BankTemplate {
   BankTemplate._({

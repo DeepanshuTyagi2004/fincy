@@ -12,8 +12,18 @@ final class Parser {
 
   final ParserBundle _bundle;
 
+  /// The upper-case bank code of [sender] (`HDFCBK` for `AD-HDFCBK`), or null
+  /// if [sender] is not a bank sender. A `bankSender` pattern with no capture
+  /// group never matches a bank.
+  String? senderCode(String sender) {
+    final match = _bundle.bankSender.firstMatch(sender);
+    if (match == null || match.groupCount < 1) return null;
+    return match.group(1)?.toUpperCase();
+  }
+
   ParseOutcome parse(IncomingSms sms) {
-    if (!_bundle.bankSender.hasMatch(sms.sender)) {
+    final code = senderCode(sms.sender);
+    if (code == null) {
       return const NonFinancial(NonFinancialKind.notBankSender);
     }
     final text = sms.body.reveal();
@@ -21,18 +31,17 @@ final class Parser {
       return const NonFinancial(NonFinancialKind.otp);
     }
     if (_bundle.transactionVerb.hasMatch(text)) {
-      return _matchTemplates(sms, text);
+      return _matchTemplates(code, sms.receivedAt, text);
     }
     return NonFinancial(_nonTransactionKind(text));
   }
 
-  ParseOutcome _matchTemplates(IncomingSms sms, String text) {
-    final code = _bundle.bankSender.firstMatch(sms.sender)!.group(1)!;
+  ParseOutcome _matchTemplates(String code, DateTime receivedAt, String text) {
     final normalised = text.replaceAll('\r\n', '\n');
     for (final template in _bundle.templates) {
-      if (!template.senders.contains(code.toUpperCase())) continue;
+      if (!template.senders.contains(code)) continue;
       final match = template.pattern.firstMatch(normalised);
-      if (match != null) return _extract(template, match, sms.receivedAt);
+      if (match != null) return _extract(template, match, receivedAt);
     }
     return const Unknown(UnknownReason.noTemplate);
   }
@@ -46,7 +55,7 @@ final class Parser {
     String? group(String name) =>
         template.groups.contains(name) ? match.namedGroup(name) : null;
 
-    final amount = Paise.tryParseRupees(group('amount')!);
+    final amount = Paise.tryParseRupees(group('amount') ?? '');
     if (amount == null || amount.value <= 0) {
       return Rejected(RejectReason.invalidAmount, stamp);
     }
@@ -78,16 +87,25 @@ final class Parser {
 
   /// The IST date and time groups as a UTC instant; null if out of range.
   DateTime? _istInstant(String? Function(String) group) {
-    int value(String name) => int.parse(group(name)!);
-    final rawYear = value('year');
-    final year = rawYear < 100 ? 2000 + rawYear : rawYear;
-    final (month, day) = (value('month'), value('day'));
+    // tryParse: a `\d+` group can overflow an int or be absent.
+    int? value(String name) => int.tryParse(group(name) ?? '');
+    final (rawYear, month, day) = (value('year'), value('month'), value('day'));
     final (hour, minute, second) = (
       value('hour'),
       value('minute'),
       value('second'),
     );
+    if (rawYear == null ||
+        month == null ||
+        day == null ||
+        hour == null ||
+        minute == null ||
+        second == null) {
+      return null;
+    }
+    final year = rawYear < 100 ? 2000 + rawYear : rawYear;
     final inRange =
+        year <= 9999 &&
         month >= 1 &&
         month <= 12 &&
         day >= 1 &&

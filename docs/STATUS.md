@@ -32,6 +32,7 @@ Candidates taken from the docs. The order is not agreed. Confirm with the owner 
 - iOS ingestion: design iOS ingestion and statement import (ARCHITECTURE.md §13 #16, `IOS_INGESTION.md`). Feasibility is confirmed.
 - Add 100% coverage enforcement in CI for the app and the backend (the engine is done, `CODING_RULES.md` §4).
 - Design shared expenses and splitting in ARCHITECTURE.md (data model, inference, prompts, sync between users). Not covered by Phase 0.
+- Dump Drift schema v1 and add a migration-test baseline before the first user build.
 - Resolve the open questions in ARCHITECTURE.md §13 that block engine work, starting with #1 (SQLCipher) and #9 (`BEGIN IMMEDIATE` support in Drift).
 
 ## Waiting on owner
@@ -39,6 +40,7 @@ Candidates taken from the docs. The order is not agreed. Confirm with the owner 
 Proposals and questions that need an owner decision. Once decided, move the result to `DECISIONS.md` and remove it here.
 
 - The order of the "Next up" items.
+- **Approve two engine simplifications (ARCHITECTURE §9):** transaction facts stored as columns on `source_events` instead of separate tables; ledger read from `transactions` until `v_ledger` exists.
 - **Play Financial features declaration:** which category to select in Play Console. Fincy offers no loans; the candidates are "doesn't provide any financial features", "Other" or "Financial advice" (if the analytics count as advice). See `GOOGLE_PLAY_COMPLIANCE.md` §2.7.
 - **Legal check (DPDP Act 2023):** may the backend store the phone number of a person who has not joined Fincy, for splits? If not, people must join first (`DECISIONS.md` #25). Get legal advice before building splits with non-users.
 - **Deferred (decide when scheduled, `DECISIONS.md` #23):** on-screen popups over other apps (need `SYSTEM_ALERT_WINDOW`, restricted by Google Play); investment tracking data sources.

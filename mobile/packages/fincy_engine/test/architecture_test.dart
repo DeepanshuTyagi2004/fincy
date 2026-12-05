@@ -12,6 +12,7 @@ void main() {
       .toList();
 
   test('engine stays free of Flutter, dio and print', () {
+    expect(files, isNotEmpty);
     for (final file in files) {
       final source = file.readAsStringSync();
       for (final banned in [

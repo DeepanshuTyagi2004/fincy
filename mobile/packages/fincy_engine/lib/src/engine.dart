@@ -86,9 +86,11 @@ final class FincyEngine {
         'must be 32 bytes',
       );
     }
+    // Parse first: a bad bundle must throw before the executor is used.
+    final parser = Parser(ParserBundle.fromJson(parserBundleJson));
     return FincyEngine._(
       FincyDatabase(executor),
-      Parser(ParserBundle.fromJson(parserBundleJson)),
+      parser,
       List.unmodifiable(fingerprintKey),
     );
   }
@@ -122,6 +124,9 @@ final class FincyEngine {
   }
 
   Future<MonthSummary> monthSummary(int year, int month) async {
+    if (month < 1 || month > 12) {
+      throw ArgumentError.value(month, 'month', 'must be 1..12');
+    }
     final range = istMonthRangeUtc(year, month);
     final rows =
         await (_db.select(_db.transactions)..where(

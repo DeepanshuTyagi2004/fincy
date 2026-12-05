@@ -278,7 +278,7 @@ Note `icici_upi_debit` contains both `debited` and `credited`: direction comes f
   2. Non-financial leaves no row: `source_events` has 12 rows; `ingest_stats` sums to 7; `otp` count 1.
   3. Re-ingest the same batch → `duplicates: 12`, `nonFinancial: 7`, ledger still 6.
   4. `hdfc_card_spent` again with `receivedAt` +10 s → duplicate; again with +200 s → new event and a **second** Netflix transaction (no reference to link on).
-  5. Prefix: `sbi_upi_debit` body from sender `BX-SBIUPI` → not a duplicate (different fingerprint), linked to the existing SBI transaction; that transaction has 3 rows in `txn_events`.
+  5. Prefix: `sbi_upi_debit` body from sender `BX-SBIUPI` at +5 s → duplicate (the fingerprint uses the normalised sender code); at +300 s → a new event linked to the existing SBI transaction, which then has 3 rows in `txn_events`.
   6. `monthSummary(2026, 12)` after test 1 → `spend: Paise(25000 + 49900 + 12000 + 149900 + 200000)`, `income: Paise(10000000)`, `needsReview: 0`.
   7. Month boundary: `hdfc_upi_sent` with ref changed to `634500000001` and `receivedAt 2026-11-30T19:00:00Z` (00:30 IST, 1 Dec) → counted in `monthSummary(2026, 12)`, absent from `monthSummary(2026, 11)`.
   8. `watchLedger()` emits a new list after a later `ingest`.

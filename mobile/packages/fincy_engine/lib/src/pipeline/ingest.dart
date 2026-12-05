@@ -1,9 +1,9 @@
 import 'package:drift/drift.dart';
 
 import '../domain/money.dart';
+import '../domain/transaction.dart';
 import '../ingest/event_identity.dart';
 import '../ingest/incoming_sms.dart';
-import '../domain/transaction.dart';
 import '../parse/outcome.dart';
 import '../parse/parser.dart';
 import '../reconcile/reconciler.dart';
@@ -25,6 +25,8 @@ Future<IngestResult> ingestOne(
   IncomingSms sms,
 ) {
   final outcome = parser.parse(sms);
+  // Only bank senders reach an event insert, so the code is never null there.
+  final senderCode = parser.senderCode(sms.sender);
   Future<int?> insertNew({
     required String kind,
     String? reason,
@@ -33,6 +35,7 @@ Future<IngestResult> ingestOne(
   }) => _insertNewEvent(
     db,
     fingerprintKey,
+    senderCode!,
     sms,
     outcome: kind,
     reason: reason,
@@ -72,13 +75,14 @@ Future<IngestResult> ingestOne(
 Future<int?> _insertNewEvent(
   FincyDatabase db,
   List<int> fingerprintKey,
+  String senderCode,
   IncomingSms sms, {
   required String outcome,
   String? reason,
   ParserStamp? stamp,
   TransactionFacts? facts,
 }) async {
-  final fingerprint = fingerprintOf(fingerprintKey, sms.sender, sms.body);
+  final fingerprint = fingerprintOf(fingerprintKey, senderCode, sms.body);
   final duplicate = await db.isDuplicate(
     inboxId: sms.inboxId,
     fingerprint: fingerprint,

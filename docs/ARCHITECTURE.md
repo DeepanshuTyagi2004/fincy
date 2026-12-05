@@ -79,6 +79,8 @@ assets/parser/                  per-bank template bundle (JSON) + synthetic fixt
 tool/                           gen_contract (fingerprint), fixtures runner, ci.sh
 ```
 
+**Built so far** (the rest of the tree above is planned): `domain/` counterparty, money, time, transaction; `privacy/` raw_text; `ingest/` incoming_sms, event_identity; `parse/` bundle, outcome, parser; `reconcile/` reconciler; `store/` database, tables; `pipeline/` ingest; `engine.dart`. The built public surface is the interim `open`, `ingest`, `watchLedger`, `monthSummary`, `close`. Ports, `drain`, `catchUp`, `queries`, `apply` and the rest of the surface below are still planned.
+
 **FincyEngine public surface:** `open`, `gatePolicy`, `drain(EventInbox)`, `catchUp(SmsArchive, …)`, `reparseStale`, `ingestStructured`, `queries`, `apply(UserDecision)`, `consents`, `sync`, `exportAll`/`eraseAll`, `notifyExternalWrite`, `close`. The engine exposes no `parse`, `reconcile` or `classify` method. Callers hand it events and read back a ledger.
 
 **Rules (enforced by architecture tests and `--fatal-infos` in CI, not by review):**
@@ -191,7 +193,7 @@ Every table has one writer. Derived tables can be rebuilt from the input tables 
 | Logging raw text | `Log.event(LogEvent, {LogField: LogValue})` accepts no String values. Kotlin `FLog` has the same shape. `print` and `android.util.Log` fail architecture tests. |
 | Kotlin `toString` | Types that hold text are not `data class`. Pigeon DTOs are built only in `ContractHost.kt`. |
 | Exception text | `tryParse` and sealed results. Faults are enums only. `Parser.parse` never throws (fuzz test). |
-| Storing raw text | No column can hold it. `RawText` has no `toJson`, and its `toString` shows only the length. Nothing after `Parser.parse` accepts it. `Skeleton` and `CounterpartyName` have closed construction. |
+| Storing raw text | No column can hold it. `RawText` has no `toJson`, and its `toString` shows only the length. Nothing after identity (fingerprint) and `Parser.parse` stores or logs it. `Skeleton` and `CounterpartyName` have closed construction. |
 | Storing OTPs or non-financial messages | `NonFinancial` writes no row. The native gate drops credential shapes before disk. **Accepted exception:** an OTP that carries an amount and evades the shapes may sit AES-GCM-encrypted in the native queue for up to 72 h, deleted on ack. Dart drops it without writing a row. |
 | Upload | `SyncEnvelope` has no field that can carry message text. The payload is projected at send time under the current consent scope. |
 | Revoked consent | Components are disabled, the queue is purged, and the engine refuses events one by one. |
