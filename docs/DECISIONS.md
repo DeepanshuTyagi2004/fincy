@@ -61,6 +61,8 @@ Do not record routine implementation choices that the code already makes obvious
 | 34 | 2026-12-05 | Automatic tracking on iPhone supports iOS 17 and later: about 3 steps on iOS 27+ (add the ready-made shortcut, switch its automation on, Allow), about 5 guided steps on iOS 17-26. The iOS edge cases (screened senders, keyword coverage, personal messages caught by keywords, the automation going silent) are handled in the iOS ingestion design. Refines #31 (one-tap setup is not possible) | Apple does not let apps create or enable automations; supporting older iOS keeps automatic tracking for more users | Active |
 | 35 | 2026-12-05 | The app uses Fincy's own design system built on Material 3: one look on Android and iOS, with native platform behaviour (back gesture, scrolling, pickers). Rules in `UI_RULES.md` | One UI to build and test; consistent brand on both platforms without losing platform feel | Active |
 | 36 | 2026-12-05 | Every visual value (colours, type, spacing, radius, motion) comes from design tokens from day one; every screen handles safe areas, keyboard, text scale up to 200%, small screens, content extremes, the five data states and accessibility | Owner rule: consistent UI that covers edge cases from the start | Active |
+| 37 | 2026-12-05 | Transaction facts and references are stored as columns on `source_events`, not in separate `event_facts_rows` / `event_refs` tables (ARCHITECTURE.md §9) | Simpler schema with the same information; one row per event | Active |
+| 38 | 2026-12-05 | Until `v_ledger` exists, the ledger is read from `transactions` directly. `v_ledger` is added when classifications and user decisions exist | The view has nothing to merge yet; adding it early is unused code | Active |
 
 ## Details
 

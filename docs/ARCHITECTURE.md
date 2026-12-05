@@ -180,7 +180,7 @@ Every table has one writer. Derived tables can be rebuilt from the input tables 
 | `consents` | Consents |
 | `sync_outbox` | ledger apply + decisions (enqueue), SyncSource (drain) |
 
-- **Built differently from the table above (engine foundation, 2026-12-05):** facts and references are columns on `source_events`, not separate `event_facts_rows` / `event_refs` tables. The ledger is read from `transactions` directly until `v_ledger` exists, because it needs classifications and decisions first. Built tables: `source_events`, `transactions`, `txn_events`, `ingest_stats`.
+- **Built differently from the table above (engine foundation, 2026-12-05; approved, `DECISIONS.md` #37, #38):** facts and references are columns on `source_events`, not separate `event_facts_rows` / `event_refs` tables. The ledger is read from `transactions` directly until `v_ledger` exists, because it needs classifications and decisions first. Built tables: `source_events`, `transactions`, `txn_events`, `ingest_stats`.
 - `v_ledger` merges transaction, classification and user decision, and states the precedence once, in SQL. UI, sync and export read only `v_ledger`.
 - Staleness is derived (`based_on_rev < rev`), never stored as a flag.
 - `recipient_profiles` is a view (`v_recipient_stats`). Parser versions are `ParserStamp` columns plus `template_revs`.
