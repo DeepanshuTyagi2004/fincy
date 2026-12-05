@@ -23,7 +23,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 
 ## Privacy
 - **Logging raw SMS.** `print(sms.body)` during debugging ends up in logcat, crash reports and bug tickets. Use the redacting logger only.
-- **OTPs in storage.** Drop OTP messages at classification. Never persist them. The native gate drops credential shapes before disk. The one accepted exception (decision log, 2026-11-09): an OTP that carries an amount and evades the shapes may sit encrypted in the native queue for up to 72 h, deleted on ack.
+- **OTPs in storage.** Drop OTP messages at classification. Never persist them. The native gate drops credential shapes before disk. The one accepted exception (`DECISIONS.md` #7): an OTP that carries an amount and evades the shapes may sit encrypted in the native queue for up to 72 h, deleted on ack.
 - **"OTP" appears in real debit alerts.** Many bank alerts end with "never share your OTP". Matching the word OTP drops genuine transactions. Match high-precision credential shapes ("123456 is your OTP"), not the word.
 - **`FormatException` prints its source.** `int.parse` on a captured group throws with the message text inside, which then ends up in logs. Use `tryParse` and sealed results, and log enums only.
 - **Kotlin `data class` prints its fields.** A generated `toString` on a type holding the SMS body leaks it into logs. Pigeon emits `data class` DTOs too. Never use `data class` for text-carrying types, and build Pigeon DTOs only in `ContractHost.kt`.

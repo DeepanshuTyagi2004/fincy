@@ -7,6 +7,8 @@ Read the `docs/` folder before starting work. It holds the project context.
 | Doc | Read it when |
 |---|---|
 | `docs/PROJECT_OVERVIEW.md` | Always first: what Fincy is, scope, principles |
+| `docs/STATUS.md` | Always, at session start: phase, what is built, in progress, next up, session log |
+| `docs/DECISIONS.md` | Before proposing anything that might contradict an earlier decision |
 | `docs/ARCHITECTURE.md` | Before any structural, data-flow or tech-stack change |
 | `docs/COMMON_FOOTSHOTS.md` | Before touching money, dates, parsing, dedup, privacy or Android background code |
 | `docs/REVIEW_CHECKLIST.md` | Before finishing a change or reviewing one |
@@ -14,11 +16,37 @@ Read the `docs/` folder before starting work. It holds the project context.
 
 Check `docs/` for any other documents relevant to the task before making product or architecture decisions.
 
+## Session workflow
+
+Each session must be able to start from the repo alone. Chat history and Claude memory are not the source of truth; `docs/` is.
+
+**At session start:**
+
+1. Read `docs/PROJECT_OVERVIEW.md`, `docs/STATUS.md` and the `docs/DECISIONS.md` log.
+2. Tell the user in one or two lines where the work stands (from `STATUS.md`) before starting the task.
+3. If the task conflicts with an Active decision, say so and ask before going ahead.
+
+**During the session:**
+
+- When the user makes or agrees to a significant decision (see `DECISIONS.md`, "What to record"), add it to `DECISIONS.md` right away, not at the end. Record only decisions the user made or agreed to. Do not log your own proposals as decisions.
+- To change an earlier decision, add a new row that supersedes it. Never rewrite an old row.
+- Put open questions for the user in `STATUS.md` under "Waiting on owner".
+
+**Before the session ends** (or when a task is finished, or the user says they are stopping):
+
+1. Update `docs/STATUS.md`: "Last updated", "Built", "In progress", "Next up", "Waiting on owner".
+2. Add a session log entry at the top: date, what changed, what is left open.
+3. If work stopped midway, say in "In progress" exactly where it stopped and the next step, so another session can resume it.
+
+Use absolute dates (YYYY-MM-DD) in all docs, never "today" or "last week".
+
 ## Keep docs up to date
 
 When your work changes something these docs describe, update the relevant doc in the same change:
 
-- **ARCHITECTURE.md:** new modules, folders, dependencies, data flow, platform channels, or schema changes. Move items from "(planned)" to built, and add a row to the decision log for significant decisions (date, decision, reason).
+- **ARCHITECTURE.md:** new modules, folders, dependencies, data flow, platform channels, or schema changes. Move items from "(planned)" to built, and keep §2 "Current state" accurate.
+- **DECISIONS.md:** every significant decision (see Session workflow).
+- **STATUS.md:** at the end of every session and whenever the phase, the in-progress work or the next steps change.
 - **COMMON_FOOTSHOTS.md:** when you hit (or narrowly avoid) a non-obvious bug or trap, add it with the fix.
 - **REVIEW_CHECKLIST.md / TESTING_CHECKLIST.md:** when a new area needs checking (for example a new ingestion source, new bank template, or new permission).
 - **PROJECT_OVERVIEW.md:** only when product scope or principles change, and only with the user's agreement.

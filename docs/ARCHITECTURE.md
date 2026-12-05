@@ -1,6 +1,6 @@
 # Fincy — Architecture
 
-> **Status:** The Phase 0 architecture was approved on 2026-11-09. The repo is a monorepo (`mobile/` Flutter app, `backend/` Node). On 2026-12-05 the backend stack changed from FastAPI to Node + Express + TypeScript (see §11, §14). Only the scaffolds are built. Everything below is the approved design and is **(planned)** until §2 says it is built. When code and this document disagree, fix whichever one is wrong.
+> **Status:** The Phase 0 architecture was approved on 2026-11-09. The repo is a monorepo (`mobile/` Flutter app, `backend/` Node). On 2026-12-05 the backend stack changed from FastAPI to Node + Express + TypeScript (see §11 and `DECISIONS.md` #12). Only the scaffolds are built. Everything below is the approved design and is **(planned)** until §2 says it is built. When code and this document disagree, fix whichever one is wrong.
 
 ## 1. High-level shape
 
@@ -41,7 +41,7 @@
 | Engine package | Not started (design approved). |
 | Native Android | Default Flutter host only. No custom Kotlin yet. |
 | Backend | Express 5 + TypeScript scaffold: env config (zod), `GET /health`, 404 and error handlers, Vitest + Supertest tests. No database yet. |
-| Docs | Overview, architecture (Phase 0 approved), checklists, footshots. |
+| Docs | Overview, status (session handoff), decision log, architecture (Phase 0 approved), checklists, footshots. |
 
 ## 3. Repository layout (planned)
 
@@ -126,7 +126,7 @@ EventInbox / SmsArchive / StructuredEvent (AA, future)
 - **Poison events:** an event that fails three times is dead-lettered as `Unknown(engineFault)` and acked, so it never blocks the queue or a cursor. A store-unavailable error aborts the run without counting. Five faults with no success also stop the run (a systemic fault).
 - **Catch-up and backfill** stop at the first failure. The cursor only reaches the last contiguous success.
 - **Templates** are per-bank JSON with a `rev`, plus required synthetic positive and negative fixtures. `TemplateBundle.load(previous:)` quarantines a template whose content changed without a rev bump. Every parse stores a `ParserStamp` (bundle version, template id and rev, engine rev). Generic catch-all templates are off by default.
-- **Re-parse:** `ReparsePlanner` selects events with stale stamps. The `Reprocessor` re-reads them from the system SMS store by id, verifies the fingerprint, and re-runs `Settler`. Notifications and deleted SMS cannot be re-parsed (accepted, see decision log).
+- **Re-parse:** `ReparsePlanner` selects events with stale stamps. The `Reprocessor` re-reads them from the system SMS store by id, verifies the fingerprint, and re-runs `Settler`. Notifications and deleted SMS cannot be re-parsed (accepted, see `DECISIONS.md` #6).
 - **Account Aggregator** and manual facts skip the parser and enter through `ingestStructured`, followed by the same reconcile and classify steps.
 
 ## 7. Reconciliation (planned)
@@ -225,22 +225,10 @@ AA becomes another source that skips parsing: an adapter maps AA data to `Struct
 10. Per-event write-unit throughput on a 10k-message backfill on a low-end device.
 11. Dual-SIM and multipart reassembly. iOS has no SMS source, so it relies on notifications, email or AA.
 12. Should the counterparty name sync by default, or only under `SyncScope.counterpartyNames`?
+13. Shared expenses and splitting (`DECISIONS.md` #17, #21, #22) are not in the Phase 0 design: data model, split inference, prompt surfaces, syncing groups between users, and settle-up via UPI intent. A non-user is identified by phone number (#25). Storing that number on the backend is personal data the non-user never consented to, so it needs a DPDP Act check. One design to evaluate: keep non-user splits and their numbers only on the inviting user's device, and sync them only after the person joins. Fallback (#25): people must join first.
+14. The UPI ID category registry (`DECISIONS.md` #16, #20) extends level 6 to P2P UPI IDs. It shares only an allowlist of general categories and returns top-5 percentages per UPI ID. Percentages are shown only once at least 5 distinct users have categorised the UPI ID (#24); the server must enforce this, not the app.
+15. Investment tracking (`DECISIONS.md` #19): sources and data model are not designed.
 
 ## 14. Decision log
 
-Record significant decisions here (date, decision, reason).
-
-| Date | Decision | Reason |
-|---|---|---|
-| 2026-11-07 | Flutter app with Android + iOS platforms, package `com.fincy.fincy` | Android-first with a path to iOS |
-| 2026-11-07 | SMS is the primary ingestion source; notifications secondary; AA future | SMS gives the broadest coverage in India without partner agreements |
-| 2026-11-09 | Business logic and all local state live in a pure-Dart package `packages/fincy_engine` behind one facade; `lib/features` is UI only (replaces the planned `lib/{core,data}` + `features/{ingestion,parsing,reconciliation,classification}`) | The build enforces "no Flutter in business logic" and single-writer state; the app cannot see tables or engine internals |
-| 2026-11-09 | Reconciliation is a pure set function over a re-derived neighborhood, not attach-on-arrival | Inbox scans, late notifications, refunds and re-parse make arrival order arbitrary; results must be order-independent and idempotent |
-| 2026-11-09 | User decisions are a separate authoritative layer that outranks all classification levels (changes the earlier §6 placement of corrections at level 4) | Principle 4: user corrections are authoritative; re-parse and re-classify can never overwrite them |
-| 2026-11-09 | Fincy stores no raw message text; the system SMS store is the re-parse source; notifications and deleted SMS are not re-parseable | Minimal privacy surface; a stored copy is one bug away from a log or an export |
-| 2026-11-09 | Native gate drops credential shapes before disk; residual OTP-with-amount may transit the encrypted queue ≤72 h, deleted on ack | A wider native OTP filter would drop real debit alerts that say "never share your OTP" |
-| 2026-11-09 | Native code gates and queues; Dart pulls with leases and acks after commit; a headless engine runs the same Dart entrypoint (with a kill switch) | One parsing implementation; at-least-once delivery plus idempotent identity gives exactly-once effect |
-| 2026-11-09 | One Pigeon contract source with a fingerprint handshake; gate rules derived from the Dart bundle | Prevents silent Kotlin/Dart drift (no hand-synced lists) |
-| 2026-11-09 | Non-financial messages are counted, never stored; generic templates off by default | ARCHITECTURE §5 "dropped early and never persisted"; principle 3, accuracy over appearance |
-| 2026-12-05 | Monorepo: Flutter app moved to `mobile/`, backend in `backend/`, shared `docs/` at the root | App and backend evolve together; the sync wire contract changes in one place |
-| 2026-12-05 | Backend is Node + Express 5 + TypeScript, replacing the planned FastAPI stack | Owner decision |
+The decision log lives in [`DECISIONS.md`](DECISIONS.md). Record every significant decision there, and update this document when a decision changes the design.

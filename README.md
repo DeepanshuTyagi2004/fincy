@@ -36,4 +36,4 @@ npm run typecheck   # backend tsc
 npm test            # flutter test, then backend vitest
 ```
 
-Read `docs/PROJECT_OVERVIEW.md` before starting work.
+Read `docs/PROJECT_OVERVIEW.md` before starting work, then `docs/STATUS.md` for where the work stands.
