@@ -262,6 +262,29 @@
     ok($('#owed').dataset.count === '4050' && text('#tb') === 'Split saved in Flat 302', $('#owed').dataset.count + ' / ' + text('#tb'));
     ok($('#sugg').style.display === 'none', 'sugg');
   });
+  const cssVar = (el, v) => getComputedStyle(el).getPropertyValue(v).trim();
+  check('light tokens and ink scope', async () => {
+    document.documentElement.dataset.theme = 'light'; await wait(50);
+    ok(cssVar(document.documentElement, '--bg') === '#EFEFEC', 'bg ' + cssVar(document.documentElement, '--bg'));
+    ok(cssVar(document.documentElement, '--dm-on') === '#A3A3AA', 'dm-on');
+    ok(cssVar($('.hero-wrap'), '--text') === '#F4F4F5', 'ink not dark inside');
+    ok(getComputedStyle($('.art-wrap')).display === 'none', 'art-wrap shown in light');
+    ok($$('[data-s="home"] .ink').length === 1 && $$('[data-s="split"] .ink').length === 1, 'one ink per screen');
+    document.documentElement.dataset.theme = 'dark';
+  });
+  check('dark home unchanged structure', async () => {
+    ok(getComputedStyle($('.hero-art')).display === 'none' && getComputedStyle($('.art-wrap')).display !== 'none', 'dark');
+  });
+  check('changing people resets custom shares and keeps the payer', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); click('[data-paid="rohan"]'); click('[data-act="sp-back"]'); await wait(50);
+    click('.person[data-person="priya"]'); await wait(50);
+    ok(text('#spSum') === 'Paid by Rohan · 2 people · ₹243 each', text('#spSum'));
+    ok(!$('[data-act="sp-save"]').disabled, 'save disabled');
+    click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); click('[data-act="sp-back"]'); await wait(50);
+    click('.person[data-person="rohan"]'); await wait(50);
+    ok(!text('#spSum').includes('custom') && !text('#spSum').includes('Paid by'), text('#spSum'));
+  });
   // ---- end of checks ----
 
   (async () => {

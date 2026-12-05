@@ -13,7 +13,7 @@
 @font-face{font-family:Geist;src:url("fonts/Geist-Variable.woff2") format("woff2");font-weight:100 900}
 @property --p{syntax:'<number>';inherits:false;initial-value:0}
 
-:root{
+:root,:root[data-theme=light] .ink{
   --e-std:cubic-bezier(.2,0,0,1);--e-emph:cubic-bezier(.05,.7,.1,1);--e-accel:cubic-bezier(.3,0,.8,.15);
   --e-spring:cubic-bezier(.32,.72,0,1);--e-bounce:cubic-bezier(.34,1.56,.64,1);
   --d-xs:120ms;--d-s:200ms;--d-m:320ms;--d-l:480ms;
@@ -28,16 +28,16 @@
   --o2:radial-gradient(circle at 30% 26%,#C9C9CF 0%,#6E6E76 26%,#26262A 62%,#0B0B0C 100%);
   --ring:conic-gradient(#5CC8B2,#1E1E21,#8E8E96,#0E3A33,#5CC8B2);
   --amb1:rgba(92,200,178,.2);--amb2:rgba(150,150,160,.12);
-  --scrim:rgba(0,0,0,.5);--board:#050506;--frame:#26262A;--selected:#F4F4F5;--on-selected:#0B0B0C;
+  --nav-shadow:0 16px 40px rgba(0,0,0,.25);--scrim:rgba(0,0,0,.5);--board:#050506;--frame:#26262A;--selected:#F4F4F5;--on-selected:#0B0B0C;
 }
 :root[data-theme=light]{
   color-scheme:light;
-  --bg:#F4F4F2;--surface:#FFFFFF;--surface-2:#EDEDEA;--surface-3:#E0E0DC;--line:rgba(0,0,0,.06);
+  --bg:#EFEFEC;--surface:#FFFFFF;--surface-2:#EDEDEA;--surface-3:#E0E0DC;--line:rgba(0,0,0,.06);
   --text:#111113;--text-2:#5C5C64;--text-3:#6A6A72;--accent:#0A7363;--on-accent:#FFFFFF;--accent-soft:#DDF0EB;
-  --glass:rgba(255,255,255,.55);--glass-2:rgba(255,255,255,.8);--glass-line:rgba(255,255,255,.9);--glass-hi:rgba(255,255,255,1);
-  --glass-shadow:0 12px 32px rgba(17,17,19,.08);--hero-glass:rgba(255,255,255,.5);--nav-glass:rgba(255,255,255,.66);--sheet:rgba(255,255,255,.92);
-  --dm-off:rgba(0,0,0,.07);--dm-on:#5C5C64;--wedge:rgba(0,0,0,.07);
-  --art-bg:#E7E7E3;--art-top:rgba(244,244,242,.6);--ridge-a:rgba(255,255,255,.4);--ridge-b:rgba(0,0,0,.07);
+  --glass:rgba(255,255,255,.82);--glass-2:rgba(255,255,255,.8);--glass-line:rgba(0,0,0,.06);--glass-hi:rgba(255,255,255,1);
+  --glass-shadow:0 1px 2px rgba(17,17,19,.05),0 10px 28px rgba(17,17,19,.07);--ink:#121214;--nav-shadow:0 2px 6px rgba(17,17,19,.06),0 16px 40px rgba(17,17,19,.12);--hero-glass:rgba(255,255,255,.5);--nav-glass:rgba(255,255,255,.66);--sheet:rgba(255,255,255,.92);
+  --dm-off:rgba(0,0,0,.05);--dm-on:#A3A3AA;--wedge:rgba(0,0,0,.07);
+  --art-bg:#E7E7E3;--art-top:rgba(239,239,236,.6);--ridge-a:rgba(255,255,255,.4);--ridge-b:rgba(0,0,0,.07);
   --o1:radial-gradient(circle at 32% 28%,#FFFFFF 0%,#BDEBE0 18%,#5FB8A6 48%,#1F7566 80%,#0E4C41 100%);
   --o2:radial-gradient(circle at 30% 26%,#FFFFFF 0%,#E4E4E0 30%,#A9A9AE 70%,#6E6E76 100%);
   --ring:conic-gradient(#0A7363,#FFFFFF,#A9A9AE,#BDEBE0,#0A7363);
@@ -127,7 +127,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .art-wrap::after{content:"";position:absolute;inset:0;background:linear-gradient(var(--art-top),transparent 28%)}
 .hdr .av{width:46px;height:46px;border-radius:50%;padding:2px;background:conic-gradient(var(--accent),var(--glass-line),var(--accent));flex:none}
 .hdr .av span{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:var(--surface-3);font-weight:600;color:var(--text)}
-.hero{margin-top:26px;border-radius:30px;padding:20px 20px 22px;text-align:center;background:var(--hero-glass);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-shadow)}
+.hero-art{display:none}
+.hero-wrap{margin-top:26px}
+:root[data-theme=light] .art-wrap{display:none}
+:root[data-theme=light] .ink{background:var(--ink);color:var(--text);border-radius:32px;box-shadow:var(--glass-shadow)}
+:root[data-theme=light] .hero-wrap{padding:14px;overflow:hidden;position:relative}
+:root[data-theme=light] .hero-art{display:block;position:absolute;inset:0}
+:root[data-theme=light] .hero-art svg{display:block;width:100%;height:100%}
+:root[data-theme=light] .hero-wrap .hero{position:relative;margin-top:0}
+.hero{border-radius:30px;padding:20px 20px 22px;text-align:center;background:var(--hero-glass);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-shadow)}
 .big{font-size:50px;font-weight:500;letter-spacing:-.04em;line-height:1.1;font-feature-settings:"tnum" 1;margin:6px 0 12px;white-space:nowrap}
 .acts{display:flex;gap:10px;margin-top:16px}
 .gbtn{height:56px;border-radius:28px;flex:1;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:500;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-shadow)}
@@ -159,7 +167,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .entered [data-in]{opacity:1;transform:none;transition:opacity 360ms var(--e-std) calc(var(--k)*45ms + 40ms),transform 600ms var(--e-emph) calc(var(--k)*45ms + 40ms)}
 
 /* nav */
-.nav{position:absolute;left:16px;right:16px;bottom:26px;height:72px;border-radius:36px;background:var(--nav-glass);backdrop-filter:blur(26px) saturate(1.4);-webkit-backdrop-filter:blur(26px) saturate(1.4);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),0 16px 40px rgba(0,0,0,.25);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 6px;z-index:35;transition:transform var(--d-l) var(--e-emph)}
+.nav{position:absolute;left:16px;right:16px;bottom:26px;height:72px;border-radius:36px;background:var(--nav-glass);backdrop-filter:blur(26px) saturate(1.4);-webkit-backdrop-filter:blur(26px) saturate(1.4);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),var(--nav-shadow);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 6px;z-index:35;transition:transform var(--d-l) var(--e-emph)}
 .nav.away{transform:translateY(140%);transition-timing-function:var(--e-accel);transition-duration:300ms}
 .nav .ind{position:absolute;top:7px;left:0;width:62px;height:56px;border-radius:28px;background:var(--glass-2);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi);transition:transform 520ms var(--e-bounce)}
 .ni{position:relative;height:56px;color:var(--text-3);font-size:10.5px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:color var(--d-s)}
@@ -560,11 +568,11 @@ const homeHTML = `
         <div class="row g12"><span class="av"><span>A</span></span><div><div style="font-size:13px;color:var(--text-2)">Good evening</div><div style="font-size:18px;font-weight:600;letter-spacing:-.01em">Aarav</div></div></div>
         <div class="row g8"><button class="gb p" aria-label="Search">${ic('search')}</button><button class="gb p" aria-label="Notifications">${ic('bell')}<span class="dot"></span></button></div>
       </div>
-      <div class="pad"><div class="hero" data-in>
+      <div class="pad"><div class="hero-wrap ink" data-in><div class="hero-art">${fluted(350, 236, 16)}</div><div class="hero">
         <div class="lbl" id="heroLbl">Spent in December</div>
         <div class="big" id="heroNum">${inr(42380.5, { paise: true })}</div>
         <span class="pill" id="heroPill">${ic('down')}12% less than November</span>
-      </div></div>
+      </div></div></div>
       <div class="pad acts" data-in>
         <button class="gbtn p" data-act="add">${ic('plus')}Add</button>
         <button class="gbtn rd p" data-act="swap" aria-label="Switch spent and received">${ic('swap')}</button>
@@ -696,7 +704,7 @@ const splitHTML = `
   ${amb('right:-60px;top:60px', 'left:-90px;top:500px')}
   <div class="scroll" style="padding-bottom:120px"><div class="pad top">
     <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Split the bill</div><button class="gb p" aria-label="About splits">${ic('info')}</button></div>
-    <div class="card-art" style="margin-top:18px" data-in>${fluted(350, 206, 16)}
+    <div class="card-art ink" style="margin-top:18px" data-in>${fluted(350, 206, 16)}
       <div class="ov"><div class="row between"><span class="pill" style="height:26px;font-size:12px">${ic('msg')}Found in your SMS</span><span class="lbl">HDFC ••4521</span></div>
         <div style="font-size:16px;font-weight:500;margin-top:12px">BESCOM electricity</div>
         <div class="big" style="font-size:40px;margin:0" data-count="3240" data-paise="1">₹0</div>
@@ -1002,8 +1010,11 @@ function spWho() {
   $('#spGroupName', phone).hidden = !sp.saveGroup;
   spFoot();
 }
+function spPeopleChanged() { // custom shares no longer match the people: back to Equally; the payer stays if still selected (spPayer)
+  const sp = S.sp; sp.mode = 'eq'; sp.shares = {}; sp.paidBy = spPayer();
+}
 function spPickGroup(id) {
-  const sp = S.sp;
+  const sp = S.sp; spPeopleChanged();
   if (sp.group === id) { sp.group = null; sp.people = new Set(); }
   else { sp.group = id; sp.people = new Set(GROUPS[id].members); sp.saveGroup = false; }
   spWho();
@@ -1011,11 +1022,11 @@ function spPickGroup(id) {
 function spTogglePerson(id) {
   const sp = S.sp;
   sp.people.has(id) ? sp.people.delete(id) : sp.people.add(id);
-  sp.group = null; spWho();
+  spPeopleChanged(); sp.group = null; spWho();
 }
 function spAddPerson(x) { // contact or typed number: joins the people list for this session and is selected
   PEOPLE[x.id] ||= { ...x, added: true };
-  S.sp.people.add(x.id); S.sp.group = null; spWho();
+  S.sp.people.add(x.id); S.sp.group = null; spPeopleChanged(); spWho();
 }
 function spAddPhone() {
   const d = $('#spPhone', phone).value.replace(/[\s-]/g, '').replace(/^\+91/, '').replace(/^0/, '');
