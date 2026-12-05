@@ -1,0 +1,83 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:drift/native.dart';
+import 'package:drift/isolate.dart' show DriftRemoteException;
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:sqlite3/common.dart';
+
+import 'key_store.dart';
+
+const _dbKeyName = 'ledger_db_key';
+const _fingerprintKeyName = 'fingerprint_key';
+const _dbFileName = 'fincy.db';
+const _keyBytes = 32;
+
+/// The opened engine, and whether the ledger had to start empty because the
+/// existing database could not be opened with the stored key.
+class AppStart {
+  const AppStart({required this.engine, required this.startedFresh});
+
+  final FincyEngine engine;
+  final bool startedFresh;
+}
+
+/// Throws [StateError] unless the linked SQLite is SQLite3MultipleCiphers.
+/// Plain SQLite would ignore `PRAGMA key` and write the ledger unencrypted.
+void checkCipher(CommonDatabase db) {
+  if (db.select('PRAGMA cipher').isEmpty) {
+    throw StateError('SQLite3MultipleCiphers is not linked; refusing to open');
+  }
+}
+
+/// Opens the encrypted ledger in [dataDir] and the engine on top of it.
+Future<AppStart> bootstrap({
+  required KeyStore keys,
+  required Directory dataDir,
+  required String bundleJson,
+}) async {
+  final dbKey = await _loadOrCreate(keys, _dbKeyName);
+  final fingerprintKey = await _loadOrCreate(keys, _fingerprintKeyName);
+  final file = File('${dataDir.path}/$_dbFileName');
+
+  Future<FincyEngine> open() => FincyEngine.open(
+    executor: NativeDatabase.createInBackground(
+      file,
+      setup: (db) {
+        checkCipher(db);
+        db.execute("PRAGMA key = \"x'${_hex(dbKey)}'\"");
+      },
+    ),
+    parserBundleJson: bundleJson,
+    fingerprintKey: fingerprintKey,
+  );
+
+  var engine = await open();
+  try {
+    // The engine opens lazily: read once so a wrong key fails here.
+    await engine.monthSummary(1970, 1);
+    return AppStart(engine: engine, startedFresh: false);
+  } catch (e) {
+    // SQLITE_NOTADB: the file is not a database under this key. Drift wraps
+    // errors from its background isolate.
+    final cause = e is DriftRemoteException ? e.remoteCause : e;
+    if (cause is! SqliteException || cause.resultCode != 26) rethrow;
+    await engine.close();
+    final stamp = DateTime.now().toUtc().millisecondsSinceEpoch;
+    file.renameSync('${file.path}.unreadable-$stamp');
+    engine = await open();
+    return AppStart(engine: engine, startedFresh: true);
+  }
+}
+
+Future<List<int>> _loadOrCreate(KeyStore keys, String name) async {
+  final existing = await keys.read(name);
+  if (existing != null && existing.length == _keyBytes) return existing;
+  final random = Random.secure();
+  final created = List<int>.generate(_keyBytes, (_) => random.nextInt(256));
+  await keys.write(name, created);
+  return created;
+}
+
+String _hex(List<int> bytes) =>
+    bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();

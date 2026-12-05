@@ -2,6 +2,9 @@ import 'dart:io';
 
 /// Hand-written files left out of the gate, each with its reason.
 const _excluded = {
+  'lib/app/key_store.dart':
+      'SecureKeyStore wraps the flutter_secure_storage plugin, which needs a '
+      'device; KeyStore is faked at the platform boundary in tests',
   'lib/app/theme/tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/fincy_motion.dart':
