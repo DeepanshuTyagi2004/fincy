@@ -1,0 +1,16 @@
+{
+  "name": "fincy",
+  "private": true,
+  "description": "Fincy monorepo: Flutter app (mobile/) and Node backend (backend/)",
+  "scripts": {
+    "install:all": "cd mobile && flutter pub get && cd ../backend && npm install",
+    "mobile": "cd mobile && flutter run",
+    "backend": "npm --prefix backend run dev",
+    "analyze": "cd mobile && flutter analyze --fatal-infos",
+    "typecheck": "npm --prefix backend run typecheck",
+    "test": "cd mobile && flutter test && cd ../backend && npm test"
+  },
+  "engines": {
+    "node": ">= 22.11.0"
+  }
+}

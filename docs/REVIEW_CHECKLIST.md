@@ -1,0 +1,58 @@
+# Fincy — Code Review Checklist
+
+Use this list for every change. Not every item applies to every change. Skip the ones that clearly do not apply, and do not skip the privacy section.
+
+## Correctness
+- [ ] The change does what it claims to do, and edge cases are handled (empty, null, malformed input).
+- [ ] Money is handled as integer paise. No `double` arithmetic on amounts.
+- [ ] Timestamps are stored in UTC, and timezone conversion happens only at display time.
+- [ ] Debit and credit direction is never guessed. Unknown stays unknown.
+- [ ] Missing transaction fields are left empty, not invented.
+- [ ] No financial event is silently discarded. Rejected or unknown events are recorded with a reason.
+
+## Privacy and security
+- [ ] Raw SMS or notification text is not logged, sent to analytics or crash reports, or uploaded.
+- [ ] OTPs, PINs, passwords and auth secrets are never parsed into storage or transmitted.
+- [ ] Account and card numbers are masked wherever they are stored or displayed.
+- [ ] No secrets or API keys are in code or config committed to git.
+- [ ] Any new data collected or sent is necessary and covered by an existing consent, or the consent docs are updated.
+- [ ] Data deletion and export still cover any new tables or fields.
+- [ ] Real personal SMS are not used as fixtures. Fixtures are synthetic only.
+- [ ] A new table has a `DataLifecycle` policy (the registry test fails otherwise).
+- [ ] No Kotlin type that holds message text is a `data class`. Pigeon DTOs carrying text are built only in `ContractHost.kt`.
+- [ ] Nothing after `Parser.parse` accepts `RawText`. No new free-text field without a closed-construction type (like `CounterpartyName`).
+
+## Ingestion and parsing
+- [ ] New or changed templates have regression fixtures, both positive and negative.
+- [ ] Parser rules are config or data driven, not one-off regexes scattered across files.
+- [ ] Parser version is bumped when extraction behaviour changes.
+- [ ] Deduplication does not merge distinct transactions that only share an amount and close timestamps.
+- [ ] Refunds, reversals, failed and pending states are handled, not treated as normal debits.
+- [ ] A template change bumps its `rev` (the bundle guard quarantines it otherwise) and adds synthetic fixtures.
+- [ ] A credential-shape change has Dart and Kotlin gate-parity fixtures.
+- [ ] Unknown direction never merges by proximity, only by a strong reference.
+- [ ] Non-financial messages leave no row (counter only).
+
+## Android and platform
+- [ ] Platform channel contracts are typed and versioned, and both the Kotlin and Dart sides are updated. The contract changes only in `pigeons/platform_contract.dart`, and the generated output is regenerated (`gen_contract --check`).
+- [ ] The BroadcastReceiver does minimal work and hands off to WorkManager.
+- [ ] The app behaves correctly when permissions are denied, revoked or never granted.
+- [ ] No Accessibility Service misuse, hidden APIs, or permission workarounds.
+- [ ] No new manifest permissions without a stated justification (and a Play policy check for restricted ones).
+
+## Architecture and code quality
+- [ ] Business logic stays out of widgets, and parsing and classification are pure Dart.
+- [ ] Business logic lives in `packages/fincy_engine`, never in `lib/`. A new public engine symbol is an explicit `show` diff in the barrel.
+- [ ] Each table keeps one writer (ARCHITECTURE §9). The UI mutates only through `engine.apply`.
+- [ ] No unnecessary abstraction, and no premature microservices or layers.
+- [ ] Merchant and category logic lives in one place, not duplicated across files.
+- [ ] DB schema changes include a Drift or backend migration.
+- [ ] Names, types and API contracts are explicit, with no `dynamic` where a type is known.
+
+## Tests
+- [ ] Unit tests cover parsing, classification and reconciliation changes.
+- [ ] Tests pass locally (`flutter test`, `dart test` in the engine, backend `npm test` and `npm run typecheck`), and `analyze --fatal-infos` is clean in both packages, including the architecture tests.
+- [ ] See `TESTING_CHECKLIST.md` for what to test.
+
+## Docs
+- [ ] The relevant `docs/` files are updated (architecture decisions, new footshots, checklist changes).

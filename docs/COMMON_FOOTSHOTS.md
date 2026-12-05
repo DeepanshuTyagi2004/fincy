@@ -1,0 +1,69 @@
+# Fincy — Common Footshots
+
+Mistakes that are easy to make in this project and costly to fix later. Add new ones when you hit them, and include the fix.
+
+## Money and data
+- **Storing amounts as `double`.** `0.1 + 0.2 != 0.3`, and totals drift. Store **integer paise** (`int`), and convert to rupees only for display.
+- **Parsing the wrong amount.** Many SMS contain both the transaction amount and the available balance (`Avl Bal Rs 12,345`). Extract by context, not "first number found".
+- **Treating every amount as an expense.** Promotions, offers, payment reminders, loan ads and OTPs all contain amounts. Classify the message first, then extract.
+- **Indian number grouping.** `1,00,000` is one lakh. A naive `#,###` parser breaks on it.
+- **Timezones.** SMS timestamps are device-local. Store UTC, and display in local time. Watch for 23:30 IST becoming the next day in UTC when grouping by day.
+- **Two-digit years and ambiguous dates.** `07-11-26` could be DD-MM-YY or YY-MM-DD depending on the bank. Use per-template formats, never global guessing.
+- **Inventing data.** If the merchant or reference is missing, leave it null. Do not fill in plausible values.
+
+## Deduplication
+- **Merging on amount + time alone.** Two ₹50 chai payments a minute apart are two transactions. Prefer UTR or UPI reference, then account + direction + amount + time window + counterparty.
+- **Double counting SMS + notification.** One payment often produces both. Reconcile into one canonical transaction and keep both source events.
+- **Refunds and reversals as income.** A refund should link to the original debit, not inflate income.
+- **Failed then retried payments.** "Transaction failed" followed by success means one debit, not two (and not zero).
+- **Attach-on-arrival matching.** Deciding "this event belongs to that transaction" when it arrives makes results depend on arrival order. A newest-first scan processes refunds before their purchases, which then never link. Re-derive the neighborhood from the set of events every time (`Reconciler.reconcile`).
+- **Live SMS and inbox rows disagree.** The `SMS_RECEIVED` copy has no inbox `_id` and a different timestamp from the stored row. Identity by `_id` alone, or by (sender, body, time), double-ingests or collapses. Use the inbox `_id` when known, else a keyed fingerprint within a tolerance, then backfill the id.
+- **Notification keys are reused and updated in place.** Apps reuse one notification id across payments. A notification key alone is not an identity, and never a merge reference. Use key + content fingerprint.
+- **Union-find through an unknown direction.** An unknown-direction event sharing one UTR with both a debit and a credit (own-account transfer) chain-merges them. Keep it alone and flag `ambiguousStrongMatch`.
+
+## Privacy
+- **Logging raw SMS.** `print(sms.body)` during debugging ends up in logcat, crash reports and bug tickets. Use the redacting logger only.
+- **OTPs in storage.** Drop OTP messages at classification. Never persist them. The native gate drops credential shapes before disk. The one accepted exception (decision log, 2026-11-09): an OTP that carries an amount and evades the shapes may sit encrypted in the native queue for up to 72 h, deleted on ack.
+- **"OTP" appears in real debit alerts.** Many bank alerts end with "never share your OTP". Matching the word OTP drops genuine transactions. Match high-precision credential shapes ("123456 is your OTP"), not the word.
+- **`FormatException` prints its source.** `int.parse` on a captured group throws with the message text inside, which then ends up in logs. Use `tryParse` and sealed results, and log enums only.
+- **Kotlin `data class` prints its fields.** A generated `toString` on a type holding the SMS body leaks it into logs. Pigeon emits `data class` DTOs too. Never use `data class` for text-carrying types, and build Pigeon DTOs only in `ContractHost.kt`.
+- **WorkManager input `Data` is unencrypted.** Never pass message text as work input. Queue it in the encrypted `PendingQueue` and pass nothing.
+- **Real SMS in fixtures.** Never commit real personal messages. Write synthetic fixtures.
+- **Hashing is not anonymisation.** UPI IDs and phone numbers are low-entropy. Plain hashes can be brute-forced. Use keyed HMAC plus cohort thresholds for anything shared.
+- **Uploading raw content "just for debugging".** The default is no raw SMS off-device, with no exceptions in production builds.
+
+## Android and platform
+- **Assuming the manifest permission equals Play approval.** `READ_SMS` / `RECEIVE_SMS` are restricted. Without an approved declaration the app is rejected. Treat it as a release gate.
+- **Heavy work in `BroadcastReceiver.onReceive`.** It has about 10 seconds and runs on the main thread. Use `goAsync()`, do only the gate and the encrypted queue append on a background executor, kick WorkManager, then `finish()`.
+- **WorkManager `KEEP` drops triggers.** An SMS arriving while a drain is running is ignored until the next kick. Use `APPEND_OR_REPLACE`.
+- **One poison event blocks the queue.** A batch-wide transaction, or an event that always throws, stalls every event behind it. Use one write unit per event and dead-letter after 3 faults, with a systemic stop so a bad release cannot dead-letter everything.
+- **Page cursor committed with the last event.** A failure in the middle of a page is then skipped forever. Advance the cursor per event, only to the last contiguous success.
+- **Two engines, one DB.** The UI and headless engines can both open the Drift file. Use IMMEDIATE transactions with the identity check inside, and refresh UI streams via `ledgerChangedElsewhere` → `notifyExternalWrite()`.
+- **Pigeon's codec is not a storage format.** Queue rows need their own schema version so rows written by an old app version still decode.
+- **Expecting the Flutter engine to be alive.** When an SMS arrives the app may be dead. Native code must queue the event safely, and Dart processes it later.
+- **OEM battery killers.** Xiaomi, Oppo, Vivo and others kill background work aggressively. Test on real devices, and support catch-up via historical scan from the last cursor.
+- **Re-scanning the whole inbox.** Keep a processing cursor. A full rescan is slow and causes duplicates.
+- **Ignoring revocation.** The user can revoke SMS or notification access at any time from system settings. Check on resume and degrade gracefully.
+- **Accessibility Service or default-SMS-app workarounds.** These are policy violations, not solutions. Do not use them.
+- **Platform channel drift.** Changing a method name or payload on one side only fails at runtime, not compile time. Keep the contract in one documented place and update both sides.
+
+## Parsing engine
+- **One giant regex file.** It becomes unmaintainable within a few banks. Use per-bank templates, versioned and data-driven.
+- **Hardcoding sender IDs only.** Sender IDs change (`VM-HDFCBK`, `AD-HDFCBK`, `JD-HDFCBK`...). Match on the stable suffix and support config updates.
+- **Not bumping the parser version.** Without it you cannot tell which transactions to re-parse after a fix.
+- **Calling an LLM per SMS.** It is slow, costly and leaks data. Use deterministic parsing first, and ML only for unresolved cases.
+
+## Node backend
+- **Error messages can contain request bodies.** A JSON parse error's `message` includes a fragment of the body, which can hold financial data. Never log or return `err.message`. See `backend/src/http/errors.ts`, tested in `backend/test/app.test.ts`.
+
+## Flutter and Dart
+- **Business logic in widgets.** It becomes untestable. Keep parsing and classification in pure Dart.
+- **Schema change without a migration.** Existing users' DB breaks on upgrade. Always add a Drift migration and test the upgrade from the previous version.
+- **Secrets in `--dart-define` or source.** These ship in the APK and are extractable. Keep real secrets server-side.
+- **Analyzer diagnostics are not compile errors.** `implementation_imports` and `invalid_use_of_internal_member` do not fail `flutter build`. CI must run `analyze --fatal-infos` and the architecture tests.
+- **Riverpod 3 moved `StateProvider` to legacy.** It is not exported from `flutter_riverpod`'s main library. Use `Notifier`.
+- **Drift row classes shadow domain names.** Generated `Transaction` and `Category` collide with domain types. Use `@DataClassName`.
+
+## Process
+- **Building features before Phase 0 approval.** The architecture must be reviewed first.
+- **Skipping real-device testing.** Emulators do not reproduce OEM background restrictions or real SMS delivery.

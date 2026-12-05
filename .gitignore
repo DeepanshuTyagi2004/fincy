@@ -1,0 +1,15 @@
+# Root ignores. mobile/.gitignore covers Flutter, Android and iOS build output.
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+
+# Secrets: only commit .env.example files
+.env
+.env.*
+!.env.example
+
+# Editors
+.idea/
+*.iml
