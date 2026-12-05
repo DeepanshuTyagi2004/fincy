@@ -6,13 +6,8 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/glass_panel.dart';
 
-/// Width of the sliding indicator (the prototype's `.ind`), capped by the slot.
-const double _indicatorWidth = 62;
-const double _barMinHeight = 72;
-const double _fabSize = 56;
 const int _slots = 5;
 const int _plusSlot = 2;
-const Duration _indicatorDuration = Duration(milliseconds: 520);
 
 /// The floating glass bottom bar: four tabs, a sliding indicator and the
 /// centre + button. [plusTurns] drives the + button's rotation (0.125 is the
@@ -63,12 +58,14 @@ class FincyNavBar extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, box) {
             final slot = (box.maxWidth - 2 * Space.s4) / _slots;
-            final width = slot < _indicatorWidth ? slot : _indicatorWidth;
+            final width = slot < Sizes.navIndicatorWidth
+                ? slot
+                : Sizes.navIndicatorWidth;
             return Stack(
               children: [
                 AnimatedPositioned(
                   key: const ValueKey('nav-indicator'),
-                  duration: reduced ? Duration.zero : _indicatorDuration,
+                  duration: reduced ? Duration.zero : FincyDurations.indicator,
                   curve: FincyCurves.overshoot,
                   top: Space.s8,
                   bottom: Space.s8,
@@ -86,7 +83,9 @@ class FincyNavBar extends StatelessWidget {
                   ),
                 ),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: _barMinHeight),
+                  constraints: const BoxConstraints(
+                    minHeight: Sizes.navBarMinHeight,
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: Space.s4),
                     child: Row(
@@ -149,7 +148,7 @@ class _NavItem extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: () => onTap(tab),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: _fabSize),
+          constraints: const BoxConstraints(minHeight: Sizes.fab),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: Space.s8),
             child: Column(
@@ -211,14 +210,14 @@ class _PlusButton extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: colors.accent.withValues(alpha: .45),
+                    color: colors.accent.withValues(alpha: Opacities.navGlow),
                     blurRadius: Space.s24,
                     offset: const Offset(0, Space.s8),
                   ),
                 ],
               ),
               child: SizedBox.square(
-                dimension: _fabSize,
+                dimension: Sizes.fab,
                 child: Icon(Icons.add_rounded, color: colors.onAccent),
               ),
             ),

@@ -21,22 +21,70 @@ Widget _scaffold({bool nav = false, bool fab = false, Widget? background}) =>
     );
 
 void main() {
-  testWidgets('keeps the body under the notch and above the home indicator', (
+  testWidgets('body starts below the notch and reaches the screen end', (
     tester,
   ) async {
     await pumpFincy(tester, _scaffold(), padding: notch);
     final body = tester.getRect(find.byKey(_bodyKey));
     expect(body.top, 59);
-    expect(body.bottom, 844 - 34);
+    expect(body.bottom, 844); // scrolls to the edge; FincyContentInset has 34
     expect(body.width, 390);
   });
 
-  testWidgets('bottom nav sits above the home indicator, body above the nav', (
+  testWidgets('bottom nav floats over the body, which keeps its full height', (
     tester,
   ) async {
     await pumpFincy(tester, _scaffold(nav: true), padding: notch);
     expect(tester.getRect(find.byKey(_navKey)).bottom, 844 - 34);
-    expect(tester.getRect(find.byKey(_bodyKey)).bottom, 844 - 34 - 56);
+    expect(tester.getRect(find.byKey(_bodyKey)).bottom, 844);
+    expect(tester.getRect(find.byKey(_bodyKey)).top, 59);
+  });
+
+  testWidgets('content inset is nav height plus home indicator', (
+    tester,
+  ) async {
+    double? inset;
+    Widget probe() => Builder(
+      builder: (context) {
+        inset = FincyContentInset.of(context);
+        return const SizedBox.expand();
+      },
+    );
+    await pumpFincy(
+      tester,
+      FincyScaffold(
+        body: probe(),
+        bottomNav: const SizedBox(height: 56, width: double.infinity),
+      ),
+      padding: notch,
+    );
+    expect(inset, 56 + 34);
+    await pumpFincy(tester, FincyScaffold(body: probe()), padding: notch);
+    expect(inset, 34);
+    // Same inset reaches a resized nav.
+    await pumpFincy(
+      tester,
+      FincyScaffold(
+        body: probe(),
+        bottomNav: const SizedBox(height: 80, width: double.infinity),
+      ),
+      padding: notch,
+    );
+    expect(inset, 80 + 34);
+  });
+
+  testWidgets('outside a scaffold the inset is 0', (tester) async {
+    double? inset;
+    await pumpFincy(
+      tester,
+      Builder(
+        builder: (context) {
+          inset = FincyContentInset.of(context);
+          return const SizedBox();
+        },
+      ),
+    );
+    expect(inset, 0);
   });
 
   testWidgets('floating action clears the nav, or the home indicator alone', (

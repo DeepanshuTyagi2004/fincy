@@ -35,7 +35,10 @@ class SectionHeader extends StatelessWidget {
         if (actionLabel != null) ...[
           const SizedBox(width: Space.s12),
           ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            constraints: const BoxConstraints(
+              minHeight: Space.minTarget,
+              minWidth: Space.minTarget,
+            ),
             child: InkWell(
               onTap: onAction,
               borderRadius: BorderRadius.circular(Radii.small),

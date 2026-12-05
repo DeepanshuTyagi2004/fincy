@@ -7,6 +7,9 @@ abstract final class Space {
   static const double s24 = 24;
   static const double s32 = 32;
   static const double s48 = 48;
+
+  /// Smallest touch target (UI_RULES.md §5).
+  static const double minTarget = 48;
 }
 
 /// Corner radii from the Fincy theme README ("Shape and spacing").
@@ -18,4 +21,71 @@ abstract final class Radii {
 
   /// Large enough to make any button or pill fully rounded.
   static const double pill = 999;
+}
+
+/// Fixed component sizes, each defined once.
+abstract final class Sizes {
+  /// Primary button height (the prototype's `.btn`).
+  static const double button = 56;
+
+  /// Round icon tile in a list row (`.tc`) and the icon inside it.
+  static const double tile = 46;
+  static const double tileIcon = 20;
+
+  /// Widest the content gets on tablets and unfolded foldables.
+  static const double maxContentWidth = 600;
+
+  /// The + button in the nav bar.
+  static const double fab = 56;
+
+  /// Floating nav bar: minimum height and the sliding indicator's width.
+  static const double navBarMinHeight = 72;
+  static const double navIndicatorWidth = 62;
+
+  /// Widest share of a list row the trailing amount takes before it scales down.
+  static const double rowTrailingShare = .45;
+
+  /// Spinner stroke width.
+  static const double spinnerStroke = 2;
+
+  /// How far the chooser card and its action row rise while entering.
+  static const double chooserCardRise = 48;
+  static const double chooserActionsRise = 16;
+
+  /// Dot matrix: pitch and dot radius for digits (amount display) and charts.
+  static const double dotDigitStep = 8;
+  static const double dotChartStep = 10;
+  static const double dotRadius = 3;
+  static const int dotChartRows = 8;
+}
+
+/// Frosted glass (MOTION.md §4, prototype `.gc`).
+abstract final class GlassTokens {
+  static const double blurSigma = 24;
+  static const double shadowBlur = 32;
+  static const double shadowOffsetY = 12;
+}
+
+/// Opacities by role.
+abstract final class Opacities {
+  /// Near-opaque fallback for glass on screens with two live blurs.
+  static const double solidGlass = .9;
+  static const double shadowDark = .35;
+  static const double shadowLight = .08;
+  static const double disabled = .4;
+  static const double scrim = .5;
+  static const double navGlow = .45;
+
+  /// Hero art top tint (prototype `art-top`).
+  static const double heroTintDark = .55;
+  static const double heroTintLight = .6;
+}
+
+/// Hero art fade (prototype `art-wrap` mask and `art-top` gradient).
+abstract final class HeroFade {
+  /// The art is opaque down to this fraction of its height, then fades out.
+  static const double solidUntil = .64;
+
+  /// The top tint fades out by this fraction.
+  static const double topTintUntil = .28;
 }

@@ -6,7 +6,7 @@ import '../app/theme/tokens.dart';
 
 enum FincyButtonKind { primary, secondary, text }
 
-/// The Fincy button: a 56 dp pill that scales to 0.96 while pressed
+/// The Fincy button: a pill (`Sizes.button` tall) that scales on press
 /// (MOTION.md §2, none under reduced motion). A null [onPressed] disables it.
 class FincyButton extends StatefulWidget {
   const FincyButton({
@@ -63,9 +63,9 @@ class _FincyButtonState extends State<FincyButton> {
     );
 
     return Opacity(
-      opacity: enabled ? 1 : .4,
+      opacity: enabled ? 1 : Opacities.disabled,
       child: AnimatedScale(
-        scale: _pressed && enabled && !reduced ? .96 : 1,
+        scale: _pressed && enabled && !reduced ? FincyMotion.pressScale : 1,
         duration: reduced ? Duration.zero : FincyDurations.xs,
         curve: FincyCurves.standard,
         child: Material(
@@ -79,7 +79,7 @@ class _FincyButtonState extends State<FincyButton> {
             onTap: widget.onPressed,
             onHighlightChanged: (down) => setState(() => _pressed = down),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
+              constraints: const BoxConstraints(minHeight: Sizes.button),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: Space.s24,

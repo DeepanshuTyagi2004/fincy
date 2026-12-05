@@ -4,8 +4,6 @@ import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_motion.dart';
 import '../app/theme/tokens.dart';
 
-const double _maxSheetWidth = 600;
-
 /// Opens a Fincy bottom sheet: rises on the spring curve (560 ms, 300 ms
 /// back), appears at once under reduced motion, and lifts above the keyboard.
 Future<T?> showFincyBottomSheet<T>(
@@ -20,13 +18,13 @@ Future<T?> showFincyBottomSheet<T>(
     useSafeArea: true,
     backgroundColor: context.fincyColors.bg.withValues(alpha: 0),
     elevation: 0,
-    constraints: const BoxConstraints(maxWidth: _maxSheetWidth),
+    constraints: const BoxConstraints(maxWidth: Sizes.maxContentWidth),
     sheetAnimationStyle: reduced
         ? AnimationStyle.noAnimation
         : const AnimationStyle(
-            duration: Duration(milliseconds: 560),
+            duration: FincyDurations.sheetOpen,
             curve: FincyCurves.spring,
-            reverseDuration: Duration(milliseconds: 300),
+            reverseDuration: FincyDurations.sheetClose,
             reverseCurve: FincyCurves.accelerate,
           ),
     builder: (context) =>

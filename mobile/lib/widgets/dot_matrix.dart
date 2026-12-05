@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_motion.dart';
+import '../app/theme/tokens.dart';
 
 /// 5x7 dot font copied from the prototype's `G` table (0-9, comma, full stop).
 const Map<String, List<String>> _glyphs = {
@@ -22,7 +23,7 @@ const Map<String, List<String>> _glyphs = {
 const int _glyphRows = 7;
 
 /// How long one dot takes to pop from 20% to full size.
-const Duration _popDuration = Duration(milliseconds: 260);
+const Duration _popDuration = FincyDurations.dotPop;
 
 enum _Tone { off, on, accent }
 
@@ -45,8 +46,8 @@ class DotMatrix extends StatefulWidget {
   const DotMatrix.digits(
     String text, {
     super.key,
-    this.step = 8,
-    this.radius = 3,
+    this.step = Sizes.dotDigitStep,
+    this.radius = Sizes.dotRadius,
     this.on,
     this.delay = Duration.zero,
   }) : semanticsLabel = text,
@@ -62,11 +63,11 @@ class DotMatrix extends StatefulWidget {
     List<int> values, {
     super.key,
     required this.semanticsLabel,
-    int rows = 8,
+    int rows = Sizes.dotChartRows,
     int cols = 1,
     int accentIndex = -1,
-    this.step = 10,
-    this.radius = 3,
+    this.step = Sizes.dotChartStep,
+    this.radius = Sizes.dotRadius,
     this.on,
     this.delay = Duration.zero,
   }) : _digits = null,
@@ -281,7 +282,10 @@ class _DotPainter extends CustomPainter {
       paint.color = dot.tone == _Tone.accent ? accent : on;
       canvas.drawCircle(
         center,
-        radius * (.2 + .8 * FincyCurves.overshoot.transform(t)),
+        radius *
+            (FincyMotion.dotStartScale +
+                (1 - FincyMotion.dotStartScale) *
+                    FincyCurves.overshoot.transform(t)),
         paint,
       );
     }

@@ -2,8 +2,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// UI_RULES.md §2 and §6: features and widgets use tokens only. A digit
-/// counts as a numeric literal only when it is not part of a name (`Space.s8`).
+/// UI_RULES.md §2 and §6 plus the owner rule of 2026-12-06: no magic numbers in
+/// UI code. Sizes, spacing, radii, durations, opacities, blur, offsets and
+/// scales all come from the tokens in `lib/app/theme/`. A digit counts as a
+/// numeric literal only when it is not part of a name (`Space.s8`). `0`, `1`,
+/// `0.0`, `1.0` and `double.infinity` are allowed.
+const _lit =
+    r'(?<![\w.])(?!(?:[01](?:\.0+)?)(?![\w.]))-?(?:\d+\.\d*|\.\d+|\d+)';
+
 final _banned = <String, RegExp>{
   'raw colour': RegExp(r'Color\(\s*0x'),
   'Color.fromARGB': RegExp(r'Color\s*\.\s*fromARGB\s*\('),
@@ -12,6 +18,25 @@ final _banned = <String, RegExp>{
   'fontSize': RegExp(r'\bfontSize\s*:'),
   'numeric EdgeInsets': RegExp(
     r'EdgeInsets\s*\.\s*(all|only|symmetric|fromLTRB)\s*\([^)]*(?<![\w.])\d',
+  ),
+  'numeric SizedBox size': RegExp(
+    r'\bSizedBox(?:\s*\.\s*(?:square|expand))?\s*\([^)]*\b(?:width|height|dimension)\s*:\s*' +
+        _lit,
+  ),
+  'numeric Radius': RegExp(
+    r'\b(?:Border)?Radius\s*\.\s*circular\s*\(\s*' + _lit,
+  ),
+  'numeric Offset or Size': RegExp(r'\b(?:Offset|Size)\s*\([^)]*' + _lit),
+  'numeric blur or spread': RegExp(
+    r'\b(?:blurRadius|spreadRadius)\s*:\s*' + _lit,
+  ),
+  'numeric Duration': RegExp(r'\bDuration\s*\(\s*\w+\s*:\s*' + _lit),
+  'numeric opacity': RegExp(
+    r'\.\s*(?:withValues\s*\(\s*alpha\s*:|withOpacity\s*\()\s*' + _lit,
+  ),
+  'numeric BoxConstraints': RegExp(
+    r'\bBoxConstraints(?:\s*\.\s*\w+)?\s*\([^)]*\b(?:min|max)(?:Width|Height)\s*:\s*' +
+        _lit,
   ),
 };
 
@@ -62,9 +87,45 @@ final i = EdgeInsets.symmetric(
 );
 final f = EdgeInsets.only(left: 4);
 final ok = EdgeInsets.all(Space.s8);
+final s1 = SizedBox(height: 12);
+final s2 = SizedBox.square(dimension: 46);
+final s3 = SizedBox(width: 8.5, child: x);
+final r1 = Radius.circular(12);
+final r2 = BorderRadius.circular(30);
+final o1 = Offset(0, 12);
+final o2 = Offset(.5 * w, 0);
+final z1 = Size(320, 568);
+final bl = BoxShadow(blurRadius: 32);
+final sp = BoxShadow(spreadRadius: 2);
+final du = Duration(milliseconds: 560);
+final ds = Duration(seconds: 20);
+final w1 = c.withValues(alpha: .9);
+final w2 = c.withOpacity(0.5);
+final b1 = BoxConstraints(minHeight: 48);
+final b2 = BoxConstraints(maxWidth: 600, minWidth: 0);
+final b3 = BoxConstraints.tightFor(width: 1, height: 1);
+final b4 = BoxConstraints(minWidth: 0, maxHeight: 12.5);
+''');
+    final okFile = File('${dir.path}/ok.dart')
+      ..writeAsStringSync('''
+final a = SizedBox(height: 0, width: double.infinity);
+final b = SizedBox.square(dimension: Sizes.tile);
+final c = Radius.circular(Radii.card);
+final d = Offset(0, GlassTokens.shadowOffsetY);
+final e = Duration(milliseconds: 0);
+final f = Duration.zero;
+final g = color.withValues(alpha: 0);
+final h = color.withValues(alpha: 1.0);
+final i = BoxConstraints(minHeight: Space.minTarget, maxWidth: 1);
+final j = Size(0.0, 1);
+final k = SizedBox(height: Space.s12 * 2);
 ''');
     final hits = scan([file]);
-    expect(hits, hasLength(9));
     expect(hits.any((h) => h.contains(':12:')), isFalse);
+    for (final name in _banned.keys) {
+      expect(hits.any((h) => h.endsWith(name)), isTrue, reason: name);
+    }
+    expect(hits, hasLength(26));
+    expect(scan([okFile]), isEmpty);
   });
 }

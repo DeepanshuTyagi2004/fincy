@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/fincy_motion.dart';
 
-const Duration _out = Duration(milliseconds: 90);
-const Duration _in = Duration(milliseconds: 240);
-const double _outScale = .985;
-const double _inScale = 1.015;
+const Duration _out = FincyDurations.tabOut;
+const Duration _in = FincyDurations.tabIn;
+const double _outScale = FincyMotion.tabOutScale;
+const double _inScale = FincyMotion.tabInScale;
 
 /// The tab container: keeps every visited tab alive and cross-fades between
 /// them with the fade-through of MOTION.md §3. The old tab fades out and

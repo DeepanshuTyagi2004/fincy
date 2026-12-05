@@ -10,8 +10,9 @@ import '../app/theme/tokens.dart';
 /// cannot keep 60 fps.
 enum GlassKind { blur, solid }
 
-/// A frosted glass panel: blur, fill, 1 px line, inner top highlight and a
-/// soft shadow. Use at most two live [GlassKind.blur] layers per screen.
+/// A frosted glass panel: blur, fill, 1 px line and inner top highlight. Only
+/// [GlassKind.solid] casts a soft shadow: Flutter paints a shadow under the
+/// whole box, so on translucent blur glass it would show through. Use at most two live [GlassKind.blur] layers per screen.
 class GlassPanel extends StatelessWidget {
   const GlassPanel({
     super.key,
@@ -39,7 +40,7 @@ class GlassPanel extends StatelessWidget {
         fill ??
         (kind == GlassKind.blur
             ? colors.glass
-            : colors.surface.withValues(alpha: .9));
+            : colors.surface.withValues(alpha: Opacities.solidGlass));
 
     final panel = DecoratedBox(
       decoration: BoxDecoration(
@@ -66,7 +67,10 @@ class GlassPanel extends StatelessWidget {
       return ClipRRect(
         borderRadius: shape,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          filter: ImageFilter.blur(
+            sigmaX: GlassTokens.blurSigma,
+            sigmaY: GlassTokens.blurSigma,
+          ),
           child: panel,
         ),
       );
@@ -79,9 +83,11 @@ class GlassPanel extends StatelessWidget {
         borderRadius: shape,
         boxShadow: [
           BoxShadow(
-            color: colors.ink.withValues(alpha: dark ? .35 : .08),
-            blurRadius: 32,
-            offset: const Offset(0, 12),
+            color: colors.ink.withValues(
+              alpha: dark ? Opacities.shadowDark : Opacities.shadowLight,
+            ),
+            blurRadius: GlassTokens.shadowBlur,
+            offset: const Offset(0, GlassTokens.shadowOffsetY),
           ),
         ],
       ),

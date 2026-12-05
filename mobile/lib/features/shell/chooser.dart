@@ -8,16 +8,14 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/glass_panel.dart';
 
-/// Opening runs 520 ms, the bottom row starting 40 ms later; closing is a
-/// 200 ms accelerate (MOTION.md §3).
-const Duration chooserOpenDuration = Duration(milliseconds: 560);
-const Duration chooserCloseDuration = Duration(milliseconds: 200);
-const double _cardRise = 48;
-const double _actionsRise = 16;
-const double _cardStartScale = .92;
-const double _minTarget = 48;
-const double _rowShare = 40 / 560;
-const double _cardEnd = 520 / 560;
+/// Opening runs the card for 520 ms with the bottom row starting 40 ms later;
+/// closing is a 200 ms accelerate (MOTION.md §3). Durations are tokens.
+final double _rowShare =
+    FincyDurations.chooserRowDelay.inMilliseconds /
+    FincyDurations.chooserOpen.inMilliseconds;
+final double _cardEnd =
+    FincyDurations.chooserCardEnd.inMilliseconds /
+    FincyDurations.chooserOpen.inMilliseconds;
 
 /// The + chooser card: "Split a recent payment" with up to three recent
 /// debits, and the Split and Add expense row at the bottom. [animation] runs
@@ -46,12 +44,12 @@ class Chooser extends StatelessWidget {
 
     final card = CurvedAnimation(
       parent: animation,
-      curve: const Interval(0, _cardEnd, curve: FincyCurves.overshoot),
+      curve: Interval(0, _cardEnd, curve: FincyCurves.overshoot),
       reverseCurve: FincyCurves.accelerate,
     );
     final actions = CurvedAnimation(
       parent: animation,
-      curve: const Interval(_rowShare, 1, curve: FincyCurves.overshoot),
+      curve: Interval(_rowShare, 1, curve: FincyCurves.overshoot),
       reverseCurve: FincyCurves.accelerate,
     );
 
@@ -61,7 +59,7 @@ class Chooser extends StatelessWidget {
       label: l10n.navNew,
       child: _Rise(
         animation: card,
-        rise: _cardRise,
+        rise: Sizes.chooserCardRise,
         scaled: true,
         child: GlassPanel(
           kind: GlassKind.solid,
@@ -96,7 +94,7 @@ class Chooser extends StatelessWidget {
                 ),
               _Rise(
                 animation: actions,
-                rise: _actionsRise,
+                rise: Sizes.chooserActionsRise,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     border: recents.isEmpty
@@ -167,7 +165,9 @@ class _Rise extends StatelessWidget {
           offset: Offset(0, rise * (1 - v)),
           child: scaled
               ? Transform.scale(
-                  scale: _cardStartScale + (1 - _cardStartScale) * v,
+                  scale:
+                      FincyMotion.chooserStartScale +
+                      (1 - FincyMotion.chooserStartScale) * v,
                   alignment: Alignment.bottomCenter,
                   child: child,
                 )
@@ -204,7 +204,7 @@ class _PayChip extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: _minTarget),
+            constraints: const BoxConstraints(minHeight: Space.minTarget),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: Space.s16,
@@ -252,7 +252,7 @@ class _ActionPill extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: _minTarget),
+            constraints: const BoxConstraints(minHeight: Space.minTarget),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: Space.s12,

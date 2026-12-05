@@ -3,9 +3,6 @@ import 'package:flutter/material.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/tokens.dart';
 
-/// Share of the row the trailing amount may take before it scales down.
-const double _trailingShare = .45;
-
 /// A list row (the prototype's `.tx`): round icon tile, title and subtitle that
 /// truncate with an ellipsis, and a trailing widget (usually an `AmountText`)
 /// that scales down rather than overflow. Grows with text size; at least 48 dp
@@ -37,7 +34,7 @@ class ListRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
 
     final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
+      constraints: const BoxConstraints(minHeight: Space.minTarget),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: Space.s12),
         child: LayoutBuilder(
@@ -51,8 +48,8 @@ class ListRow extends StatelessWidget {
                     border: Border.all(color: colors.line),
                   ),
                   child: SizedBox.square(
-                    dimension: 46,
-                    child: Icon(icon, color: colors.text, size: 20),
+                    dimension: Sizes.tile,
+                    child: Icon(icon, color: colors.text, size: Sizes.tileIcon),
                   ),
                 ),
                 const SizedBox(width: Space.s12),
@@ -81,7 +78,7 @@ class ListRow extends StatelessWidget {
                 const SizedBox(width: Space.s12),
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxWidth: box.maxWidth * _trailingShare,
+                    maxWidth: box.maxWidth * Sizes.rowTrailingShare,
                   ),
                   child: trailing,
                 ),

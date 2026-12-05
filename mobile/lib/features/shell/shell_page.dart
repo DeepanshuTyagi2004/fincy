@@ -12,10 +12,6 @@ import 'chooser.dart';
 import 'coming_soon_sheet.dart';
 import 'fincy_nav_bar.dart';
 
-/// An eighth of a turn (45 degrees): the + becomes a ×.
-const double _closeTurns = .125;
-const double _scrimOpacity = .5;
-
 /// The frame around the four tabs: the tab container, the floating nav bar
 /// and the + chooser with its scrim. Only the nav bar sits above the scrim, so
 /// tapping a tab closes the chooser and switches in one tap.
@@ -32,8 +28,8 @@ class _ShellPageState extends ConsumerState<ShellPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _chooser = AnimationController(
     vsync: this,
-    duration: chooserOpenDuration,
-    reverseDuration: chooserCloseDuration,
+    duration: FincyDurations.chooserOpen,
+    reverseDuration: FincyDurations.chooserClose,
   );
   bool _open = false;
 
@@ -106,7 +102,7 @@ class _ShellPageState extends ConsumerState<ShellPage>
                         behavior: HitTestBehavior.opaque,
                         onTap: () => _setOpen(false),
                         child: ColoredBox(
-                          color: colors.ink.withValues(alpha: _scrimOpacity),
+                          color: colors.ink.withValues(alpha: Opacities.scrim),
                         ),
                       ),
                     ),
@@ -145,9 +141,10 @@ class _ShellPageState extends ConsumerState<ShellPage>
           currentIndex: index,
           onTab: _goTab,
           onPlus: () => _setOpen(!_open),
-          plusTurns: Tween<double>(begin: 0, end: _closeTurns).animate(
-            CurvedAnimation(parent: _chooser, curve: FincyCurves.overshoot),
-          ),
+          plusTurns: Tween<double>(begin: 0, end: FincyMotion.plusCloseTurns)
+              .animate(
+                CurvedAnimation(parent: _chooser, curve: FincyCurves.overshoot),
+              ),
           plusOpen: _open,
         ),
       ),

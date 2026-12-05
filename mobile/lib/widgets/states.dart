@@ -23,7 +23,7 @@ class LoadingState extends StatelessWidget {
               child: SizedBox.square(
                 dimension: Space.s32,
                 child: CircularProgressIndicator(
-                  strokeWidth: Space.s4 / 2,
+                  strokeWidth: Sizes.spinnerStroke,
                   color: colors.accent,
                 ),
               ),
