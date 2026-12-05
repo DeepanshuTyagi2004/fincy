@@ -32,6 +32,12 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Hashing is not anonymisation.** UPI IDs and phone numbers are low-entropy. Plain hashes can be brute-forced. Use keyed HMAC plus cohort thresholds for anything shared.
 - **Uploading raw content "just for debugging".** The default is no raw SMS off-device, with no exceptions in production builds.
 
+## iOS
+- **An App Intent that returns a value.** iOS then asks "Allow … to output …?" on the first run, which a locked phone cannot answer, and the message is lost. The ingestion intent returns nothing (`IOS_INGESTION.md` §2).
+- **Intent compiled into a plugin or pod.** It can go missing from the Shortcuts action list. Keep it in the main app target.
+- **Screen Unknown Senders on.** Bank SMS from business names are screened and the automation never runs. Setup must check for it.
+- **Queue file unavailable before first unlock.** With the default data protection class, writes fail after a restart until the user unlocks. Use a class that allows writes after first unlock.
+
 ## Android and platform
 - **Assuming the manifest permission equals Play approval.** `READ_SMS` / `RECEIVE_SMS` are restricted. Without an approved declaration the app is rejected. Treat it as a release gate.
 - **Reading SMS through the notification listener.** Adding Google Messages or an OEM messaging app to the listener allowlist reads SMS without the SMS permission. Play bans deriving SMS data "using alternative methods", and it can cost the SMS exception. Allowlist bank and UPI apps only.
