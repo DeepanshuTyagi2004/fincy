@@ -384,6 +384,17 @@
     click('#itabs [data-tab="spent"]'); await wait(50);
     ok(text('#catRead .l') === 'Food & dining · ₹11,866', 'back to spent');
   });
+  check('reduced motion: centre digits do not pop', async () => {
+    ok(document.documentElement.classList.contains('reduce'), 'reduce on');
+    await openInsights(); click('button[data-cat="1"]'); await wait(50);
+    const pops = $$('#dcen .pop');
+    ok(pops.length > 0 && pops.every((c) => getComputedStyle(c).animationName === 'none' && getComputedStyle(c).opacity === '1'), 'digits animate or hidden');
+  });
+  check('chips have a 44px hit area', async () => {
+    await openInsights();
+    const b = $('#dchips button'), r = b.getBoundingClientRect(), q = getComputedStyle(b, '::before');
+    ok(r.height < 36 && parseFloat(q.height) >= 44, 'chip ' + r.height + ', before height ' + q.height);
+  });
   check('donut is described for screen readers', async () => {
     await openInsights();
     const ring = $('#donut svg[role="img"]');

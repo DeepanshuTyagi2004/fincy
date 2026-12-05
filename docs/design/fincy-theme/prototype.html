@@ -213,6 +213,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .entered .dm .dt{transition:opacity 220ms var(--e-std) calc(240ms + var(--i,0)*7ms),transform 420ms var(--e-bounce) calc(240ms + var(--i,0)*7ms),fill 200ms var(--e-std)}
 .dchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .dchips button{height:30px;padding:0 10px;border-radius:15px;font-size:12px;font-weight:500;border:1px solid var(--glass-line);background:var(--glass);display:inline-flex;align-items:center;gap:6px;color:var(--text-2);transition:background 200ms var(--e-std),color 200ms var(--e-std)}
+.dchips button{position:relative}.dchips button::before{content:'';position:absolute;inset:-8px 0}
 .dchips button i{width:8px;height:8px;border-radius:50%;display:block;background:var(--cat-a);transition:background 200ms var(--e-std)}
 .dchips button i.cb{background:var(--cat-b)}
 .dchips button.on{background:var(--selected);color:var(--on-selected)}
@@ -379,6 +380,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .reduce [data-in]{transform:none!important;transition:opacity 150ms linear!important}
 .reduce .dm .d1,.reduce .dm .d2{opacity:1!important;transform:none!important;transition:none!important}
 .reduce .dchips button,.reduce .dchips button i{transition:none!important}
+.reduce .dm.st .pop{animation:none!important}
 .reduce .nav .ind,.reduce .tabs .ti,.reduce .seg .si,.reduce .isl,.reduce .sheet,.reduce .fab{transition-duration:1ms!important}
 .still,.still *{transition:none!important;animation-play-state:paused!important}
 .still .dm .pop{animation:none!important}
@@ -1470,6 +1472,8 @@ function reset() {
   $('#nav', phone).classList.remove('away');
   $('#isl', phone).classList.remove('wide');
   $('#sugg', phone).style.display = '';
+  $('#dcard', phone).dataset.set = 'spent'; $('#dcard', phone).innerHTML = donutCard('spent'); // back to Spent, largest category
+  $$('#itabs button', phone).forEach((b) => b.classList.toggle('on', b.dataset.tab === 'spent'));
   S.tab = 'home'; moveInd('home'); scr('home').classList.add('show');
 }
 
