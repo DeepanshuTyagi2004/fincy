@@ -8,21 +8,104 @@
   "@amountSpentLabel": {
     "description": "Screen reader label for an amount spent. The amount is already grouped, for example 1,250.50.",
     "placeholders": {
-      "amount": {"type": "String"}
+      "amount": {
+        "type": "String"
+      }
     }
   },
   "amountReceivedLabel": "plus {amount} rupees",
   "@amountReceivedLabel": {
     "description": "Screen reader label for an amount received.",
     "placeholders": {
-      "amount": {"type": "String"}
+      "amount": {
+        "type": "String"
+      }
     }
   },
   "amountLabel": "{amount} rupees",
   "@amountLabel": {
     "description": "Screen reader label for an amount with no direction.",
     "placeholders": {
-      "amount": {"type": "String"}
+      "amount": {
+        "type": "String"
+      }
     }
+  },
+  "tabHome": "Home",
+  "@tabHome": {
+    "description": "Bottom navigation tab: home."
+  },
+  "tabInsights": "Insights",
+  "@tabInsights": {
+    "description": "Bottom navigation tab: spending insights."
+  },
+  "tabBudgets": "Budgets",
+  "@tabBudgets": {
+    "description": "Bottom navigation tab: budgets."
+  },
+  "tabSplits": "Splits",
+  "@tabSplits": {
+    "description": "Bottom navigation tab: shared expenses."
+  },
+  "navNew": "New",
+  "@navNew": {
+    "description": "Screen reader label of the + button while the chooser is closed."
+  },
+  "navClose": "Close",
+  "@navClose": {
+    "description": "Screen reader label of the + button while the chooser is open."
+  },
+  "chooserTitle": "Split a recent payment",
+  "@chooserTitle": {
+    "description": "Title of the + chooser card above the recent payments."
+  },
+  "chooserSplit": "Split",
+  "@chooserSplit": {
+    "description": "Chooser action: start a split."
+  },
+  "chooserAddExpense": "Add expense",
+  "@chooserAddExpense": {
+    "description": "Chooser action: add an expense by hand."
+  },
+  "chooserUnknownPayee": "Unknown payee",
+  "@chooserUnknownPayee": {
+    "description": "Payee shown on a recent payment with no merchant name."
+  },
+  "chooserRecentLabel": "{payee}, {amount}",
+  "@chooserRecentLabel": {
+    "description": "Screen reader label of a recent payment chip. The amount is formatted, for example ₹250.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "comingSoonTitle": "{feature} is coming soon",
+  "@comingSoonTitle": {
+    "description": "Title of the sheet shown for a feature that is not built yet.",
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "comingSoonBody": "We are still building this. Everything else keeps working.",
+  "@comingSoonBody": {
+    "description": "Body of the coming-soon sheet."
+  },
+  "comingSoonClose": "Close",
+  "@comingSoonClose": {
+    "description": "Button that closes the coming-soon sheet."
+  },
+  "transactionTitle": "Transaction",
+  "@transactionTitle": {
+    "description": "Title of the transaction detail screen."
+  },
+  "freshStartNotice": "Fincy could not open your saved data on this device, so it started fresh.",
+  "@freshStartNotice": {
+    "description": "Plain notice shown once when the local database could not be opened."
   }
 }

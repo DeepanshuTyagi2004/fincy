@@ -1,0 +1,50 @@
+import 'package:go_router/go_router.dart';
+
+import '../features/budgets/budgets_page.dart';
+import '../features/home/home_page.dart';
+import '../features/insights/insights_page.dart';
+import '../features/shell/fade_through_branches.dart';
+import '../features/shell/shell_page.dart';
+import '../features/splits/splits_page.dart';
+import '../features/transaction/transaction_page.dart';
+
+/// The app's routes: four tabs in a shell that keeps each tab's state, and
+/// the transaction detail pushed above the shell. `/onboarding` joins with the
+/// SMS disclosure screen.
+GoRouter createRouter({String initialLocation = '/home'}) => GoRouter(
+  initialLocation: initialLocation,
+  routes: [
+    StatefulShellRoute(
+      builder: (context, state, shell) => ShellPage(navigationShell: shell),
+      navigatorContainerBuilder: (context, shell, children) =>
+          FadeThroughBranches(index: shell.currentIndex, children: children),
+      branches: [
+        StatefulShellBranch(
+          routes: [GoRoute(path: '/home', builder: (_, _) => const HomePage())],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/insights', builder: (_, _) => const InsightsPage()),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/budgets', builder: (_, _) => const BudgetsPage()),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/splits', builder: (_, _) => const SplitsPage()),
+          ],
+        ),
+      ],
+    ),
+    GoRoute(
+      path: '/txn/:id',
+      redirect: (context, state) =>
+          int.tryParse(state.pathParameters['id']!) == null ? '/home' : null,
+      builder: (_, state) =>
+          TransactionPage(id: int.parse(state.pathParameters['id']!)),
+    ),
+  ],
+);

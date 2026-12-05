@@ -1,0 +1,104 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../l10n/gen/app_localizations.dart';
+import 'bootstrap.dart';
+import 'key_store.dart';
+import 'providers.dart';
+import 'router.dart';
+import 'theme/fincy_theme.dart';
+
+/// Opens the encrypted ledger and returns the running app, ready for
+/// `runApp`. The platform lookups (key store, data directory, bundle asset)
+/// are arguments so tests can fake them.
+Future<Widget> startApp({
+  required KeyStore keys,
+  required Directory dataDir,
+  required String bundleJson,
+}) async {
+  final start = await bootstrap(
+    keys: keys,
+    dataDir: dataDir,
+    bundleJson: bundleJson,
+  );
+  return ProviderScope(
+    overrides: [engineProvider.overrideWithValue(start.engine)],
+    child: FincyApp(startedFresh: start.startedFresh),
+  );
+}
+
+/// The app: theme follows the system, routes from [createRouter]. With
+/// [startedFresh] it shows a one-time notice that the saved data could not be
+/// opened.
+class FincyApp extends StatefulWidget {
+  const FincyApp({super.key, this.router, this.startedFresh = false});
+
+  /// For tests that start on another route; the app owns its own otherwise.
+  final GoRouter? router;
+  final bool startedFresh;
+
+  @override
+  State<FincyApp> createState() => _FincyAppState();
+}
+
+class _FincyAppState extends State<FincyApp> {
+  late final GoRouter _router = widget.router ?? createRouter();
+
+  @override
+  void dispose() {
+    if (widget.router == null) _router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp.router(
+    routerConfig: _router,
+    onGenerateTitle: (context) => AppLocalizations.of(context).appName,
+    theme: FincyTheme.light(),
+    darkTheme: FincyTheme.dark(),
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) =>
+        _FreshStartNotice(show: widget.startedFresh, child: child!),
+  );
+}
+
+class _FreshStartNotice extends StatefulWidget {
+  const _FreshStartNotice({required this.show, required this.child});
+
+  final bool show;
+  final Widget child;
+
+  @override
+  State<_FreshStartNotice> createState() => _FreshStartNoticeState();
+}
+
+class _FreshStartNoticeState extends State<_FreshStartNotice> {
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.show) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).freshStartNotice),
+          showCloseIcon: true,
+          duration: const Duration(seconds: 10),
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

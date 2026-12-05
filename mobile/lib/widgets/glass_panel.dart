@@ -19,6 +19,7 @@ class GlassPanel extends StatelessWidget {
     this.kind = GlassKind.blur,
     this.radius = Radii.card,
     this.padding = EdgeInsets.zero,
+    this.fill,
   });
 
   final Widget child;
@@ -26,18 +27,23 @@ class GlassPanel extends StatelessWidget {
   final double radius;
   final EdgeInsetsGeometry padding;
 
+  /// Replaces the kind's default fill (the nav bar's own glass tint).
+  final Color? fill;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final shape = BorderRadius.circular(radius);
-    final fill = kind == GlassKind.blur
-        ? colors.glass
-        : colors.surface.withValues(alpha: .9);
+    final paint =
+        fill ??
+        (kind == GlassKind.blur
+            ? colors.glass
+            : colors.surface.withValues(alpha: .9));
 
     final panel = DecoratedBox(
       decoration: BoxDecoration(
-        color: fill,
+        color: paint,
         borderRadius: shape,
         border: Border.all(color: colors.glassLine),
       ),

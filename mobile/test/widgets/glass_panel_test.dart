@@ -40,6 +40,24 @@ void main() {
     });
   }
 
+  testWidgets('a custom fill replaces the default', (tester) async {
+    const tint = Color(0xFF123456);
+    await pumpFincy(
+      tester,
+      const Scaffold(
+        body: Center(
+          child: GlassPanel(fill: tint, child: Text('Tinted')),
+        ),
+      ),
+    );
+    final fills = tester
+        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .map((d) => d.decoration)
+        .whereType<BoxDecoration>()
+        .map((d) => d.color);
+    expect(fills, contains(tint));
+  });
+
   testWidgets('fits 320 x 568 at text scale 2.0 with a notch', (tester) async {
     await pumpFincy(
       tester,

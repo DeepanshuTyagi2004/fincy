@@ -25,4 +25,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String amountLabel(String amount) {
     return '$amount rupees';
   }
+
+  @override
+  String get tabHome => 'Home';
+
+  @override
+  String get tabInsights => 'Insights';
+
+  @override
+  String get tabBudgets => 'Budgets';
+
+  @override
+  String get tabSplits => 'Splits';
+
+  @override
+  String get navNew => 'New';
+
+  @override
+  String get navClose => 'Close';
+
+  @override
+  String get chooserTitle => 'Split a recent payment';
+
+  @override
+  String get chooserSplit => 'Split';
+
+  @override
+  String get chooserAddExpense => 'Add expense';
+
+  @override
+  String get chooserUnknownPayee => 'Unknown payee';
+
+  @override
+  String chooserRecentLabel(String payee, String amount) {
+    return '$payee, $amount';
+  }
+
+  @override
+  String comingSoonTitle(String feature) {
+    return '$feature is coming soon';
+  }
+
+  @override
+  String get comingSoonBody =>
+      'We are still building this. Everything else keeps working.';
+
+  @override
+  String get comingSoonClose => 'Close';
+
+  @override
+  String get transactionTitle => 'Transaction';
+
+  @override
+  String get freshStartNotice =>
+      'Fincy could not open your saved data on this device, so it started fresh.';
 }

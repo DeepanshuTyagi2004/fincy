@@ -2,6 +2,9 @@ import 'dart:io';
 
 /// Hand-written files left out of the gate, each with its reason.
 const _excluded = {
+  'lib/main.dart':
+      'main() calls the path_provider and flutter_secure_storage plugins and '
+      'runApp, which need a device; startApp holds the tested logic',
   'lib/app/key_store.dart':
       'SecureKeyStore wraps the flutter_secure_storage plugin, which needs a '
       'device; KeyStore is faked at the platform boundary in tests',

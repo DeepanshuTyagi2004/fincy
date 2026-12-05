@@ -117,6 +117,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{amount} rupees'**
   String amountLabel(String amount);
+
+  /// Bottom navigation tab: home.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get tabHome;
+
+  /// Bottom navigation tab: spending insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Insights'**
+  String get tabInsights;
+
+  /// Bottom navigation tab: budgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets'**
+  String get tabBudgets;
+
+  /// Bottom navigation tab: shared expenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Splits'**
+  String get tabSplits;
+
+  /// Screen reader label of the + button while the chooser is closed.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get navNew;
+
+  /// Screen reader label of the + button while the chooser is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get navClose;
+
+  /// Title of the + chooser card above the recent payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Split a recent payment'**
+  String get chooserTitle;
+
+  /// Chooser action: start a split.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get chooserSplit;
+
+  /// Chooser action: add an expense by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense'**
+  String get chooserAddExpense;
+
+  /// Payee shown on a recent payment with no merchant name.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown payee'**
+  String get chooserUnknownPayee;
+
+  /// Screen reader label of a recent payment chip. The amount is formatted, for example ₹250.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee}, {amount}'**
+  String chooserRecentLabel(String payee, String amount);
+
+  /// Title of the sheet shown for a feature that is not built yet.
+  ///
+  /// In en, this message translates to:
+  /// **'{feature} is coming soon'**
+  String comingSoonTitle(String feature);
+
+  /// Body of the coming-soon sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'We are still building this. Everything else keeps working.'**
+  String get comingSoonBody;
+
+  /// Button that closes the coming-soon sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get comingSoonClose;
+
+  /// Title of the transaction detail screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get transactionTitle;
+
+  /// Plain notice shown once when the local database could not be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy could not open your saved data on this device, so it started fresh.'**
+  String get freshStartNotice;
 }
 
 class _AppLocalizationsDelegate
