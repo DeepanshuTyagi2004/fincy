@@ -7,7 +7,7 @@ Fincy's own visual direction, in both themes, for owner review. Created on 2026-
 - `fincy-dark.png`, `fincy-light.png`: ten screens per theme on one board.
 - `screens/`: each screen on its own at 2x (`dark-01-home.png` … `light-10-split-who.png`).
 - `board.html`, `render.sh`: re-render the stills and boards with headless Chrome after a change to `prototype.html` (`prototype.html#still-dark-home` shows one still).
-- `selftest.js`, `selftest.sh`: DOM self-test of the prototype in headless Chrome (`prototype.html#selftest`).
+- `selftest.js`, `selftest.sh`: DOM self-test of the prototype in headless Chrome (`prototype.html#selftest`). It runs under reduced motion, so it cannot see CSS transitions or stacking (z-index); check those in the stills.
 - `fonts/`: Geist (SIL Open Font License 1.1, `fonts/OFL.txt`).
 
 These are design files, not app code. The app gets its values from the tokens in `mobile/lib/app/theme/` (`UI_RULES.md` §2) once they are agreed.
@@ -68,7 +68,7 @@ Contrast (WCAG): every text pair above is at least 4.5:1, checked on 2026-12-05.
 6. **Split the bill**: pushed page; bill card on fluted glass, equal split, people's states, save.
 7. **Categorise a UPI payment**: sheet with what other Fincy users chose for this UPI ID.
 8. **Add expense**: sheet with the dot-matrix amount display, categories and keypad.
-9. **New: chooser** (+ button): glass card "Split a recent payment" with the last three found payments, plus "÷ Split" and "+ Add expense".
+9. **New: chooser** (+ button): one solid card "Split a recent payment" with the next three unsplit payments, and "÷ Split" and "+ Add expense" as equal buttons in its bottom row.
 10. **Split with whom**: step 2 of the split sheet (groups, people, search, contacts), Flat 302 selected.
 
 ## Still open
@@ -76,4 +76,5 @@ Contrast (WCAG): every text pair above is at least 4.5:1, checked on 2026-12-05.
 - Typeface: Geist is a proposal (STATUS, "Waiting on owner").
 - Motion details still open: `MOTION.md` §7.
 - Contacts permission: "Allow contacts" needs `GOOGLE_PLAY_COMPLIANCE.md` and the iOS privacy details to cover it before it ships (`DECISIONS.md` #43).
+- An error colour token: `UI_RULES.md` needs one for Flutter; the prototype uses hard-coded `.sp-err` colours.
 - Not designed yet: loading, empty, error and permission-missing states; text scale 200%; small screens (320 dp). `UI_RULES.md` §5 requires all of these before a screen ships.

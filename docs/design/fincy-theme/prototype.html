@@ -175,22 +175,23 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .fab{justify-self:center;width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 45%,transparent);transition:transform var(--d-m) var(--e-bounce)}
 .fab svg{width:24px;height:24px}.fab.open{transform:rotate(45deg)}
 
-/* + chooser */
+/* + chooser: one solid panel above the nav; the Split / Add expense row is its bottom row */
 .nav.lift{z-index:47}
-.chooser{position:absolute;left:16px;right:16px;bottom:112px;z-index:46;display:flex;flex-direction:column;gap:10px;pointer-events:none;visibility:hidden;transition:visibility 0s 240ms}
+.chooser{position:absolute;left:16px;right:16px;bottom:96px;z-index:46;pointer-events:none;visibility:hidden;transition:visibility 0s 240ms}
 .chooser.on{pointer-events:auto;visibility:visible;transition-delay:0s}
-.chooser .ch-card{padding:16px;transform-origin:50% 100%}
-.chooser .ch-pills{display:flex;gap:10px;justify-content:center;transform-origin:50% 100%}
-.chooser .ch-card,.chooser .ch-pills{opacity:0;transform:translateY(48px) scale(.92);transition:opacity 200ms var(--e-accel),transform 200ms var(--e-accel)}
+.chooser .ch-card{padding:16px 16px 0;transform-origin:50% 100%;overflow:hidden;background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+.chooser .ch-acts{display:flex;gap:10px;margin:14px -16px 0;padding:10px 16px 12px;border-top:1px solid var(--line)}
+.chooser .ch-card,.chooser .ch-acts{opacity:0;transform:translateY(48px) scale(.92);transition:opacity 200ms var(--e-accel),transform 200ms var(--e-accel)}
+.chooser .ch-acts{transform:translateY(16px)}
 .chooser .ch-card{transition-delay:40ms}
-.chooser.on .ch-card,.chooser.on .ch-pills{opacity:1;transform:none;transition:opacity 260ms var(--e-emph),transform 520ms var(--e-bounce)}
-.chooser.on .ch-card{transition-delay:0s}.chooser.on .ch-pills{transition-delay:40ms}
+.chooser.on .ch-card,.chooser.on .ch-acts{opacity:1;transform:none;transition:opacity 260ms var(--e-emph),transform 520ms var(--e-bounce)}
+.chooser.on .ch-card{transition-delay:0s}.chooser.on .ch-acts{transition-delay:40ms}
 .ch-t{font-size:13px;font-weight:600;color:var(--text-2);margin-bottom:10px}
-.paychip{display:block;width:100%;text-align:left;height:44px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:500;color:var(--text);background:var(--glass-2);border:1px solid var(--glass-line)}
+.paychip{display:block;width:100%;text-align:left;height:44px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:500;color:var(--text);background:var(--surface-2);border:1px solid var(--line)}
 .paychip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .paychip+.paychip{margin-top:8px}
-.chooser .pill{height:44px;padding:0 20px;border-radius:22px;font-size:14px;background:color-mix(in srgb,var(--surface) 94%,transparent)}.chooser .pill svg{width:16px;height:16px}
-.reduce .chooser,.reduce .chooser .ch-card,.reduce .chooser .ch-pills{transition-duration:1ms!important;transition-delay:0s!important}
+.chooser .pill{flex:1 1 0;justify-content:center;height:44px;padding:0 12px;border-radius:22px;font-size:14px;background:var(--surface-2);border:1px solid var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}.chooser .pill svg{width:16px;height:16px}
+.reduce .chooser,.reduce .chooser .ch-card,.reduce .chooser .ch-acts{transition-duration:1ms!important;transition-delay:0s!important}
 
 /* insights */
 .tabs{position:relative;display:inline-flex;padding:4px;border-radius:24px;background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
@@ -280,6 +281,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .sp-pane.ghost{position:absolute;left:20px;right:20px;top:0;pointer-events:none}
 .sp-pane .h2{margin-top:16px}
 .payrow .s.hint{color:var(--text-2)}
+.payrow:disabled{opacity:.5;cursor:default}
+.sp-none{margin-top:14px;font-size:13.5px;color:var(--text-3)}
 .sp-type{display:block;width:100%;height:48px;margin-top:10px;border-radius:24px;font-size:14.5px;font-weight:500;color:var(--text-2)}
 .sp-note{width:100%;height:48px;border-radius:16px;padding:0 16px;font:inherit;font-size:15px;color:var(--text);background:var(--glass);border:1px solid var(--glass-line);outline:0}
 .sp-note::placeholder{color:var(--text-3)}
@@ -401,6 +404,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
       <span>Entrance stagger</span><b>45 ms per item</b>
       <span>Dot lighting</span><b>7 ms per dot</b>
       <span>Count-up</span><b>900 ms, ease out</b>
+      <span>+ chooser</span><b>520 ms overshoot, 40 ms apart</b>
+      <span>Sheet step</span><b>300 ms emphasized, 30 px</b>
     </div>
     <small>Reduced motion turns every move into a short fade, as the app will when the phone asks for less motion.</small>
   </aside>
@@ -656,8 +661,8 @@ const splitsHTML = `
   <div class="scroll"><div class="pad top">
     <div class="row between" data-in><div class="ttl">Splits</div><button class="gb p" aria-label="New group">${ic('plus')}</button></div>
     <div class="gc" style="padding:18px;margin-top:16px;display:grid;grid-template-columns:1fr 1fr" data-in>
-      <div><div class="lbl">You get back</div><div class="bigs" style="font-size:26px;color:var(--accent)" id="owed" data-count="1620" data-sign="+">₹0</div></div>
-      <div style="border-left:1px solid var(--line);padding-left:16px"><div class="lbl">You owe</div><div class="bigs" style="font-size:26px" id="owe" data-count="350" data-sign="-">₹0</div></div>
+      <div><div class="lbl">You get back</div><div class="bigs" style="font-size:26px;color:var(--accent)" id="owed" data-count="1620" data-pc="162000" data-sign="+">₹0</div></div>
+      <div style="border-left:1px solid var(--line);padding-left:16px"><div class="lbl">You owe</div><div class="bigs" style="font-size:26px" id="owe" data-count="350" data-pc="35000" data-sign="-">₹0</div></div>
     </div>
     <div class="gc" style="padding:16px;margin-top:12px" data-in id="sugg">
       <div class="row g8"><span class="pulse"></span><span class="lbl">Found in your SMS · 4:05 PM</span></div>
@@ -782,7 +787,7 @@ const splitSheet = `
       <div id="spList">
         <div class="h2">What are you splitting?</div>
         <div class="cap" style="margin:4px 0 6px">Found in the last 7 days</div>
-        ${PAY.map((x) => `<button class="tx payrow p" data-pay="${x.id}"><span class="tc">${ic(x.icon)}</span><span class="m"><span class="n" style="display:block">${x.name}</span><span class="s" style="display:block">${x.when} · ${x.time}</span>${x.hint ? `<span class="s hint" style="display:block">${x.hint}</span>` : ''}</span><span class="amt">${rsText(x.paise)}</span></button>`).join('')}
+        ${PAY.map((x) => `<button class="tx payrow p" data-pay="${x.id}"><span class="tc">${ic(x.icon)}</span><span class="m"><span class="n" style="display:block">${x.name}</span><span class="s" style="display:block">${x.when} · ${x.time}</span><span class="s hint" style="display:block" ${x.hint ? '' : 'hidden'}>${x.hint || ''}</span></span><span class="amt">${rsText(x.paise)}</span></button>`).join('')}
         <button class="sp-type p" data-act="sp-type">Type an amount instead</button>
       </div>
       <div id="spType" hidden>
@@ -800,6 +805,7 @@ const splitSheet = `
       <div class="lbl sp-lbl">People</div>
       <div class="sp-row" id="spPeople"></div>
       <div id="spContacts"></div>
+      <div class="sp-none" id="spNone" role="status" hidden>No one found · try a phone number</div>
       <div class="gc sp-save" id="spSaveGroup" hidden>
         <div class="row"><span>Save as group</span><button class="tg p" data-act="sp-savegroup" aria-pressed="false" aria-label="Save as group"></button></div>
         <input class="sp-note" id="spGroupName" type="text" placeholder="Name the group" maxlength="24" autocomplete="off" hidden>
@@ -825,9 +831,9 @@ const sysPromptHTML = `<div class="sysp" id="sysPrompt" role="alertdialog" aria-
 </div>`;
 const chooserHTML = `<div class="chooser" id="chooser" role="dialog" aria-label="New">
   <div class="gc ch-card"><div class="ch-t">Split a recent payment</div>
-    ${PAY.slice(0, 3).map((x) => `<button class="paychip p" data-pay="${x.id}">${x.name.split(' ')[0]} ${rsText(x.paise)} · ${x.time}</button>`).join('')}
+    <div id="chChips"></div>
+    <div class="ch-acts"><button class="pill p" data-act="split-new">${ic('divide')}Split</button><button class="pill p" data-act="add-new">${ic('plus')}Add expense</button></div>
   </div>
-  <div class="ch-pills"><button class="pill p" data-act="split-new">${ic('divide')}Split</button><button class="pill p" data-act="add-new">${ic('plus')}Add expense</button></div>
 </div>`;
 phone.innerHTML = `
   ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}
@@ -845,7 +851,7 @@ phone.innerHTML = `
   <div class="homebar"></div>`;
 
 // ---------- state ----------
-const S = { contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, owed: 1620 };
+const S = { contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map() }; // split: payment id to the group it was split in ('' for none)
 const scr = (n) => $(`[data-s="${n}"]`, phone);
 const reduced = () => html.classList.contains('reduce');
 
@@ -936,9 +942,23 @@ function closeMorph(top, done) {
 
 // + chooser
 function syncFab() { $('#fab', phone).setAttribute('aria-label', S.chooser || S.sheet ? 'Close' : 'New'); }
+const unsplit = () => PAY.filter((x) => !S.split.has(x.id)); // the chooser offers the next most recent unsplit payments
+function renderChooser() {
+  $('#chChips', phone).innerHTML = unsplit().slice(0, 3).map((x) => `<button class="paychip p" data-pay="${x.id}">${x.name.split(' ')[0]} ${rsText(x.paise)} · ${x.time}</button>`).join('');
+}
+function markSplit() { // step 1 rows: already-split payments are marked and not selectable
+  $$('.payrow', phone).forEach((r) => {
+    const x = PAY.find((p) => p.id === r.dataset.pay), done = S.split.has(x.id), h = $('.hint', r);
+    r.disabled = done;
+    h.textContent = done ? (S.split.get(x.id) ? `Split · ${S.split.get(x.id)}` : 'Split') : x.hint || '';
+    h.hidden = !h.textContent;
+  });
+}
+let liftT;
+function dropLift() { if (!S.chooser && !S.sheet) $('#nav', phone).classList.remove('lift'); } // after the scrim has faded
 function openChooser() {
   if (S.sheet || S.chooser) return;
-  S.chooser = true;
+  S.chooser = true; clearTimeout(liftT); renderChooser();
   $('#chooser', phone).classList.add('on'); $('#scrim', phone).classList.add('on');
   $('#fab', phone).classList.add('open'); $('#nav', phone).classList.add('lift'); syncFab();
 }
@@ -946,7 +966,8 @@ function closeChooser() {
   if (!S.chooser) return;
   S.chooser = false;
   $('#chooser', phone).classList.remove('on'); $('#scrim', phone).classList.remove('on');
-  $('#fab', phone).classList.remove('open'); $('#nav', phone).classList.remove('lift'); syncFab();
+  $('#fab', phone).classList.remove('open'); syncFab();
+  clearTimeout(liftT); liftT = setTimeout(dropLift, 320);
 }
 
 // sheets
@@ -960,10 +981,11 @@ function openSheet(name) {
 }
 function closeSheet(fromSave) {
   if (!S.sheet) return;
-  if (S.sheet === 'new-split' && !fromSave) spCancelSave(); // closing mid-save abandons it
+  if (S.sheet === 'new-split' && !fromSave) spCancelSave(); // closing mid-save commits the tapped save at once
   const sh = $('#sh-' + S.sheet, phone);
   sh.classList.add('closing'); sh.classList.remove('on'); $('#scrim', phone).classList.remove('on');
   $('#fab', phone).classList.remove('open'); S.sheet = null; syncFab();
+  clearTimeout(liftT); liftT = setTimeout(dropLift, 320);
 }
 function renderAmt(pop) {
   const v = S.amount ? (+S.amount).toLocaleString('en-IN') : '0';
@@ -972,7 +994,7 @@ function renderAmt(pop) {
 }
 
 // split sheet
-const newSp = () => ({ step: 1, pay: null, paise: 0, note: '', group: null, people: new Set(), saveGroup: false, groupName: '', mode: 'eq', shares: {}, paidBy: 'me', typing: false, saving: false });
+const newSp = () => ({ step: 1, pay: null, paise: 0, note: '', group: null, people: new Set(), touched: new Set(), saveGroup: false, groupName: '', mode: 'eq', shares: {}, paidBy: 'me', typing: false, saving: false });
 S.sp = newSp();
 const spSheet = () => $('#sh-new-split', phone);
 const spDigits = () => (S.sp.paise ? String(S.sp.paise / 100) : '');
@@ -988,10 +1010,12 @@ function spMatch(person, q) {
   const digits = q.replace(/\D/g, '');
   return !q || person.name.toLowerCase().includes(q) || (digits.length >= 2 && person.phone.replace(/\D/g, '').includes(digits));
 }
-// people in the row: the five recent, then anyone else who is selected (group members, contacts, typed numbers)
+// people in the row: the five recent, then anyone else who is selected or was touched this session (so a mis-tap can be undone);
+// a search looks through everyone
 function spWho() {
   const sp = S.sp, q = $('#spSearch', phone).value.trim().toLowerCase();
-  const ids = [...RECENT, ...Object.keys(PEOPLE).filter((id) => !RECENT.includes(id) && sp.people.has(id))];
+  const rest = Object.keys(PEOPLE).filter((id) => !RECENT.includes(id));
+  const ids = [...RECENT, ...rest.filter((id) => q || sp.people.has(id) || sp.touched.has(id))];
   $('#spGroups', phone).innerHTML = Object.entries(GROUPS).map(([id, g]) => `<button class="grp p ${sp.group === id ? 'on' : ''}" data-grp="${id}" aria-pressed="${sp.group === id}" ${spMatch({ name: g.name, phone: '' }, q) ? '' : 'hidden'}>${sp.group === id ? ic('check') : ''}${g.name}</button>`).join('')
     + '<button class="p" data-act="sp-newgroup">+ New group</button>';
   $('#spPeople', phone).innerHTML = ids.map((id) => { const x = PEOPLE[id]; return `<button class="person p ${sp.people.has(id) ? 'on' : ''}" data-person="${id}" aria-pressed="${sp.people.has(id)}" ${spMatch(x, q) ? '' : 'hidden'}><span class="pv">${initial(x.name)}</span>${id.startsWith('ph') ? x.name : x.name.split(' ')[0]}</button>`; }).join('');
@@ -1004,6 +1028,9 @@ function spWho() {
   } else {
     box.innerHTML = '<div class="lbl sp-lbl">From contacts</div>' + Object.values(CONTACTS).map((c) => `<button class="contact p ${sp.people.has(c.id) ? 'on' : ''}" data-contact="${c.id}" aria-pressed="${sp.people.has(c.id)}" ${spMatch(c, q) ? '' : 'hidden'}><span class="av">${initial(c.name)}</span><span class="m"><span class="n">${c.name}</span><span class="s">${c.onFincy ? c.phone : 'Not on Fincy yet · invite by SMS'}</span></span>${ic('check')}</button>`).join('');
   }
+  const found = !q || ids.some((id) => spMatch(PEOPLE[id], q)) || Object.values(GROUPS).some((g) => spMatch({ name: g.name, phone: '' }, q))
+    || (S.contacts === 'allowed' && Object.values(CONTACTS).some((c) => spMatch(c, q)));
+  $('#spNone', phone).hidden = found;
   const n = sp.people.size;
   $('#spSaveGroup', phone).hidden = sp.group || !(n >= 2 || sp.saveGroup);
   $('[data-act="sp-savegroup"]', phone).setAttribute('aria-pressed', sp.saveGroup);
@@ -1022,11 +1049,11 @@ function spPickGroup(id) {
 function spTogglePerson(id) {
   const sp = S.sp;
   sp.people.has(id) ? sp.people.delete(id) : sp.people.add(id);
-  spPeopleChanged(); sp.group = null; spWho();
+  sp.touched.add(id); spPeopleChanged(); sp.group = null; spWho();
 }
 function spAddPerson(x) { // contact or typed number: joins the people list for this session and is selected
   PEOPLE[x.id] ||= { ...x, added: true };
-  S.sp.people.add(x.id); S.sp.group = null; spPeopleChanged(); spWho();
+  S.sp.people.add(x.id); S.sp.touched.add(x.id); S.sp.group = null; spPeopleChanged(); spWho();
 }
 function spAddPhone() {
   const d = $('#spPhone', phone).value.replace(/[\s-]/g, '').replace(/^\+91/, '').replace(/^0/, '');
@@ -1098,6 +1125,7 @@ function spClearInputs() {
 function openSplit(payId) {
   closeChooser(); spCancelSave();
   const pay = payId && PAY.find((x) => x.id === payId);
+  if (pay && S.split.has(pay.id)) return; // already split
   if (pay && S.sheet === 'new-split') { // row tap inside the open sheet: animate like any step change
     Object.assign(S.sp, { pay: pay.id, paise: pay.paise, note: '', typing: false }); spPreselect(pay); spClearInputs();
     return goStep(2);
@@ -1166,9 +1194,10 @@ function spFoot() {
   const sp = S.sp, n = sp.people.size, btn = $('[data-act="sp-save"]', phone);
   sp.paidBy = spPayer();
   const custom = sp.mode !== 'eq', by = sp.paidBy !== 'me' ? `Paid by ${spName(sp.paidBy)} · ` : '';
-  $('#spSum', phone).textContent = n === 0 ? 'Pick people to split with' : sp.step === 3 ? `${rsText(sp.paise)} · ${splitCount()} people` : `${by}${splitCount()} people · ${custom ? 'custom shares' : `${rsText(eachPaise())} each`}`;
+  const L = spLeft();
+  $('#spSum', phone).textContent = n === 0 ? 'Pick people to split with' : !L.ok && sp.step === 2 ? "Shares don't add up · adjust shares" : sp.step === 3 ? `${rsText(sp.paise)} · ${splitCount()} people` : `${by}${splitCount()} people · ${custom ? 'custom shares' : `${rsText(eachPaise())} each`}`;
   const nameOk = !sp.saveGroup || sp.group || sp.groupName.trim();
-  btn.disabled = !n || !nameOk || !spLeft().ok;
+  btn.disabled = !n || !nameOk || !L.ok;
   $('[data-act="sp-adjust"]', phone).disabled = !n; $('[data-act="sp-adjust"]', phone).hidden = sp.step === 3;
 }
 function spLeftUpdate() {
@@ -1192,7 +1221,7 @@ function spAdjust() {
   if (sp.mode !== 'eq' && spIds().some((w) => sp.shares[w] === undefined)) { sp.mode = 'eq'; sp.shares = {}; } // people changed since
   goStep(3);
 }
-function spSetMode(m) { S.sp.mode = m; spPrefill(); spStep3(); }
+function spSetMode(m) { if (S.sp.mode === m) return; S.sp.mode = m; spPrefill(); spStep3(); }
 function spSetPaid(w) { S.sp.paidBy = w; spStep3(); }
 const spTimers = [];
 const spLater = (fn, ms) => spTimers.push(setTimeout(fn, ms));
@@ -1214,10 +1243,15 @@ function owedSub(sh, ids) {
   if (who.length === 2) return `${names[0]} and ${names[1]} owe you ${x}`;
   return `${names[0]}, ${names[1]} +${who.length - 2} owe you ${x}`;
 }
-function bumpTotal(el, add, sign) {
-  const from = +el.dataset.count, to = Math.round((from + add / 100) * 100) / 100;
-  el.dataset.count = to;
-  if (S.tab === 'splits' && !S.stack.length) countTo(el, to, { from, sign }); else el.innerHTML = inr(Math.round(to), { sign });
+// totals are integer paise (data-pc); data-count keeps rupees; data-paise marks a total with paise so enter() renders it the same way
+function setTotal(el, pc, sign, animate, fromRs) {
+  const to = pc / 100, frac = pc % 100 !== 0;
+  el.dataset.pc = pc; el.dataset.count = to;
+  if (frac) el.dataset.paise = 1; else delete el.dataset.paise;
+  if (animate) countTo(el, to, { from: fromRs, sign, paise: frac }); else el.innerHTML = inr(to, { sign, paise: frac });
+}
+function bumpTotal(el, addPaise, sign) {
+  setTotal(el, +el.dataset.pc + addPaise, sign, S.tab === 'splits' && !S.stack.length, +el.dataset.count);
 }
 function spSave() {
   const sp = S.sp, btn = $('[data-act="sp-save"]', phone);
@@ -1226,7 +1260,7 @@ function spSave() {
   const ids = spIds(), sh = sharesPaise(), pay = sp.pay;
   const grp = sp.group ? GROUPS[sp.group].name : sp.saveGroup ? sp.groupName.trim() : '';
   const title = grp ? `Split saved in ${grp}` : 'Split saved';
-  const sub = sp.paidBy === 'me' ? owedSub(sh, ids) : `You owe ${spName(sp.paidBy)} ${rsText(sh.me)}`;
+  const sub = sp.paidBy === 'me' ? owedSub(sh, ids) : sh.me > 0 ? `You owe ${spName(sp.paidBy)} ${rsText(sh.me)}` : 'Nothing for you to pay';
   const owedTotal = ids.reduce((a, w) => a + (w === 'me' ? 0 : sh[w]), 0), members = [...sp.people], paidBy = sp.paidBy;
   const newGroup = !sp.group && sp.saveGroup && grp;
   sp.saving = true;
@@ -1235,7 +1269,8 @@ function spSave() {
   const doToast = () => { if (!toasted) { toasted = true; toast(title, sub); } };
   const doCommit = () => {
     if (done) return; done = true;
-    if (paidBy === 'me') bumpTotal($('#owed', phone), owedTotal, '+'); else bumpTotal($('#owe', phone), sh.me, '-');
+    if (paidBy === 'me') bumpTotal($('#owed', phone), owedTotal, '+'); else if (sh.me > 0) bumpTotal($('#owe', phone), sh.me, '-');
+    if (pay) { S.split.set(pay, grp); markSplit(); renderChooser(); }
     if (pay === 'bescom') $('#sugg', phone).style.display = 'none';
     if (newGroup) {
       GROUPS['g' + Date.now()] = { name: grp, members, added: true };
@@ -1362,10 +1397,9 @@ phone.addEventListener('click', (e) => {
     b.classList.add('done');
     setTimeout(() => toast('Split saved', 'Rohan and Priya owe you · Kabir invited'), 520);
     setTimeout(() => {
-      const owed = $('#owed', phone); owed.dataset.count = S.owed = 4050;
       $('#sugg', phone).style.display = 'none';
       back(); setTimeout(() => b.classList.remove('done'), 400);
-      if (S.tab === 'splits' && S.stack.length === 0) countTo(owed, 4050, { from: 1620, sign: '+' });
+      bumpTotal($('#owed', phone), 243000, '+'); // BESCOM: Rohan and Priya owe ₹810 each, added to the running total
     }, 1100);
   }
 });
@@ -1385,7 +1419,8 @@ function reset() {
   closeSheet(); closeChooser();
   for (const id of Object.keys(GROUPS)) if (GROUPS[id].added) delete GROUPS[id];
   $$('#groups [data-new]', phone).forEach((n) => n.remove());
-  { const o = $('#owed', phone), w = $('#owe', phone); o.dataset.count = 1620; o.innerHTML = inr(1620, { sign: '+' }); w.dataset.count = 350; w.innerHTML = inr(350, { sign: '-' }); }
+  setTotal($('#owed', phone), 162000, '+'); setTotal($('#owe', phone), 35000, '-');
+  S.split.clear(); markSplit(); renderChooser(); clearTimeout(liftT); $('#nav', phone).classList.remove('lift');
   S.sp = newSp(); spSaveBtnReset(); spClearInputs(); $('#spNote', phone).value = ''; spRender();
   S.contacts = 'ask'; $('#sysPrompt', phone).hidden = true;
   for (const id of Object.keys(PEOPLE)) if (PEOPLE[id].added) delete PEOPLE[id];

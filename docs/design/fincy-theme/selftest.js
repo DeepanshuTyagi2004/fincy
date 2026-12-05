@@ -164,6 +164,8 @@
     ok(text('#spPhoneErr') === 'Enter a 10-digit mobile number', 'error');
     p.value = '+91 98765 43210'; click('[data-act="sp-add-phone"]'); await wait(50);
     ok(text('#sh-new-split').includes('+91 98765 43210') && text('#spSum').startsWith('2 people'), 'added');
+    p.value = '0 98765 43211'; click('[data-act="sp-add-phone"]'); await wait(50);
+    ok(text('#spPhoneErr') === '' && text('#sh-new-split').includes('+91 98765 43211') && text('#spSum').startsWith('3 people'), 'leading 0 not accepted');
   });
   check('new group button', async () => {
     await openPay('bescom'); click('[data-act="sp-newgroup"]'); await wait(50);
@@ -284,6 +286,75 @@
     click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); click('[data-act="sp-back"]'); await wait(50);
     click('.person[data-person="rohan"]'); await wait(50);
     ok(!text('#spSum').includes('custom') && !text('#spSum').includes('Paid by'), text('#spSum'));
+  });
+  check('split page adds to the running total', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-save"]'); await wait(1600);
+    ok($('#owed').dataset.count === '1944', 'after swiggy ' + $('#owed').dataset.count);
+    click('[data-s="home"] [data-act="split"]'); await wait(50);
+    click('[data-act="save-split"]'); await wait(1600);
+    ok($('#owed').dataset.count === '4374' && text('#owed') === '+₹4,374', $('#owed').dataset.count + ' / ' + text('#owed'));
+  });
+  check('totals with paise render the same after save and after a tab change', async () => {
+    await openFromChooser('[data-act="split-new"]'); click('[data-act="sp-type"]');
+    for (const k of ['1', '0', '0', '0']) click(`[data-spkey="${k}"]`);
+    click('[data-act="sp-amount-next"]'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-save"]'); await wait(1600);
+    ok(text('#owed') === '+₹2,286.66', 'after save: ' + text('#owed'));
+    click('[data-go="splits"]'); await wait(50);
+    ok(text('#owed') === '+₹2,286.66' && $('#owed').dataset.paise === '1', 'after tab: ' + text('#owed'));
+    click('[data-go="home"]'); await wait(50); click('[data-go="splits"]'); await wait(50);
+    ok(text('#owed') === '+₹2,286.66', 'after second tab: ' + text('#owed'));
+  });
+  check('a split payment is not offered again', async () => {
+    await openPay('bescom'); click('[data-act="sp-save"]'); await wait(1600);
+    click('#fab'); await wait(50);
+    const chips = $$('#chooser .paychip').map((b) => b.dataset.pay).join();
+    ok(chips === 'swiggy,rajesh,bluetokai', 'chips ' + chips);
+    click('[data-act="split-new"]'); await wait(50);
+    const r = $('.payrow[data-pay="bescom"]');
+    ok(r.disabled && r.textContent.includes('Split · Flat 302'), 'row: ' + r.textContent);
+    click('.payrow[data-pay="bescom"]'); await wait(50);
+    ok($('#sh-new-split').dataset.step === '1', 'split row opened step 2');
+  });
+  check('chooser actions sit inside the card', async () => {
+    ok($$('#chooser .ch-card [data-act="split-new"], #chooser .ch-card [data-act="add-new"]').length === 2, 'actions outside the card');
+  });
+  check('nav stays lifted until the scrim has faded', async () => {
+    click('#fab'); await wait(50); click('#scrim'); await wait(100);
+    ok($('#nav').classList.contains('lift'), 'lift dropped too early');
+    await wait(400);
+    ok(!$('#nav').classList.contains('lift'), 'lift never dropped');
+    click('#fab'); await wait(50); click('#scrim'); await wait(100); click('#fab'); await wait(400);
+    ok($('#nav').classList.contains('lift'), 'lift dropped while the chooser is open');
+  });
+  check('search finds people outside the top five', async () => {
+    await openPay('swiggy');
+    const s = $('#spSearch'); s.value = 'sana'; s.dispatchEvent(new Event('input')); await wait(50);
+    ok($$('.person').filter((b) => !b.hidden).map((b) => b.dataset.person).join() === 'sana', 'sana');
+    ok($('#spNone').hidden, 'none shown');
+    s.value = 'zzzz'; s.dispatchEvent(new Event('input')); await wait(50);
+    ok(!$('#spNone').hidden && text('#spNone') === 'No one found · try a phone number', 'no message');
+    s.value = 'vik'; s.dispatchEvent(new Event('input')); await wait(50);
+    click('.person[data-person="vikram"]'); s.value = ''; s.dispatchEvent(new Event('input')); await wait(50);
+    click('.person[data-person="vikram"]'); await wait(50);
+    ok($('.person[data-person="vikram"]') && !on('.person[data-person="vikram"]'), 'mis-tap cannot be undone');
+  });
+  check('step 2 says why Save is off', async () => {
+    await openPay('bescom'); click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); await wait(50);
+    await setShares({ kabir: 200 }); click('[data-act="sp-back"]'); await wait(50);
+    ok($('[data-act="sp-save"]').disabled && text('#spSum') === "Shares don't add up · adjust shares", text('#spSum'));
+  });
+  check('tapping the current mode keeps typed shares', async () => {
+    await openPay('bescom'); click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); await wait(50);
+    await setShares({ kabir: 200 }); click('[data-spmode="ex"]'); await wait(50);
+    ok($('[data-share="kabir"]').value === '200', 'shares wiped: ' + $('[data-share="kabir"]').value);
+  });
+  check('paid by someone else with a zero share', async () => {
+    await openPay('swiggy'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]');
+    click('[data-act="sp-adjust"]'); click('[data-spmode="ex"]'); await wait(50);
+    await setShares({ me: 0, rohan: 243, priya: 243 }); click('[data-paid="rohan"]'); click('[data-act="sp-save"]'); await wait(1600);
+    ok(text('#ts') === 'Nothing for you to pay' && $('#owe').dataset.count === '350', text('#ts') + ' / ' + $('#owe').dataset.count);
   });
   // ---- end of checks ----
 

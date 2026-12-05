@@ -32,7 +32,7 @@ How Fincy moves, and the two surface styles it adds on top of the colour tokens:
 | Tab change | Fade-through: old screen fades and shrinks to 0.985, new screen fades in from 1.015; nav indicator slides to the tab | 90 ms out (accelerate), 240 ms in (emphasized); indicator 520 ms overshoot |
 | Page push (Split the bill) | New page slides in from the right; old page moves 28% left and dims to 55%; nav drops away | 480 ms emphasized; back 300 ms accelerate. Back gestures stay native (`UI_RULES.md` §1) |
 | Container transform (row to Transaction) | The tapped row's box grows to full screen, then the detail fades in; back shrinks it into the same row | 500 ms emphasized; back 420 ms |
-| + chooser | Scrim fades in; the card and the two pills rise from the FAB with overshoot, one after another. Tapping a tab closes it | 520 ms overshoot, 40 ms apart; close reversed, 200 ms accelerate |
+| + chooser | Scrim fades in; the solid card rises from the FAB with overshoot, then its bottom row (Split, Add expense) 40 ms later. Tapping a tab closes it | 520 ms overshoot, 40 ms apart; close reversed, 200 ms accelerate |
 | Sheet step change (Split a payment) | Shared axis: old content slides 30 px and fades out, new content slides in 30 px and fades in; back reverses the direction | 120 ms accelerate out, 300 ms emphasized in |
 | Sheet height | The sheet animates to the height of the new step | 300 ms emphasized |
 | Sheet (Categorise, Add expense) | Sheet rises with the spring curve; scrim fades in; FAB turns into a close (45° turn) | 560 ms spring; close 300 ms accelerate |
@@ -57,7 +57,7 @@ The home hero and the Split bill card sit on a slow abstract sculpture (teal sph
 Fincy's data layer. Numbers and charts are drawn as dots on a faint dot grid, like an LED display.
 
 - **Grid:** dots 6–7 px wide on a 10–14 px pitch. Unlit dots use `dm-off` (white 7% / black 5%).
-- **Lit dots:** `text-2` by default (`#A3A3AA` in light), `text` for emphasis, teal only for the selected or current item (today, this month, the chosen category).
+- **Lit dots:** `dm-on` by default (`text-2` in dark, `#A3A3AA` in light), `text` for emphasis, teal only for the selected or current item (today, this month, the chosen category).
 - **Uses:** this-week chart (Home), category minis and the spending total (Insights), the budget gauge and progress rows (Budgets), the merchant month strip (Transaction), the amount display (Add expense), the splash logo.
 - **Digits:** a 5×7 dot font for 0–9, comma and full stop, drawn by Fincy. The ₹ sign stays in Geist next to the dots.
 - **Motion:** lit dots pop in from 20% scale with the overshoot curve, 7 ms apart, starting about 240 ms after their card. New digits on the Add display pop as they are typed.
