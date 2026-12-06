@@ -24,6 +24,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
     required this.navGlass,
     required this.dmOn,
     required this.dmOff,
+    required this.rgLine,
     required this.catA,
     required this.catB,
     required this.error,
@@ -55,6 +56,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
     navGlass: Color.fromRGBO(26, 26, 29, .62),
     dmOn: Color(0xFFA1A1AA),
     dmOff: Color.fromRGBO(255, 255, 255, .07),
+    rgLine: Color.fromRGBO(255, 255, 255, .12),
     catA: Color(0xFFDADADE),
     catB: Color(0xFF7A7A82),
     error: Color(0xFFFF8A80),
@@ -86,6 +88,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
     navGlass: Color.fromRGBO(255, 255, 255, .66),
     dmOn: Color(0xFFA3A3AA),
     dmOff: Color.fromRGBO(0, 0, 0, .05),
+    rgLine: Color.fromRGBO(0, 0, 0, .10),
     catA: Color(0xFF2E2E33),
     catB: Color(0xFFA3A3AA),
     error: Color(0xFFB3261E),
@@ -114,6 +117,9 @@ class FincyColors extends ThemeExtension<FincyColors> {
   final Color navGlass;
   final Color dmOn;
   final Color dmOff;
+
+  /// Dashed ring line (prototype `--rgline`).
+  final Color rgLine;
   final Color catA;
   final Color catB;
   final Color error;
@@ -143,6 +149,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
     Color? navGlass,
     Color? dmOn,
     Color? dmOff,
+    Color? rgLine,
     Color? catA,
     Color? catB,
     Color? error,
@@ -170,6 +177,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
     navGlass: navGlass ?? this.navGlass,
     dmOn: dmOn ?? this.dmOn,
     dmOff: dmOff ?? this.dmOff,
+    rgLine: rgLine ?? this.rgLine,
     catA: catA ?? this.catA,
     catB: catB ?? this.catB,
     error: error ?? this.error,
@@ -203,6 +211,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
       navGlass: mix(navGlass, other.navGlass),
       dmOn: mix(dmOn, other.dmOn),
       dmOff: mix(dmOff, other.dmOff),
+      rgLine: mix(rgLine, other.rgLine),
       catA: mix(catA, other.catA),
       catB: mix(catB, other.catB),
       error: mix(error, other.error),

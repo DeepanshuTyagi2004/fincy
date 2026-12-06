@@ -659,6 +659,10 @@
   "@startFreshConfirmMessage": {
     "description": "Message of the dialog that confirms starting over with an empty ledger."
   },
+  "lockedUnlock": "Unlock with Premium",
+  "@lockedUnlock": {
+    "description": "Button on a locked card that opens the Premium offer."
+  },
   "cancel": "Cancel",
   "@cancel": {
     "description": "Button that closes a confirm dialog without doing anything."

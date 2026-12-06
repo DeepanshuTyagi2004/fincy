@@ -12,6 +12,9 @@ const _excluded = {
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/fincy_motion.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
+  // Only `static const` fields (abstract final classes): nothing to execute.
+  'lib/app/theme/rings_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
 };
 
 /// Generated output left out of the gate, by path prefix, each with its reason.

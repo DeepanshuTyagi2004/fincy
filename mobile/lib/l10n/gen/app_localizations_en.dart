@@ -500,5 +500,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Fincy will start with an empty ledger. Your current data can\'t be opened again. Transactions from SMS are imported again where your phone allows it.';
 
   @override
+  String get lockedUnlock => 'Unlock with Premium';
+
+  @override
   String get cancel => 'Cancel';
 }
