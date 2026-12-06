@@ -59,7 +59,7 @@ For each supported bank or provider template:
 
 ## History import, encryption and disclosure
 - [ ] A reused inbox id (deleted newest message, new date) is ingested once; the overlap probe adds no duplicates, and repeated catch-ups with no new SMS give all-zero counts and leave `ingest_stats` unchanged; the same id and date is still a duplicate; the high mark never moves down.
-- [ ] A key store read that throws is retried (200 ms, 400 ms), then shows the startup error with Try again and Start fresh; nothing is written or moved until Start fresh is confirmed, Cancel does nothing, and buttons are disabled with progress shown while a retry runs.
+- [ ] A key store read that throws is retried (200 ms, 400 ms), then shows the startup error with Try again and Start fresh; nothing is written or moved until Start fresh is confirmed, Cancel does nothing, and buttons are disabled while a retry runs (with a spinner unless reduced motion is on).
 - [ ] A missing or corrupt key starts a fresh ledger and keeps other secure entries; `excludeFromBackup` is called for the ledger and its existing side files, and its failure does not block launch.
 - [ ] Home shows the failed-import banner only when the ledger has rows, and it disappears while a retry runs (320 dp, text scale 2.0, both themes).
 - [ ] Backfill imports newest first, stops at the first failure and resumes from the saved cursor; catch-up picks up only newer messages; re-import creates no duplicates.
