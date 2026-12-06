@@ -8,6 +8,7 @@ import '../features/budgets/budget_new_page.dart';
 import '../features/budgets/budgets_page.dart';
 import '../features/home/home_page.dart';
 import '../features/insights/insights_page.dart';
+import '../features/inbox/inbox_page.dart';
 import '../features/onboarding/import_page.dart';
 import '../features/onboarding/sms_disclosure_page.dart';
 import '../features/onboarding/welcome_page.dart';
@@ -23,6 +24,7 @@ import '../features/shell/shell_page.dart';
 import '../features/splits/splits_page.dart';
 import '../features/transaction/container_transform.dart';
 import '../features/transaction/transaction_page.dart';
+import '../features/transactions/transactions_page.dart';
 
 /// The app's routes: four tabs in a shell that keeps each tab's state, and
 /// the transaction detail pushed above the shell, and the onboarding screens
@@ -67,6 +69,11 @@ GoRouter createRouter({
     GoRoute(path: Routes.upi, builder: (_, _) => const UpiPage()),
     GoRoute(path: Routes.language, builder: (_, _) => const LanguagePage()),
     GoRoute(path: Routes.help, builder: (_, _) => const HelpPage()),
+    GoRoute(
+      path: Routes.transactions,
+      builder: (_, state) => TransactionsPage(focusSearch: state.extra == true),
+    ),
+    GoRoute(path: Routes.inbox, builder: (_, _) => const InboxPage()),
     StatefulShellRoute(
       builder: (context, state, shell) => ShellPage(navigationShell: shell),
       navigatorContainerBuilder: (context, shell, children) =>

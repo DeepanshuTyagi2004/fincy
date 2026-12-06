@@ -59,8 +59,6 @@ abstract final class Routes {
     notif,
     import,
     lock,
-    transactions,
-    inbox,
     group,
     person,
     settle,

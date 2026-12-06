@@ -41,6 +41,13 @@ abstract final class FincyDurations {
   static const Duration entranceFade = Duration(milliseconds: 360);
   static const Duration entranceMove = Duration(milliseconds: 600);
 
+  /// One step of the money ripple: each screen element pulses this much after
+  /// the one before it (prototype `simulatePayment`).
+  static const Duration rippleStep = Duration(milliseconds: 120);
+
+  /// How long an element stays lit once the ripple reaches it.
+  static const Duration rippleHold = Duration(milliseconds: 900);
+
   /// Nav indicator slide.
   static const Duration indicator = Duration(milliseconds: 520);
 }

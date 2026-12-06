@@ -704,6 +704,12 @@ void main() {
                 ),
               ],
             );
+            // The header's three controls can push the swap below the fold.
+            await tester.drag(
+              find.byType(CustomScrollView),
+              const Offset(0, -320),
+            );
+            await tester.pumpAndSettle();
             await tester.tap(_swap);
             await tester.pumpAndSettle();
             await tester.drag(

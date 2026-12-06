@@ -81,6 +81,10 @@ abstract final class Sizes {
   static const double heroTileIcon = 30;
   static const double detailRowIcon = 18;
 
+  /// The profile orb in Home's header, and the unread dot on the bell.
+  static const double avatar = 46;
+  static const double badgeDot = 8;
+
   /// Icon in the Home action buttons.
   static const double actionIcon = 19;
 

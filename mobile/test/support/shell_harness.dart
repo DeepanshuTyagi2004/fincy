@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:fincy/app/app.dart';
+import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/import_lifecycle.dart';
 import 'package:fincy/app/key_store.dart';
@@ -101,6 +102,8 @@ Future<void> pumpApp(
   FincyHostApi? host,
   TargetPlatform? platform,
   bool importOnOpen = false,
+  bool settle = true,
+  bool ambientMotion = false,
   List<Override> overrides = const [],
 }) async {
   tester.view
@@ -127,7 +130,8 @@ Future<void> pumpApp(
           nowProvider.overrideWith((ref) => clock())
         else
           nowProvider.overrideWithValue(now),
-        ambientMotionProvider.overrideWithValue(false),
+        ambientMotionProvider.overrideWithValue(ambientMotion),
+        clockSourceProvider.overrideWithValue(clock ?? () => now!),
         if (smsGranted != null)
           smsPermissionGrantedProvider.overrideWithValue(smsGranted),
         keyStoreProvider.overrideWithValue(keys ?? MemoryKeyStore()),
@@ -141,7 +145,12 @@ Future<void> pumpApp(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  // A screen holding an endless animation (Rings, Orb) cannot settle.
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump(const Duration(seconds: 1));
+  }
 }
 
 Widget _lifecycle(bool on, Widget child) =>
