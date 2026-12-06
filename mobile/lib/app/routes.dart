@@ -53,8 +53,5 @@ abstract final class Routes {
     group,
     person,
     settle,
-    paywall,
-    trends,
-    recurring,
   ];
 }

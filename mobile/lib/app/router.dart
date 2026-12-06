@@ -20,6 +20,9 @@ import '../features/onboarding/shortcuts_page.dart';
 import '../features/onboarding/swipes_page.dart';
 import '../features/onboarding/sms_disclosure_page.dart';
 import '../features/onboarding/welcome_page.dart';
+import '../features/premium/paywall_page.dart';
+import '../features/premium/recurring_page.dart';
+import '../features/premium/trends_page.dart';
 import '../features/profile/data_pages.dart';
 import '../features/profile/edit_profile_page.dart';
 import '../features/profile/list_pages.dart';
@@ -97,6 +100,9 @@ GoRouter createRouter({
       builder: (_, state) => TransactionsPage(focusSearch: state.extra == true),
     ),
     GoRoute(path: Routes.inbox, builder: (_, _) => const InboxPage()),
+    GoRoute(path: Routes.paywall, builder: (_, _) => const PaywallPage()),
+    GoRoute(path: Routes.trends, builder: (_, _) => const TrendsPage()),
+    GoRoute(path: Routes.recurring, builder: (_, _) => const RecurringPage()),
     StatefulShellRoute(
       builder: (context, state, shell) => ShellPage(navigationShell: shell),
       navigatorContainerBuilder: (context, shell, children) =>
