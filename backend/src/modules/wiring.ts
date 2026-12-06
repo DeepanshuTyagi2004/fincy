@@ -11,14 +11,19 @@ import type { EntitlementPort } from './ports.js';
 
 /**
  * Referral redemption for a brand-new account. Runs inside the sign-up
- * transaction. An invalid, own or already-used code never fails sign-up; only
+ * transaction. An invalid, own or already-used code, or a thrown error, never fails sign-up; only
  * the outcome (a code word, no user id, no referral code) is logged.
  */
 export function referralOnNewUser(entitlements: EntitlementPort = billingEntitlements): OnNewUser {
   return async (em, userId, referralCode) => {
     if (referralCode === undefined) return;
-    const result = await redeemReferral(em, userId, referralCode, entitlements);
-    console.info('referral_redeem', { result });
+    try {
+      const result = await redeemReferral(em, userId, referralCode, entitlements);
+      console.info('referral_redeem', { result });
+    } catch {
+      // The redemption row and both grants share one savepoint, so nothing partial survives.
+      console.info('referral_redeem', { result: 'error' });
+    }
   };
 }
 
@@ -29,13 +34,16 @@ export function referralOnNewUser(entitlements: EntitlementPort = billingEntitle
  * Removed: registry votes (k drops at once), group memberships, groups where
  * the user was the only member (their splits go with them), split counters and tickets,
  * referral rows where the user was the referrer, the user's referral code,
- * referral entitlements, the personal data on store purchases (account link
- * and raw store payload), and the free-text note on splits the user created.
+ * every entitlement row, devices (ids and attestation keys), refresh tokens and
+ * security events, the personal data on store purchases (account link and raw
+ * store payload), and the free-text note on splits the user created.
+ * Later store syncs (reconcile, webhooks) only update a deleted user's purchase
+ * state and expiry: never the raw payload, account link or entitlements.
  *
  * Kept, so other members' history and balances stay correct: splits, shares
  * and settlements (they hold only the anonymised user id; the user row has no
  * name, phone or email), the referral row where the user was the referee,
- * store purchase and store entitlement rows (needed for refunds and webhooks),
+ * store purchase rows (state and expiry only, for refund and webhook mapping),
  * and the append-only `entitlement_events` audit trail (ids and states only).
  */
 export async function cleanupDeletedAccount(em: EntityManager, userId: string): Promise<void> {
@@ -54,6 +62,10 @@ export async function cleanupDeletedAccount(em: EntityManager, userId: string): 
   await run('delete from group_members where user_id = ?');
   await run('delete from referral_redemptions where referrer_id = ?');
   await run('update users set referral_code = null, updated_at = now() where id = ?');
-  await run("delete from entitlements where user_id = ? and source = 'referral'");
+  await run('delete from entitlements where user_id = ?');
+  // Sessions and devices are revoked by auth; here they are erased, since a device id and attestation key are re-linkable.
+  await run('delete from refresh_tokens where user_id = ?');
+  await run('delete from security_events where user_id = ?');
+  await run('delete from devices where user_id = ?');
   await run('update store_purchases set account_link = null, raw_last_verified = null, updated_at = now() where user_id = ?');
 }

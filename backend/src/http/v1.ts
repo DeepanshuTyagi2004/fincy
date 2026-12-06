@@ -27,12 +27,14 @@ export function v1Router(orm: Orm, config: Config, extraRoutes?: Router, deps: V
     next();
   });
   router.use('/health', healthRouter);
-  router.use(authRouter(config, {
+  router.use(
+    authRouter(config, {
       ...defaultAuthDeps(config),
       onNewUser: referralOnNewUser(),
       onAccountDeleted: cleanupDeletedAccount,
       ...deps.auth,
-    }));
+    }),
+  );
   router.use('/registry', registryRouter());
   router.use(splitsRouter(deps.splits));
   router.use(billingRouter(config, { ...deps.billing, verifiers: deps.billing?.verifiers ?? createStoreVerifiers(config) }));

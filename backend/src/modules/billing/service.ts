@@ -3,6 +3,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { z } from 'zod';
 import type { Config } from '../../config.js';
 import { HttpError } from '../../http/errors.js';
+import { UserSchema } from '../users/user.entity.js';
 import { StoreNotificationSchema, StorePurchaseSchema } from './billing.entity.js';
 import { entitlementsView, expireLapsed, lockUser, recomputeStoreEntitlement, type EntitlementsView } from './entitlements.js';
 import { isKnownProduct } from './products.js';
@@ -77,13 +78,24 @@ export function createBillingService({ config, verifiers, now = () => new Date()
     purchase.state = snap.state;
     purchase.expiresAt = snap.expiresAt;
     purchase.environment = snap.environment;
+    purchase.revokedAt = snap.state === 'revoked' ? (purchase.revokedAt ?? now()) : null;
+    // A deleted account stays erased: only the store state is tracked (refund/webhook mapping). No raw
+    // payload, no account link, no entitlement rows or events are written for it.
+    if ((await em.count(UserSchema, { id: purchase.user.id, deletedAt: { $ne: null } })) > 0) return;
     purchase.rawLastVerified = snap.raw;
     purchase.accountLink ??= snap.accountLink;
-    purchase.revokedAt = snap.state === 'revoked' ? (purchase.revokedAt ?? now()) : null;
     if (snap.acknowledged) purchase.acknowledgedAt ??= now();
     await lockUser(em, purchase.user.id);
     await recomputeStoreEntitlement(em, purchase.user.id, actor, reason, now());
   }
+
+  /**
+   * A revoked purchase comes back only when the store shows access again AND the purchase/renewal
+   * time is newer than the revocation. Apple snapshots carry that time; Google ones do not, so a
+   * Google revocation is only undone by a newer notification (see `resync`).
+   */
+  const reinstates = (purchase: { revokedAt?: Date | null | undefined }, snap: StoreSnapshot): boolean =>
+    ACCESS_STATE_LIST.includes(snap.state) && snap.eventTime !== null && snap.eventTime > (purchase.revokedAt as Date);
 
   /** Verified purchase for `userId`. Idempotent: the same store id always maps to one row. */
   async function record(
@@ -114,9 +126,7 @@ export function createBillingService({ config, verifiers, now = () => new Date()
         environment: snap.environment,
       } as never);
 
-      // A verify carries no store event time, so it can never prove "newer than the revocation":
-      // only a webhook (see `resync`) may reinstate a revoked purchase.
-      if (wasRevoked) return;
+      if (wasRevoked && !reinstates(purchase, snap)) return;
 
       if (snap.linkedPurchaseId !== null) {
         const old = await tem.findOne(StorePurchaseSchema, { platform, storePurchaseId: snap.linkedPurchaseId });
@@ -303,7 +313,15 @@ export function createBillingService({ config, verifiers, now = () => new Date()
   /** Daily job: re-verify live purchases, retry acknowledgements, expire lapsed rows. */
   async function reconcile(em: EntityManager): Promise<ReconcileResult> {
     const result: ReconcileResult = { checked: 0, failed: 0, acknowledged: 0, expired: 0, purged: 0 };
-    const live = await em.find(StorePurchaseSchema, { state: { $nin: ['expired', 'revoked'] } });
+    // Live rows, plus Apple rows revoked in the last year (a resubscribe keeps the same id). Never deleted accounts.
+    const since = new Date(now().getTime() - 365 * 86_400_000);
+    const live = await em.find(StorePurchaseSchema, {
+      user: { deletedAt: null },
+      $or: [
+        { state: { $nin: ['expired', 'revoked'] } },
+        { platform: 'apple', state: 'revoked', revokedAt: { $gt: since } },
+      ],
+    });
     for (const { platform, storePurchaseId } of live) {
       result.checked++;
       const read = () => (platform === 'google' ? play.getSubscription(storePurchaseId) : apple.getSnapshot(storePurchaseId));
@@ -312,6 +330,7 @@ export function createBillingService({ config, verifiers, now = () => new Date()
         await em.transactional(async (tem) => {
           await lockPurchase(tem, platform, storePurchaseId);
           const purchase = await tem.findOneOrFail(StorePurchaseSchema, { platform, storePurchaseId });
+          if (purchase.state === 'revoked' && !reinstates(purchase, snap)) return;
           await applySnapshot(tem, purchase, snap, 'reconcile', 'reconcile');
         });
       } catch {

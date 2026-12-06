@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createBillingEntitlements } from '../../src/modules/billing/entitlements.js';
+import { referralOnNewUser } from '../../src/modules/wiring.js';
+import { createUser } from '../support/users.js';
 import { fakeDeps, fbToken } from '../modules/auth/fakes.js';
 import { testApp, type TestApp } from '../support/app.js';
 
@@ -181,6 +183,32 @@ describe('hooks overridden through V1Deps', () => {
       expect(del.status).toBe(204);
     } finally {
       await bare.close();
+    }
+  });
+});
+
+describe('referral failure and device erasure', () => {
+  it('a throwing entitlement port does not fail sign-up and leaves no grant', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const a = await signUp('Inviter');
+    const code = (await request(t.app).get('/v1/referrals/me').set(a.auth)).body.code as string;
+    const failing = { isPremium: async () => false, grantReferral: async () => { throw new Error('boom'); } };
+    const b = await createUser(em());
+    await referralOnNewUser(failing)(em(), b.id, code);
+    expect(info).toHaveBeenCalledWith('referral_redeem', { result: 'error' });
+    expect(await sql('select 1 from referral_redemptions where new_user_id = ?', [b.id])).toHaveLength(0);
+    expect(await sql('select 1 from entitlements where user_id in (?, ?)', [a.id, b.id])).toHaveLength(0);
+    info.mockRestore();
+  });
+
+  it('deletion erases devices, refresh tokens and security events', async () => {
+    const u = await signUp('Devices');
+    await sql("insert into security_events (id, created_at, updated_at, user_id, kind, device_id) values (gen_random_uuid(), now(), now(), ?, 'new_device_sign_in', 'x')", [u.id]);
+    expect((await sql('select 1 from devices where user_id = ?', [u.id])).length).toBeGreaterThan(0);
+    const res = await request(t.app).delete('/v1/me').set(u.auth).send({ recentIdToken: fbToken({ uid: u.uid, phoneNumber: u.phoneNumber, authAgeSec: 30 }) });
+    expect(res.status).toBe(204);
+    for (const table of ['devices', 'refresh_tokens', 'security_events']) {
+      expect(await sql(`select 1 from ${table} where user_id = ?`, [u.id])).toHaveLength(0);
     }
   });
 });

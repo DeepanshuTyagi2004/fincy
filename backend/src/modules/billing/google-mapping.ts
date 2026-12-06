@@ -24,6 +24,7 @@ export function mapGoogleSubscription(raw: androidpublisher_v3.Schema$Subscripti
     environment: raw.testPurchase ? 'sandbox' : 'production',
     acknowledged: raw.acknowledgementState === ACKNOWLEDGED,
     linkedPurchaseId: raw.linkedPurchaseToken ?? null,
+    eventTime: null,
     raw: { ...raw, linkedPurchaseToken: undefined } as Record<string, unknown>,
   };
 }
