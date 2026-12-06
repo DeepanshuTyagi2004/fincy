@@ -37,6 +37,8 @@ const EnvSchema = z
     // Sign-in providers.
     FIREBASE_PROJECT_ID: optional,
     FIREBASE_AUTH_EMULATOR_HOST: optional,
+    /** Service-account JSON content (not a path); lets firebase-admin delete users. Without it only token checks work. */
+    FIREBASE_SERVICE_ACCOUNT_JSON: optional,
     TRUECALLER_CLIENT_ID: optional,
 
     // Store verification.
@@ -47,7 +49,7 @@ const EnvSchema = z
     APPLE_KEY_ID: optional,
     APPLE_PRIVATE_KEY: optionalPem,
     /** Numeric App Store app id; Apple requires it to verify production signed data. */
-    APPLE_APP_ID: z.coerce.number().int().positive().optional(),
+    APPLE_APP_ID: optional.transform((v) => (v === undefined ? undefined : Number(v))).pipe(z.number().int().positive().optional()),
     /** Sandbox / test purchases count only when true. Default: allowed outside production. */
     STORE_ALLOW_SANDBOX: z.enum(['true', 'false']).optional(),
     /** Google Pub/Sub push (RTDN): expected OIDC audience and service-account email. */

@@ -5,10 +5,16 @@ coverage/
 *.log
 .DS_Store
 
-# Secrets: only commit .env.example files
-.env
-.env.*
-!.env.example
+# Secrets (DECISIONS #79): dotenvx env files are committed ONLY encrypted
+# (tool/check-env-encrypted.sh enforces it). Private keys and plaintext never.
+.env.keys
+.env.keys.*
+**/.env.keys
+**/.env.keys.*
+.env.local
+.env.*.local
+*.decrypted
+.env.*.decrypted
 
 # Editors
 .idea/

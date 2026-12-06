@@ -1,4 +1,4 @@
-import { getApps, initializeApp } from 'firebase-admin/app';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import type { Config } from '../../config.js';
 import { HttpError } from '../../http/errors.js';
@@ -24,9 +24,9 @@ const APP_NAME = 'fincy-auth';
 
 /** Real verifier (firebase-admin). With `FIREBASE_AUTH_EMULATOR_HOST` it accepts emulator tokens. */
 export function createFirebaseVerifier(
-  config: Pick<Config, 'FIREBASE_PROJECT_ID' | 'FIREBASE_AUTH_EMULATOR_HOST'>,
+  config: Pick<Config, 'FIREBASE_PROJECT_ID' | 'FIREBASE_AUTH_EMULATOR_HOST'> & Partial<Pick<Config, 'FIREBASE_SERVICE_ACCOUNT_JSON'>>,
 ): FirebaseAdmin {
-  const { FIREBASE_PROJECT_ID: projectId, FIREBASE_AUTH_EMULATOR_HOST: emulatorHost } = config;
+  const { FIREBASE_PROJECT_ID: projectId, FIREBASE_AUTH_EMULATOR_HOST: emulatorHost, FIREBASE_SERVICE_ACCOUNT_JSON: serviceAccount } = config;
   if (projectId === undefined) {
     const unavailable = async () => {
       throw new HttpError(503, 'provider_unavailable');
@@ -34,7 +34,10 @@ export function createFirebaseVerifier(
     return { verifyIdToken: unavailable, deleteUser: unavailable };
   }
   if (emulatorHost !== undefined) process.env.FIREBASE_AUTH_EMULATOR_HOST = emulatorHost;
-  const app = getApps().find((a) => a.name === APP_NAME) ?? initializeApp({ projectId }, APP_NAME);
+  const app = getApps().find((a) => a.name === APP_NAME) ?? initializeApp(
+      serviceAccount === undefined ? { projectId } : { projectId, credential: cert(JSON.parse(serviceAccount)) },
+      APP_NAME,
+    );
   return {
     async verifyIdToken(token) {
       let decoded;

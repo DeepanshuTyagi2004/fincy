@@ -16,7 +16,7 @@ Related: privacy rules in `ARCHITECTURE.md` §10, Play rules in `GOOGLE_PLAY_COM
 | Credentials and OTPs | Never stored (dropped by the native gate) | Account takeover elsewhere |
 | User accounts and sessions | Backend | Takeover of a Fincy account and its synced data |
 | Paid entitlements | Backend (source of truth) | Premium used without paying; revenue loss |
-| Store and signing keys | Secret manager, Play/App Store consoles | Fake purchases, malicious app updates |
+| Store and signing keys | dotenvx-encrypted env files (`DECISIONS.md` #79), Play/App Store consoles | Fake purchases, malicious app updates |
 | Shared UPI registry | Backend | Poisoned category suggestions for everyone |
 
 **Who attacks**
@@ -131,7 +131,7 @@ Rules for this API:
 
 - Google: a dedicated service account with only the Play Developer API permission it needs (view financial data, manage orders) and a separate one for Play Integrity decoding.
 - Apple: the In-App Purchase key (`.p8`), key id and issuer id; App Store Connect notification URLs per environment.
-- All stored in the secret manager, never in the repo or app (`COMMON_FOOTSHOTS.md`). Rotated yearly and on any staff change.
+- Stored in the dotenvx-encrypted `backend/.env.production` (committed only encrypted, #79), never in plaintext in the repo and never in the app (`COMMON_FOOTSHOTS.md`). The private keys (`DOTENV_PRIVATE_KEY_PRODUCTION`) live only in the owner's local `.env.keys` and in the deployment platform's secrets, never in git. Rotated yearly and on any staff change, and at once if a private key leaks: the encrypted values stay in git history, so rotate every secret in that file, not just the key.
 
 ### 4.5 Tests
 
@@ -259,7 +259,7 @@ Based on OWASP API Security Top 10 (2023) and ASVS 5.0.
 - **Transport:** TLS 1.2+ only, HSTS, no HTTP listener in production; CORS disabled (mobile clients only); security headers via helmet.
 - **Webhooks and server-to-server:** authenticate every inbound call (OIDC for Pub/Sub, signed JWS for Apple); allowlist outbound hosts (Google and Apple APIs) to limit SSRF (API7).
 - **Database:** separate roles for migrations and the app; the app role has no DDL and no DELETE on audit tables; encryption at rest on the managed database and backups; backups tested by a restore every quarter.
-- **Secrets:** secret manager only; env vars injected at runtime; no secrets in logs, errors or client responses.
+- **Secrets:** dotenvx-encrypted env files in git (#79; `tool/check-env-encrypted.sh` fails CI on plaintext), private keys only in a local `.env.keys` and as `DOTENV_PRIVATE_KEY_*` in CI and deployment; `.env.keys` is git-ignored; a leaked key means rotating every value in that file; env vars injected at runtime by `dotenvx run`; no secrets in logs, errors or client responses.
 - **Logs:** structured; no SMS text, OTPs, tokens, full account numbers or purchase tokens (log a hash). Keep security-relevant logs for 180 days (CERT-In) and at least one year where DPDP Rule 6 applies *(re-check)*.
 - **Clocks:** servers sync to NTP sources traceable to NIC or NPL (CERT-In).
 - **Hosting region:** an India region by default, which keeps CERT-In log access simple *(re-check the residency wording before launch)*.

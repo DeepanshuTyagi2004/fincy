@@ -5,8 +5,26 @@ missing shows "not available on this build" instead of crashing (on iPhone,
 check this with a build that has no `GoogleService-Info.plist` before relying
 on it: a native Firebase start without the plist may abort).
 
-Do not commit `google-services.json` or `GoogleService-Info.plist`; both are
-in `.gitignore`. Keep them in your secret store and copy them in per build.
+Do not commit `google-services.json` or `GoogleService-Info.plist` as files;
+both are in `.gitignore`. Store them encrypted in `mobile/.env` (dev) or
+`mobile/.env.production` as base64 (DECISIONS #79); `mobile/tool/with_env.sh`
+writes the files before each build:
+
+```sh
+cd mobile
+npx dotenvx set GOOGLE_SERVICES_JSON_B64 "$(base64 < google-services.json | tr -d '\n')" -f .env
+npx dotenvx set GOOGLE_SERVICE_INFO_PLIST_B64 "$(base64 < GoogleService-Info.plist | tr -d '\n')" -f .env
+tool/with_env.sh dev run          # or: production build appbundle
+```
+
+Backend keys go the same way: `cd backend && npx dotenvx set FIREBASE_PROJECT_ID
+my-project -f .env.production` (also `TRUECALLER_CLIENT_ID`, `GOOGLE_PLAY_*`,
+`APPLE_*`, `GOOGLE_RTDN_*`, and `FIREBASE_SERVICE_ACCOUNT_JSON` for Firebase
+user deletion). Production also needs real `DATABASE_URL`, `TRUST_PROXY_HOPS`,
+`JWT_*`, `ENTITLEMENT_*`, `REGISTRY_*` (generate keys as in `.env.example`).
+Never commit `.env.keys`; deployments get `DOTENV_PRIVATE_KEY_PRODUCTION`.
+The dev env uses `http://10.0.2.2:3000` (Android emulator); for the iOS
+simulator set `FINCY_API_URL` to `http://localhost:3000`.
 
 ## Firebase (phone OTP, Google, Apple)
 
