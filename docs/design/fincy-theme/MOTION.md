@@ -1,13 +1,13 @@
 # Fincy motion and surface system (draft)
 
-How Fincy moves, and the two surface styles it adds on top of the colour tokens: fluted glass and dot matrix. `prototype.html` in this folder shows every item here working. Draft for owner review, 2026-12-05; living layer added 2026-12-06 (§9).
+How Fincy moves, and the two surface styles it adds on top of the colour tokens: fluted glass and dot matrix. `prototype.html` in this folder shows every item here working. Draft for owner review, 2026-12-05; living layer added 2026-12-06 and trimmed by #76 (§9).
 
 ## 1. Principles
 
 - **Motion explains, it does not decorate.** Every move says where something came from or went: a row grows into its detail, a sheet rises from the bottom, a saved split shrinks into the island.
 - **Fast in, calm out.** Entrances use the emphasized curve (quick start, long settle). Exits are shorter and accelerate away.
 - **One overshoot family.** Only small indicators (nav pill, tab pill, segment, island, FAB) overshoot slightly. Screens and sheets never bounce.
-- **Reduced motion is a first-class mode.** When the system asks for less motion (`MediaQuery.disableAnimations`, `UI_RULES.md` §5), every transition below becomes a fade of 150 ms or less, numbers appear at their final value, and ambient animation stops.
+- **Reduced motion is a first-class mode.** When the system asks for less motion (`MediaQuery.disableAnimations`, `UI_RULES.md` §5), every transition below becomes a fade of 150 ms or less, numbers appear at their final value, and ongoing animation stops.
 
 ## 2. Tokens
 
@@ -81,15 +81,11 @@ The dot-matrix "fincy" wordmark gathers from scattered dots (about 1 s), the tea
 - **Countdown** (splits 4 and 5 of the day): a dot-matrix 10 to 0 that ticks once a second; "Save in 10 s" enables at 0. It still ticks in reduced motion, because the wait is the feature, not decoration.
 - **Paywall:** the two plan cards (Yearly ₹799 · Save 33%, Monthly ₹99) sit above the feature list so both prices show without scrolling; the action bar ("Start 7-day free trial", Restore purchases) is sticky at the bottom while the page scrolls. Purchase success: island confirmation "Premium is on", the orb swells like a payment and returns to calm, the profile line reads "Premium is on."
 
-## 9. Living layer (2026-12-06, #71)
+## 9. Living layer (2026-12-06, #71, trimmed by #76)
 
-One shared money state drives every screen. All of it stops under reduced motion, with the Living switch off and in `-static` stills.
+One shared money state drives every screen. The prototype keeps the non-living look (#76): no ambient glow, dawn and dusk tint, twinkle, parallax or Living switch. What stays stops under reduced motion.
 
-- **Pulse to ambient:** a payment pulse (orb pay swell) settles into an ambient glow behind the screens, tinted by the orb hue. Tint alpha is capped at .30 in dark and .15 in light.
 - **Ripple:** one payment event updates the screens in a fixed order, 120 ms apart: island toast, Home hero and new row, week chart, Insights, Budgets, notifications, All transactions, orb pay swell. Reduced motion applies every step at once.
-- **Flights:** a shared element (row, orb, figure) flies from its place on one screen to the matching place on the next, 480 ms with `curve.emphasized`. Reduced motion: 150 ms fade, no flight. An interrupted flight (back, tab switch) leaves no clone and the target is visible.
+- **Flights:** a shared orb flies from its place on one screen to the matching place on the next (Home avatar to Profile and back, person orb to Person, profile orb to the paywall), 480 ms with `curve.emphasized`. Reduced motion: 150 ms fade, no flight. An interrupted flight (back, tab switch) leaves no clone and the target is visible.
 - **Auto theme and greeting:** Auto is light from 06:00 to 18:00 and dark otherwise, on the IST hour. A theme picked by hand is never overridden. Greeting: 05 to 11 "Good morning", 12 to 16 "Good afternoon", otherwise "Good evening". The side-panel Time control sets the hour.
-- **Dawn and dusk tint:** around the Auto switch the ambient light shifts toward the orb hue and teal, inside the alpha caps above.
-- **Twinkle:** one or two unlit dots on visible dot charts light for 600 ms at intervals.
-- **Parallax:** the sculpture shifts against the scroll by at most 12 px.
-- **Full screens (#75):** the split-limit countdown and block, settle up and new budget are full screens with the shared-axis transition, not sheets.
+- **Full screens (#75):** the split-limit countdown and block, settle up and new budget are full screens, not sheets. Settle up and new budget use the push slide; the countdown and block gates fade in.
