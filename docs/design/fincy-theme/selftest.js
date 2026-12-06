@@ -1026,6 +1026,10 @@
     click('[data-act="open-person"][data-id="rohan"]'); await wait(100); ok(document.querySelector('[data-s="person"] .rg .orb'), 'person');
     click('[data-act="settle"]'); await wait(150); ok(document.querySelector('[data-s="settle"].show .rg .orb'), 'settle');
     window.__fincy.reset();
+  // Task 2: first-run screens in Rings
+  check('first-run screens are in Rings', async () => {
+    for (const f of ['signin','otp','swipes','sms','import','lock']) ok(document.querySelector(`[data-f="${f}"] .rg`), 'no rings on ' + f);
+    ok(document.querySelector('[data-f="otp"] .darc') && document.querySelector('[data-f="import"] .dm'), 'otp arc or import digits');
   });
   // ---- end of checks ----
 
