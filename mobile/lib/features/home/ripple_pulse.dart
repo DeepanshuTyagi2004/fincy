@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/clock.dart';
 import '../../app/ripple.dart';
 import '../../app/theme/fincy_motion.dart';
 
@@ -45,7 +46,8 @@ class _RipplePulseState extends ConsumerState<RipplePulse> {
     // an event still fresh.
     final last = ref.read(moneyRippleProvider).value;
     if (last != null &&
-        DateTime.now().difference(last.at) < FincyDurations.rippleHold) {
+        ref.read(clockSourceProvider)().difference(last.at) <
+            FincyDurations.rippleHold) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _onEvent(last);
       });

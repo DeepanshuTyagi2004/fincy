@@ -187,7 +187,9 @@ class _HomePageState extends ConsumerState<HomePage> {
           : l10n.heroMore(percent, previousMonth);
     }
 
-    final greeting = switch (greetingFor(now)) {
+    final greeting = switch (greetingFor(
+      ref.watch(clockProvider).value ?? now,
+    )) {
       Greeting.morning => l10n.homeGreetingMorning,
       Greeting.afternoon => l10n.homeGreetingAfternoon,
       Greeting.evening => l10n.homeGreetingEvening,

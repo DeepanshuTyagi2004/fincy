@@ -82,7 +82,7 @@ abstract final class Sizes {
   static const double detailRowIcon = 18;
 
   /// The profile orb in Home's header, and the unread dot on the bell.
-  static const double avatar = 36;
+  static const double avatar = 46;
   static const double badgeDot = 8;
 
   /// Icon in the Home action buttons.

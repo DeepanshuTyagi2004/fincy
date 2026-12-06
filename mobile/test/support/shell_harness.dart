@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:fincy/app/app.dart';
+import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/import_lifecycle.dart';
 import 'package:fincy/app/key_store.dart';
@@ -130,6 +131,7 @@ Future<void> pumpApp(
         else
           nowProvider.overrideWithValue(now),
         ambientMotionProvider.overrideWithValue(ambientMotion),
+        clockSourceProvider.overrideWithValue(clock ?? () => now!),
         if (smsGranted != null)
           smsPermissionGrantedProvider.overrideWithValue(smsGranted),
         keyStoreProvider.overrideWithValue(keys ?? MemoryKeyStore()),

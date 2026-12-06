@@ -1,3 +1,4 @@
+import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/inbox/inbox_store.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -9,6 +10,24 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/entries.dart';
 import '../support/pump_fincy.dart' show smallPhone;
 import '../support/shell_harness.dart';
+
+final _now = DateTime.utc(2026, 12, 8, 16, 20);
+
+/// An entry whose time follows its id, a second apart from 16:12 UTC.
+LedgerEntry _e({
+  required int id,
+  int paise = 48600,
+  Direction direction = Direction.debit,
+  String? counterparty = 'Swiggy',
+  String? upiId,
+}) => entry(
+  id: id,
+  paise: paise,
+  direction: direction,
+  counterparty: counterparty,
+  upiId: upiId,
+  at: DateTime.utc(2026, 12, 8, 16, 12).add(Duration(seconds: id)),
+);
 
 final _at = DateTime.utc(2026, 12, 9, 6);
 
@@ -48,14 +67,19 @@ void main() {
 
     test('a new ledger entry becomes a payment notice', () async {
       final ledger = Stream.fromIterable([
-        [entry(id: 1)],
+        [_e(id: 1)],
         [
-          entry(id: 2, counterparty: null, upiId: 'a@b'),
-          entry(id: 3, direction: Direction.credit, paise: 5000),
-          entry(id: 1),
+          _e(id: 2, counterparty: null, upiId: 'a@b'),
+          _e(id: 3, direction: Direction.credit, paise: 5000),
+          _e(id: 1),
         ],
       ]);
-      final c = ProviderContainer(overrides: [_ledger(ledger)]);
+      final c = ProviderContainer(
+        overrides: [
+          _ledger(ledger),
+          clockSourceProvider.overrideWithValue(() => _now),
+        ],
+      );
       addTearDown(c.dispose);
       c.listen(inboxProvider, (_, _) {});
       await Future<void>.delayed(Duration.zero);
@@ -131,14 +155,15 @@ void main() {
         tester,
         engine,
         initialLocation: '/inbox',
+        now: _now,
         overrides: [
           _ledger(
             Stream.fromIterable([
-              [entry(id: 1)],
+              [_e(id: 1)],
               [
-                entry(id: 2, counterparty: null, upiId: null),
-                entry(id: 3, direction: Direction.credit, paise: 500000),
-                entry(id: 1),
+                _e(id: 2, counterparty: null, upiId: null),
+                _e(id: 3, direction: Direction.credit, paise: 500000),
+                _e(id: 1),
               ],
             ]),
           ),

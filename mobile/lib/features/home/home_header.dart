@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../app/routes.dart';
+import '../../app/user_name.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/orb_tokens.dart';
 import '../../app/theme/tokens.dart';
@@ -12,8 +13,9 @@ import '../../widgets/orb.dart';
 import '../inbox/inbox_store.dart';
 import 'ripple_pulse.dart';
 
-/// The top of Home: the greeting and app name, then search, the inbox bell and
-/// the profile orb. The orb pulses first when the money ripple starts.
+/// The top of Home (prototype): the profile orb, the greeting and the user's
+/// name on the left, search and the inbox bell on the right. The orb pulses
+/// first when the money ripple starts.
 class HomeHeader extends ConsumerWidget {
   const HomeHeader({super.key, required this.greeting});
 
@@ -24,36 +26,11 @@ class HomeHeader extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
+    final name = ref.watch(userNameProvider);
     final unread = ref.watch(inboxUnreadProvider);
     final ambient = ref.watch(ambientMotionProvider);
     return Row(
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                greeting,
-                style: text.bodySmall!.copyWith(color: colors.text2),
-              ),
-              Text(l10n.appName, style: text.titleLarge),
-            ],
-          ),
-        ),
-        _HeaderButton(
-          key: const ValueKey('home-search'),
-          label: l10n.homeSearchLabel,
-          icon: Icons.search_rounded,
-          // The search box opens focused.
-          onPressed: () => context.push(Routes.transactions, extra: true),
-        ),
-        _HeaderButton(
-          key: const ValueKey('home-bell'),
-          label: unread == 0 ? l10n.homeBellLabel : l10n.homeBellUnread(unread),
-          icon: Icons.notifications_none_rounded,
-          badge: unread > 0,
-          onPressed: () => context.push(Routes.inbox),
-        ),
         Semantics(
           button: true,
           label: l10n.homeAvatarLabel,
@@ -84,6 +61,33 @@ class HomeHeader extends ConsumerWidget {
               ),
             ),
           ),
+        ),
+        const SizedBox(width: Space.s12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                greeting,
+                style: text.bodySmall!.copyWith(color: colors.text2),
+              ),
+              if (name.isNotEmpty) Text(name, style: text.titleLarge),
+            ],
+          ),
+        ),
+        _HeaderButton(
+          key: const ValueKey('home-search'),
+          label: l10n.homeSearchLabel,
+          icon: Icons.search_rounded,
+          // The search box opens focused.
+          onPressed: () => context.push(Routes.transactions, extra: true),
+        ),
+        _HeaderButton(
+          key: const ValueKey('home-bell'),
+          label: unread == 0 ? l10n.homeBellLabel : l10n.homeBellUnread(unread),
+          icon: Icons.notifications_none_rounded,
+          badge: unread > 0,
+          onPressed: () => context.push(Routes.inbox),
         ),
       ],
     );
