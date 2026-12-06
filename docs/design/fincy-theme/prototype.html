@@ -1605,7 +1605,6 @@ const hintSheet = `
 
 const spacer = '<span class="gb" style="visibility:hidden" aria-hidden="true"></span>';
 const BANKS = [{ bank: 'HDFC Bank', mask: '••4821', n: 28 }, { bank: 'ICICI Bank', mask: '••0937', n: 9 }];
-const STATS = [['7', 'Months tracked'], ['412', 'Payments'], ['23', 'Splits']];
 const MOOD = { calm: "Calm month. You're ₹6,120 under budget.", pay: 'Swiggy −₹486 just came in.', over: 'Food is ₹1,240 over budget.', payday: 'Payday. ₹85,000 received.', premium: 'Premium is on.' };
 const pRow = (icon, label, act, v = '', extra = '') => `<button class="drow btnrow p" data-act="${act}" ${extra}>${ic(icon)}<span class="l t">${label}</span>${v ? `<span class="v num">${v}</span>` : ''}${ic('chev')}</button>`;
 const pHead = (t, r = '') => `<div class="row between" style="margin-top:22px;padding:0 6px" data-in><div class="h2" style="font-size:16px">${t}</div>${r ? `<span class="cap">${r}</span>` : ''}</div>`;
@@ -2101,7 +2100,7 @@ function push(name, opts = {}) { // opts.flyFrom: element that flies into opts.f
   const entry = { type: 'push', name, from };
   S.stack.push(entry);
   $('#nav', phone).classList.add('away');
-  to.classList.add('show'); to.style.zIndex = 2;
+  to.classList.add('show'); to.style.zIndex = 2 + S.stack.length;
   const target = opts.flyFrom && opts.flyTo ? $(opts.flyTo, to) : null;
   if (target) { entry.fly = { from: opts.flyFrom, to: target }; fly(opts.flyFrom, target); } // measured before the slide starts, so the target rect is its final place
   if (name === 'split') requestAnimationFrame(() => slide(null, $('#sseg .si', phone), $('#sseg .on', phone)));
@@ -2852,7 +2851,6 @@ function openScreen(name, opts) {
   if (S.stack.length && S.stack[S.stack.length - 1].name === name) return;
   push(name, opts);
 }
-const openLater = (n) => { if (scr(n)) openScreen(n); }; // Task 4 builds these screens; until then the row does nothing
 function moodSync() { ambSync(); const m = $('#moodLine', phone); if (m) m.textContent = MOOD[S.orb]; }
 function profileSync() {
   const free = S.plan === 'free', b = $('#planBadge', phone);
@@ -2897,13 +2895,13 @@ Object.assign(FACT, {
   profile: (t) => openScreen('profile', { flyFrom: $('.orb', t), flyTo: '.rg .orb[data-orb="me"]' }),
   'edit-profile': () => { epInit(); openScreen('editprofile'); },
   'open-banks': () => openScreen('banks'),
-  'open-year': () => openLater('year'),
-  'open-milestones': () => openLater('milestones'),
-  'open-rules': () => openLater('rules'),
-  'open-invite': () => openLater('invite'),
-  'open-upi': () => openLater('upi'),
-  'open-language': () => openLater('language'),
-  'open-help': () => openLater('help'),
+  'open-year': () => openScreen('year'),
+  'open-milestones': () => openScreen('milestones'),
+  'open-rules': () => openScreen('rules'),
+  'open-invite': () => openScreen('invite'),
+  'open-upi': () => openScreen('upi'),
+  'open-language': () => openScreen('language'),
+  'open-help': () => openScreen('help'),
   'hue-pick': (t) => { S.hue = t.dataset.hue; huePaint(); },
   'save-profile': () => {
     S.profile.name = $('#epName', phone).value.trim() || S.profile.name; S.profile.email = $('#epMail', phone).value.trim();
@@ -2945,7 +2943,7 @@ function stmtReset() {
 function delReset() {
   $('#delIn', phone).value = ''; $('[data-act="delete-ok"]', phone).disabled = true; $('#delForm', phone).hidden = false; $('#delDone', phone).hidden = true;
 }
-function settingsReset() { S.settings = SET_DEFAULT(); S.themePick = 'dark'; S.cats = CAT_DEFAULT.slice(); stmtReset(); delReset(); settingsPaint(); }
+function settingsReset(keep) { S.settings = SET_DEFAULT(); if (!keep) S.themePick = 'dark'; S.cats = CAT_DEFAULT.slice(); stmtReset(); delReset(); settingsPaint(); }
 function openSet(name) { settingsPaint(); openScreen(name); if (name === 'settings') requestAnimationFrame(themePaint); }
 phone.addEventListener('input', (e) => {
   if (e.target.id === 'delIn') $('[data-act="delete-ok"]', phone).disabled = e.target.value !== 'DELETE';
@@ -3173,7 +3171,7 @@ function moneyReset() {
   DON.spent.forEach((r, i) => { r.splice(0, r.length, ...DON_SEED[i]); });
   for (let i = TX_HISTORY.length - 1; i >= 0; i--) if (TX_HISTORY[i].id.startsWith('tx-sim-')) TX_HISTORY.splice(i, 1);
   $$('#recent [data-sim]', phone).forEach((n) => n.remove());
-  S.added = 0; moneyHero(false); moneyWeek(); moneyInsights(); moneyBudgets();
+  moneyHero(false); moneyWeek(); moneyInsights(); moneyBudgets();
 }
 phone.addEventListener('input', (e) => { if (e.target.id === 'txSearch') renderTx(); });
 Object.assign(FACT, {
@@ -3433,13 +3431,13 @@ function reset(keep) { // keep: a first-run restart keeps the side-panel review 
   flyClear();
   spTimers.splice(0).forEach(clearTimeout); S.sp.pending = null; gateClose(); S.reopen = '';
   flowClose(); Orbs.setState('calm'); $('#splash', phone).classList.add('gone');
-  S.living = true; Living.sync(); S.now = null; setThemePick('dark'); clockPaint(); // the restored pick is applied, not only stored
+  S.living = true; Living.sync(); if (!keep) { S.now = null; setThemePick('dark'); } clockPaint(); // the full reset applies the restored pick, not only stores it; a restart keeps theme and clock
   Object.assign(S, { countdownSecs: 10, start: 'signed', user: null });
   if (!keep) Object.assign(S, { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, otpCode: '482913', failNext: '' });
   Object.assign(S, { pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' } });
   ORB_HUE.me = 'violet'; ORB_HUE.preview = 'violet'; Orbs.recolor('me'); Orbs.recolor('preview'); epInit();
   moneyReset();
-  Object.assign(S, { pwPlan: 'yearly', pwFeature: '' }); settingsReset(); txReset(); inboxReset(); splitsReset(); syncCtl(); pwPaint(); premiumSync();
+  Object.assign(S, { pwPlan: 'yearly', pwFeature: '' }); settingsReset(keep); txReset(); inboxReset(); splitsReset(); syncCtl(); pwPaint(); premiumSync();
   S.lang = 'en'; S.upiPrimary = 'aarav@okhdfcbank'; rulesReset(); upiPaint(); langPaint(); faqClose();
   closeSheet(); closeChooser();
   for (const id of Object.keys(GROUPS)) if (GROUPS[id].added) delete GROUPS[id];
@@ -3622,7 +3620,6 @@ if (still) {
   setMotion('reduce');
   scr('home').classList.add('show'); enter(scr('home')); clockPaint();
   window.__fincy = { S, Orbs, orbHue, orb, rings, dotArc, startAs, flowGo, flowExit, setPlan, setPlatform, flowBack, reset: () => { reset(); setTheme('dark'); } }; // a failing light check must not leak light mode
-  Object.assign(window.__fincy, { setLiving, Living });
   Object.assign(window.__fincy, { simulatePayment, MONEY, moneyReset });
   Object.assign(window.__fincy, { setLiving, Living, setNow, setThemePick, nowHour, greeting });
   Object.assign(window.__fincy, { RULES, rulesReset });

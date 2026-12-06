@@ -939,11 +939,6 @@
     ok(/Steady saver/.test(p.textContent) && /you both get 1 month of Premium/.test(p.textContent) && /renews 6 Jan/.test(p.textContent), 'copy');
     for (const a of ['open-year', 'open-milestones', 'open-rules', 'open-invite', 'open-upi', 'open-language', 'open-help']) ok(p.querySelector(`[data-act="${a}"]`), 'missing ' + a);
   });
-  check('profile rows to screens that do not exist yet do nothing', async () => {
-    click('[data-act="profile"]'); await wait(100); const n = window.__fincy.S.stack.length;
-    click('[data-act="open-year"]'); await wait(50);
-    ok(window.__fincy.S.stack.length === n || document.querySelector('[data-s="year"]'), 'stack changed without a year screen');
-  });
   check('settings in Rings with Auto theme option', async () => {
     click('[data-act="profile"]'); await wait(100); click('[data-act="open-settings"]'); await wait(100);
     ok(document.querySelector('[data-s="settings"] [data-theme-pick="auto"]'), 'no Auto');
@@ -1167,14 +1162,19 @@
   check('paywall flight ends clean', async () => {
     const restore = setMotionFull();
     try {
-      click('[data-act="profile"]'); await wait(700); click('[data-s="profile"] [data-act="paywall"]'); await wait(700);
+      click('[data-act="profile"]'); await wait(700); click('[data-s="profile"] [data-act="paywall"]'); await wait(150);
+      ok(document.querySelector('.flylayer .orb'), 'no clone mid-flight');
+      await wait(700);
       ok(!document.querySelector('.flylayer *') && document.querySelector('[data-s="paywall"] .rg .rg-c .orb').style.visibility !== 'hidden', 'paywall flight');
     } finally { restore(); }
   });
   check('person flight ends clean', async () => {
     const restore = setMotionFull();
     try {
-      click('[data-go="splits"]'); await wait(100); click('[data-act="open-person"][data-id="rohan"]'); await wait(700);
+      click('[data-go="splits"]'); await wait(100); click('[data-act="open-group"][data-id="flat"]'); await wait(700);
+      click('[data-s="group"] [data-act="open-person"]'); await wait(150);
+      ok(document.querySelector('.flylayer .orb'), 'no clone mid-flight');
+      await wait(700);
       ok(!document.querySelector('.flylayer *') && document.querySelector('[data-s="person"] .rg .rg-c .orb').style.visibility !== 'hidden', 'person flight');
     } finally { restore(); }
   });
@@ -1196,6 +1196,21 @@
     ok(document.querySelector('#greet').textContent === 'Good morning', 'greeting without waiting');
     F.setNow(14); F.setThemePick('auto'); F.reset(); ok(document.documentElement.dataset.theme === 'dark' && F.S.themePick === 'dark', 'reset applies the pick');
     ok(F.S.now === null, 'clock back to live');
+  });
+  // Final fix G1
+  check('startAs keeps theme and clock', async () => {
+    const F = window.__fincy; F.setThemePick('light'); F.setNow(9);
+    F.startAs('new');
+    ok(document.documentElement.dataset.theme === 'light' && F.S.themePick === 'light', 'theme reset');
+    ok(F.S.now === 9, 'clock reset');
+    F.setNow(null); F.reset();
+  });
+  check('paywall stacks above new budget', async () => {
+    const F = window.__fincy; F.reset(); F.setPlan('free'); click('[data-go="budgets"]'); await wait(100); click('[data-act="budget-new"]'); await wait(100);
+    click('[data-act="budget-kind"][data-kind="category"]'); await wait(100);
+    const z = (n) => +getComputedStyle(document.querySelector(`[data-s="${n}"]`)).zIndex;
+    ok(z('paywall') > z('newbudget'), 'paywall under newbudget');
+    ok(F.S.stack[F.S.stack.length - 1].name === 'paywall', 'paywall not top of stack');
   });
   // ---- end of checks ----
 
