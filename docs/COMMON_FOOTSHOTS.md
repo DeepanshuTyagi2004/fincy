@@ -91,6 +91,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **The Pigeon `InboxSmsMsg` is a Kotlin `data class`.** Its `toString` includes the SMS body. Never log it. It is built only in `ContractHost` and converted at once. The generated Dart `InboxSmsMsg` (`contract.g.dart`) has the same problem: its `toString` prints the body too. Never log or interpolate it or an `InboxPageMsg`; `AndroidBridge` converts it to `IncomingSms` at once.
 - **Java `\s` and `\d` are ASCII, Dart's are Unicode.** A no-break space ("Rs.\u00a0250") matches in Dart but not in Java. `IngestGate` compiles with `UNICODE_CHARACTER_CLASS`, and `gate_fixtures.json` has an NBSP case read by both the Dart and the Kotlin tests. Keep new gate patterns and fixtures in step.
 - **No `LIMIT` in a ContentResolver `sortOrder`.** Providers with strict SQL grammar throw `IllegalArgumentException`. Use `_id ASC|DESC` and cap the page in `InboxReader`.
+- **`gradlew` is git-ignored** (Flutter template), so a fresh clone or CI has no wrapper and `./gradlew` fails with exit 127. Run `flutter build apk --config-only` first; CI and `npm test` do.
 
 ## Process
 - **Building features before Phase 0 approval.** The architecture must be reviewed first.

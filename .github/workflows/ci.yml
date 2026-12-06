@@ -49,6 +49,8 @@ jobs:
       - run: dart run tool/gen_contract.dart --check
       - run: flutter test --coverage
       - run: dart run tool/check_coverage.dart
+      # gradlew is git-ignored (Flutter template); --config-only generates it.
+      - run: flutter build apk --config-only
       - run: ./gradlew :app:testDebugUnitTest
         working-directory: mobile/android
 
