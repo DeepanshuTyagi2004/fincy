@@ -300,7 +300,17 @@ class SignInController extends Notifier<SignInState> {
     if (userId != null) {
       // Another person's data on this phone (a forced sign-out kept it) goes
       // before this one enters the app; the same person keeps theirs.
-      final owner = await readDataOwner(ref);
+      final String? owner;
+      try {
+        owner = await readDataOwner(ref);
+      } on Object {
+        // Not "no owner": nothing is wiped and the app is not entered. The
+        // session is dropped too, so a restart cannot enter without this
+        // check; the next sign-in tap runs the whole check again.
+        await api.signOut();
+        _fail(SignInFailureKind.ownerUnreadable);
+        return;
+      }
       if (owner != null && owner != userId) {
         try {
           await wipeLocalData(ref);

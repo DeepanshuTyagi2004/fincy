@@ -2002,6 +2002,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reverifySend => 'Send code';
 
   @override
+  String get signInErrorOwnerUnreadable =>
+      'Couldn\'t check this phone\'s data. Try again.';
+
+  @override
   String get signInDataCleared =>
       'A different account signed in, so the last account\'s data on this phone was cleared.';
 

@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
+import '../../support/profile_harness.dart' show settleReal;
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -230,6 +231,26 @@ void main() {
       );
       expect(find.textContaining('Did you pay'), findsNothing);
       expect((await PendingSettleStore(keys).read())?.personId, priyaId);
+    });
+
+    shellTest('a question for a person who is gone is dropped, once', (
+      tester,
+    ) async {
+      final keys = MemoryKeyStore();
+      await PendingSettleStore(
+        keys,
+      ).write(const PendingSettle(personId: 'ghost', name: 'Gone', paise: 100));
+      await openSplits(tester, _api(), location: '/home', keys: keys);
+      await tester.pumpAndSettle();
+      await settleReal(tester);
+      expect(find.text('Did you pay'), findsNothing);
+      expect(await PendingSettleStore(keys).read(), isNull);
+      // The next start opens Home alone.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      await openSplits(tester, _api(), location: '/home', keys: keys);
+      await tester.pumpAndSettle();
+      expect(find.byType(SettlePage), findsNothing);
     });
 
     shellTest('no UPI app releases the lock and clears the question', (

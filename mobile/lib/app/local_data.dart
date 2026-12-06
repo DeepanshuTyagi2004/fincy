@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/splits/pending_people.dart';
+import '../features/splits/pending_settle.dart';
 import 'import_controller.dart';
 import 'onboarding_flag.dart';
 import 'premium/entitlement_controller.dart';
@@ -29,17 +30,16 @@ Future<void> wipeLocalData(Ref ref) async {
   await wipePendingPeople(keys);
   await ref.read(entitlementControllerProvider.notifier).clear();
   await clearOnboarded(keys);
+  await PendingSettleStore(keys).clear();
 }
 
-/// Whose data is on this phone; null when no one's (a fresh install).
+/// Whose data is on this phone; null when no one's (a fresh install). Throws
+/// when the key store cannot be read: that is not "no owner", and the caller
+/// must neither wipe nor enter the app on it.
 Future<String?> readDataOwner(Ref ref) async {
-  try {
-    final bytes = await ref.read(keyStoreProvider).read(dataOwnerKeyName);
-    if (bytes == null || bytes.isEmpty) return null;
-    return String.fromCharCodes(bytes);
-  } on Object {
-    return null;
-  }
+  final bytes = await ref.read(keyStoreProvider).read(dataOwnerKeyName);
+  if (bytes == null || bytes.isEmpty) return null;
+  return String.fromCharCodes(bytes);
 }
 
 /// Records [userId] as the owner of the data on this phone. Best effort.

@@ -3520,6 +3520,12 @@ abstract class AppLocalizations {
   /// **'Send code'**
   String get reverifySend;
 
+  /// Sign-in error: the phone's secure storage could not be read, so the app is not entered.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check this phone\'s data. Try again.'**
+  String get signInErrorOwnerUnreadable;
+
   /// Home: shown once after another account's data was erased at sign-in.
   ///
   /// In en, this message translates to:

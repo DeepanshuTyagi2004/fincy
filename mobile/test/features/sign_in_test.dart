@@ -12,6 +12,7 @@ import 'package:fincy/features/onboarding/name_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/splits/pending_people.dart';
+import 'package:fincy/features/splits/pending_settle.dart';
 import 'package:fincy_engine/fincy_engine.dart' show FincyEngine;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_api.dart';
 import '../support/flow_harness.dart';
+import '../support/memory_key_store.dart';
 import '../support/profile_harness.dart' show settleReal;
 import '../support/shell_harness.dart';
 
@@ -44,6 +46,15 @@ Future<void> _sendOtp(
 Future<void> _type(WidgetTester tester, String code) async {
   await tester.enterText(find.byType(TextField), code);
   await tester.pumpAndSettle();
+}
+
+class _OwnerUnreadable extends MemoryKeyStore {
+  bool broken = true;
+
+  @override
+  Future<List<int>?> read(String name) => broken && name == 'data_owner'
+      ? throw StateError('keystore')
+      : super.read(name);
 }
 
 class _Shown extends DataClearedNotice {
@@ -271,6 +282,9 @@ void main() {
             members: [PendingMember(id: 'p-1', name: 'Kabir', phone: '1')],
           ),
         );
+        await PendingSettleStore(
+          f.keys,
+        ).write(const PendingSettle(personId: 'p', name: 'Kabir', paise: 100));
         await f.keys.write('entitlement_token', [1, 2, 3]);
         await f.keys.write('entitlement_user', 'uA'.codeUnits);
         // The session expired: a forced sign-out keeps the data.
@@ -299,6 +313,7 @@ void main() {
         expect(await f.keys.read('entitlement_token'), isEmpty);
         expect(await f.keys.read('entitlement_user'), isEmpty);
         expect(await readOnboarded(f.keys), isFalse);
+        expect(await PendingSettleStore(f.keys).read(), isNull);
         expect(f.container.read(dataClearedNoticeProvider), isTrue);
         expect(f.auth, isA<Onboarding>());
         expect(String.fromCharCodes((await f.keys.read('data_owner'))!), 'uB');
@@ -313,6 +328,7 @@ void main() {
         expect(await tester.runAsync(engine.budgets), isNotEmpty);
         expect(await tester.runAsync(engine.rules), isNotEmpty);
         expect((await PendingStore(f.keys, 'uA').read()).members, isNotEmpty);
+        expect((await PendingSettleStore(f.keys).read())?.personId, 'p');
         expect(f.container.read(dataClearedNoticeProvider), isFalse);
         expect(f.auth, isA<Ready>());
       });
@@ -334,6 +350,48 @@ void main() {
         expect(f.auth, isA<SignedOut>());
         expect(find.textContaining('Sign-in did not work'), findsOneWidget);
       });
+
+      for (final (next, kept) in [('uA', true), ('uB', false)]) {
+        shellTest('an unreadable owner: no wipe, error, retry ($next)', (
+          tester,
+        ) async {
+          final keys = _OwnerUnreadable();
+          await keys.write('data_owner', 'uA'.codeUnits);
+          final f = await pumpFlow(tester, keys: keys);
+          final engine = f.container.read(engineProvider);
+          await tester.runAsync(() => engine.ingest(sampleMessages));
+          f.api.on(
+            'POST',
+            '/v1/auth/firebase',
+            (_) => FakeReply(200, reply(next)),
+          );
+          await tester.tap(_button('Continue with Google'));
+          await tester.pumpAndSettle();
+          await settleReal(tester);
+          expect(f.auth, isA<SignedOut>());
+          expect(
+            find.text("Couldn't check this phone's data. Try again."),
+            findsOneWidget,
+          );
+          Future<bool> hasLedger() async =>
+              (await tester.runAsync(() => engine.watchLedger().first) as List)
+                  .isNotEmpty;
+          expect(await hasLedger(), isTrue);
+          // No session is left behind: a restart must not enter unchecked.
+          expect(
+            await tester.runAsync(
+              () => keys.read('session').then((b) => b ?? const <int>[]),
+            ),
+            isEmpty,
+          );
+          keys.broken = false;
+          await tester.tap(_button('Continue with Google'));
+          await tester.pumpAndSettle();
+          await settleReal(tester);
+          expect(f.auth, isNot(isA<SignedOut>()));
+          expect(await hasLedger(), kept);
+        });
+      }
 
       shellTest('no owner yet: B is recorded and nothing is wiped', (
         tester,
