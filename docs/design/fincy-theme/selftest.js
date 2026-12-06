@@ -637,7 +637,7 @@
     ok(document.querySelector('#moodLine').textContent.includes('over budget'), 'mood');
   });
   check('plan badge follows plan', async () => {
-    click('[data-act="profile"]'); await wait(100); ok(document.querySelector('#planBadge').textContent.trim() === 'Premium', 'premium');
+    click('[data-act="profile"]'); await wait(100); ok(document.querySelector('#planBadge').textContent.trim() === 'Premium · renews 6 Jan', 'premium');
     window.__fincy.setPlan('free'); ok(document.querySelector('#planBadge').textContent.trim() === 'Free', 'free');
   });
   check('edit profile changes my orb colour everywhere', async () => {
@@ -926,6 +926,23 @@
   check('reduced motion stops ring spin', async () => {
     const b = document.createElement('div'); b.innerHTML = __fincy.rings(120, { center: '' }); document.querySelector('#phone').appendChild(b);
     const a = getComputedStyle(b.querySelector('.rg-ring')).animationName; b.remove(); ok(a === 'none', a);
+  });
+  // ---- Task 3: Orbit profile scroll, Rings settings ----
+  check('profile is the orbit scroll', async () => {
+    click('[data-act="profile"]'); await wait(100); const p = document.querySelector('[data-s="profile"]');
+    ok(p.querySelector('.rg') && p.querySelectorAll('.sat').length >= 4, 'orbit');
+    ok(/Steady saver/.test(p.textContent) && /you both get 1 month of Premium/.test(p.textContent) && /renews 6 Jan/.test(p.textContent), 'copy');
+    for (const a of ['open-year', 'open-milestones', 'open-rules', 'open-invite', 'open-upi', 'open-language', 'open-help']) ok(p.querySelector(`[data-act="${a}"]`), 'missing ' + a);
+  });
+  check('profile rows to screens that do not exist yet do nothing', async () => {
+    click('[data-act="profile"]'); await wait(100); const n = window.__fincy.S.stack.length;
+    click('[data-act="open-year"]'); await wait(50);
+    ok(window.__fincy.S.stack.length === n || document.querySelector('[data-s="year"]'), 'stack changed without a year screen');
+  });
+  check('settings in Rings with Auto theme option', async () => {
+    click('[data-act="profile"]'); await wait(100); click('[data-act="open-settings"]'); await wait(100);
+    ok(document.querySelector('[data-s="settings"] [data-theme-pick="auto"]'), 'no Auto');
+    ok(document.querySelector('[data-s="settings"] .rg'), 'no rings');
   });
   // ---- end of checks ----
 
