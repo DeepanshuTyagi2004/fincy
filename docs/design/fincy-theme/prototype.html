@@ -506,6 +506,25 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .hdr .av{cursor:pointer}
 .reduce .otp .c,.reduce .fs .pg i,.reduce .pin i,.reduce .hue button{transition-duration:1ms!important}
 .side h2.rv{margin-top:6px}.side .ctl .num{font-size:14px;margin-left:8px;color:var(--text)}
+/* Task 8: ambient light, twinkle, parallax (living layer; off under .reduce, .still and Living off) */
+#amb{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 400ms linear;--astr:.34;--adur:26s}
+#amb i{position:absolute;width:440px;height:440px;border-radius:50%}
+#amb .a1{left:-150px;top:110px;background:radial-gradient(circle,var(--ah,rgba(154,107,255,.8)) 0,transparent 66%)}
+#amb .a2{right:-190px;top:430px;background:radial-gradient(circle,rgba(92,200,178,.8) 0,transparent 66%)}
+#amb.on{opacity:var(--astr)}
+:root[data-theme=light] #amb.on{opacity:calc(var(--astr)*.5)}
+#amb.on i{animation:ambd var(--adur) ease-in-out infinite alternate}
+#amb.on .a2{animation-direction:alternate-reverse}
+#amb[data-pulse=over]{--astr:.55;--adur:13s}
+#amb[data-pulse=pay]{--astr:.6;--adur:8s}
+#amb[data-pulse=payday],#amb[data-pulse=premium]{--astr:.8;--adur:11s}
+#amb.swell{animation:ambs 1400ms ease-in-out}
+@keyframes ambd{to{transform:translate(70px,-50px) scale(1.12)}}
+@keyframes ambs{35%{opacity:1}}
+.art .o1{animation-duration:calc(16s*var(--fdm,1))}.art .o2{animation-duration:calc(19s*var(--fdm,1))}.art .o3{animation-duration:calc(12s*var(--fdm,1))}
+.dm circle.tw,.pie .dots circle.tw{fill:var(--dm-on)!important}.dm circle{transition:fill 200ms var(--e-std)}
+.darc i.tw{background:var(--dm-on)}.darc i{transition:background 200ms var(--e-std)}
+.reduce #amb,.still #amb{display:none}
 </style>
 </head>
 <body>
@@ -524,6 +543,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
     <div class="ctl"><span>Plan</span><div class="seg2" id="planSeg"><button data-plan="premium" aria-pressed="true">Premium</button><button data-plan="free" aria-pressed="false">Free</button></div></div>
     <div class="ctl"><span>Splits today<b class="num" id="splitsToday">0</b></span><div class="seg2"><button id="splitsReset">Reset</button></div></div>
     <div class="ctl"><span>Orb</span><div class="seg2" id="orbSeg"><button data-orb-state="calm" aria-pressed="true">Calm</button><button data-orb-state="over" aria-pressed="false">Over</button><button data-orb-state="payday" aria-pressed="false">Payday</button></div></div>
+    <div class="ctl"><span>Living</span><div class="seg2" id="livingSeg"><button data-living="on" aria-pressed="true">On</button><button data-living="off" aria-pressed="false">Off</button></div></div>
     <button class="rp" id="simPay" style="margin:0 0 24px">Simulate a payment</button>
     <h2>Try this</h2>
     <ol>
@@ -1654,6 +1674,7 @@ const wipeSheet = `
 
 phone.innerHTML = `
   ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}${profileHTML}${editProfileHTML}${banksHTML}${settingsHTML}${setNotifHTML}${setPrivacyHTML}${setCatsHTML}${stmtHTML}${deleteHTML}${allTxHTML}${inboxHTML}${groupHTML}${personHTML}${paywallHTML}${trendsHTML}${recurringHTML}
+  <div id="amb" data-pulse="calm" aria-hidden="true"><i class="a1"></i><i class="a2"></i></div>
   ${statusBar}
   <div class="isl" id="isl"><span class="ck">${ic('check')}</span><span class="msg"><b id="tb"></b><span id="ts"></span></span></div>
   <nav class="nav" id="nav"><span class="ind" id="ind"></span>
@@ -2449,7 +2470,7 @@ function openScreen(name) {
   push(name);
 }
 const openLater = (n) => { if (scr(n)) openScreen(n); }; // Task 4 builds these screens; until then the row does nothing
-function moodSync() { const m = $('#moodLine', phone); if (m) m.textContent = MOOD[S.orb]; }
+function moodSync() { ambSync(); const m = $('#moodLine', phone); if (m) m.textContent = MOOD[S.orb]; }
 function profileSync() {
   const free = S.plan === 'free', b = $('#planBadge', phone);
   if (!b) return;
@@ -2876,6 +2897,7 @@ Object.assign(FACT, {
 function reset(keep) { // keep: a first-run restart keeps the side-panel review toggles and test hooks; the full reset restores every default
   spTimers.splice(0).forEach(clearTimeout); S.sp.pending = null; gateClose(); S.reopen = '';
   flowClose(); Orbs.setState('calm'); $('#splash', phone).classList.add('gone');
+  S.living = true; Living.sync();
   Object.assign(S, { countdownSecs: 10, start: 'signed', user: null });
   if (!keep) Object.assign(S, { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, otpCode: '482913', failNext: '' });
   Object.assign(S, { pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' } });
@@ -2940,6 +2962,7 @@ function syncCtl() {
   const press = (sel, attr, v) => $$(`${sel} button`).forEach((b) => b.setAttribute('aria-pressed', b.dataset[attr] === v));
   press('#startSeg', 'start', S.start); press('#platformSeg', 'platform', S.platform); press('#planSeg', 'plan', S.plan);
   press('#tcSeg', 'tc', S.truecaller ? 'on' : 'off'); press('#orbSeg', 'orbState', S.orb);
+  press('#livingSeg', 'living', S.living ? 'on' : 'off');
   $('#splitsToday').textContent = S.splitsToday;
   profileSync();
 }
@@ -2973,8 +2996,47 @@ $('#motionSeg').addEventListener('click', (e) => { const b = e.target.closest('b
 $('#replay').addEventListener('click', () => startAs(S.start));
 addEventListener('resize', fit);
 
+// ---------- living layer: ambient light, twinkle, parallax ----------
+const PULSE_FLUTE = { calm: 1, over: .75, pay: .55, payday: .65, premium: .65 }; // fluted drift duration multiplier
+const Living = { running: false, timer: 0 };
+const ambEl = $('#amb', phone);
+function ambSync() { // pulse and hue to the ambient layer and the sculpture drift
+  ambEl.dataset.pulse = S.orb; ambEl.style.setProperty('--ah', HUES[orbHue('me')][1] + 'cc');
+  if (Living.running) phone.style.setProperty('--fdm', PULSE_FLUTE[S.orb] || 1); else phone.style.removeProperty('--fdm');
+}
+function twinkle() { // light one or two unlit dots on visible dot charts for 600 ms
+  const pool = $$('.scr.show .dm circle:not(.d1):not(.d2), .scr.show .pie .dots circle:not(.lit), .scr.show .darc i:not(.on), .fs.show .darc i:not(.on), .fs.show .dm circle:not(.d1):not(.d2)', phone)
+    .filter((c) => !c.classList.contains('tw') && (c.closest('.scr,.fs').classList.contains('show')));
+  const n = Math.min(pool.length, 1 + Math.floor(Math.random() * 2));
+  for (let i = 0; i < n; i++) { const c = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; c.classList.add('tw'); setTimeout(() => c.classList.remove('tw'), 600); }
+  return n;
+}
+Living.twinkle = twinkle;
+function twinkleLoop() { Living.timer = setTimeout(() => { twinkle(); twinkleLoop(); }, 2500 + Math.random() * 1500); }
+function parallax(e) { // the sculpture shifts up to 12 px against the scroll
+  const sc = e.target, art = sc.querySelector && sc.querySelector('.art-wrap');
+  if (art) art.style.transform = `translateY(${Math.min(12, sc.scrollTop * .06).toFixed(1)}px)`;
+}
+Living.sync = () => {
+  const want = !!S.living && !reduced() && !still;
+  if (want && !Living.running) {
+    Living.running = true; ambEl.classList.add('on'); twinkleLoop(); phone.addEventListener('scroll', parallax, { capture: true, passive: true });
+  } else if (!want && Living.running) {
+    Living.running = false; ambEl.classList.remove('on', 'swell'); clearTimeout(Living.timer); phone.removeEventListener('scroll', parallax, { capture: true });
+    $$('.art-wrap', phone).forEach((a) => { a.style.transform = ''; }); $$('.tw', phone).forEach((c) => c.classList.remove('tw'));
+  }
+  ambSync();
+};
+ambEl.addEventListener('animationend', () => ambEl.classList.remove('swell'));
+{ const setState = Orbs.setState, recolor = Orbs.recolor; // the ambient layer swells on payments, and follows the user's hue
+  Orbs.setState = (name) => { setState(name); if (Living.running && ['pay', 'payday', 'premium'].includes(name)) { ambEl.classList.remove('swell'); void ambEl.offsetWidth; ambEl.classList.add('swell'); } };
+  Orbs.recolor = (id) => { recolor(id); if (id === 'me') ambSync(); }; }
+new MutationObserver(() => Living.sync()).observe(html, { attributes: true, attributeFilter: ['class'] }); // reduced motion toggles
+function setLiving(on) { S.living = !!on; Living.sync(); syncCtl(); }
+$('#livingSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setLiving(b.dataset.living === 'on'); });
+
 // ---------- start ----------
-fit(); moveInd('home'); renderAmt(false); Orbs.mount(phone);
+fit(); moveInd('home'); renderAmt(false); Orbs.mount(phone); Living.sync();
 if (still) {
   // #still-<theme>-<view>
   html.classList.add('still'); setTheme(hashParts[1] || 'dark');
@@ -2995,6 +3057,7 @@ if (still) {
   setMotion('reduce');
   scr('home').classList.add('show'); enter(scr('home'));
   window.__fincy = { S, Orbs, orbHue, orb, rings, dotArc, startAs, flowGo, flowExit, setPlan, setPlatform, flowBack, reset: () => { reset(); setTheme('dark'); } }; // a failing light check must not leak light mode
+  Object.assign(window.__fincy, { setLiving, Living });
   const st = document.createElement('script'); st.src = 'selftest.js'; document.body.appendChild(st);
 } else {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) setMotion('reduce');
