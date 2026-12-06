@@ -11,13 +11,18 @@ describe('loadConfig', () => {
     expect(c.JWT_PRIVATE_KEY).toBeUndefined();
   });
 
+  it('defaults the registry pepper outside production and rejects a short one', () => {
+    expect(loadConfig({}).REGISTRY_PEPPER.length).toBeGreaterThanOrEqual(32);
+    expect(() => loadConfig({ REGISTRY_PEPPER: 'short' })).toThrow(/REGISTRY_PEPPER$/);
+  });
+
   it('rejects an invalid port without printing its value', () => {
     expect(() => loadConfig({ PORT: 'secret-value' })).toThrow(/^Invalid environment variables: PORT$/);
   });
 
   it('requires secrets in production', () => {
     expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(
-      /^Invalid environment variables: DATABASE_URL, JWT_PRIVATE_KEY, JWT_PUBLIC_KEY, REGISTRY_SALT$/,
+      /^Invalid environment variables: DATABASE_URL, JWT_PRIVATE_KEY, JWT_PUBLIC_KEY, REGISTRY_SALT, REGISTRY_PEPPER$/,
     );
   });
 
@@ -28,6 +33,7 @@ describe('loadConfig', () => {
       JWT_PRIVATE_KEY: 'a\\nb',
       JWT_PUBLIC_KEY: 'c\\nd',
       REGISTRY_SALT: 's',
+      REGISTRY_PEPPER: 'p'.repeat(32),
       FIREBASE_PROJECT_ID: 'fincy',
       GOOGLE_PLAY_PACKAGE_NAME: 'app.fincy',
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: '{}',

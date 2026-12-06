@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { Config } from '../config.js';
 import type { Orm } from '../db/orm.js';
 import { healthRouter } from '../modules/health/health.routes.js';
+import { registryRouter } from '../modules/registry/registry.routes.js';
 
 /**
  * All `/v1` routes. Feature routers (auth, purchases, ...) are mounted here
@@ -14,6 +15,7 @@ export function v1Router(orm: Orm, _config: Config, extraRoutes?: Router): Route
     next();
   });
   router.use('/health', healthRouter);
+  router.use('/registry', registryRouter());
   if (extraRoutes !== undefined) router.use(extraRoutes);
   return router;
 }
