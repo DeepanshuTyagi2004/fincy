@@ -15,6 +15,11 @@
   const TESTS = [];
   const check = (name, fn) => TESTS.push({ name, fn });
 
+  const setMotionFull = () => { // drops html.reduce and returns a function that puts it back; call that in a finally
+    const h = document.documentElement, had = h.classList.contains('reduce');
+    h.classList.remove('reduce');
+    return () => { if (had) h.classList.add('reduce'); };
+  };
   // ---- checks (later tasks append below) ----
   check('tab change shows insights', async () => {
     click('[data-go="insights"]'); await wait(50);
@@ -637,7 +642,7 @@
     ok(document.querySelector('#moodLine').textContent.includes('over budget'), 'mood');
   });
   check('plan badge follows plan', async () => {
-    click('[data-act="profile"]'); await wait(100); ok(document.querySelector('#planBadge').textContent.trim() === 'Premium', 'premium');
+    click('[data-act="profile"]'); await wait(100); ok(document.querySelector('#planBadge').textContent.trim() === 'Premium · renews 6 Jan', 'premium');
     window.__fincy.setPlan('free'); ok(document.querySelector('#planBadge').textContent.trim() === 'Free', 'free');
   });
   check('edit profile changes my orb colour everywhere', async () => {
@@ -772,7 +777,7 @@
   });
   check('free: new budget allows overall, locks category', async () => {
     window.__fincy.setPlan('free'); click('[data-go="budgets"]'); await wait(100); click('[data-act="budget-new"]'); await wait(100);
-    ok(window.__fincy.S.sheet === 'budget', 'no sheet');
+    ok(document.querySelector('[data-s="newbudget"]').classList.contains('show'), 'no full-screen new budget page');
     click('[data-act="budget-kind"][data-kind="category"]'); await wait(100);
     ok(document.querySelector('[data-s="paywall"]').classList.contains('show'), 'category not locked');
   });
@@ -909,6 +914,259 @@
     const bg = getComputedStyle(o).backgroundImage;
     o.classList.remove('css'); delete o.dataset.m; F.Orbs.mount(av);
     ok(/gradient/.test(bg), 'background-image: ' + bg);
+  });
+  check('rings renders rings, nodes, centre and satellites', async () => {
+    const b = document.createElement('div'); b.innerHTML = __fincy.rings(240, { rings: 3, center: '<b id="rc">x</b>', sats: [{ angle: 30, ring: 2, html: '<i class="t1"></i>' }] });
+    ok(b.querySelectorAll('.rg-ring').length === 3 && b.querySelectorAll('.rg-node').length === 3 && b.querySelector('#rc') && b.querySelector('.t1'), 'parts');
+  });
+  check('dot arc lights the right count', async () => {
+    const b = document.createElement('div'); b.innerHTML = __fincy.dotArc(24, 9, { radius: 60, teal: 3 });
+    ok(b.querySelectorAll('.darc i').length === 24 && b.querySelectorAll('.darc i.on').length === 9 && b.querySelectorAll('.darc i.tl').length === 3, 'arc');
+  });
+  check('rings use theme variables (light readable)', async () => {
+    document.documentElement.dataset.theme = 'light'; const b = document.createElement('div'); b.innerHTML = __fincy.rings(120, { center: '' }); document.querySelector('#phone').appendChild(b);
+    const c = getComputedStyle(b.querySelector('.rg-ring')).borderTopColor; b.remove();
+    ok(c && c !== 'rgba(255, 255, 255, 0.12)', 'ring colour not themed: ' + c);
+  });
+  check('reduced motion stops ring spin', async () => {
+    const b = document.createElement('div'); b.innerHTML = __fincy.rings(120, { center: '' }); document.querySelector('#phone').appendChild(b);
+    const a = getComputedStyle(b.querySelector('.rg-ring')).animationName; b.remove(); ok(a === 'none', a);
+  });
+  // ---- Task 3: Orbit profile scroll, Rings settings ----
+  check('profile is the orbit scroll', async () => {
+    click('[data-act="profile"]'); await wait(100); const p = document.querySelector('[data-s="profile"]');
+    ok(p.querySelector('.rg') && p.querySelectorAll('.sat').length >= 4, 'orbit');
+    ok(/Steady saver/.test(p.textContent) && /you both get 1 month of Premium/.test(p.textContent) && /renews 6 Jan/.test(p.textContent), 'copy');
+    for (const a of ['open-year', 'open-milestones', 'open-rules', 'open-invite', 'open-upi', 'open-language', 'open-help']) ok(p.querySelector(`[data-act="${a}"]`), 'missing ' + a);
+  });
+  check('settings in Rings with Auto theme option', async () => {
+    click('[data-act="profile"]'); await wait(100); click('[data-act="open-settings"]'); await wait(100);
+    ok(document.querySelector('[data-s="settings"] [data-theme-pick="auto"]'), 'no Auto');
+    ok(document.querySelector('[data-s="settings"] .rg'), 'no rings');
+  });
+  check('premium trends and recurring render Rings', async () => {
+    window.__fincy.setPlan('premium'); click('[data-go="insights"]'); await wait(100); click('[data-act="trends"]'); await wait(100);
+    ok(document.querySelector('#trBody .rg') && /4,12,380/.test(document.querySelector('#trBody .rg').textContent), 'trends');
+    click('[data-s="trends"] [data-act="back"]'); await wait(400); click('[data-act="profile"]'); await wait(100); click('[data-act="open-recurring"]'); await wait(100);
+    ok(document.querySelectorAll('#rcBody .rg .sat').length === 5, 'recurring');
+  });
+  // Task 5: money and splits screens in Rings
+  check('money screens are in Rings', async () => {
+    click('[data-act="search"]'); await wait(100); ok(document.querySelector('[data-s="alltx"] .rg'), 'alltx');
+    window.__fincy.reset(); click('[data-act="inbox"]'); await wait(100); ok(document.querySelector('[data-s="inbox"] .rg'), 'inbox');
+    window.__fincy.reset(); click('[data-go="splits"]'); await wait(100); click('[data-act="open-group"][data-id="flat"]'); await wait(100);
+    ok(document.querySelector('[data-s="group"] .rg .orb'), 'group');
+    click('[data-act="open-person"][data-id="rohan"]'); await wait(100); ok(document.querySelector('[data-s="person"] .rg .orb'), 'person');
+    click('[data-act="settle"]'); await wait(150); ok(document.querySelector('[data-s="settle"].show .rg .orb'), 'settle');
+    window.__fincy.reset();
+  });
+  // Task 2: first-run screens in Rings
+  check('first-run screens are in Rings', async () => {
+    for (const f of ['signin','otp','swipes','sms','import','lock']) ok(document.querySelector(`[data-f="${f}"] .rg`), 'no rings on ' + f);
+    ok(document.querySelector('[data-f="otp"] .darc') && document.querySelector('[data-f="import"] .dm'), 'otp arc or import digits');
+  });
+  // Task 7: money model and payment ripple
+  check('simulate payment ripples across screens', async () => {
+    const F = window.__fincy; const homeRows = document.querySelectorAll('[data-s="home"] .tx').length;
+    click('[data-act="inbox"]'); await wait(100); const unread = document.querySelectorAll('[data-s="inbox"] .unread').length; F.reset(); await wait(50);
+    const r = F.simulatePayment(); await wait(1200);
+    ok(r.merchant === 'Swiggy' && r.paise === 48600, 'first seed');
+    ok(document.querySelectorAll('[data-s="home"] .tx').length === homeRows + 1, 'home recent row not added');
+    ok(/₹6,726/.test(document.querySelector('[data-s="home"]').textContent), 'week total updated'); // 6,240 + 486
+    click('[data-act="inbox"]'); await wait(100); ok(document.querySelectorAll('[data-s="inbox"] .unread').length === unread + 1, 'no new notification');
+    window.__fincy.reset(); F.simulatePayment(); await wait(1200); click('[data-act="search"]'); await wait(100);
+    ok(/Swiggy/.test(document.querySelector('[data-s="alltx"] .tx').textContent) && document.querySelectorAll('[data-s="alltx"] .tx').length > 0, 'alltx');
+  });
+  check('simulate payment cycles and reset restores literals', async () => {
+    const F = window.__fincy; const a = F.simulatePayment(), b = F.simulatePayment(), c = F.simulatePayment(), d = F.simulatePayment();
+    ok([a,b,c,d].map((x) => x.merchant).join() === 'Swiggy,Uber,BigBasket,Swiggy', 'cycle');
+    F.reset(); await wait(50); ok(/₹6,240 spent/.test(document.querySelector('[data-s="home"]').textContent), 'not restored');
+  });
+  check('simulate payment keeps figures and ids right over many runs', async () => {
+    const F = window.__fincy; let sum = 0; const rows0 = document.querySelectorAll('[data-s="home"] #recent .tx').length;
+    for (let i = 0; i < 9; i++) sum += F.simulatePayment().paise;
+    ok(F.MONEY.monthSpent === 4238050 + sum && F.MONEY.week.reduce((a, b) => a + b, 0) === 624000 + sum, 'model sums');
+    ok(F.MONEY.budgets.Overall.used === 2138000 + sum, 'overall budget');
+    const ids = F.txIds(), nids = F.notifIds(); ok(new Set(ids).size === ids.length && new Set(nids).size === nids.length && ids.some((x) => x.startsWith('tx-sim-')), 'duplicate ids');
+    ok(document.querySelectorAll('[data-s="home"] #recent .tx').length === rows0 + 9, 'home rows');
+    F.reset(); await wait(50);
+    const t = (s) => document.querySelector(s).textContent;
+    ok(/₹42,380\.50/.test(t('#heroNum')) && /₹40,000/.test(t('[data-s="budgets"] .gauge .lbl')) && /₹3,724 a day/.test(t('[data-s="budgets"]')), 'hero or budgets');
+    ok(/₹42,380/.test(t('#dcard .pdh .v')) && /28%/.test(t('[data-s="insights"] .gc.mini')) && document.querySelectorAll('[data-s="home"] #recent .tx').length === rows0, 'insights or home rows');
+    ok(/₹8,420 of ₹10,000/.test(t('[data-s="budgets"] .brow')) && !F.MONEY.recent.length, 'budget row');
+  });
+  // ---- Task 9: clock, Auto theme, greeting ----
+  check('auto theme follows the clock', async () => {
+    const F = window.__fincy; F.setThemePick('auto'); F.setNow(9); ok(document.documentElement.dataset.theme === 'light', '9h'); F.setNow(21); ok(document.documentElement.dataset.theme === 'dark', '21h');
+  });
+  check('greeting follows the hour', async () => {
+    const F = window.__fincy; F.setNow(9); ok(document.querySelector('#greet').textContent === 'Good morning', 'am'); F.setNow(14); ok(document.querySelector('#greet').textContent === 'Good afternoon', 'pm'); F.setNow(19); ok(document.querySelector('#greet').textContent === 'Good evening', 'eve');
+    F.setNow(3); ok(document.querySelector('#greet').textContent === 'Good evening', 'night');
+  });
+  check('manual theme ignores the clock', async () => {
+    const F = window.__fincy; F.setThemePick('dark'); F.setNow(9); ok(document.documentElement.dataset.theme === 'dark', 'changed');
+    ok(document.querySelector('#greet').textContent === 'Good morning', 'greeting still follows');
+  });
+  check('reset restores the clock', async () => {
+    const F = window.__fincy;
+    F.setNow(null); ok(F.nowHour() >= 0 && F.nowHour() <= 23, 'live hour'); F.setNow(9); F.reset(); ok(F.S.now === null, 'now reset'); ok(F.S.themePick === 'dark', 'pick reset');
+  });
+  // Task 4: seven new profile pages
+  const toProfile = async () => { click('[data-act="profile"]'); await wait(100); };
+  check('each new profile page opens from profile', async () => {
+    for (const [a, s] of [['open-year','year'],['open-milestones','milestones'],['open-rules','rules'],['open-invite','invite'],['open-upi','upi'],['open-language','language'],['open-help','help']]) {
+      window.__fincy.reset(); await toProfile(); click(`[data-act="${a}"]`); await wait(100);
+      ok(document.querySelector(`[data-s="${s}"]`).classList.contains('show') && document.querySelector(`[data-s="${s}"] .rg`), s);
+    }
+  });
+  check('removing a rule drops it and reset restores', async () => {
+    await toProfile(); click('[data-act="open-rules"]'); await wait(100);
+    const n = document.querySelectorAll('[data-s="rules"] [data-rule]').length; click('[data-s="rules"] [data-act="rule-remove"]'); await wait(50);
+    ok(document.querySelectorAll('[data-s="rules"] [data-rule]').length === n - 1, 'not removed');
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-rules"]'); await wait(100);
+    ok(document.querySelectorAll('[data-s="rules"] [data-rule]').length === n, 'not restored');
+  });
+  check('editing a rule changes its category through the Categorise sheet', async () => {
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-rules"]'); await wait(100);
+    click('[data-s="rules"] [data-act="rule-edit"]'); await wait(100);
+    ok($('#sh-cat').classList.contains('on'), 'sheet not open');
+    click('#sh-cat [data-opt="2"]'); click('#catSave'); await wait(100);
+    ok(text('[data-s="rules"] [data-rule] .cat') === 'Rent', 'category ' + text('[data-s="rules"] [data-rule] .cat'));
+  });
+  check('language changes only the preview', async () => {
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-language"]'); await wait(100);
+    const before = document.querySelector('[data-s="home"]').innerHTML;
+    click('[data-act="lang-pick"][data-lang="hi"]'); ok(window.__fincy.S.lang === 'hi' && !/^[\x00-\x7F]*$/.test(document.querySelector('#langPreview').textContent), 'preview');
+    ok(document.querySelector('[data-s="home"]').innerHTML === before, 'app copy changed');
+  });
+  check('help FAQ expands', async () => {
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-help"]'); await wait(100);
+    click('[data-act="faq"]'); ok(document.querySelector('[data-s="help"] .faq.open'), 'not open');
+    click('[data-act="faq"]'); ok(!document.querySelector('[data-s="help"] .faq.open'), 'not closed');
+  });
+  check('invite buttons toast and UPI make primary moves the badge', async () => {
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-invite"]'); await wait(100);
+    click('[data-act="invite-copy"]'); ok(text('#tb') === 'Code copied', text('#tb'));
+    click('[data-act="invite-share"]'); ok(/share/i.test(text('#tb')), text('#tb'));
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-upi"]'); await wait(100);
+    click('[data-act="upi-primary"]'); ok(window.__fincy.S.upiPrimary === 'aarav.s@ybl', window.__fincy.S.upiPrimary);
+    ok(document.querySelectorAll('[data-s="upi"] .up-k .pill').length === 1, 'one primary badge');
+  });
+  // Task 10: shared-element flights
+  check('avatar flies into profile and leaves no clone', async () => {
+    const restore = setMotionFull();
+    try {
+      click('[data-act="profile"]'); await wait(700);
+      ok(!document.querySelector('.flylayer *') && document.querySelector('[data-s="profile"] .rg .orb').style.visibility !== 'hidden', 'clone or hidden target');
+    } finally { restore(); }
+  });
+  check('flight clone exists mid-flight', async () => {
+    const restore = setMotionFull();
+    try {
+      click('[data-act="profile"]'); await wait(150);
+      ok(document.querySelector('.flylayer .orb') && document.querySelector('[data-s="profile"] .rg .orb[data-orb="me"]').style.visibility === 'hidden', 'no clone mid-flight');
+    } finally { restore(); }
+  });
+  check('back mid-flight leaves no clone', async () => {
+    const restore = setMotionFull();
+    try {
+      click('[data-act="profile"]'); await wait(120); click('[data-s="profile"] [data-act="back"]'); await wait(100);
+      document.getAnimations().forEach((a) => { try { a.finish(); } catch (e) { /* infinite animations */ } }); await wait(800);
+      ok(!document.querySelector('.flylayer *') && document.querySelector('[data-s="home"]').classList.contains('show'), 'stuck');
+      ok(!document.querySelector('[data-s="profile"]').classList.contains('show'), 'profile still shown');
+      ok(document.querySelector('.hdr .av .orb').style.visibility !== 'hidden', 'home avatar hidden');
+    } finally { restore(); }
+  });
+  check('reduced motion flight leaves no clone and shows target', async () => {
+    click('[data-act="profile"]'); await wait(300);
+    ok(!document.querySelector('.flylayer *') && document.querySelector('[data-s="profile"] .rg .orb').style.visibility !== 'hidden', 'clone or hidden');
+  });
+  check('paywall flight ends clean', async () => {
+    const restore = setMotionFull();
+    try {
+      click('[data-act="profile"]'); await wait(700); click('[data-s="profile"] [data-act="paywall"]'); await wait(150);
+      ok(document.querySelector('.flylayer .orb'), 'no clone mid-flight');
+      await wait(700);
+      ok(!document.querySelector('.flylayer *') && document.querySelector('[data-s="paywall"] .rg .rg-c .orb').style.visibility !== 'hidden', 'paywall flight');
+    } finally { restore(); }
+  });
+  check('person flight ends clean', async () => {
+    const restore = setMotionFull();
+    try {
+      click('[data-go="splits"]'); await wait(100); click('[data-act="open-group"][data-id="flat"]'); await wait(700);
+      click('[data-s="group"] [data-act="open-person"]'); await wait(150);
+      ok(document.querySelector('.flylayer .orb'), 'no clone mid-flight');
+      await wait(700);
+      ok(!document.querySelector('.flylayer *') && document.querySelector('[data-s="person"] .rg .rg-c .orb').style.visibility !== 'hidden', 'person flight');
+    } finally { restore(); }
+  });
+  check('repainted orbs on rules and UPI pages are mounted', async () => {
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-upi"]'); await wait(100);
+    click('[data-act="upi-primary"]'); await wait(50);
+    const un = (sel) => $$(sel + ' .orb').filter((o) => !o.dataset.m).length;
+    ok($$('[data-s="upi"] .orb').length > 0 && un('[data-s="upi"]') === 0, 'upi orb unmounted');
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-rules"]'); await wait(100);
+    click('[data-s="rules"] [data-act="rule-remove"]'); await wait(50);
+    ok($$('[data-s="rules"] .orb').length > 0 && un('[data-s="rules"]') === 0, 'rules orb unmounted');
+    click('[data-s="rules"] [data-act="rule-edit"]'); await wait(100);
+    ok(window.__fincy.S.ruleEdit != null, 'edit not set');
+    click('#sh-cat [data-act="close"]'); await wait(50);
+    ok(window.__fincy.S.ruleEdit == null, 'ruleEdit not cleared on dismiss');
+  });
+  check('reset repaints the clock and theme at once', async () => {
+    const F = window.__fincy; F.setThemePick('light'); F.reset(); F.setNow(9);
+    ok(document.querySelector('#greet').textContent === 'Good morning', 'greeting without waiting');
+    F.setNow(14); F.setThemePick('auto'); F.reset(); ok(document.documentElement.dataset.theme === 'dark' && F.S.themePick === 'dark', 'reset applies the pick');
+    ok(F.S.now === null, 'clock back to live');
+  });
+  // Final fix G2
+  check('profile pay mood line names the last payment', async () => {
+    const F = window.__fincy; F.reset(); await wait(50);
+    const line = () => document.querySelector('#moodLine').textContent;
+    F.simulatePayment(); await wait(300); click('[data-act="profile"]'); await wait(150);
+    ok(/Swiggy −₹486/.test(line()), 'swiggy: ' + line());
+    click('[data-s="profile"] [data-act="back"]'); await wait(450); F.simulatePayment(); await wait(300);
+    click('[data-act="profile"]'); await wait(150); F.Orbs.setState('pay'); await wait(50);
+    ok(/Uber −₹212/.test(line()), 'uber: ' + line());
+    F.reset(); await wait(50);
+  });
+  // Final fix G3
+  check('over budget shows over, never a negative rupee', async () => {
+    const F = window.__fincy; F.reset(); await wait(50);
+    for (let i = 0; i < 30; i++) F.simulatePayment();
+    const t = document.querySelector('[data-s="budgets"]').textContent;
+    ok(/over/i.test(t) && !/₹-|₹−/.test(t), 'over text: ' + t.slice(0, 120));
+    F.reset(); await wait(50);
+  });
+  check('cash add does not shift the simulate cycle and reset removes its row', async () => {
+    const F = window.__fincy; F.reset(); await wait(50); const rows0 = document.querySelectorAll('[data-s="home"] #recent .tx').length;
+    click('[data-s="home"] [data-act="add"]'); await wait(50); for (const k of ['1', '2']) click(`[data-key="${k}"]`);
+    click('[data-act="save-add"]'); await wait(500);
+    const box = document.querySelector('#recent'); ok(box.querySelectorAll('[data-sim]').length >= 1, 'cash row tagged');
+    ok(F.simulatePayment().merchant === 'Swiggy', 'first simulate is Swiggy');
+    F.reset(); await wait(50);
+    ok(document.querySelectorAll('[data-s="home"] #recent .tx').length === rows0 && !box.querySelector('[data-sim]'), 'tagged rows removed');
+  });
+  // Final fix G1
+  check('startAs keeps theme and clock', async () => {
+    const F = window.__fincy; F.setThemePick('light'); F.setNow(9);
+    F.startAs('new');
+    ok(document.documentElement.dataset.theme === 'light' && F.S.themePick === 'light', 'theme reset');
+    ok(F.S.now === 9, 'clock reset');
+    F.setNow(null); F.reset();
+  });
+  check('paywall stacks above new budget', async () => {
+    const F = window.__fincy; F.reset(); F.setPlan('free'); click('[data-go="budgets"]'); await wait(100); click('[data-act="budget-new"]'); await wait(100);
+    click('[data-act="budget-kind"][data-kind="category"]'); await wait(100);
+    const z = (n) => +getComputedStyle(document.querySelector(`[data-s="${n}"]`)).zIndex;
+    ok(z('paywall') > z('newbudget'), 'paywall under newbudget');
+    ok(F.S.stack[F.S.stack.length - 1].name === 'paywall', 'paywall not top of stack');
+  });
+  // Final fix G4
+  check('G4: gates show the status bar; satellites are not blur layers', async () => {
+    ok(document.querySelectorAll('#ov-countdown .status, #ov-block .status').length === 2, 'gate status bars');
+    const bad = [...document.querySelectorAll('.rg .sat')].filter((e) => { const b = getComputedStyle(e).backdropFilter; return b && b !== 'none'; });
+    ok(bad.length === 0, bad.length + ' satellites still blur');
   });
   // ---- end of checks ----
 

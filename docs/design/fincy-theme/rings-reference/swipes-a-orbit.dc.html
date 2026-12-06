@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tracks itself · Rings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rot{animation:spin 80s linear infinite}
+.rev{animation:spin 110s linear infinite reverse}
+@media (prefers-reduced-motion:reduce){.rot,.rev{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; position: relative; background: #0B0B0C; color: #F4F4F5; font-family: Geist, system-ui, sans-serif">
+  <div style="position:absolute;left:35px;top:70px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(92,200,178,.16) 0,transparent 66%)"></div>
+  <div class="rot" style="position:absolute;left:55px;top:80px;width:280px;height:280px;border-radius:50%;border:1px dashed rgba(255,255,255,.12)"><div style="position:absolute;left:136px;top:-4px;width:8px;height:8px;border-radius:50%;background:#5CC8B2"></div></div>
+  <div class="rev" style="position:absolute;left:10px;top:35px;width:370px;height:370px;border-radius:50%;border:1px dashed rgba(255,255,255,.07)"></div>
+
+  <button style="position:absolute;right:20px;top:48px;height:36px;padding:0 16px;border:0;border-radius:18px;background:rgba(255,255,255,.06);color:#A1A1AA;font:500 14px Geist,system-ui,sans-serif">Skip</button>
+  <div style="position:absolute;left:24px;top:56px;font-size:13px;color:#86868F;font-weight:500;letter-spacing:.4px">1 of 3</div>
+
+  <div style="position:absolute;left:36px;top:112px;width:318px;box-sizing:border-box;padding:14px 16px;border-radius:22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);transform:rotate(-2deg)">
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:#86868F;margin-bottom:6px"><span>HDFCBK · SMS</span><span>9:42 PM</span></div>
+    <div style="font-size:14px;line-height:1.45;color:#A1A1AA">HDFC: Rs 486 debited from a/c ••4821 on 06-12 to VPA swiggy@icici. Ref 4412…</div>
+  </div>
+
+  <div style="position:absolute;left:187px;top:200px;display:flex;flex-direction:column;gap:6px;align-items:center">
+    <div style="width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.2)"></div>
+    <div style="width:5px;height:5px;border-radius:50%;background:rgba(92,200,178,.5)"></div>
+    <div style="width:5px;height:5px;border-radius:50%;background:#5CC8B2"></div>
+    <svg width="16" height="10" viewBox="0 0 16 10" fill="none" stroke="#5CC8B2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l6 6 6-6"/></svg>
+  </div>
+
+  <div style="position:absolute;left:36px;top:268px;width:318px;box-sizing:border-box;padding:14px 16px;border-radius:22px;background:rgba(92,200,178,.10);border:1px solid rgba(92,200,178,.35);display:flex;align-items:center;gap:12px;box-shadow:0 14px 40px -14px rgba(92,200,178,.5)">
+    <div style="width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 3v8a2 2 0 002 2v8M11 3v8M15 3c-2 2-2 6 0 8v10"/></svg></div>
+    <div style="flex:1"><div style="font-size:16px;font-weight:600">Swiggy</div><div style="font-size:12px;color:#A1A1AA">Food · HDFC ••4821</div></div>
+    <div style="font-size:17px;font-weight:600;font-variant-numeric:tabular-nums">−₹486</div>
+  </div>
+
+  <div style="position:absolute;left:14px;top:340px;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);font-size:12px;color:#A1A1AA">Bills</div>
+  <div style="position:absolute;left:290px;top:150px;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);font-size:12px;color:#A1A1AA">Travel</div>
+  <div style="position:absolute;left:300px;top:352px;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);font-size:12px;color:#A1A1AA">Shopping</div>
+  <div style="position:absolute;left:30px;top:80px;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);font-size:12px;color:#A1A1AA">Fuel</div>
+
+  <div style="position:absolute;left:24px;right:24px;top:424px;text-align:center;font-size:32px;font-weight:700;letter-spacing:-.9px">Tracks itself</div>
+  <div style="position:absolute;left:36px;right:36px;top:474px;text-align:center;font-size:15px;line-height:1.5;color:#A1A1AA">Fincy reads your bank SMS on this phone and sorts every payment. No typing, no spreadsheets.</div>
+
+  <div style="position:absolute;left:24px;right:24px;top:550px;font-size:12px;font-weight:500;color:#86868F;letter-spacing:.4px">ALSO SORTED TODAY</div>
+  <div style="position:absolute;left:24px;right:24px;top:576px;display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07)"><div style="width:8px;height:8px;border-radius:50%;background:#A1A1AA"></div><div style="flex:1;font-size:15px;font-weight:500">Uber <span style="color:#A1A1AA;font-weight:400">· Transport</span></div><div style="font-size:15px;font-variant-numeric:tabular-nums">−₹312</div></div>
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07)"><div style="width:8px;height:8px;border-radius:50%;background:#A1A1AA"></div><div style="flex:1;font-size:15px;font-weight:500">BESCOM <span style="color:#A1A1AA;font-weight:400">· Bills</span></div><div style="font-size:15px;font-variant-numeric:tabular-nums">−₹1,840</div></div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;top:718px;display:flex;justify-content:center;gap:8px"><div style="width:22px;height:6px;border-radius:3px;background:#5CC8B2"></div><div style="width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.15)"></div><div style="width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.15)"></div></div>
+
+  <button style="position:absolute;left:24px;right:24px;top:752px;height:54px;border:0;border-radius:27px;background:#5CC8B2;color:#04211C;font:600 16px Geist,system-ui,sans-serif">Next</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

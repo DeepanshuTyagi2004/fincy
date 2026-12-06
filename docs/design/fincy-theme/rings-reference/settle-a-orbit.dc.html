@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settle up · Rings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rot{animation:spin 80s linear infinite}
+.rev{animation:spin 110s linear infinite reverse}
+@media (prefers-reduced-motion:reduce){.rot,.rev{animation:none}}
+.oa{background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.9) 0,rgba(255,255,255,.32) 13%,transparent 32%),radial-gradient(circle at 80% 88%,#2230C8 0,transparent 58%),radial-gradient(circle at 18% 82%,#BFE0FF 0,transparent 52%),linear-gradient(150deg,#BFE0FF,#4F8CFF 52%,#2230C8);box-shadow:inset 0 -6px 14px rgba(0,0,0,.25),0 8px 26px -8px #4F8CFF}
+.g{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07)}
+.chip{padding:9px 16px;border-radius:999px;font-size:13px;font-weight:500;color:#A1A1AA}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; position: relative; background: #0B0B0C; color: #F4F4F5; font-family: Geist, system-ui, sans-serif">
+  <div style="position:absolute;left:25px;top:20px;width:340px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(79,140,255,.28) 0,transparent 64%)"></div>
+  <div class="oa" style="position:absolute;left:155px;top:60px;width:80px;height:80px;border-radius:50%"></div>
+  <div class="rot" style="position:absolute;left:105px;top:10px;width:180px;height:180px;border-radius:50%;border:1px dashed rgba(255,255,255,.14)"></div>
+  <div style="position:absolute;left:0;right:0;top:0;height:844px;background:rgba(0,0,0,.5)"></div>
+
+  <div style="position:absolute;left:0;right:0;top:170px;height:690px;border-radius:32px 32px 0 0;background:#151517;border:1px solid rgba(255,255,255,.08);border-bottom:0;box-sizing:border-box">
+    <div style="width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);margin:10px auto 0"></div>
+    <div style="text-align:center;font-size:20px;font-weight:700;margin-top:16px">Settle up with Rohan</div>
+    <div style="text-align:center;font-size:14px;color:#A1A1AA;margin-top:4px">Rohan owes you ₹1,240</div>
+
+    <div style="position:absolute;left:85px;top:104px;width:220px;height:220px">
+      <div style="position:absolute;left:-40px;top:-40px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(92,200,178,.16) 0,transparent 62%)"></div>
+      <sc-for list="{{ring}}" as="r" hint-placeholder-count="48"><div style="{{r.s}}"></div></sc-for>
+      <div class="rev" style="position:absolute;left:24px;top:24px;width:172px;height:172px;border-radius:50%;border:1px dashed rgba(255,255,255,.12)"></div>
+      <div class="oa" style="position:absolute;left:92px;top:-18px;width:36px;height:36px;border-radius:50%"></div>
+      <div style="position:absolute;left:0;top:0;width:220px;height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+        <label style="font-size:12px;color:#A1A1AA" for="amt">Amount received</label>
+        <input id="amt" value="₹1,240" style="width:150px;text-align:center;background:transparent;border:0;border-bottom:2px solid #5CC8B2;outline:0;color:#F4F4F5;font:700 38px Geist,system-ui,sans-serif;letter-spacing:-1px;font-variant-numeric:tabular-nums;padding:2px 0">
+        <div style="font-size:11px;color:#86868F;margin-top:8px">Tap to edit</div>
+      </div>
+    </div>
+
+    <div style="position:absolute;left:0;right:0;top:350px;display:flex;justify-content:center;gap:8px">
+      <div class="chip" style="background:rgba(92,200,178,.14);border:1px solid #5CC8B2;color:#5CC8B2;font-weight:600">Full ₹1,240</div>
+      <div class="chip g">Half ₹620</div>
+      <div class="chip g">Other</div>
+    </div>
+
+    <div class="g" style="position:absolute;left:20px;right:20px;top:404px;padding:14px 16px;border-radius:22px;box-sizing:border-box;display:flex;gap:12px;align-items:center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A1A1AA" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 8v1M12 12v4"/></svg>
+      <div style="font-size:13px;line-height:1.45;color:#A1A1AA">Got less? Type a smaller amount. The rest stays on Rohan's balance, for example ₹800 leaves ₹440.</div>
+    </div>
+
+    <button style="position:absolute;left:24px;right:24px;top:506px;height:54px;border:0;border-radius:27px;background:#5CC8B2;color:#04211C;font:600 16px Geist,system-ui,sans-serif">Record a payment I received</button>
+    <div style="position:absolute;left:24px;right:24px;top:574px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:#A1A1AA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>Fincy never moves money. It only records.</div>
+    <button style="position:absolute;left:24px;right:24px;top:612px;height:40px;border:0;background:transparent;color:#A1A1AA;font:500 15px Geist,system-ui,sans-serif">Cancel</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const ring=Array.from({length:48},(_,i)=>{const a=i/48*Math.PI*2-Math.PI/2;return {s:'position:absolute;width:6px;height:6px;border-radius:50%;left:'+(110+104*Math.cos(a)-3).toFixed(1)+'px;top:'+(110+104*Math.sin(a)-3).toFixed(1)+'px;background:#5CC8B2'};});
+return {ring};
+}
+}
+</script>
+</body>
+</html>

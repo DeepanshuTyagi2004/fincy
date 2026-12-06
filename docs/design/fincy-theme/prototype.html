@@ -29,7 +29,7 @@
   --ring:conic-gradient(#5CC8B2,#1E1E21,#8E8E96,#0E3A33,#5CC8B2);
   --amb1:rgba(92,200,178,.2);--amb2:rgba(150,150,160,.12);
   --nav-shadow:0 16px 40px rgba(0,0,0,.25);--scrim:rgba(0,0,0,.5);--board:#050506;--frame:#26262A;--selected:#F4F4F5;--on-selected:#0B0B0C;
-  --cat-a:#DADADE;--cat-b:#7A7A82;--error:#FF8A80;
+  --cat-a:#DADADE;--cat-b:#7A7A82;--error:#FF8A80;--rgline:rgba(255,255,255,.12);
 }
 :root[data-theme=light]{
   color-scheme:light;
@@ -44,7 +44,7 @@
   --ring:conic-gradient(#0A7363,#FFFFFF,#A9A9AE,#BDEBE0,#0A7363);
   --amb1:rgba(10,115,99,.13);--amb2:rgba(120,120,130,.12);
   --scrim:rgba(17,17,19,.3);--board:#E6E6E2;--frame:#D3D3CE;--selected:#111113;--on-selected:#FFFFFF;
-  --cat-a:#2E2E33;--cat-b:#A3A3AA;
+  --cat-a:#2E2E33;--cat-b:#A3A3AA;--rgline:rgba(0,0,0,.10);
 }
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
 html,body{background:var(--board);color:var(--text)}
@@ -120,7 +120,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .art i{position:absolute;border-radius:50%;display:block}
 .art .o1{width:58%;aspect-ratio:1;left:38%;top:14%;background:var(--o1);animation:dr1 16s ease-in-out infinite alternate}
 .art .o2{width:40%;aspect-ratio:1;left:2%;top:36%;background:var(--o2);animation:dr2 19s ease-in-out infinite alternate}
-.art .rg{width:54%;aspect-ratio:1;left:18%;top:0;background:var(--ring);-webkit-mask:radial-gradient(circle,transparent 53%,#000 54%,#000 69%,transparent 70%);mask:radial-gradient(circle,transparent 53%,#000 54%,#000 69%,transparent 70%);animation:spin 26s linear infinite}
+.art .rgw{width:54%;aspect-ratio:1;left:18%;top:0;background:var(--ring);-webkit-mask:radial-gradient(circle,transparent 53%,#000 54%,#000 69%,transparent 70%);mask:radial-gradient(circle,transparent 53%,#000 54%,#000 69%,transparent 70%);animation:spin 26s linear infinite}
 .art .o3{width:15%;aspect-ratio:1;left:80%;top:64%;background:var(--o1);animation:dr3 12s ease-in-out infinite alternate}
 @keyframes dr1{to{transform:translate(-16%,10%)}}@keyframes dr2{to{transform:translate(26%,-14%)}}@keyframes dr3{to{transform:translate(-60%,-40%)}}@keyframes spin{to{transform:rotate(360deg)}}
 
@@ -282,7 +282,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .chips button.on,.sp-row button.on{background:var(--selected);color:var(--on-selected);border-color:transparent}
 /* split sheet */
 .sheet [hidden]{display:none!important}
-#sh-settle:not(.on),#sh-more:not(.on){transform:translateY(calc(100% + 90px))} /* short sheets: park fully below the screen so the upward shadow does not show */
+#sh-more:not(.on){transform:translateY(calc(100% + 90px))} /* short sheet: park fully below the screen so the upward shadow does not show */
 .btn:disabled{opacity:.4;pointer-events:none}
 .sheet.sp{max-height:790px;display:flex;flex-direction:column}
 .sp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
@@ -390,6 +390,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .splash.gone{display:none}
 @keyframes gather{from{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}to{opacity:1;transform:none}}
 
+/* Task 10: shared-element flights */
+.flylayer{position:absolute;inset:0;z-index:60;pointer-events:none;overflow:hidden}
+.flylayer .orb{position:absolute;margin:0;transform-origin:0 0}
 /* reduced motion and stills */
 .reduce .art i,.reduce .splash *,.reduce .pulse,.reduce .cur{animation:none!important}
 .reduce [data-in]{transform:none!important;transition:opacity 150ms linear!important}
@@ -416,6 +419,56 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .still .pie,.still .pie .dots circle{animation:none!important}.still .pie{opacity:1!important}
 .still body{min-height:0}.still .wrap{padding:0;display:block;min-height:0}.still .side,.still .splash{display:none}
 .still .phone{border-radius:0;box-shadow:none}
+/* Rings (spec 4): dashed orbit rings, travelling teal node, glass satellites, dot arcs. */
+.rg{position:relative;flex:none}
+.rg .rg-ring{position:absolute;left:50%;top:50%;border-radius:50%;border:1px dashed var(--rgline);transform:translate(-50%,-50%) rotate(0deg)}
+.rg .rg-spin{animation:rg-turn 60s linear infinite}.rg .rg-spin.rv{animation-direction:reverse;animation-duration:84s}
+.rg .rg-node{position:absolute;left:50%;top:-3.5px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.rg .rg-c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center}
+.sat{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 6px;border-radius:999px;background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:12px;color:var(--text);white-space:nowrap}
+.sat .sv{color:var(--text-2)}.sat .sv.pos{color:var(--accent)}
+@keyframes rg-turn{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.reduce .rg .rg-ring,.still .rg .rg-ring{animation:none}
+.darc{position:relative;flex:none}
+.darc i{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--dm-off)}
+.darc i.on{background:var(--dm-on)}.darc i.on.tl{background:var(--accent)}
+/* Task 3: Orbit profile scroll, Settings in Rings */
+.pf-hero{display:flex;justify-content:center;margin-top:8px}
+.pf-id{text-align:center;margin-top:6px}
+.pf-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.pf-tiles .gc{padding:12px 4px;border-radius:20px;display:grid;justify-items:center;gap:3px;text-align:center}
+.pf-tiles b{font-size:20px;font-weight:700;font-feature-settings:"tnum" 1}.pf-tiles b.tl{color:var(--accent)}
+.pf-tiles .lbl,.pf-tiles .cap{font-size:11px}
+.pf-dots{display:flex;gap:3px;margin-top:3px}.pf-dots i{width:5px;height:5px;border-radius:50%;background:var(--dm-off)}.pf-dots i.tl{background:var(--accent)}
+.pf-year{display:block;width:100%;margin-top:8px;padding:16px 16px 10px;border-radius:24px;text-align:left}
+.pf-yg{display:grid;grid-template-columns:repeat(12,1fr);grid-auto-flow:column;grid-template-rows:repeat(5,9px);justify-items:center;row-gap:7px}
+.pf-yg i{width:9px;height:9px;border-radius:50%;background:var(--dm-off)}.pf-yg i.on{background:var(--dm-on)}.pf-yg i.tl{background:var(--accent)}
+.pf-ym{display:grid;grid-template-columns:repeat(12,1fr);justify-items:center;margin-top:8px;font-size:10px;color:var(--text-3)}.pf-ym .tl{color:var(--accent)}
+.pf-mile{display:flex;gap:8px;width:100%;margin-top:8px}
+.pf-mile .gc{flex:1;padding:12px 4px;border-radius:20px;display:grid;justify-items:center;gap:6px}.pf-mile .gc.off{opacity:.8}
+.pf-mile .mb{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent)}
+.pf-mile .mb.lk{background:none;border:1px dashed var(--text-3);color:var(--text-2)}
+.pf-mile .cap{font-size:11px}
+.pf-inv{display:flex;align-items:center;gap:14px;width:100%;margin-top:10px;padding:14px 16px;text-align:left;border-radius:22px}
+.pf-inv b{display:block;font-size:14.5px;font-weight:600}
+.st-hero{display:flex;align-items:center;gap:6px;margin-top:6px}
+.st-id{display:block;flex:1}
+#setSeg button{padding:0 10px}
+/* Task 5: money and splits screens in Rings */
+.rgcen{display:flex;flex-direction:column;align-items:center;text-align:center}
+.rgcen .rg{margin:26px auto 22px}
+.rgcen .rg-c{flex-direction:column;text-align:center}
+.rgcen .rg-c .bigs{line-height:1.05}
+.rgcen .lbl{display:block}
+.txsum{display:flex;align-items:center;gap:14px;padding:12px 16px 12px 10px;margin-top:12px}
+.txsum .tsm{flex:1;min-width:0}
+.txsum .tsm .tn{font-size:26px;font-weight:700;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+.txsum .tsm .row{gap:8px;margin-top:8px;flex-wrap:wrap}
+.rgcen .rg .sat .o{display:inline-flex}
+[data-s="settle"] [hidden]{display:none!important}
+.ntcen{display:flex;justify-content:center;margin-top:10px}
+.ntcen .rg-c .tc{width:44px;height:44px}
+.sat-nm{font-size:11px;color:var(--text-2);text-align:center;margin-top:2px;display:block}
 #flow{position:absolute;inset:0;z-index:42;background:var(--bg)}#flow[hidden]{display:none}
 .fs{position:absolute;inset:0;display:none;background:var(--bg);overflow:hidden}.fs.show{display:block}
 .fs>.h2{padding:62px 24px 0}
@@ -451,6 +504,67 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .fs .stp{counter-reset:s}.fs .stp .pt::before{counter-increment:s;content:counter(s);flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:600}
 .pin{display:flex;gap:14px;justify-content:center;margin-top:4px}.pin i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--text-3);transition:background var(--d-s),border-color var(--d-s)}.pin i.on{background:var(--accent);border-color:var(--accent)}
 .fs .keys{margin:6px 0 0}.fs .keys button{height:52px}
+/* Task 2: first-run screens in Orbit · Rings */
+.fs .frh{display:grid;place-items:center;flex:none}
+.fs .sat{backdrop-filter:none;-webkit-backdrop-filter:none}
+/* Final fix G4: satellites over spinning rings are never live blur layers; opaque token background keeps them legible */
+.rg .sat{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface-2)}
+.sdot{width:8px;height:8px;margin:0 1px;border-radius:50%;background:var(--text-2);flex:none;display:inline-block}.sdot.tl{background:var(--accent)}.sdot.md{background:color-mix(in srgb,var(--accent) 50%,transparent)}
+.fs .sat.tl{background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--surface-2);border-color:color-mix(in srgb,var(--accent) 32%,transparent);color:var(--accent);font-weight:500}
+.fs .sat.off{color:var(--text-3)}.fs .sat.off>span{text-decoration:line-through}
+.fr-ic{display:grid;place-items:center;border-radius:50%;background:var(--glass);border:1px solid var(--glass-line);color:var(--accent);box-shadow:0 0 50px -10px var(--accent)}
+.fr-ic svg{stroke-width:1.6}.fr-ic.mute{color:var(--text-2);box-shadow:none}.fr-ic.warn{color:var(--error);box-shadow:0 0 50px -10px var(--error)}
+.rg.warn .rg-node{background:var(--error);box-shadow:0 0 8px var(--error)}
+.fr-darc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.gr{background:var(--glass);border:1px solid var(--glass-line);border-radius:22px;box-shadow:var(--glass-shadow)}
+.gr.tint{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:none}
+.fs .pt.gr{padding:12px 16px;margin-top:8px;align-items:center;border-radius:20px}.fs .stp .pt.gr::before{width:34px;height:34px}
+.fs .stack-r{margin-top:20px}
+.fr-tag{margin:14px 0 0;font-size:22px;font-weight:600;line-height:1.25;letter-spacing:-.02em}.fr-tag span{color:var(--text-2)}
+.fs .fb .btn.pr+.btn,.fs .fb .btn.pr+.lnk{margin-top:0}
+/* otp */
+.fs .otp{margin-top:22px}.fs .otp .c{width:48px;height:72px}
+.otp .c:empty::after{content:"";width:20px;height:3px;border-radius:2px;background:var(--surface-3);align-self:end;margin-bottom:18px}
+.otp .c.on{background:var(--accent-soft)}.otp .c.on:empty::after{background:var(--accent)}
+.fs .otp-st{align-self:center;display:flex;align-items:center;gap:8px;margin-top:16px;padding:9px 16px;border-radius:999px;background:var(--glass);border:1px solid var(--glass-line)}
+.fs .otp-st:empty{padding:0;border:0;background:none;min-height:34px}
+.fs .otp-st:not(:empty)::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.fr-rs{display:flex;flex-direction:column;align-items:center}.fr-rs .rl{font-size:12px;color:var(--text-2);margin-bottom:2px}.fr-rs .rt{font-size:40px;font-weight:600;letter-spacing:-.04em;font-feature-settings:"tnum" 1}
+.fr-rs .lnk{font-size:16px;color:var(--accent);font-weight:600;text-decoration:none}
+/* swipes */
+.fs .sw>div{height:548px}
+.swa{position:relative;height:262px;display:grid;place-items:center}
+.swt{margin-top:14px;text-align:center;font-size:30px;font-weight:700;letter-spacing:-.03em}
+.swd{margin:8px 12px 0;text-align:center;font-size:15px;line-height:1.5;color:var(--text-2)}
+.chain{display:flex;flex-direction:column;align-items:center}
+.smscard{width:286px;box-sizing:border-box;padding:11px 14px;border-radius:20px;background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);transform:rotate(-2deg);text-align:left}
+.smscard .sh{display:flex;justify-content:space-between;font-size:11px;color:var(--text-3);margin-bottom:4px}.smscard .sb{font-size:13px;line-height:1.4;color:var(--text-2)}
+.fs .arr{display:flex;flex-direction:column;align-items:center;gap:4px;margin:8px 0 6px;color:var(--accent)}.fs .arr .sdot{width:5px;height:5px;margin:0}.fs .arr svg{width:16px;height:16px}
+.parsed{width:286px;box-sizing:border-box;padding:11px 14px;border-radius:20px;display:flex;align-items:center;gap:12px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);text-align:left}
+.parsed .m{flex:1;min-width:0}.parsed b{display:block;font-size:15px;font-weight:600}.parsed .m span{font-size:11.5px;color:var(--text-2)}.parsed .amt{font-size:16px;font-weight:600}
+.alsoh{margin:18px 0 8px;font-size:12px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--text-3)}
+.also{display:flex;flex-direction:column;gap:8px}
+.gr.row2{display:flex;align-items:center;gap:12px;padding:11px 16px;border-radius:20px;font-size:15px}.gr.row2 .n{flex:1;font-weight:500}.gr.row2 .n span{color:var(--text-2);font-weight:400}
+.shp{position:absolute;bottom:-14px;width:96px;height:38px;border-radius:19px;display:grid;place-items:center;background:var(--glass);border:1px solid var(--glass-line);color:var(--accent)}
+/* sms */
+.rn{display:flex;gap:10px;margin-top:14px}.rn .gr{flex:1;padding:13px 14px;border-radius:22px}
+.rn .rh{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-bottom:8px}.rn .tint .rh{color:var(--accent)}.rn p{margin:6px 0 0;font-size:12.5px;line-height:1.4;color:var(--text)}
+.gr.note{display:flex;gap:12px;align-items:flex-start;margin-top:10px;padding:11px 14px;border-radius:20px;font-size:12px;line-height:1.4;color:var(--text-2)}.gr.note .tc{flex:none}
+/* import */
+.im-l{margin-top:-6px;font-size:13px;font-weight:500;color:var(--accent);letter-spacing:.05em;text-transform:uppercase}
+.fr-big{display:flex;flex-direction:column;align-items:center}.fr-big .lbl{margin-top:12px;font-size:14px}.fr-big .cap{margin-top:4px;font-size:12px}
+.fs .tiles2{display:flex;gap:10px;margin-top:10px}.gr.tile{flex:1;padding:12px 16px;display:grid;gap:10px;justify-items:start;border-radius:22px}.gr.tile .dmh{height:28px;display:flex;align-items:center}.gr.tile .lbl{font-size:13px}
+.bk{display:flex;flex-direction:column;gap:8px;margin-top:10px}.bk .gr{padding:12px 16px}
+.bh{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;font-size:14px}.bh b{font-weight:600}.bh b span{font-weight:400;color:var(--text-2)}.bs{font-size:12px;color:var(--text-2);font-feature-settings:"tnum" 1}
+.bar{height:6px;border-radius:3px;background:var(--surface-3)}.bar i{display:block;height:6px;border-radius:3px;background:var(--accent);width:0}
+.gr.ok{display:flex;align-items:center;gap:14px;margin-top:10px;padding:12px 16px;border-radius:24px}.gr.ok b{font-size:15px;font-weight:600}.gr.ok p{margin:2px 0 0;font-size:12.5px;line-height:1.4;color:var(--text-2)}
+.okc{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+/* lock */
+.gr.bio{width:100%;margin-top:20px;display:flex;align-items:center;gap:16px;padding:14px 16px;text-align:left;border-radius:28px}.gr.bio b{display:block;font-size:17px;font-weight:600}.gr.bio .cap{display:block;margin-top:3px;line-height:1.4}
+.bioc{flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;border:1px dashed color-mix(in srgb,var(--accent) 60%,transparent);background:var(--accent-soft);color:var(--accent)}
+.fs[data-f=lock] .lkh{height:272px}
+.fs[data-f=lock]:has(#lkPin:not([hidden])) .lkh{height:136px}.fs[data-f=lock]:has(#lkPin:not([hidden])) .lkh .rg{transform:scale(.5)}
+.fs[data-f=lock]:has(#lkPin:not([hidden])) .ttl{margin-top:4px!important}
 #sh-signout:not(.on):not(.closing),#sh-wipe:not(.on):not(.closing){box-shadow:none} /* resting sheets sit just below the screen; their shadows must not stack on the tab bar */
 .drow.btnrow{width:100%;text-align:left}.drow.btnrow>svg:last-child:not(:first-child){transform:rotate(-90deg);width:16px;height:16px;color:var(--text-3)}.drow .l.t{color:var(--text);font-size:15px}.drow.dng .l,.drow.dng svg{color:var(--error)}
 .nt{width:100%;text-align:left;align-items:flex-start}.nt .ud{flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;background:var(--accent)}.nt:not(.unread) .ud{visibility:hidden}
@@ -462,15 +576,86 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .lk .fg{position:absolute;inset:0;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:color-mix(in srgb,var(--glass) 55%,transparent);backdrop-filter:blur(5px) saturate(1.2);-webkit-backdrop-filter:blur(5px) saturate(1.2)}
 .lk .fg .btn{margin-top:12px;width:auto;padding:0 22px;flex:none}.lk .lkic{margin-bottom:8px}
 .pw .scroll{padding-bottom:190px}.pw .pwbar{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:12px 20px 34px;background:var(--sheet);backdrop-filter:blur(30px) saturate(1.3);-webkit-backdrop-filter:blur(30px) saturate(1.3);border-top:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi)}.pw .pwbar .btn{margin:0}.pw .pwbar .row{margin-top:8px;justify-content:center}
+/* Task 6: premium screens in Rings */
+.trhero{display:flex;justify-content:center;padding:6px 0}.trhero .rg-c{flex-direction:column;gap:2px;text-align:center}
+.gate{background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--accent) 16%,transparent) 0,transparent 62%),var(--bg);padding:64px 24px 40px;align-items:center}
+.gate .gc{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;padding:0;height:100%;align-content:center;gap:14px}
+.gate .gc .btn{width:100%}.gate .gt{font-size:24px;margin-top:10px}.gate .gs{max-width:300px}
+.gate .gring{position:relative;width:220px;height:220px}.gate .gring .darc{position:absolute;left:5px;top:5px}
+.gate .gring .rg-c{flex-direction:column}.gate .gcap{font-size:13px;color:var(--text-2)}
+.gate .gn{height:auto;margin:0}
+.pw .pwrg{margin:0 auto}.pw .sat{font-size:11px;color:var(--text-2)}
+.lk .lkrg{margin-bottom:4px}.lk .bg{min-height:340px}
+.lk .lkcmp{display:flex;gap:8px;margin-top:12px;font-size:15px;font-weight:600}.lk .lkcmp span{flex:1;white-space:nowrap;padding:8px 10px;border-radius:16px;background:var(--glass);border:1px solid var(--glass-line)}.lk .lkcmp i{display:block;font-style:normal;font-size:11px;font-weight:400;color:var(--text-2)}.lk .lkcmp .pr{color:var(--accent);border-color:var(--accent)}
+[data-s="newbudget"] .opt .tc{background:var(--glass);border:1px solid var(--glass-line)}
 .pw .opt{text-align:left}.pw .opt .m b{display:block;font-size:15px;font-weight:600}.pw .opt .m span{font-size:13px;color:var(--text-2)}
 .pill.lkm{height:26px;font-size:12px;padding:0 10px}
-#sh-budget:not(.on){transform:translateY(calc(100% + 90px));box-shadow:inset 0 1px 0 var(--glass-hi)}
 .stbar{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden;margin-top:14px}.stbar i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width 900ms var(--e-std)}
 .reduce .drow .tg,.reduce .drow .tg::after,.reduce .stbar i{transition-duration:1ms!important}
 .hue{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:10px}.hue button{justify-self:center;border-radius:50%;padding:4px;box-shadow:0 0 0 2px transparent;transition:box-shadow var(--d-s)}.hue button[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
 .hdr .av{cursor:pointer}
 .reduce .otp .c,.reduce .fs .pg i,.reduce .pin i,.reduce .hue button{transition-duration:1ms!important}
 .side h2.rv{margin-top:6px}.side .ctl .num{font-size:14px;margin-left:8px;color:var(--text)}
+/* Task 4: seven new profile pages in Rings */
+.pg-ring{position:relative;flex:none}.pg-ring .darc{position:absolute;left:5px;top:5px}.pg-ring .rg-c{flex-direction:column;text-align:center}
+.pg-ring.big .darc i{width:12px;height:12px;margin:-6px 0 0 -6px}
+.pg-hero{display:flex;justify-content:center;margin-top:10px}
+.pg-big{font-size:30px;font-weight:700;letter-spacing:-1px;font-feature-settings:"tnum" 1;line-height:1}
+.pg-lbl{margin:20px 0 0;padding:0 6px;font-size:11px;font-weight:600;letter-spacing:.6px;color:var(--text-3)}
+.pg-card{margin-top:8px;border-radius:22px;overflow:hidden}
+.pg-line{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:54px;border-top:1px solid var(--line)}.pg-line:first-child{border-top:0}
+.pg-line .t{font-size:14px;font-weight:600}.pg-line .s{margin-left:auto;font-size:12px;color:var(--text-2)}
+.pg-b{width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;border:1px dashed var(--text-3)}
+.pg-b.d{background:var(--accent-soft);border:1px solid var(--accent);color:var(--accent)}.pg-b svg{width:16px;height:16px}
+.pg-note{display:flex;align-items:center;gap:10px;margin-top:12px;padding:0 6px;font-size:13px;line-height:1.4;color:var(--text-2)}.pg-note svg{width:18px;height:18px;flex:none;color:var(--text-2)}
+.pg-btn{margin-top:14px}
+.yr-top{display:flex;align-items:center;gap:20px;margin-top:10px}
+.yr-leg{display:flex;gap:12px;margin-top:10px;font-size:12px;color:var(--text-2)}.yr-leg span{display:flex;align-items:center;gap:6px}.yr-leg i{width:8px;height:8px;border-radius:50%;background:var(--accent)}.yr-leg i.m{background:var(--dm-on)}
+.yr-tiles{display:flex;gap:8px;margin-top:14px}.yr-tiles .gc{flex:1;padding:12px 14px;border-radius:20px}.yr-tiles b{display:block;font-size:16px;font-weight:600;margin-top:2px}
+.yr-grid{margin-top:10px;padding:14px 18px 16px;border-radius:26px}
+.yr-mo{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;font-size:11px;color:var(--text-3);margin-bottom:8px}.yr-mo .tl{color:var(--text)}
+.yr-d{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;row-gap:3px}.yr-d i{width:7px;height:7px;border-radius:50%;background:transparent}
+.yr-d i.u{background:var(--accent)}.yr-d i.m{background:var(--dm-on)}.yr-d i.f{background:var(--dm-off)}.yr-d i.sel{box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--text)}
+.yr-pick{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 16px;border-radius:999px;background:var(--accent-soft);border:1px solid var(--accent);font-size:14px}.yr-pick b{font-weight:600}.yr-pick .a{margin-left:auto;font-feature-settings:"tnum" 1}
+.yr-pick i{width:12px;height:12px;border-radius:50%;background:var(--accent);flex:none;box-shadow:0 0 0 3px var(--bg),0 0 0 4px var(--text)}
+.ms-prog{padding:14px 16px 16px}.ms-prog .top{display:flex;align-items:center;gap:12px}.ms-prog .top .t{font-size:14px;font-weight:600;flex:1}.ms-prog .top .p{font-size:13px;color:var(--accent);font-weight:600}
+.ms-prog .stbar{margin-top:12px}.ms-prog .cap{margin-top:8px}.ms-prog .stbar i{width:18%;transition:none}
+.ms-mini{position:relative;width:34px;height:34px;flex:none}.ms-mini i{position:absolute;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:var(--dm-off)}.ms-mini i.on{background:var(--accent)}
+.ru-head{text-align:center;margin-top:10px}.ru-head .t{font-size:20px;font-weight:700;letter-spacing:-.4px}.ru-head .cap{margin-top:4px;font-size:13px;color:var(--text-2)}.ru-head .row{justify-content:center;margin-top:10px}
+.ru-list{display:grid;gap:8px;margin-top:14px}
+.ru-k{padding:14px 16px;border-radius:24px;display:flex;align-items:center;gap:12px}.ru-k .m{flex:1;min-width:0}
+.ru-k .p{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.ru-k .cat{display:inline-block;margin-top:6px;padding:4px 11px;border-radius:999px;background:var(--accent-soft);border:1px solid var(--accent);color:var(--accent);font-size:12px;font-weight:600}
+.ru-k .s{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);margin-top:6px}.ru-k .s svg{width:12px;height:12px}
+.ru-k .ac{display:grid;justify-items:end;gap:6px;flex:none}
+.ru-k .e{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;background:var(--glass);border:1px solid var(--glass-line);color:var(--text-2)}.ru-k .e svg{width:16px;height:16px}
+.ru-k .rm{font-size:12px;font-weight:600;color:var(--error);padding:2px 4px}
+.ru-more{display:flex;justify-content:space-between;margin-top:12px;padding:0 6px;font-size:13px;color:var(--text-2)}
+.ru-empty{padding:16px;text-align:center;font-size:14px;color:var(--text-2)}
+.iv-qr{padding:14px;border-radius:26px;position:relative}.iv-qr .g{display:grid;grid-template-columns:repeat(21,5px);gap:2px}.iv-qr .g i{width:5px;height:5px;border-radius:50%;background:transparent}
+.iv-qr .g i.f{background:var(--accent)}.iv-qr .g i.o{background:var(--dm-off)}.iv-qr .g i.k{background:var(--dm-on)}
+.iv-qr .c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:4px;border-radius:50%;background:var(--bg)}
+.iv-copy{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 12px 12px 18px;border-radius:24px}.iv-copy .m{flex:1}.iv-copy b{display:block;font-size:20px;font-weight:700;letter-spacing:2px;margin-top:2px}
+.iv-copy .btn{width:auto;height:40px;padding:0 16px;font-size:14px;flex:none}.iv-copy svg,.pg-btn svg{width:16px;height:16px}
+.iv-join{display:flex;align-items:center;gap:14px;margin-top:12px;padding:14px 16px;border-radius:24px}.iv-join b{display:block;font-size:15px;font-weight:600}
+.iv-orbs{display:flex}.iv-orbs>*+*{margin-left:-10px}
+.pg-sub{text-align:center;margin:10px 20px 0;font-size:14px;line-height:1.4;color:var(--text-2)}.pg-sub b{color:var(--accent);font-weight:600}
+.up-k{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:70px;border-top:1px solid var(--line);width:100%;text-align:left}.up-k:first-child{border-top:0}
+.up-k .ic{width:38px;height:38px;border-radius:50%;background:var(--glass);border:1px solid var(--glass-line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--text-2);flex:none}
+.up-k .m{flex:1;min-width:0}.up-k .p{font-size:15px;font-weight:600;overflow-wrap:anywhere}.up-k .s{font-size:12px;color:var(--text-2);margin-top:2px}
+.up-k .mk{font-size:13px;font-weight:600;color:var(--accent);padding:6px 4px}
+.lg-r{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 18px;border-top:1px solid var(--line);font-size:16px;font-weight:500;width:100%;text-align:left}.lg-r:first-child{border-top:0}
+.lg-r small{margin-left:auto;font-size:12px;font-weight:400;color:var(--text-2)}
+.lg-r .d{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--text-3);box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center}
+.lg-r.on .d{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.lg-r .d svg{width:12px;height:12px}
+.lg-pv{margin-top:12px;padding:16px 18px;border-radius:24px}.lg-pv .l{font-size:18px;font-weight:600;line-height:1.3;margin-top:8px}.lg-pv .a{font-size:14px;color:var(--text-2);margin-top:8px}.lg-pv .a b{color:var(--accent);font-weight:600}
+.hp-new{padding:16px 18px;border-radius:26px;margin-top:8px}.hp-new .f{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:13px;line-height:1.4;color:var(--text-2)}.hp-new .f b{display:block;font-size:14px;font-weight:600;color:var(--text)}
+.hp-new .f i{width:8px;height:8px;margin-top:5px;border-radius:50%;background:var(--accent);flex:none}
+.faq{border-top:1px solid var(--line)}.faq:first-child{border-top:0}
+.faq .q{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:0 18px;width:100%;text-align:left;font-size:15px;font-weight:500}
+.faq .q span{font-size:18px;color:var(--text-2);flex:none}.faq .q span::before{content:"+"}.faq.open .q span::before{content:"\2212"}
+.faq .an{display:none;padding:0 18px 16px;font-size:13.5px;line-height:1.45;color:var(--text-2)}.faq.open .an{display:block}
+.hp-ct{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.hp-ct .btn{height:48px;font-size:14px}.hp-ct svg{width:16px;height:16px}
 </style>
 </head>
 <body>
@@ -480,6 +665,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
     <h1>Fincy prototype</h1>
     <p>Fincy's own theme in motion: fluted glass, a dot-matrix layer for numbers and charts, and the transition system. Sample data. Draft for review, 5 December 2026.</p>
     <div class="ctl"><span>Theme</span><div class="seg2" id="themeSeg"><button data-theme-set="dark" aria-pressed="true">Dark</button><button data-theme-set="light" aria-pressed="false">Light</button></div></div>
+    <div class="ctl"><span>Time</span><div class="seg2" id="timeSeg"><button data-time="9" aria-pressed="false">Morning</button><button data-time="14" aria-pressed="false">Afternoon</button><button data-time="19" aria-pressed="false">Evening</button><button data-time="23" aria-pressed="false">Night</button><button data-time="live" aria-pressed="true">Live</button></div></div>
     <div class="ctl"><span>Motion</span><div class="seg2" id="motionSeg"><button data-motion-set="full" aria-pressed="true">Full</button><button data-motion-set="reduce" aria-pressed="false">Reduced</button></div></div>
     <button class="rp" id="replay">Replay intro</button>
     <h2 class="rv">Review controls</h2>
@@ -525,7 +711,8 @@ const html = document.documentElement;
 const phone = $('#phone'), stage = $('#stage');
 const hashParts = location.hash.slice(1).split('-');
 const still = hashParts[0] === 'still';
-const legacyAv = still && hashParts[3] === 'legacyav'; // stills only: the old initials avatars, for the pixel proof
+const legacyAv = still && hashParts.slice(3).includes('legacyav'); // stills only: the old initials avatars, for the pixel proof
+const staticStill = still && hashParts.slice(3).includes('static'); // stills only: kept as a harmless no-op (render.sh still passes it)
 let scale = 1;
 
 // ---------- icons ----------
@@ -649,6 +836,33 @@ const dmRow = (n, lit, cls = 'd1') => {
   for (let i = 0; i < n; i++) out += `<circle class="${i < lit ? cls : ''}" cx="${i * 13 + 4}" cy="4" r="3.6" style="--i:${i}"/>`;
   return `<svg class="dm" width="${(n - 1) * 13 + 8}" height="8" viewBox="0 0 ${(n - 1) * 13 + 8} 8" aria-hidden="true" style="margin-top:12px">${out}</svg>`;
 };
+
+// ---------- rings (spec 4) ----------
+// size: box in px; opts.rings 2|3 (default 3); center: markup in the middle; sats: [{angle (deg, 0 = top, clockwise), ring (1 = inner), html}]
+function rings(size, { rings: n = 3, center = '', sats = [], cls = '' } = {}) {
+  const dia = (k) => size * (0.4 + 0.6 * k / n);
+  let out = '';
+  for (let k = 1; k <= n; k++) out += `<span class="rg-ring rg-spin${k % 2 ? '' : ' rv'}" style="width:${dia(k).toFixed(1)}px;height:${dia(k).toFixed(1)}px"><i class="rg-node" style="${k > 1 ? `transform:rotate(${k * 97}deg);transform-origin:50% ${(dia(k) / 2 + 3.5).toFixed(1)}px` : ''}"></i></span>`;
+  out += `<span class="rg-c">${center}</span>`;
+  sats.forEach(({ angle, ring = n, html: h }) => {
+    const r = dia(Math.min(Math.max(ring, 1), n)) / 2, a = angle * Math.PI / 180;
+    out += `<span class="sat-at" style="position:absolute;left:${(size / 2 + r * Math.sin(a)).toFixed(1)}px;top:${(size / 2 - r * Math.cos(a)).toFixed(1)}px;transform:translate(-50%,-50%)">${h}</span>`;
+  });
+  return `<div class="rg${cls ? ' ' + cls : ''}" style="width:${size}px;height:${size}px">${out}</div>`;
+}
+// glass satellite chip: content is an orb or glyph; value is teal when it starts with +
+const sat = (content, label, value = '') => `<span class="sat">${content}<span>${label}</span>${value ? `<span class="sv${value[0] === '+' ? ' pos' : ''}">${value}</span>` : ''}</span>`;
+// ring of n dots, first lit lit, first teal of those teal
+function dotArc(n, lit, { radius = 60, teal = 0 } = {}) {
+  const box = radius * 2 + 10;
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    const a = 2 * Math.PI * i / n;
+    out += `<i class="${i < lit ? 'on' : ''}${i < teal && i < lit ? ' tl' : ''}" style="left:${(box / 2 + radius * Math.sin(a)).toFixed(1)}px;top:${(box / 2 - radius * Math.cos(a)).toFixed(1)}px"></i>`;
+  }
+  return `<div class="darc" style="width:${box}px;height:${box}px" aria-hidden="true">${out}</div>`;
+}
+const dotDigits = (text, opts) => dmText(String(text), opts);
 
 // ---------- orbs ----------
 const HUES = {
@@ -794,7 +1008,7 @@ void main(){
 })();
 
 // ---------- fluted glass ----------
-const ART = '<i class="o2"></i><i class="rg"></i><i class="o1"></i><i class="o3"></i>';
+const ART = '<i class="o2"></i><i class="rgw"></i><i class="o1"></i><i class="o3"></i>';
 function fluted(w, h, n) {
   const sw = w / n;
   let s = '';
@@ -821,7 +1035,7 @@ const homeHTML = `
     <div class="art-wrap">${fluted(390, 448, 24)}</div>
     <div style="position:relative" class="top">
       <div class="pad row between hdr" data-in>
-        <div class="row g12">${legacyAv ? '<span class="av" data-act="profile"><span>A</span></span>' : `<span class="av o" data-act="profile">${orb('me', 46, { label: 'Aarav' })}</span>`}<div><div style="font-size:13px;color:var(--text-2)">Good evening</div><div style="font-size:18px;font-weight:600;letter-spacing:-.01em">Aarav</div></div></div>
+        <div class="row g12">${legacyAv ? '<span class="av" data-act="profile"><span>A</span></span>' : `<span class="av o" data-act="profile">${orb('me', 46, { label: 'Aarav' })}</span>`}<div><div id="greet" style="font-size:13px;color:var(--text-2)">Good evening</div><div style="font-size:18px;font-weight:600;letter-spacing:-.01em">Aarav</div></div></div>
         <div class="row g8"><button class="gb p" data-act="search" aria-label="Search">${ic('search')}</button><button class="gb p" data-act="inbox" aria-label="Notifications">${ic('bell')}<span class="dot"></span></button></div>
       </div>
       <div class="pad"><div class="hero-wrap" data-in><div class="hero">
@@ -897,7 +1111,7 @@ const pies = (set, sel) => DON[set].map(([n, a, p], ci) => {
   return `<button class="pie${big ? '' : ' sm'}${ci === sel ? ' on' : ''}" data-cat="${ci}" data-cx="${x.toFixed(1)}" data-cy="${y.toFixed(1)}" data-r="${r.toFixed(1)}" style="left:${(x - r).toFixed(1)}px;top:${(y - r).toFixed(1)}px;width:${(2 * r).toFixed(1)}px;height:${(2 * r).toFixed(1)}px;--k:${ci}" aria-label="${esc(n)}, ${p}%, ${rsPlain(a)}">${pieDots(r, p)}${big ? `<span class="pt">${ic(icon)}</span>` : ''}<span class="pn">${esc(big ? n : short).replace(' &amp; ', ' &amp;<br>')}</span><b class="pp">${p}%</b>${big ? `<span class="pa">${rsPlain(a)}</span>` : ''}</button>`;
 }).join('');
 const pieRead = (set, i) => { const [n, a, p, ch] = DON[set][i]; return `<div class="pdet"><span class="ic">${ic(PIE[set][i][0])}</span><span class="m"><b>${esc(n)}</b><span>${p}% of December</span></span><span class="x"><b>${rsPlain(a)}</b><span class="pchg">${ch} vs Nov</span></span></div>`; };
-const pieHead = (set) => `<div class="pdh"><div><div class="cap">${set === 'spent' ? 'Spent' : 'Received'} in December</div><div class="v">${set === 'spent' ? '₹42,380' : '₹85,000'}</div></div><span class="cap">${DON[set].length} categories</span></div>`;
+const pieHead = (set) => `<div class="pdh"><div><div class="cap">${set === 'spent' ? 'Spent' : 'Received'} in December</div><div class="v">${set === 'spent' ? rsPlain(DON.spent.reduce((a, r) => a + r[1], 0)) : '₹85,000'}</div></div><span class="cap">${DON[set].length} categories</span></div>`;
 const pieCard = (set) => `${pieHead(set)}<div class="pies" id="pies" role="group" aria-label="${set === 'spent' ? 'Spending' : 'Income'} by category">${pies(set, 0)}</div><div id="catRead" aria-live="polite">${pieRead(set, 0)}</div>`;
 function selectCat(i) {
   const set = $('#dcard', phone).dataset.set;
@@ -1009,7 +1223,7 @@ const groupHTML = `
   ${amb('left:-60px;top:40px', 'right:-80px;top:460px')}
   <div class="scroll"><div class="pad top">
     <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2" id="grName"></div><button class="gb" style="visibility:hidden" tabindex="-1" aria-hidden="true">${ic('more')}</button></div>
-    <div class="gc" style="padding:18px;margin-top:18px" id="grHead" data-in></div>
+    <div class="rgcen" style="margin-top:12px" id="grHead" data-in></div>
     <div class="h2" style="margin:22px 0 6px" data-in>Members</div>
     <div class="gc" style="padding:2px 16px" id="grMembers" data-in></div>
     <div class="h2" style="margin:22px 0 6px" data-in>Expenses</div>
@@ -1022,24 +1236,26 @@ const personHTML = `
   ${amb('right:-60px;top:60px', 'left:-90px;top:480px')}
   <div class="scroll"><div class="pad top">
     <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Balance</div><button class="gb" style="visibility:hidden" tabindex="-1" aria-hidden="true">${ic('more')}</button></div>
-    <div style="text-align:center;margin-top:18px" id="pbHead" data-in></div>
+    <div class="rgcen" style="margin-top:12px" id="pbHead" data-in></div>
     <div class="h2" style="margin:24px 0 6px" data-in>Shared history</div>
     <div class="gc" style="padding:2px 16px" id="pbHist" data-in></div>
     <div style="margin-top:16px" id="pbAct" data-in></div>
   </div></div>
 </section>`;
-const settleSheet = `
-<div class="sheet" id="sh-settle" role="dialog" aria-label="Settle up">
-  <div class="handle"></div>
+const settleHTML = `
+<section class="scr" data-s="settle" id="sh-settle">
+  ${amb('right:-60px;top:60px', 'left:-90px;top:480px')}
+  <div class="scroll"><div class="pad top">
+  <div class="row between"><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2" id="stTitle"></div><button class="gb" style="visibility:hidden" tabindex="-1" aria-hidden="true">${ic('more')}</button></div>
   <div data-stp="1">
-    <div class="h2" id="stTitle" style="margin-top:6px"></div>
-    <div class="cap" id="stSub" style="margin-top:2px"></div>
+    <div class="rgcen" id="stHero"></div>
+    <div class="cap" id="stSub" style="margin-top:2px;text-align:center"></div>
     <div class="gc" style="padding:14px 16px;margin-top:16px"><div class="lbl">Amount</div><div class="row g8" style="margin-top:4px"><span class="bigs" style="font-size:28px">₹</span><input class="sp-note" id="stAmt" type="text" inputmode="numeric" maxlength="7" autocomplete="off" aria-label="Amount in rupees" style="font-size:22px;font-weight:600"></div></div>
     <button class="btn pr p" style="margin-top:18px" data-act="settle-upi" id="stUpi">Pay with UPI app</button>
     <button class="btn sc p" style="margin-top:10px" data-act="settle-record" id="stRec">Record a payment I already made</button>
   </div>
   <div data-stp="2" hidden>
-    <div class="h2" style="margin-top:6px">Open with</div>
+    <div class="h2" style="margin-top:18px">Open with</div>
     <div class="cap" style="margin-top:2px">Pick the app you pay with.</div>
     <div class="gc" style="margin-top:14px">
       ${['UPI app 1', 'UPI app 2', 'Your UPI app'].map((n) => `<button class="drow btnrow p" data-act="settle-app"><span class="tc" style="width:36px;height:36px">${ic('send')}</span><span class="l t">${n}</span></button>`).join('')}
@@ -1047,14 +1263,16 @@ const settleSheet = `
     <button class="btn sc p" style="margin-top:14px" data-act="settle-notyet">Cancel</button>
   </div>
   <div data-stp="3" hidden>
-    <div class="h2" style="margin-top:6px">Did the payment go through?</div>
+    <div class="h2" style="margin-top:18px">Did the payment go through?</div>
     <div class="cap" style="margin-top:2px" id="stAsk"></div>
     <div class="row g12" style="margin-top:18px"><button class="btn sc p" style="flex:1" data-act="settle-notyet">Not yet</button><button class="btn pr p" style="flex:1.4" data-act="settle-done">Yes, it did</button></div>
   </div>
-</div>`;
+</div></div>
+</section>`;
 const moreSheet = `
 <div class="sheet" id="sh-more" role="dialog" aria-label="More">
   <div class="handle"></div>
+  <div class="rgcen" style="margin-top:4px">${rings(96, { rings: 2, center: `<span class="tc">${ic('send')}</span>` })}</div>
   <div class="gc" style="margin-top:8px">
     <button class="drow btnrow p" data-act="more-cat">${ic('hash')}<span class="l t">Change category</span></button>
     <button class="drow btnrow p" data-act="more-split">${ic('divide')}<span class="l t">Split this</span></button>
@@ -1189,11 +1407,11 @@ const sysPromptHTML = `<div class="sysp" id="sysPrompt" role="alertdialog" aria-
     <div class="bt"><button data-act="sys-deny">Don't allow</button><button data-act="sys-allow">Allow</button></div></div>
 </div>`;
 const gateHTML = `<div class="gate" id="ov-countdown" role="alertdialog" aria-label="Free split limit" hidden>
-  <div class="gc">${orb('me', 56, { label: 'Your orb' })}<div class="gt">One moment</div><div class="gn" id="cdNum" aria-live="off"></div><p class="gs">Free plan: 3 splits a day without waiting</p>
+  ${statusBar}<div class="gc"><div class="gring" id="cdRing"><div id="cdArc">${dotArc(60, 42, { radius: 100, teal: 42 })}</div>${rings(220, { rings: 2, center: '<span class="gn" id="cdNum" aria-live="off"></span><span class="gcap">seconds to go</span>', sats: [{ angle: 0, ring: 2, html: orb('me', 44, { label: 'Your orb' }) }] })}</div><div class="gt">One moment</div><p class="gs">Free plan: 3 splits a day without waiting</p>
     <button class="btn pr p" data-act="go-unlimited">Go unlimited</button><button class="btn sc p" data-act="save-after" disabled>Save split</button></div>
 </div>
 <div class="gate" id="ov-block" role="alertdialog" aria-label="Daily split limit reached" hidden>
-  <div class="gc">${orb('me', 56, { label: 'Your orb' })}<div class="gt">You've used today's free splits</div><p class="gs">Free plan includes 3 splits a day, and 2 more after a short wait. Come back tomorrow, or go unlimited.</p>
+  ${statusBar}<div class="gc">${rings(240, { rings: 3, center: orb('me', 64, { label: 'Your orb' }), sats: [{ angle: 70, ring: 2, html: sat(ic('check', 14), '3 free') }, { angle: 250, ring: 2, html: sat(ic('lock', 14), '2 after a wait') }] })}<div class="gt">You've used today's free splits</div><p class="gs">Free plan includes 3 splits a day, and 2 more after a short wait. Come back tomorrow, or go unlimited.</p>
     <button class="btn pr p" data-act="go-unlimited">Go unlimited</button><button class="btn sc p" data-act="block-not-now">Not now</button></div>
 </div>`;
 const chooserHTML = `<div class="chooser" id="chooser" role="dialog" aria-label="New">
@@ -1207,13 +1425,22 @@ const dmS = (str, o) => dmText(str, o).replace('class="dm', 'class="dm st'); // 
 const FLOW_PHONE = '+91 98765 43210', TC_NAME = 'Aarav Sharma';
 const gl = (t) => `<span class="gl" aria-hidden="true">${t}</span>`;
 const fpage = (name, inner, art) => `<section class="fs" data-f="${name}">${amb('left:-80px;top:-60px', 'right:-110px;top:300px')}${art || ''}<div class="fp">${inner}</div></section>`;
-const swCard = (art, t, d) => `<div><div class="gc"><div class="sa">${art}</div><div><div class="h2">${t}</div><p class="sub" style="margin-top:6px">${d}</p></div></div></div>`;
-const tile = (id, l) => `<div class="gc"><span class="dmh" id="${id}"></span><span class="lbl">${l}</span></div>`;
+// first-run building blocks (Orbit · Rings): a centre object, rings, glass chips and glass rows
+const sdot = (c = '') => `<i class="sdot${c ? ' ' + c : ''}"></i>`;
+const frIc = (name, size = 120, w = 48, cls = '') => `<span class="fr-ic${cls ? ' ' + cls : ''}" style="width:${size}px;height:${size}px">${ic(name, w)}</span>`;
+const chip = (label, cls = '') => `<span class="sat ${cls}">${sdot(cls === 'tl' ? 'tl' : '')}<span>${label}</span></span>`;
+const tile = (id, l) => `<div class="gr tile"><span class="dmh" id="${id}">${dmS('0', { step: 4, r: 1.6, off: false, on: 'var(--text)' })}</span><span class="lbl">${l}</span></div>`;
+const swPage = (art, t, d, more = '') => `<div><div class="swa">${art}</div><div class="swt">${t}</div><p class="swd">${d}</p>${more}</div>`;
+const alsoRow = (n, c, v) => `<div class="gr row2">${sdot()}<span class="n">${n} <span>· ${c}</span></span><span class="num">${v}</span></div>`;
 const flowHTML = `${statusBar}
 ${fpage('signin', `
-  <div class="hero">${orb('guest', 132, { halo: true })}</div>
   <div class="wm">${dmS('fincy', { step: 7, r: 2.8, off: false, on: 'var(--text)' })}</div>
-  <p class="sub ctr">Know where your money goes. Split it without the maths.</p>
+  <div class="frh" style="margin-top:12px">${rings(248, { rings: 3, center: orb('guest', 108, { halo: true }), sats: [
+    { angle: 300, ring: 2, html: sat(sdot(), 'HDFC ••4821') },
+    { angle: 52, ring: 3, html: sat(sdot(), 'Swiggy', '−₹486') },
+    { angle: 128, ring: 3, html: sat(sdot('tl'), 'Rohan', '+₹1,240') },
+    { angle: 240, ring: 3, html: sat(sdot(), 'Split 3 ways') }] })}</div>
+  <p class="fr-tag ctr">Know where your money goes. <span>Split it without the maths.</span></p>
   <div class="fb">
     <button class="btn pr p" data-act="tc-start">${gl(ic('phone'))}Continue with Truecaller</button>
     <div class="sp-phone"><div class="ph"><span class="pre">+91</span><input class="sp-note" id="fPhone" data-act="phone-field" type="tel" inputmode="numeric" placeholder="Mobile number" maxlength="11" autocomplete="off" aria-label="Mobile number"></div><button class="btn pr p" data-act="otp-get" disabled>Get OTP</button></div>
@@ -1221,7 +1448,7 @@ ${fpage('signin', `
     <button class="btn sc p" data-act="google">${gl('G')}Continue with Google</button>
     <button class="btn sc p" data-act="apple" hidden>${gl(ic('shield'))}Sign in with Apple</button>
     <p class="terms">By continuing you agree to the <span class="lnk" style="padding:0">Terms</span> and <span class="lnk" style="padding:0">Privacy Policy</span>.</p>
-  </div>`, `<div class="art-wrap">${fluted(390, 430, 24)}</div>`)}
+  </div>`)}
 ${fpage('otp', `
   <button class="gb p back" data-act="otp-change" aria-label="Back">${ic('back')}</button>
   <div class="ttl" style="margin-top:34px">Enter the code</div>
@@ -1229,79 +1456,106 @@ ${fpage('otp', `
   <div class="otp" id="otpCells"><i class="c"></i><i class="c"></i><i class="c"></i><i class="c"></i><i class="c"></i><i class="c"></i><input id="otpIn" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="6 digit code"></div>
   <div class="otp-st" id="otpSt" aria-live="polite"></div>
   <div class="sp-err ctr" id="otpErr" role="alert" hidden></div>
+  <div class="frh" style="margin-top:14px">${rings(300, { rings: 3, center: `<span class="fr-darc">${dotArc(40, 40, { radius: 76, teal: 40 })}</span><div class="fr-rs" id="otpResend"></div>`, sats: [
+    { angle: 300, ring: 3, html: sat(sdot('tl'), 'HDFC') },
+    { angle: 118, ring: 3, html: sat(sdot(), 'ICICI') }] })}</div>
   <div class="fb" style="align-items:stretch">
     <button class="pill p" data-act="otp-manual" style="align-self:center">Enter it yourself</button>
-    <div class="cap ctr" id="otpResend"></div>
     <button class="lnk p" data-act="otp-change">Change number</button>
   </div>`)}
 ${fpage('name', `
-  <div class="hero">${orb('guest', 132, { halo: true })}</div>
-  <div class="ttl ctr" style="margin-top:30px">What should we call you?</div>
+  <div class="frh" style="margin-top:6px">${rings(264, { rings: 3, center: orb('guest', 116, { halo: true }), sats: [
+    { angle: 296, ring: 3, html: sat(sdot('tl'), 'Rohan') },
+    { angle: 62, ring: 3, html: sat(sdot(), 'Priya') },
+    { angle: 198, ring: 3, html: sat(sdot(), 'Split 3 ways') }] })}</div>
+  <div class="ttl ctr" style="margin-top:22px">What should we call you?</div>
   <p class="sub ctr">This is how friends see you in splits.</p>
   <input class="sp-note" id="fName" type="text" placeholder="Your name" maxlength="24" autocomplete="off" aria-label="Your name" style="margin-top:26px">
   <div class="fb"><button class="btn pr p" data-act="name-next" disabled>Continue</button></div>`)}
 ${fpage('swipes', `
   <div class="sw" id="swTrack">
-    ${swCard(`<div style="display:grid;gap:22px;width:100%;justify-items:center">${dmS('4,120', { step: 6, r: 2.4, off: false, on: 'var(--text)' })}<div class="tx" style="border:0;padding:0"><span class="tc">${ic('food')}</span><span class="m"><span class="n" style="display:block">Swiggy</span><span class="s" style="display:block">Food &amp; dining · 8:42 PM</span></span><span class="amt">${inr(486, { sign: '-' })}</span></div></div>`, 'Tracks itself', 'Bank messages turn into payments on their own. No typing.')}
-    ${swCard(`<div class="row" style="gap:0">${['rohan', 'priya', 'kabir'].map((id, i) => `<span style="margin-left:${i ? -14 : 0}px">${orb(id, 64)}</span>`).join('')}</div>`, 'Splits without typing', 'Pick a payment and your friends. Fincy does the maths.')}
-    ${swCard(`<div style="position:relative;display:grid;place-items:center">${orb('guest', 96, { halo: true })}<div class="gc" style="position:absolute;inset:auto;width:120px;height:46px;border-radius:23px;display:grid;place-items:center;bottom:-14px">${ic('shield', 22)}</div></div>`, 'Private by design', 'Your messages are read on your phone. Their text never leaves it.')}
+    ${swPage(rings(262, { rings: 2, center: `<div class="chain"><div class="smscard"><div class="sh"><span>HDFCBK · SMS</span><span>8:42 PM</span></div><div class="sb">HDFC: Rs 486 debited from a/c ••4821 to VPA swiggy@icici. Ref 4412…</div></div><div class="arr">${sdot()}${sdot('md')}${sdot('tl')}${ic('chev', 16)}</div><div class="parsed"><span class="tc">${ic('food')}</span><span class="m"><b>Swiggy</b><span>Food · HDFC ••4821</span></span><span class="amt num">${inr(486, { sign: '-' })}</span></div></div>`, sats: [
+      { angle: 330, ring: 2, html: sat(sdot(), 'Fuel') }, { angle: 30, ring: 2, html: sat(sdot(), 'Travel') },
+      { angle: 150, ring: 2, html: sat(sdot(), 'Shopping') }, { angle: 210, ring: 2, html: sat(sdot(), 'Bills') }] }),
+      'Tracks itself', 'Fincy reads your bank SMS on this phone and sorts every payment. No typing, no spreadsheets.',
+      `<div class="alsoh">Also sorted today</div><div class="also">${alsoRow('Uber', 'Transport', inr(212, { sign: '-' }))}${alsoRow('BESCOM', 'Bills', inr(2430, { sign: '-' }))}</div>`)}
+    ${swPage(rings(262, { rings: 2, center: `<div class="row" style="gap:0">${['rohan', 'priya', 'kabir'].map((id, i) => `<span style="margin-left:${i ? -16 : 0}px">${orb(id, 64)}</span>`).join('')}</div>`, sats: [
+      { angle: 0, ring: 2, html: sat(sdot(), 'Split 3 ways') }, { angle: 128, ring: 2, html: sat(sdot('tl'), 'Rohan', '+₹810') }, { angle: 232, ring: 2, html: sat(sdot('tl'), 'Priya', '+₹810') }] }),
+      'Splits without typing', 'Pick a payment and your friends. Fincy does the maths.')}
+    ${swPage(rings(262, { rings: 2, center: `<div style="position:relative;display:grid;place-items:center">${orb('guest', 96, { halo: true })}<span class="shp">${ic('shield', 22)}</span></div>`, sats: [
+      { angle: 0, ring: 2, html: sat(sdot('tl'), 'On this phone') }, { angle: 130, ring: 2, html: sat(sdot(), 'Amounts hidden') }, { angle: 236, ring: 2, html: sat(sdot(), 'Never uploaded') }] }),
+      'Private by design', 'Your messages are read on your phone. Their text never leaves it.')}
   </div>
   <div class="pg" id="swDots"><i class="on"></i><i></i><i></i></div>
   <div class="fb"><button class="btn pr p" data-act="swipe-next" id="swNext">Next</button><button class="btn sc p" data-act="swipe-skip" style="background:none;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--text-2)">Skip</button></div>`)}
 ${fpage('sms', `
-  <div class="ttl" style="margin-top:6px">Read bank messages on this phone</div>
-  <div style="margin-top:14px">
-    <div class="pt"><span class="tc">${ic('msg')}</span><span>Fincy reads bank and payment SMS on this phone to track your spending.</span></div>
-    <div class="pt"><span class="tc">${ic('shield')}</span><span>It ignores personal messages and one-time passwords (OTPs).</span></div>
-    <div class="pt"><span class="tc">${ic('phone')}</span><span>The text of your messages never leaves your phone.</span></div>
-    <div class="pt"><span class="tc">${ic('send')}</span><span>Transaction details, never message text, may later leave your phone for sync and backup. A category for a UPI ID is shared only if you opt in.</span></div>
+  <div class="frh">${rings(184, { rings: 2, center: frIc('msg', 92, 40), sats: [
+    { angle: 318, ring: 2, html: chip('Bank alerts', 'tl') }, { angle: 42, ring: 2, html: chip('OTPs', 'off') },
+    { angle: 218, ring: 2, html: chip('Chats', 'off') }, { angle: 142, ring: 2, html: chip('On this phone', 'tl') }] })}</div>
+  <div class="ttl ctr" style="margin-top:16px;font-size:26px">Read bank messages on this phone</div>
+  <p class="sub ctr">Only transaction messages are read, and they are parsed on your phone.</p>
+  <div class="rn">
+    <div class="gr tint"><div class="rh">${ic('check', 16)}Reads</div><p>Bank debit and credit alerts</p><p>UPI and card payment confirmations</p></div>
+    <div class="gr"><div class="rh">${ic('x', 16)}Never reads</div><p>OTPs and login codes</p><p>Personal messages and chats</p></div>
   </div>
+  <div class="gr note"><span>The text of your messages never leaves your phone. Transaction details, never message text, may later leave it for sync and backup. A category for a UPI ID is shared only if you opt in.</span></div>
   <div class="fb"><button class="btn pr p" data-act="sms-allow">Allow SMS access</button><button class="btn sc p" data-act="sms-deny">Not now</button></div>`)}
 ${fpage('shortcuts', `
-  <div class="ttl" style="margin-top:6px">Set up Shortcuts</div>
+  <div class="frh">${rings(180, { rings: 2, center: frIc('swap', 84, 38), sats: [
+    { angle: 320, ring: 2, html: chip('Bank SMS', 'tl') }, { angle: 140, ring: 2, html: chip('Fincy') }] })}</div>
+  <div class="ttl" style="margin-top:14px">Set up Shortcuts</div>
   <p class="sub">iPhone has no SMS access, so a Shortcut hands each bank message to Fincy. Three steps.</p>
   <div class="stp" style="margin-top:14px">
-    <div class="pt"><span><b>Add the shortcut</b>Tap Add to Shortcuts, then Add Shortcut.</span></div>
-    <div class="pt"><span><b>Turn it on</b>Tap Open Automation and switch the automation on.</span></div>
-    <div class="pt"><span><b>Allow it once</b>Tap Allow the first time it runs.</span></div>
+    <div class="pt gr"><span><b>Add the shortcut</b>Tap Add to Shortcuts, then Add Shortcut.</span></div>
+    <div class="pt gr"><span><b>Turn it on</b>Tap Open Automation and switch the automation on.</span></div>
+    <div class="pt gr"><span><b>Allow it once</b>Tap Allow the first time it runs.</span></div>
   </div>
   <button class="lnk p" data-act="shortcuts-how" style="align-self:flex-start;padding-left:0">How it works</button>
   <div class="fb"><button class="btn pr p" data-act="shortcuts-done">I have set it up</button><button class="btn sc p" data-act="shortcuts-later">Set up later</button></div>`)}
 ${fpage('notif', `
-  <div class="ttl" style="margin-top:6px">Stay in the loop</div>
+  <div class="frh">${rings(220, { rings: 2, center: frIc('bell', 96, 42), sats: [
+    { angle: 320, ring: 2, html: chip('Split prompts', 'tl') }, { angle: 140, ring: 2, html: chip('Unusual spending') }] })}</div>
+  <div class="ttl" style="margin-top:18px">Stay in the loop</div>
   <p class="sub">Fincy can nudge you at the right moment. You choose which, any time in Settings.</p>
-  <div class="gc" style="margin-top:24px;padding:6px 18px">
-    <div class="pt"><span class="tc">${ic('users')}</span><span><b>Split prompts</b>When a payment looks like one you share.</span></div>
-    <div class="pt"><span class="tc">${ic('alert')}</span><span><b>Unusual spending</b>A heads up before a bill surprises you.</span></div>
+  <div class="stack-r">
+    <div class="pt gr"><span class="tc">${ic('users')}</span><span><b>Split prompts</b>When a payment looks like one you share.</span></div>
+    <div class="pt gr"><span class="tc">${ic('alert')}</span><span><b>Unusual spending</b>A heads up before a bill surprises you.</span></div>
   </div>
   <div class="fb"><button class="btn pr p" data-act="notif-allow">Allow notifications</button><button class="btn sc p" data-act="notif-skip">Not now</button></div>`)}
 ${fpage('import', `
-  <div class="hero">${orb('me', 96, { halo: true })}</div>
-  <div class="ttl ctr" id="imTitle" style="margin-top:26px">Reading your messages</div>
-  <p class="sub ctr" id="imSub">You can leave this screen. The import keeps running while Fincy is open.</p>
-  <div class="tiles">${tile('imMsg', 'Messages read')}${tile('imPay', 'Payments found')}${tile('imBank', 'Banks detected')}</div>
+  <div class="cap im-l" id="imTitle">Reading your messages</div>
+  <div class="frh" style="margin-top:10px">${rings(256, { rings: 2, center: `<span class="fr-darc">${dotArc(48, 0, { radius: 98, teal: 48 })}</span><div class="fr-big"><span class="dmh" id="imMsg">${dmS('0', { step: 5, r: 2, off: false, on: 'var(--text)' })}</span><span class="lbl">messages read</span><span class="cap num" id="imPct">0% done</span></div>`, sats: [
+    { angle: 340, ring: 2, html: sat(sdot('tl'), 'HDFC ••4821') }, { angle: 160, ring: 2, html: sat(sdot(), 'ICICI ••0937') }] })}</div>
+  <div class="tiles2">${tile('imPay', 'payments found')}${tile('imBank', 'banks detected')}</div>
+  <div class="bk"><div class="gr"><div class="bh"><b>HDFC <span>••4821</span></b><span class="bs" id="imBt1">Reading</span></div><div class="bar"><i id="imB1"></i></div></div>
+  <div class="gr"><div class="bh"><b>ICICI <span>••0937</span></b><span class="bs" id="imBt2">Reading</span></div><div class="bar"><i id="imB2"></i></div></div></div>
+  <div class="gr tint ok"><span class="okc">${ic('check', 20)}</span><div><b id="imHead">You're set in a moment</b><p id="imSub">You can leave this screen. The import keeps running while Fincy is open.</p></div></div>
   <div class="fb"><button class="btn pr p" data-act="import-done" id="imDone" disabled>Go to Home</button></div>`)}
 ${fpage('smsdenied', `
-  <div class="ttl" style="margin-top:6px">SMS access is off</div>
+  <div class="frh">${rings(200, { rings: 2, center: frIc('msg', 92, 40, 'mute'), sats: [
+    { angle: 320, ring: 2, html: chip('SMS off', 'off') }, { angle: 140, ring: 2, html: chip('Android', '') }] })}</div>
+  <div class="ttl" style="margin-top:14px">SMS access is off</div>
   <p class="sub">SMS access was not granted. Android will not show the prompt again, so open settings to allow it.</p>
-  <div class="cap" style="margin-top:22px">Still works without SMS</div>
-  <div class="gc" style="margin-top:8px;padding:6px 18px">
-    <div class="pt"><span class="tc">${ic('plus')}</span><span><b>Add payments yourself</b>Cash and card, in a few taps.</span></div>
-    <div class="pt"><span class="tc">${ic('users')}</span><span><b>Split with friends</b>Groups and balances as usual.</span></div>
-    <div class="pt"><span class="tc">${ic('target')}</span><span><b>Budgets</b>Set limits and track them.</span></div>
+  <div class="cap" style="margin-top:18px">Still works without SMS</div>
+  <div class="stack-r" style="margin-top:8px">
+    <div class="pt gr"><span class="tc">${ic('plus')}</span><span><b>Add payments yourself</b>Cash and card, in a few taps.</span></div>
+    <div class="pt gr"><span class="tc">${ic('users')}</span><span><b>Split with friends</b>Groups and balances as usual.</span></div>
+    <div class="pt gr"><span class="tc">${ic('target')}</span><span><b>Budgets</b>Set limits and track them.</span></div>
   </div>
   <div class="fb"><button class="btn pr p" data-act="sms-open-settings">Open settings</button><button class="btn sc p" data-act="sms-skip">Continue without SMS</button></div>`)}
 ${fpage('importfail', `
-  <div class="hero"><span class="gb" style="width:96px;height:96px">${ic('alert', 40)}</span></div>
-  <div class="ttl ctr" style="margin-top:26px">Import stopped</div>
+  <div class="frh" style="margin-top:20px">${rings(260, { rings: 3, cls: 'warn', center: frIc('alert', 108, 46, 'warn'), sats: [
+    { angle: 310, ring: 3, html: chip('Saved so far', 'tl') }, { angle: 130, ring: 3, html: chip('Retries on open') }] })}</div>
+  <div class="ttl ctr" style="margin-top:22px">Import stopped</div>
   <p class="sub ctr">Something went wrong while reading your messages. What was saved is kept, and Fincy tries again next time you open it.</p>
   <div class="fb"><button class="btn pr p" data-act="import-retry">Try again</button><button class="btn sc p" data-act="import-skip">Continue to Home</button></div>`)}
 ${fpage('lock', `
-  <div class="hero">${orb('me', 120, { halo: true, label: 'Aarav' })}</div>
-  <div class="ttl ctr" style="margin-top:28px">Unlock Fincy</div>
-  <p class="sub ctr" id="lkSub">Use your fingerprint or face to continue.</p>
-  <div id="lkBio"><button class="gc p" data-act="unlock-bio" style="margin-top:26px;width:100%;display:flex;align-items:center;gap:14px;padding:16px;text-align:left"><span class="tc">${ic('shield')}</span><span><b style="display:block;font-size:15px;font-weight:500">Touch to unlock</b><span class="cap">Biometrics</span></span></button></div>
-  <div class="fb" id="lkBioFb"><button class="lnk p" data-act="unlock-pin">Use PIN instead</button></div>
+  <div class="frh lkh">${rings(272, { rings: 3, center: orb('me', 128, { halo: true, label: 'Aarav' }), sats: [
+    { angle: 322, ring: 3, html: sat(ic('lock', 14), 'Locked') }, { angle: 50, ring: 3, html: sat(sdot(), 'On this phone') }, { angle: 214, ring: 3, html: sat(sdot(), 'Amounts hidden') }] })}</div>
+  <div class="ttl ctr" style="margin-top:20px">Unlock Fincy</div>
+  <p class="sub ctr" id="lkSub">Welcome back, Aarav</p>
+  <div id="lkBio"><button class="gr bio p" data-act="unlock-bio"><span class="bioc">${ic('shield', 38)}</span><span><b>Touch to unlock</b><span class="cap">Use your fingerprint or face to continue.</span></span></button></div>
+  <div class="fb" id="lkBioFb"><button class="btn pr p" data-act="unlock-bio">${gl(ic('shield'))}Fingerprint</button><button class="lnk p" data-act="unlock-pin">Use PIN instead</button></div>
   <div class="fb" id="lkPin" hidden>
     <div class="pin" id="pinDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="cap ctr" id="pinMsg" role="status" style="margin-top:8px">Enter your 4 digit PIN</div>
@@ -1330,31 +1584,56 @@ const hintSheet = `
 
 const spacer = '<span class="gb" style="visibility:hidden" aria-hidden="true"></span>';
 const BANKS = [{ bank: 'HDFC Bank', mask: '••4821', n: 28 }, { bank: 'ICICI Bank', mask: '••0937', n: 9 }];
-const STATS = [['7', 'Months tracked'], ['412', 'Payments'], ['23', 'Splits']];
 const MOOD = { calm: "Calm month. You're ₹6,120 under budget.", pay: 'Swiggy −₹486 just came in.', over: 'Food is ₹1,240 over budget.', payday: 'Payday. ₹85,000 received.', premium: 'Premium is on.' };
+const pRow = (icon, label, act, v = '', extra = '') => `<button class="drow btnrow p" data-act="${act}" ${extra}>${ic(icon)}<span class="l t">${label}</span>${v ? `<span class="v num">${v}</span>` : ''}${ic('chev')}</button>`;
+const pHead = (t, r = '') => `<div class="row between" style="margin-top:22px;padding:0 6px" data-in><div class="h2" style="font-size:16px">${t}</div>${r ? `<span class="cap">${r}</span>` : ''}</div>`;
+const YEAR_H = [0, 0, 0, 0, 0, 3, 4, 2, 4, 5, 3, 4];
+const yearDots = YEAR_H.map((h, c) => [0, 1, 2, 3, 4].map((r) => `<i class="${4 - r < h ? (c === 11 ? 'tl' : 'on') : ''}"></i>`).join('')).join('');
 const profileHTML = `
 <section class="scr" data-s="profile">
   ${amb('left:-60px;top:40px', 'right:-80px;top:420px')}
   <div class="scroll"><div class="pad top">
-    <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Profile</div>${spacer}</div>
-    <div style="text-align:center;margin-top:20px" data-in>
-      ${orb('me', 132, { halo: true, label: 'Your orb' })}
-      <div style="font-size:22px;font-weight:600;letter-spacing:-.02em;margin-top:14px" id="profName">Aarav</div>
+    <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Profile</div><button class="gb p" data-act="open-settings" aria-label="Settings">${ic('more')}</button></div>
+    <div class="pf-hero" data-in>
+      ${rings(300, { rings: 3, center: orb('me', 108, { halo: true, label: 'Your orb' }), sats: [
+        { angle: 285, ring: 2, html: sat(orb('rohan', 24), 'Rohan', '+₹1,240') },
+        { angle: 150, ring: 3, html: sat(orb('meera', 24), 'Meera', '−₹350') },
+        { angle: 35, ring: 3, html: sat(ic('bank', 14), 'HDFC ••4821') },
+        { angle: 215, ring: 2, html: sat(ic('bank', 14), 'ICICI ••0937') }] })}
+    </div>
+    <div class="pf-id" data-in>
+      <div style="font-size:26px;font-weight:700;letter-spacing:-.03em" id="profName">Aarav Sharma</div>
       <div class="cap" style="margin-top:2px">${FLOW_PHONE}</div><div class="cap" id="profMail" style="display:none"></div>
       <div class="sub" id="moodLine" style="margin:10px 0 0;font-size:14.5px;color:var(--text-2)" aria-live="polite"></div>
-      <span class="pill ac" id="planBadge" style="margin-top:14px">Premium</span>
+      <div class="row g12" style="justify-content:center;margin-top:14px"><span class="pill ac" id="planBadge">Premium · renews 6 Jan</span><span class="pill" id="personality">Steady saver</span></div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:22px" data-in>${STATS.map(([n, l]) => `<div class="gc" style="padding:14px 8px;display:grid;justify-items:center;gap:10px;border-radius:22px"><span class="dmh" style="height:28px;display:flex;align-items:center">${dmS(n, { step: 4, r: 1.6, off: false, on: 'var(--text)' })}</span><span class="lbl" style="font-size:12px;text-align:center">${l}</span></div>`).join('')}</div>
-    <div class="gc" style="margin-top:14px" data-in>
-      <button class="drow p" style="width:100%;text-align:left" data-act="open-banks">${ic('bank')}<span class="l">Bank accounts</span><span class="v num">${BANKS.length}</span></button>
-      <button class="drow p" style="width:100%;text-align:left" data-act="open-recurring">${ic('swap')}<span class="l">Recurring payments</span></button>
-      <button class="drow p" style="width:100%;text-align:left" data-act="open-settings">${ic('shield')}<span class="l">Settings</span></button>
+    ${pHead('This month')}
+    <div class="pf-tiles" data-in>
+      <div class="gc"><b class="tl">34%</b><span class="lbl">Savings rate</span><span class="pf-dots"><i class="tl"></i><i class="tl"></i><i class="tl"></i><i></i><i></i></span></div>
+      <div class="gc"><b>19</b><span class="lbl">Day streak</span></div>
+      <div class="gc"><b>23</b><span class="lbl">Splits settled</span><span class="cap">₹14,800 back</span></div>
+      <div class="gc"><b>7 mo</b><span class="lbl">Tracked</span><span class="cap num">412 payments</span></div>
     </div>
+    ${pHead('Your year in dots', 'Spend vs budget')}
+    <button class="gc pf-year p" data-act="open-year" data-in aria-label="Your year in dots"><span class="pf-yg">${yearDots}</span><span class="pf-ym"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span class="tl">D</span></span></button>
+    ${pHead('Milestones', '3 of 4')}
+    <button class="pf-mile p" data-act="open-milestones" data-in aria-label="Milestones"><span class="gc"><span class="mb">90</span><span class="cap">90 days</span></span><span class="gc"><span class="mb">×3</span><span class="cap">Under budget</span></span><span class="gc"><span class="mb">23</span><span class="cap">23 splits</span></span><span class="gc off"><span class="mb lk">${ic('lock', 14)}</span><span class="cap">₹1L saved</span></span></button>
+    ${pHead('Your circle')}
+    <button class="gc drow btnrow p" style="margin-top:8px;border-radius:26px" data-act="soft" data-msg="Open Splits to see everyone" data-in>${orb('rohan', 34)}<span class="l t"><span style="display:block">Net <b class="pos num" style="color:var(--accent)">+₹1,270</b></span><span class="cap" style="display:block">8 people · 3 groups</span></span>${ic('chev')}</button>
+    <button class="gc pf-inv p" data-act="open-invite" data-in><span class="tc">${ic('users')}</span><span><b>Invite friends, you both get 1 month of Premium</b><span class="cap" style="display:block">Share your link</span></span></button>
+    ${pHead('Money & accounts')}
+    <div class="gc" style="margin-top:8px" data-in>${pRow('bank', 'Bank accounts', 'open-banks', String(BANKS.length))}${pRow('phone', 'My UPI IDs', 'open-upi', '3')}${pRow('swap', 'Recurring payments', 'open-recurring', '5')}${pRow('hash', 'Categories & rules', 'open-rules', '12 learned')}${pRow('wallet', 'Budgets & goals', 'soft', '', 'data-msg="Budgets are on the Budgets tab"')}${pRow('receipt', 'Import a statement', 'open-stmt')}${pRow('send', 'Export data', 'export')}</div>
+    ${pHead('Preferences')}
+    <div class="gc" style="margin-top:8px" data-in>${pRow('bell', 'Notifications', 'open-setnotif')}${pRow('shield', 'Privacy & app lock', 'open-setprivacy')}${pRow('info', 'Appearance', 'open-settings')}${pRow('msg', 'Language', 'open-language', 'English')}${pRow('phone', 'SMS & data sources', 'open-setprivacy')}</div>
+    ${pHead('Fincy')}
+    <div class="gc" style="margin-top:8px" data-in>${pRow('target', 'Premium', 'paywall')}${pRow('info', "What's new", 'open-help')}${pRow('msg', 'Help & FAQ', 'open-help')}${pRow('send', 'Send feedback', 'soft', '', 'data-msg="Opens your mail app"')}${pRow('check', 'Rate Fincy', 'soft', '', 'data-msg="Opens the store page"')}${pRow('receipt', 'Legal', 'soft', '', 'data-msg="Opens the terms and privacy policy"')}</div>
     <div class="gc" id="profUp" style="padding:16px;margin-top:12px;display:none" data-in>
       <div class="h2" style="font-size:16px">Fincy Premium</div><p class="sub" style="margin:6px 0 12px;font-size:13.5px;color:var(--text-2)">Unlimited splits, custom categories and data export.</p>
       <button class="btn pr p" data-act="paywall">Go Premium</button>
     </div>
     <div class="row g12" style="margin-top:16px" data-in><button class="btn sc p" style="flex:1" data-act="edit-profile">Edit profile</button></div>
+    <div class="gc" style="margin-top:12px" data-in><button class="drow btnrow p" data-act="sign-out">${ic('x')}<span class="l t">Sign out</span></button></div>
+    <div class="cap ctr" style="margin:16px 0 8px" data-in>Fincy 0.1.0 · Made in India</div>
   </div></div>
 </section>`;
 const editProfileHTML = `
@@ -1362,7 +1641,7 @@ const editProfileHTML = `
   ${amb('right:-60px;top:60px', 'left:-90px;top:500px')}
   <div class="scroll"><div class="pad top">
     <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Edit profile</div>${spacer}</div>
-    <div style="text-align:center;margin-top:18px" data-in>${orb('preview', 96, { halo: true, label: 'Orb preview' })}</div>
+    <div style="display:flex;justify-content:center;margin-top:10px" data-in>${rings(170, { rings: 2, center: orb('preview', 96, { halo: true, label: 'Orb preview' }) })}</div>
     <div class="cap" style="margin-top:22px" data-in>Name</div>
     <input class="sp-note" id="epName" type="text" maxlength="24" autocomplete="off" aria-label="Name" style="margin-top:6px" data-in>
     <div class="cap" style="margin-top:14px" data-in>Email (optional)</div>
@@ -1377,7 +1656,8 @@ const banksHTML = `
   ${amb('left:-60px;top:40px', 'right:-80px;top:420px')}
   <div class="scroll"><div class="pad top">
     <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Bank accounts</div>${spacer}</div>
-    <div class="cap" style="margin-top:18px" data-in>Detected from bank SMS on this phone</div>
+    <div style="display:flex;justify-content:center;margin-top:10px" data-in>${rings(210, { rings: 2, center: `<span class="gb" style="width:56px;height:56px">${ic('bank', 24)}</span>`, sats: [{ angle: 300, ring: 2, html: sat(ic('bank', 14), 'HDFC') }, { angle: 130, ring: 2, html: sat(ic('bank', 14), 'ICICI') }] })}</div>
+    <div class="cap" style="margin-top:14px" data-in>Detected from bank SMS on this phone</div>
     <div class="gc" style="margin-top:8px" data-in>${BANKS.map((b) => `<div class="drow">${ic('bank')}<span class="l"><span style="display:block;font-size:15px;font-weight:500;color:var(--text)">${b.bank}</span><span class="cap num" style="display:block">${b.mask}</span></span><span class="v num">${b.n} payments</span></div>`).join('')}</div>
     <div class="cap" style="margin-top:10px" data-in>Payments this month. Fincy never sees your bank login.</div>
   </div></div>
@@ -1386,10 +1666,12 @@ const banksHTML = `
 // ---------- settings and its pages (spec 5.3, 5.5, 5.7) ----------
 const SET_DEFAULT = () => ({ applock: true, hideamounts: false, n: { split: true, unusual: true, budget: true, weekly: false }, shareCats: false });
 const CAT_DEFAULT = ['Food & dining', 'Groceries', 'Rent', 'Shopping', 'Travel', 'Bills', 'Others'];
-const lockedCard = (title, benefit, { id = '', hidden = false, preview = '', feature = '' } = {}) => `<div class="gc locked lk" ${id ? `id="${id}"` : ''} ${hidden ? 'hidden' : ''}><div class="bg" aria-hidden="true">${preview || dmBars([3, 5, 4, 6, 5, 7, 4, 6, 8, 5], { rows: 8, step: 14, r: 3.4 })}</div><div class="fg"><span class="tc lkic">${ic('lock')}</span><div class="h2" style="font-size:16px">${title}</div><p class="sub" style="margin:6px 0 0;font-size:13.5px;color:var(--text-2)">${benefit}</p><button class="btn pr p" data-act="paywall" ${feature ? `data-feature="${feature}"` : ''}>Unlock with Premium</button></div></div>`;
+const lockedCard = (title, benefit, { id = '', hidden = false, preview = '', feature = '', compare = null } = {}) => `<div class="gc locked lk" ${id ? `id="${id}"` : ''} ${hidden ? 'hidden' : ''}><div class="bg" aria-hidden="true">${preview || dmBars([3, 5, 4, 6, 5, 7, 4, 6, 8, 5], { rows: 8, step: 14, r: 3.4 })}</div><div class="fg">${rings(104, { rings: 2, center: `<span class="tc lkic">${ic('lock')}</span>`, cls: 'lkrg' })}<div class="h2" style="font-size:16px">${title}</div><p class="sub" style="margin:6px 0 0;font-size:13.5px;color:var(--text-2)">${benefit}</p><button class="btn pr p" data-act="paywall" ${feature ? `data-feature="${feature}"` : ''}>Unlock with Premium</button>${compare ? `<div class="lkcmp"><span><i>Free shows</i>${compare[0]}</span><span class="pr"><i>Premium shows</i>${compare[1]}</span></div>` : ''}</div></div>`;
 const PW_LABEL = { budgets: 'per-category budgets and goals', trends: 'Trends', recurring: 'recurring payments', export: 'data export', customcats: 'custom categories', history: 'your full history', splits: 'unlimited splits' };
 function openPaywall(feature) {
-  S.pwFeature = feature || ''; pwPaint(); openScreen('paywall');
+  S.pwFeature = feature || ''; pwPaint();
+  const top = S.stack[S.stack.length - 1], hero = top && top.name === 'profile' ? $('[data-s="profile"] .rg .rg-c .orb', phone) : null;
+  openScreen('paywall', hero ? { flyFrom: hero, flyTo: '.rg .rg-c .orb' } : undefined);
 }
 function requirePremium(feature) { // true on Premium; on Free opens the paywall and returns false
   if (S.plan !== 'free') return true;
@@ -1404,9 +1686,9 @@ const settingsHTML = `
   ${amb('left:-60px;top:40px', 'right:-80px;top:520px')}
   <div class="scroll"><div class="pad top">
     ${hdr('Settings')}
-    <div class="gc row g12" style="margin-top:18px;padding:14px 16px" data-in>${orb('me', 52, { label: 'Your orb' })}<span style="flex:1"><span style="display:block;font-size:16px;font-weight:600" id="setName">Aarav</span><span class="cap" style="display:block">${FLOW_PHONE}</span></span><span class="pill ac" id="setPlan">Premium</span></div>
+    <div class="st-hero" data-in>${rings(150, { rings: 2, center: orb('me', 56, { label: 'Your orb' }) })}<span class="st-id"><span style="display:block;font-size:20px;font-weight:700;letter-spacing:-.02em" id="setName">Aarav</span><span class="cap" style="display:block">${FLOW_PHONE}</span><span class="pill ac" id="setPlan" style="margin-top:10px">Premium</span></span></div>
     <div class="cap" style="margin-top:18px" data-in>Appearance</div>
-    <div class="gc" style="margin-top:8px" data-in><div class="drow">${ic('home')}<span class="l t">Theme</span><div class="seg" id="setSeg"><span class="si"></span><button class="p" data-act="set-theme" data-theme-pick="system">System</button><button class="p on" data-act="set-theme" data-theme-pick="dark">Dark</button><button class="p" data-act="set-theme" data-theme-pick="light">Light</button></div></div></div>
+    <div class="gc" style="margin-top:8px" data-in><div class="drow">${ic('home')}<span class="l t">Theme</span><div class="seg" id="setSeg"><span class="si"></span><button class="p" data-act="set-theme" data-theme-pick="system">System</button><button class="p on" data-act="set-theme" data-theme-pick="dark">Dark</button><button class="p" data-act="set-theme" data-theme-pick="light">Light</button><button class="p" data-act="set-theme" data-theme-pick="auto">Auto</button></div></div></div>
     <div class="cap" style="margin-top:18px" data-in>Security</div>
     <div class="gc" style="margin-top:8px" data-in>${tgRow('shield', 'App lock', 'applock')}${tgRow('search', 'Hide amounts on Home', 'hideamounts')}</div>
     <div class="cap" style="margin-top:18px" data-in>Your data</div>
@@ -1491,8 +1773,8 @@ const paywallHTML = `
   <div class="scroll"><div class="pad top">
     <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><span></span>${spacer}</div>
     <div style="text-align:center;margin-top:6px" data-in>
-      ${orb('me', 104, { halo: true, label: 'Your orb' })}
-      <div style="font-size:26px;font-weight:600;letter-spacing:-.02em;margin-top:14px">Fincy Premium</div>
+      ${rings(168, { rings: 2, center: orb('me', 64, { halo: true, label: 'Your orb' }), sats: [{ angle: 300, ring: 2, html: sat(ic('chart', 14), 'Trends') }, { angle: 70, ring: 2, html: sat(ic('divide', 14), 'Unlimited splits') }], cls: 'pwrg' })}
+      <div style="font-size:26px;font-weight:600;letter-spacing:-.02em;margin-top:4px">Fincy Premium</div>
       <div class="sub" id="pwCtx" style="margin:6px 0 0;font-size:14px;color:var(--text-2)" hidden></div>
     </div>
     <div style="margin-top:14px" data-in>
@@ -1522,11 +1804,146 @@ const recurringHTML = `
   </div></div>
 </section>`;
 const budgetSheet = `
-<div class="sheet" id="sh-budget" role="dialog" aria-label="New budget">
-  <div class="handle"></div>
-  <div class="row between"><div class="h2">New budget</div><button class="gb p" data-act="close" aria-label="Close" style="width:40px;height:40px">${ic('x')}</button></div>
+<section class="scr" data-s="newbudget">
+  ${amb('right:-60px;top:60px', 'left:-90px;top:480px')}
+  <div class="scroll"><div class="pad top">
+    ${hdr('New budget')}
+    <div style="margin-top:12px;display:flex;justify-content:center" data-in>${rings(150, { rings: 2, center: orb('me', 56, { label: 'Your orb' }) })}</div>
+    <div style="margin-top:8px" data-in>
   ${[['overall', 'wallet', 'Overall budget', 'One limit for the whole month', false], ['category', 'hash', 'Category budget', 'A limit for food, travel and more', true], ['goal', 'plane', 'Savings goal', 'Save towards something', true]].map(([k, i, t, c, lk]) => `<button class="opt p" data-act="budget-kind" data-kind="${k}"><span class="tc">${ic(i)}</span><span class="m"><span style="display:block;font-size:15px;font-weight:500">${t}</span><span class="cap" style="display:block">${c}</span></span>${lk ? `<span class="pill lkm" data-lk>${ic('lock', 13)}Premium</span>` : ''}</button>`).join('')}
-</div>`;
+    </div>
+  </div></div>
+</section>`;
+// ---------- the seven new profile pages (spec 4): year, milestones, rules, invite, upi, language, help ----------
+Object.assign(P, {
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+});
+const RULES_SEED = [
+  { id: 'r1', p: 'rajesh.kirana@okaxis', cat: 'Groceries', you: true },
+  { id: 'r2', p: 'Payments to Mr Iyer on the 1st', cat: 'Rent', you: true },
+  { id: 'r3', p: 'auto.ramesh@ybl', cat: 'Transport', you: false },
+  { id: 'r4', p: 'Swiggy', cat: 'Food & dining', you: false },
+];
+const RULES = RULES_SEED.map((r) => ({ ...r })), RULES_HIDDEN = 8; // 8 more rules sit behind "8 more rules"
+const UPIS = [
+  { id: 'aarav@okhdfcbank', ic: 'HD', sub: 'HDFC ••4821', chip: 'HDFC' },
+  { id: 'aarav.s@ybl', ic: 'YB', sub: 'ICICI ••0937', chip: 'ybl' },
+  { id: '98765xxxxx@paytm', ic: 'PT', sub: 'Wallet', chip: 'paytm' },
+];
+const LANGS = [
+  { k: 'en', n: 'English', e: 'English', t: 'Know where your money goes.', a: ['Food', 'Salary'] },
+  { k: 'hi', n: 'हिन्दी', e: 'Hindi', t: 'जानिए आपका पैसा कहाँ जाता है।', a: ['खाना', 'वेतन'] },
+  { k: 'ta', n: 'தமிழ்', e: 'Tamil', t: 'உங்கள் பணம் எங்கே போகிறது என்று தெரிந்துகொள்ளுங்கள்.', a: ['உணவு', 'சம்பளம்'] },
+  { k: 'te', n: 'తెలుగు', e: 'Telugu', t: 'మీ డబ్బు ఎక్కడికి వెళ్తుందో తెలుసుకోండి.', a: ['ఆహారం', 'జీతం'] },
+  { k: 'bn', n: 'বাংলা', e: 'Bengali', t: 'জানুন আপনার টাকা কোথায় যায়।', a: ['খাবার', 'বেতন'] },
+  { k: 'mr', n: 'मराठी', e: 'Marathi', t: 'तुमचे पैसे कुठे जातात ते जाणून घ्या.', a: ['जेवण', 'पगार'] },
+  { k: 'kn', n: 'ಕನ್ನಡ', e: 'Kannada', t: 'ನಿಮ್ಮ ಹಣ ಎಲ್ಲಿಗೆ ಹೋಗುತ್ತದೆ ಎಂದು ತಿಳಿಯಿರಿ.', a: ['ಆಹಾರ', 'ಸಂಬಳ'] },
+];
+const FAQS = [
+  ['Why does Fincy need SMS access?', 'Bank alerts are the only place your payments are written down. Fincy reads transaction messages on your phone and ignores everything else.'],
+  ['Is my data uploaded?', 'No. Your payments, categories and splits stay on this phone. Only anonymous category votes are shared, never amounts or names.'],
+  ['How are splits counted?', 'Each expense you split counts once, however many people share it. Free includes 3 a day; Premium has no limit.'],
+  ['How do I cancel Premium?', 'Open Premium from the Fincy section of Profile and choose Manage. You keep Premium until the end of the period you paid for.'],
+];
+const pgRing = (r, arc, center, { sats = [], big = false } = {}) => `<div class="pg-ring${big ? ' big' : ''}" style="width:${2 * r + 20}px;height:${2 * r + 20}px">${arc}${rings(2 * r + 20, { rings: 2, center, sats })}</div>`;
+const pgPage = (name, amb1, amb2, body) => `
+<section class="scr" data-s="${name}">
+  ${amb(amb1, amb2)}
+  <div class="scroll"><div class="pad top">${body}</div></div>
+</section>`;
+const yearDays = (() => {
+  const L = [30, 31, 31, 30, 31, 30, 31];
+  const under = (m, d) => m === 0 ? (d * 7) % 30 >= 13 : m === 1 ? (d * 7) % 31 >= 11 : m === 2 ? (d * 11) % 31 >= 11 : m === 3 ? (d >= 2 && d <= 25) || d === 27 || d === 28 : m === 4 ? d !== 3 && d !== 20 : m === 5 ? ![4, 9, 15, 21, 27].includes(d) : d !== 3;
+  let out = '';
+  for (let d = 1; d <= 31; d++) for (let m = 0; m < 7; m++) out += `<i class="${d > L[m] ? '' : m === 6 && d > 6 ? 'f' : under(m, d) ? 'u' : 'm'}${m === 4 && d === 14 ? ' sel' : ''}"></i>`;
+  return out;
+})();
+const yearHTML = pgPage('year', 'left:-60px;top:40px', 'right:-80px;top:460px', `
+    ${hdr('Your year')}
+    <div class="yr-top" data-in>
+      ${pgRing(54, dotArc(48, 36, { radius: 54, teal: 36 }), `<span class="pg-big">142</span><span class="cap">of 189</span>`)}
+      <div><div class="h2" style="line-height:1.2">days under budget</div><div class="cap" style="margin-top:6px;font-size:13px;color:var(--text-2)">Jun to Dec · 75% of days.</div>
+        <div class="yr-leg"><span><i></i>Under</span><span><i class="m"></i>Spent more</span></div></div>
+    </div>
+    <div class="yr-tiles" data-in>
+      <div class="gc"><span class="cap">Best month</span><b>Oct · 29 days</b></div>
+      <div class="gc"><span class="cap">Longest streak</span><b>24 days</b><span class="cap">Sep 2 – 25</span></div>
+    </div>
+    <div class="gc yr-grid" data-in>
+      <div class="yr-mo"><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span class="tl">Oct</span><span>Nov</span><span>Dec</span></div>
+      <div class="yr-d">${yearDays}</div>
+    </div>
+    <div class="yr-pick" data-in><i></i><b>Tue 14 Oct</b><span class="a">−₹420 <span style="color:var(--text-2)">· 2 payments</span></span></div>`);
+const msDone = [['90 days tracked', '4 Sep'], ['Under budget 3 months', '30 Nov'], ['23 splits settled', '2 Dec']];
+const msTodo = ['No-spend weekend', '6-month streak', 'Settle every split in a month', 'Invite 3 friends'];
+const milestonesHTML = pgPage('milestones', 'left:-60px;top:40px', 'right:-80px;top:480px', `
+    ${hdr('Milestones')}
+    <div class="pg-hero" data-in>${pgRing(54, dotArc(8, 3, { radius: 54, teal: 3 }), `<span class="pg-big">3<span class="cap" style="font-size:13px;font-weight:500"> of 8</span></span>`, { big: true })}</div>
+    <div class="cap ctr" style="text-align:center;margin-top:4px;font-size:13px;color:var(--text-2)" data-in>1 in progress · 4 to go</div>
+    <div class="pg-lbl" data-in>DONE</div>
+    <div class="gc pg-card" data-in>${msDone.map(([t, d]) => `<div class="pg-line"><span class="pg-b d">${ic('check')}</span><span class="t">${t}</span><span class="s">${d}</span></div>`).join('')}</div>
+    <div class="pg-lbl" data-in>IN PROGRESS</div>
+    <div class="gc pg-card ms-prog" data-in>
+      <div class="top"><span class="ms-mini" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i class="${i < 3 ? 'on' : ''}" style="left:${(17 + 14 * Math.sin(2 * Math.PI * i / 16)).toFixed(1)}px;top:${(17 - 14 * Math.cos(2 * Math.PI * i / 16)).toFixed(1)}px"></i>`).join('')}</span><span class="t">₹1 lakh saved</span><span class="p">18%</span></div>
+      <div class="stbar"><i></i></div><div class="cap">₹18,000 of ₹1,00,000</div>
+    </div>
+    <div class="pg-lbl" data-in>NOT YET</div>
+    <div class="gc pg-card" data-in>${msTodo.map((t) => `<div class="pg-line"><span class="pg-b"></span><span class="t">${t}</span></div>`).join('')}</div>`);
+const rulesHTML = pgPage('rules', 'right:-60px;top:40px', 'left:-90px;top:480px', `
+    ${hdr('Categories and rules')}
+    <div class="pg-hero" data-in>${pgRing(50, dotArc(36, 24, { radius: 50, teal: 24 }), `<span class="pg-big" id="rulesCount">12</span><span class="cap">rules</span>`)}</div>
+    <div class="ru-head" data-in><div class="t">What Fincy learned</div><div class="cap">From your corrections. Tap a rule to edit or remove it.</div>
+      <div class="row g8"><span class="pill" id="rulesYou">8 from you</span><span class="pill" id="rulesShared">4 shared</span></div></div>
+    <div class="ru-list" id="rulesList" data-in></div>
+    <div class="ru-more" id="rulesMore" data-in><span>8 more rules</span><span>›</span></div>
+    <button class="btn sc p pg-btn" data-act="pg-soft" data-msg="Pick a payment to teach Fincy a rule" data-in>Add a rule</button>`);
+const inviteQr = (() => {
+  const N = 21; let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const fin = (r, c) => { for (const [r0, c0] of [[0, 0], [0, 14], [14, 0]]) { const y = r - r0, x = c - c0; if (y >= 0 && y <= 6 && x >= 0 && x <= 6) return y === 0 || y === 6 || x === 0 || x === 6 || (y >= 2 && y <= 4 && x >= 2 && x <= 4); } return null; };
+  let out = '';
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const f = fin(r, c);
+    out += `<i class="${f !== null ? (f ? 'f' : 'o') : (r >= 7 && r <= 8 && c <= 7) || (c === 7 && r < 8) || (c === 13 && r < 8) || (r === 13 && c < 8) || (r === 7 && c >= 13) || (c === 7 && r >= 13) ? 'o' : r >= 8 && r <= 12 && c >= 8 && c <= 12 ? '' : rnd() > .5 ? 'k' : 'o'}"></i>`;
+  }
+  return out;
+})();
+const inviteHTML = pgPage('invite', 'left:-60px;top:40px', 'right:-80px;top:460px', `
+    ${hdr('Invite friends')}
+    <div class="cap" style="text-align:center;margin-top:6px;font-size:13.5px;color:var(--text-2)" data-in>Split with Aarav on Fincy</div>
+    <div class="pg-hero" data-in>${rings(280, { rings: 2, center: `<div class="gc iv-qr"><div class="g" aria-hidden="true">${inviteQr}</div><span class="c">${orb('me', 36, { label: 'Your orb' })}</span></div>`, sats: [{ angle: 40, ring: 2, html: sat(ic('star', 14), '1 month') }] })}</div>
+    <div class="pg-sub" data-in>Friends who join from your link get <b>1 month of Premium</b>, and so do you.</div>
+    <div class="gc iv-copy" data-in><div class="m"><span class="cap">Your code</span><b id="invCode">AARAV7</b></div><button class="btn sc p" data-act="invite-copy">${ic('copy')}Copy code</button></div>
+    <button class="btn pr p pg-btn" data-act="invite-share" data-in>${ic('send')}Share link</button>
+    <div class="gc iv-join" data-in><span class="iv-orbs">${orb('rohan', 34)}${orb('meera', 34)}</span><span><b>2 joined</b><span class="cap">2 free months earned</span></span></div>`);
+const upiHTML = pgPage('upi', 'right:-60px;top:40px', 'left:-90px;top:480px', `
+    ${hdr('My UPI IDs')}
+    <div class="pg-hero" id="upiRing" data-in></div>
+    <div class="cap" style="text-align:center;margin-top:4px;font-size:13px;color:var(--text-2)" data-in>3 IDs linked to you</div>
+    <div class="gc pg-card" id="upiList" data-in></div>
+    <div class="pg-note" data-in>${ic('shield')}<span>Payments between your own IDs are self-transfers, not spending.</span></div>
+    <button class="btn sc p pg-btn" data-act="pg-soft" data-msg="Link another UPI ID (demo)" data-in>Add a UPI ID</button>`);
+const languageHTML = pgPage('language', 'left:-60px;top:40px', 'right:-80px;top:460px', `
+    ${hdr('Language')}
+    <div class="pg-hero" data-in>${rings(230, { rings: 2, center: orb('me', 60, { label: 'Your orb' }), sats: [
+      { angle: 305, ring: 2, html: sat('', 'हिन्दी') }, { angle: 35, ring: 2, html: sat('', 'தமிழ்') }, { angle: 100, ring: 2, html: sat('', 'తెలుగు') },
+      { angle: 215, ring: 2, html: sat('', 'বাংলা') }, { angle: 160, ring: 1, html: sat('', 'English') }] })}</div>
+    <div class="gc pg-card" id="langList" data-in></div>
+    <div class="gc lg-pv" data-in><span class="lbl" style="font-size:11px;letter-spacing:.6px;color:var(--text-3)">PREVIEW</span><div id="langPreview"></div></div>
+    <div class="pg-note" data-in><span style="width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none"></span><span>More Indian languages coming</span></div>`);
+const helpHTML = pgPage('help', 'right:-60px;top:40px', 'left:-90px;top:500px', `
+    ${hdr('Help and What’s new')}
+    <div class="pg-hero" data-in>${rings(150, { rings: 2, center: orb('me', 56, { label: 'Your orb' }) })}</div>
+    <div class="gc hp-new" data-in>
+      <span class="lbl" style="font-size:11px;letter-spacing:.6px;color:var(--text-3)">WHAT’S NEW</span>
+      <div class="f"><i></i><div><b>Living orbs</b>Every person gets their own glass orb.</div></div>
+      <div class="f"><i></i><div><b>Split limit</b>3 free splits a day, then a short wait.</div></div>
+      <div class="f"><i></i><div><b>Trends</b>A year of spending, month by month.</div></div>
+    </div>
+    <div class="pg-lbl" data-in>QUESTIONS</div>
+    <div class="gc pg-card" data-in>${FAQS.map(([q, a], i) => `<div class="faq" data-faq="${i}"><button class="q p" data-act="faq" data-faq="${i}" aria-expanded="false">${q}<span aria-hidden="true"></span></button><div class="an">${a}</div></div>`).join('')}</div>
+    <div class="pg-lbl" data-in>GET IN TOUCH</div>
+    <div class="hp-ct" data-in><button class="btn sc p" data-act="pg-soft" data-msg="Opens your mail app">${ic('msg')}Contact us</button><button class="btn sc p" data-act="pg-soft" data-msg="Opens your mail app">${ic('send')}Send feedback</button></div>`);
 const allTxHTML = `
 <section class="scr" data-s="alltx">
   ${amb('right:-60px;top:60px', 'left:-90px;top:500px')}
@@ -1534,6 +1951,7 @@ const allTxHTML = `
     ${hdr('All transactions')}
     <div class="sp-search" data-in>${ic('search')}<input class="sp-note" id="txSearch" type="search" placeholder="Search payments" autocomplete="off" aria-label="Search payments"></div>
     <div class="chips" id="txChips" style="margin-top:12px" data-in></div>
+    <div class="gc txsum" id="txSum" data-in></div>
     <div id="txList"></div>
     ${lockedCard('Older payments are on Premium', 'Free shows the last 3 months. Premium keeps your full history.', { id: 'txLock', hidden: true, feature: 'history' })}
   </div></div>
@@ -1543,7 +1961,8 @@ const inboxHTML = `
   ${amb('left:-60px;top:40px', 'right:-80px;top:460px')}
   <div class="scroll"><div class="pad top">
     <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Notifications</div><button class="pill p" data-act="mark-read">Mark all read</button></div>
-    <div class="gc" id="ntList" style="margin-top:18px" data-in></div>
+    <div class="ntcen" id="ntHero" data-in></div>
+    <div class="gc" id="ntList" style="margin-top:8px" data-in></div>
     <div class="txe" id="ntEmpty" hidden><b>You are all caught up</b>New alerts show up here.</div>
   </div></div>
 </section>`;
@@ -1563,7 +1982,8 @@ const wipeSheet = `
 </div>`;
 
 phone.innerHTML = `
-  ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}${profileHTML}${editProfileHTML}${banksHTML}${settingsHTML}${setNotifHTML}${setPrivacyHTML}${setCatsHTML}${stmtHTML}${deleteHTML}${allTxHTML}${inboxHTML}${groupHTML}${personHTML}${paywallHTML}${trendsHTML}${recurringHTML}
+  ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}${profileHTML}${editProfileHTML}${banksHTML}${settingsHTML}${setNotifHTML}${setPrivacyHTML}${setCatsHTML}${stmtHTML}${deleteHTML}${allTxHTML}${inboxHTML}${groupHTML}${personHTML}${settleHTML}${paywallHTML}${trendsHTML}${recurringHTML}${budgetSheet}
+  ${yearHTML}${milestonesHTML}${rulesHTML}${inviteHTML}${upiHTML}${languageHTML}${helpHTML}
   ${statusBar}
   <div class="isl" id="isl"><span class="ck">${ic('check')}</span><span class="msg"><b id="tb"></b><span id="ts"></span></span></div>
   <nav class="nav" id="nav"><span class="ind" id="ind"></span>
@@ -1574,12 +1994,13 @@ phone.innerHTML = `
     <button class="ni p" data-go="splits">${ic('users')}<span>Splits</span></button>
   </nav>
   <div id="flow" hidden>${flowHTML}</div>
-  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${tcSheet}${hintSheet}${sysPromptHTML}${gateHTML}${signoutSheet}${wipeSheet}${settleSheet}${moreSheet}${budgetSheet}
+  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${tcSheet}${hintSheet}${sysPromptHTML}${gateHTML}${signoutSheet}${wipeSheet}${moreSheet}
   <div class="splash gone" id="splash"><div class="lg"><span id="logo"></span><span class="bd"></span></div></div>
   <div class="homebar"></div>`;
 
 // ---------- state ----------
-const S = { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, gate: null, reopen: '', start: 'signed', flow: [], contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm', user: null, otpCode: '482913', failNext: '', sysKind: 'contacts', smsOk: true, sw: 0, pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' }, settings: SET_DEFAULT(), themePick: 'dark', cats: CAT_DEFAULT.slice() }; // split: payment id to the group it was split in ('' for none)
+const S = { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, gate: null, reopen: '', start: 'signed', flow: [], contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm', user: null, otpCode: '482913', failNext: '', sysKind: 'contacts', smsOk: true, sw: 0, pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' }, settings: SET_DEFAULT(), themePick: 'dark', now: null, cats: CAT_DEFAULT.slice() }; // split: payment id to the group it was split in ('' for none)
+S.lang = 'en'; S.upiPrimary = 'aarav@okhdfcbank'; S.ruleEdit = null; // Task 4 profile pages
 const scr = (n) => $(`[data-s="${n}"]`, phone);
 const reduced = () => html.classList.contains('reduce');
 
@@ -1640,6 +2061,7 @@ function moveInd(name) {
 // tab change: fade-through
 function tab(name) {
   if (name === S.tab || S.stack.length) return;
+  flyClear();
   const from = scr(S.tab), to = scr(name);
   S.tab = name; moveInd(name);
   to.classList.add('show');
@@ -1651,34 +2073,72 @@ function tab(name) {
 }
 
 // push / pop
-function push(name) {
+function push(name, opts = {}) { // opts.flyFrom: element that flies into opts.flyTo (selector inside the new screen); back() flies it home
   const from = S.stack.length ? scr(S.stack[S.stack.length - 1].name) : scr(S.tab), to = scr(name);
-  S.stack.push({ type: 'push', name, from });
+  const entry = { type: 'push', name, from };
+  S.stack.push(entry);
   $('#nav', phone).classList.add('away');
-  to.classList.add('show'); to.style.zIndex = 2;
+  to.classList.add('show'); to.style.zIndex = 2 + S.stack.length;
+  const target = opts.flyFrom && opts.flyTo ? $(opts.flyTo, to) : null;
+  if (target) { entry.fly = { from: opts.flyFrom, to: target }; fly(opts.flyFrom, target); } // measured before the slide starts, so the target rect is its final place
   if (name === 'split') requestAnimationFrame(() => slide(null, $('#sseg .si', phone), $('#sseg .on', phone)));
   enter(to);
   if (reduced()) { to.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 }); from.classList.remove('show'); return; }
   to.animate([{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], { duration: 480, easing: E.emph });
-  from.animate([{ transform: 'translateX(0)', filter: 'brightness(1)' }, { transform: 'translateX(-28%)', filter: 'brightness(.55)' }], { duration: 480, easing: E.emph }).onfinish = () => from.classList.remove('show');
+  const fa = from.animate([{ transform: 'translateX(0)', filter: 'brightness(1)' }, { transform: 'translateX(-28%)', filter: 'brightness(.55)' }], { duration: 480, easing: E.emph });
+  entry.anims = [fa]; // back() cancels it, so a stale finish cannot hide the screen we went back to
+  fa.onfinish = () => { if (S.stack.includes(entry)) from.classList.remove('show'); };
 }
 function back() {
   const top = S.stack.pop(); if (!top) return;
+  flyClear();
+  (top.anims || []).forEach((a) => a.cancel());
   if (top.name === 'paywall' && S.reopen) { const sh = S.reopen; S.reopen = ''; openSheet(sh); } // the split sheet and its draft come back
   const to = scr(top.name), from = top.from;
   from.classList.add('show');
   if (!S.stack.length) $('#nav', phone).classList.remove('away');
   const done = () => { to.classList.remove('show'); to.style.zIndex = ''; };
+  const fl = top.fly && document.contains(top.fly.from) && document.contains(top.fly.to) ? top.fly : null;
+  if (fl) fly(fl.to, fl.from, { dur: 320 }); // measured before the slide starts
   if (reduced()) { done(); return; }
   if (top.type === 'container') return closeMorph(top, done);
   from.animate([{ transform: 'translateX(-28%)', filter: 'brightness(.55)' }, { transform: 'translateX(0)', filter: 'brightness(1)' }], { duration: 300, easing: E.std });
-  to.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }], { duration: 300, easing: E.accel }).onfinish = done;
+  const leave = () => { if (!S.stack.some((e) => e.name === top.name)) done(); }; // not when the same screen was pushed again meanwhile
+  to.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }], { duration: 300, easing: E.accel }).onfinish = leave;
+  setTimeout(leave, 380); // backstop when the animation never reports finish
 }
 
 // container transform
 function rectOf(el) {
   const a = el.getBoundingClientRect(), p = phone.getBoundingClientRect();
   return { l: (a.left - p.left) / scale, t: (a.top - p.top) / scale, w: a.width / scale, h: a.height / scale };
+}
+// shared-element flight (FLIP): a clone of fromEl travels to toEl inside .flylayer; toEl stays hidden until it lands.
+// Every exit path (landing, a new flight, back, reset) ends through finish(), so no clone or hidden target is left behind.
+const flights = new Set();
+function flyClear() { [...flights].forEach((f) => f.finish()); }
+function fly(fromEl, toEl, opts = {}) {
+  flyClear();
+  if (!fromEl || !toEl) return Promise.resolve();
+  if (reduced()) { toEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 }); return Promise.resolve(); }
+  const a = rectOf(fromEl), b = rectOf(toEl);
+  if (!b.w || !a.w) return Promise.resolve();
+  let layer = $('.flylayer', phone);
+  if (!layer) { layer = document.createElement('div'); layer.className = 'flylayer'; phone.appendChild(layer); }
+  const g = fromEl.cloneNode(true);
+  g.classList.add('css'); g.classList.remove('ping'); g.removeAttribute('data-m'); g.removeAttribute('data-orb'); g.style.setProperty('--s', b.w + 'px');
+  g.style.left = b.l + 'px'; g.style.top = b.t + 'px'; g.style.visibility = '';
+  layer.appendChild(g);
+  const prev = toEl.style.visibility;
+  toEl.style.visibility = 'hidden';
+  return new Promise((resolve) => {
+    const an = g.animate([{ transform: `translate(${a.l - b.l}px,${a.t - b.t}px) scale(${a.w / b.w})` }, { transform: 'translate(0,0) scale(1)' }], { duration: opts.dur || 480, easing: E.emph });
+    let tm = 0;
+    const f = { finish() { if (!flights.delete(f)) return; clearTimeout(tm); an.cancel(); g.remove(); toEl.style.visibility = prev; resolve(); } };
+    flights.add(f);
+    an.onfinish = f.finish;
+    tm = setTimeout(f.finish, (opts.dur || 480) + 80); // backstop when the animation never reports finish (hidden tab, throttled timeline)
+  });
 }
 function openDetail(row) {
   const from = scr(S.tab), to = scr('detail'), r = rectOf(row);
@@ -1749,6 +2209,7 @@ function openSheet(name) {
 function closeSheet(fromSave) {
   if (!S.sheet) return;
   if (S.sheet === 'new-split' && !fromSave) spCancelSave(); // closing mid-save commits the tapped save at once
+  if (S.sheet === 'cat') S.ruleEdit = null; // a rule edit that is dismissed leaves nothing pending
   const sh = $('#sh-' + S.sheet, phone);
   sh.classList.add('closing'); sh.classList.remove('on'); $('#scrim', phone).classList.remove('on');
   $('#fab', phone).classList.remove('open'); S.sheet = null; syncFab();
@@ -2024,16 +2485,17 @@ function bumpTotal(el, addPaise, sign) {
   setTotal(el, +el.dataset.pc + addPaise, sign, S.tab === 'splits' && !S.stack.length, +el.dataset.count);
 }
 // daily split limit (#65): Free saves 3 splits, waits through a countdown for the 4th and 5th, is blocked from the 6th
-let cdT = 0;
+let cdT = 0, cdTotal = 10;
 function gateClose() { clearInterval(cdT); $('#ov-countdown', phone).hidden = true; $('#ov-block', phone).hidden = true; S.gate = null; S.gateSave = null; }
 function cdPaint(left) {
   const still_ = reduced() || still, svg = dmText(String(left), { step: 11, r: 4, on: 'var(--text)', popFrom: still_ ? -1 : 0 });
   $('#cdNum', phone).innerHTML = still_ ? svg.replace('class="dm"', 'class="dm st"') : svg;
   $('[data-act="save-after"]', phone).disabled = left > 0;
+  const tot = Math.max(cdTotal, left, 1); $('#cdArc', phone).innerHTML = dotArc(60, Math.round(60 * left / tot), { radius: 100, teal: 60 });
 }
 function gateCountdown(secs) { // secs given: frozen still at that value
   const ov = $('#ov-countdown', phone); ov.hidden = false; S.gate = 'countdown';
-  let left = secs == null ? S.countdownSecs : secs; cdPaint(left);
+  let left = secs == null ? S.countdownSecs : secs; cdTotal = secs == null ? left : 10; cdPaint(left);
   if (secs != null || left <= 0) return;
   cdT = setInterval(() => { left--; cdPaint(left); if (left <= 0) clearInterval(cdT); }, 1000);
 }
@@ -2095,7 +2557,7 @@ function toast(b, s) {
 function swap() {
   const toRecv = S.hero === 'spent'; S.hero = toRecv ? 'received' : 'spent';
   const lbl = $('#heroLbl', phone), pill = $('#heroPill', phone), num = $('#heroNum', phone);
-  const from = +(num.dataset.val || 42380.5), to = toRecv ? 85000 : 42380.5 + (S.added || 0);
+  const from = +(num.dataset.val || 42380.5), to = toRecv ? 85000 : MONEY.monthSpent / 100;
   if (!reduced()) [lbl, pill].forEach((n) => n.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: E.emph }));
   lbl.textContent = toRecv ? 'Received in December' : 'Spent in December';
   pill.innerHTML = toRecv ? `${ic('up')}4% more than November` : `${ic('down')}12% less than November`;
@@ -2167,6 +2629,7 @@ phone.addEventListener('click', (e) => {
   if (a === 'back') return back();
   if (a === 'save-cat') {
     const name = $$('#sh-cat .opt', phone)[S.cat].dataset.name, icon = ['cart', 'food', 'rent'][S.cat];
+    if (S.ruleEdit != null && S.stack.length && S.stack[S.stack.length - 1].name === 'rules') { const rid = S.ruleEdit; closeSheet(); return ruleApply(name, rid); }
     closeSheet();
     setTimeout(() => {
       const row = $('#tx-rajesh', phone);
@@ -2181,11 +2644,11 @@ phone.addEventListener('click', (e) => {
     const v = +S.amount, chip = S.chip; closeSheet();
     setTimeout(() => {
       const box = $('#recent', phone), wrap = document.createElement('div');
+      wrap.dataset.sim = '1';
       wrap.innerHTML = `<div class="tx flash"><span class="tc">${ic(chip === 'Groceries' ? 'cart' : chip === 'Travel' ? 'car' : chip === 'Shopping' ? 'bag' : chip === 'Bills' ? 'zap' : chip === 'Rent' ? 'rent' : 'food')}</span><span class="m"><span class="n" style="display:block">Cash</span><span class="s" style="display:block">${chip.replace('&', '&amp;')} · just now</span></span><span class="amt">${inr(v, { sign: '-' })}</span></div>`;
       box.prepend(wrap);
       if (!reduced()) wrap.animate([{ height: '0px', opacity: 0 }, { height: wrap.offsetHeight + 'px', opacity: 1 }], { duration: 420, easing: E.emph });
-      S.added = (S.added || 0) + v;
-      if (S.hero === 'spent') { const n = $('#heroNum', phone); countTo(n, 42380.5 + S.added, { from: +n.dataset.val || 42380.5, paise: true, dur: 700 }); }
+      recordPayment({ merchant: 'Cash', paise: Math.round(v * 100), cat: chip }, { home: false, island: false });
       toast('Added ' + inr(v).replace(/<[^>]+>/g, ''), chip + ' · cash');
     }, 320);
     return;
@@ -2240,6 +2703,11 @@ function otpPaint(v) {
     c.classList.toggle('on', i === Math.min(v.length, 5) && v.length < 6);
   });
 }
+function otpTick(n) { // the countdown: text in the ring centre, the dot arc drains with it
+  $('#otpResend', phone).innerHTML = n > 0 ? `<span class="rl">Resend code in </span><span class="rt">0:${String(n).padStart(2, '0')}</span>` : '<button class="lnk p" data-act="otp-resend">Resend code</button>';
+  const lit = Math.round(n / 30 * 40);
+  $$('[data-f="otp"] .darc i', phone).forEach((d, i) => { d.classList.toggle('on', i < lit); d.classList.toggle('tl', i < lit); });
+}
 function otpStart() {
   fT.splice(0).forEach(clearTimeout); clearInterval(otpTimer); // a resend restarts both the autofill and the countdown
   otpPaint(''); $('#otpIn', phone).value = '';
@@ -2250,8 +2718,8 @@ function otpStart() {
   if (rm) otpPaint(code);
   else [...code].forEach((_, i) => fLater(() => otpPaint(code.slice(0, i + 1)), 500 + i * 120));
   fLater(() => otpVerify(code), rm ? 150 : 500 + 6 * 120 + 300);
-  let n = 30; const rs = $('#otpResend', phone);
-  const tick = () => { rs.innerHTML = n > 0 ? `Resend code in 0:${String(n).padStart(2, '0')}` : '<button class="lnk p" data-act="otp-resend">Resend code</button>'; };
+  let n = 30;
+  const tick = () => otpTick(n);
   tick(); otpTimer = setInterval(() => { n = Math.max(0, n - 1); tick(); if (!n) clearInterval(otpTimer); }, 1000);
 }
 function otpVerify(code) {
@@ -2270,17 +2738,21 @@ function swSet(i) {
 $('#swTrack', phone).addEventListener('scroll', (e) => { const w = e.target.clientWidth; if (w) swSet(Math.max(0, Math.min(2, Math.round(e.target.scrollLeft / w)))); });
 // import
 function importPaint(k) {
-  const e = k >= 1 ? 1 : easeOut(k), put = (id, n) => { $(id, phone).innerHTML = dmS(n.toLocaleString('en-IN'), { step: 4, r: 1.6, off: false, on: 'var(--text)' }); };
-  put('#imMsg', Math.round(4120 * e)); put('#imPay', Math.round(612 * e)); put('#imBank', Math.round(3 * e));
+  const e = k >= 1 ? 1 : easeOut(k), put = (id, n, o = { step: 4, r: 1.6 }) => { $(id, phone).innerHTML = dmS(n.toLocaleString('en-IN'), { ...o, off: false, on: 'var(--text)' }); };
+  const pct = Math.round(e * 100), lit = Math.round(e * 48), b1 = Math.min(1, e * 2);
+  $$('[data-f="import"] .darc i', phone).forEach((d, i) => d.classList.toggle('on', i < lit));
+  $('#imPct', phone).textContent = pct + '% done'; $('#imB1', phone).style.width = b1 * 100 + '%'; $('#imB2', phone).style.width = pct + '%';
+  $('#imBt1', phone).textContent = b1 >= 1 ? 'Done' : 'Reading · ' + Math.round(b1 * 100) + '%'; $('#imBt2', phone).textContent = e >= 1 ? 'Done' : 'Reading · ' + pct + '%';
+  put('#imMsg', Math.round(4120 * e), { step: 5, r: 2 }); put('#imPay', Math.round(612 * e)); put('#imBank', Math.round(2 * e));
 }
 function importDone() {
-  importPaint(1); $('#imTitle', phone).textContent = "You're set"; $('#imSub', phone).textContent = 'Your payments are ready. Welcome to Fincy.';
+  importPaint(1); $('#imTitle', phone).textContent = "You're set"; $('#imSub', phone).textContent = 'Your payments are ready. Welcome to Fincy.'; $('#imHead', phone).textContent = "You're all set";
   $('#imDone', phone).disabled = false;
 }
 function importRun() {
   const fail = S.failNext === 'import';
   $('#imTitle', phone).textContent = 'Reading your messages';
-  $('#imSub', phone).textContent = 'You can leave this screen. The import keeps running while Fincy is open.';
+  $('#imSub', phone).textContent = 'You can leave this screen. The import keeps running while Fincy is open.'; $('#imHead', phone).textContent = "You're set in a moment";
   $('#imDone', phone).disabled = true; importPaint(0);
   const stop = () => { S.failNext = ''; flowGo('importfail'); };
   if (reduced()) return void fLater(fail ? stop : importDone, 300);
@@ -2353,18 +2825,22 @@ const FACT = {
 
 // ---------- lock, profile, edit profile, bank accounts (spec 5.2, 5.3) ----------
 // wiring rule for every pushed screen: close an open chooser or sheet first, ignore a tap on the screen already on top, then push
-function openScreen(name) {
+function openScreen(name, opts) {
   closeChooser(); closeSheet();
   if (S.stack.length && S.stack[S.stack.length - 1].name === name) return;
-  push(name);
+  push(name, opts);
 }
-function moodSync() { const m = $('#moodLine', phone); if (m) m.textContent = MOOD[S.orb]; }
+function moodSync() {
+  const m = $('#moodLine', phone); if (!m) return;
+  const r = MONEY.recent[0]; // the pay line names the last payment
+  m.textContent = S.orb === 'pay' && r ? `${r.merchant} −${rsText(r.paise)} just came in.` : MOOD[S.orb];
+}
 function profileSync() {
   const free = S.plan === 'free', b = $('#planBadge', phone);
   if (!b) return;
-  b.textContent = free ? 'Free' : 'Premium'; b.classList.toggle('ac', !free);
+  b.textContent = free ? 'Free' : 'Premium · renews 6 Jan'; b.classList.toggle('ac', !free);
   $('#profUp', phone).style.display = free ? '' : 'none';
-  $('#profName', phone).textContent = S.profile.name;
+  $('#profName', phone).textContent = S.profile.name === 'Aarav' ? 'Aarav Sharma' : S.profile.name;
   const m = $('#profMail', phone); m.textContent = S.profile.email; m.style.display = S.profile.email ? '' : 'none';
   moodSync();
 }
@@ -2377,7 +2853,7 @@ function pinPaint() { $$('#pinDots i', phone).forEach((d, k) => d.classList.togg
 function lockReset() {
   S.pinIn = ''; S.unlocking = false; pinPaint();
   $('#lkBio', phone).hidden = false; $('#lkBioFb', phone).hidden = false; $('#lkPin', phone).hidden = true;
-  $('#lkSub', phone).textContent = 'Use your fingerprint or face to continue.'; $('#pinMsg', phone).textContent = 'Enter your 4 digit PIN';
+  $('#lkSub', phone).textContent = 'Welcome back, Aarav'; $('#pinMsg', phone).textContent = 'Enter your 4 digit PIN';
 }
 function unlockOk() { // the orb swells once, then Home enters
   if (S.unlocking) return;
@@ -2399,9 +2875,16 @@ function pinKey(k) {
 }
 FENTER.lock = lockReset;
 Object.assign(FACT, {
-  profile: () => openScreen('profile'),
+  profile: (t) => openScreen('profile', { flyFrom: $('.orb', t), flyTo: '.rg .orb[data-orb="me"]' }),
   'edit-profile': () => { epInit(); openScreen('editprofile'); },
   'open-banks': () => openScreen('banks'),
+  'open-year': () => openScreen('year'),
+  'open-milestones': () => openScreen('milestones'),
+  'open-rules': () => openScreen('rules'),
+  'open-invite': () => openScreen('invite'),
+  'open-upi': () => openScreen('upi'),
+  'open-language': () => openScreen('language'),
+  'open-help': () => openScreen('help'),
   'hue-pick': (t) => { S.hue = t.dataset.hue; huePaint(); },
   'save-profile': () => {
     S.profile.name = $('#epName', phone).value.trim() || S.profile.name; S.profile.email = $('#epMail', phone).value.trim();
@@ -2433,8 +2916,7 @@ function settingsPaint() {
   $('#subLbl', phone).textContent = free ? 'Go Premium' : 'Manage subscription';
   $('#expLock', phone).style.display = free ? '' : 'none'; $('#ccLock', phone).style.display = free ? '' : 'none';
   $('#smsState', phone).textContent = S.smsOk ? 'Allowed' : 'Missing'; $('#smsFix', phone).hidden = S.smsOk;
-  const sys = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  if ((S.themePick === 'system' ? sys : S.themePick) !== html.dataset.theme) S.themePick = html.dataset.theme; // the side panel changed the theme
+  if (themeFor(S.themePick) !== html.dataset.theme) S.themePick = html.dataset.theme; // the side panel changed the theme
   togglePaint(); themePaint(); catsPaint();
 }
 function stmtReset() {
@@ -2444,7 +2926,7 @@ function stmtReset() {
 function delReset() {
   $('#delIn', phone).value = ''; $('[data-act="delete-ok"]', phone).disabled = true; $('#delForm', phone).hidden = false; $('#delDone', phone).hidden = true;
 }
-function settingsReset() { S.settings = SET_DEFAULT(); S.themePick = 'dark'; S.cats = CAT_DEFAULT.slice(); stmtReset(); delReset(); settingsPaint(); }
+function settingsReset(keep) { S.settings = SET_DEFAULT(); if (!keep) S.themePick = 'dark'; S.cats = CAT_DEFAULT.slice(); stmtReset(); delReset(); settingsPaint(); }
 function openSet(name) { settingsPaint(); openScreen(name); if (name === 'settings') requestAnimationFrame(themePaint); }
 phone.addEventListener('input', (e) => {
   if (e.target.id === 'delIn') $('[data-act="delete-ok"]', phone).disabled = e.target.value !== 'DELETE';
@@ -2458,7 +2940,7 @@ Object.assign(FACT, {
   'open-delete': () => { delReset(); openSet('delete'); },
   'set-theme': (t) => {
     S.themePick = t.dataset.themePick;
-    setTheme(S.themePick === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : S.themePick, true);
+    setThemePick(S.themePick, true);
     themePaint();
   },
   toggle: (t) => {
@@ -2564,6 +3046,9 @@ function renderTx() {
   if (mo) out += '</div>';
   if (!rows.length) out = '<div class="txe"><b>No payments found</b>Try a different name or clear a filter.</div>';
   $('#txList', phone).innerHTML = out;
+  const mkey = TODAY.slice(0, 7), mrows = txVisible().filter((t) => t.at.startsWith(mkey));
+  const spent = mrows.filter((t) => t.dir === 'out').reduce((a, t) => a + t.paise, 0), got = mrows.filter((t) => t.dir === 'in').reduce((a, t) => a + t.paise, 0);
+  $('#txSum', phone).innerHTML = `${rings(112, { rings: 2, center: `<span style="font-size:13px;font-weight:600;position:relative">${dotArc(24, Math.round(24 * +TODAY.slice(8) / 31), { radius: 30, teal: 1 })}</span><span style="position:absolute;font-size:13px;font-weight:600">${MONTH_NAMES[+mkey.slice(5) - 1]}</span>` })}<div class="tsm"><div class="lbl">Month total</div><div class="tn">${inr(spent / 100, { paise: spent % 100 !== 0, sign: '-' })}</div><div class="row"><span class="pill ac">${inr(got / 100, { sign: '+' })} in</span><span class="pill">${mrows.length} payments</span></div></div>`;
   $('#txLock', phone).hidden = S.plan !== 'free';
 }
 function txReset() { Object.assign(TX_FILTERS, { dir: '', cat: '', bank: '', month: '' }); $('#txSearch', phone).value = ''; renderTx(); }
@@ -2571,10 +3056,108 @@ function renderInbox() {
   const unread = NOTIFS.filter((n) => !n.read).length;
   $('#ntList', phone).innerHTML = NOTIFS.map((n) => `<button class="drow nt p ${n.read ? '' : 'unread'}" data-act="notif-open" data-kind="${n.kind}" data-id="${n.id}"><span class="ud"></span>${ic(NOTIF_ICON[n.kind])}<span class="l"><span class="ti">${n.title}</span><span class="bd">${n.body}</span><span class="at">${n.at}</span></span></button>`).join('');
   $('#ntList', phone).hidden = !NOTIFS.length; $('#ntEmpty', phone).hidden = !!NOTIFS.length;
+  $('#ntHero', phone).innerHTML = rings(150, { rings: 2, center: `<span class="tc">${ic('bell')}</span>`, sats: [{ angle: 300, ring: 2, html: sat('', `${unread} new`) }, { angle: 120, ring: 2, html: sat('', `${NOTIFS.length} total`) }] });
   $('[data-act="mark-read"]', phone).hidden = !unread;
   const dot = $('[data-s="home"] [data-act="inbox"] .dot', phone); if (dot) dot.style.display = unread ? '' : 'none';
 }
 function inboxReset() { NOTIFS = NOTIFS_DEFAULT(); renderInbox(); }
+
+// ---------- money model ----------
+// One shared model feeds the figures a payment touches. Integer paise. Seeded so every figure equals the literal it replaces.
+const DON_SEED = DON.spent.map((r) => r.slice());
+const MONEY_SEED = () => ({
+  monthSpent: 4238050, // Home hero, Spent in December
+  week: [66000, 99000, 82000, 132000, 82000, 115000, 48000], // Mon..Sun, sums to 624000 (Thursday highest)
+  cats: Object.fromEntries(DON_SEED.map(([n, a]) => [n, a * 100])), // Insights spent categories
+  budgets: { Overall: { limit: 4000000, used: 2138000 }, 'Food & dining': { limit: 1000000, used: 842000 }, Shopping: { limit: 600000, used: 696000 }, Travel: { limit: 500000, used: 225000 } },
+  recent: [], simN: 0, simIdx: 0,
+});
+const MONEY = MONEY_SEED();
+const SIM_PAYMENTS = [{ merchant: 'Swiggy', paise: 48600, cat: 'Food & dining' }, { merchant: 'Uber', paise: 21200, cat: 'Transport' }, { merchant: 'BigBasket', paise: 114000, cat: 'Groceries' }];
+const CAT_ALIAS = { Transport: 'Travel' }; // spec name to the name the rest of the app uses
+const moneyCat = (c) => CAT_ALIAS[c] || c;
+const pieCatOf = (c) => (MONEY.cats[moneyCat(c)] !== undefined ? moneyCat(c) : 'Others');
+const TODAY_IDX = (new Date(TODAY + 'T00:00:00Z').getUTCDay() + 6) % 7; // Monday = 0
+const WEEK_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+let moneyT = [];
+const moneyTop = () => MONEY.week.indexOf(Math.max(...MONEY.week));
+function moneyHero(animate) {
+  const n = $('#heroNum', phone); if (S.hero !== 'spent') return;
+  if (animate) countTo(n, MONEY.monthSpent / 100, { from: +n.dataset.val || 42380.5, paise: true, dur: 700 });
+  else { n.innerHTML = inr(MONEY.monthSpent / 100, { paise: true }); n.dataset.val = MONEY.monthSpent / 100; }
+}
+function moneyWeek() {
+  const mx = Math.max(...MONEY.week), top = moneyTop(), home = $('[data-s="home"]', phone), days = $('.days', home);
+  $('.cap.num', home).textContent = `${rsText(MONEY.week.reduce((a, b) => a + b, 0))} spent · ${WEEK_DAYS[top]} highest`;
+  days.previousElementSibling.innerHTML = dmBars(MONEY.week.map((p) => Math.max(1, Math.round(p / mx * 8))), { rows: 8, cols: 3, step: 12.6, r: 3.6, gap: 8, accent: top });
+  [...days.children].forEach((d, i) => d.classList.toggle('on', i === top));
+}
+function moneyInsights() {
+  const rows = DON.spent, total = rows.reduce((a, r) => a + MONEY.cats[r[0]], 0);
+  let left = 100;
+  rows.forEach((r, i) => { r[1] = Math.round(MONEY.cats[r[0]] / 100); r[2] = i < rows.length - 1 ? Math.round(MONEY.cats[r[0]] / total * 100) : left; left -= r[2]; });
+  const card = $('#dcard', phone), ins = $('[data-s="insights"]', phone), sum = rows.reduce((a, r) => a + r[1], 0);
+  if (card.dataset.set === 'spent') {
+    const sel = Math.max(0, $$('#pies .pie', phone).findIndex((b) => b.classList.contains('on')));
+    $('.pdh .v', card).textContent = rsPlain(sum);
+    $('#pies', phone).innerHTML = pies('spent', sel); $('#catRead', phone).innerHTML = pieRead('spent', sel);
+  }
+  const food = $('.gc.mini', ins), f = rows[0];
+  $('.cap', food.firstElementChild).textContent = f[2] + '%';
+  const amt = $('.amt', food); amt.dataset.count = f[1]; amt.innerHTML = inr(f[1]);
+  const big = $('.row[style*="margin-top:14px"] svg', ins); if (big) big.outerHTML = dmText(sum.toLocaleString('en-IN'), { step: 7.4, r: 2.7, on: 'var(--text)' });
+}
+function moneyBudgets() {
+  const o = MONEY.budgets.Overall, left = (o.limit - o.used) / 100, bs = $('[data-s="budgets"]', phone), g = $('.gauge', bs);
+  const over = left < 0;
+  g.firstElementChild.outerHTML = dmArc(Math.min(1, Math.max(0, 0.535 + (o.used - 2138000) / o.limit)));
+  const b = $('.bigs', g); b.dataset.count = Math.abs(left); b.innerHTML = inr(Math.abs(left));
+  $('.lbl', g).textContent = over ? 'over ₹40,000' : 'left of ₹40,000';
+  $('.pill.ac', bs).textContent = over ? 'Over budget' : `About ${rsPlain(Math.round(left / 5))} a day for 5 days`;
+  const rows = $$('.brow', bs);
+  [['food', 'Food &amp; dining', 'Food & dining'], ['bag', 'Shopping', 'Shopping'], ['car', 'Travel', 'Travel']].forEach(([icon, label, key], i) => {
+    const bd = MONEY.budgets[key]; if (rows[i]) rows[i].outerHTML = budRow(icon, label, bd.used / 100, bd.limit / 100);
+  });
+}
+function moneyAddRow(p) {
+  const box = $('#recent', phone), wrap = document.createElement('div');
+  wrap.dataset.sim = '1';
+  wrap.innerHTML = txRow({ icon: TX_ICON[moneyCat(p.cat)] || 'send', name: esc(p.merchant), sub: `${esc(moneyCat(p.cat))} · just now`, amt: inr(p.paise / 100, { paise: p.paise % 100 !== 0, sign: '-' }) });
+  wrap.firstElementChild.firstElementChild.classList.add('flash');
+  box.prepend(wrap);
+  if (!reduced()) wrap.animate([{ height: '0px', opacity: 0 }, { height: wrap.offsetHeight + 'px', opacity: 1 }], { duration: 420, easing: E.emph });
+}
+NOTIF_ICON.payment = 'wallet';
+// opts: home (add the Home row), island (toast); a path that draws its own row or toast passes false
+function recordPayment(p, { home = true, island = true } = {}) {
+  const cat = moneyCat(p.cat), n = ++MONEY.simN, min = String(10 + n % 49).padStart(2, '0');
+  MONEY.monthSpent += p.paise; MONEY.week[TODAY_IDX] += p.paise; MONEY.cats[pieCatOf(p.cat)] += p.paise;
+  MONEY.budgets.Overall.used += p.paise; if (MONEY.budgets[cat]) MONEY.budgets[cat].used += p.paise;
+  MONEY.recent.unshift(p);
+  TX_HISTORY.unshift({ id: `tx-sim-${n}`, at: `${TODAY}T22:${min}:00+05:30`, merchant: p.merchant, paise: p.paise, dir: 'out', cat, bank: 'HDFC Bank' });
+  NOTIFS.unshift({ id: `n-sim-${n}`, kind: 'payment', title: 'Payment detected', body: `${esc(p.merchant)} · ${rsText(p.paise)}`, at: 'Just now', read: false });
+  const steps = [
+    () => { if (island) toast(p.merchant, `−${rsText(p.paise)} · ${cat}`); },
+    () => { if (home) moneyAddRow(p); moneyHero(true); },
+    moneyWeek, moneyInsights, moneyBudgets,
+    renderInbox, renderTx,
+    () => Orbs.setState('pay'),
+  ];
+  if (reduced() || still) steps.forEach((f) => f()); else steps.forEach((f, i) => moneyT.push(setTimeout(f, i * 120)));
+}
+function simulatePayment() {
+  const p = { ...SIM_PAYMENTS[MONEY.simIdx++ % SIM_PAYMENTS.length] };
+  recordPayment(p);
+  return p;
+}
+function moneyReset() {
+  moneyT.splice(0).forEach(clearTimeout);
+  Object.assign(MONEY, MONEY_SEED());
+  DON.spent.forEach((r, i) => { r.splice(0, r.length, ...DON_SEED[i]); });
+  for (let i = TX_HISTORY.length - 1; i >= 0; i--) if (TX_HISTORY[i].id.startsWith('tx-sim-')) TX_HISTORY.splice(i, 1);
+  $$('#recent [data-sim]', phone).forEach((n) => n.remove());
+  moneyHero(false); moneyWeek(); moneyInsights(); moneyBudgets();
+}
 phone.addEventListener('input', (e) => { if (e.target.id === 'txSearch') renderTx(); });
 Object.assign(FACT, {
   alltx: () => { renderTx(); openScreen('alltx'); },
@@ -2611,8 +3194,9 @@ function groupPaint() {
   const g = GROUPS[S.group]; if (!g) return;
   const net = g.members.reduce((a, id) => a + balOf(id), 0);
   $('#grName', phone).textContent = g.name;
-  $('#grHead', phone).innerHTML = `<div class="row g12"><div class="stack">${stk('me', ...g.members.slice(0, 4))}</div><div><div style="font-size:15px;font-weight:600">${escH(g.name)}</div><div class="cap">${g.members.length + 1} people</div></div></div>
-    <div style="margin-top:16px"><div class="lbl">${net > 0 ? 'You get back' : net < 0 ? 'You owe' : 'Group balance'}</div>${net ? `<div class="bigs" style="font-size:30px;${net > 0 ? 'color:var(--accent)' : ''}">${money(net, true)}</div>` : '<div class="bigs" style="font-size:30px">All settled up</div>'}</div>`;
+  const gm = g.members.slice(0, 5), gang = [30, 100, 170, 240, 310];
+  $('#grHead', phone).innerHTML = `${rings(260, { rings: 3, center: `<span class="lbl">${net > 0 ? 'You get back' : net < 0 ? 'You owe' : 'Group balance'}</span>${net ? `<span class="bigs" style="font-size:28px;${net > 0 ? 'color:var(--accent)' : ''}">${money(net, true)}</span>` : '<span class="bigs" style="font-size:20px">All settled up</span>'}`, sats: [{ angle: 0, ring: 3, html: `<span class="o">${orb('me', 44)}</span>` }].concat(gm.map((id, k) => ({ angle: gang[k], ring: 3, html: `<span class="o">${orb(id, 44, { label: PEOPLE[id].name })}</span>` }))) })}
+    <div class="cap">${escH(g.name)} · ${g.members.length + 1} people</div>`;
   $('#grMembers', phone).innerHTML = g.members.map((id) => { const b = balOf(id); return `<div class="prow p" role="button" tabindex="0" data-act="open-person" data-id="${id}">${av('span.av', id, 40, initial(PEOPLE[id].name), PEOPLE[id].name)}<div style="flex:1"><div style="font-size:15px;font-weight:500">${escH(PEOPLE[id].name)}</div><div class="cap">${b > 0 ? 'Owes you' : b < 0 ? 'You owe' : 'Settled up'}</div></div>${b ? `<div class="amt ${b > 0 ? 'in' : ''}">${money(b, true)}</div>` : ''}</div>`; }).join('');
   const ex = EXPENSES[S.group] || [];
   $('#grExp', phone).innerHTML = ex.length ? ex.map(([icon, name, sub, paise]) => txRow({ icon, name, sub, amt: rsText(paise) })).join('') : '<div class="txe">No expenses yet<br>Add the first one below.</div>';
@@ -2622,8 +3206,8 @@ function personPaint() {
   const id = S.person; if (!id || !PEOPLE[id]) return;
   const b = balOf(id), n = firstName(id), done = SETTLED[id];
   const line = b > 0 ? `${n} owes you ${rsText(b)}` : b < 0 ? `You owe ${n} ${rsText(-b)}` : `You and ${n} are settled up`;
-  $('#pbHead', phone).innerHTML = `<span style="display:inline-block">${orb(id, 72, { label: PEOPLE[id].name })}</span>
-    <div style="font-size:18px;font-weight:600;margin-top:12px">${escH(PEOPLE[id].name)}</div>
+  $('#pbHead', phone).innerHTML = `${rings(220, { rings: 2, center: orb(id, 72, { label: PEOPLE[id].name }), sats: [{ angle: 60, ring: 2, html: `<span class="o">${orb('me', 36)}</span>` }].concat(b ? [{ angle: 230, ring: 2, html: sat('', b > 0 ? 'Owes you' : 'You owe', money(b, true)) }] : [{ angle: 230, ring: 2, html: sat(ic('check'), 'Settled') }]) })}
+    <div style="font-size:18px;font-weight:600;margin-top:8px">${escH(PEOPLE[id].name)}</div>
     <div style="font-size:15px;color:var(--text-2);margin-top:4px">${line}</div>
     ${b ? `<div class="big" style="font-size:44px;margin:6px 0 0;${b > 0 ? 'color:var(--accent)' : ''}">${money(b, true)}</div>` : `<span class="pill ac" style="margin-top:12px">${ic('check')}Settled</span>`}`;
   const rows = (done ? [['check', 'Payment recorded', '6 Dec', done.dir * done.paise]] : []).concat(b ? (HISTORY[id] || []) : []);
@@ -2631,11 +3215,12 @@ function personPaint() {
   $('#pbAct', phone).innerHTML = b ? `<button class="btn pr p" data-act="settle" data-id="${id}">Settle up</button>` : '';
   Orbs.mount($('[data-s="person"]', phone));
 }
-function settleStep(n) { $$('#sh-settle [data-stp]', phone).forEach((d) => { d.hidden = +d.dataset.stp !== n; }); }
+function settleStep(n) { $$('[data-s="settle"] [data-stp]', phone).forEach((d) => { d.hidden = +d.dataset.stp !== n; }); }
 function settleAmt() { return Math.round((parseFloat($('#stAmt', phone).value.replace(/[^\d.]/g, '')) || 0) * 100); }
 const settleClamped = () => Math.min(settleAmt(), Math.abs(balOf(S.settleWho))); // never more than what is owed
 function settleSync() {
   const bad = settleAmt() <= 0; $('#stUpi', phone).disabled = bad; $('#stRec', phone).disabled = bad;
+  const sa = $('#stAmtC', phone); if (sa) sa.textContent = rsText(settleClamped());
   $('#stAsk', phone).textContent = S.settleWho ? `${rsText(settleClamped())} to ${firstName(S.settleWho)}` : '';
 }
 function settleOpen(id) {
@@ -2645,10 +3230,12 @@ function settleOpen(id) {
   $('#stUpi', phone).hidden = owed;
   $('#stRec', phone).textContent = owed ? 'Record a payment I received' : 'Record a payment I already made';
   $('#stRec', phone).className = owed ? 'btn pr p' : 'btn sc p';
+  $('#stHero', phone).innerHTML = rings(210, { rings: 2, center: `<span class="lbl">${owed ? 'Receiving' : 'Paying'}</span><span class="bigs" id="stAmtC" style="font-size:26px;${owed ? 'color:var(--accent)' : ''}"></span>`, sats: [{ angle: 0, ring: 2, html: `<span class="o">${orb(id, 46, { label: PEOPLE[id].name })}</span>` }, { angle: 180, ring: 2, html: `<span class="o">${orb('me', 40)}</span>` }] });
+  Orbs.mount($('[data-s="settle"]', phone));
   $('#stTitle', phone).textContent = 'Settle up with ' + firstName(id);
   $('#stSub', phone).textContent = b > 0 ? `${firstName(id)} owes you ${rsText(b)}` : `You owe ${firstName(id)} ${rsText(-b)}`;
   $('#stAmt', phone).value = String(Math.abs(b) / 100);
-  settleSync(); openSheet('settle');
+  settleSync(); openScreen('settle');
 }
 function settleFinish() {
   const id = S.settleWho; if (!id || !balOf(id)) return;
@@ -2657,7 +3244,7 @@ function settleFinish() {
   SETTLED[id] = { paise: paid, dir }; BALANCES[id] = left;
   if (dir > 0) bumpTotal($('#owed', phone), -paid, '+'); else bumpTotal($('#owe', phone), -paid, '-'); // Splits totals follow the settle
   groupRowsPaint();
-  closeSheet(); personPaint(); groupPaint();
+  back(); personPaint(); groupPaint();
   toast(left ? 'Payment recorded' : 'Settled with ' + firstName(id), left ? `${rsText(paid)} with ${firstName(id)}` : `${rsText(paid)} recorded`);
 }
 $('#stAmt', phone).addEventListener('input', settleSync);
@@ -2675,7 +3262,7 @@ function splitsReset() {
 function openOverlay(name) { closeChooser(); closeSheet(); openSheet(name); }
 Object.assign(FACT, {
   'open-group': (t) => { S.group = t.dataset.id; groupPaint(); openScreen('group'); },
-  'open-person': (t) => { S.person = t.dataset.id; personPaint(); openScreen('person'); },
+  'open-person': (t) => { S.person = t.dataset.id; personPaint(); openScreen('person', { flyFrom: $('.orb', t), flyTo: '.rg .rg-c .orb' }); },
   'group-new': () => {
     closeChooser(); closeSheet(); openSplit();
     Object.assign(S.sp, { step: 2, group: null, saveGroup: true }); spRender();
@@ -2714,9 +3301,10 @@ const TR_VALS = [4, 3, 4, 5, 4, 3, 5, 4, 3, 4, 5, 6]; // 2026 spend, December la
 const trChart = (sel) => `<div style="margin-top:14px">${dmBars(TR_VALS, { rows: 6, step: 24, r: 3.4, accent: sel })}</div>`;
 function trendsPaint() {
   const box = $('#trBody', phone); if (!box) return;
-  if (S.plan === 'free') { box.innerHTML = lockedCard('Trends are on Premium', 'See a year of spending and your cash flow month by month.', { preview: trChart(11), feature: 'trends' }); return; }
+  if (S.plan === 'free') { box.innerHTML = lockedCard('Trends are on Premium', 'See a year of spending and your cash flow month by month.', { preview: trChart(11), feature: 'trends', compare: ['3 months', '12 months'] }); return; }
   box.innerHTML = `
-    <div class="gc" style="padding:16px">
+    <div class="trhero">${rings(176, { rings: 2, center: `<span class="cap">Spent in 2026</span><span class="bigs" style="font-size:22px">${inr(412380, { sign: '-' })}</span>` })}</div>
+    <div class="gc" style="padding:16px;margin-top:12px">
       <div class="row between"><div class="h2" style="font-size:16px">Spent each month</div><span class="pill">2026</span></div>
       ${trChart(11)}
       <div style="display:grid;grid-template-columns:repeat(12,24px);margin:6px 0 0 -8.6px;font-size:11.5px;color:var(--text-3);text-align:center">${TR_MONTHS.map((m, i) => `<span style="${i === 11 ? 'color:var(--accent);font-weight:600' : ''}">${m}</span>`).join('')}</div>
@@ -2739,11 +3327,12 @@ function recurringPaint() {
     box.innerHTML = lockedCard('Recurring payments are on Premium', 'Fincy spots subscriptions and tells you what renews next.', { preview: prev, feature: 'recurring' }); return;
   }
   const total = RECURRING.reduce((n, r) => n + r[3], 0);
+  const sats = RECURRING.map(([i, n], k) => ({ angle: k * 72, ring: 3, html: sat(ic(i, 14), n.split(' ')[0]) }));
   box.innerHTML = `
-    <div class="gc" style="padding:16px"><div class="cap">Every month</div><div class="bigs" style="font-size:30px;margin-top:2px">${inr(total)}</div><div class="cap" style="margin-top:2px">${RECURRING.length} subscriptions found</div></div>
-    <div class="gc" style="padding:2px 16px;margin-top:12px">${RECURRING.map(([i, n, d, a]) => txRow({ icon: i, name: n, sub: d, amt: inr(a, { sign: '-' }) })).join('')}</div>`;
+    <div class="trhero">${rings(240, { rings: 3, sats, center: `<span class="cap">Every month</span><span class="bigs" style="font-size:28px">${inr(total)}</span><span class="cap">${RECURRING.length} subscriptions found</span>` })}</div>
+    <div class="gc" style="padding:2px 16px;margin-top:20px">${RECURRING.map(([i, n, d, a]) => txRow({ icon: i, name: n, sub: d, amt: inr(a, { sign: '-' }) })).join('')}</div>`;
 }
-function budgetPaint() { $$('#sh-budget [data-lk]', phone).forEach((n) => { n.hidden = S.plan !== 'free'; }); }
+function budgetPaint() { $$('[data-s="newbudget"] [data-lk]', phone).forEach((n) => { n.hidden = S.plan !== 'free'; }); }
 function txPrune() { // a plan change drops filters that no longer have rows (a pre-September month chip after switching to Free)
   const vis = txVisible(), F = TX_FILTERS;
   if (F.month && !vis.some((t) => t.at.startsWith(F.month))) F.month = '';
@@ -2767,22 +3356,74 @@ Object.assign(FACT, {
   trends: () => { if (requirePremium('trends')) { trendsPaint(); openScreen('trends'); } },
   'open-recurring': () => { recurringPaint(); openScreen('recurring'); },
   'gate-budgets': () => { requirePremium('budgets'); },
-  'budget-new': () => { budgetPaint(); openSheet('budget'); },
+  'budget-new': () => { budgetPaint(); openScreen('newbudget'); },
   'budget-kind': (t) => {
     const k = t.dataset.kind;
     if (k !== 'overall' && !requirePremium('budgets')) return;
-    closeSheet(); toast(k === 'overall' ? 'Overall budget' : k === 'category' ? 'Category budget' : 'Savings goal', k === 'overall' ? '₹40,000 a month is set' : 'Pick what to track (demo)');
+    back(); toast(k === 'overall' ? 'Overall budget' : k === 'category' ? 'Category budget' : 'Savings goal', k === 'overall' ? '₹40,000 a month is set' : 'Pick what to track (demo)');
   },
 });
 
+// ---------- the seven new profile pages: paint and handlers ----------
+function rulesPaint() {
+  const total = RULES.length + RULES_HIDDEN, you = RULES.filter((r) => r.you).length + 6, list = $('#rulesList', phone);
+  if (!list) return;
+  list.innerHTML = RULES.length ? RULES.map((r) => `<div class="gc ru-k" data-rule="${r.id}"><div class="m"><div class="p">${r.p}</div><span class="cat">${r.cat}</span><div class="s">${r.you ? `${orb('me', 12)}Learned from you` : `${ic('users')}Shared by other Fincy users`}</div></div><div class="ac"><button class="e p" data-act="rule-edit" data-rid="${r.id}" aria-label="Edit rule">${ic('edit')}</button><button class="rm p" data-act="rule-remove" data-rid="${r.id}">Remove</button></div></div>`).join('') : `<div class="gc ru-empty">No rules here. Fincy learns one each time you correct a category.</div>`;
+  $('#rulesCount', phone).textContent = total; $('#rulesYou', phone).textContent = you + ' from you'; $('#rulesShared', phone).textContent = (total - you) + ' shared';
+  $('#rulesMore', phone).firstElementChild.textContent = RULES_HIDDEN + ' more rules';
+  const row = $('[data-act="open-rules"] .v', phone); if (row) row.textContent = total + ' learned';
+  Orbs.mount(list);
+}
+function rulesReset() { RULES.splice(0, RULES.length, ...RULES_SEED.map((r) => ({ ...r }))); S.ruleEdit = null; rulesPaint(); }
+function ruleApply(cat, id) { // the Categorise sheet's Save, while the rules page is open
+  const r = RULES.find((x) => x.id === id);
+  if (!r) return;
+  r.cat = cat; r.you = true; rulesPaint();
+  toast('Rule updated', r.p + ' goes to ' + cat);
+}
+function upiPaint() {
+  const prim = UPIS.find((u) => u.id === S.upiPrimary) || UPIS[0];
+  $('#upiRing', phone).innerHTML = rings(230, { rings: 2, center: orb('me', 60, { label: 'Your orb' }), sats: UPIS.map((u, i) => ({ angle: [320, 40, 150][i], ring: 2, html: sat('', u.chip + (u === prim ? ' · primary' : '')) })) });
+  Orbs.mount($('#upiRing', phone));
+  $('#upiList', phone).innerHTML = UPIS.map((u) => `<div class="up-k"><span class="ic">${u.ic}</span><div class="m"><div class="p">${u.id}</div><div class="s">${u.sub}</div></div>${u === prim ? '<span class="pill ac">Primary</span>' : `<button class="mk p" data-act="upi-primary" data-upi="${u.id}">Make primary</button>`}</div>`).join('');
+}
+function langPaint() {
+  const cur = LANGS.find((l) => l.k === S.lang) || LANGS[0];
+  $('#langList', phone).innerHTML = LANGS.map((l) => `<button class="lg-r p${l.k === cur.k ? ' on' : ''}" data-act="lang-pick" data-lang="${l.k}" aria-pressed="${l.k === cur.k}"><span class="d">${l.k === cur.k ? ic('check') : ''}</span>${l.n}<small>${l.k === cur.k ? 'Selected' : l.e}</small></button>`).join('');
+  $('#langPreview', phone).innerHTML = `<div class="l">${cur.t}</div><div class="a">${cur.a[0]} −₹486 · ${cur.a[1]} <b>+₹85,000</b></div>`;
+}
+function faqClose() { $$('[data-s="help"] .faq', phone).forEach((f) => { f.classList.remove('open'); $('.q', f).setAttribute('aria-expanded', 'false'); }); }
+function pagesPaint() { rulesPaint(); upiPaint(); langPaint(); }
+Object.assign(FACT, {
+  'pg-soft': (t) => toast(t.textContent.trim(), t.dataset.msg),
+  'rule-edit': (t) => { S.ruleEdit = t.dataset.rid; openSheet('cat'); },
+  'rule-remove': (t) => {
+    const i = RULES.findIndex((r) => r.id === t.dataset.rid); if (i < 0) return;
+    const [r] = RULES.splice(i, 1); rulesPaint(); toast('Rule removed', r.p + ' will be asked about again');
+  },
+  'invite-share': () => toast('Link ready to share', 'fincy.app/i/AARAV7'),
+  'invite-copy': () => toast('Code copied', 'AARAV7'),
+  'upi-primary': (t) => { S.upiPrimary = t.dataset.upi; upiPaint(); toast('Primary UPI ID', t.dataset.upi); },
+  'lang-pick': (t) => { S.lang = t.dataset.lang; langPaint(); },
+  faq: (t) => {
+    const f = t.closest('.faq'), open = !f.classList.contains('open');
+    f.classList.toggle('open', open); t.setAttribute('aria-expanded', String(open));
+  },
+});
+pagesPaint();
+
 function reset(keep) { // keep: a first-run restart keeps the side-panel review toggles and test hooks; the full reset restores every default
+  flyClear();
   spTimers.splice(0).forEach(clearTimeout); S.sp.pending = null; gateClose(); S.reopen = '';
   flowClose(); Orbs.setState('calm'); $('#splash', phone).classList.add('gone');
+  if (!keep) { S.now = null; setThemePick('dark'); } clockPaint(); // a full reset applies the restored pick; a restart keeps theme and clock
   Object.assign(S, { countdownSecs: 10, start: 'signed', user: null });
   if (!keep) Object.assign(S, { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, otpCode: '482913', failNext: '' });
   Object.assign(S, { pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' } });
   ORB_HUE.me = 'violet'; ORB_HUE.preview = 'violet'; Orbs.recolor('me'); Orbs.recolor('preview'); epInit();
-  Object.assign(S, { pwPlan: 'yearly', pwFeature: '' }); settingsReset(); txReset(); inboxReset(); splitsReset(); syncCtl(); pwPaint(); premiumSync();
+  moneyReset();
+  Object.assign(S, { pwPlan: 'yearly', pwFeature: '' }); settingsReset(keep); txReset(); inboxReset(); splitsReset(); syncCtl(); pwPaint(); premiumSync();
+  S.lang = 'en'; S.upiPrimary = 'aarav@okhdfcbank'; rulesReset(); upiPaint(); langPaint(); faqClose();
   closeSheet(); closeChooser();
   for (const id of Object.keys(GROUPS)) if (GROUPS[id].added) delete GROUPS[id];
   $$('#groups [data-new]', phone).forEach((n) => n.remove());
@@ -2808,7 +3449,7 @@ function stillFlow(name, prep) { // a flow screen as a still: home hidden, the s
   flowEl().hidden = false; fs(name).classList.add('show'); if (prep) prep(); Orbs.sync();
 }
 STILLS.signin = () => stillFlow('signin', syncSignin);
-STILLS.otp = () => stillFlow('otp', () => { S.phoneFull = FLOW_PHONE; $('#otpTo', phone).textContent = 'Sent to ' + FLOW_PHONE; $('#otpSt', phone).textContent = 'Reading the code from SMS'; otpPaint('4829'); $('#otpResend', phone).textContent = 'Resend code in 0:24'; });
+STILLS.otp = () => stillFlow('otp', () => { S.phoneFull = FLOW_PHONE; $('#otpTo', phone).textContent = 'Sent to ' + FLOW_PHONE; $('#otpSt', phone).textContent = 'Reading the code from SMS'; otpPaint('4829'); otpTick(24); });
 STILLS.swipes = () => stillFlow('swipes', () => swSet(0));
 STILLS.sms = () => stillFlow('sms');
 STILLS.import = () => stillFlow('import', () => { importDone(); });
@@ -2817,6 +3458,7 @@ function stillPush(name) { // a pushed screen as a still: tabs hidden, the scree
   profileSync(); const s = scr(name); s.classList.add('show'); s.style.zIndex = 2; enter(s);
 }
 STILLS.lock = () => stillFlow('lock', lockReset);
+for (const n of ['name', 'shortcuts', 'notif', 'smsdenied', 'importfail']) STILLS[n] = () => stillFlow(n); // Task 2: the first-run screens without a reference
 STILLS.profile = () => stillPush('profile');
 STILLS.editprofile = () => { epInit(); stillPush('editprofile'); };
 STILLS.banks = () => stillPush('banks');
@@ -2829,7 +3471,14 @@ STILLS.paywall = () => { S.pwFeature = ''; pwPaint(); stillPush('paywall'); };
 STILLS.trendslocked = () => { setPlan('free'); stillPush('trends'); };
 STILLS.countdown = () => { setPlan('free'); S.splitsToday = 3; syncCtl(); gateCountdown(7); };
 STILLS.block = () => { setPlan('free'); S.splitsToday = 5; syncCtl(); $('#ov-block', phone).hidden = false; S.gate = 'block'; };
-STILLS.settle = () => { S.person = 'rohan'; personPaint(); stillPush('person'); settleOpen('rohan'); };
+STILLS.year = () => stillPush('year');
+STILLS.milestones = () => stillPush('milestones');
+STILLS.rules = () => { rulesReset(); stillPush('rules'); };
+STILLS.invite = () => stillPush('invite');
+STILLS.upi = () => { S.upiPrimary = 'aarav@okhdfcbank'; upiPaint(); stillPush('upi'); };
+STILLS.language = () => { S.lang = 'en'; langPaint(); stillPush('language'); };
+STILLS.help = () => { faqClose(); $('[data-s="help"] .faq', phone).classList.add('open'); stillPush('help'); };
+STILLS.settle = () => { S.person = 'rohan'; personPaint(); settleOpen('rohan'); stillPush('settle'); };
 function startAs(mode) {
   reset(true); S.start = mode; syncCtl();
   scr('home').classList.add('show');
@@ -2850,7 +3499,7 @@ $('#platformSeg').addEventListener('click', (e) => { const b = e.target.closest(
 $('#planSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setPlan(b.dataset.plan); });
 $('#tcSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { S.truecaller = b.dataset.tc === 'on'; syncCtl(); } });
 $('#orbSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { Orbs.setState(b.dataset.orbState); syncCtl(); } });
-$('#simPay').addEventListener('click', () => Orbs.setState('pay'));
+$('#simPay').addEventListener('click', () => simulatePayment());
 $('#splitsReset').addEventListener('click', () => { S.splitsToday = 0; syncCtl(); });
 function fit() {
   if (still) { scale = 1; } else {
@@ -2860,6 +3509,21 @@ function fit() {
   stage.style.width = 390 * scale + 'px'; stage.style.height = 844 * scale + 'px';
   phone.style.transform = `scale(${scale})`;
 }
+// Task 9: clock (IST hour), Auto theme, greeting, dawn/dusk tint
+function nowHour() { return S.now == null ? +new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(new Date()) : S.now; }
+function greeting(h) { return h >= 5 && h <= 11 ? 'Good morning' : h >= 12 && h <= 16 ? 'Good afternoon' : 'Good evening'; }
+function themeFor(pick) { // the concrete theme a pick resolves to now
+  if (pick === 'auto') { const h = nowHour(); return h >= 6 && h < 18 ? 'light' : 'dark'; }
+  if (pick === 'system') return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  return pick;
+}
+function clockPaint() {
+  const h = nowHour(), g = $('#greet', phone); if (g) g.textContent = greeting(h);
+  $$('#timeSeg button').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.time === 'live' ? null : +b.dataset.time) === S.now));
+}
+function setThemePick(p, animate) { S.themePick = p; setTheme(themeFor(p), animate); themePaint(); }
+function setNow(h) { S.now = h == null ? null : h; if (S.themePick === 'auto') setTheme(themeFor('auto'), true); clockPaint(); }
+setInterval(() => { if (S.now == null) { clockPaint(); if (S.themePick === 'auto') setTheme(themeFor('auto')); } }, 60000);
 function setTheme(t, animate) {
   if (animate) { html.classList.add('theming'); setTimeout(() => html.classList.remove('theming'), 450); }
   html.dataset.theme = t;
@@ -2870,16 +3534,19 @@ function setMotion(m) {
   $$('#motionSeg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.motionSet === m));
   Orbs.sync();
 }
-$('#themeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTheme(b.dataset.themeSet, true); });
+$('#themeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setThemePick(b.dataset.themeSet, true); });
 $('#motionSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setMotion(b.dataset.motionSet); });
 $('#replay').addEventListener('click', () => startAs(S.start));
 addEventListener('resize', fit);
+
+$('#timeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setNow(b.dataset.time === 'live' ? null : +b.dataset.time); });
 
 // ---------- start ----------
 fit(); moveInd('home'); renderAmt(false); Orbs.mount(phone);
 if (still) {
   // #still-<theme>-<view>
   html.classList.add('still'); setTheme(hashParts[1] || 'dark');
+  S.now = 19; clockPaint(); // stills keep 'Good evening'
   const v = hashParts[2] || 'home';
   const base = ['home', 'insights', 'budgets', 'splits'].includes(v) ? v : (v === 'detail' || v === 'split') ? v : 'home';
   if (['detail', 'split'].includes(base)) { $('#nav', phone).classList.add('away'); }
@@ -2894,13 +3561,17 @@ if (still) {
   if (STILLS[v]) STILLS[v]();
 } else if (location.hash === '#selftest') {
   setMotion('reduce');
-  scr('home').classList.add('show'); enter(scr('home'));
-  window.__fincy = { S, Orbs, orbHue, orb, startAs, flowGo, flowExit, setPlan, setPlatform, flowBack, reset: () => { reset(); setTheme('dark'); } }; // a failing light check must not leak light mode
+  scr('home').classList.add('show'); enter(scr('home')); clockPaint();
+  window.__fincy = { S, Orbs, orbHue, orb, rings, dotArc, startAs, flowGo, flowExit, setPlan, setPlatform, flowBack, reset: () => { reset(); setTheme('dark'); } }; // a failing light check must not leak light mode
+  Object.assign(window.__fincy, { simulatePayment, MONEY, moneyReset, txIds: () => TX_HISTORY.map((t) => t.id), notifIds: () => NOTIFS.map((n) => n.id) });
+  Object.assign(window.__fincy, { setNow, setThemePick, nowHour, greeting });
+  Object.assign(window.__fincy, { RULES, rulesReset });
   const st = document.createElement('script'); st.src = 'selftest.js'; document.body.appendChild(st);
 } else {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) setMotion('reduce');
   if (matchMedia('(prefers-color-scheme: light)').matches) setTheme('light');
   scr('home').classList.add('show');
+  clockPaint(); if (S.themePick === 'auto') setThemePick('auto'); // greeting, tint and Auto theme from the first frame
   splash();
 }
 }

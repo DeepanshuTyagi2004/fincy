@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings · Rings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rot{animation:spin 80s linear infinite}
+.rev{animation:spin 110s linear infinite reverse}
+@media (prefers-reduced-motion:reduce){.rot,.rev{animation:none}}
+.ov{background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.9) 0,rgba(255,255,255,.32) 13%,transparent 32%),radial-gradient(circle at 80% 88%,#5B2BC0 0,transparent 58%),radial-gradient(circle at 18% 82%,#E4CCFF 0,transparent 52%),linear-gradient(150deg,#E4CCFF,#9A6BFF 52%,#5B2BC0);box-shadow:inset 0 -6px 14px rgba(0,0,0,.25),0 8px 26px -8px #9A6BFF}
+.c{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);border-radius:22px;overflow:hidden}
+.r{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:14px;font-weight:500;border-top:1px solid rgba(255,255,255,.06)}
+.l{font-size:11px;font-weight:600;letter-spacing:.6px;color:#86868F;padding:0 6px}
+.t{width:38px;height:22px;border-radius:11px;position:relative}
+.t i{position:absolute;top:3px;width:16px;height:16px;border-radius:50%}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; position: relative; background: #0B0B0C; color: #F4F4F5; font-family: Geist, system-ui, sans-serif">
+  <div style="position:absolute;left:-60px;top:20px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(154,107,255,.28) 0,transparent 62%)"></div>
+  <div class="rot" style="position:absolute;left:-20px;top:50px;width:160px;height:160px;border-radius:50%;border:1px dashed rgba(255,255,255,.14)"><div style="position:absolute;left:76px;top:-4px;width:8px;height:8px;border-radius:50%;background:#5CC8B2"></div></div>
+  <div class="rev" style="position:absolute;left:-50px;top:20px;width:220px;height:220px;border-radius:50%;border:1px dashed rgba(255,255,255,.07)"></div>
+  <div class="ov" style="position:absolute;left:32px;top:62px;width:56px;height:56px;border-radius:50%"></div>
+  <div style="position:absolute;left:120px;top:60px;font-size:28px;font-weight:700;letter-spacing:-.7px">Settings</div>
+  <div style="position:absolute;left:120px;top:100px;display:flex;gap:6px">
+    <div style="padding:5px 11px;border-radius:999px;background:rgba(92,200,178,.12);border:1px solid rgba(92,200,178,.3);font-size:11px;font-weight:600;color:#5CC8B2">Premium</div>
+    <div style="padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);font-size:11px;color:#A1A1AA">Lock on</div>
+    <div style="padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);font-size:11px;color:#A1A1AA">SMS on</div>
+  </div>
+
+  <div style="position:absolute;left:20px;right:20px;top:152px;display:flex;flex-direction:column;gap:6px">
+    <div class="l">APPEARANCE</div>
+    <div class="c" style="padding:8px 14px;display:flex;align-items:center;justify-content:space-between"><span style="font-size:14px;font-weight:500">Theme</span>
+      <div style="display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.06)">
+        <span style="padding:6px 11px;border-radius:999px;font-size:12px;color:#A1A1AA">System</span>
+        <span style="padding:6px 11px;border-radius:999px;font-size:12px;font-weight:600;background:#5CC8B2;color:#04211C">Dark</span>
+        <span style="padding:6px 11px;border-radius:999px;font-size:12px;color:#A1A1AA">Light</span>
+        <span style="padding:6px 11px;border-radius:999px;font-size:12px;color:#A1A1AA">Auto</span>
+      </div></div>
+
+    <div class="l" style="margin-top:6px">SECURITY</div>
+    <div class="c">
+      <div class="r" style="border-top:0">App lock<span class="t" style="background:#5CC8B2"><i style="right:3px;background:#04211C"></i></span></div>
+      <div class="r">Hide amounts<span class="t" style="background:rgba(255,255,255,.14)"><i style="left:3px;background:#A1A1AA"></i></span></div>
+    </div>
+
+    <div class="l" style="margin-top:6px">NOTIFICATIONS</div>
+    <div class="c"><div class="r" style="border-top:0">Alerts and reminders<span style="color:#A1A1AA;font-size:13px">Manage ›</span></div></div>
+
+    <div class="l" style="margin-top:6px">DATA AND PRIVACY</div>
+    <div class="c">
+      <div class="r" style="border-top:0">SMS access<span style="color:#5CC8B2;font-size:13px;font-weight:600">Connected</span></div>
+      <div class="r">Shared category suggestions<span style="display:flex;align-items:center;gap:8px;color:#A1A1AA;font-size:12px">Off · opt-in<span class="t" style="background:rgba(255,255,255,.14)"><i style="left:3px;background:#A1A1AA"></i></span></span></div>
+    </div>
+
+    <div class="c" style="margin-top:6px">
+      <div class="r" style="border-top:0">Categories<span style="color:#A1A1AA;font-size:13px">12 learned ›</span></div>
+      <div class="r">Plan<span style="color:#A1A1AA;font-size:13px"><span style="color:#5CC8B2;font-weight:600">Premium</span> · Manage ›</span></div>
+      <div class="r">Help<span style="color:#86868F">›</span></div>
+      <div class="r">Privacy policy<span style="color:#86868F">›</span></div>
+    </div>
+
+    <div class="c" style="margin-top:6px">
+      <div class="r" style="border-top:0">Sign out<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A1A1AA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></svg></div>
+      <div class="r" style="color:#FF8A80">Delete account<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF8A80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
