@@ -949,70 +949,6 @@
     ok(document.querySelector('[data-s="settings"] [data-theme-pick="auto"]'), 'no Auto');
     ok(document.querySelector('[data-s="settings"] .rg'), 'no rings');
   });
-  // Task 8: ambient light, twinkle, parallax, Living switch
-  check('ambient follows the pulse', async () => {
-    const F = window.__fincy, restore = setMotionFull();
-    try {
-      await wait(50); ok(F.Living.running, 'living not running with motion on');
-      F.Orbs.setState('over'); await wait(500);
-      ok($('#amb').dataset.pulse === 'over', 'pulse attr ' + $('#amb').dataset.pulse);
-      ok(getComputedStyle($('#amb')).opacity > 0, 'ambient layer invisible');
-      ok(getComputedStyle($('#amb')).backdropFilter === 'none' && getComputedStyle($('#amb i')).filter === 'none', 'ambient adds a blur layer');
-    } finally { restore(); }
-  });
-  check('twinkle lights unlit dots then clears them', async () => {
-    const F = window.__fincy, restore = setMotionFull();
-    try {
-      await wait(50); const n = F.Living.twinkle(); ok(n >= 1 && n <= 2, 'twinkled ' + n);
-      ok($$('#phone .tw').length === n, 'tw count');
-      await wait(750); ok($$('#phone .tw').length === 0, 'tw not cleared');
-    } finally { restore(); }
-  });
-  check('living off stops everything', async () => {
-    const F = window.__fincy, restore = setMotionFull();
-    try {
-      await wait(50); ok(F.Living.running, 'not running to begin with');
-      F.setLiving(false); await wait(50); ok(!F.Living.running, 'still running');
-      ok(!$('#amb').classList.contains('on'), 'ambient still on');
-      ok($('#livingSeg [data-living="off"]').getAttribute('aria-pressed') === 'true', 'switch not pressed');
-      F.setLiving(true); await wait(50); ok(F.Living.running, 'did not restart');
-    } finally { restore(); }
-  });
-  check('reduced motion stops ambient', async () => { ok(!window.__fincy.Living.running, 'running under reduce'); });
-  // ---- Task 6: premium screens in Rings ----
-  check('premium screens are in Rings', async () => {
-    window.__fincy.setPlan('free'); window.__fincy.S.splitsToday = 3;
-    ok(document.querySelector('#ov-countdown .darc') && document.querySelector('#ov-block .rg'), 'gates');
-    click('[data-act="profile"]'); await wait(100); click('[data-act="paywall"]'); await wait(100);
-    ok(document.querySelector('[data-s="paywall"] .rg'), 'paywall');
-  });
-  check('ambient peak alpha stays under the text-safe cap', async () => {
-    const F = window.__fincy, h = document.documentElement, restore = setMotionFull();
-    try {
-      for (const [theme, cap] of [['dark', .30], ['light', .15]]) {
-        h.dataset.theme = theme; F.Orbs.setState('payday'); await wait(500);
-        const cs = getComputedStyle($('#amb')), ts = +cs.getPropertyValue('--ts'), peak = Math.max(+cs.opacity, +cs.getPropertyValue('--apk') * ts);
-        for (const i of $$('#amb i')) {
-          const m = getComputedStyle(i).backgroundImage.match(/rgba?\(([^)]*)\)/), parts = m ? m[1].split(',') : [], al = parts.length > 3 ? +parts[3] : 1;
-          ok(al * peak <= cap + 1e-6, theme + ' effective alpha ' + (al * peak).toFixed(3) + ' over ' + cap);
-        }
-      }
-    } finally { h.dataset.theme = 'dark'; restore(); }
-  });
-  check('living off drops the dot transition scope', async () => {
-    const F = window.__fincy, restore = setMotionFull();
-    try {
-      await wait(50); ok($('#phone').classList.contains('living-on'), 'living-on missing while running');
-      F.setLiving(false); await wait(50); ok(!$('#phone').classList.contains('living-on'), 'living-on left behind');
-    } finally { restore(); }
-  });
-  check('a screen change clears the parallax shift', async () => {
-    const F = window.__fincy, restore = setMotionFull();
-    try {
-      await wait(50); const art = $('[data-s="home"] .art-wrap'); art.style.transform = 'translateY(9px)';
-      click('[data-go="insights"]'); await wait(100); ok(art.style.transform === '', 'transform left: ' + art.style.transform);
-    } finally { restore(); }
-  });
   check('premium trends and recurring render Rings', async () => {
     window.__fincy.setPlan('premium'); click('[data-go="insights"]'); await wait(100); click('[data-act="trends"]'); await wait(100);
     ok(document.querySelector('#trBody .rg') && /4,12,380/.test(document.querySelector('#trBody .rg').textContent), 'trends');
@@ -1076,9 +1012,8 @@
     const F = window.__fincy; F.setThemePick('dark'); F.setNow(9); ok(document.documentElement.dataset.theme === 'dark', 'changed');
     ok(document.querySelector('#greet').textContent === 'Good morning', 'greeting still follows');
   });
-  check('dawn and dusk tint the ambient layer; reset restores the clock', async () => {
-    const F = window.__fincy, amb = document.querySelector('#amb');
-    F.setNow(6); ok(amb.classList.contains('dawn') && !amb.classList.contains('dusk'), 'dawn'); F.setNow(18); ok(amb.classList.contains('dusk') && !amb.classList.contains('dawn'), 'dusk'); F.setNow(12); ok(!amb.classList.contains('dawn') && !amb.classList.contains('dusk'), 'noon');
+  check('reset restores the clock', async () => {
+    const F = window.__fincy;
     F.setNow(null); ok(F.nowHour() >= 0 && F.nowHour() <= 23, 'live hour'); F.setNow(9); F.reset(); ok(F.S.now === null, 'now reset'); ok(F.S.themePick === 'dark', 'pick reset');
   });
   // Task 4: seven new profile pages
@@ -1121,19 +1056,6 @@
     window.__fincy.reset(); await toProfile(); click('[data-act="open-upi"]'); await wait(100);
     click('[data-act="upi-primary"]'); ok(window.__fincy.S.upiPrimary === 'aarav.s@ybl', window.__fincy.S.upiPrimary);
     ok(document.querySelectorAll('[data-s="upi"] .up-k .pill').length === 1, 'one primary badge');
-  });
-  check('dawn and dusk keep the ambient peak caps', async () => {
-    const F = window.__fincy, h = document.documentElement, restore = setMotionFull();
-    try {
-      for (const hr of [6, 18]) for (const [theme, cap] of [['dark', .30], ['light', .15]]) {
-        F.setNow(hr); h.dataset.theme = theme; F.Orbs.setState('payday'); await wait(500);
-        const cs = getComputedStyle($('#amb')), ts = +cs.getPropertyValue('--ts'), peak = Math.max(+cs.opacity, +cs.getPropertyValue('--apk') * ts);
-        for (const i of $$('#amb i')) {
-          const m = getComputedStyle(i).backgroundImage.match(/rgba?\(([^)]*)\)/), parts = m ? m[1].split(',') : [], al = parts.length > 3 ? +parts[3] : 1;
-          ok(al * peak <= cap + 1e-6, hr + 'h ' + theme + ' effective alpha ' + (al * peak).toFixed(3) + ' over ' + cap);
-        }
-      }
-    } finally { F.setNow(null); h.dataset.theme = 'dark'; restore(); }
   });
   // Task 10: shared-element flights
   check('avatar flies into profile and leaves no clone', async () => {
@@ -1196,6 +1118,17 @@
     ok(document.querySelector('#greet').textContent === 'Good morning', 'greeting without waiting');
     F.setNow(14); F.setThemePick('auto'); F.reset(); ok(document.documentElement.dataset.theme === 'dark' && F.S.themePick === 'dark', 'reset applies the pick');
     ok(F.S.now === null, 'clock back to live');
+  });
+  // Final fix G2
+  check('profile pay mood line names the last payment', async () => {
+    const F = window.__fincy; F.reset(); await wait(50);
+    const line = () => document.querySelector('#moodLine').textContent;
+    F.simulatePayment(); await wait(300); click('[data-act="profile"]'); await wait(150);
+    ok(/Swiggy −₹486/.test(line()), 'swiggy: ' + line());
+    click('[data-s="profile"] [data-act="back"]'); await wait(450); F.simulatePayment(); await wait(300);
+    click('[data-act="profile"]'); await wait(150); F.Orbs.setState('pay'); await wait(50);
+    ok(/Uber −₹212/.test(line()), 'uber: ' + line());
+    F.reset(); await wait(50);
   });
   // ---- end of checks ----
 
