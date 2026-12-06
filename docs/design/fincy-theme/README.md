@@ -118,11 +118,11 @@ The profile is the full Orbit scroll: orb with halo and rings, name, "Steady sav
 
 One shared money state drives the whole app. Details and timings in `MOTION.md` §9.
 
-- **Pulse to ambient:** a payment pulse settles into an ambient glow on the screens; the tint alpha is capped at .30 in dark and .15 in light.
+- **Pulse to ambient:** a payment pulse settles into an ambient glow on the screens; the tint is capped by effective alpha (layer opacity x gradient centre alpha .5). Layer `--astr`: calm .2, over .3, pay .4, payday and premium .55; swell peak `--apk` .6; light multiplies by `--ts` .5. Effective ceiling at the swell peak: .30 dark, .15 light.
 - **Ripple:** one event (a payment) ripples across screens in a fixed order, 120 ms apart: island toast, Home hero and new row, week chart, Insights, Budgets, notifications, All transactions, orb pay swell.
 - **Flights:** shared elements fly between screens (480 ms emphasized); reduced motion cross-fades in 150 ms. An interrupted flight leaves no clone.
 - **Auto theme and greeting:** Auto is light 06:00-18:00, dark otherwise (IST). A hand-picked theme is never overridden. Greeting: 05-11 morning, 12-16 afternoon, else evening.
-- **Dawn and dusk tint** from the orb hue and teal, inside the alpha cap; **twinkle** on dots; **parallax** of the sculpture, 12 px at most.
+- **Dawn and dusk tint** swaps the gradient colour (teal, or the orb hue) at the same .5 centre alpha, so the caps hold; **twinkle** on dots; **parallax** of the sculpture, 12 px at most.
 - **Living switch** (On/Off) turns all of it off: no ambient animation, twinkle timer or parallax listener runs. Stills use `-static`.
 
 ## Review controls (side panel)
@@ -140,9 +140,9 @@ People are shown as orbs instead of letter avatars: a glass sphere skin (white h
 - **One WebGL context** draws every orb into its own 2D canvas; only orbs on the visible screen update. Without WebGL the orb is a CSS sphere (static gradients, CSS breathing and swell). `render.sh` runs headless Chrome with SwiftShader (`--use-angle=swiftshader --enable-unsafe-swiftshader`) by default, so the stills show the shader orb; SwiftShader renders pixel-identical across runs. `.baseline` is the original file rendered with CPU raster (`GPU=cpu`, `--disable-gpu`), not SwiftShader.
 - **Reduced motion and stills:** a fixed frame, no breathing or swell, same pixels each run.
 
-**Legacy-avatar proof.** Opening a still with the suffix `-legacyav` draws the old letter avatars. The 20 existing stills in that mode are compared with `.baseline`, the original file rendered with the same SwiftShader flags. The 10 dark stills are identical (`pixdiff.py` says `identical`). The 10 light stills differ only in one 11 px strip at the bottom edge (the blurred nav shadow, x 70 to 711), by at most 2 of 255 per channel in 4,319 to 6,896 px; nothing else moves, so the layout, components, type and spacing of the existing screens are unchanged. The strip is SwiftShader raster noise, not a design change: rendered with `--disable-gpu` (CPU raster), the legacy stills of this file and of the original (commit 19647e5) are pixel-identical (checked 2026-12-06 on light Home and Splits).
+**Legacy-avatar proof.** Opening a still with the suffix `-legacyav` draws the old letter avatars. The 20 existing stills in that mode are compared with `.baseline`, the original file (commit 19647e5) rendered with CPU raster (`GPU=cpu`, `--disable-gpu`). The proof renders the `-legacyav-static` stills with `GPU=cpu` too, and all 20 are identical (`pixdiff.py` says `identical`), so the layout, components, type and spacing of the existing screens are unchanged. CPU raster is used because an earlier comparison under SwiftShader showed the light stills differing in one 11 px strip at the bottom edge (the blurred nav shadow), by at most 2 of 255 per channel; that was SwiftShader raster noise, not a design change.
 
-To re-run: `GPU=cpu OUT=/tmp/legacy SUFFIX=-legacyav-static STILLS_ONLY=1 bash render.sh`, then `/usr/bin/python3 pixdiff.py .baseline /tmp/legacy`. `GPU=cpu` renders with `--disable-gpu` (CPU raster); `.baseline` is the original file (commit 19647e5) rendered the same way, so the first 20 files must all say `identical`. The suffix `-static` turns the living layer off. `GPU=cpu` is only for this layout proof; normal renders use SwiftShader. Verified 2026-12-06: the 20 existing stills are identical.
+To re-run: `GPU=cpu OUT=/tmp/legacy SUFFIX=-legacyav-static STILLS_ONLY=1 bash render.sh`, then `/usr/bin/python3 pixdiff.py .baseline /tmp/legacy`. The first 20 files must all say `identical`. The suffix `-static` turns the living layer off. `GPU=cpu` is only for this layout proof; normal renders use SwiftShader. Verified 2026-12-06: the 20 existing stills are identical (20/20).
 
 ## Still open
 
