@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
-dom="$("$CHROME" --headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --virtual-time-budget=60000 --dump-dom \
+dom="$("$CHROME" --headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --virtual-time-budget=150000 --dump-dom \
   "file://$PWD/prototype.html#selftest" 2>/dev/null || true)"
 out="$(printf '%s' "$dom" | python3 -c '
 import re, sys, html

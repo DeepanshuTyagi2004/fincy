@@ -408,7 +408,38 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .still .phone{border-radius:0;box-shadow:none}
 #flow{position:absolute;inset:0;z-index:42;background:var(--bg)}#flow[hidden]{display:none}
 .fs{position:absolute;inset:0;display:none;background:var(--bg);overflow:hidden}.fs.show{display:block}
-.fs .h2{padding:62px 24px 0}
+.fs>.h2{padding:62px 24px 0}
+.fs [hidden]{display:none!important}
+#sh-tc:not(.on),#sh-hint:not(.on){box-shadow:inset 0 1px 0 var(--glass-hi)}/* a parked sheet's upward shadow must not bleed onto the screen */
+.fs .fp{position:absolute;inset:0;padding:92px 24px 0;display:flex;flex-direction:column}
+.fs .fb{margin-top:auto;padding-bottom:36px;display:flex;flex-direction:column;gap:10px}
+.fs .hero{display:grid;place-items:center;margin-top:10px}
+.fs .wm{display:flex;justify-content:center;margin-top:30px}
+.fs .ttl{font-size:28px;font-weight:600;letter-spacing:-.03em;line-height:1.15}
+.fs .sub{margin:8px 0 0;font-size:14.5px;line-height:1.45;color:var(--text-2)}
+.fs .ctr{text-align:center}
+.fs .or{display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--text-3)}.fs .or::before,.fs .or::after{content:"";flex:1;height:1px;background:var(--line)}
+.fs .lnk{font-size:13.5px;color:var(--text-2);text-decoration:underline;text-underline-offset:3px;align-self:center;padding:6px}
+.fs .terms{font-size:12px;color:var(--text-3);text-align:center;line-height:1.4}
+.fs .gl{width:22px;height:22px;display:grid;place-items:center;font-size:17px;font-weight:700;letter-spacing:-.02em}.fs .gl svg{width:20px;height:20px}
+.fs .ph{position:relative;flex:1;min-width:0;display:flex}.fs .ph .pre{position:absolute;left:16px;top:0;height:44px;display:flex;align-items:center;font-size:15px;color:var(--text-2);pointer-events:none}.fs .ph .sp-note{padding-left:50px}
+.fs .sp-phone .btn{height:44px;border-radius:22px;font-size:14.5px}
+.fs .back{position:absolute;left:20px;top:62px;z-index:2}
+.fs .pt{display:flex;gap:12px;align-items:flex-start;padding:9px 0;font-size:14px;line-height:1.4;color:var(--text-2)}.fs .pt .tc{flex:none}.fs .pt b{display:block;font-size:15px;font-weight:500;color:var(--text)}
+.otp{position:relative;display:flex;gap:8px;justify-content:center;margin-top:30px}
+.otp .c{width:46px;height:60px;border-radius:16px;background:var(--glass);border:1px solid var(--glass-line);display:grid;place-items:center;transition:border-color var(--d-s)}
+.otp .c.on{border-color:var(--accent)}
+.otp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
+.otp-st{min-height:20px;margin-top:16px;text-align:center;font-size:13.5px;color:var(--text-2)}
+.fs .sw{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:22px -24px 0}.fs .sw::-webkit-scrollbar{display:none}
+.fs .sw>div{flex:none;width:390px;padding:0 24px;scroll-snap-align:start}
+.fs .sw .gc{height:300px;padding:22px;display:flex;flex-direction:column;justify-content:space-between}
+.fs .sw .sa{display:grid;place-items:center;flex:1;position:relative}
+.fs .pg{display:flex;gap:6px;justify-content:center;margin-top:18px}.fs .pg i{width:6px;height:6px;border-radius:3px;background:var(--surface-3);transition:width var(--d-s) var(--e-std),background var(--d-s)}.fs .pg i.on{width:18px;background:var(--accent)}
+.fs .tiles{display:grid;grid-template-columns:1.5fr 1.2fr .8fr;gap:8px;margin-top:22px}.fs .tiles .gc{padding:14px 8px;display:grid;justify-items:center;gap:10px;border-radius:22px}.fs .tiles .lbl{font-size:12px;text-align:center}
+.fs .tiles .dmh{height:28px;display:flex;align-items:center}
+.fs .stp{counter-reset:s}.fs .stp .pt::before{counter-increment:s;content:counter(s);flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.reduce .otp .c,.reduce .fs .pg i{transition-duration:1ms!important}
 .side h2.rv{margin-top:6px}.side .ctl .num{font-size:14px;margin-left:8px;color:var(--text)}
 </style>
 </head>
@@ -1060,7 +1091,7 @@ const splitSheet = `
   </div>
 </div>`;
 const sysPromptHTML = `<div class="sysp" id="sysPrompt" role="alertdialog" aria-label="Contacts permission" hidden>
-  <div class="box"><div class="tx2"><b>Allow Fincy to access your contacts?</b><span>Fincy uses names and numbers to find people to split with. They stay on this phone.</span></div>
+  <div class="box"><div class="tx2"><b id="sysT">Allow Fincy to access your contacts?</b><span id="sysB">Fincy uses names and numbers to find people to split with. They stay on this phone.</span></div>
     <div class="bt"><button data-act="sys-deny">Don't allow</button><button data-act="sys-allow">Allow</button></div></div>
 </div>`;
 const chooserHTML = `<div class="chooser" id="chooser" role="dialog" aria-label="New">
@@ -1070,7 +1101,119 @@ const chooserHTML = `<div class="chooser" id="chooser" role="dialog" aria-label=
   </div>
 </div>`;
 // ---------- flow screens (filled by later tasks) ----------
-const flowHTML = `<section class="fs" data-f="signin"><div class="h2">Sign in</div></section><section class="fs" data-f="lock"><div class="h2">Welcome back</div></section>`;
+const dmS = (str, o) => dmText(str, o).replace('class="dm', 'class="dm st'); // static dots: lit without the entrance
+const FLOW_PHONE = '+91 98765 43210', TC_NAME = 'Aarav Sharma';
+const gl = (t) => `<span class="gl" aria-hidden="true">${t}</span>`;
+const fpage = (name, inner, art) => `<section class="fs" data-f="${name}">${amb('left:-80px;top:-60px', 'right:-110px;top:300px')}${art || ''}<div class="fp">${inner}</div></section>`;
+const swCard = (art, t, d) => `<div><div class="gc"><div class="sa">${art}</div><div><div class="h2">${t}</div><p class="sub" style="margin-top:6px">${d}</p></div></div></div>`;
+const tile = (id, l) => `<div class="gc"><span class="dmh" id="${id}"></span><span class="lbl">${l}</span></div>`;
+const flowHTML = `${statusBar}
+${fpage('signin', `
+  <div class="hero">${orb('guest', 132, { halo: true })}</div>
+  <div class="wm">${dmS('fincy', { step: 7, r: 2.8, off: false, on: 'var(--text)' })}</div>
+  <p class="sub ctr">Know where your money goes. Split it without the maths.</p>
+  <div class="fb">
+    <button class="btn pr p" data-act="tc-start">${gl(ic('phone'))}Continue with Truecaller</button>
+    <div class="sp-phone"><div class="ph"><span class="pre">+91</span><input class="sp-note" id="fPhone" data-act="phone-field" type="tel" inputmode="numeric" placeholder="Mobile number" maxlength="11" autocomplete="off" aria-label="Mobile number"></div><button class="btn pr p" data-act="otp-get" disabled>Get OTP</button></div>
+    <div class="or">or</div>
+    <button class="btn sc p" data-act="google">${gl('G')}Continue with Google</button>
+    <button class="btn sc p" data-act="apple" hidden>${gl(ic('shield'))}Sign in with Apple</button>
+    <p class="terms">By continuing you agree to the <span class="lnk" style="padding:0">Terms</span> and <span class="lnk" style="padding:0">Privacy Policy</span>.</p>
+  </div>`, `<div class="art-wrap">${fluted(390, 430, 24)}</div>`)}
+${fpage('otp', `
+  <button class="gb p back" data-act="otp-change" aria-label="Back">${ic('back')}</button>
+  <div class="ttl" style="margin-top:34px">Enter the code</div>
+  <p class="sub" id="otpTo"></p>
+  <div class="otp" id="otpCells"><i class="c"></i><i class="c"></i><i class="c"></i><i class="c"></i><i class="c"></i><i class="c"></i><input id="otpIn" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="6 digit code"></div>
+  <div class="otp-st" id="otpSt" aria-live="polite"></div>
+  <div class="sp-err ctr" id="otpErr" role="alert" hidden></div>
+  <div class="fb" style="align-items:stretch">
+    <button class="pill p" data-act="otp-manual" style="align-self:center">Enter it yourself</button>
+    <div class="cap ctr" id="otpResend"></div>
+    <button class="lnk p" data-act="otp-change">Change number</button>
+  </div>`)}
+${fpage('name', `
+  <div class="hero">${orb('guest', 132, { halo: true })}</div>
+  <div class="ttl ctr" style="margin-top:30px">What should we call you?</div>
+  <p class="sub ctr">This is how friends see you in splits.</p>
+  <input class="sp-note" id="fName" type="text" placeholder="Your name" maxlength="24" autocomplete="off" aria-label="Your name" style="margin-top:26px">
+  <div class="fb"><button class="btn pr p" data-act="name-next" disabled>Continue</button></div>`)}
+${fpage('swipes', `
+  <div class="sw" id="swTrack">
+    ${swCard(`<div style="display:grid;gap:22px;width:100%;justify-items:center">${dmS('4,120', { step: 6, r: 2.4, off: false, on: 'var(--text)' })}<div class="tx" style="border:0;padding:0"><span class="tc">${ic('food')}</span><span class="m"><span class="n" style="display:block">Swiggy</span><span class="s" style="display:block">Food &amp; dining · 8:42 PM</span></span><span class="amt">${inr(486, { sign: '-' })}</span></div></div>`, 'Tracks itself', 'Bank messages turn into payments on their own. No typing.')}
+    ${swCard(`<div class="row" style="gap:0">${['rohan', 'priya', 'kabir'].map((id, i) => `<span style="margin-left:${i ? -14 : 0}px">${orb(id, 64)}</span>`).join('')}</div>`, 'Splits without typing', 'Pick a payment and your friends. Fincy does the maths.')}
+    ${swCard(`<div style="position:relative;display:grid;place-items:center">${orb('guest', 96, { halo: true })}<div class="gc" style="position:absolute;inset:auto;width:120px;height:46px;border-radius:23px;display:grid;place-items:center;bottom:-14px">${ic('shield', 22)}</div></div>`, 'Private by design', 'Your messages are read on your phone. Their text never leaves it.')}
+  </div>
+  <div class="pg" id="swDots"><i class="on"></i><i></i><i></i></div>
+  <div class="fb"><button class="btn pr p" data-act="swipe-next" id="swNext">Next</button><button class="btn sc p" data-act="swipe-skip" style="background:none;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--text-2)">Skip</button></div>`)}
+${fpage('sms', `
+  <div class="ttl" style="margin-top:6px">Read bank messages on this phone</div>
+  <div style="margin-top:14px">
+    <div class="pt"><span class="tc">${ic('msg')}</span><span>Fincy reads bank and payment SMS on this phone to track your spending.</span></div>
+    <div class="pt"><span class="tc">${ic('shield')}</span><span>It ignores personal messages and one-time passwords (OTPs).</span></div>
+    <div class="pt"><span class="tc">${ic('phone')}</span><span>The text of your messages never leaves your phone.</span></div>
+    <div class="pt"><span class="tc">${ic('send')}</span><span>Transaction details, never message text, may later leave your phone for sync and backup. A category for a UPI ID is shared only if you opt in.</span></div>
+  </div>
+  <div class="fb"><button class="btn pr p" data-act="sms-allow">Allow SMS access</button><button class="btn sc p" data-act="sms-deny">Not now</button></div>`)}
+${fpage('shortcuts', `
+  <div class="ttl" style="margin-top:6px">Set up Shortcuts</div>
+  <p class="sub">iPhone has no SMS access, so a Shortcut hands each bank message to Fincy. Three steps.</p>
+  <div class="stp" style="margin-top:14px">
+    <div class="pt"><span><b>Add the shortcut</b>Tap Add to Shortcuts, then Add Shortcut.</span></div>
+    <div class="pt"><span><b>Turn it on</b>Tap Open Automation and switch the automation on.</span></div>
+    <div class="pt"><span><b>Allow it once</b>Tap Allow the first time it runs.</span></div>
+  </div>
+  <button class="lnk p" data-act="shortcuts-how" style="align-self:flex-start;padding-left:0">How it works</button>
+  <div class="fb"><button class="btn pr p" data-act="shortcuts-done">I have set it up</button><button class="btn sc p" data-act="shortcuts-later">Set up later</button></div>`)}
+${fpage('notif', `
+  <div class="ttl" style="margin-top:6px">Stay in the loop</div>
+  <p class="sub">Fincy can nudge you at the right moment. You choose which, any time in Settings.</p>
+  <div class="gc" style="margin-top:24px;padding:6px 18px">
+    <div class="pt"><span class="tc">${ic('users')}</span><span><b>Split prompts</b>When a payment looks like one you share.</span></div>
+    <div class="pt"><span class="tc">${ic('alert')}</span><span><b>Unusual spending</b>A heads up before a bill surprises you.</span></div>
+  </div>
+  <div class="fb"><button class="btn pr p" data-act="notif-allow">Allow notifications</button><button class="btn sc p" data-act="notif-skip">Not now</button></div>`)}
+${fpage('import', `
+  <div class="hero">${orb('me', 96, { halo: true })}</div>
+  <div class="ttl ctr" id="imTitle" style="margin-top:26px">Reading your messages</div>
+  <p class="sub ctr" id="imSub">You can leave this screen. The import keeps running while Fincy is open.</p>
+  <div class="tiles">${tile('imMsg', 'Messages read')}${tile('imPay', 'Payments found')}${tile('imBank', 'Banks detected')}</div>
+  <div class="fb"><button class="btn pr p" data-act="import-done" id="imDone" disabled>Go to Home</button></div>`)}
+${fpage('smsdenied', `
+  <div class="ttl" style="margin-top:6px">SMS access is off</div>
+  <p class="sub">SMS access was not granted. Android will not show the prompt again, so open settings to allow it.</p>
+  <div class="cap" style="margin-top:22px">Still works without SMS</div>
+  <div class="gc" style="margin-top:8px;padding:6px 18px">
+    <div class="pt"><span class="tc">${ic('plus')}</span><span><b>Add payments yourself</b>Cash and card, in a few taps.</span></div>
+    <div class="pt"><span class="tc">${ic('users')}</span><span><b>Split with friends</b>Groups and balances as usual.</span></div>
+    <div class="pt"><span class="tc">${ic('target')}</span><span><b>Budgets</b>Set limits and track them.</span></div>
+  </div>
+  <div class="fb"><button class="btn pr p" data-act="sms-open-settings">Open settings</button><button class="btn sc p" data-act="sms-skip">Continue without SMS</button></div>`)}
+${fpage('importfail', `
+  <div class="hero"><span class="gb" style="width:96px;height:96px">${ic('alert', 40)}</span></div>
+  <div class="ttl ctr" style="margin-top:26px">Import stopped</div>
+  <p class="sub ctr">Something went wrong while reading your messages. What was saved is kept, and Fincy tries again next time you open it.</p>
+  <div class="fb"><button class="btn pr p" data-act="import-retry">Try again</button><button class="btn sc p" data-act="import-skip">Continue to Home</button></div>`)}
+<section class="fs" data-f="lock"><div class="h2">Welcome back</div></section>`;
+const tcSheet = `
+<div class="sheet" id="sh-tc" role="dialog" aria-label="Share with Fincy">
+  <div class="handle"></div>
+  <div class="h2" style="margin-top:6px">Share your name and number with Fincy?</div>
+  <div class="gc" style="margin-top:16px;padding:6px 18px">
+    <div class="pt"><span class="tc">${ic('users')}</span><span><b>${TC_NAME}</b>Name</span></div>
+    <div class="pt"><span class="tc">${ic('phone')}</span><span><b>+91 ••••• ••210</b>Mobile number</span></div>
+  </div>
+  <div class="cap" style="margin-top:10px">Fincy gets only these two. No OTP needed.</div>
+  <div class="row g12" style="margin-top:18px"><button class="btn sc p" style="flex:1" data-act="close">Not now</button><button class="btn pr p" style="flex:1.6" data-act="tc-ok">Continue</button></div>
+</div>`;
+const hintSheet = `
+<div class="sheet" id="sh-hint" role="dialog" aria-label="Choose a phone number">
+  <div class="handle"></div>
+  <div class="h2" style="margin-top:6px">Continue with a phone number</div>
+  <div class="cap" style="margin-top:4px">Numbers on this phone</div>
+  <button class="opt p" data-act="hint-pick"><span class="tc">${ic('phone')}</span><span class="m"><span style="display:block;font-size:15px;font-weight:500">${FLOW_PHONE}</span><span class="cap" style="display:block">SIM 1</span></span></button>
+  <div class="row g12" style="margin-top:18px"><button class="btn sc p" data-act="close">None of the above</button></div>
+</div>`;
 
 phone.innerHTML = `
   ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}
@@ -1084,35 +1227,49 @@ phone.innerHTML = `
     <button class="ni p" data-go="splits">${ic('users')}<span>Splits</span></button>
   </nav>
   <div id="flow" hidden>${flowHTML}</div>
-  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${sysPromptHTML}
+  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${tcSheet}${hintSheet}${sysPromptHTML}
   <div class="splash gone" id="splash"><div class="lg"><span id="logo"></span><span class="bd"></span></div></div>
   <div class="homebar"></div>`;
 
 // ---------- state ----------
-const S = { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, start: 'signed', flow: [], contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm' }; // split: payment id to the group it was split in ('' for none)
+const S = { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, start: 'signed', flow: [], contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm', user: null, otpCode: '482913', failNext: '', sysKind: 'contacts', smsOk: true, sw: 0 }; // split: payment id to the group it was split in ('' for none)
 const scr = (n) => $(`[data-s="${n}"]`, phone);
 const reduced = () => html.classList.contains('reduce');
 
 const fs = (n) => $(`[data-f="${n}"]`, phone);
 const flowEl = () => $('#flow', phone);
-// shared-axis step (MOTION.md: 30 px, 120 ms accelerate out, 300 ms emphasized in; fades under reduced motion)
+const fT = []; // timers and intervals of the current flow step; cleared when the step changes
+const fLater = (fn, ms) => { const id = setTimeout(fn, ms); fT.push(id); return id; };
+const FENTER = {}; // per-screen setup, run each time a flow screen is shown (filled in the first-run section)
+let flowBusy = false; // a step transition is running: a second flowGo must not double-push history or queue two shows
+// shared-axis step (MOTION.md: 30 px, 120 ms accelerate out, 300 ms emphasized in; reduced motion swaps at once and fades in)
 function flowGo(name, dir = 1) {
   const to = fs(name), box = flowEl(), from = $('.fs.show', phone);
-  if (!to || from === to) return;
+  if (!to || from === to || flowBusy) return false;
+  fT.splice(0).forEach(clearTimeout);
   if (from && dir > 0) S.flow.push(from.dataset.f);
   const rm = reduced(), d = dir >= 0 ? 1 : -1;
   const show = () => {
+    flowBusy = false;
     box.hidden = false; to.classList.add('show'); Orbs.sync();
     to.animate(rm ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateX(${30 * d}px)` }, { opacity: 1, transform: 'none' }], { duration: rm ? 120 : 300, easing: E.emph });
+    if (FENTER[name]) FENTER[name]();
   };
-  if (!from) return show();
-  const a = from.animate(rm ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-30 * d}px)` }], { duration: 120, easing: E.accel, fill: 'forwards' });
+  if (!from) { show(); return true; }
+  if (rm) { from.classList.remove('show'); show(); return true; }
+  flowBusy = true;
+  const a = from.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-30 * d}px)` }], { duration: 120, easing: E.accel, fill: 'forwards' });
   a.onfinish = () => { from.classList.remove('show'); a.cancel(); show(); };
+  return true;
 }
-function flowBack() { if (!S.flow.length) return flowExit(); flowGo(S.flow.pop(), -1); }
+function flowBack() {
+  if (!S.flow.length) return flowExit();
+  if (flowGo(S.flow[S.flow.length - 1], -1)) S.flow.pop();
+}
 function flowClose() {
+  fT.splice(0).forEach(clearTimeout); flowBusy = false;
   $$('.fs', phone).forEach((f) => { f.classList.remove('show'); f.getAnimations().forEach((a) => a.cancel()); });
-  flowEl().hidden = true; S.flow = []; Orbs.sync();
+  flowEl().hidden = true; S.flow = []; flowFormReset(); Orbs.sync();
 }
 function flowExit() { flowClose(); scr('home').classList.add('show'); enter(scr('home')); }
 
@@ -1587,6 +1744,7 @@ phone.addEventListener('click', (e) => {
   if (t.dataset.pay) return openSplit(t.dataset.pay);
   if (t.dataset.spkey) return spKey(t.dataset.spkey);
   const a = t.dataset.act;
+  if (FACT[a]) return FACT[a](t, e);
   if (t.dataset.go) { closeChooser(); return tab(t.dataset.go); }
   if (t.dataset.open) return openDetail(t);
   if (t.dataset.tab) return itab(t);
@@ -1612,8 +1770,8 @@ phone.addEventListener('click', (e) => {
   if (t.dataset.grp) return spPickGroup(t.dataset.grp);
   if (t.dataset.person) return spTogglePerson(t.dataset.person);
   if (t.dataset.contact) { const id = t.dataset.contact; return PEOPLE[id] ? spTogglePerson(id) : spAddPerson(CONTACTS[id]); }
-  if (a === 'sp-allow') { $('#sysPrompt', phone).hidden = false; return; }
-  if (a === 'sys-allow' || a === 'sys-deny') return spContactsAnswer(a === 'sys-allow');
+  if (a === 'sp-allow') return sysAsk('contacts');
+  if (a === 'sys-allow' || a === 'sys-deny') return S.sysKind === 'sms' ? smsAnswer(a === 'sys-allow') : spContactsAnswer(a === 'sys-allow');
   if (a === 'sp-add-phone') return spAddPhone();
   if (a === 'sp-newgroup') { S.sp.group = null; S.sp.saveGroup = true; spWho(); return $('#spGroupName', phone).focus(); }
   if (a === 'sp-savegroup') { S.sp.saveGroup = !S.sp.saveGroup; spWho(); return S.sp.saveGroup && $('#spGroupName', phone).focus(); }
@@ -1668,6 +1826,149 @@ phone.addEventListener('click', (e) => {
   }
 });
 
+// ---------- first run (spec 5.1) ----------
+const digits = (v) => String(v).replace(/\D/g, '');
+const fmtPhone = (v) => { const d = digits(v).slice(0, 10); return d.length > 5 ? d.slice(0, 5) + ' ' + d.slice(5) : d; };
+function syncSignin() {
+  const tc = $('[data-f="signin"] [data-act="tc-start"]', phone), ap = $('[data-f="signin"] [data-act="apple"]', phone);
+  if (tc) tc.hidden = !S.truecaller;
+  if (ap) ap.hidden = S.platform !== 'ios';
+}
+function syncPhone() { $('[data-act="otp-get"]', phone).disabled = digits($('#fPhone', phone).value).length !== 10; }
+const signedIn = (via, name, phoneNo) => { S.user = { name, phone: phoneNo, via }; flowGo(name ? 'swipes' : 'name'); };
+const smsStep = () => flowGo(S.platform === 'ios' ? 'shortcuts' : 'sms');
+const afterSms = () => flowGo('notif');
+// system permission prompt, reused for contacts and SMS
+const SYS = {
+  contacts: ['Allow Fincy to access your contacts?', 'Fincy uses names and numbers to find people to split with. They stay on this phone.', 'Contacts permission'],
+  sms: ['Allow Fincy to send and view SMS messages?', 'Fincy reads bank and payment messages on this phone to track your spending.', 'SMS permission'],
+};
+function sysTexts(kind) {
+  S.sysKind = kind; const [t, b, l] = SYS[kind];
+  $('#sysT', phone).textContent = t; $('#sysB', phone).textContent = b; $('#sysPrompt', phone).setAttribute('aria-label', l);
+}
+function sysAsk(kind) { sysTexts(kind); $('#sysPrompt', phone).hidden = false; }
+function smsAnswer(allow) {
+  $('#sysPrompt', phone).hidden = true; sysTexts('contacts');
+  if (allow) { S.smsOk = true; afterSms(); } else flowGo('smsdenied');
+}
+// otp
+function otpPaint(v) {
+  $$('#otpCells .c', phone).forEach((c, i) => {
+    c.innerHTML = v[i] ? dmS(v[i], { step: 6, r: 2.4, off: false, on: 'var(--text)' }) : '';
+    c.classList.toggle('on', i === Math.min(v.length, 5) && v.length < 6);
+  });
+}
+function otpStart() {
+  otpPaint(''); $('#otpIn', phone).value = '';
+  $('#otpErr', phone).hidden = true; $('#otpSt', phone).textContent = 'Reading the code from SMS';
+  $('#otpTo', phone).textContent = 'Sent to ' + S.phoneFull;
+  const bad = S.failNext === 'otp'; if (bad) S.failNext = '';
+  const code = bad ? '000000' : S.otpCode, rm = reduced();
+  if (rm) otpPaint(code);
+  else [...code].forEach((_, i) => fLater(() => otpPaint(code.slice(0, i + 1)), 500 + i * 120));
+  fLater(() => otpVerify(code), rm ? 150 : 500 + 6 * 120 + 300);
+  let n = 30; const rs = $('#otpResend', phone);
+  const tick = () => { rs.innerHTML = n > 0 ? `Resend code in 0:${String(n).padStart(2, '0')}` : '<button class="lnk p" data-act="otp-resend">Resend code</button>'; };
+  tick(); fT.push(setInterval(() => { n = Math.max(0, n - 1); tick(); }, 1000));
+}
+function otpVerify(code) {
+  if (code === S.otpCode) { $('#otpSt', phone).textContent = 'Verified'; return signedIn('phone', '', S.phoneFull); }
+  const cells = $('#otpCells', phone), err = $('#otpErr', phone);
+  $('#otpSt', phone).textContent = ''; err.hidden = false; err.textContent = "That code didn't match. Enter it again or resend.";
+  if (!reduced()) cells.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(9px)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 360, easing: E.std });
+  fLater(() => { otpPaint(''); $('#otpIn', phone).value = ''; }, reduced() ? 0 : 400);
+}
+// swipes
+function swSet(i) {
+  S.sw = i;
+  $$('#swDots i', phone).forEach((d, k) => d.classList.toggle('on', k === i));
+  $('#swNext', phone).textContent = i >= 2 ? 'Get started' : 'Next';
+}
+$('#swTrack', phone).addEventListener('scroll', (e) => { const w = e.target.clientWidth; if (w) swSet(Math.max(0, Math.min(2, Math.round(e.target.scrollLeft / w)))); });
+// import
+function importPaint(k) {
+  const e = k >= 1 ? 1 : easeOut(k), put = (id, n) => { $(id, phone).innerHTML = dmS(n.toLocaleString('en-IN'), { step: 4, r: 1.6, off: false, on: 'var(--text)' }); };
+  put('#imMsg', Math.round(4120 * e)); put('#imPay', Math.round(612 * e)); put('#imBank', Math.round(3 * e));
+}
+function importDone() {
+  importPaint(1); $('#imTitle', phone).textContent = "You're set"; $('#imSub', phone).textContent = 'Your payments are ready. Welcome to Fincy.';
+  $('#imDone', phone).disabled = false;
+}
+function importRun() {
+  const fail = S.failNext === 'import';
+  $('#imTitle', phone).textContent = 'Reading your messages';
+  $('#imSub', phone).textContent = 'You can leave this screen. The import keeps running while Fincy is open.';
+  $('#imDone', phone).disabled = true; importPaint(0);
+  const stop = () => { S.failNext = ''; flowGo('importfail'); };
+  if (reduced()) return void fLater(fail ? stop : importDone, 300);
+  let i = 0; const id = setInterval(() => {
+    i++; importPaint(i / 18);
+    if (fail && i === 12) { clearInterval(id); stop(); }
+    else if (i === 18) { clearInterval(id); importDone(); }
+  }, 55);
+  fT.push(id);
+}
+FENTER.signin = syncSignin;
+FENTER.otp = otpStart;
+FENTER.name = () => { const n = $('#fName', phone); n.value = ''; nameInput(); if (!reduced()) n.focus({ preventScroll: true }); };
+FENTER.swipes = () => { $('#swTrack', phone).scrollLeft = 0; swSet(0); };
+FENTER.import = importRun;
+function nameInput() {
+  const v = $('#fName', phone).value.trim(), o = $('[data-f="name"] .orb', phone), id = v ? 'me' : 'guest';
+  $('[data-act="name-next"]', phone).disabled = !v;
+  if (o.dataset.orb === id) return;
+  o.dataset.orb = id; Orbs.recolor(id); // pearl takes on the user's hue with the first letter
+  if (!reduced()) { o.classList.add('ping'); fLater(() => o.classList.remove('ping'), 700); }
+}
+function flowFormReset() {
+  $('#fPhone', phone).value = ''; syncPhone(); S.phoneFull = ''; S.smsOk = true;
+  $('#fName', phone).value = ''; nameInput(); otpPaint(''); $('#otpIn', phone).value = '';
+  $('#otpErr', phone).hidden = true; $('#otpSt', phone).textContent = '';
+  const tr = $('#swTrack', phone); tr.scrollLeft = 0; swSet(0);
+  importPaint(0); $('#imDone', phone).disabled = true;
+}
+phone.addEventListener('input', (e) => {
+  const id = e.target.id;
+  if (id === 'fPhone') { e.target.value = fmtPhone(e.target.value); syncPhone(); }
+  else if (id === 'fName') nameInput();
+  else if (id === 'otpIn') {
+    const v = digits(e.target.value).slice(0, 6); e.target.value = v; fT.splice(0).forEach(clearTimeout);
+    $('#otpErr', phone).hidden = true; $('#otpSt', phone).textContent = ''; otpPaint(v);
+    if (v.length === 6) otpVerify(v);
+  }
+});
+const FACT = {
+  'tc-start': () => openSheet('tc'),
+  'tc-ok': () => { closeSheet(); signedIn('truecaller', TC_NAME, FLOW_PHONE); },
+  'phone-field': () => { if (S.platform === 'android' && !$('#fPhone', phone).value) openSheet('hint'); },
+  'hint-pick': () => { $('#fPhone', phone).value = fmtPhone(FLOW_PHONE.slice(4)); syncPhone(); closeSheet(); },
+  'otp-get': () => { S.phoneFull = '+91 ' + $('#fPhone', phone).value; flowGo('otp'); },
+  'otp-manual': () => { fT.splice(0).forEach(clearTimeout); $('#otpSt', phone).textContent = 'Type the 6 digit code'; otpPaint(''); $('#otpIn', phone).focus({ preventScroll: true }); },
+  'otp-resend': () => otpStart(),
+  'otp-change': () => flowBack(),
+  google: () => signedIn('google', TC_NAME, FLOW_PHONE),
+  apple: () => signedIn('apple', '', ''),
+  'name-next': () => { const v = $('#fName', phone).value.trim(); if (!v) return; S.user.name = v; flowGo('swipes'); },
+  'swipe-next': () => {
+    if (S.sw >= 2) return smsStep();
+    const tr = $('#swTrack', phone); tr.scrollTo({ left: (S.sw + 1) * tr.clientWidth, behavior: reduced() ? 'auto' : 'smooth' }); swSet(S.sw + 1);
+  },
+  'swipe-skip': () => smsStep(),
+  'sms-allow': () => sysAsk('sms'),
+  'sms-deny': () => flowGo('smsdenied'),
+  'sms-open-settings': () => { toast('Settings', 'SMS access allowed'); S.smsOk = true; afterSms(); }, // prototype: returning from Settings with the permission on
+  'sms-skip': () => { S.smsOk = false; afterSms(); },
+  'shortcuts-done': () => afterSms(),
+  'shortcuts-later': () => { S.smsOk = false; afterSms(); },
+  'shortcuts-how': () => toast('How it works', 'A Shortcut passes each bank message to Fincy'),
+  'notif-allow': () => (S.smsOk ? flowGo('import') : flowExit()),
+  'notif-skip': () => (S.smsOk ? flowGo('import') : flowExit()),
+  'import-retry': () => flowGo('import'),
+  'import-skip': () => flowExit(),
+  'import-done': () => { flowExit(); Orbs.setState('pay'); },
+};
+
 // ---------- splash ----------
 function splash(next) { // next: flow screen to open after the splash; none lands on Home
   const sp = $('#splash', phone);
@@ -1679,17 +1980,19 @@ function splash(next) { // next: flow screen to open after the splash; none land
   spLater(handoff, 1800);
   spLater(() => sp.classList.add('gone'), 2300);
 }
-function reset() {
+function reset(keep) { // keep: a first-run restart keeps the side-panel review toggles and test hooks; the full reset restores every default
   spTimers.splice(0).forEach(clearTimeout); S.sp.pending = null;
   flowClose(); Orbs.setState('calm'); $('#splash', phone).classList.add('gone');
-  Object.assign(S, { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, start: 'signed' }); syncCtl();
+  Object.assign(S, { countdownSecs: 10, start: 'signed', user: null });
+  if (!keep) Object.assign(S, { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, otpCode: '482913', failNext: '' });
+  syncCtl();
   closeSheet(); closeChooser();
   for (const id of Object.keys(GROUPS)) if (GROUPS[id].added) delete GROUPS[id];
   $$('#groups [data-new]', phone).forEach((n) => n.remove());
   setTotal($('#owed', phone), 162000, '+'); setTotal($('#owe', phone), 35000, '-');
   S.split.clear(); markSplit(); renderChooser(); clearTimeout(liftT); $('#nav', phone).classList.remove('lift');
   S.sp = newSp(); spSaveBtnReset(); spClearInputs(); $('#spNote', phone).value = ''; spRender();
-  S.contacts = 'ask'; $('#sysPrompt', phone).hidden = true;
+  S.contacts = 'ask'; $('#sysPrompt', phone).hidden = true; sysTexts('contacts');
   for (const id of Object.keys(PEOPLE)) if (PEOPLE[id].added) delete PEOPLE[id];
   while (S.stack.length) { const top = S.stack.pop(); scr(top.name).classList.remove('show'); scr(top.name).style.zIndex = ''; }
   $$('.scr', phone).forEach((s) => { s.classList.remove('show', 'entered'); s.getAnimations().forEach((a) => a.cancel()); });
@@ -1703,14 +2006,24 @@ function reset() {
 
 // ---------- controls ----------
 const STILLS = {}; // setup per new still view (#still-<theme>-<view>); later tasks register theirs here
+function stillFlow(name, prep) { // a flow screen as a still: home hidden, the screen shown without motion
+  $$('.scr', phone).forEach((x) => x.classList.remove('show')); $('#nav', phone).classList.add('away');
+  flowEl().hidden = false; fs(name).classList.add('show'); if (prep) prep(); Orbs.sync();
+}
+STILLS.signin = () => stillFlow('signin', syncSignin);
+STILLS.otp = () => stillFlow('otp', () => { S.phoneFull = FLOW_PHONE; $('#otpTo', phone).textContent = 'Sent to ' + FLOW_PHONE; $('#otpSt', phone).textContent = 'Reading the code from SMS'; otpPaint('4829'); $('#otpResend', phone).textContent = 'Resend code in 0:24'; });
+STILLS.swipes = () => stillFlow('swipes', () => swSet(0));
+STILLS.sms = () => stillFlow('sms');
+STILLS.import = () => stillFlow('import', () => { importDone(); });
 function startAs(mode) {
-  reset(); S.start = mode; syncCtl();
+  reset(true); S.start = mode; syncCtl();
   scr('home').classList.add('show');
   splash(mode === 'new' ? 'signin' : mode === 'returning' ? 'lock' : undefined);
 }
 function setPlan(p) { S.plan = p; syncCtl(); }
 function setPlatform(p) { S.platform = p; syncCtl(); }
 function syncCtl() {
+  syncSignin();
   const press = (sel, attr, v) => $$(`${sel} button`).forEach((b) => b.setAttribute('aria-pressed', b.dataset[attr] === v));
   press('#startSeg', 'start', S.start); press('#platformSeg', 'platform', S.platform); press('#planSeg', 'plan', S.plan);
   press('#tcSeg', 'tc', S.truecaller ? 'on' : 'off'); press('#orbSeg', 'orbState', S.orb);
@@ -1766,7 +2079,7 @@ if (still) {
 } else if (location.hash === '#selftest') {
   setMotion('reduce');
   scr('home').classList.add('show'); enter(scr('home'));
-  window.__fincy = { S, Orbs, orbHue, orb, startAs, flowGo, flowExit, setPlan, setPlatform, reset: () => { reset(); setTheme('dark'); } }; // a failing light check must not leak light mode
+  window.__fincy = { S, Orbs, orbHue, orb, startAs, flowGo, flowExit, setPlan, setPlatform, flowBack, reset: () => { reset(); setTheme('dark'); } }; // a failing light check must not leak light mode
   const st = document.createElement('script'); st.src = 'selftest.js'; document.body.appendChild(st);
 } else {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) setMotion('reduce');

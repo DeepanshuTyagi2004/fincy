@@ -542,6 +542,75 @@
   check('side panel plan control switches plan', async () => {
     click('#planSeg [data-plan="free"]'); ok(window.__fincy.S.plan === 'free', 'plan');
   });
+  // ---- first run: sign-in to Home ----
+  const toSignin = async () => { window.__fincy.startAs('new'); await wait(1200); };
+  const shown = (f) => document.querySelector(`[data-f="${f}"]`).classList.contains('show');
+  const toSms = async () => { await toSignin(); click('[data-act="google"]'); await wait(100); click('[data-act="swipe-skip"]'); await wait(100); };
+  check('truecaller path skips otp and name', async () => {
+    await toSignin(); click('[data-act="tc-start"]'); await wait(50); click('[data-act="tc-ok"]'); await wait(100);
+    ok(shown('swipes'), 'not on swipes');
+    ok(window.__fincy.S.user.via === 'truecaller' && window.__fincy.S.user.name === 'Aarav Sharma', 'user');
+  });
+  check('truecaller hidden when not installed', async () => {
+    window.__fincy.S.truecaller = false; await toSignin();
+    const b = document.querySelector('[data-f="signin"] [data-act="tc-start"]');
+    ok(!b || b.hidden, 'tc shown');
+  });
+  check('phone path: hint, otp autofill, name, swipes', async () => {
+    await toSignin(); click('[data-act="phone-field"]'); await wait(50); click('[data-act="hint-pick"]'); await wait(50);
+    click('[data-act="otp-get"]'); await wait(1500);
+    ok(shown('name'), 'not on name');
+    const inp = document.querySelector('[data-f="name"] input'); inp.value = 'Aarav'; inp.dispatchEvent(new Event('input', { bubbles: true }));
+    click('[data-act="name-next"]'); await wait(100);
+    ok(shown('swipes'), 'not on swipes');
+    ok(window.__fincy.S.user.via === 'phone' && window.__fincy.S.user.name === 'Aarav', 'user');
+  });
+  check('wrong otp shows an error and stays', async () => {
+    window.__fincy.S.failNext = 'otp'; await toSignin(); click('[data-act="phone-field"]'); await wait(50); click('[data-act="hint-pick"]'); await wait(50);
+    click('[data-act="otp-get"]'); await wait(1500);
+    ok(shown('otp') && /code/i.test(document.querySelector('[data-f="otp"]').textContent), 'no error');
+    ok(window.__fincy.S.failNext === '', 'failNext not consumed');
+  });
+  check('apple only on ios', async () => {
+    await toSignin(); ok(!document.querySelector('[data-f="signin"] [data-act="apple"]:not([hidden])'), 'apple on android');
+    window.__fincy.setPlatform('ios'); ok(document.querySelector('[data-f="signin"] [data-act="apple"]:not([hidden])'), 'no apple on ios');
+  });
+  check('android sms allow then notifications then import to home', async () => {
+    await toSms(); click('[data-act="sms-allow"]'); await wait(100);
+    click('#sysPrompt [data-act="sys-allow"]'); await wait(100);
+    ok(shown('notif'), 'not on notif');
+    click('[data-act="notif-allow"]'); await wait(1300);
+    click('[data-act="import-done"]'); await wait(200);
+    ok(document.querySelector('#flow').hidden && document.querySelector('[data-s="home"]').classList.contains('show'), 'not home');
+  });
+  check('sms denied offers continue without sms', async () => {
+    await toSms(); click('[data-act="sms-deny"]'); await wait(100);
+    ok(shown('smsdenied') && document.querySelector('[data-act="sms-skip"]'), 'no denied screen');
+  });
+  check('system prompt deny also lands on the denied screen', async () => {
+    await toSms(); click('[data-act="sms-allow"]'); await wait(100);
+    ok(/SMS/.test(document.querySelector('#sysPrompt').textContent), 'prompt is not about SMS');
+    click('#sysPrompt [data-act="sys-deny"]'); await wait(100);
+    ok(shown('smsdenied') && document.querySelector('#sysPrompt').hidden, 'state');
+  });
+  check('ios sms step is shortcuts setup', async () => {
+    window.__fincy.setPlatform('ios'); await toSms();
+    ok(shown('shortcuts'), 'no shortcuts');
+  });
+  check('import failure offers retry', async () => {
+    window.__fincy.S.failNext = 'import'; await toSms(); click('[data-act="sms-allow"]'); await wait(100); click('#sysPrompt [data-act="sys-allow"]'); await wait(100); click('[data-act="notif-allow"]'); await wait(1300);
+    ok(shown('importfail') && document.querySelector('[data-act="import-retry"]'), 'no retry');
+  });
+  check('flowBack returns from otp to signin', async () => {
+    await toSignin(); click('[data-act="phone-field"]'); await wait(50); click('[data-act="hint-pick"]'); await wait(50);
+    click('[data-act="otp-get"]'); await wait(50); ok(shown('otp'), 'not on otp');
+    click('[data-f="otp"] [data-act="otp-change"]'); await wait(100);
+    ok(shown('signin') && !shown('otp'), 'not back on signin');
+  });
+  check('startAs keeps review toggles', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.truecaller = false; F.setPlatform('ios'); await toSignin();
+    ok(F.S.plan === 'free' && F.S.platform === 'ios' && F.S.truecaller === false, 'toggles reset');
+  });
   // ---- end of checks ----
 
   (async () => {
