@@ -1030,6 +1030,35 @@
   check('first-run screens are in Rings', async () => {
     for (const f of ['signin','otp','swipes','sms','import','lock']) ok(document.querySelector(`[data-f="${f}"] .rg`), 'no rings on ' + f);
     ok(document.querySelector('[data-f="otp"] .darc') && document.querySelector('[data-f="import"] .dm'), 'otp arc or import digits');
+  // Task 7: money model and payment ripple
+  check('simulate payment ripples across screens', async () => {
+    const F = window.__fincy; const homeRows = document.querySelectorAll('[data-s="home"] .tx').length;
+    click('[data-act="inbox"]'); await wait(100); const unread = document.querySelectorAll('[data-s="inbox"] .unread').length; F.reset(); await wait(50);
+    const r = F.simulatePayment(); await wait(1200);
+    ok(r.merchant === 'Swiggy' && r.paise === 48600, 'first seed');
+    ok(document.querySelectorAll('[data-s="home"] .tx').length === homeRows + 1, 'home recent row not added');
+    ok(/₹6,726/.test(document.querySelector('[data-s="home"]').textContent), 'week total updated'); // 6,240 + 486
+    click('[data-act="inbox"]'); await wait(100); ok(document.querySelectorAll('[data-s="inbox"] .unread').length === unread + 1, 'no new notification');
+    window.__fincy.reset(); F.simulatePayment(); await wait(1200); click('[data-act="search"]'); await wait(100);
+    ok(/Swiggy/.test(document.querySelector('[data-s="alltx"] .tx').textContent) && document.querySelectorAll('[data-s="alltx"] .tx').length > 0, 'alltx');
+  });
+  check('simulate payment cycles and reset restores literals', async () => {
+    const F = window.__fincy; const a = F.simulatePayment(), b = F.simulatePayment(), c = F.simulatePayment(), d = F.simulatePayment();
+    ok([a,b,c,d].map((x) => x.merchant).join() === 'Swiggy,Uber,BigBasket,Swiggy', 'cycle');
+    F.reset(); await wait(50); ok(/₹6,240 spent/.test(document.querySelector('[data-s="home"]').textContent), 'not restored');
+  });
+  check('simulate payment keeps figures and ids right over many runs', async () => {
+    const F = window.__fincy; let sum = 0; const rows0 = document.querySelectorAll('[data-s="home"] #recent .tx').length;
+    for (let i = 0; i < 9; i++) sum += F.simulatePayment().paise;
+    ok(F.MONEY.monthSpent === 4238050 + sum && F.MONEY.week.reduce((a, b) => a + b, 0) === 624000 + sum, 'model sums');
+    ok(F.MONEY.budgets.Overall.used === 2138000 + sum, 'overall budget');
+    const ids = [...document.querySelectorAll('[data-s="alltx"] [id]')].map((e) => e.id); ok(new Set(ids).size === ids.length, 'duplicate ids');
+    ok(document.querySelectorAll('[data-s="home"] #recent .tx').length === rows0 + 9, 'home rows');
+    F.reset(); await wait(50);
+    const t = (s) => document.querySelector(s).textContent;
+    ok(/₹42,380\.50/.test(t('#heroNum')) && /₹40,000/.test(t('[data-s="budgets"] .gauge .lbl')) && /₹3,724 a day/.test(t('[data-s="budgets"]')), 'hero or budgets');
+    ok(/₹42,380/.test(t('#dcard .pdh .v')) && /28%/.test(t('[data-s="insights"] .gc.mini')) && document.querySelectorAll('[data-s="home"] #recent .tx').length === rows0, 'insights or home rows');
+    ok(/₹8,420 of ₹10,000/.test(t('[data-s="budgets"] .brow')) && !F.MONEY.recent.length, 'budget row');
   });
   // ---- end of checks ----
 
