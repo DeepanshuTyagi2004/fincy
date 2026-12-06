@@ -65,7 +65,7 @@ async function memberIds(em: EntityManager, groupId: string): Promise<Set<string
 }
 
 /** Throws 404 unless `userId` is a member of the group (object-level authz). */
-async function requireMember(em: EntityManager, groupId: string, userId: string): Promise<void> {
+export async function requireMember(em: EntityManager, groupId: string, userId: string): Promise<void> {
   if ((await em.count(GroupMemberSchema, { group: groupId, user: userId })) === 0) {
     throw new HttpError(404, 'not_found');
   }

@@ -5,6 +5,7 @@ import { BaseSchema } from './base.entity.js';
 import { RateLimitSchema } from './rate-limit.entity.js';
 import { DeviceSchema, UserSchema } from '../modules/users/user.entity.js';
 import {
+  GroupInviteSchema,
   GroupMemberSchema,
   GroupSchema,
   SettlementSchema,
@@ -41,6 +42,7 @@ export const entities = [
   SplitTicketSchema,
   ReferralRedemptionSchema,
   RegistryVoteSchema,
+  GroupInviteSchema,
   StorePurchaseSchema,
   EntitlementSchema,
   StoreNotificationSchema,
