@@ -412,7 +412,7 @@ void main() {
       await engine.backfill(archive, pageLimit: 10).drain<void>();
       archive.rows
         ..removeWhere((r) => r.id == 2)
-        ..add((id: 2, sms: _otp(otp, 9)));
+        ..add((id: 2, sms: _otp(otp, 9, inboxId: 2)));
       final last = await lastOf(engine.catchUp(archive, pageLimit: 10));
       expect(last.nonFinancial, 0);
       expect(last.scanned, 0);
@@ -507,9 +507,10 @@ final class _ScriptedArchive implements SmsArchive {
 }
 
 /// A non-financial message with an inbox id and its own date.
-IncomingSms _otp(Map<String, Object?> fixture, int n) => IncomingSms(
-  sender: fixture['sender'] as String,
-  body: RawText(fixture['body'] as String),
-  receivedAt: DateTime.utc(2026, 2, 1).add(Duration(minutes: n)),
-  inboxId: n,
-);
+IncomingSms _otp(Map<String, Object?> fixture, int n, {int? inboxId}) =>
+    IncomingSms(
+      sender: fixture['sender'] as String,
+      body: RawText(fixture['body'] as String),
+      receivedAt: DateTime.utc(2026, 2, 1).add(Duration(minutes: n)),
+      inboxId: inboxId ?? n,
+    );
