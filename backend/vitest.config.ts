@@ -9,7 +9,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      // Thin glue over Google Play / App Store SDKs (network); the mapping logic they call is tested.
+      // Only SDK construction and raw SDK calls (network); every decision they feed is in tested modules.
       // Process wiring only (signals, listen). All logic lives in src/bootstrap.ts.
       exclude: ['src/server.ts', 'src/modules/billing/adapters/**'],
       reporter: ['text', 'lcov'],

@@ -81,19 +81,33 @@ export async function recomputeStoreEntitlement(
   if (from !== state) writeEvent(em, { userId, purchaseId: best.id, from, to: state, reason, actor });
 }
 
-/** Marks lapsed access rows (active/grace/canceled past `valid_until`) as expired, with an event each. */
+/**
+ * Marks lapsed access rows (active/grace/canceled past `valid_until`) as expired,
+ * with an event each. Per user, under the same advisory lock as purchases and
+ * webhooks, and re-read after the lock: a renewal committed meanwhile is never
+ * overwritten.
+ */
 export async function expireLapsed(em: EntityManager, now: Date, actor: EventActor): Promise<number> {
-  const rows = await em.find(EntitlementSchema, {
-    state: { $in: [...ACCESS_STATE_LIST] },
-    validUntil: { $lte: now },
-  });
-  for (const row of rows) {
-    const userId = row.user.id;
-    const from = row.state;
-    row.state = 'expired';
-    writeEvent(em, { userId, purchaseId: row.sourcePurchase?.id ?? null, from, to: 'expired', reason: 'lapsed', actor });
+  const candidates: { user_id: string }[] = await em.execute(
+    `select distinct user_id from entitlements where state in (${ACCESS_STATE_LIST.map(() => '?').join(', ')}) and valid_until <= ?`,
+    [...ACCESS_STATE_LIST, now],
+  );
+  let expired = 0;
+  for (const { user_id: userId } of candidates) {
+    await lockUser(em, userId);
+    const rows = await em.find(
+      EntitlementSchema,
+      { user: userId, state: { $in: [...ACCESS_STATE_LIST] }, validUntil: { $lte: now } },
+      { refresh: true },
+    );
+    for (const row of rows) {
+      const from = row.state;
+      row.state = 'expired';
+      writeEvent(em, { userId, purchaseId: row.sourcePurchase?.id ?? null, from, to: 'expired', reason: 'lapsed', actor });
+    }
+    expired += rows.length;
   }
-  return rows.length;
+  return expired;
 }
 
 /** The user's current entitlement: the access row that lasts longest, else the latest row. */

@@ -18,6 +18,8 @@ export const StorePurchaseSchema = defineEntity({
     state: p.enum(ENTITLEMENT_STATES),
     expiresAt: p.datetime().nullable(),
     acknowledgedAt: p.datetime().nullable(),
+    /** When access was revoked (refund, chargeback); a notification older than this cannot reinstate it. */
+    revokedAt: p.datetime().nullable(),
     linkedPurchase: () => p.manyToOne(StorePurchaseSchema).deleteRule('set null').updateRule('cascade').nullable(),
     environment: p.enum(ENVIRONMENTS),
     rawLastVerified: p.json<Record<string, unknown>>().nullable(),
@@ -49,7 +51,10 @@ export const StoreNotificationSchema = defineEntity({
     platform: p.enum(PLATFORMS),
     messageId: p.string().unique(),
     receivedAt: p.datetime(),
-    signedPayload: p.text(),
+    /** Raw payload, nulled by the reconcile job after 30 days. */
+    signedPayload: p.text().nullable(),
+    notificationType: p.string().nullable(),
+    purchaseId: p.uuid().nullable(),
     processedAt: p.datetime().nullable(),
     outcome: p.string().nullable(),
   },

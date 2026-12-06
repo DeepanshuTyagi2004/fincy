@@ -55,6 +55,10 @@ const EnvSchema = z
     REGISTRY_SALT: optional,
   })
   .superRefine((env, ctx) => {
+    // Sandbox and production purchases must never mix (SECURITY 4.3): fail closed.
+    if (env.NODE_ENV === 'production' && env.STORE_ALLOW_SANDBOX === 'true') {
+      ctx.addIssue({ code: 'custom', path: ['STORE_ALLOW_SANDBOX'], message: 'not allowed in production' });
+    }
     if (env.NODE_ENV !== 'production') return;
     for (const key of REQUIRED_IN_PRODUCTION) {
       if (env[key] === undefined) {

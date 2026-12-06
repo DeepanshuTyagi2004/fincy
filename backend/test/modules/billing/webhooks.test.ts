@@ -8,6 +8,7 @@ import {
   PACKAGE,
   RTDN_AUDIENCE,
   RTDN_EMAIL,
+  NOW,
   type BillingHarness,
 } from '../../support/billing.js';
 import { createUser } from '../../support/users.js';
@@ -212,6 +213,77 @@ describe('POST /v1/webhooks/google-rtdn processing', () => {
   });
 });
 
+describe('revocation is sticky', () => {
+  const at = (offsetMs: number) => String(NOW.getTime() + offsetMs);
+  const voided = (t: string, eventTimeMillis: string) => ({
+    packageName: PACKAGE,
+    eventTimeMillis,
+    voidedPurchaseNotification: { purchaseToken: t, orderId: 'GPA.1', productType: 1 },
+  });
+  const sub = (t: string, eventTimeMillis: string) => ({ ...subNote(t), eventTimeMillis });
+
+  it('a stale or same-age notification cannot reinstate a revoked Google purchase; a newer one can', async () => {
+    const { u, t } = await owned();
+    await post(envelope(`m-${++n}`, voided(t, at(0))));
+    expect(await entitlementState(u)).toBe('revoked');
+    // Store still says active (a delayed, out-of-order message): stays revoked.
+    for (const [offset, label] of [[-60_000, 'older'], [0, 'same']] as const) {
+      const id = `m-${++n}`;
+      expect((await post(envelope(id, sub(t, at(offset))))).status).toBe(204);
+      expect(await entitlementState(u)).toBe('revoked');
+      expect((await sql('select outcome from store_notifications where message_id = ?', [id]))[0].outcome).toBe('revoked_sticky');
+      expect(label).toBeTruthy();
+    }
+    // No event time at all: cannot prove it is newer.
+    await post(envelope(`m-${++n}`, subNote(t)));
+    expect(await entitlementState(u)).toBe('revoked');
+    // Newer event and the store says access is back: reinstated.
+    await post(envelope(`m-${++n}`, sub(t, at(60_000))));
+    expect(await entitlementState(u)).toBe('active');
+    expect((await sql('select revoked_at from store_purchases where store_purchase_id = ?', [t]))[0].revoked_at).toBeNull();
+  });
+
+  it('a newer event while the store still says expired stays revoked', async () => {
+    const { u, t } = await owned();
+    await post(envelope(`m-${++n}`, voided(t, at(0))));
+    h.play.subs.set(t, googleFixture('expired', u));
+    await post(envelope(`m-${++n}`, sub(t, at(60_000))));
+    expect(await entitlementState(u)).toBe('revoked');
+  });
+
+  it('an Apple refund reversal reinstates only with a newer event time', async () => {
+    const u = await fresh();
+    const f = appleFixture('active', u);
+    f.transaction.originalTransactionId = `apple-sticky-${u}`;
+    h.apple.add(`jws-${u}`, f);
+    await request(h.app).post('/v1/purchases/apple').set('Authorization', await h.bearer(u)).send({ signedTransactionInfo: `jws-${u}` });
+    const id = `apple-sticky-${u}`;
+    const send = (payload: string, uuid: string, type: string, eventTime: Date) => {
+      h.apple.notifications.set(payload, { uuid, type, originalTransactionId: id, eventTime });
+      return request(h.app).post('/v1/webhooks/apple').send({ signedPayload: payload });
+    };
+    f.transaction.revocationDate = 1796600000000;
+    await send('p1', `u1-${id}`, 'REFUND', NOW);
+    expect(await entitlementState(u)).toBe('revoked');
+    delete f.transaction.revocationDate;
+    await send('p2', `u2-${id}`, 'REFUND_REVERSED', new Date(NOW.getTime() - 1000));
+    expect(await entitlementState(u)).toBe('revoked');
+    await send('p3', `u3-${id}`, 'REFUND_REVERSED', new Date(NOW.getTime() + 1000));
+    expect(await entitlementState(u)).toBe('active');
+  });
+});
+
+describe('notification bookkeeping', () => {
+  it('keeps type and purchase link next to the outcome', async () => {
+    const { t } = await owned();
+    const id = `m-${++n}`;
+    await post(envelope(id, subNote(t)));
+    const [row] = await sql('select notification_type, purchase_id, outcome from store_notifications where message_id = ?', [id]);
+    const [purchase] = await sql('select id from store_purchases where store_purchase_id = ?', [t]);
+    expect(row).toMatchObject({ notification_type: 'subscription', purchase_id: purchase.id, outcome: 'applied' });
+  });
+});
+
 describe('POST /v1/webhooks/apple', () => {
   const postApple = (body: unknown) => request(h.app).post('/v1/webhooks/apple').send(body as object);
   async function appleOwned() {
@@ -226,8 +298,8 @@ describe('POST /v1/webhooks/apple', () => {
     expect(res.status).toBe(200);
     return { u, f, id: `apple-hook-${u}` };
   }
-  const note = (payload: string, uuid: string, type: string, originalTransactionId: string | null) =>
-    h.apple.notifications.set(payload, { uuid, type, originalTransactionId });
+  const note = (payload: string, uuid: string, type: string, originalTransactionId: string | null, eventTime: Date | null = null) =>
+    h.apple.notifications.set(payload, { uuid, type, originalTransactionId, eventTime });
 
   it('rejects a body that is not a signed payload', async () => {
     expect((await postApple({})).status).toBe(400);

@@ -6,7 +6,7 @@ import { HttpError } from '../../http/errors.js';
 import { StoreNotificationSchema, StorePurchaseSchema } from './billing.entity.js';
 import { entitlementsView, expireLapsed, lockUser, recomputeStoreEntitlement, type EntitlementsView } from './entitlements.js';
 import { isKnownProduct } from './products.js';
-import { grantsAccess, type EventActor, type StorePlatform } from './states.js';
+import { ACCESS_STATE_LIST, grantsAccess, type EventActor, type StorePlatform } from './states.js';
 import { StoreError, type StoreSnapshot, type StoreVerifiers } from './store.js';
 
 export interface BillingServiceDeps {
@@ -20,10 +20,22 @@ export interface ReconcileResult {
   failed: number;
   acknowledged: number;
   expired: number;
+  /** Notification payloads past retention that were erased. */
+  purged: number;
+}
+
+/** Raw notification payloads are kept this long, then erased (id, type, times and purchase link stay). */
+export const NOTIFICATION_RETENTION_DAYS = 30;
+
+interface NotificationResult {
+  outcome: string;
+  type: string;
+  purchaseId: string | null;
 }
 
 const RTDN_DATA = z.looseObject({
   packageName: z.string().optional(),
+  eventTimeMillis: z.string().regex(/^\d{1,16}$/).optional(),
   subscriptionNotification: z.looseObject({ purchaseToken: z.string().min(1) }).optional(),
   voidedPurchaseNotification: z
     .looseObject({ purchaseToken: z.string().min(1), productType: z.number().optional() })
@@ -66,6 +78,7 @@ export function createBillingService({ config, verifiers, now }: BillingServiceD
     purchase.environment = snap.environment;
     purchase.rawLastVerified = snap.raw;
     purchase.accountLink ??= snap.accountLink;
+    purchase.revokedAt = snap.state === 'revoked' ? (purchase.revokedAt ?? now()) : null;
     if (snap.acknowledged) purchase.acknowledgedAt ??= now();
     await lockUser(em, purchase.user.id);
     await recomputeStoreEntitlement(em, purchase.user.id, actor, reason, now());
@@ -101,10 +114,12 @@ export function createBillingService({ config, verifiers, now }: BillingServiceD
 
       if (snap.linkedPurchaseId !== null) {
         const old = await tem.findOne(StorePurchaseSchema, { platform, storePurchaseId: snap.linkedPurchaseId });
-        if (old !== null) {
+        // Only the owner's own earlier purchase is replaced; another account's is never touched.
+        if (old !== null && old.user.id === userId) {
           purchase.linkedPurchase = old as never;
           if (old.state !== 'revoked') {
             old.state = 'revoked';
+            old.revokedAt = now();
             await lockUser(tem, old.user.id);
             await recomputeStoreEntitlement(tem, old.user.id, 'verify', 'purchase_linked', now());
           }
@@ -162,44 +177,57 @@ export function createBillingService({ config, verifiers, now }: BillingServiceD
     platform: StorePlatform,
     messageId: string,
     signedPayload: string,
-    process: () => Promise<string>,
+    process: () => Promise<NotificationResult>,
   ): Promise<void> {
     const inserted = await em.execute(
-        `insert into store_notifications (id, created_at, updated_at, platform, message_id, received_at, signed_payload)
-         values (gen_random_uuid(), now(), now(), ?, ?, now(), ?) on conflict (message_id) do nothing returning id`,
-        [platform, messageId, signedPayload],
-      );
+      `insert into store_notifications (id, created_at, updated_at, platform, message_id, received_at, signed_payload)
+       values (gen_random_uuid(), now(), now(), ?, ?, now(), ?) on conflict (message_id) do nothing returning id`,
+      [platform, messageId, signedPayload],
+    );
     const row = await em.findOneOrFail(StoreNotificationSchema, { messageId });
     if (inserted.length === 0 && row.processedAt) return;
-    const outcome = await process();
-    row.outcome = outcome;
+    const result = await process();
+    row.outcome = result.outcome;
+    row.notificationType = result.type;
+    row.purchaseId = result.purchaseId;
     row.processedAt = now();
     await em.flush();
   }
 
-  /** Re-reads the store and applies it. Never trusts the notification's own content. */
+  /**
+   * Re-reads the store and applies it. A revoked purchase stays revoked unless the
+   * store says access is back AND the notification is newer than the revocation.
+   */
   async function resync(
     em: EntityManager,
     platform: StorePlatform,
     storeId: string,
     read: () => Promise<StoreSnapshot>,
     actor: EventActor,
-  ): Promise<string> {
-    if ((await em.count(StorePurchaseSchema, { platform, storePurchaseId: storeId })) === 0) return 'unknown_purchase';
+    type: string,
+    eventTime: Date | null,
+  ): Promise<NotificationResult> {
+    const known = await em.findOne(StorePurchaseSchema, { platform, storePurchaseId: storeId });
+    if (known === null) return { outcome: 'unknown_purchase', type, purchaseId: null };
+    const done = (outcome: string): NotificationResult => ({ outcome, type, purchaseId: known.id });
     let snap: StoreSnapshot;
     try {
       snap = await read();
     } catch (err) {
       // Unreachable store: fail so it retries. A rejected id changes nothing.
-      if (err instanceof StoreError && err.kind === 'invalid') return 'store_rejected';
+      if (err instanceof StoreError && err.kind === 'invalid') return done('store_rejected');
       throw new HttpError(503, 'store_unavailable');
     }
-    await em.transactional(async (tem) => {
+    return em.transactional(async (tem) => {
       await lockPurchase(tem, platform, storeId);
       const purchase = await tem.findOneOrFail(StorePurchaseSchema, { platform, storePurchaseId: storeId });
+      if (purchase.state === 'revoked') {
+        const back = ACCESS_STATE_LIST.includes(snap.state) && eventTime !== null && eventTime > (purchase.revokedAt as Date);
+        if (!back) return done('revoked_sticky');
+      }
       await applySnapshot(tem, purchase, snap, actor, 'store_update');
+      return done('applied');
     });
-    return 'applied';
   }
 
   async function googleRtdn(
@@ -208,35 +236,44 @@ export function createBillingService({ config, verifiers, now }: BillingServiceD
   ): Promise<void> {
     const { messageId, data } = envelope.message;
     await notification(em, 'google', messageId, data, async () => {
+      const result = (outcome: string, type: string): NotificationResult => ({ outcome, type, purchaseId: null });
       let parsed;
       try {
         parsed = RTDN_DATA.parse(JSON.parse(Buffer.from(data, 'base64').toString('utf8')));
       } catch {
-        return 'malformed';
+        return result('malformed', 'unknown');
       }
       const pkg = config.GOOGLE_PLAY_PACKAGE_NAME;
-      if (pkg === undefined || parsed.packageName !== pkg) return 'ignored';
-      if (parsed.testNotification !== undefined) return 'test';
+      if (pkg === undefined || parsed.packageName !== pkg) return result('ignored', 'other_package');
+      if (parsed.testNotification !== undefined) return result('test', 'test');
+      const eventTime = parsed.eventTimeMillis === undefined ? null : new Date(Number(parsed.eventTimeMillis));
       const sub = parsed.subscriptionNotification;
       if (sub !== undefined) {
-        return resync(em, 'google', sub.purchaseToken, () => play.getSubscription(sub.purchaseToken), 'notification');
+        const read = () => play.getSubscription(sub.purchaseToken);
+        return resync(em, 'google', sub.purchaseToken, read, 'notification', 'subscription', eventTime);
       }
       const voided = parsed.voidedPurchaseNotification;
-      if (voided?.productType === VOIDED_SUBSCRIPTION) return revoke(em, 'google', voided.purchaseToken);
-      return 'ignored';
+      if (voided?.productType === VOIDED_SUBSCRIPTION) return revoke(em, 'google', voided.purchaseToken, eventTime);
+      return result('ignored', voided === undefined ? 'other' : 'voided_other');
     });
   }
 
-  /** Refund or chargeback: access ends at once. */
-  async function revoke(em: EntityManager, platform: StorePlatform, storeId: string): Promise<string> {
+  /** Refund or chargeback: access ends at once and stays ended (see `resync`). */
+  async function revoke(
+    em: EntityManager,
+    platform: StorePlatform,
+    storeId: string,
+    eventTime: Date | null,
+  ): Promise<NotificationResult> {
     return em.transactional(async (tem) => {
       await lockPurchase(tem, platform, storeId);
       const purchase = await tem.findOne(StorePurchaseSchema, { platform, storePurchaseId: storeId });
-      if (purchase === null) return 'unknown_purchase';
+      if (purchase === null) return { outcome: 'unknown_purchase', type: 'voided', purchaseId: null };
       purchase.state = 'revoked';
+      purchase.revokedAt = eventTime ?? now();
       await lockUser(tem, purchase.user.id);
       await recomputeStoreEntitlement(tem, purchase.user.id, 'notification', 'voided', now());
-      return 'revoked';
+      return { outcome: 'revoked', type: 'voided', purchaseId: purchase.id };
     });
   }
 
@@ -250,15 +287,16 @@ export function createBillingService({ config, verifiers, now }: BillingServiceD
     }
     await notification(em, 'apple', note.uuid, signedPayload, async () => {
       const id = note.originalTransactionId;
-      if (note.type === 'TEST') return 'test';
-      if (id === null || note.type === 'CONSUMPTION_REQUEST') return 'ignored';
-      return resync(em, 'apple', id, () => apple.getSnapshot(id), 'notification');
+      const result = (outcome: string): NotificationResult => ({ outcome, type: note.type, purchaseId: null });
+      if (note.type === 'TEST') return result('test');
+      if (id === null || note.type === 'CONSUMPTION_REQUEST') return result('ignored');
+      return resync(em, 'apple', id, () => apple.getSnapshot(id), 'notification', note.type, note.eventTime);
     });
   }
 
   /** Daily job: re-verify live purchases, retry acknowledgements, expire lapsed rows. */
   async function reconcile(em: EntityManager): Promise<ReconcileResult> {
-    const result: ReconcileResult = { checked: 0, failed: 0, acknowledged: 0, expired: 0 };
+    const result: ReconcileResult = { checked: 0, failed: 0, acknowledged: 0, expired: 0, purged: 0 };
     const live = await em.find(StorePurchaseSchema, { state: { $nin: ['expired', 'revoked'] } });
     for (const { platform, storePurchaseId } of live) {
       result.checked++;
@@ -281,6 +319,12 @@ export function createBillingService({ config, verifiers, now }: BillingServiceD
     await em.transactional(async (tem) => {
       result.expired = await expireLapsed(tem, now(), 'reconcile');
     });
+    const cutoff = new Date(now().getTime() - NOTIFICATION_RETENTION_DAYS * 86_400_000);
+    const purged = await em.execute(
+      'update store_notifications set signed_payload = null, updated_at = now() where signed_payload is not null and received_at < ? returning id',
+      [cutoff],
+    );
+    result.purged = purged.length;
     return result;
   }
 

@@ -17,6 +17,7 @@ export class Migration20261206002000_billing extends Migration {
   "state" text check ("state" in (${STATES})) not null,
   "expires_at" timestamptz null,
   "acknowledged_at" timestamptz null,
+  "revoked_at" timestamptz null,
   "linked_purchase_id" uuid null,
   "environment" text check ("environment" in ('production', 'sandbox')) not null,
   "raw_last_verified" jsonb null,
@@ -59,7 +60,9 @@ export class Migration20261206002000_billing extends Migration {
   "platform" text check ("platform" in ('google', 'apple')) not null,
   "message_id" varchar(255) not null,
   "received_at" timestamptz not null,
-  "signed_payload" text not null,
+  "signed_payload" text null,
+  "notification_type" varchar(255) null,
+  "purchase_id" uuid null,
   "processed_at" timestamptz null,
   "outcome" varchar(255) null,
   constraint "store_notifications_pkey" primary key ("id"));`);

@@ -65,6 +65,7 @@ export function billingRouter(config: Config, { verifiers, now = () => new Date(
       config,
       { sub: userId, deviceId, premium: true, source: view.source },
       now(),
+      new Date(view.expiresAt as string),
     );
     res.json({ token, expiresAt: expiresAt.toISOString() });
   });

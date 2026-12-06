@@ -25,16 +25,17 @@ async function cached(pem: string, load: () => Promise<CryptoKey>): Promise<Cryp
   return key;
 }
 
-/** Ed25519 JWS valid for 24 hours. The app adds its own 72 hour offline grace. Throws if the key is not configured. */
+/** Ed25519 JWS valid for 24 hours, never beyond `validUntil` (the entitlement end). The app adds its own 72 hour offline grace. Throws if the key is not configured. */
 export async function signEntitlementToken(
   config: Pick<Config, 'ENTITLEMENT_PRIVATE_KEY'>,
   claims: EntitlementClaims,
   now: Date,
+  validUntil: Date,
 ): Promise<{ token: string; expiresAt: Date }> {
   const pem = config.ENTITLEMENT_PRIVATE_KEY;
   if (pem === undefined) throw new Error('ENTITLEMENT_PRIVATE_KEY is not configured');
   const key = await cached(pem, () => importPKCS8(pem, 'EdDSA'));
-  const exp = Math.floor(now.getTime() / 1000) + ENTITLEMENT_TOKEN_TTL_SEC;
+  const exp = Math.min(Math.floor(now.getTime() / 1000) + ENTITLEMENT_TOKEN_TTL_SEC, Math.floor(validUntil.getTime() / 1000));
   const token = await new SignJWT({ deviceId: claims.deviceId, premium: claims.premium, source: claims.source })
     .setProtectedHeader({ alg: 'EdDSA', typ: ENTITLEMENT_TOKEN_TYP })
     .setSubject(claims.sub)

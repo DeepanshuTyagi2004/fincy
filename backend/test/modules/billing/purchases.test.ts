@@ -260,6 +260,21 @@ describe('POST /v1/purchases/google', () => {
     expect((await postGoogle(u, { productId: 'premium_monthly', purchaseToken: newToken })).status).toBe(200);
   });
 
+  it('never revokes another account\'s purchase named by linkedPurchaseToken', async () => {
+    const owner = await fresh();
+    const other = await fresh();
+    const oldToken = token();
+    h.play.subs.set(oldToken, googleFixture('active', owner));
+    await postGoogle(owner, { productId: 'premium_monthly', purchaseToken: oldToken });
+    const newToken = token();
+    h.play.subs.set(newToken, { ...googleFixture('active', other), linkedPurchaseToken: oldToken });
+    expect((await postGoogle(other, { productId: 'premium_monthly', purchaseToken: newToken })).status).toBe(200);
+    expect((await sql('select state from store_purchases where store_purchase_id = ?', [oldToken]))[0].state).toBe('active');
+    expect((await sql('select linked_purchase_id from store_purchases where store_purchase_id = ?', [newToken]))[0].linked_purchase_id).toBeNull();
+    const view = await request(h.app).get('/v1/entitlements').set('Authorization', await h.bearer(owner));
+    expect(view.body.premium).toBe(true);
+  });
+
   it('ignores a linkedPurchaseToken we do not know', async () => {
     const u = (await createUser(h.db.orm.em.fork())).id;
     const t = token();

@@ -34,6 +34,8 @@ export interface AppleNotification {
   uuid: string;
   type: string;
   originalTransactionId: string | null;
+  /** Apple `signedDate`: when Apple produced the notification. */
+  eventTime: Date | null;
 }
 
 export interface AppleVerifier {

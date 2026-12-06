@@ -175,6 +175,20 @@ describe('POST /v1/entitlements/token', () => {
     expect(claims).toMatchObject({ sub: u, deviceId: device.deviceId, premium: true, source: 'store' });
   });
 
+  it('expires with the entitlement: a short referral gives a short token', async () => {
+    const u = await fresh();
+    const device = await createDevice(em(), u);
+    await createBillingEntitlements(() => NOW).grantReferral(em(), u, 1);
+    const res = await post(u, { deviceId: device.deviceId });
+    expect(res.status).toBe(200);
+    expect(res.body.expiresAt).toBe(new Date(NOW.getTime() + DAY).toISOString());
+    const sub = await fresh();
+    const subDevice = await createDevice(em(), sub);
+    await createBillingEntitlements(() => NOW).grantReferral(em(), sub, 0.05);
+    const short = await post(sub, { deviceId: subDevice.deviceId });
+    expect(short.body.expiresAt).toBe(new Date(NOW.getTime() + 0.05 * DAY).toISOString().replace(/\.\d+Z$/, '.000Z'));
+  });
+
   it('refuses a device that is not the caller\'s, unknown, or revoked', async () => {
     const owner = await fresh();
     const other = await fresh();

@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../../src/app.js';
 import { startJobs } from '../../../src/jobs/boss.js';
-import { createBillingEntitlements } from '../../../src/modules/billing/entitlements.js';
+import { createBillingEntitlements, expireLapsed, lockUser } from '../../../src/modules/billing/entitlements.js';
 import { RECONCILE_CRON, RECONCILE_QUEUE, registerBillingJobs } from '../../../src/modules/billing/jobs.js';
 import { createBillingService } from '../../../src/modules/billing/service.js';
 import { StoreError } from '../../../src/modules/billing/store.js';
@@ -120,6 +120,54 @@ describe('reconcile', () => {
   });
 });
 
+describe('expiring lapsed entitlements', () => {
+  it('waits for a concurrent renewal and does not overwrite it', async () => {
+    const u = await fresh();
+    await createBillingEntitlements(() => NOW).grantReferral(em(), u, 1);
+    const later = new Date(NOW.getTime() + 2 * DAY);
+    const renewedUntil = new Date(later.getTime() + 7 * DAY);
+    let expiring: Promise<number> | undefined;
+    await em().transactional(async (renewing) => {
+      await lockUser(renewing, u);
+      // The expiry job starts now: it sees the lapsed row, then blocks on our lock.
+      expiring = em().transactional((tem) => expireLapsed(tem, later, 'reconcile'));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await renewing.execute("update entitlements set valid_until = ? where user_id = ? and source = 'referral'", [renewedUntil, u]);
+    });
+    expect(await expiring).toBe(0);
+    const [row] = await sql("select state, valid_until from entitlements where user_id = ? and source = 'referral'", [u]);
+    expect(row.state).toBe('active');
+    expect(new Date(row.valid_until).getTime()).toBe(renewedUntil.getTime());
+    expect((await sql("select count(*)::int as c from entitlement_events where user_id = ? and reason = 'lapsed'", [u]))[0].c).toBe(0);
+  });
+});
+
+describe('notification retention', () => {
+  it('erases raw payloads after 30 days and keeps the rest of the row', async () => {
+    const u = await fresh();
+    const t = await buy(u);
+    const data = Buffer.from(JSON.stringify({ packageName: 'app.fincy', subscriptionNotification: { purchaseToken: t } })).toString('base64');
+    const id = `retention-${++n}`;
+    const res = await request(h.app)
+      .post('/v1/webhooks/google-rtdn')
+      .set('Authorization', 'Bearer push-token')
+      .send({ message: { messageId: id, data } });
+    expect(res.status).toBe(204);
+    const row = async () => (await sql('select signed_payload, notification_type, outcome, processed_at, received_at from store_notifications where message_id = ?', [id]))[0];
+    expect((await row()).signed_payload).toBe(data);
+
+    const soon = new Date(Date.now() + 29 * DAY);
+    expect((await service(soon).reconcile(em())).purged).toBe(0);
+    expect((await row()).signed_payload).toBe(data);
+
+    const after = new Date(Date.now() + 31 * DAY);
+    expect((await service(after).reconcile(em())).purged).toBeGreaterThanOrEqual(1);
+    expect(await row()).toMatchObject({ signed_payload: null, notification_type: 'subscription', outcome: 'applied' });
+    expect((await row()).processed_at).not.toBeNull();
+    expect((await service(after).reconcile(em())).purged).toBe(0);
+  });
+});
+
 describe('billing job', () => {
   it('schedules daily and runs the reconcile handler through pg-boss', async () => {
     const db = await testDb();
@@ -129,12 +177,12 @@ describe('billing job', () => {
       const ran = new Promise<void>((resolve) => {
         const reconcile = vi.fn(async () => {
           resolve();
-          return { checked: 3, failed: 0, acknowledged: 0, expired: 1 };
+          return { checked: 3, failed: 0, acknowledged: 0, expired: 1, purged: 0 };
         });
         void registerBillingJobs(boss, db.orm, reconcile).then(() => boss.send(RECONCILE_QUEUE, {}));
       });
       await ran;
-      await vi.waitFor(() => expect(info).toHaveBeenCalledWith('billing_reconcile', { checked: 3, failed: 0, acknowledged: 0, expired: 1 }));
+      await vi.waitFor(() => expect(info).toHaveBeenCalledWith('billing_reconcile', { checked: 3, failed: 0, acknowledged: 0, expired: 1, purged: 0 }));
       const schedules = await boss.getSchedules();
       expect(schedules.map((s) => [s.name, s.cron])).toContainEqual([RECONCILE_QUEUE, RECONCILE_CRON]);
     } finally {

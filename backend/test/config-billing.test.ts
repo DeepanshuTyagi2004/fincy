@@ -13,7 +13,8 @@ describe('billing config', () => {
       REGISTRY_PEPPER: 'p'.repeat(32),
     };
     expect(loadConfig(prod).STORE_ALLOW_SANDBOX).toBe(false);
-    expect(loadConfig({ ...prod, STORE_ALLOW_SANDBOX: 'true' }).STORE_ALLOW_SANDBOX).toBe(true);
+    expect(loadConfig({ ...prod, STORE_ALLOW_SANDBOX: 'false' }).STORE_ALLOW_SANDBOX).toBe(false);
+    expect(loadConfig({ STORE_ALLOW_SANDBOX: 'true' }).STORE_ALLOW_SANDBOX).toBe(true);
     expect(loadConfig({ STORE_ALLOW_SANDBOX: 'false' }).STORE_ALLOW_SANDBOX).toBe(false);
   });
 
@@ -31,6 +32,20 @@ describe('billing config', () => {
       GOOGLE_RTDN_AUDIENCE: 'https://x',
       APPLE_APP_ID: 1234567890,
     });
+  });
+
+  it('fails closed: sandbox purchases cannot be enabled in production', () => {
+    expect(() =>
+      loadConfig({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgres://u:p@h/db',
+        JWT_PRIVATE_KEY: 'a',
+        JWT_PUBLIC_KEY: 'b',
+        REGISTRY_SALT: 's',
+        REGISTRY_PEPPER: 'p'.repeat(32),
+        STORE_ALLOW_SANDBOX: 'true',
+      }),
+    ).toThrow(/^Invalid environment variables: STORE_ALLOW_SANDBOX$/);
   });
 
   it('rejects an invalid sandbox flag without printing it', () => {
