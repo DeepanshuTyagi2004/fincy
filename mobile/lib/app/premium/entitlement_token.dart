@@ -17,7 +17,17 @@ const entitlementGrace = Duration(hours: 72);
 
 /// A token whose signature, device and times were checked.
 class VerifiedToken {
-  const VerifiedToken({required this.expiresAt});
+  const VerifiedToken({
+    required this.expiresAt,
+    required this.subject,
+    this.issuedAt,
+  });
+
+  /// The `sub` claim: the Fincy user the token was issued to.
+  final String subject;
+
+  /// The `iat` claim (UTC), the backend's clock when it issued the token.
+  final DateTime? issuedAt;
 
   /// The token's own `exp` (UTC).
   final DateTime expiresAt;
@@ -27,8 +37,8 @@ class VerifiedToken {
 }
 
 /// Checks a compact JWS (`header.payload.signature`, EdDSA) against
-/// [publicKey]: the signature, the `dev` claim equal to [deviceId], and a
-/// numeric `exp`. Returns null for anything wrong; never throws. Expiry is
+/// [publicKey]: the signature, the `dev` claim equal to [deviceId], a string
+/// `sub` and a numeric `exp`. Returns null for anything wrong; never throws. Expiry is
 /// left to the caller, which owns the grace rule.
 Future<VerifiedToken?> verifyEntitlementToken(
   String token, {
@@ -55,9 +65,17 @@ Future<VerifiedToken?> verifyEntitlementToken(
         jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))))
             as Map<String, Object?>;
     final exp = claims['exp'];
-    if (claims['dev'] != deviceId || exp is! int) return null;
+    final sub = claims['sub'];
+    final iat = claims['iat'];
+    if (claims['dev'] != deviceId || exp is! int || sub is! String) {
+      return null;
+    }
+    DateTime utc(int seconds) =>
+        DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true);
     return VerifiedToken(
-      expiresAt: DateTime.fromMillisecondsSinceEpoch(exp * 1000, isUtc: true),
+      expiresAt: utc(exp),
+      subject: sub,
+      issuedAt: iat is int ? utc(iat) : null,
     );
   } on Object {
     return null;

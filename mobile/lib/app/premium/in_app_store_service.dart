@@ -2,9 +2,8 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 
 import 'store_service.dart';
 
-/// [StoreService] on the `in_app_purchase` plugin. Thin by design: it needs a
-/// device and a store account, so it is left out of the coverage gate and the
-/// logic lives in `PurchaseController`.
+/// [StoreService] on the `in_app_purchase` plugin. Tests inject the platform
+/// through `InAppPurchasePlatform.instance`.
 class InAppStoreService implements StoreService {
   InAppStoreService([InAppPurchase? iap])
     : _iap = iap ?? InAppPurchase.instance;
@@ -40,6 +39,7 @@ class InAppStoreService implements StoreService {
           PurchaseStatus.error => StorePurchaseStatus.error,
         },
         proof: d.verificationData.serverVerificationData,
+        id: d.purchaseID,
         handle: d,
       ),
     ),

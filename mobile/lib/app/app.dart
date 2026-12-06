@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../platform/contract.g.dart' show FincyHostApi;
+import '../features/premium/premium_lifecycle.dart';
 import 'bootstrap.dart';
 import 'import_controller.dart';
 import 'import_lifecycle.dart';
@@ -120,8 +121,10 @@ class _FincyAppState extends State<FincyApp> {
       GlobalCupertinoLocalizations.delegate,
     ],
     supportedLocales: AppLocalizations.supportedLocales,
-    builder: (context, child) =>
-        _FreshStartNotice(show: widget.startedFresh, child: child!),
+    builder: (context, child) => _FreshStartNotice(
+      show: widget.startedFresh,
+      child: PremiumLifecycle(child: child!),
+    ),
   );
 }
 

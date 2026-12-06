@@ -136,7 +136,7 @@ void main() {
       expect(r.rig.api.count('POST', '/v1/purchases/google'), 0);
     });
 
-    test('409 purchase_owned shows owned and is not completed', () async {
+    test('409 purchase_owned shows owned and finishes the purchase', () async {
       final r = await _make();
       r.rig.api.on(
         'POST',
@@ -146,7 +146,7 @@ void main() {
       r.store.emit(_bought(StorePurchaseStatus.purchased));
       await pumpEventQueue();
       expect(r.state.progress, PurchaseProgress.owned);
-      expect(r.store.completed, isEmpty);
+      expect(r.store.completed, hasLength(1));
     });
 
     test('another 409 or a server or network error is a plain error', () async {
@@ -226,18 +226,67 @@ void main() {
       expect(r.state.progress, PurchaseProgress.error);
     });
 
-    test('400 account_link_missing is a plain error', () async {
+    test('400 account_link_missing: own state, not completed, once per '
+        'transaction id per session, again at the next launch', () async {
       final r = await _make();
       r.rig.api.on(
         'POST',
         '/v1/purchases/google',
         (_) => const FakeReply(400, {'error': 'account_link_missing'}),
       );
-      r.store.emit(_bought(StorePurchaseStatus.purchased));
+      StorePurchase p() => const StorePurchase(
+        productId: 'premium_yearly',
+        status: StorePurchaseStatus.purchased,
+        proof: 'tok-1',
+        id: 'GPA.1',
+      );
+      r.store.emit(p());
       await pumpEventQueue();
-      expect(r.state.progress, PurchaseProgress.error);
+      expect(r.state.progress, PurchaseProgress.accountLinkMissing);
       expect(r.store.completed, isEmpty);
+      expect(r.rig.api.count('POST', '/v1/purchases/google'), 1);
+
+      // Redelivered in the same session: no post, no message again.
+      r.ctl.select(PremiumPlan.monthly); // any state change
+      await r.ctl.load(); // clears the message
+      expect(r.state.progress, PurchaseProgress.idle);
+      r.store.emit(p());
+      await pumpEventQueue();
+      expect(r.state.progress, PurchaseProgress.idle);
+      expect(r.rig.api.count('POST', '/v1/purchases/google'), 1);
+
+      // A new launch (new controller) shows it once more.
+      final next = ProviderContainer(
+        overrides: [
+          ...r.rig.overrides(),
+          platformProvider.overrideWithValue(TargetPlatform.android),
+        ],
+      );
+      addTearDown(next.dispose);
+      next.read(purchaseControllerProvider);
+      r.store.emit(p());
+      await pumpEventQueue();
+      expect(
+        next.read(purchaseControllerProvider).progress,
+        PurchaseProgress.accountLinkMissing,
+      );
+      expect(r.rig.api.count('POST', '/v1/purchases/google'), 2);
     });
+
+    test(
+      'an owned purchase redelivered at the next launch is finished again',
+      () async {
+        final r = await _make();
+        r.rig.api.on(
+          'POST',
+          '/v1/purchases/google',
+          (_) => const FakeReply(409, {'error': 'purchase_owned'}),
+        );
+        r.store.emit(_bought(StorePurchaseStatus.purchased));
+        await pumpEventQueue();
+        expect(r.store.completed, hasLength(1));
+      },
+    );
 
     test('buy that throws is an error; buy while busy does nothing', () async {
       final r = await _make();

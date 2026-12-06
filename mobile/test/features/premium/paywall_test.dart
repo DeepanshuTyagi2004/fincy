@@ -154,6 +154,25 @@ void main() {
       expect(find.byKey(const ValueKey('paywall-done')), findsOneWidget);
     });
 
+    shellTest('a purchase without the account link says so', (tester) async {
+      final rig = await _open(tester);
+      rig.api.on(
+        'POST',
+        '/v1/purchases/google',
+        (_) => const FakeReply(400, {'error': 'account_link_missing'}),
+      );
+      rig.store.emit(
+        const StorePurchase(
+          productId: 'premium_yearly',
+          status: StorePurchaseStatus.purchased,
+          proof: 't',
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('did not link this purchase'), findsOneWidget);
+    });
+
     shellTest('owned purchase says so', (tester) async {
       final rig = await _open(tester);
       rig.api.on(

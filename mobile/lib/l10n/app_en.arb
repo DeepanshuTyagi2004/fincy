@@ -891,5 +891,9 @@
   "recurringErrorMessage": "Your payments are safe. Try again in a moment.",
   "@recurringErrorMessage": {
     "description": "Error message on Recurring."
+  },
+  "paywallAccountLinkMissing": "The store did not link this purchase to your Fincy account. You have not lost it: contact support and we will sort it out.",
+  "@paywallAccountLinkMissing": {
+    "description": "Status when the backend says the purchase carries no Fincy user id."
   }
 }

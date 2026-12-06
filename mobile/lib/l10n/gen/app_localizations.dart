@@ -1203,6 +1203,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your payments are safe. Try again in a moment.'**
   String get recurringErrorMessage;
+
+  /// Status when the backend says the purchase carries no Fincy user id.
+  ///
+  /// In en, this message translates to:
+  /// **'The store did not link this purchase to your Fincy account. You have not lost it: contact support and we will sort it out.'**
+  String get paywallAccountLinkMissing;
 }
 
 class _AppLocalizationsDelegate

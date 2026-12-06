@@ -33,6 +33,10 @@ enum PurchaseProgress {
 
   /// The backend answered 409 `purchase_owned`: another Fincy account holds it.
   owned,
+
+  /// The backend answered 400 `account_link_missing`: the store did not carry
+  /// the Fincy user id. The purchase stays unfinished; support sorts it out.
+  accountLinkMissing,
 }
 
 @immutable
@@ -75,6 +79,10 @@ final storeServiceProvider = Provider<StoreService>(
 /// the store only after the backend accepted it (SECURITY.md §4).
 class PurchaseController extends Notifier<PurchaseState> {
   StoreService get _store => ref.read(storeServiceProvider);
+
+  /// Transactions already shown as `accountLinkMissing` this session, so a
+  /// redelivery does not post or flash the message again.
+  final _linkMissingSeen = <String>{};
 
   @override
   PurchaseState build() {
@@ -144,6 +152,8 @@ class PurchaseController extends Notifier<PurchaseState> {
   }
 
   Future<void> _verify(StorePurchase p) async {
+    final key = p.id ?? p.proof;
+    if (_linkMissingSeen.contains(key)) return;
     state = state.copyWith(progress: PurchaseProgress.verifying);
     final api = ref.read(apiClientProvider);
     try {
@@ -159,13 +169,22 @@ class PurchaseController extends Notifier<PurchaseState> {
         );
       }
     } on Object catch (e) {
-      // Not completed: the store redelivers it on a later start.
-      state = state.copyWith(
-        progress:
-            e is ApiException && e.status == 409 && e.code == 'purchase_owned'
-            ? PurchaseProgress.owned
-            : PurchaseProgress.error,
-      );
+      final status = e is ApiException ? e.status : 0;
+      final code = e is ApiException ? e.code : null;
+      if (status == 409 && code == 'purchase_owned') {
+        // Another Fincy account already holds it: finish it so the store
+        // stops redelivering.
+        state = state.copyWith(progress: PurchaseProgress.owned);
+        await _complete(p);
+      } else if (status == 400 && code == 'account_link_missing') {
+        // Not completed: Play refunds an unacknowledged purchase after 3
+        // days and StoreKit redelivers it at the next launch.
+        _linkMissingSeen.add(key);
+        state = state.copyWith(progress: PurchaseProgress.accountLinkMissing);
+      } else {
+        // Not completed: the store redelivers it on a later start.
+        state = state.copyWith(progress: PurchaseProgress.error);
+      }
       return;
     }
     await ref.read(entitlementControllerProvider.notifier).refresh();

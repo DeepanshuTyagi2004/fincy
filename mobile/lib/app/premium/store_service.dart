@@ -17,8 +17,12 @@ class StorePurchase {
     required this.productId,
     required this.status,
     this.proof = '',
+    this.id,
     this.handle,
   });
+
+  /// The store's id for this transaction, when it gives one.
+  final String? id;
 
   final String productId;
   final StorePurchaseStatus status;

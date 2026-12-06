@@ -65,10 +65,12 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
       PurchaseProgress.cancelled => l10n.paywallCancelled,
       PurchaseProgress.error => l10n.paywallError,
       PurchaseProgress.owned => l10n.paywallOwned,
+      PurchaseProgress.accountLinkMissing => l10n.paywallAccountLinkMissing,
     };
     final failed =
         state.progress == PurchaseProgress.error ||
-        state.progress == PurchaseProgress.owned;
+        state.progress == PurchaseProgress.owned ||
+        state.progress == PurchaseProgress.accountLinkMissing;
 
     return FincyScaffold(
       body: Column(

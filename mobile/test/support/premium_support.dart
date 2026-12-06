@@ -38,12 +38,18 @@ class TokenMinter {
     required DateTime expiresAt,
     String alg = 'EdDSA',
     Object? exp,
+    Object? sub = 'uid-1',
+    DateTime? issuedAt,
   }) async {
     final header = _b64(utf8.encode(jsonEncode({'alg': alg})));
     final payload = _b64(
       utf8.encode(
         jsonEncode({
           'dev': deviceId,
+          'sub': ?sub,
+          'iat': ?(issuedAt == null
+              ? null
+              : issuedAt.millisecondsSinceEpoch ~/ 1000),
           'exp': exp ?? expiresAt.millisecondsSinceEpoch ~/ 1000,
         }),
       ),

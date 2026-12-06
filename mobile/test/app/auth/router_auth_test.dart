@@ -89,7 +89,9 @@ void main() {
 
   shellTest('without auth routing every route is open', (tester) async {
     await tester.pumpWidget(
-      FincyApp(router: createRouter(initialLocation: Routes.signIn)),
+      ProviderScope(
+        child: FincyApp(router: createRouter(initialLocation: Routes.signIn)),
+      ),
     );
     await tester.pumpAndSettle();
     expect(_shown(tester), Routes.signIn);

@@ -677,4 +677,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recurringErrorMessage =>
       'Your payments are safe. Try again in a moment.';
+
+  @override
+  String get paywallAccountLinkMissing =>
+      'The store did not link this purchase to your Fincy account. You have not lost it: contact support and we will sort it out.';
 }
