@@ -53,6 +53,9 @@ class SignInResult {
   bool get isTruecaller => authorizationCode != null;
 }
 
+/// The Firebase sign-in method of the current user.
+enum SignInProvider { phone, google, apple }
+
 /// The sign-in providers behind one seam. The real one wraps the Truecaller,
 /// Firebase, Google and Apple SDKs; tests fake it. Every method throws
 /// [SignInFailure] and nothing else.
@@ -73,6 +76,13 @@ abstract interface class SignInService {
   Future<SignInResult> confirmCode(String code);
   Future<SignInResult> google();
   Future<SignInResult> apple();
+
+  /// How the current Firebase user signed in; null for none (Truecaller-only).
+  Future<SignInProvider?> currentProvider();
+
+  /// The current user's ID token when they signed in within the last few
+  /// minutes (what account deletion needs); null otherwise.
+  Future<String?> recentIdToken();
 }
 
 /// Stands in until the platform service is provided (tests, builds without
@@ -99,6 +109,10 @@ class UnavailableSignInService implements SignInService {
   Future<SignInResult> google() => Future.error(_no);
   @override
   Future<SignInResult> apple() => Future.error(_no);
+  @override
+  Future<SignInProvider?> currentProvider() async => null;
+  @override
+  Future<String?> recentIdToken() async => null;
 }
 
 final signInServiceProvider = Provider<SignInService>(

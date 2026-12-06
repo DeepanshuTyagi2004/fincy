@@ -1,0 +1,66 @@
+import 'package:fincy/features/splits/pending_people.dart';
+import 'package:fincy_engine/fincy_engine.dart' show IncomingSms;
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fake_api.dart';
+import 'memory_key_store.dart';
+import 'shell_harness.dart';
+import 'splits_harness.dart' show meId;
+
+/// Pumps the real app at [location] with [api] as the backend. Reduced motion
+/// is on: orbs and rings animate for ever and would stop `pumpAndSettle`.
+Future<MemoryKeyStore> openSplits(
+  WidgetTester tester,
+  FakeApi api, {
+  String location = '/splits',
+  MemoryKeyStore? keys,
+  bool dark = true,
+  double textScale = 1,
+  Size size = const Size(390, 844),
+  List<Override> overrides = const [],
+  List<IncomingSms> messages = const [],
+}) async {
+  final engine = await openEngine(tester, messages: messages);
+  keys ??= MemoryKeyStore();
+  await pumpApp(
+    tester,
+    engine,
+    initialLocation: location,
+    keys: keys,
+    dark: dark,
+    textScale: textScale,
+    size: size,
+    reducedMotion: true,
+    api: ApiHarness(api, session: oldSession).client,
+    overrides: overrides,
+  );
+  return keys;
+}
+
+/// A key store that already holds Kabir (not on Fincy) owing 810.
+Future<MemoryKeyStore> keysWithKabir({int owes = 81000}) async {
+  final keys = MemoryKeyStore();
+  await PendingStore(keys, meId).write(
+    PendingState(
+      members: const [
+        PendingMember(
+          id: 'p-kabir',
+          name: 'Kabir Shah',
+          phone: '+919811111111',
+        ),
+      ],
+      entries: [
+        if (owes != 0)
+          PendingEntry(
+            memberId: 'p-kabir',
+            paise: owes,
+            note: 'BESCOM electricity',
+            at: DateTime.utc(2026, 12, 5),
+          ),
+      ],
+    ),
+  );
+  return keys;
+}

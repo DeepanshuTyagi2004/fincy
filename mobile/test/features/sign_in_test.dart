@@ -468,6 +468,8 @@ void main() {
       const s = UnavailableSignInService();
       expect(await s.truecallerAvailable(), isFalse);
       expect(await s.phoneHint(), isNull);
+      expect(await s.currentProvider(), isNull);
+      expect(await s.recentIdToken(), isNull);
       for (final call in <Future<Object?> Function()>[
         s.truecaller,
         () => s.sendCode('+91', onAutoVerified: (_) {}),

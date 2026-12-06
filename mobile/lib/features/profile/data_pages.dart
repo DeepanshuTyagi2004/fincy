@@ -81,7 +81,10 @@ class _RulesPageState extends ConsumerState<RulesPage> {
                 for (final r in rules)
                   ListRow(
                     title: r.pattern,
-                    subtitle: categoryLabel(AppLocalizations.of(context), r.category),
+                    subtitle: categoryLabel(
+                      AppLocalizations.of(context),
+                      r.category,
+                    ),
                     trailing: IconButton(
                       tooltip: l10n.rulesRemove(r.pattern),
                       icon: const Icon(Icons.delete_outline),

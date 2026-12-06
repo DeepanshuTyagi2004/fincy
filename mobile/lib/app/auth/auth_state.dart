@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/splits/pending_people.dart';
+import '../providers.dart';
 import '../routes.dart';
 
 /// The onboarding screens after sign-in, in order.
@@ -46,7 +50,21 @@ class AuthNotifier extends Notifier<AuthState> {
   @override
   AuthState build() => ref.watch(initialAuthStateProvider);
 
-  void signOut() => state = const SignedOut();
+  /// Signs out. With [wipeLocal], also erases the people not on Fincy that
+  /// this device keeps for splits: the user's own sign-out and account delete
+  /// pass it. A forced sign-out (an expired or reused session) does not: the
+  /// same user signs in again and keeps them; per-user keys already keep the
+  /// next account from seeing them.
+  void signOut({bool wipeLocal = false}) {
+    state = const SignedOut();
+    if (!wipeLocal) return;
+    try {
+      unawaited(wipePendingPeople(ref.read(keyStoreProvider)));
+    } on Object {
+      // No key store in this scope (a test); nothing to wipe.
+    }
+  }
+
   void startOnboarding(OnboardingStep step) => state = Onboarding(step);
   void lock() => state = const Locked();
   void ready() => state = const Ready();

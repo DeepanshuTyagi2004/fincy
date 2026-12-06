@@ -333,11 +333,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Set a monthly limit and see what is left as you spend.';
 
   @override
-  String get splitsEmptyTitle => 'Splits are coming';
+  String get splitsEmptyTitle => 'No splits yet';
 
   @override
   String get splitsEmptyMessage =>
-      'Soon you will share an expense with friends and see who owes what. This arrives with the next update.';
+      'Split a bill with friends and see who owes what here.';
 
   @override
   String get debugMenuTitle => 'Debug menu';
@@ -626,6 +626,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileActionFailed => 'That did not work. Try again.';
+
+  @override
+  String get profileReauthPhone =>
+      'Verify with your phone number first. Sign out, sign in with your number, then delete the account.';
 
   @override
   String get profileEditAction => 'Edit profile';
@@ -1587,4 +1591,331 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get paywallAccountLinkMissing =>
       'The store did not link this purchase to your Fincy account. You have not lost it: contact support and we will sort it out.';
+
+  @override
+  String get splitsAdd => 'New split';
+
+  @override
+  String get splitsBack => 'Back';
+
+  @override
+  String get splitsLoading => 'Loading your splits';
+
+  @override
+  String get splitsErrorTitle => 'Could not load your splits';
+
+  @override
+  String get splitsErrorMessage => 'Check your connection and try again.';
+
+  @override
+  String get splitsErrorRetry => 'Try again';
+
+  @override
+  String get splitsEmptyAction => 'Split a bill';
+
+  @override
+  String get splitsGetBack => 'You get back';
+
+  @override
+  String get splitsYouOwe => 'You owe';
+
+  @override
+  String get splitsGroups => 'Groups';
+
+  @override
+  String get splitsPeople => 'People';
+
+  @override
+  String splitsMembersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitsSettled => 'Settled';
+
+  @override
+  String get splitsOwesYou => 'Owes you';
+
+  @override
+  String get splitsYouOweThem => 'You owe';
+
+  @override
+  String get splitsNotOnFincy => 'Not on Fincy yet';
+
+  @override
+  String get splitsMembers => 'Members';
+
+  @override
+  String get splitsExpenses => 'Expenses';
+
+  @override
+  String get splitsSettledUp => 'Settled up';
+
+  @override
+  String get splitsAllSettled => 'All settled';
+
+  @override
+  String splitsYouPaid(String date) {
+    return 'You paid · $date';
+  }
+
+  @override
+  String splitsPaidBy(String name, String date) {
+    return '$name paid · $date';
+  }
+
+  @override
+  String get splitsExpenseFallback => 'Shared expense';
+
+  @override
+  String get splitsNoExpenses => 'No expenses in this group yet.';
+
+  @override
+  String get splitsGroupSplit => 'Split a bill';
+
+  @override
+  String get splitsNotFoundTitle => 'Not found';
+
+  @override
+  String get splitsNotFoundMessage =>
+      'This group or person is not available any more.';
+
+  @override
+  String get splitsBalanceTitle => 'Balance';
+
+  @override
+  String splitsOwesYouAmount(String name, String amount) {
+    return '$name owes you $amount';
+  }
+
+  @override
+  String splitsYouOweAmount(String name, String amount) {
+    return 'You owe $name $amount';
+  }
+
+  @override
+  String get splitsSettleUp => 'Settle up';
+
+  @override
+  String get splitsHistory => 'History';
+
+  @override
+  String splitsPendingPhone(String phone) {
+    return 'Not on Fincy yet · $phone';
+  }
+
+  @override
+  String splitsSettledWith(String name) {
+    return 'You are settled up with $name.';
+  }
+
+  @override
+  String splitsSettleTitle(String name) {
+    return 'Settle up with $name';
+  }
+
+  @override
+  String get splitsReceiving => 'Receiving';
+
+  @override
+  String get splitsPaying => 'Paying';
+
+  @override
+  String get splitsAmount => 'Amount';
+
+  @override
+  String get splitsRecordReceived => 'Record a payment I received';
+
+  @override
+  String get splitsPayUpi => 'Pay via UPI';
+
+  @override
+  String get splitsRecordPaid => 'Record a payment';
+
+  @override
+  String get splitsUpiId => 'Their UPI ID';
+
+  @override
+  String get splitsNoUpiApp =>
+      'No UPI app found. Pay another way, then tap \"Record a payment\".';
+
+  @override
+  String get splitsAmountInvalid => 'Enter an amount above zero.';
+
+  @override
+  String get splitsSettleFailed => 'Could not record this. Try again.';
+
+  @override
+  String get splitsUpiNote => 'Fincy settle up';
+
+  @override
+  String get splitsNewTitle => 'Split the bill';
+
+  @override
+  String get splitsAmountLabel => 'Amount (₹)';
+
+  @override
+  String get splitsNoteLabel => 'What was it for?';
+
+  @override
+  String get splitsPickGroup => 'Groups';
+
+  @override
+  String get splitsPickPeople => 'People';
+
+  @override
+  String get splitsAddPerson => 'Add someone not on Fincy';
+
+  @override
+  String get splitsNameLabel => 'Name';
+
+  @override
+  String get splitsPhoneLabel => 'Phone number';
+
+  @override
+  String get splitsPersonSave => 'Add';
+
+  @override
+  String get splitsPersonInvalid => 'Enter a name and a phone number.';
+
+  @override
+  String get splitsPhoneLocal => 'Their number stays on this phone.';
+
+  @override
+  String get splitsEqually => 'Equally';
+
+  @override
+  String get splitsCustom => 'Custom';
+
+  @override
+  String get splitsYou => 'You';
+
+  @override
+  String get splitsPaidTheBill => 'Paid the bill';
+
+  @override
+  String get splitsWillOweYou => 'Will owe you';
+
+  @override
+  String get splitsSave => 'Save split';
+
+  @override
+  String splitsCustomMismatch(String total) {
+    return 'The shares must add up to $total.';
+  }
+
+  @override
+  String get splitsSaveFailed => 'Could not save the split. Try again.';
+
+  @override
+  String get splitsNeedPeople => 'Pick at least one person to split with.';
+
+  @override
+  String get splitsNeedAmount => 'Enter the bill amount first.';
+
+  @override
+  String splitsShareLabel(String name) {
+    return 'Share of $name';
+  }
+
+  @override
+  String get splitsWaitTitle => 'One moment';
+
+  @override
+  String get splitsWaitBody => 'Free plan: 3 splits a day without waiting';
+
+  @override
+  String get splitsWaitSeconds => 'seconds to go';
+
+  @override
+  String splitsWaitSemantics(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$seconds seconds to go',
+      one: '1 second to go',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitsWaitLoading => 'Getting your place in the queue';
+
+  @override
+  String get splitsWaitErrorTitle => 'Could not start the countdown';
+
+  @override
+  String get splitsGoUnlimited => 'Go unlimited';
+
+  @override
+  String get splitsLimitTitle => 'You\'ve used today\'s free splits';
+
+  @override
+  String get splitsLimitBody =>
+      'Free plan includes 3 splits a day, and 2 more after a short wait. Come back tomorrow, or go unlimited.';
+
+  @override
+  String get splitsLimitFree => '3 free';
+
+  @override
+  String get splitsLimitWait => '2 after a wait';
+
+  @override
+  String get splitsNotNow => 'Not now';
+
+  @override
+  String get splitsMoreTitle => 'More';
+
+  @override
+  String get splitsMoreLabel => 'More';
+
+  @override
+  String get splitsUpiHint =>
+      'Enter their UPI ID, like name@bank, to pay in your UPI app.';
+
+  @override
+  String splitsPaidConfirmTitle(String amount, String name) {
+    return 'Did you pay $amount to $name?';
+  }
+
+  @override
+  String get splitsPaidYes => 'Yes, I paid';
+
+  @override
+  String get splitsPaidNo => 'No, not yet';
+
+  @override
+  String get splitsNewGroup => 'New group';
+
+  @override
+  String get splitsGroupName => 'Group name';
+
+  @override
+  String get splitsGroupNameInvalid => 'Give the group a name.';
+
+  @override
+  String get splitsGroupMembers => 'Add people';
+
+  @override
+  String get splitsGroupCreate => 'Create group';
+
+  @override
+  String get splitsGroupFailed => 'Could not create the group. Try again.';
+
+  @override
+  String get splitsGroupOnlyYou =>
+      'Only you for now. People who join Fincy later can be added.';
+
+  @override
+  String get splitsCategoryTitle => 'Choose a category';
+
+  @override
+  String get txnNoCategoryRule =>
+      'There is no payee to remember a category for on this payment.';
 }

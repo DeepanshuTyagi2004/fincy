@@ -1,17 +1,28 @@
 import 'dart:async';
 
+import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/budgets/budget_amount.dart';
 import 'package:fincy/features/budgets/budget_providers.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/pump_fincy.dart' show smallPhone;
 import '../support/shell_harness.dart';
 
 const _premium = Entitlement(premium: true);
+
+class _Plan extends Notifier<Entitlement> {
+  @override
+  Entitlement build() => Entitlement.free;
+
+  void set(Entitlement e) => state = e;
+}
+
+final _planProvider = NotifierProvider<_Plan, Entitlement>(_Plan.new);
 
 Future<void> _openNew(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Add a budget'));
@@ -25,6 +36,10 @@ void main() {
       expect(parseBudgetPaise(' 1500.5 '), 150050);
       expect(parseBudgetPaise('0.07'), 7);
       expect(parseBudgetPaise('10000000'), maxBudgetPaise);
+      expect(parseBudgetPaise('5.'), 500);
+      expect(parseBudgetPaise('1500.'), 150000);
+      expect(parseBudgetPaise('.5'), 50);
+      expect(parseBudgetPaise('.05'), 5);
     });
 
     test('rejects blank, zero, negative, malformed and too large', () {
@@ -37,8 +52,9 @@ void main() {
         '1e3',
         '1,000',
         '1.234',
-        '.5',
-        '5.',
+        '.',
+        '..5',
+        '5..',
         'abc',
         '10000000.01',
         '123456789',
@@ -186,9 +202,7 @@ void main() {
       expect(find.textContaining('Enter an amount above zero'), findsNothing);
     });
 
-    shellTest('saves an overall budget and returns to the tab', (
-      tester,
-    ) async {
+    shellTest('saves an overall budget and returns to the tab', (tester) async {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, initialLocation: '/budgets');
       await _openNew(tester);
@@ -213,8 +227,10 @@ void main() {
       await pumpApp(tester, engine, initialLocation: '/budget/new');
       expect(find.byIcon(Icons.lock_outline), findsWidgets);
       await tester.tap(find.text('Food'));
-      await tester.pumpAndSettle();
-      expect(find.text('/paywall'), findsOneWidget);
+      // The paywall orb animates for ever: pump, do not settle.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(PaywallPage), findsOneWidget);
     });
 
     shellTest('Premium: saves a category budget', (tester) async {
@@ -232,6 +248,35 @@ void main() {
       final saved = (await tester.runAsync(engine.budgets))!;
       expect(saved.single.category, 'food');
       expect(saved.single.monthlyLimit, const Paise(200000));
+    });
+
+    shellTest('a plan that lapses on the form does not save a category', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budget/new',
+        overrides: [
+          entitlementProvider.overrideWith((ref) => ref.watch(_planProvider)),
+        ],
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(TextField)),
+      );
+      container.read(_planProvider.notifier).set(_premium);
+      await tester.pump();
+      await tester.tap(find.text('Food'));
+      await tester.pump();
+      container.read(_planProvider.notifier).set(Entitlement.free);
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), '2000');
+      await tester.tap(find.text('Save budget'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(PaywallPage), findsOneWidget);
+      expect(await tester.runAsync(engine.budgets), isEmpty);
     });
 
     shellTest('picking Overall again after a category works', (tester) async {
@@ -265,7 +310,10 @@ void main() {
         ],
       );
       await enter(tester, '100');
-      expect(find.text('Could not save the budget. Try again.'), findsOneWidget);
+      expect(
+        find.text('Could not save the budget. Try again.'),
+        findsOneWidget,
+      );
       expect(find.text('New budget'), findsOneWidget);
     });
   });

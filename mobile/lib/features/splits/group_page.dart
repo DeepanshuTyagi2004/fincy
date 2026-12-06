@@ -1,0 +1,244 @@
+import 'package:fincy_engine/fincy_engine.dart' show Paise;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/format.dart';
+import '../../app/routes.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/splits_tokens.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/amount_text.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/glass_panel.dart';
+import '../../widgets/rings.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/states.dart';
+import 'new_split_page.dart';
+import 'pending_people.dart';
+import 'splits_models.dart';
+import 'splits_repository.dart';
+import 'splits_widgets.dart';
+
+/// One group: the net balance in rings of member orbs, the members with what
+/// each owes, and the group's expenses.
+class GroupPage extends ConsumerWidget {
+  const GroupPage({super.key, required this.id});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final detail = ref.watch(groupDetailProvider(id));
+    final me = ref.watch(meIdProvider);
+
+    final Widget body;
+    if (detail.hasError || me.hasError) {
+      body = ErrorState(
+        title: l10n.splitsErrorTitle,
+        message: l10n.splitsErrorMessage,
+        actionLabel: l10n.splitsErrorRetry,
+        onAction: () {
+          ref
+            ..invalidate(groupDetailProvider(id))
+            ..invalidate(meIdProvider);
+        },
+      );
+    } else if (!detail.hasValue || !me.hasValue) {
+      body = LoadingState(message: l10n.splitsLoading);
+    } else {
+      body = _Content(
+        group: detail.requireValue,
+        me: me.requireValue,
+        pending: ref.watch(pendingPeopleProvider).value ?? const PendingState(),
+      );
+    }
+
+    return FincyScaffold(
+      body: Column(
+        children: [
+          SplitsHeader(title: detail.value?.name ?? l10n.splitsGroups),
+          Expanded(child: body),
+        ],
+      ),
+    );
+  }
+}
+
+class _Content extends StatelessWidget {
+  const _Content({
+    required this.group,
+    required this.me,
+    required this.pending,
+  });
+
+  final GroupDetail group;
+  final String me;
+  final PendingState pending;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final net = group.net;
+    final others = group.members.where((m) => m.userId != me).toList();
+    final caption = net > 0
+        ? l10n.splitsGetBack
+        : net < 0
+        ? l10n.splitsYouOwe
+        : l10n.splitsAllSettled;
+    String nameOf(String userId) => group.members
+        .firstWhere(
+          (m) => m.userId == userId,
+          orElse: () => Member(userId: userId, name: ''),
+        )
+        .name;
+    int netOf(String userId) => group.balances
+        .where((b) => b.userId == userId)
+        .fold(0, (a, b) => a + b.netPaise);
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        Space.screen,
+        Space.s8,
+        Space.screen,
+        FincyContentInset.of(context) + Space.s16,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Rings(
+              size: SplitsTokens.groupRings,
+              center: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    caption,
+                    style: text.bodyMedium!.copyWith(color: colors.text2),
+                  ),
+                  if (net != 0)
+                    AmountText(
+                      Paise(net.abs()),
+                      sign: net > 0 ? AmountSign.income : AmountSign.spend,
+                      size: AmountSize.large,
+                      alignment: Alignment.center,
+                    ),
+                ],
+              ),
+              satellites: [
+                for (
+                  var i = 0;
+                  i < others.length && i < SplitsTokens.maxRingOrbs;
+                  i++
+                )
+                  RingSatellite(
+                    angle: SplitsTokens.orbAngles[i],
+                    child: PersonOrb(
+                      id: others[i].userId,
+                      hue: others[i].orbHue,
+                      size: SplitsTokens.ringOrb,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Center(
+            child: Text(
+              '${group.name} · ${l10n.splitsMembersCount(group.members.length)}',
+              style: text.bodyMedium!.copyWith(color: colors.text3),
+            ),
+          ),
+          const SizedBox(height: Space.s24),
+          SectionHeader(title: l10n.splitsMembers),
+          const SizedBox(height: Space.s12),
+          GlassPanel(
+            child: Column(
+              children: separated([
+                for (final m in others)
+                  OrbRow(
+                    leading: PersonOrb(
+                      id: m.userId,
+                      hue: m.orbHue,
+                      size: SplitsTokens.rowOrb,
+                    ),
+                    title: m.name,
+                    subtitle: balanceCaption(l10n, netOf(m.userId)),
+                    trailing: netOf(m.userId) == 0
+                        ? null
+                        : BalanceAmount(netOf(m.userId)),
+                    onTap: () => context.push(
+                      Routes.personOf(m.userId, groupId: group.id),
+                    ),
+                  ),
+                for (final m in pending.inGroup(group.id))
+                  OrbRow(
+                    leading: PersonOrb(id: m.id, size: SplitsTokens.rowOrb),
+                    title: m.name,
+                    subtitle: l10n.splitsNotOnFincy,
+                    trailing: BalanceAmount(pending.net(m.id)),
+                    onTap: () => context.push(Routes.personOf(m.id)),
+                  ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: Space.s24),
+          SectionHeader(title: l10n.splitsExpenses),
+          const SizedBox(height: Space.s12),
+          GlassPanel(
+            child: group.expenses.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(Space.s16),
+                    child: Text(
+                      l10n.splitsNoExpenses,
+                      style: text.bodyMedium!.copyWith(color: colors.text3),
+                    ),
+                  )
+                : Column(
+                    children: separated([
+                      for (final e in group.expenses)
+                        OrbRow(
+                          leading: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.surface2,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: colors.line),
+                            ),
+                            child: SizedBox.square(
+                              dimension: SplitsTokens.rowOrb,
+                              child: Icon(
+                                Icons.receipt_long_outlined,
+                                size: Sizes.tileIcon,
+                                color: colors.text,
+                              ),
+                            ),
+                          ),
+                          title: e.note ?? l10n.splitsExpenseFallback,
+                          subtitle: e.payerUserId == me
+                              ? l10n.splitsYouPaid(formatIstDate(e.createdAt))
+                              : l10n.splitsPaidBy(
+                                  nameOf(e.payerUserId),
+                                  formatIstDate(e.createdAt),
+                                ),
+                          trailing: AmountText(Paise(e.paise)),
+                        ),
+                    ]),
+                  ),
+          ),
+          const SizedBox(height: Space.s16),
+          FincyButton(
+            label: l10n.splitsGroupSplit,
+            onPressed: () => context.push(
+              Routes.splitNew,
+              extra: SplitNewArgs(groupId: group.id),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

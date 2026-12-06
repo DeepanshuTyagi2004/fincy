@@ -210,6 +210,41 @@ class PlatformSignInService implements SignInService {
     }
   }
 
+  @override
+  Future<SignInProvider?> currentProvider() async {
+    try {
+      final user = (await _auth()).currentUser;
+      for (final info in user?.providerData ?? const <UserInfo>[]) {
+        switch (info.providerId) {
+          case 'google.com':
+            return SignInProvider.google;
+          case 'apple.com':
+            return SignInProvider.apple;
+          case 'phone':
+            return SignInProvider.phone;
+        }
+      }
+    } on Object {
+      return null;
+    }
+    return null;
+  }
+
+  @override
+  Future<String?> recentIdToken() async {
+    try {
+      final user = (await _auth()).currentUser;
+      final at = user?.metadata.lastSignInTime;
+      // Inside the server's 5 minute step-up window, with a minute to spare.
+      if (at == null || DateTime.now().difference(at).inMinutes >= 4) {
+        return null;
+      }
+      return await user!.getIdToken(true);
+    } on Object {
+      return null;
+    }
+  }
+
   List<int> _randomBytes(int n) {
     final random = Random.secure();
     return List<int>.generate(n, (_) => random.nextInt(256));

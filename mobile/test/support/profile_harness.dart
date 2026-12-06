@@ -29,13 +29,15 @@ Map<String, Object?> userJson({
 };
 
 class FakeReauth implements ReauthService {
-  FakeReauth({this.fail = false});
+  FakeReauth({this.fail = false, this.needsPhone = false});
   final bool fail;
+  final bool needsPhone;
   int calls = 0;
 
   @override
   Future<String> freshIdToken() async {
     calls++;
+    if (needsPhone) throw const ReauthNeedsPhone();
     if (fail) throw StateError('cancelled');
     return 'fresh-token';
   }

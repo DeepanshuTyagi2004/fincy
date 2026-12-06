@@ -10,6 +10,7 @@ import '../platform/contract.g.dart' show FincyHostApi;
 import '../features/auth/sign_in_service.dart';
 import '../features/lock/app_lock.dart';
 import '../features/onboarding/notification_permission.dart';
+import '../features/profile/profile_providers.dart' show themeModeProvider;
 import '../features/premium/premium_lifecycle.dart';
 import 'auth/auth_redirect.dart';
 import 'auth/auth_state.dart';
@@ -18,7 +19,9 @@ import 'bootstrap.dart';
 import 'import_controller.dart';
 import 'import_lifecycle.dart';
 import 'key_store.dart';
+import 'onboarding_flag.dart';
 import 'providers.dart';
+import '../features/splits/pending_people.dart';
 import 'router.dart';
 import 'startup_error_app.dart';
 import 'theme/fincy_theme.dart';
@@ -82,6 +85,10 @@ Future<Widget> _open({
     host: host,
     startOver: startOver,
   );
+  final onboarded = await readOnboarded(keys);
+  // The Keychain survives a reinstall: a first run starts without anyone's
+  // leftover pending people.
+  if (!onboarded) await wipePendingPeople(keys);
   final container = ProviderContainer(
     overrides: [
       engineProvider.overrideWithValue(start.engine),
@@ -107,10 +114,10 @@ Future<Widget> _open({
   );
 }
 
-/// The app: theme follows the system, routes from [createRouter]. With
+/// The app: theme follows the Settings choice, routes from [createRouter]. With
 /// [startedFresh] it shows a one-time notice that the saved data could not be
 /// opened.
-class FincyApp extends StatefulWidget {
+class FincyApp extends ConsumerStatefulWidget {
   const FincyApp({super.key, this.router, this.startedFresh = false});
 
   /// For tests that start on another route; the app owns its own otherwise.
@@ -118,10 +125,10 @@ class FincyApp extends StatefulWidget {
   final bool startedFresh;
 
   @override
-  State<FincyApp> createState() => _FincyAppState();
+  ConsumerState<FincyApp> createState() => _FincyAppState();
 }
 
-class _FincyAppState extends State<FincyApp> {
+class _FincyAppState extends ConsumerState<FincyApp> {
   late final GoRouter _router = widget.router ?? createRouter();
 
   @override
@@ -136,6 +143,7 @@ class _FincyAppState extends State<FincyApp> {
     onGenerateTitle: (context) => AppLocalizations.of(context).appName,
     theme: FincyTheme.light(),
     darkTheme: FincyTheme.dark(),
+    themeMode: ref.watch(themeModeProvider),
     localizationsDelegates: const [
       AppLocalizations.delegate,
       GlobalMaterialLocalizations.delegate,

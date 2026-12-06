@@ -473,11 +473,11 @@
   "@budgetsEmptyMessage": {
     "description": "Message of the Budgets empty state."
   },
-  "splitsEmptyTitle": "Splits are coming",
+  "splitsEmptyTitle": "No splits yet",
   "@splitsEmptyTitle": {
     "description": "Title of the Splits empty state."
   },
-  "splitsEmptyMessage": "Soon you will share an expense with friends and see who owes what. This arrives with the next update.",
+  "splitsEmptyMessage": "Split a bill with friends and see who owes what here.",
   "@splitsEmptyMessage": {
     "description": "Message of the Splits empty state."
   },
@@ -819,6 +819,7 @@
   "profileLoadErrorMessage": "Check your connection and try again.",
   "profileRetry": "Try again",
   "profileActionFailed": "That did not work. Try again.",
+  "profileReauthPhone": "Verify with your phone number first. Sign out, sign in with your number, then delete the account.",
   "profileEditAction": "Edit profile",
   "profileOrbLabel": "Your orb",
   "profilePersonalityStarting": "Getting started",
@@ -1729,5 +1730,457 @@
   "paywallAccountLinkMissing": "The store did not link this purchase to your Fincy account. You have not lost it: contact support and we will sort it out.",
   "@paywallAccountLinkMissing": {
     "description": "Status when the backend says the purchase carries no Fincy user id."
+  },
+  "splitsAdd": "New split",
+  "@splitsAdd": {
+    "description": "Splits: New split"
+  },
+  "splitsBack": "Back",
+  "@splitsBack": {
+    "description": "Splits: Back"
+  },
+  "splitsLoading": "Loading your splits",
+  "@splitsLoading": {
+    "description": "Splits: Loading your splits"
+  },
+  "splitsErrorTitle": "Could not load your splits",
+  "@splitsErrorTitle": {
+    "description": "Splits: Could not load your splits"
+  },
+  "splitsErrorMessage": "Check your connection and try again.",
+  "@splitsErrorMessage": {
+    "description": "Splits: Check your connection and try again."
+  },
+  "splitsErrorRetry": "Try again",
+  "@splitsErrorRetry": {
+    "description": "Splits: Try again"
+  },
+  "splitsEmptyAction": "Split a bill",
+  "@splitsEmptyAction": {
+    "description": "Splits: Split a bill"
+  },
+  "splitsGetBack": "You get back",
+  "@splitsGetBack": {
+    "description": "Splits: You get back"
+  },
+  "splitsYouOwe": "You owe",
+  "@splitsYouOwe": {
+    "description": "Splits: You owe"
+  },
+  "splitsGroups": "Groups",
+  "@splitsGroups": {
+    "description": "Splits: Groups"
+  },
+  "splitsPeople": "People",
+  "@splitsPeople": {
+    "description": "Splits: People"
+  },
+  "splitsMembersCount": "{count, plural, =1{1 person} other{{count} people}}",
+  "@splitsMembersCount": {
+    "description": "Splits: {count, plural, =1{1 person} other{{count} people}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitsSettled": "Settled",
+  "@splitsSettled": {
+    "description": "Splits: Settled"
+  },
+  "splitsOwesYou": "Owes you",
+  "@splitsOwesYou": {
+    "description": "Splits: Owes you"
+  },
+  "splitsYouOweThem": "You owe",
+  "@splitsYouOweThem": {
+    "description": "Splits: You owe"
+  },
+  "splitsNotOnFincy": "Not on Fincy yet",
+  "@splitsNotOnFincy": {
+    "description": "Splits: Not on Fincy yet"
+  },
+  "splitsMembers": "Members",
+  "@splitsMembers": {
+    "description": "Splits: Members"
+  },
+  "splitsExpenses": "Expenses",
+  "@splitsExpenses": {
+    "description": "Splits: Expenses"
+  },
+  "splitsSettledUp": "Settled up",
+  "@splitsSettledUp": {
+    "description": "Splits: Settled up"
+  },
+  "splitsAllSettled": "All settled",
+  "@splitsAllSettled": {
+    "description": "Splits: All settled"
+  },
+  "splitsYouPaid": "You paid · {date}",
+  "@splitsYouPaid": {
+    "description": "Splits: You paid · {date}",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsPaidBy": "{name} paid · {date}",
+  "@splitsPaidBy": {
+    "description": "Splits: {name} paid · {date}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsExpenseFallback": "Shared expense",
+  "@splitsExpenseFallback": {
+    "description": "Splits: Shared expense"
+  },
+  "splitsNoExpenses": "No expenses in this group yet.",
+  "@splitsNoExpenses": {
+    "description": "Splits: No expenses in this group yet."
+  },
+  "splitsGroupSplit": "Split a bill",
+  "@splitsGroupSplit": {
+    "description": "Splits: Split a bill"
+  },
+  "splitsNotFoundTitle": "Not found",
+  "@splitsNotFoundTitle": {
+    "description": "Splits: Not found"
+  },
+  "splitsNotFoundMessage": "This group or person is not available any more.",
+  "@splitsNotFoundMessage": {
+    "description": "Splits: This group or person is not available any more."
+  },
+  "splitsBalanceTitle": "Balance",
+  "@splitsBalanceTitle": {
+    "description": "Splits: Balance"
+  },
+  "splitsOwesYouAmount": "{name} owes you {amount}",
+  "@splitsOwesYouAmount": {
+    "description": "Splits: {name} owes you {amount}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsYouOweAmount": "You owe {name} {amount}",
+  "@splitsYouOweAmount": {
+    "description": "Splits: You owe {name} {amount}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsSettleUp": "Settle up",
+  "@splitsSettleUp": {
+    "description": "Splits: Settle up"
+  },
+  "splitsHistory": "History",
+  "@splitsHistory": {
+    "description": "Splits: History"
+  },
+  "splitsPendingPhone": "Not on Fincy yet · {phone}",
+  "@splitsPendingPhone": {
+    "description": "Splits: Not on Fincy yet · {phone}",
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsSettledWith": "You are settled up with {name}.",
+  "@splitsSettledWith": {
+    "description": "Splits: You are settled up with {name}.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsSettleTitle": "Settle up with {name}",
+  "@splitsSettleTitle": {
+    "description": "Splits: Settle up with {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsReceiving": "Receiving",
+  "@splitsReceiving": {
+    "description": "Splits: Receiving"
+  },
+  "splitsPaying": "Paying",
+  "@splitsPaying": {
+    "description": "Splits: Paying"
+  },
+  "splitsAmount": "Amount",
+  "@splitsAmount": {
+    "description": "Splits: Amount"
+  },
+  "splitsRecordReceived": "Record a payment I received",
+  "@splitsRecordReceived": {
+    "description": "Splits: Record a payment I received"
+  },
+  "splitsPayUpi": "Pay via UPI",
+  "@splitsPayUpi": {
+    "description": "Splits: Pay with UPI"
+  },
+  "splitsRecordPaid": "Record a payment",
+  "@splitsRecordPaid": {
+    "description": "Splits: I already paid"
+  },
+  "splitsUpiId": "Their UPI ID",
+  "@splitsUpiId": {
+    "description": "Splits: Their UPI ID (optional)"
+  },
+  "splitsNoUpiApp": "No UPI app found. Pay another way, then tap \"Record a payment\".",
+  "@splitsNoUpiApp": {
+    "description": "Splits: No UPI app found. Pay another way, then tap \"I already paid\""
+  },
+  "splitsAmountInvalid": "Enter an amount above zero.",
+  "@splitsAmountInvalid": {
+    "description": "Splits: Enter an amount above zero."
+  },
+  "splitsSettleFailed": "Could not record this. Try again.",
+  "@splitsSettleFailed": {
+    "description": "Splits: Could not record this. Try again."
+  },
+  "splitsUpiNote": "Fincy settle up",
+  "@splitsUpiNote": {
+    "description": "Splits: Fincy settle up"
+  },
+  "splitsNewTitle": "Split the bill",
+  "@splitsNewTitle": {
+    "description": "Splits: Split the bill"
+  },
+  "splitsAmountLabel": "Amount (₹)",
+  "@splitsAmountLabel": {
+    "description": "Splits: Amount (₹)"
+  },
+  "splitsNoteLabel": "What was it for?",
+  "@splitsNoteLabel": {
+    "description": "Splits: What was it for?"
+  },
+  "splitsPickGroup": "Groups",
+  "@splitsPickGroup": {
+    "description": "Splits: Groups"
+  },
+  "splitsPickPeople": "People",
+  "@splitsPickPeople": {
+    "description": "Splits: People"
+  },
+  "splitsAddPerson": "Add someone not on Fincy",
+  "@splitsAddPerson": {
+    "description": "Splits: Add someone not on Fincy"
+  },
+  "splitsNameLabel": "Name",
+  "@splitsNameLabel": {
+    "description": "Splits: Name"
+  },
+  "splitsPhoneLabel": "Phone number",
+  "@splitsPhoneLabel": {
+    "description": "Splits: Phone number"
+  },
+  "splitsPersonSave": "Add",
+  "@splitsPersonSave": {
+    "description": "Splits: Add"
+  },
+  "splitsPersonInvalid": "Enter a name and a phone number.",
+  "@splitsPersonInvalid": {
+    "description": "Splits: Enter a name and a phone number."
+  },
+  "splitsPhoneLocal": "Their number stays on this phone.",
+  "@splitsPhoneLocal": {
+    "description": "Splits: Their number stays on this phone."
+  },
+  "splitsEqually": "Equally",
+  "@splitsEqually": {
+    "description": "Splits: Equally"
+  },
+  "splitsCustom": "Custom",
+  "@splitsCustom": {
+    "description": "Splits: Custom"
+  },
+  "splitsYou": "You",
+  "@splitsYou": {
+    "description": "Splits: You"
+  },
+  "splitsPaidTheBill": "Paid the bill",
+  "@splitsPaidTheBill": {
+    "description": "Splits: Paid the bill"
+  },
+  "splitsWillOweYou": "Will owe you",
+  "@splitsWillOweYou": {
+    "description": "Splits: Will owe you"
+  },
+  "splitsSave": "Save split",
+  "@splitsSave": {
+    "description": "Splits: Save split"
+  },
+  "splitsCustomMismatch": "The shares must add up to {total}.",
+  "@splitsCustomMismatch": {
+    "description": "Splits: The shares must add up to {total}.",
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsSaveFailed": "Could not save the split. Try again.",
+  "@splitsSaveFailed": {
+    "description": "Splits: Could not save the split. Try again."
+  },
+  "splitsNeedPeople": "Pick at least one person to split with.",
+  "@splitsNeedPeople": {
+    "description": "Splits: Pick at least one person to split with."
+  },
+  "splitsNeedAmount": "Enter the bill amount first.",
+  "@splitsNeedAmount": {
+    "description": "Splits: Enter the bill amount first."
+  },
+  "splitsShareLabel": "Share of {name}",
+  "@splitsShareLabel": {
+    "description": "Splits: Share of {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsWaitTitle": "One moment",
+  "@splitsWaitTitle": {
+    "description": "Splits: One moment"
+  },
+  "splitsWaitBody": "Free plan: 3 splits a day without waiting",
+  "@splitsWaitBody": {
+    "description": "Splits: Free plan: 3 splits a day without waiting"
+  },
+  "splitsWaitSeconds": "seconds to go",
+  "@splitsWaitSeconds": {
+    "description": "Splits: seconds to go"
+  },
+  "splitsWaitSemantics": "{seconds, plural, =1{1 second to go} other{{seconds} seconds to go}}",
+  "@splitsWaitSemantics": {
+    "description": "Splits: {seconds, plural, =1{1 second to go} other{{seconds} seconds",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "splitsWaitLoading": "Getting your place in the queue",
+  "@splitsWaitLoading": {
+    "description": "Splits: Getting your place in the queue"
+  },
+  "splitsWaitErrorTitle": "Could not start the countdown",
+  "@splitsWaitErrorTitle": {
+    "description": "Splits: Could not start the countdown"
+  },
+  "splitsGoUnlimited": "Go unlimited",
+  "@splitsGoUnlimited": {
+    "description": "Splits: Go unlimited"
+  },
+  "splitsLimitTitle": "You've used today's free splits",
+  "@splitsLimitTitle": {
+    "description": "Splits: You've used today's free splits"
+  },
+  "splitsLimitBody": "Free plan includes 3 splits a day, and 2 more after a short wait. Come back tomorrow, or go unlimited.",
+  "@splitsLimitBody": {
+    "description": "Splits: Free plan includes 3 splits a day, and 2 more after a short "
+  },
+  "splitsLimitFree": "3 free",
+  "@splitsLimitFree": {
+    "description": "Splits: 3 free"
+  },
+  "splitsLimitWait": "2 after a wait",
+  "@splitsLimitWait": {
+    "description": "Splits: 2 after a wait"
+  },
+  "splitsNotNow": "Not now",
+  "@splitsNotNow": {
+    "description": "Splits: Not now"
+  },
+  "splitsMoreTitle": "More",
+  "@splitsMoreTitle": {
+    "description": "Splits: More"
+  },
+  "splitsMoreLabel": "More",
+  "@splitsMoreLabel": {
+    "description": "Splits: More"
+  },
+  "splitsUpiHint": "Enter their UPI ID, like name@bank, to pay in your UPI app.",
+  "@splitsUpiHint": {
+    "description": "Splits: Enter their UPI ID, like name@bank, to pay in your UPI app."
+  },
+  "splitsPaidConfirmTitle": "Did you pay {amount} to {name}?",
+  "@splitsPaidConfirmTitle": {
+    "description": "Splits: Did you pay {amount} to {name}?",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsPaidYes": "Yes, I paid",
+  "@splitsPaidYes": {
+    "description": "Splits: Yes, I paid"
+  },
+  "splitsPaidNo": "No, not yet",
+  "@splitsPaidNo": {
+    "description": "Splits: No, not yet"
+  },
+  "splitsNewGroup": "New group",
+  "@splitsNewGroup": {
+    "description": "Splits: New group"
+  },
+  "splitsGroupName": "Group name",
+  "@splitsGroupName": {
+    "description": "Splits: Group name"
+  },
+  "splitsGroupNameInvalid": "Give the group a name.",
+  "@splitsGroupNameInvalid": {
+    "description": "Splits: Give the group a name."
+  },
+  "splitsGroupMembers": "Add people",
+  "@splitsGroupMembers": {
+    "description": "Splits: Add people"
+  },
+  "splitsGroupCreate": "Create group",
+  "@splitsGroupCreate": {
+    "description": "Splits: Create group"
+  },
+  "splitsGroupFailed": "Could not create the group. Try again.",
+  "@splitsGroupFailed": {
+    "description": "Splits: Could not create the group. Try again."
+  },
+  "splitsGroupOnlyYou": "Only you for now. People who join Fincy later can be added.",
+  "@splitsGroupOnlyYou": {
+    "description": "Splits: Only you for now. People who join Fincy later can be added."
+  },
+  "splitsCategoryTitle": "Choose a category",
+  "@splitsCategoryTitle": {
+    "description": "Splits: Choose a category"
+  },
+  "txnNoCategoryRule": "There is no payee to remember a category for on this payment.",
+  "@txnNoCategoryRule": {
+    "description": "Why Change category is off: the payment has neither a UPI ID nor a payee."
   }
 }

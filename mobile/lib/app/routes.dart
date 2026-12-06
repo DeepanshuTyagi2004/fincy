@@ -40,18 +40,17 @@ abstract final class Routes {
   static const group = '/group/:id';
   static String groupOf(String id) => '/group/$id';
   static const person = '/person/:id';
-  static String personOf(String id) => '/person/$id';
+  static String personOf(String id, {String? groupId}) =>
+      groupId == null ? '/person/$id' : '/person/$id?group=$groupId';
   static const settle = '/settle/:id';
-  static String settleOf(String id) => '/settle/$id';
+  static String settleOf(String id, {String? groupId}) =>
+      groupId == null ? '/settle/$id' : '/settle/$id?group=$groupId';
+  static const groupNew = '/groups/new';
+  static const splitNew = '/split/new';
+  static const splitWait = '/split/wait';
+  static const splitLimit = '/split/limit';
   static const paywall = '/paywall';
   static const trends = '/trends';
   static const recurring = '/recurring';
   static const budgetNew = '/budget/new';
-
-  /// The routes Wave B screens replace; each shows a placeholder until then.
-  static const placeholders = [
-    group,
-    person,
-    settle,
-  ];
 }

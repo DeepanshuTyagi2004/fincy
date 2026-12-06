@@ -16,7 +16,10 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/states.dart';
-import '../shell/coming_soon_sheet.dart';
+import '../../app/routes.dart';
+import '../splits/more_sheet.dart';
+import '../splits/new_split_page.dart';
+import 'category_sheet.dart';
 import 'entry_display.dart';
 
 /// One transaction, pushed above the shell. An id that is not in the ledger
@@ -54,6 +57,9 @@ class TransactionPage extends ConsumerWidget {
           entry: matches.first,
           all: entries,
           now: ref.watch(nowProvider),
+          onChangeCategory: _rulePattern(matches.first) == null
+              ? null
+              : () => _changeCategory(context, ref, matches.first),
         );
       },
     );
@@ -96,8 +102,22 @@ class TransactionPage extends ConsumerWidget {
                     ),
                   ),
                 ),
-                // Balances the back button so the title stays centred.
-                const SizedBox.square(dimension: Space.minTarget),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.glass,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: colors.glassLine),
+                  ),
+                  child: SizedBox.square(
+                    dimension: Space.minTarget,
+                    child: IconButton(
+                      key: const ValueKey('txn-more'),
+                      tooltip: l10n.splitsMoreLabel,
+                      icon: const Icon(Icons.more_horiz_rounded),
+                      onPressed: () => _more(context, ref, ledger.value),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -108,8 +128,61 @@ class TransactionPage extends ConsumerWidget {
   }
 }
 
+extension on TransactionPage {
+  Future<void> _more(
+    BuildContext context,
+    WidgetRef ref,
+    List<LedgerEntry>? entries,
+  ) async {
+    final matches = entries?.where((e) => e.id == id);
+    final found = matches == null || matches.isEmpty ? null : matches.first;
+    final action = await showMoreSheet(
+      context,
+      canChangeCategory: found != null && _rulePattern(found) != null,
+    );
+    if (!context.mounted || action == null || found == null) return;
+    switch (action) {
+      case MoreAction.changeCategory:
+        await _changeCategory(context, ref, found);
+      case MoreAction.split:
+        _startSplit(context, found);
+    }
+  }
+}
+
+String? _rulePattern(LedgerEntry entry) => entry.upiId ?? entry.payee;
+
+/// A user correction (#5): every payment to this UPI ID (or payee) takes the
+/// chosen category from now on.
+Future<void> _changeCategory(
+  BuildContext context,
+  WidgetRef ref,
+  LedgerEntry entry,
+) async {
+  final pattern = _rulePattern(entry)!;
+  final category = await showCategorySheet(context);
+  if (category == null) return;
+  await ref.read(engineProvider).upsertRule(pattern, category);
+}
+
+/// Opens the split screen with this payment's amount and payee.
+void _startSplit(BuildContext context, LedgerEntry entry) => context.push(
+  Routes.splitNew,
+  extra: SplitNewArgs(
+    paise: entry.amount.value,
+    note: entry.payeeName(AppLocalizations.of(context)),
+  ),
+);
+
 class _Detail extends StatelessWidget {
-  const _Detail({required this.entry, required this.all, required this.now});
+  const _Detail({
+    required this.entry,
+    required this.all,
+    required this.now,
+    required this.onChangeCategory,
+  });
+
+  final VoidCallback? onChangeCategory;
 
   final LedgerEntry entry;
   final List<LedgerEntry> all;
@@ -243,18 +316,22 @@ class _Detail extends StatelessWidget {
               secondary: FincyButton(
                 label: l10n.txnChangeCategory,
                 kind: FincyButtonKind.secondary,
-                onPressed: () => showComingSoonSheet(
-                  context,
-                  ComingSoonFeature.changeCategory,
-                ),
+                onPressed: onChangeCategory,
               ),
               primary: FincyButton(
                 label: l10n.txnSplitThis,
-                onPressed: () =>
-                    showComingSoonSheet(context, ComingSoonFeature.split),
+                onPressed: () => _startSplit(context, entry),
               ),
             ),
           ),
+          if (onChangeCategory == null) ...[
+            const SizedBox(height: Space.s8),
+            Text(
+              l10n.txnNoCategoryRule,
+              textAlign: TextAlign.center,
+              style: text.bodySmall!.copyWith(color: colors.text3),
+            ),
+          ],
         ],
       ),
     );
