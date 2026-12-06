@@ -3427,7 +3427,7 @@ function reset(keep) { // keep: a first-run restart keeps the side-panel review 
   flyClear();
   spTimers.splice(0).forEach(clearTimeout); S.sp.pending = null; gateClose(); S.reopen = '';
   flowClose(); Orbs.setState('calm'); $('#splash', phone).classList.add('gone');
-  S.living = true; Living.sync(); S.now = null; clockPaint();
+  S.living = true; Living.sync(); S.now = null; setThemePick('dark'); clockPaint(); // the restored pick is applied, not only stored
   Object.assign(S, { countdownSecs: 10, start: 'signed', user: null });
   if (!keep) Object.assign(S, { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, otpCode: '482913', failNext: '' });
   Object.assign(S, { pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' } });
@@ -3614,7 +3614,7 @@ if (still) {
   if (STILLS[v]) STILLS[v]();
 } else if (location.hash === '#selftest') {
   setMotion('reduce');
-  scr('home').classList.add('show'); enter(scr('home'));
+  scr('home').classList.add('show'); enter(scr('home')); clockPaint();
   window.__fincy = { S, Orbs, orbHue, orb, rings, dotArc, startAs, flowGo, flowExit, setPlan, setPlatform, flowBack, reset: () => { reset(); setTheme('dark'); } }; // a failing light check must not leak light mode
   Object.assign(window.__fincy, { setLiving, Living });
   Object.assign(window.__fincy, { simulatePayment, MONEY, moneyReset });
@@ -3625,6 +3625,7 @@ if (still) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) setMotion('reduce');
   if (matchMedia('(prefers-color-scheme: light)').matches) setTheme('light');
   scr('home').classList.add('show');
+  clockPaint(); if (S.themePick === 'auto') setThemePick('auto'); // greeting, tint and Auto theme from the first frame
   splash();
 }
 }

@@ -1182,6 +1182,12 @@
     click('#sh-cat [data-act="close"]'); await wait(50);
     ok(window.__fincy.S.ruleEdit == null, 'ruleEdit not cleared on dismiss');
   });
+  check('reset repaints the clock and theme at once', async () => {
+    const F = window.__fincy; F.setThemePick('light'); F.reset(); F.setNow(9);
+    ok(document.querySelector('#greet').textContent === 'Good morning', 'greeting without waiting');
+    F.setNow(14); F.setThemePick('auto'); F.reset(); ok(document.documentElement.dataset.theme === 'dark' && F.S.themePick === 'dark', 'reset applies the pick');
+    ok(F.S.now === null, 'clock back to live');
+  });
   // ---- end of checks ----
 
   (async () => {
