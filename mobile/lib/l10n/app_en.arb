@@ -2295,6 +2295,10 @@
   "@reverifySend": {
     "description": "Re-verify screen: sends the code."
   },
+  "signInDataCleared": "A different account signed in, so the last account's data on this phone was cleared.",
+  "@signInDataCleared": {
+    "description": "Home: shown once after another account's data was erased at sign-in."
+  },
   "signInReferralToggle": "Have an invite code?",
   "@signInReferralToggle": {
     "description": "Sign-in: reveals the invite code field."

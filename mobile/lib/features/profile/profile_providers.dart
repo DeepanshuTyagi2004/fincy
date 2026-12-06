@@ -4,11 +4,11 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart' show ThemeMode;
 
+import '../../app/local_data.dart';
 import '../../app/api/api_exception.dart';
 import '../../app/api/api_providers.dart';
 import '../../app/auth/auth_state.dart';
 import '../../app/clock.dart';
-import '../../app/import_controller.dart';
 import '../../app/onboarding_flag.dart';
 import '../../app/providers.dart';
 import '../../app/theme/orb_tokens.dart';
@@ -283,11 +283,9 @@ class AccountActions {
   }
 
   Future<void> _wipeLocal() async {
-    // A running import must stop first, or it re-inserts after the wipe.
-    await _ref.read(importControllerProvider.notifier).stop();
     try {
-      await _ref.read(engineProvider).wipe();
-    } on Object {
+      await wipeLocalData(_ref);
+    } on LocalWipeFailed {
       throw const DataNotCleared();
     }
   }

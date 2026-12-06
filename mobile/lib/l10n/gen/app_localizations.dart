@@ -3520,6 +3520,12 @@ abstract class AppLocalizations {
   /// **'Send code'**
   String get reverifySend;
 
+  /// Home: shown once after another account's data was erased at sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'A different account signed in, so the last account\'s data on this phone was cleared.'**
+  String get signInDataCleared;
+
   /// Sign-in: reveals the invite code field.
   ///
   /// In en, this message translates to:

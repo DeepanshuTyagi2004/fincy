@@ -2002,6 +2002,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reverifySend => 'Send code';
 
   @override
+  String get signInDataCleared =>
+      'A different account signed in, so the last account\'s data on this phone was cleared.';
+
+  @override
   String get signInReferralToggle => 'Have an invite code?';
 
   @override

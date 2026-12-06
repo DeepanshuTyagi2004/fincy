@@ -24,6 +24,7 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import '../auth/sign_in_controller.dart' show dataClearedNoticeProvider;
 import '../shell/coming_soon_sheet.dart';
 import '../splits/pending_settle.dart';
 import 'hero_card.dart';
@@ -58,7 +59,19 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _resumeSettle());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showClearedNotice();
+      _resumeSettle();
+    });
+  }
+
+  /// A sign-in of a different account erased the last one's data: say so once.
+  void _showClearedNotice() {
+    if (!mounted || !ref.read(dataClearedNoticeProvider)) return;
+    ref.read(dataClearedNoticeProvider.notifier).dismiss();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).signInDataCleared)),
+    );
   }
 
   /// A "Did you pay?" question left open (the app was locked or restarted

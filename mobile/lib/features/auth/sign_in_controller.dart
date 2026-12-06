@@ -7,6 +7,7 @@ import '../../app/api/api_exception.dart';
 import '../../app/api/api_providers.dart';
 import '../../app/auth/auth_state.dart';
 import '../../app/import_controller.dart';
+import '../../app/local_data.dart';
 import '../../app/onboarding_flag.dart';
 import '../../app/providers.dart';
 import '../lock/app_lock.dart';
@@ -54,6 +55,20 @@ class SignedInName extends Notifier<String?> {
 
 final signedInNameProvider = NotifierProvider<SignedInName, String?>(
   SignedInName.new,
+);
+
+/// Set when a sign-in erased another account's data from this phone; Home
+/// says so once.
+class DataClearedNotice extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void show() => state = true;
+  void dismiss() => state = false;
+}
+
+final dataClearedNoticeProvider = NotifierProvider<DataClearedNotice, bool>(
+  DataClearedNotice.new,
 );
 
 /// An invite code is 4 to 16 letters and digits (the server's are 6).
@@ -237,6 +252,7 @@ class SignInController extends Notifier<SignInState> {
         : 'android';
     final referral = ref.read(referralInputProvider).toUpperCase();
     final bool isNew;
+    final String? userId;
     try {
       final res = await api.authenticate(
         result.isTruecaller ? '/v1/auth/truecaller' : '/v1/auth/firebase',
@@ -252,6 +268,7 @@ class SignInController extends Notifier<SignInState> {
       );
       isNew = res['isNew'] == true;
       final user = res['user'] as Map<String, Object?>?;
+      userId = user?['id'] as String?;
       final known = user?['name'] as String?;
       ref
           .read(signedInNameProvider.notifier)
@@ -280,6 +297,22 @@ class SignInController extends Notifier<SignInState> {
     ref.read(referralInputProvider.notifier).set('');
     final keys = ref.read(keyStoreProvider);
     final auth = ref.read(authStateProvider.notifier);
+    if (userId != null) {
+      // Another person's data on this phone (a forced sign-out kept it) goes
+      // before this one enters the app; the same person keeps theirs.
+      final owner = await readDataOwner(ref);
+      if (owner != null && owner != userId) {
+        try {
+          await wipeLocalData(ref);
+        } on LocalWipeFailed {
+          await api.signOut();
+          _fail(SignInFailureKind.failed);
+          return;
+        }
+        ref.read(dataClearedNoticeProvider.notifier).show();
+      }
+      await writeDataOwner(ref, userId);
+    }
     if (isNew) {
       // A new account always gets the first-run steps, whatever an earlier
       // account left on this phone.
