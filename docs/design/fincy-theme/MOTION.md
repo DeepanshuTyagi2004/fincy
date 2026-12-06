@@ -73,3 +73,10 @@ The dot-matrix "fincy" wordmark gathers from scattered dots (about 1 s), the tea
 - Haptics per interaction (press, save, sheet snap).
 - Whether the hero sculpture reacts to scroll or device tilt.
 - Exact Flutter building blocks (for example a container-transform helper package): to be chosen when the first screen is built, per `CODING_RULES.md`.
+
+## 8. Orbs, flow layer, countdown and paywall (2026-12-06)
+
+- **Orb states:** calm (slow flow, gentle breathing), pay (swells to 1.08 for about 0.9 s with a brighter pulse, then back to calm), over (faster, busier flow, more petals), payday (brighter, faster, one swell). Changing state eases speed, energy and petal count over about 400 ms; it never snaps. Reduced motion: a fixed frame per seed, no flow, breathing or swell.
+- **Flow layer** (sign-in, OTP, swipes, SMS, import, lock): full-screen, no nav. Screens move with the shared-axis transition of §3 "Sheet step change", at screen scale (old out 120 ms accelerate, new in 300 ms emphasized, 30 px shift, back reverses). Leaving the flow fades Home in with its normal entrance.
+- **Countdown** (splits 4 and 5 of the day): a dot-matrix 10 to 0 that ticks once a second; "Save in 10 s" enables at 0. It still ticks in reduced motion, because the wait is the feature, not decoration.
+- **Paywall:** the action bar (plan cards, "Start 7-day free trial") is sticky at the bottom while the feature list scrolls. Purchase success: island confirmation "Premium is on", orb plays payday.

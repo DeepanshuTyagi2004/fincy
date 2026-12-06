@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Renders stills of prototype.html (screens/) and the two boards (fincy-dark.png, fincy-light.png)
+# Renders stills of prototype.html (screens/) and the four boards (fincy-{dark,light}.png, fincy-{dark,light}-new.png)
 # with headless Chrome. macOS path; override with CHROME=...
 # Env: OUT=<dir for stills, default screens>, SUFFIX=<appended to every still hash>, STILLS_ONLY=1 (skip the boards).
 set -euo pipefail
@@ -13,12 +13,15 @@ shot() { # out, width, height, url
   "$CHROME" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
     --virtual-time-budget=4000 --window-size="$2,$3" --screenshot="$1" "$4" 2>/dev/null
 }
-views=(home insights budgets splits detail split cat add chooser who)
-names=(01-home 02-insights 03-budgets 04-splits 05-detail 06-split 07-categorise 08-add 09-chooser 10-split-who)
+views=(home insights budgets splits detail split cat add chooser who signin otp swipes sms import lock profile settings alltx inbox group person settle countdown block paywall trendslocked)
+names=(01-home 02-insights 03-budgets 04-splits 05-detail 06-split 07-categorise 08-add 09-chooser 10-split-who 11-signin 12-otp 13-swipes 14-sms 15-import 16-lock 17-profile 18-settings 19-alltx 20-inbox 21-group 22-person 23-settle 24-countdown 25-block 26-paywall 27-trends-locked)
 for theme in dark light; do
   for i in "${!views[@]}"; do
     shot "$OUT/$theme-${names[$i]}.png" 390 844 "file://$PWD/prototype.html#still-$theme-${views[$i]}$SUFFIX"
   done
 done
-if [ "${STILLS_ONLY:-}" != 1 ]; then for theme in dark light; do shot "$PWD/fincy-$theme.png" 1896 3120 "file://$PWD/board.html#$theme"; done; fi
+if [ "${STILLS_ONLY:-}" != 1 ]; then for theme in dark light; do
+  shot "$PWD/fincy-$theme.png" 1896 3120 "file://$PWD/board.html#$theme"
+  shot "$PWD/fincy-$theme-new.png" 1896 5000 "file://$PWD/board-new.html#$theme"
+done; fi
 echo "Rendered to $PWD"
