@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fincy orb options v3</title>
+<style>
+:root{--bg:#0B0B0C;--surface:#151517;--s2:#1E1E21;--line:rgba(255,255,255,.07);--text:#F4F4F5;--t2:#A1A1AA;--t3:#86868F;--teal:#5CC8B2}
+*{box-sizing:border-box;margin:0}
+body{background:#060607;color:var(--text);font:15px/1.45 Geist,-apple-system,system-ui,sans-serif;padding:28px 28px 60px}
+h2{font-size:26px;font-weight:600;letter-spacing:-.01em}
+.sub{color:var(--t2);margin:6px 0 16px;max-width:900px}
+.refs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.refs span{font-size:12px;color:var(--t2);border:1px solid var(--line);border-radius:99px;padding:5px 11px}
+.ctrl{display:flex;gap:8px;align-items:center;margin-bottom:22px}
+.ctrl b{font-weight:500;color:var(--t2);font-size:13px;margin-right:6px}
+.ctrl button{background:var(--s2);color:var(--text);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font:inherit;font-size:13.5px;cursor:pointer}
+.ctrl button.on{background:var(--text);color:#0B0B0C}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;max-width:760px}
+.card{background:#0f0f11;border:1px solid var(--line);border-radius:26px;padding:16px;cursor:pointer;transition:border-color .2s}
+.card.selected{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
+.card h3{font-size:17px;font-weight:600;margin:14px 4px 4px}
+.card p{color:var(--t2);font-size:13.5px;margin:0 4px}
+.tag{display:inline-block;font-size:11.5px;margin:8px 4px 0;padding:3px 9px;border-radius:99px;background:rgba(92,200,178,.14);color:var(--teal)}
+.tag.warn{background:rgba(255,138,128,.13);color:#FF8A80}
+.phone{background:var(--bg);border-radius:30px;border:1px solid var(--line);height:560px;overflow:hidden;position:relative;padding:18px 16px}
+.hdr{display:flex;align-items:center;gap:10px}
+.hdr .g{font-size:12px;color:var(--t2)} .hdr .n{font-size:16px;font-weight:600}
+.prof{display:flex;flex-direction:column;align-items:center;margin-top:22px}
+.halo{position:relative;display:grid;place-items:center}
+.halo::before{content:"";position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(circle,var(--glow,rgba(92,200,178,.22)),transparent 62%);filter:blur(8px);transition:opacity .6s;opacity:var(--go,.7)}
+.prof .name{font-size:20px;font-weight:600;margin-top:16px}
+.prof .ph{font-size:13px;color:var(--t3)}
+.mood{font-size:12.5px;color:var(--t2);margin-top:10px;text-align:center;min-height:36px;padding:0 8px}
+.rows{margin-top:12px;background:var(--surface);border-radius:20px;border:1px solid var(--line)}
+.rows div{display:flex;justify-content:space-between;padding:12px 14px;font-size:13.5px;border-bottom:1px solid var(--line)}
+.rows div:last-child{border:0} .rows i{font-style:normal;color:var(--t3)}
+.others{display:flex;gap:10px;justify-content:center;margin-top:10px;align-items:center}
+.others small{color:var(--t3);font-size:11.5px}
+canvas.orb{display:block;border-radius:50%;transition:transform .55s cubic-bezier(.2,.8,.2,1);position:relative}
+canvas.orb.ping{transform:scale(1.08)}
+.live{margin-top:30px;max-width:1080px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.live div{background:#0f0f11;border:1px solid var(--line);border-radius:18px;padding:14px;font-size:13px;color:var(--t2)}
+.live b{display:block;color:var(--text);font-weight:600;font-size:14px;margin-bottom:4px}
+.wrap{position:relative;display:inline-block;border-radius:50%;flex:none;transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+.wrap.ping{transform:scale(1.08)}
+.wrap canvas.orb.ping{transform:none}
+.skin{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 30% 22%,rgb(255 255 255/.85) 0,rgb(255 255 255/.3) 12%,transparent 30%);
+  box-shadow:inset 0 calc(var(--s)*-.09) calc(var(--s)*.18) rgb(0 0 0/.28),inset 0 calc(var(--s)*.035) calc(var(--s)*.06) rgb(255 255 255/.5),inset 0 0 0 .5px rgb(255 255 255/.25),0 calc(var(--s)*.14) calc(var(--s)*.36) calc(var(--s)*-.12) var(--sh)}
+.gl{display:inline-block;border-radius:50%;flex:none;background:radial-gradient(circle at 30% 22%,rgb(255 255 255/.92) 0,rgb(255 255 255/.35) 13%,transparent 32%),radial-gradient(circle at 80% 88%,var(--lo) 0,transparent 58%),radial-gradient(circle at 18% 82%,var(--hi) 0,transparent 52%),linear-gradient(150deg,var(--hi),var(--mid) 52%,var(--lo));
+  box-shadow:inset 0 calc(var(--s)*-.09) calc(var(--s)*.18) rgb(0 0 0/.2),inset 0 calc(var(--s)*.035) calc(var(--s)*.06) rgb(255 255 255/.6),inset 0 0 0 .5px rgb(255 255 255/.25),0 calc(var(--s)*.14) calc(var(--s)*.36) calc(var(--s)*-.12) var(--sh);
+  width:var(--s);height:var(--s);animation:breathe var(--br,4s) ease-in-out infinite;transition:filter .5s}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+h4{margin-top:30px;font-size:16px;font-weight:600}
+</style></head><body>
+<h2>Living glass: teal or own colours?</h2>
+<p class="sub">Living glass is back. Left: Fincy teal only, in line with the current screens. Right: one hue per person. Try the states.</p>
+<div class="refs"><span>ElevenLabs UI: Orb (two-tone petals, dark ring, idle / listening / talking)</span><span>ElevenLabs UI: Matrix (round-cell dot matrix)</span><span>InterviewIQ ds/Orb (glass sphere, 8 hues, seeded, breathing / speaking)</span></div>
+<div class="ctrl"><b>State</b>
+  <button class="on" data-st="calm">Calm month</button>
+  <button data-st="pay">New payment arrives</button>
+  <button data-st="over">Over budget</button>
+  <button data-st="payday">Payday</button>
+</div>
+
+<div class="cards">
+  <div class="card" data-choice="b-living-glass-teal" onclick="toggleSelect(this)">
+    <div class="phone">
+      <div class="hdr"><span class="wrap" style="--s:38px;--sh:#5CC8B299"><canvas class="orb" data-size="38" data-c1="#CFF3EA" data-c2="#5CC8B2" data-c3="#14594D" data-seed="2"></canvas><span class="skin"></span></span><div><div class="g">Good evening</div><div class="n">Aarav</div></div></div>
+      <div class="prof"><div class="halo" style="--glow:rgba(92,200,178,.22)"><span class="wrap" style="--s:176px;--sh:#5CC8B299"><canvas class="orb" data-size="176" data-c1="#CFF3EA" data-c2="#5CC8B2" data-c3="#14594D" data-seed="2"></canvas><span class="skin"></span></span></div>
+        <div class="name">Aarav Sharma</div><div class="ph">+91 98xxx xx210</div><div class="mood"></div></div>
+      <div class="others"><small>Friends in a split:</small><span class="wrap" style="--s:30px;--sh:#5CC8B299"><canvas class="orb" data-size="30" data-c1="#CFF3EA" data-c2="#5CC8B2" data-c3="#14594D" data-seed="3"></canvas><span class="skin"></span></span><span class="wrap" style="--s:30px;--sh:#5CC8B299"><canvas class="orb" data-size="30" data-c1="#CFF3EA" data-c2="#5CC8B2" data-c3="#14594D" data-seed="4"></canvas><span class="skin"></span></span><span class="wrap" style="--s:30px;--sh:#5CC8B299"><canvas class="orb" data-size="30" data-c1="#CFF3EA" data-c2="#5CC8B2" data-c3="#14594D" data-seed="5"></canvas><span class="skin"></span></span><span class="wrap" style="--s:30px;--sh:#5CC8B299"><canvas class="orb" data-size="30" data-c1="#CFF3EA" data-c2="#5CC8B2" data-c3="#14594D" data-seed="6"></canvas><span class="skin"></span></span></div>
+      <div class="rows"><div>Bank accounts <i>3 found</i></div><div>App lock <i>On</i></div></div>
+    </div>
+    <h3>B1 · Living glass, Fincy teal</h3>
+    <p>Every orb in teal; each person's flow is different. Stays inside the current theme (#39).</p>
+    <span class="tag">In line with current screens</span>
+  </div>
+  <div class="card" data-choice="b-living-glass" onclick="toggleSelect(this)">
+    <div class="phone">
+      <div class="hdr"><span class="wrap" style="--s:38px;--sh:#9A6BFF99"><canvas class="orb" data-size="38" data-c1="#E4CCFF" data-c2="#9A6BFF" data-c3="#5B2BC0" data-seed="2"></canvas><span class="skin"></span></span><div><div class="g">Good evening</div><div class="n">Aarav</div></div></div>
+      <div class="prof"><div class="halo" style="--glow:rgba(154,107,255,.28)"><span class="wrap" style="--s:176px;--sh:#9A6BFF99"><canvas class="orb" data-size="176" data-c1="#E4CCFF" data-c2="#9A6BFF" data-c3="#5B2BC0" data-seed="2"></canvas><span class="skin"></span></span></div>
+        <div class="name">Aarav Sharma</div><div class="ph">+91 98xxx xx210</div><div class="mood"></div></div>
+      <div class="others"><small>Friends in a split:</small><span class="wrap" style="--s:30px;--sh:#4F8CFF99"><canvas class="orb" data-size="30" data-c1="#BFE0FF" data-c2="#4F8CFF" data-c3="#2230C8" data-seed="3"></canvas><span class="skin"></span></span><span class="wrap" style="--s:30px;--sh:#FFA43D99"><canvas class="orb" data-size="30" data-c1="#FFE0A8" data-c2="#FFA43D" data-c3="#D2541B" data-seed="4"></canvas><span class="skin"></span></span><span class="wrap" style="--s:30px;--sh:#34D39999"><canvas class="orb" data-size="30" data-c1="#C2F5D8" data-c2="#34D399" data-c3="#0B8A63" data-seed="5"></canvas><span class="skin"></span></span><span class="wrap" style="--s:30px;--sh:#D9D6D099"><canvas class="orb" data-size="30" data-c1="#FFFFFF" data-c2="#D9D6D0" data-c3="#8E8A83" data-seed="6"></canvas><span class="skin"></span></span></div>
+      <div class="rows"><div>Bank accounts <i>3 found</i></div><div>App lock <i>On</i></div></div>
+    </div>
+    <h3>B2 · Living glass, own colours</h3>
+    <p>Each person gets one of eight hues (your InterviewIQ palette). Colour appears only in orbs; teal stays for money and buttons.</p>
+    <span class="tag warn">Adds colour: changes #39</span>
+  </div>
+</div>
+
+<h4>What makes it feel alive (proposal, same for every option)</h4>
+<div class="live">
+  <div><b>Breathes</b>Slow drift when the month is calm. Faster and busier as spending runs ahead of budget.</div>
+  <div><b>Reacts</b>A swell and a bright pulse the moment a payment is read from SMS.</div>
+  <div><b>Yours alone</b>Petal count and flow come from your own spending mix and a seed, so no two orbs match.</div>
+  <div><b>Speaks your day</b>Greeting and Home cards change: "Payday today", "Rent due Friday", "Quiet week".</div>
+</div>
+
+<script>
+const VS=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
+const FS=`precision highp float;
+uniform vec2 res;uniform float t,energy,petals,seed,dots;uniform vec3 c1,c2,c3;uniform float glass;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+seed*17.3)*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<5;i++){v+=a*n(p);p=m*p;a*=.5;}return v;}
+vec4 field(vec2 uv){
+  float r=length(uv),a=atan(uv.y,uv.x);
+  float z=sqrt(max(0.,1.-r*r));
+  vec2 sp=uv/(0.55+0.45*z);                 // bulge: texture wraps the sphere
+  float tt=t;
+  vec2 q=vec2(fbm(sp*.85+vec2(0.,tt*.25)),fbm(sp*.85+vec2(5.2,1.3)-tt*.2));
+  float f=fbm(sp*.8+1.5*q+vec2(tt*.12,-tt*.08));
+  float g=fbm(sp*.95-1.4*q.yx+vec2(-tt*.1,tt*.14)+7.);
+  float w1=smoothstep(.42,.72,f+.22*cos(petals*a-tt*.9+r*3.)*energy*smoothstep(.05,.55,r));
+  float w2=smoothstep(.44,.74,g+.22*cos((petals-1.)*a+tt*.7-r*2.4)*energy*smoothstep(.05,.55,r));
+  vec3 base=mix(vec3(.012,.012,.016),mix(c3*.85,c2*.75,.5+.5*uv.y),glass);
+  vec3 col=base;
+  col=mix(col,c1,w1);
+  col=col+c2*w2*(1.-.55*w1);                // screen-like blend
+  col*=mix(.35+.65*pow(z,.7),.6+.4*z,glass);                   // depth
+  vec3 nrm=vec3(uv,z);
+  float rim=pow(1.-z,2.6);
+  col+=mix(c1,c2,.5+.5*sin(a+tt*.3))*rim*.55*energy;
+  float spec=pow(max(dot(nrm,normalize(vec3(-.45,.55,.7))),0.),48.);
+  col+=vec3(1.)*spec*.55;
+  col+=c1*.22*exp(-r*r*7.)*energy;          // inner glow
+  return vec4(col,max(w1,w2));
+}
+void main(){
+  vec2 fc=gl_FragCoord.xy;
+  vec2 uv=(fc*2.-res)/res.y;float r=length(uv);
+  float px=2./res.y;
+  vec3 col;float alpha=smoothstep(1.,1.-px*1.5,r);
+  if(dots>0.){
+    float cs=res.y/dots;vec2 cell=floor(fc/cs);vec2 cc=(cell+.5)*cs;
+    vec2 cuv=(cc*2.-res)/res.y;float cr=length(cuv);
+    float d=length(fc-cc);float dot=smoothstep(cs*.38,cs*.38-1.2,d);
+    vec4 F=field(cuv);float v=clamp(F.w*1.1+exp(-cr*cr*9.)*.35*energy,0.,1.);
+    vec3 lit=mix(c2,c1,v);
+    col=mix(mix(vec3(.012),c3*.22,glass),cr<.93?(v>.08?lit*(.35+.65*v):mix(vec3(.075),c3*.45,glass)):vec3(.012),dot);
+  } else {
+    col=field(uv).rgb;
+  }
+  float ring=smoothstep(.935,.95,r);col=mix(col,vec3(.105,.105,.118),ring*(1.-smoothstep(.985,1.,r))*(1.-glass));
+  gl_FragColor=vec4(col*alpha,alpha);
+}`;
+const S={calm:{spd:.55,e:.9,k:4,mood:"Calm month. You're ₹6,120 under budget.",go:.55},
+         pay:{spd:1.9,e:1.35,k:4,mood:"Swiggy −₹486 just came in.",go:1},
+         over:{spd:1.3,e:1.2,k:6,mood:"Food is ₹1,240 over budget.",go:.8},
+         payday:{spd:1.1,e:1.4,k:5,mood:"Payday. ₹82,000 received.",go:1}};
+let cur={spd:.55,e:.9,k:4},tgt=S.calm,clock=0;
+const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);
+const orbs=[...document.querySelectorAll('canvas.orb')].map(cv=>{
+  const s=+cv.dataset.size,dpr=Math.min(2,devicePixelRatio||1);cv.style.width=cv.style.height=s+'px';cv.width=cv.height=Math.round(s*dpr);
+  const gl=cv.getContext('webgl',{premultipliedAlpha:true,antialias:true});
+  const sh=(ty,src)=>{const o=gl.createShader(ty);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const U=k=>gl.getUniformLocation(pr,k);
+  gl.uniform3fv(U('c1'),hex(cv.dataset.c1));gl.uniform3fv(U('c2'),hex(cv.dataset.c2));gl.uniform1f(U('seed'),+cv.dataset.seed);gl.uniform3fv(U('c3'),hex(cv.dataset.c3||'#000000'));gl.uniform1f(U('glass'),cv.dataset.c3?1:0);
+  gl.uniform1f(U('dots'),+(cv.dataset.dots||0));gl.uniform2f(U('res'),cv.width,cv.height);
+  return {cv,gl,u:{t:U('t'),e:U('energy'),k:U('petals')},off:+cv.dataset.seed*13.7};
+});
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  for(const k of ['spd','e','k'])cur[k]+=((k==='e'?tgt.e:k==='spd'?tgt.spd:tgt.k)-cur[k])*Math.min(1,dt*2.5);
+  clock+=dt*cur.spd;
+  for(const o of orbs){const g=o.gl;g.viewport(0,0,o.cv.width,o.cv.height);g.uniform1f(o.u.t,clock+o.off);g.uniform1f(o.u.e,cur.e);g.uniform1f(o.u.k,cur.k);g.drawArrays(g.TRIANGLE_STRIP,0,4);}
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+let timer;
+function apply(name){tgt=S[name];
+  document.querySelectorAll('.mood').forEach(m=>m.textContent=tgt.mood);
+  document.querySelectorAll('.halo').forEach(h=>h.style.setProperty('--go',tgt.go));document.querySelectorAll('.gl').forEach(g=>{g.style.setProperty('--br',{calm:'4s',pay:'.9s',over:'1.8s',payday:'1.4s'}[name]);g.style.filter=name==='over'?'saturate(1.5) brightness(1.08)':''});
+  document.querySelectorAll('.ctrl button').forEach(b=>b.classList.toggle('on',b.dataset.st===name));
+  clearTimeout(timer);
+  if(name==='pay'||name==='payday'){document.querySelectorAll('.wrap').forEach(w=>w.classList.add('ping'));
+    timer=setTimeout(()=>{document.querySelectorAll('.wrap').forEach(w=>w.classList.remove('ping'));if(name==='pay'){tgt={...S.calm,mood:S.pay.mood}}},900);}
+}
+document.querySelectorAll('.ctrl button').forEach(b=>b.onclick=()=>apply(b.dataset.st));
+apply('calm');
+</script>
+</body></html>
