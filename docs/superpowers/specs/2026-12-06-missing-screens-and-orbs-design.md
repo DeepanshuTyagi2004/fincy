@@ -1,7 +1,7 @@
 # Missing screens and living orbs in the prototype — design
 
 **Date:** 2026-12-06
-**Decisions:** #61 (sign-in first), #62 (sign-in methods), #63 and #64 (free tier, split limit, premium list, gradual paywall), #66 (living glass orbs), #67 (existing screens keep their design)
+**Decisions:** #63 (sign-in first), #64 (sign-in methods), #65 and #66 (free tier, split limit, premium list, gradual paywall), #68 (living glass orbs), #69 (existing screens keep their design)
 **File:** `docs/design/fincy-theme/prototype.html`, extended in place
 **Orb reference:** `docs/design/fincy-theme/orb-study.html` (the owner-approved mockup, option B2; its card click handler is a leftover and does nothing)
 
@@ -17,7 +17,7 @@ The owner also wants the app to feel personal and alive. People are shown as liv
 
 - Every screen in §5 is reachable by clicking, in dark and light, with the current motion system.
 - A first-run flow (sign-in, swipes, permissions, import) and a returning-user flow (app lock).
-- The gradual paywall (#63, #64) works in the prototype: split counter, countdown, block, locked teasers, paywall, purchase success.
+- The gradual paywall (#65, #66) works in the prototype: split counter, countdown, block, locked teasers, paywall, purchase success.
 - One shared orb component used on new screens and in place of letter avatars on existing screens.
 - Self-test, stills and boards cover the new screens; the existing 61 checks still pass.
 
@@ -26,24 +26,24 @@ The owner also wants the app to feel personal and alive. People are shown as liv
 - Building these screens in the Flutter app. That is a later milestone with its own design.
 - Real sign-in, OTP, Truecaller, payments or permissions. All are simulated.
 - Final prices. The paywall shows placeholder prices (§5.6).
-- Empty, loading and error variants of the 10 existing screens. They would add designs to existing screens (#67). States are designed on new screens only (§5.8).
+- Empty, loading and error variants of the 10 existing screens. They would add designs to existing screens (#69). States are designed on new screens only (§5.8).
 
 **Anti-goals** (failure even if it works)
 
-- Any change to the design of the 10 existing screens: layout, components, type, spacing or motion (#67). Only letter avatars and person markers become orbs, and dead controls get wired.
+- Any change to the design of the 10 existing screens: layout, components, type, spacing or motion (#69). Only letter avatars and person markers become orbs, and dead controls get wired.
 - New screens that look like a different app. They use only the existing tokens, classes, glass, dot matrix and transitions.
 - Orbs that make the prototype stutter or break the headless self-test and stills.
 
 ## 3. Constraints
 
-- **Existing screens (#67).** The current markup and CSS of the 10 screens stay as they are, except: (a) avatar elements render an orb instead of an initial (§4.4); (b) dead controls get handlers (§6.1). Proof: §7.3.
+- **Existing screens (#69).** The current markup and CSS of the 10 screens stay as they are, except: (a) avatar elements render an orb instead of an initial (§4.4); (b) dead controls get handlers (§6.1). Proof: §7.3.
 - **Same design language.** Reuse `.gc`, `.gb`, `.pill`, `.btn .pr/.sc`, `.chip`, `.seg`, `.tabs`, `.opt`, `.sheet`, `.drow`, `.tx`, `txRow`, `ic()`, `inr()`, `dmText`, `dmBars`, `dmArc`, `dmRow`, `fluted()`, `amb()`, `enter()`, `push()`, `back()`, `openSheet()` and the island confirmation. A new class is allowed only when no existing one fits, and must be built from the existing tokens.
-- **Colour.** Teal keeps its #39 roles. Orbs are the only place other hues appear (#66). Spent and received follow the existing rules (minus sign plain, plus sign teal).
+- **Colour.** Teal keeps its #39 roles. Orbs are the only place other hues appear (#68). Spent and received follow the existing rules (minus sign plain, plus sign teal).
 - **Both themes** and **reduced motion** for every new screen (MOTION.md §1: transitions become fades of 150 ms or less, ambient motion stops, numbers land at their final value).
 - **One file.** Everything lives in `prototype.html`; the self-test stays in `selftest.js`.
 - **Money and time.** Amounts as integer paise through `inr()`/`rsText()`; dates in IST; Indian grouping.
 - **No real third-party assets.** Truecaller, Google and Apple buttons use plain text and a generic glyph (no copied logos). The app will follow each provider's brand guidelines when it is built.
-- **Play and privacy.** The SMS screen keeps the prominent-disclosure wording the app already uses (milestone 1). Truecaller needs its Play compliance check before it ships (#62); the prototype only shows the flow.
+- **Play and privacy.** The SMS screen keeps the prominent-disclosure wording the app already uses (milestone 1). Truecaller needs its Play compliance check before it ships (#64); the prototype only shows the flow.
 
 ## 4. The orb
 
@@ -86,7 +86,7 @@ State changes ease (no snap): speed, energy and petal count interpolate over abo
 ### 4.4 Where orbs appear
 
 - **New screens:** sign-in, name, swipes, profile, edit profile, settings header, app lock, paywall, countdown, block, group detail, person balance, notifications (person items).
-- **Existing screens, avatar elements only (#67):** Home header `.av` (46 px, the conic ring is replaced by the orb), split page `.prow .av` (40 px), contacts `.contact .av` (36 px), split sheet `.pv` chips and share rows, and the `.stack` group stacks (32 px, overlapping as today). The element's size, position and spacing stay identical. Each orb has the person's name as its accessible label where the initial was the only identity; otherwise it is `aria-hidden`.
+- **Existing screens, avatar elements only (#69):** Home header `.av` (46 px, the conic ring is replaced by the orb), split page `.prow .av` (40 px), contacts `.contact .av` (36 px), split sheet `.pv` chips and share rows, and the `.stack` group stacks (32 px, overlapping as today). The element's size, position and spacing stay identical. Each orb has the person's name as its accessible label where the initial was the only identity; otherwise it is `aria-hidden`.
 
 ### 4.5 Engineering rules
 
@@ -100,7 +100,7 @@ State changes ease (no snap): speed, energy and petal count interpolate over abo
 
 New screens use pushed pages (`push`), sheets (`openSheet`) or a new full-screen **flow layer** for the first-run steps (§6.2). "Entry" says how each is reached.
 
-### 5.1 First run (sign-in first, #61)
+### 5.1 First run (sign-in first, #63)
 
 The existing splash plays first, unchanged. In first-run mode it hands over to the flow layer instead of Home.
 
@@ -148,16 +148,16 @@ The existing splash plays first, unchanged. In first-run mode it hands over to t
 - **Person balance** (tapping a person). Their orb, net balance ("Rohan owes you ₹1,240"), shared history, **Settle up**.
 - **Settle up sheet.** Amount (editable), "Pay with UPI app" (simulated app chooser, then a return state "Did the payment go through?"), "Record a payment I already made".
 - **Statement import** (Settings > Data, and the import failure path). Pick PDF, password field for protected statements, progress, result counts.
-- **New budget sheet** (the Budgets "+" control). Overall budget for Free; per-category and savings goals locked for Free (#64).
+- **New budget sheet** (the Budgets "+" control). Overall budget for Free; per-category and savings goals locked for Free (#66).
 
-### 5.6 Premium and paywall (#63, #64)
+### 5.6 Premium and paywall (#65, #66)
 
 - **Split counter.** Each saved split today counts (existing split page Save and split sheet Save). Splits 1–3 save as now.
 - **Countdown (splits 4 and 5).** Before saving: a full-screen card with the user's orb and a dot-matrix 10 to 0 countdown, "Free plan: 3 splits a day without waiting", a "Go unlimited" primary button and "Save in 10 s" which enables at 0. Then the existing save animation runs.
 - **Block (split 6+).** "You've used today's free splits", the user's orb in a quiet state, "Go unlimited" and "Not now". The split is not saved; "Not now" returns to the sheet with the draft kept.
 - **Locked teaser.** A reusable glass card: the real content blurred (dot charts behind frosted glass), a lock, a one-line benefit, "Unlock with Premium". Used on new screens only (Trends, Recurring, history beyond 3 months, Export, custom categories, per-category budgets).
-- **Paywall** (pushed from any upsell). Orb with halo; "Fincy Premium"; the feature list from #64; plan cards Yearly (selected, "Save 33%") and Monthly; "Start 7-day free trial"; Restore purchases; Terms. Placeholder prices ₹99 a month and ₹799 a year, marked as placeholders in the README until the owner sets them.
-- **Premium on existing screens (owner, after the builder check).** The side panel's Plan starts on Premium, so the existing screens show as they are today. In Free mode the existing screens still look exactly the same (#67), but their premium features are gated by behaviour: tapping a premium item opens the paywall instead of acting. Gated items on existing screens: the per-category budget rows and the savings goal on Budgets, and Insights "View all" into Trends. (Insights today shows only this month with Overview / Spent / Received, all free under #64.) Everything #64 lists as free keeps working. New entry points (Budgets "+" for category budgets and goals, Trends, Recurring, history beyond 3 months, Export, custom categories) show the locked teaser.
+- **Paywall** (pushed from any upsell). Orb with halo; "Fincy Premium"; the feature list from #66; plan cards Yearly (selected, "Save 33%") and Monthly; "Start 7-day free trial"; Restore purchases; Terms. Placeholder prices ₹99 a month and ₹799 a year, marked as placeholders in the README until the owner sets them.
+- **Premium on existing screens (owner, after the builder check).** The side panel's Plan starts on Premium, so the existing screens show as they are today. In Free mode the existing screens still look exactly the same (#69), but their premium features are gated by behaviour: tapping a premium item opens the paywall instead of acting. Gated items on existing screens: the per-category budget rows and the savings goal on Budgets, and Insights "View all" into Trends. (Insights today shows only this month with Overview / Spent / Received, all free under #66.) Everything #66 lists as free keeps working. New entry points (Budgets "+" for category budgets and goals, Trends, Recurring, history beyond 3 months, Export, custom categories) show the locked teaser.
 - **Purchase success.** Island confirmation "Premium is on", the orb plays payday, plan badge switches to Premium, locked teasers open.
 
 ### 5.7 Account endings
@@ -229,7 +229,7 @@ Render the 10 existing stills before and after. With orbs replaced by the old in
 |---|---|---|
 | Extend `prototype.html` in place | One clickable flow; reuses tokens, classes, transitions, self-test and stills; the file grows to roughly 3,500 lines | **Chosen by the owner** |
 | A second prototype file for the new screens | Clicks from Home to Profile cross files; theme CSS duplicated and drifting | Rejected |
-| Split the prototype into modules first | A refactor that touches every existing screen, against #67 | Rejected |
+| Split the prototype into modules first | A refactor that touches every existing screen, against #69 | Rejected |
 
 ## 10. Calls made after the builder check
 

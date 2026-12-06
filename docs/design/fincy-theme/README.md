@@ -73,7 +73,7 @@ Contrast (WCAG): every text pair above is at least 4.5:1, checked on 2026-12-05.
 9. **New: chooser** (+ button): one solid card "Split a recent payment" with the next three unsplit payments, and "÷ Split" and "+ Add expense" as equal buttons in its bottom row.
 10. **Split with whom**: step 2 of the split sheet (groups, people, search, contacts), Flat 302 selected.
 
-11. **Sign in**: Truecaller one-tap, phone number, Google (Apple on iOS) (#61, #62). Pearl orb.
+11. **Sign in**: Truecaller one-tap, phone number, Google (Apple on iOS) (#63, #64). Pearl orb.
 12. **Verify code**: OTP entry.
 13. **Swipe tutorial**: first swipe lesson.
 14. **SMS permission**: disclosure and allow.
@@ -86,20 +86,20 @@ Contrast (WCAG): every text pair above is at least 4.5:1, checked on 2026-12-05.
 21. **Group**: group detail.
 22. **Person balance**: what you owe or get back.
 23. **Settle up**: pay in full or part.
-24. **Split limit countdown**: splits 4 and 5 of the day, 10-second countdown (#63).
+24. **Split limit countdown**: splits 4 and 5 of the day, 10-second countdown (#65).
 25. **Split limit reached**: split 6 onward, block screen.
 26. **Fincy Premium**: paywall. Prices are placeholders: ₹99 a month, ₹799 a year, until the owner sets them.
 27. **Trends, locked**: locked teaser on a premium screen.
 
 Also in `STILLS` but not on a board: `editprofile`, `banks`.
 
-## Living glass orbs (#66, #67)
+## Living glass orbs (#68, #69)
 
 People are shown as orbs instead of letter avatars: a glass sphere skin (white highlight top left, deep pool low right, rim, coloured shadow) over a flowing two-tone interior drawn by a fragment shader, with a soft halo on large orbs (profile, sign-in, paywall).
 
 - **Hues:** eight (azure, violet, rose, amber, emerald, cyan, fuchsia, pearl). A person's id (phone number) hashes to a hue and a flow seed, so they look the same everywhere. Aarav is violet; before sign-in the orb is pearl; the user can pick a hue in Edit profile.
 - **States:** calm (default), pay (swells to 1.08 for about 0.9 s), over (faster, busier, when a budget is over), payday (brighter, one swell). They ease over about 400 ms. The profile shows a one-line mood. Details in `MOTION.md` §8.
-- **Where:** the new screens above, plus avatar elements only on the existing screens (Home header, split rows, contacts, split chips and shares, group stacks). Size and position of those elements are unchanged (#67).
+- **Where:** the new screens above, plus avatar elements only on the existing screens (Home header, split rows, contacts, split chips and shares, group stacks). Size and position of those elements are unchanged (#69).
 - **One WebGL context** draws every orb into its own 2D canvas; only orbs on the visible screen update. Without WebGL the orb is a CSS sphere (static gradients, CSS breathing and swell). `render.sh` runs headless Chrome with SwiftShader (`--use-angle=swiftshader --enable-unsafe-swiftshader`), so the stills show the shader orb; SwiftShader renders pixel-identical across runs. `.baseline` was re-rendered from the original file with the same flags.
 - **Reduced motion and stills:** a fixed frame, no breathing or swell, same pixels each run.
 
@@ -109,7 +109,7 @@ To re-run: `OUT=/tmp/legacy SUFFIX=-legacyav STILLS_ONLY=1 bash render.sh`, then
 
 ## Review controls (side panel)
 
-Start as (New user / Returning / Signed in, default Signed in), Platform (Android / iOS), Truecaller installed, Plan (Free / Premium, default Premium so existing screens look as today, #68), Splits today (count and Reset), Orb state (Calm / Over / Payday) and a Simulate payment button, which plays the pay swell. Buying Premium plays the same swell with the line "Premium is on." and returns to calm.
+Start as (New user / Returning / Signed in, default Signed in), Platform (Android / iOS), Truecaller installed, Plan (Free / Premium, default Premium so existing screens look as today, #70), Splits today (count and Reset), Orb state (Calm / Over / Payday) and a Simulate payment button, which plays the pay swell. Buying Premium plays the same swell with the line "Premium is on." and returns to calm.
 
 ## Still open
 

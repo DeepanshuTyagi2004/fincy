@@ -8,20 +8,20 @@
 
 **Tech Stack:** Plain HTML, CSS and JavaScript (no build step, no libraries), WebGL 1 fragment shader, headless Chrome for self-test and stills, Python 3 with Pillow for the pixel diff.
 
-**Spec:** `docs/superpowers/specs/2026-12-06-missing-screens-and-orbs-design.md` (read it in full before every task). Orb reference: `docs/design/fincy-theme/orb-study.html` (option B2 shader and glass skin). Decisions #61-#68 in `docs/DECISIONS.md`.
+**Spec:** `docs/superpowers/specs/2026-12-06-missing-screens-and-orbs-design.md` (read it in full before every task). Orb reference: `docs/design/fincy-theme/orb-study.html` (option B2 shader and glass skin). Decisions #63-#70 in `docs/DECISIONS.md`.
 
 ## Global Constraints
 
-- The 10 existing screens keep their design (layout, components, type, spacing, motion). Allowed in them: avatar elements render an orb; dead controls get `data-act` hooks. (#67, spec §3)
+- The 10 existing screens keep their design (layout, components, type, spacing, motion). Allowed in them: avatar elements render an orb; dead controls get `data-act` hooks. (#69, spec §3)
 - New screens use only existing tokens and classes (`.gc .gb .pill .btn .pr .sc .chip .seg .tabs .opt .sheet .drow .tx`, `txRow`, `ic`, `inr`, `rsText`, `dmText`, `dmBars`, `dmArc`, `dmRow`, `fluted`, `amb`, `enter`, `push`, `back`, `openSheet`, `closeSheet`, island confirmation). A new class only when none fits, built from existing CSS variables. (spec §3)
-- Colour beyond teal appears only in orbs; teal keeps its #39 roles; spent is plain with `−`, received is teal with `+`. (#66)
+- Colour beyond teal appears only in orbs; teal keeps its #39 roles; spent is plain with `−`, received is teal with `+`. (#68)
 - Every new screen works in dark and light and in reduced motion (transitions become fades ≤150 ms, ambient motion stops, numbers land on their final value). (MOTION.md §1)
 - Money through `inr()`/`rsText()` from integer paise, Indian grouping; dates in IST.
 - No copied third-party logos: Truecaller, Google and Apple buttons use text and a generic glyph. (spec §3)
 - Orb hues, exactly: azure `#BFE0FF #4F8CFF #2230C8`, violet `#E4CCFF #9A6BFF #5B2BC0`, rose `#FFC6D9 #FF5C8A #B3205E`, amber `#FFE0A8 #FFA43D #D2541B`, emerald `#C2F5D8 #34D399 #0B8A63`, cyan `#BDF1FF #38BDF8 #0E7FB0`, fuchsia `#F5C6FF #D946EF #8E1FA3`, pearl `#FFFFFF #D9D6D0 #8E8A83` (highlight, middle, deep). Aarav (`me`) is violet; before sign-in the orb is pearl. (spec §4.2)
 - Placeholder prices ₹99 a month, ₹799 a year, "Save 33%" on yearly, 7-day free trial. (spec §5.6)
-- Split limit: splits 1-3 save; splits 4 and 5 wait through a 10 s countdown; split 6+ is blocked. (#63)
-- Prototype opens as today: Signed in, Premium, Home after the splash. (#68, spec §6.3)
+- Split limit: splits 1-3 save; splits 4 and 5 wait through a 10 s countdown; split 6+ is blocked. (#65)
+- Prototype opens as today: Signed in, Premium, Home after the splash. (#70, spec §6.3)
 - The existing 61 self-test checks stay unchanged and pass.
 - Run checks with `bash docs/design/fincy-theme/selftest.sh` from the repo root; success prints `DONE <n> passed 0 failed` and exits 0. No emulator or device (CLAUDE.md).
 - Commit per task on branch `feat/prototype-missing-screens`; messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
@@ -645,8 +645,8 @@ git commit -m "feat(prototype): group detail, person balance, settle up, transac
   - `lockedCard(title: string, benefit: string): string`: blurred glass teaser with `.locked`, a lock icon and a `data-act="paywall"` button "Unlock with Premium".
   - Pushed screens `data-s`: `paywall`, `trends`, `recurring`. Sheet `#sh-budget` (`openSheet('budget')`).
   - Hooks: `paywall`, `plan-pick` with `data-plan-pick="yearly|monthly"` (default yearly), `buy` (starts the trial: `setPlan('premium')`, island "Premium is on", `Orbs.setState('payday')`, then `back()`), `restore`, `trends` (on Insights "View all"), `open-recurring` (Profile card), `budget-new` (Budgets "+"), `budget-kind` with `data-kind="overall|category|goal"`.
-  - Existing-screen gating (#68): on Free, tapping a Budgets category row or the savings goal calls `requirePremium('budgets')`; Insights "View all" calls `requirePremium('trends')` before pushing `trends`. On Premium those taps do what they do today (nothing, or `trends`).
-  - Paywall copy: title "Fincy Premium"; features from #64; plan cards "Yearly ₹799 · Save 33%" and "Monthly ₹99"; button "Start 7-day free trial"; "Restore purchases"; Terms link.
+  - Existing-screen gating (#70): on Free, tapping a Budgets category row or the savings goal calls `requirePremium('budgets')`; Insights "View all" calls `requirePremium('trends')` before pushing `trends`. On Premium those taps do what they do today (nothing, or `trends`).
+  - Paywall copy: title "Fincy Premium"; features from #66; plan cards "Yearly ₹799 · Save 33%" and "Monthly ₹99"; button "Start 7-day free trial"; "Restore purchases"; Terms link.
   - Stills: `paywall`, `trendslocked` (Trends on Free showing the locked card).
 
 - [ ] **Step 1: Write the failing checks**

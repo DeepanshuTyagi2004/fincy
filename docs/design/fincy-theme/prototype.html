@@ -2023,7 +2023,7 @@ function setTotal(el, pc, sign, animate, fromRs) {
 function bumpTotal(el, addPaise, sign) {
   setTotal(el, +el.dataset.pc + addPaise, sign, S.tab === 'splits' && !S.stack.length, +el.dataset.count);
 }
-// daily split limit (#63): Free saves 3 splits, waits through a countdown for the 4th and 5th, is blocked from the 6th
+// daily split limit (#65): Free saves 3 splits, waits through a countdown for the 4th and 5th, is blocked from the 6th
 let cdT = 0;
 function gateClose() { clearInterval(cdT); $('#ov-countdown', phone).hidden = true; $('#ov-block', phone).hidden = true; S.gate = null; S.gateSave = null; }
 function cdPaint(left) {
