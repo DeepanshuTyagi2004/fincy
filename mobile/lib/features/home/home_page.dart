@@ -140,35 +140,62 @@ class _HomePageState extends ConsumerState<HomePage> {
           onAction: () => ref.invalidate(ledgerProvider),
         ),
       ),
-      data: (entries) {
-        if (entries.isNotEmpty) return _content(context, entries, inset);
-        if (ref.watch(platformProvider) == TargetPlatform.iOS) {
-          return state(
-            EmptyState(title: l10n.homeEmptyTitle, message: l10n.homeEmptyIos),
-          );
-        }
-        final granted = ref.watch(smsPermissionGrantedProvider);
-        if (granted == null) {
-          return state(LoadingState(message: l10n.homeLoading));
-        }
-        if (granted) {
-          return state(
-            EmptyState(
-              title: l10n.homeEmptyTitle,
-              message: l10n.homeEmptyMessage,
-            ),
-          );
-        }
-        return state(
-          PermissionState(
-            title: l10n.homePermissionTitle,
-            message: l10n.homePermissionMessage,
-            actionLabel: l10n.homePermissionAction,
-            // Never asks directly: the disclosure comes first.
-            onAction: () => context.push('/onboarding/sms'),
-          ),
-        );
-      },
+      data: (entries) => _content(context, entries, inset),
+    );
+  }
+
+  /// The compact stand-in for the recent list while the ledger is empty, with
+  /// the next useful step for where the user is.
+  Widget _emptyRecent(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final status = ref.watch(importControllerProvider);
+    final isIos = ref.watch(platformProvider) == TargetPlatform.iOS;
+    Widget add() => FincyButton(
+      key: const ValueKey('empty-add'),
+      label: l10n.homeEmptyAdd,
+      icon: Icons.add_rounded,
+      kind: FincyButtonKind.secondary,
+      onPressed: () =>
+          showComingSoonSheet(context, ComingSoonFeature.addExpense),
+    );
+    if (isIos) {
+      return _EmptyRecent(
+        title: l10n.homeEmptyTitle,
+        message: l10n.homeEmptyIos,
+        action: add(),
+      );
+    }
+    final granted = ref.watch(smsPermissionGrantedProvider);
+    if (granted == null) {
+      return _EmptyRecent(
+        title: l10n.homeLoading,
+        message: l10n.homeEmptyMessage,
+        busy: true,
+      );
+    }
+    if (!granted) {
+      return _EmptyRecent(
+        title: l10n.homePermissionTitle,
+        message: l10n.homePermissionMessage,
+        action: FincyButton(
+          key: const ValueKey('empty-allow-sms'),
+          label: l10n.homePermissionAction,
+          // Never asks directly: the disclosure comes first.
+          onPressed: () => context.push('/onboarding/sms'),
+        ),
+      );
+    }
+    if (status case ImportRunning(:final progress)) {
+      return _EmptyRecent(
+        title: l10n.homeLoading,
+        message: l10n.importProgress(progress.scanned, progress.parsed),
+        busy: true,
+      );
+    }
+    return _EmptyRecent(
+      title: l10n.homeEmptyTitle,
+      message: l10n.homeEmptyMessage,
+      action: add(),
     );
   }
 
@@ -245,7 +272,8 @@ class _HomePageState extends ConsumerState<HomePage> {
               children: [
                 const SizedBox(height: Space.s16),
                 Entrance(index: 0, child: HomeHeader(greeting: greeting)),
-                if (ref.watch(smsPermissionGrantedProvider) == false &&
+                if (entries.isNotEmpty &&
+                    ref.watch(smsPermissionGrantedProvider) == false &&
                     ref.watch(platformProvider) == TargetPlatform.android) ...[
                   const SizedBox(height: Space.s16),
                   _NoticeBanner(
@@ -338,8 +366,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                   index: 4,
                   child: SectionHeader(
                     title: l10n.recentTitle,
-                    actionLabel: l10n.homeSeeAll,
-                    onAction: () => context.push(Routes.transactions),
+                    actionLabel: entries.isEmpty ? null : l10n.homeSeeAll,
+                    onAction: entries.isEmpty
+                        ? null
+                        : () => context.push(Routes.transactions),
                   ),
                 ),
               ],
@@ -348,10 +378,74 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-          sliver: RecentList(entries: entries, now: now),
+          sliver: entries.isEmpty
+              ? SliverToBoxAdapter(child: _emptyRecent(context))
+              : RecentList(entries: entries, now: now),
         ),
         SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),
       ],
+    );
+  }
+}
+
+/// A compact panel where the recent list would be: icon (or a spinner while
+/// busy), title, message and an optional next action. Under reduced motion the
+/// spinner gives way to the inbox icon.
+class _EmptyRecent extends StatelessWidget {
+  const _EmptyRecent({
+    required this.title,
+    required this.message,
+    this.action,
+    this.busy = false,
+  });
+
+  final String title;
+  final String message;
+  final Widget? action;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final spin = busy && !MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      liveRegion: busy,
+      child: GlassPanel(
+        radius: Radii.card,
+        padding: const EdgeInsets.all(Space.s24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: ExcludeSemantics(
+                child: spin
+                    ? SizedBox.square(
+                        dimension: Space.s32,
+                        child: CircularProgressIndicator(
+                          strokeWidth: Sizes.spinnerStroke,
+                          color: colors.accent,
+                        ),
+                      )
+                    : Icon(
+                        Icons.inbox_outlined,
+                        size: Space.s32,
+                        color: colors.text3,
+                      ),
+              ),
+            ),
+            const SizedBox(height: Space.s12),
+            Text(title, textAlign: TextAlign.center, style: text.titleMedium),
+            const SizedBox(height: Space.s8),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: text.bodyMedium!.copyWith(color: colors.text2),
+            ),
+            if (action != null) ...[const SizedBox(height: Space.s16), action!],
+          ],
+        ),
+      ),
     );
   }
 }

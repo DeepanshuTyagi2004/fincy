@@ -156,6 +156,10 @@
   "@homeEmptyMessage": {
     "description": "Message of the Home empty state on Android."
   },
+  "homeEmptyAdd": "Add a transaction",
+  "@homeEmptyAdd": {
+    "description": "Action in the Home empty section that opens the add-expense flow."
+  },
   "homeEmptyIos": "SMS tracking on iPhone comes later.",
   "@homeEmptyIos": {
     "description": "Message of the Home empty state on iPhone."

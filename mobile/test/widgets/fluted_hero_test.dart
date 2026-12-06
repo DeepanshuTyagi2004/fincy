@@ -78,6 +78,28 @@ void main() {
     expect(_drift(tester), isNot(0));
   });
 
+  testWidgets('is one faded layer: one mask, art clipped inside it', (
+    tester,
+  ) async {
+    await pumpFincy(tester, _hero, settle: false);
+    await tester.pump();
+    final hero = find.byType(FlutedHero);
+    final mask = find.descendant(of: hero, matching: find.byType(ShaderMask));
+    expect(mask, findsOneWidget);
+    expect(
+      find.descendant(of: hero, matching: find.byType(Image)),
+      findsOneWidget,
+    );
+    // The zoomed art may not overflow the mask as an unfaded strip.
+    final clip = find.descendant(of: mask, matching: find.byType(ClipRect));
+    expect(clip, findsOneWidget);
+    expect(
+      find.descendant(of: clip, matching: find.byType(Image)),
+      findsOneWidget,
+    );
+    expect(tester.widget<ShaderMask>(mask).blendMode, BlendMode.dstIn);
+  });
+
   testWidgets('fits 320 x 568 at text scale 2.0 with a notch', (tester) async {
     await pumpFincy(
       tester,

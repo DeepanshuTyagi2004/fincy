@@ -6,7 +6,10 @@ import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
 import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
+import 'package:fincy/features/home/home_header.dart';
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/features/home/hero_card.dart';
+import 'package:fincy/features/home/week_card.dart';
 import 'package:fincy/widgets/fluted_hero.dart';
 import 'package:fincy/features/home/recent_list.dart';
 import 'package:fincy/features/shell/coming_soon_sheet.dart';
@@ -534,9 +537,14 @@ void main() {
       tester,
     ) async {
       final engine = await openEngine(tester);
-      await pumpApp(tester, engine, smsGranted: false);
+      await pumpApp(
+        tester,
+        engine,
+        smsGranted: false,
+        size: const Size(390, 2400),
+      );
       expect(find.text('Allow SMS access'), findsNWidgets(2));
-      await tester.tap(find.widgetWithText(InkWell, 'Allow SMS access'));
+      await tester.tap(find.byKey(const ValueKey('empty-allow-sms')));
       await tester.pumpAndSettle();
       expect(find.byType(SmsDisclosurePage), findsOneWidget);
     });
@@ -547,6 +555,7 @@ void main() {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, smsGranted: null, reducedMotion: true);
       expect(find.text('Loading your transactions'), findsOneWidget);
+      expect(find.byType(HomeHeader), findsOneWidget);
       expect(find.text('Allow SMS access'), findsNothing);
     });
 
@@ -656,6 +665,116 @@ void main() {
       }
     });
 
+    // The empty ledger keeps Home's normal structure in every state.
+    final emptyStates =
+        <
+          String,
+          ({
+            bool? granted,
+            TargetPlatform? platform,
+            List<Override> overrides,
+            String text,
+            String? action,
+          })
+        >{
+          'permission missing': (
+            granted: false,
+            platform: null,
+            overrides: const <Override>[],
+            text:
+                'Fincy reads your bank messages on this phone to find your transactions.',
+            action: 'empty-allow-sms',
+          ),
+          'import running': (
+            granted: true,
+            platform: null,
+            overrides: [
+              importControllerProvider.overrideWith(_RunningImport.new),
+            ],
+            text: 'Checked 40 messages · Found 3 payments',
+            action: null,
+          ),
+          'import done, still empty': (
+            granted: true,
+            platform: null,
+            overrides: const <Override>[],
+            text: 'New bank messages show up here once Fincy has read them.',
+            action: 'empty-add',
+          ),
+        };
+    for (final MapEntry(key: name, value: c) in emptyStates.entries) {
+      for (final dark in [true, false]) {
+        shellTest('empty ledger, $name, ${dark ? 'dark' : 'light'}: '
+            'header and hero stay, message sits below', (tester) async {
+          final engine = await openEngine(tester);
+          await pumpApp(
+            tester,
+            engine,
+            smsGranted: c.granted,
+            reducedMotion: true,
+            dark: dark,
+            size: const Size(390, 2400),
+            overrides: c.overrides,
+          );
+          expect(find.byType(HomeHeader), findsOneWidget);
+          expect(find.byType(HeroCard), findsOneWidget);
+          expect(find.byType(WeekCard), findsOneWidget);
+          expect(find.text('Spent in December'), findsOneWidget);
+          expect(_money(const Paise(0)), findsOneWidget);
+          expect(find.text(c.text), findsOneWidget);
+          // The message is under the hero, not drawn over the art.
+          expect(
+            tester.getTopLeft(find.text(c.text)).dy,
+            greaterThan(tester.getBottomLeft(find.byType(HeroCard)).dy),
+          );
+          expect(tester.getTopLeft(find.byType(FlutedHero)).dy, 0);
+          expect(find.text('See all'), findsNothing);
+          for (final k in ['empty-allow-sms', 'empty-add']) {
+            expect(
+              find.byKey(ValueKey(k)),
+              k == c.action ? findsOneWidget : findsNothing,
+            );
+          }
+        });
+
+        shellTest('empty ledger, $name, ${dark ? 'dark' : 'light'}: '
+            'fits 320 x 568 at scale 2.0', (tester) async {
+          final engine = await openEngine(tester);
+          await pumpApp(
+            tester,
+            engine,
+            smsGranted: c.granted,
+            reducedMotion: true,
+            dark: dark,
+            size: smallPhone,
+            textScale: 2,
+            overrides: c.overrides,
+          );
+          expect(find.byType(HomeHeader), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    shellTest('empty ledger: the add action opens the add flow', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, size: const Size(390, 2400));
+      await tester.tap(find.byKey(const ValueKey('empty-add')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ComingSoonSheet), findsOneWidget);
+    });
+
+    shellTest('empty ledger, before the permission check, shows loading', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, smsGranted: null, reducedMotion: true);
+      expect(find.byType(HeroCard), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
     shellTest('error offers a retry that reloads', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       var calls = 0;
@@ -731,6 +850,23 @@ void main() {
       expect(find.text('Recent'), findsOneWidget);
     });
   });
+}
+
+/// Starts out mid-run; the layout tests need no run behind it.
+class _RunningImport extends ImportController {
+  @override
+  ImportStatus build() => const ImportRunning(
+    ImportProgress(
+      scanned: 40,
+      admitted: 3,
+      parsed: 3,
+      duplicates: 0,
+      rejected: 0,
+      unknown: 0,
+      nonFinancial: 0,
+      done: false,
+    ),
+  );
 }
 
 /// Starts out failed; the layout tests need no run behind it.

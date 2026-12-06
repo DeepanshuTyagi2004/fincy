@@ -33,7 +33,7 @@ Future<ProviderContainer> _pump(
       authenticatorProvider.overrideWithValue(_Denies()),
     ],
   );
-  addTearDown(container.dispose);
+  ownedContainers.add(container);
   final auth = AuthRouting(container);
   addTearDown(auth.dispose);
   await tester.pumpWidget(

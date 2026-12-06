@@ -119,6 +119,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'New bank messages show up here once Fincy has read them.';
 
   @override
+  String get homeEmptyAdd => 'Add a transaction';
+
+  @override
   String get homeEmptyIos => 'SMS tracking on iPhone comes later.';
 
   @override

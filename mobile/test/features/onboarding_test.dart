@@ -87,6 +87,7 @@ void main() {
       host: host,
       smsGranted: null,
       importOnOpen: true,
+      size: const Size(390, 2400),
     );
     expect(find.text('Allow SMS access'), findsNWidgets(2));
     await tester.tap(find.widgetWithText(InkWell, 'Allow SMS access'));

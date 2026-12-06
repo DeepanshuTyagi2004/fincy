@@ -286,6 +286,12 @@ abstract class AppLocalizations {
   /// **'New bank messages show up here once Fincy has read them.'**
   String get homeEmptyMessage;
 
+  /// Action in the Home empty section that opens the add-expense flow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a transaction'**
+  String get homeEmptyAdd;
+
   /// Message of the Home empty state on iPhone.
   ///
   /// In en, this message translates to:
