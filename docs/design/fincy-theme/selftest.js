@@ -1081,6 +1081,19 @@
     F.setNow(6); ok(amb.classList.contains('dawn') && !amb.classList.contains('dusk'), 'dawn'); F.setNow(18); ok(amb.classList.contains('dusk') && !amb.classList.contains('dawn'), 'dusk'); F.setNow(12); ok(!amb.classList.contains('dawn') && !amb.classList.contains('dusk'), 'noon');
     F.setNow(null); ok(F.nowHour() >= 0 && F.nowHour() <= 23, 'live hour'); F.setNow(9); F.reset(); ok(F.S.now === null, 'now reset'); ok(F.S.themePick === 'dark', 'pick reset');
   });
+  check('dawn and dusk keep the ambient peak caps', async () => {
+    const F = window.__fincy, h = document.documentElement, restore = setMotionFull();
+    try {
+      for (const hr of [6, 18]) for (const [theme, cap] of [['dark', .30], ['light', .15]]) {
+        F.setNow(hr); h.dataset.theme = theme; F.Orbs.setState('payday'); await wait(500);
+        const cs = getComputedStyle($('#amb')), ts = +cs.getPropertyValue('--ts'), peak = Math.max(+cs.opacity, +cs.getPropertyValue('--apk') * ts);
+        for (const i of $$('#amb i')) {
+          const m = getComputedStyle(i).backgroundImage.match(/rgba?\(([^)]*)\)/), parts = m ? m[1].split(',') : [], al = parts.length > 3 ? +parts[3] : 1;
+          ok(al * peak <= cap + 1e-6, hr + 'h ' + theme + ' effective alpha ' + (al * peak).toFixed(3) + ' over ' + cap);
+        }
+      }
+    } finally { F.setNow(null); h.dataset.theme = 'dark'; restore(); }
+  });
   // ---- end of checks ----
 
   (async () => {
