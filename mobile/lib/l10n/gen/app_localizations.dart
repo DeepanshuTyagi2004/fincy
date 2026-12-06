@@ -903,6 +903,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// Title of the Premium paywall screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy Premium'**
+  String get paywallTitle;
+
+  /// Spoken label of the back button on the Premium, Trends and Recurring screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get paywallBack;
+
+  /// Yearly plan name with its price and saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly {price} · Save 33%'**
+  String paywallYearly(String price);
+
+  /// Yearly plan billing note.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed once a year'**
+  String get paywallYearlyNote;
+
+  /// Monthly plan name with its price.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly {price}'**
+  String paywallMonthly(String price);
+
+  /// Monthly plan billing note.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed every month'**
+  String get paywallMonthlyNote;
+
+  /// Premium benefit.
+  ///
+  /// In en, this message translates to:
+  /// **'History beyond 3 months'**
+  String get paywallFeatureHistory;
+
+  /// Premium benefit.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends, cash flow and year view'**
+  String get paywallFeatureTrends;
+
+  /// Premium benefit.
+  ///
+  /// In en, this message translates to:
+  /// **'Per-category budgets and savings goals'**
+  String get paywallFeatureBudgets;
+
+  /// Premium benefit.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring and subscription detection'**
+  String get paywallFeatureRecurring;
+
+  /// Premium benefit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unusual-spend alerts'**
+  String get paywallFeatureAlerts;
+
+  /// Premium benefit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited splits'**
+  String get paywallFeatureSplits;
+
+  /// Premium benefit.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom categories'**
+  String get paywallFeatureCategories;
+
+  /// Premium benefit.
+  ///
+  /// In en, this message translates to:
+  /// **'CSV and PDF export'**
+  String get paywallFeatureExport;
+
+  /// Main button of the paywall.
+  ///
+  /// In en, this message translates to:
+  /// **'Start 7-day free trial'**
+  String get paywallStartTrial;
+
+  /// Text button that asks the store for earlier purchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get paywallRestore;
+
+  /// Small print under the plans.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel anytime in your store account.'**
+  String get paywallFootnote;
+
+  /// Shown when the store is unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The store did not give prices. Standard prices are shown.'**
+  String get paywallFallbackNote;
+
+  /// Status while a purchase is pending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the store.'**
+  String get paywallPending;
+
+  /// Status while the backend checks a purchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirming your purchase.'**
+  String get paywallVerifying;
+
+  /// Status after a purchase was accepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium is on.'**
+  String get paywallSuccess;
+
+  /// Status after the user cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase cancelled. You were not charged.'**
+  String get paywallCancelled;
+
+  /// Status after a purchase failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The purchase did not go through. Try again, or restore purchases.'**
+  String get paywallError;
+
+  /// Status when the backend refuses a purchase held by another user.
+  ///
+  /// In en, this message translates to:
+  /// **'This purchase belongs to another Fincy account.'**
+  String get paywallOwned;
+
+  /// Button that closes the paywall after a successful purchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get paywallDone;
+
+  /// Text action on Insights that opens Trends (Premium).
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get insightsViewAll;
+
+  /// Title of the Trends screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends'**
+  String get trendsTitle;
+
+  /// Locked card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends are on Premium'**
+  String get trendsLockedTitle;
+
+  /// Locked card benefit on Trends.
+  ///
+  /// In en, this message translates to:
+  /// **'See a year of spending and your cash flow month by month.'**
+  String get trendsLockedBenefit;
+
+  /// Caption in the middle of the Trends rings.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent in the last 12 months'**
+  String get trendsSpentInYear;
+
+  /// Title of the monthly bar card.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent each month'**
+  String get trendsEachMonth;
+
+  /// Spoken label of the monthly dot chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent each month for the last 12 months'**
+  String get trendsBarsLabel;
+
+  /// Title of the cash flow card.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash flow in {month}'**
+  String trendsCashFlow(String month);
+
+  /// Cash flow row.
+  ///
+  /// In en, this message translates to:
+  /// **'Money in'**
+  String get trendsMoneyIn;
+
+  /// Cash flow row.
+  ///
+  /// In en, this message translates to:
+  /// **'Money out'**
+  String get trendsMoneyOut;
+
+  /// Cash flow row.
+  ///
+  /// In en, this message translates to:
+  /// **'Left over'**
+  String get trendsLeftOver;
+
+  /// Loading message on Trends.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your trends'**
+  String get trendsLoading;
+
+  /// Error title on Trends.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load trends'**
+  String get trendsErrorTitle;
+
+  /// Error message on Trends.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments are safe. Try again in a moment.'**
+  String get trendsErrorMessage;
+
+  /// Title of the Recurring screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring'**
+  String get recurringTitle;
+
+  /// Locked card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring payments are on Premium'**
+  String get recurringLockedTitle;
+
+  /// Locked card benefit on Recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy spots subscriptions and tells you what renews next.'**
+  String get recurringLockedBenefit;
+
+  /// Caption above the monthly total on Recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Every month'**
+  String get recurringEveryMonth;
+
+  /// Count under the monthly total.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 subscription found} other{{count} subscriptions found}}'**
+  String recurringFound(int count);
+
+  /// Row subtitle: when the payment is expected.
+  ///
+  /// In en, this message translates to:
+  /// **'Next {date}'**
+  String recurringNext(String date);
+
+  /// Empty state title on Recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'No recurring payments yet'**
+  String get recurringEmptyTitle;
+
+  /// Empty state message on Recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy needs the same payment in 3 different months to spot it.'**
+  String get recurringEmptyMessage;
+
+  /// Loading message on Recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for recurring payments'**
+  String get recurringLoading;
+
+  /// Error title on Recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load recurring payments'**
+  String get recurringErrorTitle;
+
+  /// Error message on Recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments are safe. Try again in a moment.'**
+  String get recurringErrorMessage;
 }
 
 class _AppLocalizationsDelegate

@@ -1,0 +1,336 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/auth/entitlement.dart';
+import '../../app/premium/purchase_controller.dart';
+import '../../app/routes.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/premium_tokens.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/entrance.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/glass_panel.dart';
+import '../../widgets/orb.dart';
+import '../../widgets/rings.dart';
+import '../../widgets/satellite.dart';
+import 'premium_header.dart';
+
+/// The Premium offer as a full screen (decision #75): yearly and monthly
+/// plans with the store's prices, what Premium adds, the 7-day trial button
+/// and Restore. Premium itself comes from the backend; this screen only
+/// starts the purchase and shows how it went.
+class PaywallPage extends ConsumerStatefulWidget {
+  const PaywallPage({super.key});
+
+  @override
+  ConsumerState<PaywallPage> createState() => _PaywallPageState();
+}
+
+class _PaywallPageState extends ConsumerState<PaywallPage> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => ref.read(purchaseControllerProvider.notifier).load(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final colors = context.fincyColors;
+    final state = ref.watch(purchaseControllerProvider);
+    final controller = ref.read(purchaseControllerProvider.notifier);
+    final premium = ref.watch(entitlementProvider).premium;
+
+    final features = [
+      l10n.paywallFeatureHistory,
+      l10n.paywallFeatureTrends,
+      l10n.paywallFeatureBudgets,
+      l10n.paywallFeatureRecurring,
+      l10n.paywallFeatureAlerts,
+      l10n.paywallFeatureSplits,
+      l10n.paywallFeatureCategories,
+      l10n.paywallFeatureExport,
+    ];
+    final message = switch (state.progress) {
+      PurchaseProgress.idle => null,
+      PurchaseProgress.pending => l10n.paywallPending,
+      PurchaseProgress.verifying => l10n.paywallVerifying,
+      PurchaseProgress.success => l10n.paywallSuccess,
+      PurchaseProgress.cancelled => l10n.paywallCancelled,
+      PurchaseProgress.error => l10n.paywallError,
+      PurchaseProgress.owned => l10n.paywallOwned,
+    };
+    final failed =
+        state.progress == PurchaseProgress.error ||
+        state.progress == PurchaseProgress.owned;
+
+    return FincyScaffold(
+      body: Column(
+        children: [
+          const PremiumHeader(),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s8,
+                Space.screen,
+                Space.s16,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Entrance(
+                    index: 0,
+                    child: Column(
+                      children: [
+                        Rings(
+                          size: PremiumTokens.paywallRings,
+                          ringCount: 2,
+                          center: Orb(
+                            id: 'me',
+                            size: PremiumTokens.paywallOrb,
+                            label: l10n.paywallTitle,
+                          ),
+                          satellites: [
+                            RingSatellite(
+                              angle: PremiumTokens.satelliteAngle,
+                              child: Satellite(
+                                leading: const Icon(Icons.bar_chart_rounded),
+                                label: l10n.trendsTitle,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: Space.s8),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            l10n.paywallTitle,
+                            textAlign: TextAlign.center,
+                            style: text.headlineLarge,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (message != null) ...[
+                    const SizedBox(height: Space.s12),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        message,
+                        key: const ValueKey('paywall-message'),
+                        textAlign: TextAlign.center,
+                        style: text.bodyMedium!.copyWith(
+                          color: failed ? colors.error : colors.accent,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: Space.s16),
+                  Entrance(
+                    index: 1,
+                    child: Column(
+                      children: [
+                        _PlanOption(
+                          key: const ValueKey('plan-yearly'),
+                          title: l10n.paywallYearly(
+                            state.priceOf(PremiumPlan.yearly),
+                          ),
+                          note: l10n.paywallYearlyNote,
+                          selected: state.plan == PremiumPlan.yearly,
+                          onTap: () => controller.select(PremiumPlan.yearly),
+                        ),
+                        const SizedBox(height: Space.s8),
+                        _PlanOption(
+                          key: const ValueKey('plan-monthly'),
+                          title: l10n.paywallMonthly(
+                            state.priceOf(PremiumPlan.monthly),
+                          ),
+                          note: l10n.paywallMonthlyNote,
+                          selected: state.plan == PremiumPlan.monthly,
+                          onTap: () => controller.select(PremiumPlan.monthly),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: Space.s16),
+                  Entrance(
+                    index: 2,
+                    child: GlassPanel(
+                      padding: const EdgeInsets.all(Space.s16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final f in features)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: Space.s8,
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  ExcludeSemantics(
+                                    child: Icon(
+                                      Icons.check_rounded,
+                                      size: Sizes.tileIcon,
+                                      color: colors.accent,
+                                    ),
+                                  ),
+                                  const SizedBox(width: Space.s12),
+                                  Expanded(
+                                    child: Text(f, style: text.bodyLarge),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: Space.s12),
+                  Text(
+                    state.storePrices.isEmpty
+                        ? l10n.paywallFallbackNote
+                        : l10n.paywallFootnote,
+                    textAlign: TextAlign.center,
+                    style: text.bodySmall!.copyWith(color: colors.text2),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.screen,
+              Space.s8,
+              Space.screen,
+              Space.s16,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (premium)
+                  FincyButton(
+                    key: const ValueKey('paywall-done'),
+                    label: l10n.paywallDone,
+                    onPressed: () => context.canPop()
+                        ? context.pop()
+                        : context.go(Routes.home),
+                  )
+                else ...[
+                  FincyButton(
+                    key: const ValueKey('paywall-buy'),
+                    label: l10n.paywallStartTrial,
+                    onPressed: state.busy ? null : controller.buy,
+                  ),
+                  FincyButton(
+                    key: const ValueKey('paywall-restore'),
+                    label: l10n.paywallRestore,
+                    kind: FincyButtonKind.text,
+                    onPressed: state.busy ? null : controller.restore,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A plan row: title and billing note with a radio on the right. The whole
+/// row is the target; screen readers hear one selectable button.
+class _PlanOption extends StatelessWidget {
+  const _PlanOption({
+    super.key,
+    required this.title,
+    required this.note,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final String note;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      inMutuallyExclusiveGroup: true,
+      selected: selected,
+      label: '$title. $note',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(Radii.card),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: selected ? colors.accentSoft : colors.surface,
+            borderRadius: BorderRadius.circular(Radii.card),
+            border: Border.all(
+              color: selected ? colors.accent : colors.line,
+              width: PremiumTokens.planBorder,
+            ),
+          ),
+          padding: const EdgeInsets.all(Space.s16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: text.titleMedium),
+                    const SizedBox(height: Space.s4),
+                    Text(
+                      note,
+                      style: text.bodySmall!.copyWith(color: colors.text2),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.s12),
+              SizedBox.square(
+                dimension: PremiumTokens.radio,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: selected ? colors.accent : colors.text3,
+                      width: PremiumTokens.radioBorder,
+                    ),
+                  ),
+                  child: selected
+                      ? Center(
+                          child: SizedBox.square(
+                            dimension: PremiumTokens.radioDot,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: colors.accent,
+                              ),
+                            ),
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

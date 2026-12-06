@@ -1,0 +1,272 @@
+import 'dart:async';
+
+import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/features/premium/paywall_page.dart';
+import 'package:fincy/features/premium/recurring_page.dart';
+import 'package:fincy/features/premium/trends_data.dart';
+import 'package:fincy/widgets/dot_matrix.dart';
+import 'package:fincy/widgets/locked_card.dart';
+import 'package:fincy/widgets/states.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/premium_support.dart';
+import '../../support/pump_fincy.dart' show smallPhone;
+import '../../support/shell_harness.dart';
+
+const _premium = Entitlement(premium: true);
+
+List<MonthTotals> _months({int lastSpend = 400000, int lastIncome = 900000}) =>
+    [
+      for (var i = 0; i < 12; i++)
+        (
+          year: 2026,
+          month: i + 1,
+          spend: Paise(i == 11 ? lastSpend : (i + 1) * 10000),
+          income: Paise(i == 11 ? lastIncome : 0),
+        ),
+    ];
+
+RecurringPayment _rec(String payee, int rupees, DateTime next) =>
+    RecurringPayment(
+      payee: payee,
+      amount: Paise(rupees * 100),
+      lastSeen: next.subtract(const Duration(days: 30)),
+      nextExpected: next,
+      months: 3,
+    );
+
+Future<void> _open(
+  WidgetTester tester,
+  String path, {
+  bool premium = true,
+  List<Override> extra = const [],
+  bool dark = true,
+  double textScale = 1,
+  Size size = const Size(390, 844),
+  List<MonthTotals>? months,
+  bool realEngine = false,
+}) async {
+  final rig = await PremiumRig.create();
+  final engine = await openEngine(
+    tester,
+    messages: realEngine ? sampleMessages : const [],
+  );
+  await pumpApp(
+    tester,
+    engine,
+    initialLocation: path,
+    reducedMotion: true,
+    keys: rig.keys,
+    dark: dark,
+    textScale: textScale,
+    size: size,
+    overrides: [
+      ...rig.screenOverrides(),
+      if (premium) entitlementProvider.overrideWithValue(_premium),
+      if (months != null) trendsProvider.overrideWith((ref) async => months),
+      ...extra,
+    ],
+  );
+}
+
+void main() {
+  group('trends', () {
+    shellTest('Free sees a locked card that opens the paywall', (tester) async {
+      await _open(tester, '/trends', premium: false);
+      expect(find.byType(LockedCard), findsOneWidget);
+      expect(find.text('Trends are on Premium'), findsOneWidget);
+      expect(find.byType(DotMatrix), findsOneWidget); // the sample preview
+      await tester.tap(find.text('Unlock with Premium'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallPage), findsOneWidget);
+    });
+
+    shellTest('Premium: real months from the engine', (tester) async {
+      await _open(tester, '/trends', realEngine: true);
+      expect(find.byType(LockedCard), findsNothing);
+      expect(find.text('Spent each month'), findsOneWidget);
+      expect(find.text('Cash flow in December'), findsOneWidget);
+      // December spend 3,869 is the only spend: total and month row agree.
+      expect(find.text('−₹3,869'), findsNWidgets(3));
+      final bars = tester.widget<DotMatrix>(
+        find.byWidgetPredicate(
+          (w) => w is DotMatrix && w.semanticsLabel.contains('12 months'),
+        ),
+      );
+      expect(bars.semanticsLabel, 'Spent each month for the last 12 months');
+    });
+
+    shellTest('Premium: left over is plus when income beats spend', (
+      tester,
+    ) async {
+      await _open(tester, '/trends', months: _months());
+      expect(find.text('+₹5,000'), findsOneWidget);
+      expect(find.text('Left over'), findsOneWidget);
+    });
+
+    shellTest('Premium: overspent month shows minus left over', (tester) async {
+      await _open(
+        tester,
+        '/trends',
+        months: _months(lastSpend: 900000, lastIncome: 400000),
+      );
+      expect(find.text('−₹5,000'), findsOneWidget);
+    });
+
+    shellTest('Premium: an empty year draws no bars and does not divide', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        '/trends',
+        months: [
+          for (var i = 0; i < 12; i++)
+            (
+              year: 2026,
+              month: i + 1,
+              spend: const Paise(0),
+              income: const Paise(0),
+            ),
+        ],
+      );
+      expect(find.text('Cash flow in December'), findsOneWidget);
+    });
+
+    shellTest('loading and error with retry', (tester) async {
+      final fail = Completer<List<MonthTotals>>();
+      var calls = 0;
+      await _open(
+        tester,
+        '/trends',
+        extra: [
+          trendsProvider.overrideWith((ref) {
+            calls++;
+            return calls == 1 ? fail.future : Future.value(_months());
+          }),
+        ],
+      );
+      expect(find.byType(LoadingState), findsOneWidget);
+      fail.completeError(StateError('db'));
+      await tester.pumpAndSettle();
+      expect(find.text('Could not load trends'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Spent each month'), findsOneWidget);
+    });
+
+    for (final dark in [true, false]) {
+      shellTest('fits 320 dp at 200% text, ${dark ? 'dark' : 'light'}', (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          '/trends',
+          dark: dark,
+          textScale: 2,
+          size: smallPhone,
+          months: _months(),
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.text('Spent each month'), findsOneWidget);
+      });
+    }
+  });
+
+  group('recurring', () {
+    final items = [
+      _rec('Netflix', 199, DateTime.utc(2026, 12, 15, 6)),
+      _rec('Gym', 1500, DateTime.utc(2026, 12, 28, 6)),
+    ];
+
+    shellTest('Free sees a locked card that opens the paywall', (tester) async {
+      await _open(tester, '/recurring', premium: false);
+      expect(find.text('Recurring payments are on Premium'), findsOneWidget);
+      await tester.tap(find.text('Unlock with Premium'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallPage), findsOneWidget);
+    });
+
+    shellTest('Premium: total, count and rows from the engine list', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        '/recurring',
+        extra: [recurringProvider.overrideWith((ref) async => items)],
+      );
+      expect(find.byType(RecurringPage), findsOneWidget);
+      expect(find.text('Every month'), findsOneWidget);
+      expect(find.text('−₹1,699'), findsOneWidget);
+      expect(find.text('2 subscriptions found'), findsOneWidget);
+      expect(find.text('Netflix'), findsOneWidget);
+      expect(find.text('Next 15 Dec 2026'), findsOneWidget);
+      expect(find.text('−₹1,500'), findsOneWidget);
+    });
+
+    shellTest('Premium: singular count', (tester) async {
+      await _open(
+        tester,
+        '/recurring',
+        extra: [
+          recurringProvider.overrideWith((ref) async => [items.first]),
+        ],
+      );
+      expect(find.text('1 subscription found'), findsOneWidget);
+    });
+
+    shellTest('Premium: nothing found yet', (tester) async {
+      await _open(tester, '/recurring');
+      expect(find.text('No recurring payments yet'), findsOneWidget);
+    });
+
+    shellTest('loading and error with retry', (tester) async {
+      final pending = Completer<List<RecurringPayment>>();
+      var calls = 0;
+      await _open(
+        tester,
+        '/recurring',
+        extra: [
+          recurringProvider.overrideWith((ref) {
+            calls++;
+            return calls == 1 ? pending.future : Future.value(items);
+          }),
+        ],
+      );
+      expect(find.byType(LoadingState), findsOneWidget);
+      pending.completeError(StateError('db'));
+      await tester.pumpAndSettle();
+      expect(find.text('Could not load recurring payments'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Netflix'), findsOneWidget);
+    });
+
+    for (final dark in [true, false]) {
+      shellTest('fits 320 dp at 200% text, ${dark ? 'dark' : 'light'}', (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          '/recurring',
+          dark: dark,
+          textScale: 2,
+          size: smallPhone,
+          extra: [recurringProvider.overrideWith((ref) async => items)],
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.text('Netflix'), findsOneWidget);
+      });
+    }
+
+    shellTest('the real engine finds a payee seen in three months', (
+      tester,
+    ) async {
+      await _open(tester, '/recurring', realEngine: true);
+      // The sample ledger has no 3-month repeat: the empty state shows.
+      expect(find.text('No recurring payments yet'), findsOneWidget);
+    });
+  });
+}

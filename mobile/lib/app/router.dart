@@ -10,6 +10,9 @@ import '../features/insights/insights_page.dart';
 import '../features/onboarding/import_page.dart';
 import '../features/onboarding/sms_disclosure_page.dart';
 import '../features/onboarding/welcome_page.dart';
+import '../features/premium/paywall_page.dart';
+import '../features/premium/recurring_page.dart';
+import '../features/premium/trends_page.dart';
 import '../features/shell/fade_through_branches.dart';
 import '../features/shell/not_found_page.dart';
 import '../features/shell/placeholder_page.dart';
@@ -42,6 +45,9 @@ GoRouter createRouter({
         path: path,
         builder: (_, _) => PlaceholderPage(path: path),
       ),
+    GoRoute(path: Routes.paywall, builder: (_, _) => const PaywallPage()),
+    GoRoute(path: Routes.trends, builder: (_, _) => const TrendsPage()),
+    GoRoute(path: Routes.recurring, builder: (_, _) => const RecurringPage()),
     StatefulShellRoute(
       builder: (context, state, shell) => ShellPage(navigationShell: shell),
       navigatorContainerBuilder: (context, shell, children) =>

@@ -1,12 +1,15 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
 import '../../app/providers.dart';
+import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../premium/premium_gate.dart';
 import '../../widgets/dot_matrix.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_scaffold.dart';
@@ -104,7 +107,19 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             ),
           ),
           const SizedBox(height: Space.s24),
-          Entrance(index: 3, child: SectionHeader(title: title)),
+          Entrance(
+            index: 3,
+            // Trends is Premium (#70): Free taps through to the paywall.
+            child: SectionHeader(
+              title: title,
+              actionLabel: l10n.insightsViewAll,
+              onAction: () => PremiumGate.run(
+                context,
+                ref,
+                () => context.push(Routes.trends),
+              ),
+            ),
+          ),
           const SizedBox(height: Space.s16),
           Entrance(
             index: 4,

@@ -504,4 +504,177 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancel => 'Cancel';
+
+  @override
+  String get paywallTitle => 'Fincy Premium';
+
+  @override
+  String get paywallBack => 'Back';
+
+  @override
+  String paywallYearly(String price) {
+    return 'Yearly $price · Save 33%';
+  }
+
+  @override
+  String get paywallYearlyNote => 'Billed once a year';
+
+  @override
+  String paywallMonthly(String price) {
+    return 'Monthly $price';
+  }
+
+  @override
+  String get paywallMonthlyNote => 'Billed every month';
+
+  @override
+  String get paywallFeatureHistory => 'History beyond 3 months';
+
+  @override
+  String get paywallFeatureTrends => 'Trends, cash flow and year view';
+
+  @override
+  String get paywallFeatureBudgets => 'Per-category budgets and savings goals';
+
+  @override
+  String get paywallFeatureRecurring => 'Recurring and subscription detection';
+
+  @override
+  String get paywallFeatureAlerts => 'Unusual-spend alerts';
+
+  @override
+  String get paywallFeatureSplits => 'Unlimited splits';
+
+  @override
+  String get paywallFeatureCategories => 'Custom categories';
+
+  @override
+  String get paywallFeatureExport => 'CSV and PDF export';
+
+  @override
+  String get paywallStartTrial => 'Start 7-day free trial';
+
+  @override
+  String get paywallRestore => 'Restore purchases';
+
+  @override
+  String get paywallFootnote => 'Cancel anytime in your store account.';
+
+  @override
+  String get paywallFallbackNote =>
+      'The store did not give prices. Standard prices are shown.';
+
+  @override
+  String get paywallPending => 'Waiting for the store.';
+
+  @override
+  String get paywallVerifying => 'Confirming your purchase.';
+
+  @override
+  String get paywallSuccess => 'Premium is on.';
+
+  @override
+  String get paywallCancelled => 'Purchase cancelled. You were not charged.';
+
+  @override
+  String get paywallError =>
+      'The purchase did not go through. Try again, or restore purchases.';
+
+  @override
+  String get paywallOwned => 'This purchase belongs to another Fincy account.';
+
+  @override
+  String get paywallDone => 'Done';
+
+  @override
+  String get insightsViewAll => 'View all';
+
+  @override
+  String get trendsTitle => 'Trends';
+
+  @override
+  String get trendsLockedTitle => 'Trends are on Premium';
+
+  @override
+  String get trendsLockedBenefit =>
+      'See a year of spending and your cash flow month by month.';
+
+  @override
+  String get trendsSpentInYear => 'Spent in the last 12 months';
+
+  @override
+  String get trendsEachMonth => 'Spent each month';
+
+  @override
+  String get trendsBarsLabel => 'Spent each month for the last 12 months';
+
+  @override
+  String trendsCashFlow(String month) {
+    return 'Cash flow in $month';
+  }
+
+  @override
+  String get trendsMoneyIn => 'Money in';
+
+  @override
+  String get trendsMoneyOut => 'Money out';
+
+  @override
+  String get trendsLeftOver => 'Left over';
+
+  @override
+  String get trendsLoading => 'Loading your trends';
+
+  @override
+  String get trendsErrorTitle => 'Could not load trends';
+
+  @override
+  String get trendsErrorMessage =>
+      'Your payments are safe. Try again in a moment.';
+
+  @override
+  String get recurringTitle => 'Recurring';
+
+  @override
+  String get recurringLockedTitle => 'Recurring payments are on Premium';
+
+  @override
+  String get recurringLockedBenefit =>
+      'Fincy spots subscriptions and tells you what renews next.';
+
+  @override
+  String get recurringEveryMonth => 'Every month';
+
+  @override
+  String recurringFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count subscriptions found',
+      one: '1 subscription found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recurringNext(String date) {
+    return 'Next $date';
+  }
+
+  @override
+  String get recurringEmptyTitle => 'No recurring payments yet';
+
+  @override
+  String get recurringEmptyMessage =>
+      'Fincy needs the same payment in 3 different months to spot it.';
+
+  @override
+  String get recurringLoading => 'Looking for recurring payments';
+
+  @override
+  String get recurringErrorTitle => 'Could not load recurring payments';
+
+  @override
+  String get recurringErrorMessage =>
+      'Your payments are safe. Try again in a moment.';
 }

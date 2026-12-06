@@ -1,0 +1,39 @@
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/format.dart';
+import '../../app/providers.dart';
+import '../../app/theme/premium_tokens.dart';
+
+/// One month of spending and income, from the engine.
+typedef MonthTotals = ({int year, int month, Paise spend, Paise income});
+
+/// The last twelve IST months, oldest first, the current month last.
+final trendsProvider = FutureProvider<List<MonthTotals>>((ref) async {
+  final ist = istNow(ref.watch(nowProvider));
+  final months = [
+    for (var back = PremiumTokens.months - 1; back >= 0; back--)
+      // DateTime normalises a month below 1 into the year before.
+      DateTime.utc(ist.year, ist.month - back),
+  ];
+  final summaries = await Future.wait([
+    for (final m in months)
+      ref.watch(monthSummaryProvider((year: m.year, month: m.month)).future),
+  ]);
+  return [
+    for (final (i, m) in months.indexed)
+      (
+        year: m.year,
+        month: m.month,
+        spend: summaries[i].spend,
+        income: summaries[i].income,
+      ),
+  ];
+});
+
+/// The engine's recurring payments, soonest next date first. Recomputed when
+/// the ledger changes.
+final recurringProvider = FutureProvider<List<RecurringPayment>>((ref) {
+  ref.watch(ledgerProvider);
+  return ref.watch(engineProvider).recurring();
+});

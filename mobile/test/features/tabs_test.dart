@@ -148,6 +148,7 @@ void main() {
       );
       expect(find.text('Could not add up this month'), findsOneWidget);
       expect(find.byType(DotMatrix), findsNothing);
+      await tester.ensureVisible(find.text('Try again'));
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(_digits('123'), findsOneWidget);
