@@ -1,0 +1,642 @@
+{
+  "@@locale": "en",
+  "appName": "Fincy",
+  "@appName": {
+    "description": "The app name, shown on the placeholder home."
+  },
+  "amountSpentLabel": "minus {amount} rupees",
+  "@amountSpentLabel": {
+    "description": "Screen reader label for an amount spent. The amount is already grouped, for example 1,250.50.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "amountReceivedLabel": "plus {amount} rupees",
+  "@amountReceivedLabel": {
+    "description": "Screen reader label for an amount received.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "amountLabel": "{amount} rupees",
+  "@amountLabel": {
+    "description": "Screen reader label for an amount with no direction.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tabHome": "Home",
+  "@tabHome": {
+    "description": "Bottom navigation tab: home."
+  },
+  "tabInsights": "Insights",
+  "@tabInsights": {
+    "description": "Bottom navigation tab: spending insights."
+  },
+  "tabBudgets": "Budgets",
+  "@tabBudgets": {
+    "description": "Bottom navigation tab: budgets."
+  },
+  "tabSplits": "Splits",
+  "@tabSplits": {
+    "description": "Bottom navigation tab: shared expenses."
+  },
+  "navNew": "New",
+  "@navNew": {
+    "description": "Screen reader label of the + button while the chooser is closed."
+  },
+  "navClose": "Close",
+  "@navClose": {
+    "description": "Screen reader label of the + button while the chooser is open."
+  },
+  "chooserTitle": "Split a recent payment",
+  "@chooserTitle": {
+    "description": "Title of the + chooser card above the recent payments."
+  },
+  "chooserSplit": "Split",
+  "@chooserSplit": {
+    "description": "Chooser action: start a split."
+  },
+  "chooserAddExpense": "Add expense",
+  "@chooserAddExpense": {
+    "description": "Chooser action: add an expense by hand."
+  },
+  "chooserUnknownPayee": "Unknown payee",
+  "@chooserUnknownPayee": {
+    "description": "Payee shown on a recent payment with no merchant name."
+  },
+  "chooserRecentLabel": "{payee}, {amount}",
+  "@chooserRecentLabel": {
+    "description": "Screen reader label of a recent payment chip. The amount is formatted, for example ₹250.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "comingSoonTitle": "{feature} is coming soon",
+  "@comingSoonTitle": {
+    "description": "Title of the sheet shown for a feature that is not built yet.",
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "comingSoonBody": "We are still building this. Everything else keeps working.",
+  "@comingSoonBody": {
+    "description": "Body of the coming-soon sheet."
+  },
+  "comingSoonClose": "Close",
+  "@comingSoonClose": {
+    "description": "Button that closes the coming-soon sheet."
+  },
+  "transactionTitle": "Transaction",
+  "@transactionTitle": {
+    "description": "Title of the transaction detail screen."
+  },
+  "freshStartNotice": "Fincy could not open your saved data on this device, so it started fresh.",
+  "@freshStartNotice": {
+    "description": "Plain notice shown once when the local database could not be opened."
+  },
+  "notFoundTitle": "Page not found",
+  "@notFoundTitle": {
+    "description": "Title shown for an unknown route."
+  },
+  "notFoundMessage": "That screen does not exist.",
+  "@notFoundMessage": {
+    "description": "Message shown for an unknown route."
+  },
+  "notFoundAction": "Go home",
+  "@notFoundAction": {
+    "description": "Button on the not-found screen."
+  },
+  "homeGreetingMorning": "Good morning",
+  "@homeGreetingMorning": {
+    "description": "Home greeting before noon."
+  },
+  "homeGreetingAfternoon": "Good afternoon",
+  "@homeGreetingAfternoon": {
+    "description": "Home greeting from noon to 5 pm."
+  },
+  "homeGreetingEvening": "Good evening",
+  "@homeGreetingEvening": {
+    "description": "Home greeting from 5 pm."
+  },
+  "homeLoading": "Loading your transactions",
+  "@homeLoading": {
+    "description": "Shown while the ledger loads."
+  },
+  "homeErrorTitle": "Could not load your transactions",
+  "@homeErrorTitle": {
+    "description": "Title of the Home error state."
+  },
+  "homeErrorMessage": "Something went wrong reading the data on this phone.",
+  "@homeErrorMessage": {
+    "description": "Message of the Home error state."
+  },
+  "homeErrorRetry": "Try again",
+  "@homeErrorRetry": {
+    "description": "Retry button of the Home error state."
+  },
+  "homeEmptyTitle": "No transactions yet",
+  "@homeEmptyTitle": {
+    "description": "Title of the Home empty state."
+  },
+  "homeEmptyMessage": "New bank messages show up here once Fincy has read them.",
+  "@homeEmptyMessage": {
+    "description": "Message of the Home empty state on Android."
+  },
+  "homeEmptyIos": "SMS tracking on iPhone comes later.",
+  "@homeEmptyIos": {
+    "description": "Message of the Home empty state on iPhone."
+  },
+  "homePermissionTitle": "Allow SMS access",
+  "@homePermissionTitle": {
+    "description": "Title of the Home state when SMS access is missing."
+  },
+  "homePermissionMessage": "Fincy reads your bank messages on this phone to find your transactions.",
+  "@homePermissionMessage": {
+    "description": "Message of the Home state when SMS access is missing."
+  },
+  "homePermissionAction": "Allow SMS access",
+  "@homePermissionAction": {
+    "description": "Button that starts the SMS access flow."
+  },
+  "homeImportFailedTitle": "Couldn't check new messages",
+  "@homeImportFailedTitle": {
+    "description": "Banner on Home when the last check for new bank messages failed but the ledger has data."
+  },
+  "homeImportFailedAction": "Try again",
+  "@homeImportFailedAction": {
+    "description": "Button on the Home banner that checks for new bank messages again."
+  },
+  "heroSpentLabel": "Spent in {month}",
+  "@heroSpentLabel": {
+    "description": "Label above the Home hero amount when it shows spending.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "heroReceivedLabel": "Received in {month}",
+  "@heroReceivedLabel": {
+    "description": "Label above the Home hero amount when it shows income.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "heroSwapToReceived": "Show received",
+  "@heroSwapToReceived": {
+    "description": "Spoken label of the swap button while spent is shown."
+  },
+  "heroSwapToSpent": "Show spent",
+  "@heroSwapToSpent": {
+    "description": "Spoken label of the swap button while received is shown."
+  },
+  "heroLess": "{percent}% less than {month}",
+  "@heroLess": {
+    "description": "Hero pill: spending fell against last month.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "heroMore": "{percent}% more than {month}",
+  "@heroMore": {
+    "description": "Hero pill: spending rose against last month.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "heroSame": "Same as {month}",
+  "@heroSame": {
+    "description": "Hero pill: spending equals last month.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "heroUnavailable": "Could not read this month's total.",
+  "@heroUnavailable": {
+    "description": "Spoken by screen readers for the Home hero when the month summary failed to load."
+  },
+  "heroLoading": "Loading this month's total.",
+  "@heroLoading": {
+    "description": "Spoken by screen readers for the Home hero while the month summary loads."
+  },
+  "heroToReview": "{count, plural, =1{1 transaction to review} other{{count} transactions to review}}",
+  "@heroToReview": {
+    "description": "Hero pill on the received view: transactions with an unknown direction.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeAdd": "Add",
+  "@homeAdd": {
+    "description": "Home action that adds an expense."
+  },
+  "homeSplit": "Split",
+  "@homeSplit": {
+    "description": "Home action that splits a payment."
+  },
+  "weekTitle": "This week",
+  "@weekTitle": {
+    "description": "Title of the weekly spending card."
+  },
+  "weekSummary": "{amount} spent · {day} highest",
+  "@weekSummary": {
+    "description": "Caption of the weekly card.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "weekEmpty": "Nothing spent this week yet",
+  "@weekEmpty": {
+    "description": "Caption of the weekly card with no spending."
+  },
+  "recentTitle": "Recent",
+  "@recentTitle": {
+    "description": "Title of the recent transactions list."
+  },
+  "unknownPayee": "Unknown payee",
+  "@unknownPayee": {
+    "description": "Shown when a transaction has no payee."
+  },
+  "txnDirectionSpent": "Spent",
+  "@txnDirectionSpent": {
+    "description": "Direction pill of a debit."
+  },
+  "txnDirectionReceived": "Received",
+  "@txnDirectionReceived": {
+    "description": "Direction pill of a credit."
+  },
+  "txnDirectionReview": "Needs review",
+  "@txnDirectionReview": {
+    "description": "Direction pill when the direction is unknown."
+  },
+  "txnWhen": "When",
+  "@txnWhen": {
+    "description": "Detail row label: date and time."
+  },
+  "txnWhenValue": "{date}, {time}",
+  "@txnWhenValue": {
+    "description": "Detail row value: date and time.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "txnPaidFrom": "Paid from",
+  "@txnPaidFrom": {
+    "description": "Detail row label for a debit."
+  },
+  "txnReceivedIn": "Received in",
+  "@txnReceivedIn": {
+    "description": "Detail row label for a credit."
+  },
+  "txnAccount": "Account",
+  "@txnAccount": {
+    "description": "Detail row label when the direction is unknown."
+  },
+  "txnBankAccount": "{bank} ••{last4}",
+  "@txnBankAccount": {
+    "description": "Bank name and last four digits of the account.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "txnMethod": "Method",
+  "@txnMethod": {
+    "description": "Detail row label: payment method."
+  },
+  "methodUpi": "UPI",
+  "@methodUpi": {
+    "description": "Payment method name."
+  },
+  "methodCard": "Card",
+  "@methodCard": {
+    "description": "Payment method name."
+  },
+  "methodOther": "Other",
+  "@methodOther": {
+    "description": "Payment method name."
+  },
+  "txnSource": "Source",
+  "@txnSource": {
+    "description": "Detail row label: where the data came from."
+  },
+  "txnSourceValue": "Bank SMS, read on this phone",
+  "@txnSourceValue": {
+    "description": "Detail row value: the data source."
+  },
+  "txnPayeeThisMonth": "{payee} this month",
+  "@txnPayeeThisMonth": {
+    "description": "Title of the payee strip for the current month.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "txnPayeeInMonth": "{payee} in {month}",
+  "@txnPayeeInMonth": {
+    "description": "Title of the payee strip for an earlier month.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "txnPayeeSummary": "{amount} · {count, plural, =1{1 payment} other{{count} payments}}",
+  "@txnPayeeSummary": {
+    "description": "Total and count of payments to the payee.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "txnChangeCategory": "Change category",
+  "@txnChangeCategory": {
+    "description": "Button on the detail screen."
+  },
+  "txnSplitThis": "Split this",
+  "@txnSplitThis": {
+    "description": "Button on the detail screen."
+  },
+  "txnNotFoundTitle": "Transaction not found",
+  "@txnNotFoundTitle": {
+    "description": "Title when the transaction id is unknown."
+  },
+  "txnNotFoundMessage": "It may have been removed from this phone.",
+  "@txnNotFoundMessage": {
+    "description": "Message when the transaction id is unknown."
+  },
+  "recentSubtitle": "{method} · {when}",
+  "@recentSubtitle": {
+    "description": "Subtitle of a recent transaction row: payment method and time or date.",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsTabOverview": "Overview",
+  "@insightsTabOverview": {
+    "description": "Insights tab showing spent and received together."
+  },
+  "insightsTabSpent": "Spent",
+  "@insightsTabSpent": {
+    "description": "Insights tab showing money spent."
+  },
+  "insightsTabReceived": "Received",
+  "@insightsTabReceived": {
+    "description": "Insights tab showing money received."
+  },
+  "insightsOverviewTitle": "Spending overview",
+  "@insightsOverviewTitle": {
+    "description": "Insights section title on the Overview tab."
+  },
+  "insightsCategoriesTitle": "Categories arrive with the next update",
+  "@insightsCategoriesTitle": {
+    "description": "Title of the empty category chart card on Insights."
+  },
+  "insightsCategoriesMessage": "Spending by category shows here once Fincy can sort your transactions.",
+  "@insightsCategoriesMessage": {
+    "description": "Message of the empty category chart card on Insights."
+  },
+  "insightsLoading": "Adding up this month",
+  "@insightsLoading": {
+    "description": "Shown while the Insights totals load."
+  },
+  "insightsErrorTitle": "Could not add up this month",
+  "@insightsErrorTitle": {
+    "description": "Title of the Insights totals error state."
+  },
+  "insightsErrorMessage": "Something went wrong reading the data on this phone.",
+  "@insightsErrorMessage": {
+    "description": "Message of the Insights totals error state."
+  },
+  "budgetsEmptyTitle": "Budgets are coming",
+  "@budgetsEmptyTitle": {
+    "description": "Title of the Budgets empty state."
+  },
+  "budgetsEmptyMessage": "Soon you will set a monthly limit for each category and see what is left. This arrives with the next update.",
+  "@budgetsEmptyMessage": {
+    "description": "Message of the Budgets empty state."
+  },
+  "splitsEmptyTitle": "Splits are coming",
+  "@splitsEmptyTitle": {
+    "description": "Title of the Splits empty state."
+  },
+  "splitsEmptyMessage": "Soon you will share an expense with friends and see who owes what. This arrives with the next update.",
+  "@splitsEmptyMessage": {
+    "description": "Message of the Splits empty state."
+  },
+  "debugMenuTitle": "Debug menu",
+  "@debugMenuTitle": {
+    "description": "Title of the debug-only menu sheet (debug builds only)."
+  },
+  "debugLoadSamples": "Load sample SMS",
+  "@debugLoadSamples": {
+    "description": "Debug-only button that adds synthetic bank messages to the ledger."
+  },
+  "debugLoading": "Loading sample messages",
+  "@debugLoading": {
+    "description": "Debug-only status while the sample messages are processed."
+  },
+  "debugError": "Could not load the sample messages",
+  "@debugError": {
+    "description": "Debug-only error shown when loading the sample messages fails."
+  },
+  "debugReportTitle": "Ingest report",
+  "@debugReportTitle": {
+    "description": "Heading above the counts after loading sample messages."
+  },
+  "debugReportParsed": "Parsed",
+  "@debugReportParsed": {
+    "description": "Ingest report count of parsed messages."
+  },
+  "debugReportDuplicates": "Duplicates",
+  "@debugReportDuplicates": {
+    "description": "Ingest report count of duplicate messages."
+  },
+  "debugReportNonFinancial": "Not financial",
+  "@debugReportNonFinancial": {
+    "description": "Ingest report count of non-financial messages."
+  },
+  "debugReportRejected": "Rejected",
+  "@debugReportRejected": {
+    "description": "Ingest report count of rejected messages."
+  },
+  "debugReportUnknown": "Unknown format",
+  "@debugReportUnknown": {
+    "description": "Ingest report count of messages with no template."
+  },
+  "welcomeTitle": "Welcome to Fincy",
+  "@welcomeTitle": {
+    "description": "Title of the first onboarding screen."
+  },
+  "welcomeBody": "Fincy turns your bank messages into a clear picture of your money. Your messages stay on your phone.",
+  "@welcomeBody": {
+    "description": "Body of the first onboarding screen."
+  },
+  "welcomeContinue": "Continue",
+  "@welcomeContinue": {
+    "description": "Button on the welcome screen."
+  },
+  "disclosureTitle": "Read bank messages on this phone",
+  "@disclosureTitle": {
+    "description": "Title of the SMS disclosure screen shown before the system permission prompt."
+  },
+  "disclosureReads": "Fincy reads bank and payment SMS on this phone to track your spending.",
+  "@disclosureReads": {
+    "description": "First point of the SMS disclosure."
+  },
+  "disclosureIgnores": "It ignores personal messages and one-time passwords (OTPs).",
+  "@disclosureIgnores": {
+    "description": "Second point of the SMS disclosure."
+  },
+  "disclosureStays": "The text of your messages never leaves your phone.",
+  "@disclosureStays": {
+    "description": "Third point of the SMS disclosure."
+  },
+  "disclosureLeaves": "Transaction details, never message text, may later leave your phone for sync and backup. A category for a UPI ID is shared only if you opt in.",
+  "@disclosureLeaves": {
+    "description": "Fourth point of the SMS disclosure: what can leave the phone."
+  },
+  "disclosureAllow": "Allow SMS access",
+  "@disclosureAllow": {
+    "description": "The button that starts the system SMS permission prompt."
+  },
+  "disclosureNotNow": "Not now",
+  "@disclosureNotNow": {
+    "description": "Button that skips SMS access and opens Home."
+  },
+  "disclosureDeclined": "SMS access was not granted. You can try again, or continue without it.",
+  "@disclosureDeclined": {
+    "description": "Shown after the user declines the system prompt."
+  },
+  "disclosurePermanent": "Android will not show the prompt again. Open settings to allow SMS access.",
+  "@disclosurePermanent": {
+    "description": "Shown when the permission can only be granted in system settings."
+  },
+  "disclosureOpenSettings": "Open settings",
+  "@disclosureOpenSettings": {
+    "description": "Button that opens the app settings in Android."
+  },
+  "disclosureFailed": "Could not ask for SMS access. Try again.",
+  "@disclosureFailed": {
+    "description": "Shown when the permission request failed."
+  },
+  "importTitleRunning": "Reading your messages",
+  "@importTitleRunning": {
+    "description": "Title of the import screen while it runs."
+  },
+  "importTitleDone": "Import finished",
+  "@importTitleDone": {
+    "description": "Title of the import screen when it is done."
+  },
+  "importProgress": "Checked {scanned, plural, =1{1 message} other{{scanned} messages}} · Found {parsed, plural, =1{1 payment} other{{parsed} payments}}",
+  "@importProgress": {
+    "description": "Import progress. Counts are grouped, for example 4,120.",
+    "placeholders": {
+      "scanned": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "parsed": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importHint": "You can leave this screen. The import keeps running while Fincy is open.",
+  "@importHint": {
+    "description": "Hint on the import screen while it runs."
+  },
+  "importContinue": "Continue to Home",
+  "@importContinue": {
+    "description": "Button on the import screen that opens Home."
+  },
+  "importFailedTitle": "Import stopped",
+  "@importFailedTitle": {
+    "description": "Title of the import screen after an error."
+  },
+  "importFailedMessage": "Something went wrong while reading your messages. What was saved is kept, and Fincy tries again next time you open it.",
+  "@importFailedMessage": {
+    "description": "Message of the import screen after an error."
+  },
+  "importRetry": "Try again",
+  "@importRetry": {
+    "description": "Retry button of the import screen."
+  },
+  "importPermissionTitle": "SMS access is off",
+  "@importPermissionTitle": {
+    "description": "Title of the import screen when the permission is missing."
+  },
+  "importPermissionMessage": "Fincy cannot read your bank messages without SMS access. What was already imported is kept.",
+  "@importPermissionMessage": {
+    "description": "Message of the import screen when the permission is missing."
+  },
+  "startupErrorTitle": "Fincy could not start",
+  "@startupErrorTitle": {
+    "description": "Title of the screen shown when the app fails to open its data at launch."
+  },
+  "startupErrorMessage": "Something went wrong while opening your data. Your saved data is not deleted.",
+  "@startupErrorMessage": {
+    "description": "Message of the launch failure screen. Never shows the error text."
+  },
+  "startupErrorRetry": "Try again",
+  "@startupErrorRetry": {
+    "description": "Button on the launch failure screen that starts the app again."
+  }
+}

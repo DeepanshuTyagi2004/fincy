@@ -8,7 +8,7 @@
     "backend": "npm --prefix backend run dev",
     "analyze": "cd mobile && flutter analyze --fatal-infos && cd packages/fincy_engine && dart analyze --fatal-infos",
     "typecheck": "npm --prefix backend run typecheck",
-    "test": "cd mobile && flutter test && cd packages/fincy_engine && dart run coverage:test_with_coverage && dart run tool/check_coverage.dart && cd ../../../backend && npm test"
+    "test": "cd mobile && dart run tool/gen_contract.dart --check && flutter test --coverage && dart run tool/check_coverage.dart && ([ -x android/gradlew ] || flutter build apk --config-only) && (cd android && ./gradlew :app:testDebugUnitTest) && cd packages/fincy_engine && dart run coverage:test_with_coverage && dart run tool/check_coverage.dart && cd ../../../backend && npm test"
   },
   "engines": {
     "node": ">= 22.11.0"

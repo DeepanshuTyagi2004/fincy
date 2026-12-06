@@ -1,0 +1,734 @@
+import 'dart:async';
+
+import 'package:fincy/app/format.dart';
+import 'package:fincy/app/import_controller.dart';
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/theme/fincy_colors.dart';
+import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
+import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
+import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/widgets/fluted_hero.dart';
+import 'package:fincy/features/home/recent_list.dart';
+import 'package:fincy/features/shell/coming_soon_sheet.dart';
+import 'package:fincy/features/transaction/transaction_page.dart';
+import 'package:fincy/widgets/list_row.dart';
+import 'package:fincy/widgets/pill.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/entries.dart';
+import '../support/fake_host_api.dart';
+import '../support/pump_fincy.dart' show smallPhone;
+import '../support/shell_harness.dart';
+
+/// Tall enough that the rows clear the floating nav bar.
+const _tall = Size(390, 2400);
+
+final _swap = find.byKey(const ValueKey('hero-swap'));
+
+Finder _money(Paise p, {bool paise = true}) =>
+    find.text(formatRupees(p, paise: paise), findRichText: true);
+
+MonthSummary _month({int spend = 0, int income = 0, int review = 0}) =>
+    MonthSummary(
+      spend: Paise(spend),
+      income: Paise(income),
+      needsReview: review,
+    );
+
+/// Month summaries by month number, for the pill comparisons.
+Override _months(Map<int, MonthSummary> byMonth) =>
+    monthSummaryProvider.overrideWith((ref, m) => byMonth[m.month] ?? _month());
+
+void main() {
+  group('clock', () {
+    // 23:30 IST on 30 Nov 2026.
+    final nov30 = DateTime.utc(2026, 11, 30, 18);
+    var clock = nov30;
+    Future<void> openOn(WidgetTester tester, FincyEngine engine) => pumpApp(
+      tester,
+      engine,
+      smsGranted: null,
+      importOnOpen: true,
+      host: FakeHostApi(permission: SmsPermissionStateMsg.denied),
+      clock: () => clock,
+    );
+
+    shellTest('a resume on a later month refreshes the month label', (
+      tester,
+    ) async {
+      clock = nov30;
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await openOn(tester, engine);
+      expect(find.text('Spent in November'), findsOneWidget);
+
+      clock = DateTime.utc(2026, 12, 1, 4);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Spent in December'), findsOneWidget);
+    });
+
+    shellTest('the month label turns over at IST midnight', (tester) async {
+      clock = nov30;
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await openOn(tester, engine);
+      expect(find.text('Spent in November'), findsOneWidget);
+
+      // The timer was set for 00:00 IST, half an hour away.
+      clock = DateTime.utc(2026, 11, 30, 18, 31);
+      await tester.pump(const Duration(minutes: 31));
+      await tester.pumpAndSettle();
+      expect(find.text('Spent in December'), findsOneWidget);
+    });
+  });
+
+  group('hero', () {
+    shellTest('shows the month spent exactly, then received on swap', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      final month = (await tester.runAsync(
+        () => engine.monthSummary(2026, 12),
+      ))!;
+      await pumpApp(tester, engine);
+      expect(find.text('Spent in December'), findsOneWidget);
+      expect(_money(month.spend), findsOneWidget);
+      expect(_money(month.spend), findsOneWidget);
+      expect(month.spend.value, 386900);
+
+      await tester.tap(_swap);
+      await tester.pumpAndSettle();
+      expect(find.text('Received in December'), findsOneWidget);
+      expect(find.text('Spent in December'), findsNothing);
+      expect(_money(month.income), findsOneWidget);
+
+      await tester.tap(_swap);
+      await tester.pumpAndSettle();
+      expect(find.text('Spent in December'), findsOneWidget);
+      expect(_money(month.spend), findsOneWidget);
+    });
+
+    shellTest('the hero art scrolls with the page', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, size: smallPhone);
+      final art = find.byType(FlutedHero);
+      final rest = tester.getTopLeft(art).dy;
+      expect(rest, 0);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -120));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(art).dy, lessThan(rest));
+    });
+
+    shellTest('the hero art stays under the status bar at rest', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      expect(tester.getTopLeft(find.byType(FlutedHero)).dy, 0);
+    });
+
+    shellTest('a failed month summary shows a dash, and retry recovers', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      final real = (await tester.runAsync(
+        () => engine.monthSummary(2026, 12),
+      ))!;
+      var calls = 0;
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [
+          // The source of the totals fails once, then answers for real.
+          monthSummaryProvider.overrideWith((ref, m) async {
+            ref.watch(ledgerProvider);
+            if (m.month == 12 && ++calls == 1) throw StateError('read failed');
+            return engine.monthSummary(m.year, m.month);
+          }),
+        ],
+      );
+      expect(find.text('—'), findsOneWidget);
+      expect(_money(const Paise(0)), findsNothing);
+      expect(find.byKey(const ValueKey('hero-retry')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('hero-retry')));
+      await tester.pumpAndSettle();
+      expect(find.text('—'), findsNothing);
+      expect(_money(real.spend), findsOneWidget);
+    });
+
+    shellTest('while the summary loads there is no amount and no retry', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [
+          currentMonthSummaryProvider.overrideWith(
+            (ref) => Completer<MonthSummary>().future,
+          ),
+        ],
+      );
+      expect(find.text('—'), findsOneWidget);
+      expect(_money(const Paise(0)), findsNothing);
+      expect(find.byKey(const ValueKey('hero-retry')), findsNothing);
+      expect(find.byType(FincyPill), findsNothing);
+    });
+
+    shellTest('the hero announces loading neutrally, failure only on error', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [
+          currentMonthSummaryProvider.overrideWith(
+            (ref) => Completer<MonthSummary>().future,
+          ),
+        ],
+      );
+      var node = tester.getSemantics(
+        find.bySemanticsLabel('Spent in December'),
+      );
+      expect(node.value, "Loading this month's total.");
+      expect(node.value, isNot(contains('Could not')));
+      await tester.pumpWidget(const SizedBox());
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [
+          currentMonthSummaryProvider.overrideWith(
+            (ref) => Future<MonthSummary>.error(StateError('read failed')),
+          ),
+        ],
+      );
+      node = tester.getSemantics(find.bySemanticsLabel('Spent in December'));
+      expect(node.value, "Could not read this month's total.");
+      handle.dispose();
+    });
+
+    shellTest('the hero is a live region so the swap is announced', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      final node = tester.getSemantics(
+        find.bySemanticsLabel('Spent in December'),
+      );
+      expect(node.flagsCollection.isLiveRegion, isTrue);
+      handle.dispose();
+    });
+
+    shellTest('the swap button says what it will show', (tester) async {
+      final handle = tester.ensureSemantics();
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      expect(find.bySemanticsLabel('Show received'), findsOneWidget);
+      await tester.tap(_swap);
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Show spent'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Spent in December'),
+        findsNothing,
+        reason: 'the label now reads Received in December',
+      );
+      handle.dispose();
+    });
+
+    shellTest('counts up on first show and lands on the total', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      expect(find.byType(HomePage), findsOneWidget);
+      // Settled: exact. (The count itself is covered in count_up_test.)
+      expect(_money(const Paise(386900)), findsOneWidget);
+    });
+
+    shellTest('pill compares with last month: less, more, same', (
+      tester,
+    ) async {
+      final cases = {
+        'less': (spend: 30000, last: 40000, text: '25% less than November'),
+        'more': (spend: 50000, last: 40000, text: '25% more than November'),
+        'same': (spend: 40000, last: 40000, text: 'Same as November'),
+      };
+      for (final c in cases.values) {
+        final engine = await openEngine(tester);
+        await pumpApp(
+          tester,
+          engine,
+          overrides: [
+            ledgerOf([entry()]),
+            _months({12: _month(spend: c.spend), 11: _month(spend: c.last)}),
+          ],
+        );
+        expect(find.text(c.text), findsOneWidget, reason: c.text);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      }
+    });
+
+    shellTest('no pill without spending last month', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      expect(find.byType(FincyPill), findsNothing);
+    });
+
+    shellTest('January compares with the December before', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        now: DateTime.utc(2027, 1, 5, 6),
+        overrides: [
+          ledgerOf([entry()]),
+          _months({1: _month(spend: 20000), 12: _month(spend: 40000)}),
+        ],
+      );
+      expect(find.text('Spent in January'), findsOneWidget);
+      expect(find.text('50% less than December'), findsOneWidget);
+    });
+
+    shellTest('received view shows how many transactions need review', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [
+          ledgerOf([entry()]),
+          _months({12: _month(income: 5000, review: 2)}),
+        ],
+      );
+      await tester.tap(_swap);
+      await tester.pumpAndSettle();
+      expect(find.text('2 transactions to review'), findsOneWidget);
+    });
+
+    shellTest('received view has no pill when nothing needs review', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      await tester.tap(_swap);
+      await tester.pumpAndSettle();
+      expect(find.byType(FincyPill), findsNothing);
+    });
+
+    shellTest('greets by the IST hour', (tester) async {
+      final greetings = {
+        DateTime.utc(2026, 12, 9, 6): 'Good morning',
+        DateTime.utc(2026, 12, 9, 9): 'Good afternoon',
+        DateTime.utc(2026, 12, 9, 14): 'Good evening',
+      };
+      for (final MapEntry(key: now, value: text) in greetings.entries) {
+        final engine = await openEngine(tester);
+        await pumpApp(
+          tester,
+          engine,
+          now: now,
+          overrides: [
+            ledgerOf([entry()]),
+          ],
+        );
+        expect(find.text(text), findsOneWidget, reason: text);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      }
+    });
+  });
+
+  group('actions', () {
+    shellTest('Add and Split open the coming-soon sheet', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add expense is coming soon'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Split'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ComingSoonSheet), findsOneWidget);
+      expect(find.text('Split is coming soon'), findsOneWidget);
+    });
+  });
+
+  group('this week', () {
+    shellTest('lights today and names the busiest day', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      expect(find.text('This week'), findsOneWidget);
+      // Mon 12,000 and Tue 1,49,900 paise.
+      expect(find.text('₹1,619 spent · Tuesday highest'), findsOneWidget);
+      final colors = FincyColors.dark;
+      Color? chip(int i) =>
+          ((tester.widget<DecoratedBox>(
+                    find
+                        .descendant(
+                          of: find.byKey(ValueKey('week-day-$i')),
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )).decoration
+                  as BoxDecoration)
+              .color;
+      expect(chip(2), colors.text, reason: 'Wednesday is today');
+      for (final i in [0, 1, 3, 4, 5, 6]) {
+        expect(chip(i), isNull, reason: 'day $i');
+      }
+      for (final day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
+        expect(find.text(day), findsOneWidget);
+      }
+    });
+
+    shellTest('says so when nothing was spent this week', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [
+          ledgerOf([entry(at: DateTime.utc(2026, 12, 1))]),
+        ],
+      );
+      expect(find.text('Nothing spent this week yet'), findsOneWidget);
+    });
+
+    shellTest('the chart carries the summary for screen readers', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      expect(
+        find.bySemanticsLabel('₹1,619 spent · Tuesday highest'),
+        findsWidgets,
+      );
+      handle.dispose();
+    });
+  });
+
+  group('recent', () {
+    shellTest('lists transactions newest first', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      final ledger = (await tester.runAsync(() => engine.watchLedger().first))!;
+      await pumpApp(tester, engine, size: _tall);
+      final rows = tester
+          .widgetList<ListRow>(find.byType(ListRow))
+          .map((r) => r.title)
+          .toList();
+      expect(rows, [
+        'rahul.k@okicici',
+        'AMAZON PAY',
+        'CHAI POINT',
+        'SWIGGY',
+        'BIGBASKET',
+      ]);
+      expect(ledger.map((e) => e.id), [4, 3, 2, 1, 5]);
+      expect(find.text('+₹1,00,000', findRichText: true), findsOneWidget);
+      expect(find.text('−₹1,499', findRichText: true), findsOneWidget);
+      // Today's row shows a time, the others a date.
+      expect(find.text('UPI · 9 Dec 2026'), findsNothing);
+      expect(find.textContaining('UPI · 8 Dec 2026'), findsOneWidget);
+    });
+
+    shellTest('a row from today shows its time', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [
+          ledgerOf([entry(at: DateTime.utc(2026, 12, 9, 4, 30))]),
+        ],
+      );
+      expect(find.text('UPI · 10:00 am'), findsOneWidget);
+    });
+
+    shellTest('builds rows lazily', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [
+          ledgerOf([
+            for (var i = 1; i <= 200; i++)
+              entry(id: i, counterparty: 'Shop $i', paise: i * 100),
+          ]),
+        ],
+      );
+      expect(find.byType(ListRow).evaluate().length, lessThan(20));
+      expect(find.text('Shop 200'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Shop 100'),
+        500,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Shop 100'), findsOneWidget);
+    });
+
+    shellTest('a payee-less row says Unknown payee', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [
+          ledgerOf([entry(counterparty: null)]),
+        ],
+      );
+      expect(find.text('Unknown payee'), findsOneWidget);
+    });
+
+    shellTest('a tap opens the detail and back returns to Home', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, size: _tall);
+      await tester.tap(find.text('AMAZON PAY'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(TransactionPage), findsOneWidget);
+      expect(find.byType(HomePage), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TransactionPage>(find.byType(TransactionPage)).id,
+        3,
+      );
+      await tester.tap(find.byType(BackButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(TransactionPage), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionPage), findsNothing);
+      expect(find.byType(RecentList), findsOneWidget);
+    });
+
+    shellTest('reduced motion opens the detail at once', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, reducedMotion: true, size: _tall);
+      await tester.tap(find.text('AMAZON PAY'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(TransactionPage), findsOneWidget);
+    });
+  });
+
+  group('states', () {
+    shellTest('loading', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        overrides: [ledgerProvider.overrideWith((ref) => const Stream.empty())],
+      );
+      expect(find.text('Loading your transactions'), findsOneWidget);
+    });
+
+    shellTest('empty on Android without SMS access offers to allow it', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, smsGranted: false);
+      expect(find.text('Allow SMS access'), findsNWidgets(2));
+      await tester.tap(find.widgetWithText(InkWell, 'Allow SMS access'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SmsDisclosurePage), findsOneWidget);
+    });
+
+    shellTest('empty on Android before the permission check shows loading', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, smsGranted: null, reducedMotion: true);
+      expect(find.text('Loading your transactions'), findsOneWidget);
+      expect(find.text('Allow SMS access'), findsNothing);
+    });
+
+    shellTest('with data and SMS access off, a banner offers to allow it', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, smsGranted: false);
+      expect(find.text('SMS access is off'), findsOneWidget);
+      expect(find.text('AMAZON PAY'), findsNothing);
+    });
+
+    shellTest('with data and a failed catch-up, a banner retries it', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      final host = FakeHostApi(inbox: sampleInbox())..failFromPage = 1;
+      await pumpApp(
+        tester,
+        engine,
+        smsGranted: null,
+        importOnOpen: true,
+        host: host,
+      );
+      expect(find.text("Couldn't check new messages"), findsOneWidget);
+      expect(find.text('Spent in December'), findsOneWidget);
+      expect(find.text('SMS access is off'), findsNothing);
+
+      host.failFromPage = null;
+      await tester.tap(find.widgetWithText(InkWell, 'Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text("Couldn't check new messages"), findsNothing);
+      expect(host.pageCalls, greaterThan(1));
+    });
+
+    shellTest('the failed banner goes away while a retry is running', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      final gate = Completer<void>();
+      final host = FakeHostApi(inbox: sampleInbox())..failFromPage = 1;
+      await pumpApp(
+        tester,
+        engine,
+        smsGranted: null,
+        importOnOpen: true,
+        host: host,
+      );
+      expect(find.text("Couldn't check new messages"), findsOneWidget);
+
+      host
+        ..failFromPage = null
+        ..hold = gate.future;
+      await tester.tap(find.widgetWithText(InkWell, 'Try again'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text("Couldn't check new messages"), findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text("Couldn't check new messages"), findsNothing);
+    });
+
+    for (final dark in [true, false]) {
+      shellTest('the failed banner fits at 320 x 568, scale 2.0, '
+          '${dark ? 'dark' : 'light'}', (tester) async {
+        final engine = await openEngine(tester, messages: sampleMessages);
+        await pumpApp(
+          tester,
+          engine,
+          size: smallPhone,
+          textScale: 2,
+          dark: dark,
+          overrides: [importControllerProvider.overrideWith(_FailedImport.new)],
+        );
+        expect(find.text("Couldn't check new messages"), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        final action = find.byKey(
+          const ValueKey('import-failed-banner-action'),
+        );
+        expect(tester.getSemantics(action), isNotNull);
+        expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
+      });
+    }
+
+    shellTest('empty on Android with SMS access waits for messages', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine);
+      expect(find.text('No transactions yet'), findsOneWidget);
+      expect(find.textContaining('New bank messages'), findsOneWidget);
+      expect(find.text('Allow SMS access'), findsNothing);
+    });
+
+    shellTest('empty on iPhone says SMS tracking comes later', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        final engine = await openEngine(tester);
+        await pumpApp(tester, engine);
+        expect(
+          find.text('SMS tracking on iPhone comes later.'),
+          findsOneWidget,
+        );
+        expect(find.text('Allow SMS access'), findsNothing);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    shellTest('error offers a retry that reloads', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      var calls = 0;
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [
+          ledgerProvider.overrideWith(
+            (ref) => calls++ == 0
+                ? Stream.error(StateError('boom'))
+                : engine.watchLedger(),
+          ),
+        ],
+      );
+      expect(find.text('Could not load your transactions'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Could not load your transactions'), findsNothing);
+      expect(find.text('AMAZON PAY'), findsOneWidget);
+    });
+  });
+
+  group('edge cases', () {
+    final huge = entry(
+      paise: 99999999999,
+      counterparty: 'P' * 60,
+      direction: Direction.credit,
+    );
+    for (final dark in [true, false]) {
+      for (final scale in [1.0, 2.0]) {
+        shellTest(
+          'huge amount and 60-character payee at 320 x 568, scale $scale, '
+          '${dark ? 'dark' : 'light'}',
+          (tester) async {
+            final engine = await openEngine(tester);
+            await pumpApp(
+              tester,
+              engine,
+              dark: dark,
+              textScale: scale,
+              size: smallPhone,
+              overrides: [
+                ledgerOf([huge, entry(id: 2, counterparty: 'Q' * 60)]),
+                currentMonthSummaryProvider.overrideWith(
+                  (ref) => _month(spend: 99999999999, income: 99999999999),
+                ),
+              ],
+            );
+            await tester.tap(_swap);
+            await tester.pumpAndSettle();
+            await tester.drag(
+              find.byType(CustomScrollView),
+              const Offset(0, -2000),
+            );
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+
+    shellTest('light theme shows the same layout', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, dark: false);
+      expect(find.text('Spent in December'), findsOneWidget);
+      expect(find.text('This week'), findsOneWidget);
+      expect(find.text('Recent'), findsOneWidget);
+    });
+  });
+}
+
+/// Starts out failed; the layout tests need no run behind it.
+class _FailedImport extends ImportController {
+  @override
+  ImportStatus build() => const ImportFailed('read-failed');
+}

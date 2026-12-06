@@ -1,0 +1,419 @@
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/format.dart';
+import '../../app/providers.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/amount_text.dart';
+import '../../widgets/dot_matrix.dart';
+import '../../widgets/entrance.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/glass_panel.dart';
+import '../../widgets/pill.dart';
+import '../../widgets/states.dart';
+import '../shell/coming_soon_sheet.dart';
+import 'entry_display.dart';
+
+/// One transaction, pushed above the shell. An id that is not in the ledger
+/// shows a not-found state with a way home.
+class TransactionPage extends ConsumerWidget {
+  const TransactionPage({super.key, required this.id});
+
+  final int id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final ledger = ref.watch(ledgerProvider);
+
+    final Widget content = ledger.when(
+      loading: () => LoadingState(message: l10n.homeLoading),
+      error: (_, _) => ErrorState(
+        title: l10n.homeErrorTitle,
+        message: l10n.homeErrorMessage,
+        actionLabel: l10n.homeErrorRetry,
+        onAction: () => ref.invalidate(ledgerProvider),
+      ),
+      data: (entries) {
+        final matches = entries.where((e) => e.id == id);
+        if (matches.isEmpty) {
+          return ErrorState(
+            title: l10n.txnNotFoundTitle,
+            message: l10n.txnNotFoundMessage,
+            actionLabel: l10n.notFoundAction,
+            onAction: () => context.go('/home'),
+          );
+        }
+        return _Detail(
+          entry: matches.first,
+          all: entries,
+          now: ref.watch(nowProvider),
+        );
+      },
+    );
+
+    return FincyScaffold(
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.screen,
+              vertical: Space.s8,
+            ),
+            child: Row(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.glass,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: colors.glassLine),
+                  ),
+                  child: SizedBox.square(
+                    dimension: Space.minTarget,
+                    child: BackButton(
+                      onPressed: () =>
+                          // A deep link opens this as the only route: back goes
+                          // home.
+                          context.canPop()
+                          ? context.pop()
+                          : context.go('/home'),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.transactionTitle,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                ),
+                // Balances the back button so the title stays centred.
+                const SizedBox.square(dimension: Space.minTarget),
+              ],
+            ),
+          ),
+          Expanded(child: content),
+        ],
+      ),
+    );
+  }
+}
+
+class _Detail extends StatelessWidget {
+  const _Detail({required this.entry, required this.all, required this.now});
+
+  final LedgerEntry entry;
+  final List<LedgerEntry> all;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final account = entry.accountLast4 == null
+        ? entry.bank
+        : l10n.txnBankAccount(entry.bank, entry.accountLast4!);
+    final (
+      directionLabel,
+      directionIcon,
+      accountLabel,
+    ) = switch (entry.ledgerClass) {
+      LedgerClass.spend => (
+        l10n.txnDirectionSpent,
+        Icons.arrow_upward_rounded,
+        l10n.txnPaidFrom,
+      ),
+      LedgerClass.income => (
+        l10n.txnDirectionReceived,
+        Icons.arrow_downward_rounded,
+        l10n.txnReceivedIn,
+      ),
+      LedgerClass.needsReview => (
+        l10n.txnDirectionReview,
+        Icons.help_outline_rounded,
+        l10n.txnAccount,
+      ),
+    };
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        Space.screen,
+        Space.s16,
+        Space.screen,
+        FincyContentInset.of(context) + Space.s16,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Entrance(
+            index: 0,
+            child: Column(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.surface2,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: colors.line),
+                  ),
+                  child: SizedBox.square(
+                    dimension: Sizes.heroTile,
+                    child: Icon(
+                      entry.icon,
+                      size: Sizes.heroTileIcon,
+                      color: colors.text,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Space.s12),
+                Text(
+                  entry.payeeName(l10n),
+                  textAlign: TextAlign.center,
+                  maxLines: Sizes.payeeMaxLines,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleLarge,
+                ),
+                const SizedBox(height: Space.s4),
+                AmountText(
+                  entry.amount,
+                  sign: entry.sign,
+                  paise: true,
+                  size: AmountSize.hero,
+                  alignment: Alignment.center,
+                ),
+                const SizedBox(height: Space.s12),
+                FincyPill(label: directionLabel, icon: directionIcon),
+              ],
+            ),
+          ),
+          const SizedBox(height: Space.s24),
+          Entrance(
+            index: 1,
+            child: GlassPanel(
+              child: Column(
+                children: [
+                  _DetailRow(
+                    icon: Icons.schedule_rounded,
+                    label: l10n.txnWhen,
+                    value: l10n.txnWhenValue(
+                      formatIstDate(entry.occurredAt),
+                      formatIstTime(entry.occurredAt),
+                    ),
+                  ),
+                  _DetailRow(
+                    icon: Icons.account_balance_outlined,
+                    label: accountLabel,
+                    value: account,
+                  ),
+                  _DetailRow(
+                    icon: Icons.north_east_rounded,
+                    label: l10n.txnMethod,
+                    value: entry.methodLabel(l10n),
+                  ),
+                  _DetailRow(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    label: l10n.txnSource,
+                    value: l10n.txnSourceValue,
+                    last: true,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (entry.payee != null) ...[
+            const SizedBox(height: Space.s12),
+            Entrance(
+              index: 2,
+              child: _PayeeMonth(entry: entry, all: all, now: now),
+            ),
+          ],
+          const SizedBox(height: Space.s16),
+          Entrance(
+            index: 3,
+            child: _Actions(
+              secondary: FincyButton(
+                label: l10n.txnChangeCategory,
+                kind: FincyButtonKind.secondary,
+                onPressed: () => showComingSoonSheet(
+                  context,
+                  ComingSoonFeature.changeCategory,
+                ),
+              ),
+              primary: FincyButton(
+                label: l10n.txnSplitThis,
+                onPressed: () =>
+                    showComingSoonSheet(context, ComingSoonFeature.split),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The two buttons side by side, stacked at large text sizes.
+class _Actions extends StatelessWidget {
+  const _Actions({required this.secondary, required this.primary});
+
+  final Widget secondary;
+  final Widget primary;
+
+  @override
+  Widget build(BuildContext context) => stackButtons(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            secondary,
+            const SizedBox(height: Space.s12),
+            primary,
+          ],
+        )
+      : Row(
+          children: [
+            Expanded(child: secondary),
+            const SizedBox(width: Space.s12),
+            Expanded(child: primary),
+          ],
+        );
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.last = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: last ? null : Border(bottom: BorderSide(color: colors.line)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.s16,
+            vertical: Space.s12,
+          ),
+          child: Row(
+            children: [
+              ExcludeSemantics(
+                child: Icon(
+                  icon,
+                  size: Sizes.detailRowIcon,
+                  color: colors.text2,
+                ),
+              ),
+              const SizedBox(width: Space.s12),
+              // Label and value share the width, so neither squeezes the other
+              // to nothing at large text sizes.
+              Flexible(
+                child: Text(
+                  label,
+                  style: text.bodySmall!.copyWith(color: colors.text2),
+                ),
+              ),
+              const SizedBox(width: Space.s12),
+              Expanded(
+                child: Text(
+                  value,
+                  textAlign: TextAlign.end,
+                  style: text.titleSmall,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Payments to the same payee in the transaction's month: count and total,
+/// one dot column per day, this payment's day in teal.
+class _PayeeMonth extends StatelessWidget {
+  const _PayeeMonth({
+    required this.entry,
+    required this.all,
+    required this.now,
+  });
+
+  final LedgerEntry entry;
+  final List<LedgerEntry> all;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final locale = Localizations.localeOf(context).toString();
+    final when = istNow(entry.occurredAt);
+    final today = istNow(now);
+
+    final perDay = List<int>.filled(
+      DateTime.utc(when.year, when.month + 1, 0).day,
+      0,
+    );
+    var total = const Paise(0);
+    var count = 0;
+    for (final e in all) {
+      final at = istNow(e.occurredAt);
+      if (e.payee != entry.payee ||
+          e.ledgerClass != entry.ledgerClass ||
+          at.year != when.year ||
+          at.month != when.month) {
+        continue;
+      }
+      total += e.amount;
+      count++;
+      perDay[at.day - 1]++;
+    }
+    final payee = entry.payee!;
+    final title = when.year == today.year && when.month == today.month
+        ? l10n.txnPayeeThisMonth(payee)
+        : l10n.txnPayeeInMonth(payee, monthName(when.month, locale));
+    final summary = l10n.txnPayeeSummary(formatRupees(total), count);
+
+    return GlassPanel(
+      padding: const EdgeInsets.all(Space.s16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: text.titleMedium),
+          Text(summary, style: text.bodySmall!.copyWith(color: colors.text3)),
+          const SizedBox(height: Space.s12),
+          DotMatrix.bars(
+            [
+              for (final n in perDay)
+                n > Sizes.payeeStripRows ? Sizes.payeeStripRows : n,
+            ],
+            semanticsLabel: '$title, $summary',
+            rows: Sizes.payeeStripRows,
+            accentIndex: when.day - 1,
+          ),
+        ],
+      ),
+    );
+  }
+}

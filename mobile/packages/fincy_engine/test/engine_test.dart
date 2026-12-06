@@ -89,7 +89,8 @@ void main() {
     expect((await ledger()), hasLength(6));
   });
 
-  test('same inbox id is a duplicate even if the text differs', () async {
+  test('same inbox id and date is a duplicate even if the text differs, a '
+      'reused id with a new date is a new message', () async {
     final first = IncomingSms(
       sender: 'AD-HDFCBK',
       body: smsOf('hdfc_upi_credit').body,
@@ -99,6 +100,12 @@ void main() {
     final second = IncomingSms(
       sender: 'AD-HDFCBK',
       body: smsOf('hdfc_card_spent').body,
+      receivedAt: DateTime.utc(2026, 12, 5, 11),
+      inboxId: 7,
+    );
+    final reused = IncomingSms(
+      sender: 'AD-HDFCBK',
+      body: smsOf('hdfc_card_spent').body,
       receivedAt: DateTime.utc(2026, 12, 6, 11),
       inboxId: 7,
     );
@@ -106,6 +113,8 @@ void main() {
     final report = await engine.ingest([second]);
     expect(report.duplicates, 1);
     expect(await ledger(), hasLength(1));
+    expect((await engine.ingest([reused])).duplicates, 0);
+    expect(await ledger(), hasLength(2));
   });
 
   test(

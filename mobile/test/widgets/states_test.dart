@@ -1,0 +1,144 @@
+import 'package:fincy/widgets/states.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/pump_fincy.dart';
+
+void main() {
+  testWidgets('LoadingState shows a spinner and its message', (tester) async {
+    await pumpFincy(
+      tester,
+      const Scaffold(body: LoadingState(message: 'Reading messages')),
+      settle: false,
+    );
+    await tester.pump();
+    expect(find.text('Reading messages'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('LoadingState under reduced motion shows only the message', (
+    tester,
+  ) async {
+    await pumpFincy(
+      tester,
+      const Scaffold(body: LoadingState(message: 'Reading messages')),
+      disableAnimations: true,
+    );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Reading messages'), findsOneWidget);
+    expect(isStill(tester), isTrue);
+  });
+
+  testWidgets('EmptyState with and without an action', (tester) async {
+    var taps = 0;
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: EmptyState(
+          title: 'No transactions yet',
+          message: 'They appear here as bank messages arrive.',
+          actionLabel: 'Add expense',
+          onAction: () => taps++,
+        ),
+      ),
+    );
+    expect(find.text('No transactions yet'), findsOneWidget);
+    await tester.tap(find.text('Add expense'));
+    expect(taps, 1);
+
+    await pumpFincy(
+      tester,
+      const Scaffold(
+        body: EmptyState(
+          title: 'Nothing here',
+          message: 'Check back later.',
+          icon: Icons.savings_outlined,
+        ),
+      ),
+    );
+    expect(find.byType(ElevatedButton), findsNothing);
+    expect(find.text('Add expense'), findsNothing);
+    expect(find.byIcon(Icons.savings_outlined), findsOneWidget);
+  });
+
+  testWidgets('ErrorState offers its retry', (tester) async {
+    var taps = 0;
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: ErrorState(
+          title: 'Could not read messages',
+          message: 'Try again in a moment.',
+          actionLabel: 'Try again',
+          onAction: () => taps++,
+        ),
+      ),
+    );
+    expect(find.text('Could not read messages'), findsOneWidget);
+    expect(find.byIcon(Icons.error_outline), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    expect(taps, 1);
+  });
+
+  testWidgets('PermissionState offers its grant action', (tester) async {
+    var taps = 0;
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: PermissionState(
+          title: 'SMS access is off',
+          message: 'Allow it to read bank messages on this phone.',
+          actionLabel: 'Allow SMS access',
+          onAction: () => taps++,
+        ),
+      ),
+    );
+    expect(find.text('SMS access is off'), findsOneWidget);
+    await tester.tap(find.text('Allow SMS access'));
+    expect(taps, 1);
+  });
+
+  for (final dark in [true, false]) {
+    testWidgets('every state fits at 2.0 / 320x568 / notch (dark: $dark)', (
+      tester,
+    ) async {
+      final states = <Widget>[
+        // Deliberately non-const: covers the constructor line itself.
+        LoadingState(message: 'Reading messages from your inbox'.toString()),
+        const EmptyState(
+          title: 'No transactions yet for this month so far',
+          message: 'They appear here as bank messages arrive on this phone.',
+          actionLabel: 'Add expense',
+          onAction: _noop,
+        ),
+        const ErrorState(
+          title: 'Could not read your messages',
+          message: 'Something went wrong while reading. Try again in a moment.',
+          actionLabel: 'Try again',
+          onAction: _noop,
+        ),
+        const PermissionState(
+          title: 'SMS access is off',
+          message: 'Allow it so Fincy can read bank messages on this phone.',
+          actionLabel: 'Allow SMS access',
+          onAction: _noop,
+        ),
+      ];
+      for (final state in states) {
+        await pumpFincy(
+          tester,
+          Scaffold(body: state),
+          dark: dark,
+          textScale: 2,
+          size: smallPhone,
+          padding: notch,
+          settle: false,
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+}
+
+void _noop() {}

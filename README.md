@@ -26,14 +26,14 @@ npm run mobile      # flutter run, from mobile/
 npm run backend     # backend in watch mode on PORT (default 3000)
 ```
 
-In VS Code: Run and Debug, then "Fincy (debug)" or "Backend (debug)".
+In VS Code: Run and Debug, then "Fincy (debug)", "Fincy (Android emulator)" (start the emulator first) or "Backend (debug)".
 
 ## Check
 
 ```sh
 npm run analyze     # flutter analyze --fatal-infos
 npm run typecheck   # backend tsc
-npm test            # flutter test, then backend vitest
+npm test            # contract check, flutter test + coverage gate, Gradle unit tests, engine, backend vitest
 ```
 
 Read `docs/PROJECT_OVERVIEW.md` before starting work, then `docs/STATUS.md` for where the work stands.

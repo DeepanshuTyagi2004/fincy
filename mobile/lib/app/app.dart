@@ -1,0 +1,149 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../l10n/gen/app_localizations.dart';
+import '../platform/contract.g.dart' show FincyHostApi;
+import 'bootstrap.dart';
+import 'import_controller.dart';
+import 'import_lifecycle.dart';
+import 'key_store.dart';
+import 'onboarding_flag.dart';
+import 'providers.dart';
+import 'router.dart';
+import 'startup_error_app.dart';
+import 'theme/fincy_theme.dart';
+
+/// Opens the encrypted ledger and returns the running app, ready for
+/// `runApp`. The platform lookups (key store, data directory, bundle asset)
+/// are arguments so tests can fake them; the directory and the asset are
+/// functions so a retry looks them up again. A failure at any step returns a
+/// [StartupErrorApp] instead of throwing, so the launch never hangs on the
+/// native splash.
+Future<Widget> startApp({
+  required KeyStore keys,
+  required Future<Directory> Function() dataDir,
+  required Future<String> Function() bundleJson,
+  required FincyHostApi host,
+}) async {
+  Future<Widget?> attempt() async {
+    try {
+      return await _open(
+        keys: keys,
+        dataDir: await dataDir(),
+        bundleJson: await bundleJson(),
+        host: host,
+      );
+    } on Object {
+      // Never shown or logged: the text may carry paths or key material.
+      return null;
+    }
+  }
+
+  return await attempt() ?? StartupErrorApp(retry: attempt);
+}
+
+Future<Widget> _open({
+  required KeyStore keys,
+  required Directory dataDir,
+  required String bundleJson,
+  required FincyHostApi host,
+}) async {
+  final start = await bootstrap(
+    keys: keys,
+    dataDir: dataDir,
+    bundleJson: bundleJson,
+    host: host,
+  );
+  final onboarded = await readOnboarded(keys);
+  return ProviderScope(
+    overrides: [
+      engineProvider.overrideWithValue(start.engine),
+      keyStoreProvider.overrideWithValue(keys),
+      hostApiProvider.overrideWithValue(host),
+    ],
+    child: ImportLifecycle(
+      child: FincyApp(
+        startedFresh: start.startedFresh,
+        router: createRouter(
+          initialLocation: onboarded ? '/home' : '/onboarding',
+        ),
+      ),
+    ),
+  );
+}
+
+/// The app: theme follows the system, routes from [createRouter]. With
+/// [startedFresh] it shows a one-time notice that the saved data could not be
+/// opened.
+class FincyApp extends StatefulWidget {
+  const FincyApp({super.key, this.router, this.startedFresh = false});
+
+  /// For tests that start on another route; the app owns its own otherwise.
+  final GoRouter? router;
+  final bool startedFresh;
+
+  @override
+  State<FincyApp> createState() => _FincyAppState();
+}
+
+class _FincyAppState extends State<FincyApp> {
+  late final GoRouter _router = widget.router ?? createRouter();
+
+  @override
+  void dispose() {
+    if (widget.router == null) _router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp.router(
+    routerConfig: _router,
+    onGenerateTitle: (context) => AppLocalizations.of(context).appName,
+    theme: FincyTheme.light(),
+    darkTheme: FincyTheme.dark(),
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) =>
+        _FreshStartNotice(show: widget.startedFresh, child: child!),
+  );
+}
+
+class _FreshStartNotice extends StatefulWidget {
+  const _FreshStartNotice({required this.show, required this.child});
+
+  final bool show;
+  final Widget child;
+
+  @override
+  State<_FreshStartNotice> createState() => _FreshStartNoticeState();
+}
+
+class _FreshStartNoticeState extends State<_FreshStartNotice> {
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.show) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).freshStartNotice),
+          showCloseIcon: true,
+          duration: const Duration(seconds: 10),
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

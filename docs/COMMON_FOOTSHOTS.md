@@ -46,6 +46,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Heavy work in `BroadcastReceiver.onReceive`.** It has about 10 seconds and runs on the main thread. Use `goAsync()`, do only the gate and the encrypted queue append on a background executor, kick WorkManager, then `finish()`.
 - **WorkManager `KEEP` drops triggers.** An SMS arriving while a drain is running is ignored until the next kick. Use `APPEND_OR_REPLACE`.
 - **One poison event blocks the queue.** A batch-wide transaction, or an event that always throws, stalls every event behind it. Use one write unit per event and dead-letter after 3 faults, with a systemic stop so a bad release cannot dead-letter everything.
+- **SMS `_id` is reused.** The Android SMS table has `INTEGER PRIMARY KEY` without `AUTOINCREMENT`, so after the newest message is deleted the next one takes its id, at or below the catch-up high mark. Reading strictly above the mark skips it, and id-only dedup calls it a duplicate. Re-read an overlap window (`catchUpOverlap`) and dedup on (inbox id, received time) (#59).
 - **Page cursor committed with the last event.** A failure in the middle of a page is then skipped forever. Advance the cursor per event, only to the last contiguous success.
 - **Two engines, one DB.** The UI and headless engines can both open the Drift file. Use IMMEDIATE transactions with the identity check inside, and refresh UI streams via `ledgerChangedElsewhere` → `notifyExternalWrite()`.
 - **Pigeon's codec is not a storage format.** Queue rows need their own schema version so rows written by an old app version still decode.
@@ -70,9 +71,27 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Schema change without a migration.** Existing users' DB breaks on upgrade. Always add a Drift migration and test the upgrade from the previous version.
 - **Secrets in `--dart-define` or source.** These ship in the APK and are extractable. Keep real secrets server-side.
 - **Analyzer diagnostics are not compile errors.** `implementation_imports` and `invalid_use_of_internal_member` do not fail `flutter build`. CI must run `analyze --fatal-infos` and the architecture tests.
+- **`flutter_secure_storage` `resetOnError` defaults to true.** One decrypt error then deletes every secure entry, not just the broken one. Set `AndroidOptions(resetOnError: false)` and treat a failed read as a missing key.
 - **Riverpod 3 moved `StateProvider` to legacy.** It is not exported from `flutter_riverpod`'s main library. Use `Notifier`.
 - **Stale generated Drift code.** Editing `store/tables.dart` without re-running `dart run build_runner build --delete-conflicting-outputs` leaves `database.g.dart` out of date. CI runs the build and `git diff --exit-code`, so commit the regenerated file.
+- **Riverpod 3 retries a failing provider.** A throwing stream or future stays in a loading state while it retries, so the error state never shows. `ledgerProvider` sets `retry: (_, _) => null`; the screen's retry button invalidates it.
+- **An endless animation stops `pumpAndSettle`.** The Home hero drift never ends, so tests that settle time out. `ambientMotionProvider` is overridden off in `test/support/shell_harness.dart`; widget tests that start the real app set reduced motion instead.
+- **A bottom sheet opened from a tab sits under the floating nav.** The tab's navigator is nested inside the shell. `showFincyBottomSheet` uses the root navigator.
+- **Text-scale 2.0 and side-by-side buttons.** A long word ("category") cannot wrap inside half the width and overflows. Use `stackButtons(context)` to stack them. In tests the font is wide (Ahem), so this shows up there first.
 - **Drift row classes shadow domain names.** Generated `Transaction` and `Category` collide with domain types. Use `@DataClassName`.
+- **`drift_dev make-migrations` does not keep `database.steps.dart`.** It keeps the schema dumps and `test/drift/**/generated`, but not `database.steps.dart` or the template test. Keep the steps file in sync by hand or regenerate it after each schema change.
+- **The encrypted engine opens lazily.** The key is checked only on the first query. A wrong key shows up as `SQLITE_NOTADB` (26) wrapped in `DriftRemoteException`: unwrap it. `bootstrap.dart` probes with a first query; a lost or corrupt key renames the DB and its `-journal`, `-wal` and `-shm` files to `fincy.db.unreadable-<ts>[-suffix]`, deletes older unreadable sets (undecryptable without the lost key) and starts fresh.
+- **The DB key must never appear in exception text.** The original SQLite error can carry the `PRAGMA key` hex. Catch it and rethrow a sanitized error (`StateError` with no SQL); the bootstrap test asserts the hex is absent.
+- **A provider-computed clock freezes for the process lifetime.** `nowProvider` is built once, so the month, week and relative dates stay on the day the app started. `ImportLifecycle` invalidates it on resume and at each IST midnight. Never cache `DateTime.now()` in a provider without a refresh.
+- **A Riverpod `.family` keeps its cached error.** Invalidating only the outer provider (`currentMonthSummaryProvider`) leaves the inner `monthSummaryProvider` family entry in error, so retry never recovers. Invalidate the family.
+- **Flutter does not apply weights from a variable font file reliably.** Ship static TTFs per weight (Geist 400, 500, 600, 700).
+- **Never `dart format` `lib/platform/contract.g.dart`.** It is generated and fingerprinted; formatting breaks `gen_contract --check`. Format hand-written paths only.
+
+## Android native
+- **The Pigeon `InboxSmsMsg` is a Kotlin `data class`.** Its `toString` includes the SMS body. Never log it. It is built only in `ContractHost` and converted at once. The generated Dart `InboxSmsMsg` (`contract.g.dart`) has the same problem: its `toString` prints the body too. Never log or interpolate it or an `InboxPageMsg`; `AndroidBridge` converts it to `IncomingSms` at once.
+- **Java `\s` and `\d` are ASCII, Dart's are Unicode.** A no-break space ("Rs.\u00a0250") matches in Dart but not in Java. `IngestGate` compiles with `UNICODE_CHARACTER_CLASS`, and `gate_fixtures.json` has an NBSP case read by both the Dart and the Kotlin tests. Keep new gate patterns and fixtures in step.
+- **No `LIMIT` in a ContentResolver `sortOrder`.** Providers with strict SQL grammar throw `IllegalArgumentException`. Use `_id ASC|DESC` and cap the page in `InboxReader`.
+- **`gradlew` is git-ignored** (Flutter template), so a fresh clone or CI has no wrapper and `./gradlew` fails with exit 127. Run `flutter build apk --config-only` first; CI and `npm test` do.
 
 ## Process
 - **Building features before Phase 0 approval.** The architecture must be reviewed first.

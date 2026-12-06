@@ -1,5 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only READ_SMS: asked for from the disclosure screen (GOOGLE_PLAY_COMPLIANCE.md). -->
+    <uses-permission android:name="android.permission.READ_SMS"/>
+    <!-- The encrypted ledger and its key never leave the device (SECURITY.md section 8). -->
     <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="fincy"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

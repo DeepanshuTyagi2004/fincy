@@ -1,6 +1,6 @@
 # Fincy — Architecture
 
-> **Status:** The Phase 0 architecture was approved on 2026-11-09. The repo is a monorepo (`mobile/` Flutter app, `backend/` Node). On 2026-12-05 the backend stack changed from FastAPI to Node + Express + TypeScript (see §11 and `DECISIONS.md` #12). The app and backend scaffolds and the engine foundation are built (§2). Everything below is the approved design and is **(planned)** until §2 says it is built. When code and this document disagree, fix whichever one is wrong.
+> **Status:** The Phase 0 architecture was approved on 2026-11-09. The repo is a monorepo (`mobile/` Flutter app, `backend/` Node). On 2026-12-05 the backend stack changed from FastAPI to Node + Express + TypeScript (see §11 and `DECISIONS.md` #12). The backend scaffold, the engine foundation and app milestone 1 (app shell, encrypted ledger, Android SMS history import) are built (§2). Everything below is the approved design and is **(planned)** until §2 says it is built. When code and this document disagree, fix whichever one is wrong.
 
 ## 1. High-level shape
 
@@ -37,18 +37,18 @@
 | Area | State |
 |---|---|
 | Repo | Monorepo: Flutter app in `mobile/`, Node backend in `backend/`, shared `docs/`. Root `package.json` holds convenience scripts only (no npm workspaces). |
-| Flutter app | Default scaffold (`mobile/lib/main.dart`). Platforms: Android, iOS. Package `com.fincy.fincy`. |
-| Engine package | Built in `mobile/packages/fincy_engine`: `Paise` money and IST time helpers, `RawText`, parser (non-financial classifier plus HDFC, SBI, ICICI and Axis templates from `mobile/assets/parser/bundle.json`), Drift store, event identity, reconciliation by shared reference, and the `FincyEngine` facade (`open`, `ingest`, `watchLedger`, `monthSummary`, `close`). Gated by 100% line coverage (`tool/check_coverage.dart`). Not yet: notifications and proximity matching, refunds and reversals, classification, user decisions, sync, export and erase. |
-| Native Android | Default Flutter host only. No custom Kotlin yet. |
+| Flutter app | Built (milestone 1, 2026-12-06): design tokens and theme (`lib/app/theme/`), shared widgets, GoRouter shell with floating nav, live Home and transaction detail, Insights/Budgets/Splits built with honest placeholders (#54), onboarding with the SMS disclosure and history import (`lib/features/onboarding/`, `lib/app/import_controller.dart`), catch-up on every open (`ImportController.start()` also writes the first-run flag when the permission check comes back granted, e.g. after the user grants it in settings), a clock refresh on every resume and at IST midnight (`nowProvider` is invalidated in `import_lifecycle.dart`), Home shows a "Couldn't check new messages" banner with Try again when the import failed and the ledger has rows (`home_page.dart`), a `StartupErrorApp` with Try again when `startApp` fails (`lib/app/startup_error_app.dart`), debug sample loader (debug builds only, `lib/dev/`). The ledger DB is encrypted with SQLite3MultipleCiphers; the key lives in flutter_secure_storage with `resetOnError` off; a key read error counts as a missing key and the unreadable ledger is set aside (`lib/app/bootstrap.dart`, `key_store.dart`, #56, #60). Android only for ingestion; iOS shows the shell and manual data. Platforms: Android, iOS. Package `com.fincy.fincy`. 100% line coverage gate on hand-written `lib/` (`tool/check_coverage.dart`). |
+| Engine package | Built in `mobile/packages/fincy_engine`: `Paise` money and IST time helpers, `RawText`, parser (non-financial classifier plus HDFC, SBI, ICICI and Axis templates from `mobile/assets/parser/bundle.json`), Drift store, event identity, reconciliation by shared reference, and the `FincyEngine` facade (`open`, `gatePolicy`, `ingest`, `backfill`, `catchUp`, `importState`, `watchLedger`, `monthSummary`, `close`), the `SmsArchive` port and the gate policy. Drift schema v2 is dumped with migration tests. Gated by 100% line coverage (`tool/check_coverage.dart`). Not yet: notifications and proximity matching, refunds and reversals, classification, user decisions, sync, export and erase. |
+| Native Android | Built: Pigeon contract (`pigeons/platform_contract.dart`, `gen_contract` fingerprint), `IngestGate`, `InboxReader` (content-resolver paging of the SMS inbox), SMS permission resolver, `ContractHost`; Gradle unit tests. Not yet: `SmsReceiver`, `PendingQueue`, drain workers, notification listener, `AccessMonitor`. |
 | Backend | Express 5 + TypeScript scaffold: env config (zod), `GET /health`, 404 and error handlers, Vitest + Supertest tests. No database yet. |
-| CI | `.github/workflows/ci.yml`: `engine` (generated Drift code current, analyze, 100% coverage gate), `mobile` (analyze, test) and `backend` (typecheck, test) jobs on push and pull request to `main`. |
+| CI | `.github/workflows/ci.yml`: `engine` (generated Drift code current, analyze, 100% coverage gate), `mobile` (analyze, `gen_contract --check`, test with the 100% coverage gate, Gradle unit tests on Java 17) and `backend` (typecheck, test) jobs on push and pull request to `main`. |
 | Docs | Overview, status (session handoff), decision log, coding rules, architecture (Phase 0 approved), Google Play compliance, checklists, footshots. |
 
 ## 3. Repository layout (planned)
 
 Paths in this section are relative to `mobile/`. The backend is in `backend/` (see §11).
 
-**Stack:** Flutter, Dart, Riverpod, GoRouter, Dio, Drift + SQLite (SQLCipher is an open question), flutter_secure_storage, Pigeon (platform contract).
+**Stack:** Flutter, Dart, Riverpod, GoRouter, Dio, Drift + SQLite encrypted with SQLite3MultipleCiphers (#56), flutter_secure_storage, Pigeon (platform contract). Built: all except Dio (sync is planned).
 
 ```
 packages/fincy_engine/          PURE DART. pubspec: drift, meta, crypto. NO flutter, dio, dart:ui.
@@ -82,7 +82,7 @@ assets/parser/                  per-bank template bundle (JSON) + synthetic fixt
 tool/                           gen_contract (fingerprint), fixtures runner, ci.sh
 ```
 
-**Built so far** (the rest of the tree above is planned): `domain/` counterparty, money, time, transaction; `privacy/` raw_text; `ingest/` incoming_sms, event_identity; `parse/` bundle, outcome, parser; `reconcile/` reconciler; `store/` database, tables; `pipeline/` ingest; `engine.dart`. The built public surface is the interim `open`, `ingest`, `watchLedger`, `monthSummary`, `close`. Ports, `drain`, `catchUp`, `queries`, `apply` and the rest of the surface below are still planned.
+**Built so far** (the rest of the tree above is planned): `domain/` counterparty, money, time, transaction; `privacy/` raw_text; `ingest/` incoming_sms, event_identity; `parse/` bundle, outcome, parser, gate_policy; `reconcile/` reconciler; `store/` database, tables; `pipeline/` ingest, history import (backfill, catch-up, cursors); `ports.dart` (`SmsArchive`); `engine.dart`. In the app: `app/` (bootstrap, key_store, providers, router, import_controller, import_lifecycle, onboarding_flag, format, theme), `widgets/`, `features/` (home, insights, budgets, splits, transaction, shell, onboarding), `platform/android_bridge.dart` and generated `contract.g.dart`, `dev/` (debug sample loader). The built public surface is `open`, `gatePolicy`, `ingest`, `backfill`, `catchUp`, `importState`, `watchLedger`, `monthSummary`, `close`. `drain`, `queries`, `apply` and the rest of the surface below are still planned.
 
 **FincyEngine public surface:** `open`, `gatePolicy`, `drain(EventInbox)`, `catchUp(SmsArchive, …)`, `reparseStale`, `ingestStructured`, `queries`, `apply(UserDecision)`, `consents`, `sync`, `exportAll`/`eraseAll`, `notifyExternalWrite`, `close`. The engine exposes no `parse`, `reconcile` or `classify` method. Callers hand it events and read back a ledger.
 
@@ -94,7 +94,9 @@ tool/                           gen_contract (fingerprint), fixtures runner, ci.
 - The UI never reads platform channels or the DB directly. It uses providers over `engine.queries` and `engine.apply`.
 - Analyzer diagnostics are not compile errors, so CI must run `dart analyze --fatal-infos` / `flutter analyze --fatal-infos` and the architecture tests.
 
-## 4. Native Android module (planned)
+## 4. Native Android module (partly built)
+
+**Built (milestone 1):** `IngestGate`, `InboxReader` (with `InboxSource` and `ContentResolverInboxSource`), `SmsPermissionResolver` and the Pigeon `ContractHost`. **Still planned:** `SmsReceiver`, `PendingQueue`, drain workers, the notification listener and `AccessMonitor`.
 
 Location: `android/app/src/main/kotlin/com/fincy/fincy/`. Native code filters and forwards. It has no parsing knowledge.
 
@@ -102,17 +104,18 @@ Location: `android/app/src/main/kotlin/com/fincy/fincy/`. Native code filters an
 - **`IngestGate`:** fails closed until Dart has pushed a policy. It admits only alphanumeric senders, so phone-number senders never have their body read. The body must contain a currency token and match no credential (OTP) shape. The gate rules come from the Dart bundle (`GatePolicy`) through `applyGatePolicy`. This is one list, and the Dart classifier enforces the same credential shapes.
 - **`PendingQueue`:** an AES-GCM SQLite queue with an AndroidKeyStore key and a 72 h TTL. A row is deleted when Dart acks it. Rows carry their own schema version, because Pigeon's codec is not a storage format.
 - **Drain:** WorkManager with `APPEND_OR_REPLACE` (not `KEEP`). `DrainWorker` pings the UI engine if one is attached. Otherwise it starts a headless FlutterEngine on `fincyBackgroundMain`, if `HEADLESS_DRAIN_ENABLED` is set. When that is off, draining and catch-up wait for the next app open. Dart pulls with a process-wide drain lease plus per-row claim leases, and acks each row after its DB commit. A headless write ends with `ledgerChangedElsewhere`, which makes the UI engine call `notifyExternalWrite()`.
-- **Historical scan (`InboxReader`):** stateless paging of `Telephony.Sms` by `_id`. Dart owns the cursors (backfill newest-first, catch-up high-water mark) and saves each one in the same DB transaction as the event it covers.
+- **Historical scan (`InboxReader`):** stateless paging of `Telephony.Sms` by `_id`. Dart owns the cursors (backfill newest-first, catch-up high-water mark) and saves each one in the same DB transaction as the event it covers. Android reuses the `_id` of a deleted newest message (no `AUTOINCREMENT`), so the first catch-up page starts `catchUpOverlap` (50) ids below the high mark, and an inbox row's identity is (inbox `_id`, received time), not `_id` alone (#59). The high mark itself only moves up. The re-read rows show as duplicates in the run counts.
 - **NotificationListenerService:** optional and separately consented. It reads only allowlisted payment and bank packages and goes through the same gate and queue. The allowlist never includes SMS apps: Play forbids deriving SMS data through other APIs (`GOOGLE_PLAY_COMPLIANCE.md` §2.4).
 - **Revocation:** receiver and listener components ship `enabled="false"`. They are enabled on consent and disabled on revocation, so the OS stops delivery and the queue is purged. `AccessMonitor` checks on every resume.
 - **Kotlin types that hold message text are never `data class`.** A generated `toString` would print the body. Pigeon emits `data class` DTOs, so text-carrying DTOs are built only in `contract/ContractHost.kt` and converted right away.
 
 > **Release gate:** `READ_SMS` / `RECEIVE_SMS` are restricted by Google Play policy. Production use needs Play approval. Fincy applies under the "SMS-based money management" exception, requesting only `READ_SMS` and `RECEIVE_SMS`. See `GOOGLE_PLAY_COMPLIANCE.md`.
 
-## 5. Platform contract (planned)
+## 5. Platform contract (built)
 
 - `pigeons/platform_contract.dart` is the single source. Pigeon generates the Dart codecs and the Kotlin interfaces, so a renamed method fails Kotlin compilation instead of failing at runtime.
 - `tool/gen_contract.dart` stamps a SHA-256 of the contract into both outputs. CI runs it with `--check`. At startup, `handshake` compares the two stamps and throws `ContractMismatch` when they differ.
+- `excludeFromBackup(path)`: iOS sets `isExcludedFromBackup` on the file (a missing file is ignored, errors carry a code only); Android is a no-op because `allowBackup=false`. Bootstrap calls it after opening the ledger, for `fincy.db` and any `-wal`, `-shm` and `-journal` files that exist (#60). Best effort: a failure does not block launch.
 - Data goes up as raw candidates (wrapped in `RawText` in `android_bridge.dart`). Config goes down: the gate policy and source enable/disable.
 
 ## 6. Ingestion pipeline (planned)
@@ -195,6 +198,7 @@ Every table has one writer. Derived tables can be rebuilt from the input tables 
 |---|---|
 | Logging raw text | `Log.event(LogEvent, {LogField: LogValue})` accepts no String values. Kotlin `FLog` has the same shape. `print` and `android.util.Log` fail architecture tests. |
 | Kotlin `toString` | Types that hold text are not `data class`. Pigeon DTOs are built only in `ContractHost.kt`. |
+| Dart Pigeon `toString` | The generated Dart `InboxSmsMsg` is a plain class whose `toString` also prints the body. Never log, interpolate or `print` it or an `InboxPageMsg`; `AndroidBridge` converts it to `IncomingSms` (`RawText`) at once and `SmsReadFailure` carries only a code. |
 | Exception text | `tryParse` and sealed results. Faults are enums only. `Parser.parse` never throws (fuzz test). |
 | Storing raw text | No column can hold it. `RawText` has no `toJson`, and its `toString` shows only the length. Nothing after identity (fingerprint) and `Parser.parse` stores or logs it. `Skeleton` and `CounterpartyName` have closed construction. |
 | Storing OTPs or non-financial messages | `NonFinancial` writes no row. The native gate drops credential shapes before disk. **Accepted exception:** an OTP that carries an amount and evades the shapes may sit AES-GCM-encrypted in the native queue for up to 72 h, deleted on ack. Dart drops it without writing a row. |
@@ -223,7 +227,7 @@ AA becomes another source that skips parsing: an adapter maps AA data to `Struct
 
 ## 13. Open questions
 
-1. SQLCipher for the ledger in Phase 0?
+1. ~~SQLCipher for the ledger in Phase 0?~~ Decided: encrypted from the first build with SQLite3MultipleCiphers (#56).
 2. Ship `HEADLESS_DRAIN_ENABLED=false` until the Xiaomi/Oppo/Vivo/Samsung device matrix passes?
 3. Do target banks send alerts over RCS (which never fires `SMS_RECEIVED`)? Measure on real devices early.
 4. The window values need tuning against real-device corpora (kept out of the repo): identity 120 s; cross-channel window base 2 min, capped at 30 min; lifecycle chain 30 min; offset lookback 45 days; poison threshold 3; systemic limit 5.

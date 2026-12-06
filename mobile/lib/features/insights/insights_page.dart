@@ -1,0 +1,204 @@
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/format.dart';
+import '../../app/providers.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/dot_matrix.dart';
+import '../../widgets/entrance.dart';
+import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/glass_panel.dart';
+import '../../widgets/pill.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/states.dart';
+import 'insight_tabs.dart';
+
+enum _InsightTab { overview, spent, received }
+
+/// The Insights tab: the month's real totals as dot digits under Overview,
+/// Spent and Received tabs. The category chart has no data yet, so its card
+/// says so instead of drawing invented pies.
+class InsightsPage extends ConsumerStatefulWidget {
+  const InsightsPage({super.key});
+
+  @override
+  ConsumerState<InsightsPage> createState() => _InsightsPageState();
+}
+
+class _InsightsPageState extends ConsumerState<InsightsPage> {
+  _InsightTab _tab = _InsightTab.spent;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final locale = Localizations.localeOf(context).toString();
+    final ist = istNow(ref.watch(nowProvider));
+    final month = monthName(ist.month, locale);
+    final summary = ref.watch(currentMonthSummaryProvider);
+
+    final title = switch (_tab) {
+      _InsightTab.overview => l10n.insightsOverviewTitle,
+      _InsightTab.spent => l10n.heroSpentLabel(month),
+      _InsightTab.received => l10n.heroReceivedLabel(month),
+    };
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        Space.screen,
+        Space.s16,
+        Space.screen,
+        FincyContentInset.of(context) + Space.s16,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Entrance(
+            index: 0,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(l10n.tabInsights, style: text.headlineLarge),
+                  ),
+                ),
+                const SizedBox(width: Space.s12),
+                Flexible(
+                  child: FincyPill(
+                    label: monthYear(ist, locale),
+                    icon: Icons.calendar_today_outlined,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Space.s16),
+          Entrance(
+            index: 1,
+            child: InsightTabs(
+              labels: [
+                l10n.insightsTabOverview,
+                l10n.insightsTabSpent,
+                l10n.insightsTabReceived,
+              ],
+              selected: _tab.index,
+              onChanged: (i) => setState(() => _tab = _InsightTab.values[i]),
+            ),
+          ),
+          const SizedBox(height: Space.s16),
+          Entrance(
+            index: 2,
+            child: GlassPanel(
+              child: SizedBox(
+                height: Sizes.emptyCardHeight,
+                child: EmptyState(
+                  icon: Icons.donut_large_rounded,
+                  title: l10n.insightsCategoriesTitle,
+                  message: l10n.insightsCategoriesMessage,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.s24),
+          Entrance(index: 3, child: SectionHeader(title: title)),
+          const SizedBox(height: Space.s16),
+          Entrance(
+            index: 4,
+            child: summary.when(
+              loading: () => SizedBox(
+                height: Sizes.emptyCardHeight,
+                child: LoadingState(message: l10n.insightsLoading),
+              ),
+              error: (_, _) => SizedBox(
+                height: Sizes.emptyCardHeight,
+                child: ErrorState(
+                  title: l10n.insightsErrorTitle,
+                  message: l10n.insightsErrorMessage,
+                  actionLabel: l10n.homeErrorRetry,
+                  onAction: () => ref.invalidate(monthSummaryProvider),
+                ),
+              ),
+              data: (s) => _tab == _InsightTab.overview
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: _Total(
+                            caption: l10n.insightsTabSpent,
+                            amount: s.spend,
+                          ),
+                        ),
+                        const SizedBox(width: Space.s16),
+                        Expanded(
+                          child: _Total(
+                            caption: l10n.insightsTabReceived,
+                            amount: s.income,
+                          ),
+                        ),
+                      ],
+                    )
+                  : _Total(
+                      amount: _tab == _InsightTab.spent ? s.spend : s.income,
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An amount as a Geist ₹ and dot digits, scaled down to fit. The exact
+/// amount, paise included, is the spoken value.
+class _Total extends StatelessWidget {
+  const _Total({required this.amount, this.caption});
+
+  final Paise amount;
+  final String? caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final digits = formatRupees(amount).replaceFirst('₹', '');
+    final exact = formatRupees(amount, paise: true).replaceFirst('₹', '');
+    final caption = this.caption;
+
+    return Semantics(
+      container: true,
+      label: caption,
+      value: l10n.amountLabel(exact),
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (caption != null) ...[
+            Text(caption, style: text.bodySmall!.copyWith(color: colors.text2)),
+            const SizedBox(height: Space.s8),
+          ],
+          Row(
+            children: [
+              Text(
+                '₹',
+                style: text.displaySmall!.copyWith(color: colors.text2),
+              ),
+              const SizedBox(width: Space.s12),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: DotMatrix.digits(digits),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -40,6 +40,7 @@ Colour is grey everywhere except **Fincy Teal**, used only for: the primary butt
 | `text-3` | `#86868F` | `#6A6A72` | Captions, dimmed paise |
 | `accent` (Fincy Teal) | `#5CC8B2` | `#0A7363` | See above |
 | `on-accent` | `#04211C` | `#FFFFFF` | Text and icons on teal |
+| `error` | `#FF8A80` | `#B3261E` | Error text and icons (`FincyColors.error`, added in the app, 2026-12-06) |
 | `accent-soft` | teal 14% | `#DDF0EB` | Teal chips ("Pick category", "Paid") |
 | `ink` | n/a | `#121214` | Light theme only: dark scope behind the fluted sculpture on the Split bill card only (Home has no dark band in light, #49) |
 | Glass and dots (light) | n/a | white 82% glass, 1 px black 6% border; unlit dots black 5%, lit `#A3A3AA` | Cards and the dot matrix |
@@ -49,7 +50,7 @@ Contrast (WCAG): every text pair above is at least 4.5:1, checked on 2026-12-05.
 
 ## Type
 
-- **Geist** (variable, 100–900), bundled with the app. It has the ₹ sign, a true minus sign (`−`) and tabular figures (`tnum`) for amounts.
+- **Geist** (approved #53), bundled with the app as four static TTFs (400, 500, 600, 700) cut from the variable font, because Flutter did not apply weights from the variable file. It has the ₹ sign, a true minus sign (`−`) and tabular figures (`tnum`) for amounts.
 - Sizes used in the mockups: hero amount 44 / 500; screen title 30 / 600; section 18 / 600; body 15 / 400–500; label 13 / 500; caption 12–12.5 / 400.
 
 ## Shape and spacing
@@ -73,8 +74,6 @@ Contrast (WCAG): every text pair above is at least 4.5:1, checked on 2026-12-05.
 
 ## Still open
 
-- Typeface: Geist is a proposal (STATUS, "Waiting on owner").
 - Motion details still open: `MOTION.md` §7.
 - Contacts permission: "Allow contacts" needs `GOOGLE_PLAY_COMPLIANCE.md` and the iOS privacy details to cover it before it ships (`DECISIONS.md` #43).
-- An error colour token: `UI_RULES.md` needs one for Flutter; the prototype uses hard-coded `.sp-err` colours.
 - Not designed yet: loading, empty, error and permission-missing states; text scale 200%; small screens (320 dp). `UI_RULES.md` §5 requires all of these before a screen ships.

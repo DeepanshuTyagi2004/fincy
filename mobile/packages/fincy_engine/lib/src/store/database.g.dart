@@ -2160,6 +2160,211 @@ class IngestStatsCompanion extends UpdateCompanion<IngestStat> {
   }
 }
 
+class $CursorsTable extends Cursors with TableInfo<$CursorsTable, Cursor> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CursorsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<int> value = GeneratedColumn<int>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [name, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cursors';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Cursor> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {name};
+  @override
+  Cursor map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Cursor(
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $CursorsTable createAlias(String alias) {
+    return $CursorsTable(attachedDatabase, alias);
+  }
+}
+
+class Cursor extends DataClass implements Insertable<Cursor> {
+  final String name;
+  final int value;
+  const Cursor({required this.name, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['name'] = Variable<String>(name);
+    map['value'] = Variable<int>(value);
+    return map;
+  }
+
+  CursorsCompanion toCompanion(bool nullToAbsent) {
+    return CursorsCompanion(name: Value(name), value: Value(value));
+  }
+
+  factory Cursor.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Cursor(
+      name: serializer.fromJson<String>(json['name']),
+      value: serializer.fromJson<int>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'name': serializer.toJson<String>(name),
+      'value': serializer.toJson<int>(value),
+    };
+  }
+
+  Cursor copyWith({String? name, int? value}) =>
+      Cursor(name: name ?? this.name, value: value ?? this.value);
+  Cursor copyWithCompanion(CursorsCompanion data) {
+    return Cursor(
+      name: data.name.present ? data.name.value : this.name,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Cursor(')
+          ..write('name: $name, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(name, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Cursor && other.name == this.name && other.value == this.value);
+}
+
+class CursorsCompanion extends UpdateCompanion<Cursor> {
+  final Value<String> name;
+  final Value<int> value;
+  final Value<int> rowid;
+  const CursorsCompanion({
+    this.name = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CursorsCompanion.insert({
+    required String name,
+    required int value,
+    this.rowid = const Value.absent(),
+  }) : name = Value(name),
+       value = Value(value);
+  static Insertable<Cursor> custom({
+    Expression<String>? name,
+    Expression<int>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (name != null) 'name': name,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CursorsCompanion copyWith({
+    Value<String>? name,
+    Value<int>? value,
+    Value<int>? rowid,
+  }) {
+    return CursorsCompanion(
+      name: name ?? this.name,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<int>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CursorsCompanion(')
+          ..write('name: $name, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$FincyDatabase extends GeneratedDatabase {
   _$FincyDatabase(QueryExecutor e) : super(e);
   $FincyDatabaseManager get managers => $FincyDatabaseManager(this);
@@ -2167,6 +2372,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
   late final $TransactionsTable transactions = $TransactionsTable(this);
   late final $TxnEventsTable txnEvents = $TxnEventsTable(this);
   late final $IngestStatsTable ingestStats = $IngestStatsTable(this);
+  late final $CursorsTable cursors = $CursorsTable(this);
   late final Index sourceEventsInboxId = Index(
     'source_events_inbox_id',
     'CREATE INDEX source_events_inbox_id ON source_events (inbox_id)',
@@ -2192,6 +2398,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     transactions,
     txnEvents,
     ingestStats,
+    cursors,
     sourceEventsInboxId,
     sourceEventsFingerprint,
     sourceEventsReference,
@@ -3305,6 +3512,148 @@ typedef $$IngestStatsTableProcessedTableManager =
       IngestStat,
       PrefetchHooks Function()
     >;
+typedef $$CursorsTableCreateCompanionBuilder =
+    CursorsCompanion Function({
+      required String name,
+      required int value,
+      Value<int> rowid,
+    });
+typedef $$CursorsTableUpdateCompanionBuilder =
+    CursorsCompanion Function({
+      Value<String> name,
+      Value<int> value,
+      Value<int> rowid,
+    });
+
+class $$CursorsTableFilterComposer
+    extends Composer<_$FincyDatabase, $CursorsTable> {
+  $$CursorsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CursorsTableOrderingComposer
+    extends Composer<_$FincyDatabase, $CursorsTable> {
+  $$CursorsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CursorsTableAnnotationComposer
+    extends Composer<_$FincyDatabase, $CursorsTable> {
+  $$CursorsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$CursorsTableTableManager
+    extends
+        RootTableManager<
+          _$FincyDatabase,
+          $CursorsTable,
+          Cursor,
+          $$CursorsTableFilterComposer,
+          $$CursorsTableOrderingComposer,
+          $$CursorsTableAnnotationComposer,
+          $$CursorsTableCreateCompanionBuilder,
+          $$CursorsTableUpdateCompanionBuilder,
+          (Cursor, BaseReferences<_$FincyDatabase, $CursorsTable, Cursor>),
+          Cursor,
+          PrefetchHooks Function()
+        > {
+  $$CursorsTableTableManager(_$FincyDatabase db, $CursorsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CursorsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CursorsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CursorsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> name = const Value.absent(),
+                Value<int> value = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CursorsCompanion(name: name, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String name,
+                required int value,
+                Value<int> rowid = const Value.absent(),
+              }) => CursorsCompanion.insert(
+                name: name,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CursorsTable, Cursor>(table),
+                  BaseReferences<_$FincyDatabase, $CursorsTable, Cursor>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CursorsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FincyDatabase,
+      $CursorsTable,
+      Cursor,
+      $$CursorsTableFilterComposer,
+      $$CursorsTableOrderingComposer,
+      $$CursorsTableAnnotationComposer,
+      $$CursorsTableCreateCompanionBuilder,
+      $$CursorsTableUpdateCompanionBuilder,
+      (Cursor, BaseReferences<_$FincyDatabase, $CursorsTable, Cursor>),
+      Cursor,
+      PrefetchHooks Function()
+    >;
 
 class $FincyDatabaseManager {
   final _$FincyDatabase _db;
@@ -3317,4 +3666,6 @@ class $FincyDatabaseManager {
       $$TxnEventsTableTableManager(_db, _db.txnEvents);
   $$IngestStatsTableTableManager get ingestStats =>
       $$IngestStatsTableTableManager(_db, _db.ingestStats);
+  $$CursorsTableTableManager get cursors =>
+      $$CursorsTableTableManager(_db, _db.cursors);
 }

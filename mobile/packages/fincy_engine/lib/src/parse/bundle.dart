@@ -9,6 +9,7 @@ import '../domain/transaction.dart';
 final class ParserBundle {
   ParserBundle._({
     required this.version,
+    required this.currency,
     required this.bankSender,
     required this.otp,
     required this.transactionVerb,
@@ -27,7 +28,9 @@ final class ParserBundle {
       root['classifier'],
       'classifier',
     );
+    final gate = _expect<Map<String, Object?>>(root['gate'], 'gate');
     return ParserBundle._(
+      currency: _regex(gate, 'currency'),
       version: _expect<int>(root['version'], 'version'),
       bankSender: _regex(classifier, 'bankSender'),
       otp: _regexes(classifier, 'otp'),
@@ -45,6 +48,9 @@ final class ParserBundle {
 
   final int version;
 
+  /// The gate's amount pattern (`gate.currency`).
+  @internal
+  final RegExp currency;
   @internal
   final RegExp bankSender;
   @internal

@@ -4,15 +4,65 @@ import 'tables.dart';
 
 part 'database.g.dart';
 
-@DriftDatabase(tables: [SourceEvents, Transactions, TxnEvents, IngestStats])
+/// Lowest SMS `_id` the backfill has reached (it walks newest to oldest).
+const smsBackfillLow = 'smsBackfillLow';
+
+/// Highest SMS `_id` seen by catch-up.
+const smsCatchupHigh = 'smsCatchupHigh';
+
+/// 1 once the backfill has reached the oldest message.
+const smsBackfillDone = 'smsBackfillDone';
+
+@DriftDatabase(
+  tables: [SourceEvents, Transactions, TxnEvents, IngestStats, Cursors],
+)
 class FincyDatabase extends _$FincyDatabase {
   FincyDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
-  /// True if [inboxId] was already ingested, or the same [fingerprint] arrived
-  /// within [window] of [receivedAt]. Two indexed lookups, not one OR query.
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.createTable(cursors);
+    },
+  );
+
+  Future<int?> cursor(String name) async {
+    final row = await (select(
+      cursors,
+    )..where((c) => c.name.equals(name))).getSingleOrNull();
+    return row?.value;
+  }
+
+  Future<void> setCursor(String name, int value) => into(cursors).insert(
+    CursorsCompanion.insert(name: name, value: value),
+    mode: InsertMode.insertOrReplace,
+  );
+
+  /// Keeps the smaller of the stored value and [value]; no branch in Dart, so
+  /// a stale write can never move the cursor back up.
+  Future<void> setCursorIfLower(String name, int value) =>
+      _setCursorKeeping('MIN', name, value);
+
+  /// Keeps the larger of the stored value and [value].
+  Future<void> setCursorIfHigher(String name, int value) =>
+      _setCursorKeeping('MAX', name, value);
+
+  Future<void> _setCursorKeeping(String fn, String name, int value) =>
+      customInsert(
+        'INSERT INTO cursors (name, value) VALUES (?, ?) '
+        'ON CONFLICT(name) DO UPDATE SET value = $fn(value, excluded.value)',
+        variables: [Variable<String>(name), Variable<int>(value)],
+        updates: {cursors},
+      );
+
+  /// True if the inbox row ([inboxId], [receivedAt]) was already ingested, or
+  /// the same [fingerprint] arrived within [window] of [receivedAt]. The id
+  /// alone is not an identity: Android reuses the id of a deleted newest
+  /// message, and the reused id carries a new date. Two indexed lookups, not
+  /// one OR query.
   Future<bool> isDuplicate({
     required int? inboxId,
     required String fingerprint,
@@ -22,7 +72,11 @@ class FincyDatabase extends _$FincyDatabase {
     if (inboxId != null) {
       final sameInbox =
           await (select(sourceEvents)
-                ..where((e) => e.inboxId.equals(inboxId))
+                ..where(
+                  (e) =>
+                      e.inboxId.equals(inboxId) &
+                      e.receivedAt.equals(receivedAt),
+                )
                 ..limit(1))
               .get();
       if (sameInbox.isNotEmpty) return true;

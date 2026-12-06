@@ -1,0 +1,232 @@
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/features/shell/coming_soon_sheet.dart';
+import 'package:fincy/features/transaction/transaction_page.dart';
+import 'package:fincy/widgets/dot_matrix.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/entries.dart';
+import '../support/pump_fincy.dart' show smallPhone;
+import '../support/shell_harness.dart';
+
+Finder _rich(String text) => find.text(text, findRichText: true);
+
+void main() {
+  group('content', () {
+    shellTest('a spend shows bank, last four, IST time and source', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/3');
+      expect(find.text('Transaction'), findsOneWidget);
+      expect(find.text('AMAZON PAY'), findsOneWidget);
+      expect(_rich('−₹1,499.00'), findsOneWidget);
+      expect(find.text('Spent'), findsOneWidget);
+      expect(find.text('Paid from'), findsOneWidget);
+      expect(find.text('ICICI ••9012'), findsOneWidget);
+      expect(find.text('UPI'), findsOneWidget);
+      // 2026-12-08 00:00 UTC is 5:30 am in India.
+      expect(find.text('8 Dec 2026, 5:30 am'), findsOneWidget);
+      expect(find.text('Bank SMS, read on this phone'), findsOneWidget);
+      expect(find.text('AMAZON PAY this month'), findsOneWidget);
+      expect(find.text('₹1,499 · 1 payment'), findsOneWidget);
+    });
+
+    shellTest('income shows a plus, Received and the UPI id', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/4');
+      expect(find.text('rahul.k@okicici'), findsOneWidget);
+      expect(_rich('+₹1,00,000.00'), findsOneWidget);
+      expect(find.text('Received'), findsOneWidget);
+      expect(find.text('Received in'), findsOneWidget);
+    });
+
+    shellTest('an unknown direction needs review and has no payee', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/1',
+        overrides: [
+          ledgerOf([
+            entry(
+              direction: Direction.unknown,
+              counterparty: null,
+              last4: null,
+              method: PaymentMethod.other,
+            ),
+          ]),
+        ],
+      );
+      expect(find.text('Unknown payee'), findsOneWidget);
+      expect(find.text('Needs review'), findsOneWidget);
+      expect(find.text('Account'), findsOneWidget);
+      expect(find.text('HDFC'), findsOneWidget);
+      expect(find.text('Other'), findsOneWidget);
+      expect(find.textContaining('this month'), findsNothing);
+      expect(find.byType(DotMatrix), findsNothing);
+    });
+
+    shellTest('a card payment says Card', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/1',
+        overrides: [
+          ledgerOf([entry(method: PaymentMethod.card)]),
+        ],
+      );
+      expect(find.text('Card'), findsOneWidget);
+      expect(find.byIcon(Icons.credit_card_outlined), findsWidgets);
+    });
+
+    shellTest('the payee strip counts this payee in the entry month only', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/1',
+        overrides: [
+          ledgerOf([
+            entry(id: 1, at: DateTime.utc(2026, 11, 10, 6), paise: 10000),
+            // Five on one day: the strip stops at its row count.
+            for (var i = 2; i <= 6; i++)
+              entry(id: i, at: DateTime.utc(2026, 11, 10, 7), paise: 20000),
+            // Not counted: another month, another payee, a credit.
+            entry(id: 7, at: DateTime.utc(2026, 12, 2), paise: 99900),
+            entry(id: 8, at: DateTime.utc(2026, 11, 3), counterparty: 'Zomato'),
+            entry(
+              id: 9,
+              at: DateTime.utc(2026, 11, 4),
+              direction: Direction.credit,
+            ),
+          ]),
+        ],
+      );
+      expect(find.text('Swiggy in November'), findsOneWidget);
+      expect(find.text('₹1,100 · 6 payments'), findsOneWidget);
+    });
+
+    shellTest('Change category and Split this open the coming-soon sheet', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/3');
+      await tester.tap(find.text('Change category'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ComingSoonSheet), findsOneWidget);
+      expect(find.text('Change category is coming soon'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Split this'));
+      await tester.pumpAndSettle();
+      expect(find.text('Split is coming soon'), findsOneWidget);
+    });
+
+    shellTest('details read in order for screen readers', (tester) async {
+      final handle = tester.ensureSemantics();
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/3');
+      expect(find.bySemanticsLabel('minus 1,499.00 rupees'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Paid from')), findsOneWidget);
+      handle.dispose();
+    });
+  });
+
+  group('states', () {
+    shellTest('an unknown id offers the way home', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/9999');
+      expect(find.text('Transaction not found'), findsOneWidget);
+      await tester.tap(find.text('Go home'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomePage), findsOneWidget);
+    });
+
+    shellTest('loading', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/1',
+        reducedMotion: true,
+        overrides: [ledgerProvider.overrideWith((ref) => const Stream.empty())],
+      );
+      expect(find.text('Loading your transactions'), findsOneWidget);
+      expect(find.byType(BackButton), findsOneWidget);
+    });
+
+    shellTest('error offers a retry that reloads', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      var calls = 0;
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/3',
+        overrides: [
+          ledgerProvider.overrideWith(
+            (ref) => calls++ == 0
+                ? Stream.error(StateError('boom'))
+                : engine.watchLedger(),
+          ),
+        ],
+      );
+      expect(find.text('Could not load your transactions'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('AMAZON PAY'), findsOneWidget);
+    });
+  });
+
+  group('edge cases', () {
+    final huge = entry(paise: 99999999999, counterparty: 'P' * 60);
+    for (final dark in [true, false]) {
+      for (final scale in [1.0, 2.0]) {
+        shellTest(
+          'huge amount and 60-character payee at 320 x 568, scale $scale, '
+          '${dark ? 'dark' : 'light'}',
+          (tester) async {
+            final engine = await openEngine(tester);
+            await pumpApp(
+              tester,
+              engine,
+              dark: dark,
+              textScale: scale,
+              size: smallPhone,
+              initialLocation: '/txn/1',
+              overrides: [
+                ledgerOf([huge]),
+              ],
+            );
+            await tester.drag(
+              find.byType(SingleChildScrollView),
+              const Offset(0, -2000),
+            );
+            await tester.pumpAndSettle();
+            expect(find.text('Split this'), findsOneWidget);
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+
+    shellTest('reduced motion shows everything at once', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/3',
+        reducedMotion: true,
+      );
+      expect(find.byType(TransactionPage), findsOneWidget);
+      expect(find.text('Bank SMS, read on this phone'), findsOneWidget);
+    });
+  });
+}

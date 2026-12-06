@@ -1,0 +1,76 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:drift_dev/api/migrations_native.dart';
+import 'package:fincy_engine/src/store/database.dart';
+import 'package:test/test.dart';
+
+import 'drift/fincy/generated/schema.dart';
+import 'drift/fincy/generated/schema_v1.dart' as v1;
+import 'drift/fincy/generated/schema_v2.dart' as v2;
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  late SchemaVerifier verifier;
+
+  setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
+
+  test('upgrades v1 to v2 keeping all rows', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 1,
+      newVersion: 2,
+      createOld: v1.DatabaseAtV1.new,
+      createNew: v2.DatabaseAtV2.new,
+      openTestedDatabase: FincyDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.sourceEvents,
+          v1.SourceEventsCompanion.insert(
+            sender: 'AD-HDFCBK',
+            fingerprint: 'fp1',
+            receivedAt: 1700000000,
+            outcome: 'parsed',
+          ),
+        );
+        batch.insert(
+          oldDb.transactions,
+          v1.TransactionsCompanion.insert(
+            amountPaise: 25000,
+            direction: 'debit',
+            ledgerClass: 'spend',
+            occurredAt: 1700000000,
+            bank: 'HDFC',
+            method: 'upi',
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final events = await newDb.select(newDb.sourceEvents).get();
+        final txns = await newDb.select(newDb.transactions).get();
+        expect(events.single.fingerprint, 'fp1');
+        expect(txns.single.amountPaise, 25000);
+        expect(await newDb.select(newDb.cursors).get(), isEmpty);
+      },
+    );
+  });
+
+  test('upgrades v1 to v2 with a matching schema', () async {
+    final schema = await verifier.schemaAt(1);
+    final db = FincyDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 2);
+    await db.close();
+  });
+
+  group('cursors', () {
+    late FincyDatabase db;
+    setUp(() => db = FincyDatabase(NativeDatabase.memory()));
+    tearDown(() => db.close());
+
+    test('cursor round-trips', () async {
+      expect(await db.cursor('x'), isNull);
+      await db.setCursor('x', 5);
+      expect(await db.cursor('x'), 5);
+      await db.setCursor('x', 9);
+      expect(await db.cursor('x'), 9);
+    });
+  });
+}

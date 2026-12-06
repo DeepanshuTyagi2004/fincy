@@ -1,0 +1,148 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:fincy/app/app.dart';
+import 'package:fincy/app/import_controller.dart';
+import 'package:fincy/app/import_lifecycle.dart';
+import 'package:fincy/app/key_store.dart';
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/router.dart';
+import 'package:fincy/platform/contract.g.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+
+import 'memory_key_store.dart';
+
+List<Map<String, Object?>> _fixtures() =>
+    (jsonDecode(
+              File(
+                'packages/fincy_engine/test/fixtures/sms.json',
+              ).readAsStringSync(),
+            )
+            as List<Object?>)
+        .cast<Map<String, Object?>>();
+
+/// A synthetic message from `sms.json`, received at [receivedAt] when given.
+IncomingSms fixtureSms(String name, {DateTime? receivedAt}) {
+  final f = _fixtures().firstWhere((f) => f['name'] == name);
+  return IncomingSms(
+    sender: f['sender']! as String,
+    body: RawText(f['body']! as String),
+    receivedAt: receivedAt ?? DateTime.parse(f['receivedAt']! as String),
+  );
+}
+
+/// Four debits (newest first: ICICI 12-08, SBI 12-07, HDFC 12-06, Axis 12-05)
+/// and a newer credit that the chooser must skip.
+final sampleMessages = [
+  fixtureSms('hdfc_upi_sent', receivedAt: DateTime.utc(2026, 12, 6)),
+  fixtureSms('sbi_upi_debit', receivedAt: DateTime.utc(2026, 12, 7)),
+  fixtureSms('icici_upi_debit', receivedAt: DateTime.utc(2026, 12, 8)),
+  fixtureSms('hdfc_upi_credit', receivedAt: DateTime.utc(2026, 12, 9)),
+  fixtureSms('axis_upi_debit', receivedAt: DateTime.utc(2026, 12, 5, 6)),
+];
+
+/// A real in-memory engine. The caller closes it.
+Future<FincyEngine> openMemoryEngine() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  return FincyEngine.open(
+    executor: NativeDatabase.memory(),
+    parserBundleJson: File('assets/parser/bundle.json').readAsStringSync(),
+    fingerprintKey: List<int>.filled(32, 7),
+  );
+}
+
+/// A real in-memory engine, closed at the end of the test.
+Future<FincyEngine> openEngine(
+  WidgetTester tester, {
+  List<IncomingSms> messages = const [],
+}) async {
+  final engine = (await tester.runAsync(openMemoryEngine))!;
+  if (messages.isNotEmpty) {
+    await tester.runAsync(() => engine.ingest(messages));
+  }
+  addTearDown(() => tester.runAsync(engine.close));
+  return engine;
+}
+
+/// A widget test that unmounts the app before it ends: drift schedules a
+/// timer when a ledger stream is cancelled, and the framework fails a test
+/// that finishes with one pending.
+void shellTest(
+  String description,
+  Future<void> Function(WidgetTester tester) body,
+) {
+  testWidgets(description, (tester) async {
+    await body(tester);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+}
+
+/// Pumps the whole app on [engine] with the edge cases of UI_RULES.md §6 set
+/// at the platform level.
+Future<void> pumpApp(
+  WidgetTester tester,
+  FincyEngine engine, {
+  bool dark = true,
+  double textScale = 1,
+  Size size = const Size(390, 844),
+  bool reducedMotion = false,
+  String initialLocation = '/home',
+  DateTime? now,
+  DateTime Function()? clock,
+  bool? smsGranted = true,
+  KeyStore? keys,
+  FincyHostApi? host,
+  TargetPlatform? platform,
+  bool importOnOpen = false,
+  List<Override> overrides = const [],
+}) async {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1
+    ..padding = const FakeViewPadding(top: 59, bottom: 34)
+    ..viewPadding = const FakeViewPadding(top: 59, bottom: 34);
+  tester.platformDispatcher
+    ..textScaleFactorTestValue = textScale
+    ..platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light
+    ..accessibilityFeaturesTestValue = FakeAccessibilityFeatures(
+      disableAnimations: reducedMotion,
+    );
+  addTearDown(() {
+    tester.view.reset();
+    tester.platformDispatcher.clearAllTestValues();
+  });
+  now ??= DateTime.utc(2026, 12, 9, 6);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        engineProvider.overrideWithValue(engine),
+        if (clock != null)
+          nowProvider.overrideWith((ref) => clock())
+        else
+          nowProvider.overrideWithValue(now),
+        ambientMotionProvider.overrideWithValue(false),
+        if (smsGranted != null)
+          smsPermissionGrantedProvider.overrideWithValue(smsGranted),
+        keyStoreProvider.overrideWithValue(keys ?? MemoryKeyStore()),
+        if (host != null) hostApiProvider.overrideWithValue(host),
+        if (platform != null) platformProvider.overrideWithValue(platform),
+        ...overrides,
+      ],
+      child: _lifecycle(
+        importOnOpen,
+        FincyApp(router: createRouter(initialLocation: initialLocation)),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Widget _lifecycle(bool on, Widget child) =>
+    on ? ImportLifecycle(child: child) : child;

@@ -16,17 +16,20 @@ Every visual value comes from the theme. Tokens live in `mobile/lib/app/theme/`:
 
 | Token | Where | Rule |
 |---|---|---|
-| Colours | `ColorScheme` plus a `FincyColors` `ThemeExtension` for finance meanings (`spend`, `income`, `needsReview`, `transfer`) | Widgets read `Theme.of(context).colorScheme` / `context.fincyColors`. Never `Color(0x…)` or `Colors.*` in features. |
+| Colours | `ColorScheme` plus a `FincyColors` `ThemeExtension` (`fincy_colors.dart`): surfaces, text levels, `accent`, finance meanings (`spend`, `income`, `needsReview`, `transfer`) and `error` | Widgets read `Theme.of(context).colorScheme` / `context.fincyColors`. Never `Color(0x…)` or `Colors.*` in features. |
 | Typography | `TextTheme` roles (`displayLarge` … `labelSmall`) plus an `amount` style for money | Widgets use a named role. Never `TextStyle(fontSize: …)` in features; adjust with `copyWith` only for weight or colour from tokens. |
-| Spacing | `Space` constants on a 4-point scale: 4, 8, 12, 16, 24, 32, 48 | Padding, gaps and margins use `Space.*`. No other numbers. |
-| Radius, elevation | `Radii`, Material 3 elevation levels | Shapes come from component themes, not per widget. |
-| Motion | `Durations` and `Curves` constants | Standard short / medium / long; no ad-hoc durations. |
+| Spacing | `Space` constants on a 4-point scale, plus `Space.minTarget`, `buttonHeight` | Padding, gaps and margins use `Space.*`. No other numbers. |
+| Radius, sizes | `Radii`, `Sizes` (icon, tile, stroke and max-width values) | Shapes and dimensions come from tokens or component themes, not per widget. |
+| Glass, opacity, fades | `GlassTokens` (blur, shadow), `Opacities`, `HeroFade` | Frosted surfaces and alpha values use these, never a literal. |
+| Motion | `FincyDurations`, `FincyCurves`, `FincyStagger`, `FincyMotion` (`fincy_motion.dart`) | No ad-hoc durations or curves. |
 | Icons | One icon set, sizes from tokens | No mixing icon families. |
 
 - **Light and dark themes exist from day one**, both built from the same tokens. Every screen works in both.
 - **Contrast:** text meets WCAG AA (4.5:1 for body text, 3:1 for large text and icons) in both themes.
 - **Typeface:** one family, bundled with the app as an asset (no runtime font downloads: the app must work offline and send nothing it does not need to). Money uses tabular figures (`FontFeature.tabularFigures()`) so amounts line up.
 - **Need a new value?** Add a token first, then use it. A value that exists only in one widget is a bug.
+- **No magic numbers (owner rule).** In `lib/widgets/` and `lib/features/` the only raw numeric literals allowed are `0`, `1` and `double.infinity`. Every other number is a named token or a named constant. `test/app/no_raw_style_test.dart` enforces this (raw colours, `fontSize:`, durations, radii, sizes, insets).
+- **Exception: `SafeArea` in `FincyBottomSheet`.** A modal route sits outside `FincyScaffold`, so the sheet applies the bottom inset itself (`SafeArea(top: false)`). No other widget places `SafeArea`.
 
 ## 3. Shared components
 
@@ -96,4 +99,4 @@ UI is tested with widget tests only, run on the development machine (`CODING_RUL
 
 A test passes only if the screen renders with no layout overflow (`tester.takeException()` is null) and its key content is visible. No golden image tests.
 
-A test in `mobile/test/` checks that `lib/features/` and `lib/widgets/` contain no raw colours (`Color(0x`, `Colors.`), no `fontSize:` and no numeric `EdgeInsets` outside `lib/app/theme/`.
+A test in `mobile/test/app/no_raw_style_test.dart` checks that `lib/features/` and `lib/widgets/` contain no raw colours (`Color(0x`, `Colors.`, `Color.fromARGB`), no `fontSize:`, no raw numbers beyond 0, 1 and infinity (insets, durations, radii, sizes) outside `lib/app/theme/`.

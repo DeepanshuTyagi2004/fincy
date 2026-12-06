@@ -1,0 +1,38 @@
+import Flutter
+
+/// iOS has no SMS inbox access: permission is `unsupported` and inbox pages
+/// are empty. Ingestion on iOS goes through Shortcuts (docs/IOS_INGESTION.md).
+final class ContractHost: FincyHostApi {
+  func applyGatePolicy(policy: GatePolicyWireMsg) throws {}
+
+  func smsPermissionState() throws -> SmsPermissionStateMsg { .unsupported }
+
+  func requestSmsPermission(completion: @escaping (Result<SmsPermissionStateMsg, Error>) -> Void) {
+    completion(.success(.unsupported))
+  }
+
+  func openAppSettings() throws {}
+
+  /// Keeps the ledger out of iCloud and iTunes backups. A missing file is fine
+  /// (a -wal or -shm side file exists only while SQLite has it open). The error
+  /// carries a code only: a path can reveal the app container.
+  func excludeFromBackup(path: String) throws {
+    var url = URL(fileURLWithPath: path)
+    guard FileManager.default.fileExists(atPath: path) else { return }
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    do {
+      try url.setResourceValues(values)
+    } catch {
+      throw PigeonError(code: "exclude-from-backup-failed", message: "could not exclude file from backup", details: nil)
+    }
+  }
+
+  func inboxPageBefore(beforeId: Int64?, limit: Int64) throws -> InboxPageMsg { emptyPage() }
+
+  func inboxPageAfter(afterId: Int64, limit: Int64) throws -> InboxPageMsg { emptyPage() }
+
+  private func emptyPage() -> InboxPageMsg {
+    InboxPageMsg(admitted: [], scanned: 0, lowestId: nil, highestId: nil)
+  }
+}

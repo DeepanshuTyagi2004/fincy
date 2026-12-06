@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Art only (no text, no glass) of the Home hero sculpture, from docs/design/fincy-theme/prototype.html.
+     Open with #dark or #light. Rendered by tool/render_hero.sh. -->
+<meta charset="utf-8">
+<style>
+:root{
+  --art-bg:#0B0B0C;--ridge-a:rgba(255,255,255,.09);--ridge-b:rgba(0,0,0,.22);
+  --o1:radial-gradient(circle at 32% 28%,#E6FFF9 0%,#7FE0CC 14%,#2E9C87 42%,#0B4A40 72%,#041714 100%);
+  --o2:radial-gradient(circle at 30% 26%,#C9C9CF 0%,#6E6E76 26%,#26262A 62%,#0B0B0C 100%);
+  --ring:conic-gradient(#5CC8B2,#1E1E21,#8E8E96,#0E3A33,#5CC8B2);
+}
+:root[data-theme=light]{
+  --art-bg:#E7E7E3;--ridge-a:rgba(255,255,255,.4);--ridge-b:rgba(0,0,0,.07);
+  --o1:radial-gradient(circle at 32% 28%,#FFFFFF 0%,#BDEBE0 18%,#5FB8A6 48%,#1F7566 80%,#0E4C41 100%);
+  --o2:radial-gradient(circle at 30% 26%,#FFFFFF 0%,#E4E4E0 30%,#A9A9AE 70%,#6E6E76 100%);
+  --ring:conic-gradient(#0A7363,#FFFFFF,#A9A9AE,#BDEBE0,#0A7363);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--art-bg);overflow:hidden}
+.flute{position:relative;overflow:hidden;background:var(--art-bg)}
+.strip{position:absolute;top:0;bottom:0;overflow:hidden}
+.strip::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--ridge-a),transparent 38%,var(--ridge-b))}
+.art{position:absolute;top:0;transform:scaleX(1.75);filter:blur(1.5px) saturate(1.15)}
+.art i{position:absolute;border-radius:50%;display:block}
+.art .o1{width:58%;aspect-ratio:1;left:38%;top:14%;background:var(--o1)}
+.art .o2{width:40%;aspect-ratio:1;left:2%;top:36%;background:var(--o2)}
+.art .rg{width:54%;aspect-ratio:1;left:18%;top:0;background:var(--ring);-webkit-mask:radial-gradient(circle,transparent 53%,#000 54%,#000 69%,transparent 70%);mask:radial-gradient(circle,transparent 53%,#000 54%,#000 69%,transparent 70%)}
+.art .o3{width:15%;aspect-ratio:1;left:80%;top:64%;background:var(--o1)}
+</style>
+<div id="root"></div>
+<script>
+document.documentElement.dataset.theme = location.hash === '#light' ? 'light' : 'dark';
+const ART = '<i class="o2"></i><i class="rg"></i><i class="o1"></i><i class="o3"></i>';
+function fluted(w, h, n) {
+  const sw = w / n;
+  let s = '';
+  for (let i = 0; i < n; i++) s += `<div class="strip" style="left:${(i * sw).toFixed(2)}px;width:${(sw + .6).toFixed(2)}px"><div class="art" style="width:${w}px;height:${h}px;left:${(-i * sw).toFixed(2)}px;transform-origin:${(i * sw + sw / 2).toFixed(2)}px 50%">${ART}</div></div>`;
+  return `<div class="flute" style="width:${w}px;height:${h}px">${s}</div>`;
+}
+document.getElementById('root').innerHTML = fluted(390, 448, 24);
+</script>

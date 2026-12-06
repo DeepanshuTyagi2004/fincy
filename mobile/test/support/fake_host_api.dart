@@ -1,0 +1,140 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:fincy/platform/contract.g.dart';
+import 'package:flutter/services.dart' show PlatformException;
+
+/// One inbox row for [FakeHostApi]: a synthetic message from `sms.json`.
+InboxSmsMsg inboxRow(int id, String fixture, DateTime receivedAt) {
+  final f =
+      (jsonDecode(
+                File(
+                  'packages/fincy_engine/test/fixtures/sms.json',
+                ).readAsStringSync(),
+              )
+              as List<Object?>)
+          .cast<Map<String, Object?>>()
+          .firstWhere((f) => f['name'] == fixture);
+  return InboxSmsMsg(
+    id: id,
+    sender: f['sender']! as String,
+    body: f['body']! as String,
+    receivedAtMillis: receivedAt.millisecondsSinceEpoch,
+  );
+}
+
+/// The platform boundary, faked: a synthetic inbox of rows that already passed
+/// the gate, a settable permission, and counters for what was asked.
+class FakeHostApi extends FincyHostApi {
+  FakeHostApi({
+    this.permission = SmsPermissionStateMsg.granted,
+    this.requestResult = SmsPermissionStateMsg.granted,
+    List<InboxSmsMsg>? inbox,
+  }) : inbox = inbox ?? [];
+
+  SmsPermissionStateMsg permission;
+
+  /// What the system prompt answers; a grant also changes [permission].
+  SmsPermissionStateMsg requestResult;
+
+  /// Rows by id; ids need not be dense.
+  final List<InboxSmsMsg> inbox;
+
+  int requests = 0;
+  int settingsOpened = 0;
+  final policies = <GatePolicyWireMsg>[];
+  final calls = <String>[];
+
+  /// Paths passed to [excludeFromBackup], in call order.
+  final excluded = <String>[];
+
+  /// Makes [excludeFromBackup] throw (the iOS error code, never a path).
+  bool excludeFails = false;
+
+  /// Throws on page calls from this many calls on (1-based), or never.
+  /// Page calls wait for this before answering, to pause a run mid-flight.
+  Future<void>? hold;
+
+  int? failFromPage;
+  Object? pageError;
+
+  int get pageCalls => calls.where((c) => c.startsWith('page')).length;
+
+  @override
+  Future<void> applyGatePolicy(GatePolicyWireMsg policy) async {
+    calls.add('policy');
+    policies.add(policy);
+  }
+
+  @override
+  Future<SmsPermissionStateMsg> smsPermissionState() async => permission;
+
+  @override
+  Future<SmsPermissionStateMsg> requestSmsPermission() async {
+    requests++;
+    if (requestResult == SmsPermissionStateMsg.granted) {
+      permission = requestResult;
+    }
+    return requestResult;
+  }
+
+  @override
+  Future<void> openAppSettings() async => settingsOpened++;
+
+  @override
+  Future<void> excludeFromBackup(String path) async {
+    excluded.add(path);
+    if (excludeFails) {
+      throw PlatformException(code: 'exclude-from-backup-failed');
+    }
+  }
+
+  @override
+  Future<InboxPageMsg> inboxPageBefore(int? beforeId, int limit) async {
+    await hold;
+    _check('page-before');
+    final rows =
+        inbox.where((m) => beforeId == null || m.id < beforeId).toList()
+          ..sort((a, b) => b.id.compareTo(a.id));
+    return _page(rows.take(limit).toList());
+  }
+
+  @override
+  Future<InboxPageMsg> inboxPageAfter(int afterId, int limit) async {
+    await hold;
+    _check('page-after');
+    final rows = inbox.where((m) => m.id > afterId).toList()
+      ..sort((a, b) => a.id.compareTo(b.id));
+    return _page(rows.take(limit).toList());
+  }
+
+  void _check(String call) {
+    calls.add(call);
+    if (permission != SmsPermissionStateMsg.granted) {
+      throw PlatformException(code: 'permission-denied');
+    }
+    final from = failFromPage;
+    if (from != null && pageCalls >= from) {
+      throw pageError ?? PlatformException(code: 'read-failed');
+    }
+  }
+
+  InboxPageMsg _page(List<InboxSmsMsg> rows) {
+    final ids = rows.map((m) => m.id);
+    return InboxPageMsg(
+      admitted: rows,
+      scanned: rows.length,
+      lowestId: rows.isEmpty ? null : ids.reduce((a, b) => a < b ? a : b),
+      highestId: rows.isEmpty ? null : ids.reduce((a, b) => a > b ? a : b),
+    );
+  }
+}
+
+/// Five rows, ids 10..50, the sample messages of the shell tests.
+List<InboxSmsMsg> sampleInbox() => [
+  inboxRow(10, 'axis_upi_debit', DateTime.utc(2026, 12, 5, 6)),
+  inboxRow(20, 'hdfc_upi_sent', DateTime.utc(2026, 12, 6)),
+  inboxRow(30, 'sbi_upi_debit', DateTime.utc(2026, 12, 7)),
+  inboxRow(40, 'icici_upi_debit', DateTime.utc(2026, 12, 8)),
+  inboxRow(50, 'hdfc_upi_credit', DateTime.utc(2026, 12, 9)),
+];

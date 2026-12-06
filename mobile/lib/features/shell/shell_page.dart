@@ -1,0 +1,162 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/providers.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_motion.dart';
+import '../../app/theme/tokens.dart';
+import '../../widgets/fincy_scaffold.dart';
+import 'chooser.dart';
+import 'coming_soon_sheet.dart';
+import 'fincy_nav_bar.dart';
+
+/// The frame around the four tabs: the tab container, the floating nav bar
+/// and the + chooser with its scrim. Only the nav bar sits above the scrim, so
+/// tapping a tab closes the chooser and switches in one tap.
+class ShellPage extends ConsumerStatefulWidget {
+  const ShellPage({super.key, required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  ConsumerState<ShellPage> createState() => _ShellPageState();
+}
+
+class _ShellPageState extends ConsumerState<ShellPage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _chooser = AnimationController(
+    vsync: this,
+    duration: FincyDurations.chooserOpen,
+    reverseDuration: FincyDurations.chooserClose,
+  );
+  // Created once: a CurvedAnimation listens to its parent for as long as it
+  // lives, so building one per frame would pile up listeners.
+  late final CurvedAnimation _scrimFade = CurvedAnimation(
+    parent: _chooser,
+    curve: FincyCurves.standard,
+  );
+  late final CurvedAnimation _plusCurve = CurvedAnimation(
+    parent: _chooser,
+    curve: FincyCurves.overshoot,
+  );
+  late final Animation<double> _plusTurns = Tween<double>(
+    begin: 0,
+    end: FincyMotion.plusCloseTurns,
+  ).animate(_plusCurve);
+  bool _open = false;
+
+  @override
+  void dispose() {
+    _scrimFade.dispose();
+    _plusCurve.dispose();
+    _chooser.dispose();
+    super.dispose();
+  }
+
+  void _setOpen(bool open) {
+    if (open == _open) return;
+    setState(() => _open = open);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _chooser.value = open ? 1 : 0;
+    } else if (open) {
+      _chooser.forward();
+    } else {
+      _chooser.reverse();
+    }
+  }
+
+  void _goTab(int index) {
+    _setOpen(false);
+    widget.navigationShell.goBranch(
+      index,
+      initialLocation: index == widget.navigationShell.currentIndex,
+    );
+  }
+
+  void _comingSoon(ComingSoonFeature feature) {
+    _setOpen(false);
+    showComingSoonSheet(context, feature);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final index = widget.navigationShell.currentIndex;
+    final recents = ref.watch(recentDebitsProvider);
+
+    return PopScope(
+      canPop: !_open,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _setOpen(false);
+      },
+      child: FincyScaffold(
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            // The router builds the tab container (fade-through) around the
+            // branch navigators.
+            // Hidden from screen readers while the chooser covers it.
+            ExcludeSemantics(excluding: _open, child: widget.navigationShell),
+            AnimatedBuilder(
+              animation: _chooser,
+              builder: (context, _) {
+                if (!_open && _chooser.isDismissed) {
+                  return const SizedBox.shrink();
+                }
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    FadeTransition(
+                      opacity: _scrimFade,
+                      child: GestureDetector(
+                        key: const ValueKey('chooser-scrim'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _setOpen(false),
+                        child: ColoredBox(
+                          color: colors.ink.withValues(alpha: Opacities.scrim),
+                        ),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          Space.s16,
+                          Space.s16,
+                          Space.s16,
+                          Space.s8,
+                        ),
+                        child: SingleChildScrollView(
+                          reverse: true,
+                          child: Chooser(
+                            animation: _chooser,
+                            recents: recents,
+                            onChip: (entry) {
+                              _setOpen(false);
+                              context.push('/txn/${entry.id}');
+                            },
+                            onSplit: () => _comingSoon(ComingSoonFeature.split),
+                            onAddExpense: () =>
+                                _comingSoon(ComingSoonFeature.addExpense),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+        bottomNav: FincyNavBar(
+          currentIndex: index,
+          onTab: _goTab,
+          onPlus: () => _setOpen(!_open),
+          plusTurns: _plusTurns,
+          plusOpen: _open,
+        ),
+      ),
+    );
+  }
+}

@@ -240,6 +240,7 @@ void main() {
         ParserBundle.fromJson(
           jsonEncode({
             'version': 1,
+            'gate': good['gate'],
             'classifier': {
               ...(good['classifier'] as Map<String, Object?>),
               'bankSender': bankSender,
@@ -340,6 +341,15 @@ void main() {
         {...good}..remove('version'),
         {...good, 'version': '1'},
         {...good}..remove('classifier'),
+        {...good}..remove('gate'),
+        {
+          ...good,
+          'gate': {'currency': 5},
+        },
+        {
+          ...good,
+          'gate': {'currency': '['},
+        },
         classifierWith('bankSender', 5),
         classifierWith('otp', 'not a list'),
         classifierWith('promo', [1]),
