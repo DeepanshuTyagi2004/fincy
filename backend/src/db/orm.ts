@@ -13,6 +13,12 @@ import {
   SplitShareSchema,
   SplitTicketSchema,
 } from '../modules/splits/splits.entity.js';
+import {
+  EntitlementEventSchema,
+  EntitlementSchema,
+  StoreNotificationSchema,
+  StorePurchaseSchema,
+} from '../modules/billing/billing.entity.js';
 import { ReferralRedemptionSchema } from '../modules/referrals/referral.entity.js';
 import { RefreshTokenSchema, SecurityEventSchema } from '../modules/auth/auth.entity.js';
 import { RegistryVoteSchema } from '../modules/registry/registry.entity.js';
@@ -35,6 +41,10 @@ export const entities = [
   SplitTicketSchema,
   ReferralRedemptionSchema,
   RegistryVoteSchema,
+  StorePurchaseSchema,
+  EntitlementSchema,
+  StoreNotificationSchema,
+  EntitlementEventSchema,
 ];
 
 export async function createOrm(config: Pick<Config, 'DATABASE_URL'>, extraEntities: typeof entities = []) {

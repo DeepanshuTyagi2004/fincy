@@ -41,6 +41,18 @@ const EnvSchema = z
     APPLE_ISSUER_ID: optional,
     APPLE_KEY_ID: optional,
     APPLE_PRIVATE_KEY: optionalPem,
+    /** Numeric App Store app id; Apple requires it to verify production signed data. */
+    APPLE_APP_ID: z.coerce.number().int().positive().optional(),
+    /** Sandbox / test purchases count only when true. Default: allowed outside production. */
+    STORE_ALLOW_SANDBOX: z.enum(['true', 'false']).optional(),
+    /** Google Pub/Sub push (RTDN): expected OIDC audience and service-account email. */
+    GOOGLE_RTDN_AUDIENCE: optional,
+    GOOGLE_RTDN_SERVICE_ACCOUNT_EMAIL: optional,
+
+    // On-phone entitlement token (Ed25519, PEM). Separate from the JWT_* pair so
+    // rotating or leaking one key never touches the other.
+    ENTITLEMENT_PRIVATE_KEY: optionalPem,
+    ENTITLEMENT_PUBLIC_KEY: optionalPem,
 
     /** Salt for the UPI registry hash. */
     REGISTRY_SALT: optional,
@@ -48,6 +60,10 @@ const EnvSchema = z
     REGISTRY_PEPPER: optional.pipe(z.string().min(32).optional()),
   })
   .superRefine((env, ctx) => {
+    // Sandbox and production purchases must never mix (SECURITY 4.3): fail closed.
+    if (env.NODE_ENV === 'production' && env.STORE_ALLOW_SANDBOX === 'true') {
+      ctx.addIssue({ code: 'custom', path: ['STORE_ALLOW_SANDBOX'], message: 'not allowed in production' });
+    }
     if (env.NODE_ENV !== 'production') return;
     // The emulator accepts unsigned tokens: never allow it in production.
     if (env.FIREBASE_AUTH_EMULATOR_HOST !== undefined) {
@@ -59,7 +75,12 @@ const EnvSchema = z
       }
     }
   })
-  .transform((env) => ({ ...env, DATABASE_URL: env.DATABASE_URL ?? DEV_DATABASE_URL, REGISTRY_PEPPER: env.REGISTRY_PEPPER ?? DEV_REGISTRY_PEPPER }));
+  .transform((env) => ({
+    ...env,
+    DATABASE_URL: env.DATABASE_URL ?? DEV_DATABASE_URL,
+    REGISTRY_PEPPER: env.REGISTRY_PEPPER ?? DEV_REGISTRY_PEPPER,
+    STORE_ALLOW_SANDBOX: env.STORE_ALLOW_SANDBOX === undefined ? env.NODE_ENV !== 'production' : env.STORE_ALLOW_SANDBOX === 'true',
+  }));
 
 export type Config = z.infer<typeof EnvSchema>;
 

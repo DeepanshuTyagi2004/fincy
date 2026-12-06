@@ -3,6 +3,8 @@ import type { Config } from '../config.js';
 import type { Orm } from '../db/orm.js';
 import { splitsRouter, type SplitsDeps } from '../modules/splits/splits.routes.js';
 import { authRouter, defaultAuthDeps, type AuthDeps } from '../modules/auth/auth.routes.js';
+import { billingRouter, type BillingDeps } from '../modules/billing/billing.routes.js';
+import { createStoreVerifiers } from '../modules/billing/adapters/index.js';
 import { healthRouter } from '../modules/health/health.routes.js';
 import { registryRouter } from '../modules/registry/registry.routes.js';
 
@@ -14,6 +16,7 @@ import { registryRouter } from '../modules/registry/registry.routes.js';
 export interface V1Deps {
   auth?: Partial<AuthDeps>;
   splits?: SplitsDeps;
+  billing?: Partial<BillingDeps>;
 }
 
 export function v1Router(orm: Orm, config: Config, extraRoutes?: Router, deps: V1Deps = {}): Router {
@@ -26,6 +29,7 @@ export function v1Router(orm: Orm, config: Config, extraRoutes?: Router, deps: V
   router.use(authRouter(config, { ...defaultAuthDeps(config), ...deps.auth }));
   router.use('/registry', registryRouter());
   router.use(splitsRouter(deps.splits));
+  router.use(billingRouter(config, { ...deps.billing, verifiers: deps.billing?.verifiers ?? createStoreVerifiers(config) }));
   if (extraRoutes !== undefined) router.use(extraRoutes);
   return router;
 }
