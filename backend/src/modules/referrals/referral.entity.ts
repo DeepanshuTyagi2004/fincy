@@ -7,6 +7,7 @@ export const ReferralRedemptionSchema = defineEntity({
   name: 'ReferralRedemption',
   tableName: 'referral_redemptions',
   extends: BaseSchema,
+  indexes: [{ properties: ['referrer'] }],
   properties: {
     newUser: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade').unique(),
     referrer: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),

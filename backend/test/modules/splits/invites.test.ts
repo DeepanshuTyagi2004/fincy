@@ -1,3 +1,4 @@
+import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../../src/app.js';
@@ -7,10 +8,13 @@ import {
   MAX_GROUP_MEMBERS,
   MAX_INVITE_JOINS,
   createInvite,
+  joinByCode,
+  INVITE_PURGE_AGE_MS,
   generateInviteCode,
 } from '../../../src/modules/splits/invites.service.js';
 import { GroupInviteSchema, GroupMemberSchema } from '../../../src/modules/splits/splits.entity.js';
 import { cleanupDeletedAccount } from '../../../src/modules/wiring.js';
+import { HttpError } from '../../../src/http/errors.js';
 import { signAccessToken } from '../../../src/http/access-token.js';
 import { testDb, type TestDb } from '../../support/db.js';
 import { createUser } from '../../support/users.js';
@@ -200,6 +204,21 @@ describe('limits', () => {
     expect(res.status).toBe(404);
     expect(res.body.error).toBe('invite_invalid');
   });
+  it('parallel joins: exactly 20 succeed, the rest get invite_invalid', async () => {
+    const a = await user();
+    const gid = await groupWith(a.id);
+    const { code } = await invite(a.id, gid);
+    const joiners = await Promise.all(Array.from({ length: MAX_INVITE_JOINS + 5 }, user));
+    // Service level: the per-IP limiter would otherwise cap the burst.
+    const results = await Promise.all(
+      joiners.map((j) => joinByCode(db.orm.em.fork(), j.id, code, clock).then(() => 'ok' as const, (e: unknown) => e as HttpError)),
+    );
+    expect(results.filter((r) => r === 'ok')).toHaveLength(MAX_INVITE_JOINS);
+    const rest = results.filter((r): r is HttpError => r !== 'ok');
+    expect(rest).toHaveLength(5);
+    for (const r of rest) expect([r.status, r.message]).toEqual([404, 'invite_invalid']);
+    expect(await memberCount(gid)).toBe(MAX_INVITE_JOINS + 1);
+  });
   it('group cap 50: 409 group_full', async () => {
     const a = await user();
     const gid = await groupWith(a.id);
@@ -289,5 +308,95 @@ describe('deletion cleanup', () => {
     const left = (await db.orm.em.fork().find(GroupInviteSchema, { group: gid })).map((i) => i.code);
     expect(left).toEqual([theirs.code]);
     expect(left).not.toContain(mine.code);
+  });
+});
+
+describe('races and housekeeping', () => {
+  /** Locks the group row on a second connection, starts a join that blocks on it, mutates, releases. */
+  async function lockedRun(gid: string, start: () => Promise<unknown>, mutate: string) {
+    const c = new pg.Client({ connectionString: db.url });
+    await c.connect();
+    try {
+      await c.query('begin');
+      await c.query('select id from groups where id = $1 for update', [gid]);
+      const join = start().then(
+        () => 'ok',
+        (e: unknown) => e,
+      );
+      // Wait until the join is blocked on the lock.
+      for (let i = 0; i < 100; i++) {
+        const { rows } = await c.query("select 1 from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()");
+        if (rows.length > 0) break;
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      await c.query(mutate, [gid]);
+      await c.query('commit');
+      return await join;
+    } finally {
+      await c.end();
+    }
+  }
+
+  const lockedJoin = (gid: string, joinerId: string, code: string, mutate: string) =>
+    lockedRun(gid, () => joinByCode(db.orm.em.fork(), joinerId, code, clock), mutate);
+
+  it('invite deleted between read and lock gives 404 invite_invalid', async () => {
+    const a = await user();
+    const j = await user();
+    const gid = await groupWith(a.id);
+    const { code } = await invite(a.id, gid);
+    const err = await lockedJoin(gid, j.id, code, 'delete from group_invites where group_id = $1');
+    expect(err).toBeInstanceOf(HttpError);
+    expect([(err as HttpError).status, (err as HttpError).message]).toEqual([404, 'invite_invalid']);
+  });
+  it('group deleted between read and lock gives 404 invite_invalid', async () => {
+    const a = await user();
+    const j = await user();
+    const gid = await groupWith(a.id);
+    const { code } = await invite(a.id, gid);
+    const err = await lockedJoin(gid, j.id, code, 'delete from groups where id = $1');
+    expect(err).toBeInstanceOf(HttpError);
+    expect((err as HttpError).status).toBe(404);
+  });
+  it('create invite for a group deleted after the member check gives 404', async () => {
+    const a = await user();
+    const gid = await groupWith(a.id);
+    // The insert blocks on the group's row lock; the group is deleted before it proceeds (FK violation).
+    const err = await lockedRun(gid, () => createInvite(db.orm.em.fork(), a.id, gid, clock), 'delete from groups where id = $1');
+    expect(err).toBeInstanceOf(HttpError);
+    expect([(err as HttpError).status, (err as HttpError).message]).toEqual([404, 'not_found']);
+  });
+  it('join works after the group creator deleted their account', async () => {
+    const a = await user();
+    const b = await user();
+    const late = await user();
+    const gid = await groupWith(a.id);
+    const { code } = await invite(a.id, gid);
+    await send('post', '/v1/groups/join', b.id, { code });
+    const theirs = (await send('post', `/v1/groups/${gid}/invites`, b.id)).body as { code: string };
+    await db.orm.em.fork().transactional((tx) => cleanupDeletedAccount(tx, a.id));
+    const res = await send('post', '/v1/groups/join', late.id, { code: theirs.code });
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(gid);
+    // The deleted creator's own code is gone.
+    expect((await send('post', '/v1/groups/join', (await user()).id, { code })).status).toBe(404);
+  });
+  it('creating an invite purges codes expired or revoked over 30 days ago', async () => {
+    const a = await user();
+    const gid = await groupWith(a.id);
+    const old = new Date(clock.getTime() - INVITE_PURGE_AGE_MS - 1000);
+    const recent = new Date(clock.getTime() - INVITE_PURGE_AGE_MS + 60_000);
+    const em = db.orm.em.fork();
+    em.create(GroupInviteSchema, { group: gid, createdBy: a.id, code: 'OLDEXPIR', expiresAt: old } as never);
+    em.create(GroupInviteSchema, { group: gid, createdBy: a.id, code: 'OLDREVOK', expiresAt: new Date(clock.getTime() + 1e9), revokedAt: old } as never);
+    em.create(GroupInviteSchema, { group: gid, createdBy: a.id, code: 'RECENTEX', expiresAt: recent } as never);
+    em.create(GroupInviteSchema, { group: gid, createdBy: a.id, code: 'ACTIVEOK', expiresAt: new Date(clock.getTime() + 1e9) } as never);
+    await em.flush();
+    await invite(a.id, gid);
+    const codes = (await db.orm.em.fork().find(GroupInviteSchema, { group: gid })).map((i) => i.code);
+    expect(codes).toContain('RECENTEX');
+    expect(codes).toContain('ACTIVEOK');
+    expect(codes).not.toContain('OLDEXPIR');
+    expect(codes).not.toContain('OLDREVOK');
   });
 });
