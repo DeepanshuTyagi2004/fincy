@@ -85,6 +85,12 @@ void main() {
   testWidgets('signed out: no refresh until sign-in', (tester) async {
     final (rig, c) = await _mount(tester, auth: const SignedOut());
     expect(rig.api.count('GET', '/v1/entitlements'), 0);
+    // Signed out at start: a leftover cached token is wiped (retry of a
+    // failed wipe), on every start and resume.
+    rig.keys.values['entitlement_token'] = const [1, 2, 3];
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.runAsync(() => pumpEventQueue());
+    expect(rig.keys.values['entitlement_token'], isEmpty);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.runAsync(() => pumpEventQueue());
     expect(rig.api.count('GET', '/v1/entitlements'), 0);

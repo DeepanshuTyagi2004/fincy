@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:fincy/app/auth/auth_state.dart';
@@ -238,24 +239,39 @@ void main() {
       expect((await _refresh(c)).premium, isFalse);
     });
 
-    test('every refresh raises the stored high-water mark', () async {
+    test('the device clock is never written to the mark', () async {
       final client = MockClient((_) async => throw http.ClientException('x'));
       final rig = await PremiumRig.create(client: client);
-      final c = rig.container(now: premiumNow);
+      final c = rig.container(now: premiumNow.add(const Duration(days: 400)));
       addTearDown(c.dispose);
       await _refresh(c);
-      expect(
-        utf8.decode(rig.keys.values['entitlement_seen']!),
-        '${premiumNow.millisecondsSinceEpoch}',
+      expect(rig.keys.values['entitlement_seen'], isNull);
+    });
+
+    test('a clock that jumped forward once, then corrected, still gets and '
+        'keeps Premium', () async {
+      final rig = await PremiumRig.create();
+      final dev = await rig.deviceId();
+      final token = await rig.minter.mint(
+        deviceId: dev,
+        expiresAt: premiumNow.add(const Duration(hours: 24)),
+        issuedAt: premiumNow,
       );
-      // An earlier device time never lowers it.
-      final back = rig.container(now: premiumNow.subtract(_hour));
-      addTearDown(back.dispose);
-      await _refresh(back);
-      expect(
-        utf8.decode(rig.keys.values['entitlement_seen']!),
-        '${premiumNow.millisecondsSinceEpoch}',
+      rig.serverPremium(token);
+      // The phone said +200 days during this refresh: the fresh token is
+      // still accepted, judged by the backend's iat.
+      final jumped = rig.container(
+        now: premiumNow.add(const Duration(days: 200)),
       );
+      addTearDown(jumped.dispose);
+      expect((await _refresh(jumped)).premium, isTrue);
+
+      // The clock is right again and the network is down: still inside grace.
+      final offline = rig.offline().container(
+        now: premiumNow.add(const Duration(hours: 30)),
+      );
+      addTearDown(offline.dispose);
+      expect((await _refresh(offline)).premium, isTrue);
     });
 
     test('a token issued in the future of the phone raises the mark', () async {
@@ -275,6 +291,29 @@ void main() {
       expect(
         utf8.decode(rig.keys.values['entitlement_seen']!),
         '${iat.millisecondsSinceEpoch}',
+      );
+    });
+
+    test('an older iat never lowers the mark', () async {
+      final rig = await PremiumRig.create();
+      final dev = await rig.deviceId();
+      final later = premiumNow.add(const Duration(hours: 50));
+      rig.keys.values['entitlement_seen'] = utf8.encode(
+        '${later.millisecondsSinceEpoch}',
+      );
+      rig.serverPremium(
+        await rig.minter.mint(
+          deviceId: dev,
+          expiresAt: premiumNow.add(const Duration(hours: 24)),
+          issuedAt: premiumNow,
+        ),
+      );
+      final c = rig.container();
+      addTearDown(c.dispose);
+      expect((await _refresh(c)).premium, isTrue);
+      expect(
+        utf8.decode(rig.keys.values['entitlement_seen']!),
+        '${later.millisecondsSinceEpoch}',
       );
     });
 
@@ -374,6 +413,82 @@ void main() {
       addTearDown(c.dispose);
       expect((await _refresh(c)).premium, isFalse);
     });
+
+    test("user A's cached token does not serve user B, who is Free until "
+        "B's own token arrives", () async {
+      final rig = await PremiumRig.create();
+      final dev = await rig.deviceId();
+      // A's token and owner marker are still on the phone.
+      rig.keys.values['entitlement_token'] = utf8.encode(
+        await rig.minter.mint(
+          deviceId: dev,
+          expiresAt: premiumNow.add(const Duration(hours: 24)),
+          sub: 'uid-A',
+        ),
+      );
+      rig.keys.values['entitlement_user'] = utf8.encode('uid-A');
+      // B signs in; the entitlement call then fails (server trouble).
+      rig.api.on('GET', '/v1/me', (_) => const FakeReply(200, {'id': 'uid-B'}));
+      rig.api.on('GET', '/v1/entitlements', (_) => const FakeReply(500));
+      final c = rig.container();
+      addTearDown(c.dispose);
+      expect((await _refresh(c)).premium, isFalse);
+      expect(utf8.decode(rig.keys.values['entitlement_user']!), 'uid-B');
+
+      // B's own token arrives.
+      rig.serverPremium(
+        await rig.minter.mint(
+          deviceId: dev,
+          expiresAt: premiumNow.add(const Duration(hours: 24)),
+          sub: 'uid-B',
+        ),
+      );
+      expect((await _refresh(c)).premium, isTrue);
+    });
+  });
+
+  group('clear', () {
+    test('a failed wipe still drops Premium at once', () async {
+      final rig = await PremiumRig.create(keys: _ThrowingKeys(failWrite: true));
+      final dev = await rig.deviceId();
+      rig.serverPremium(
+        await rig.minter.mint(
+          deviceId: dev,
+          expiresAt: premiumNow.add(const Duration(hours: 24)),
+        ),
+      );
+      final c = rig.container();
+      addTearDown(c.dispose);
+      expect((await _refresh(c)).premium, isTrue);
+      await c.read(entitlementControllerProvider.notifier).clear();
+      expect(c.read(entitlementProvider).premium, isFalse);
+    });
+
+    test(
+      'a refresh already running when the user signs out is dropped',
+      () async {
+        final rig = await PremiumRig.create();
+        final dev = await rig.deviceId();
+        rig.serverPremium(
+          await rig.minter.mint(
+            deviceId: dev,
+            expiresAt: premiumNow.add(const Duration(hours: 24)),
+          ),
+        );
+        final gate = Completer<void>();
+        rig.api.gate = gate.future;
+        final c = rig.container();
+        addTearDown(c.dispose);
+        final running = c
+            .read(entitlementControllerProvider.notifier)
+            .refresh();
+        await pumpEventQueue();
+        await c.read(entitlementControllerProvider.notifier).clear();
+        gate.complete();
+        await running;
+        expect(c.read(entitlementProvider).premium, isFalse);
+      },
+    );
   });
 
   test('the public key provider reads the build-time placeholder', () {

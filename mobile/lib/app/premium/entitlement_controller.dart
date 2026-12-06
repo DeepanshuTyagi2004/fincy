@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,38 +22,53 @@ final entitlementPublicKeyProvider = Provider<List<int>>(
 /// The user's plan. Starts Free; [refresh] (app start, resume, sign-in, after
 /// a purchase) asks the backend and keeps a device-checked token in secure
 /// storage. Offline, a cached token keeps Premium until 72 h past its expiry
-/// (SECURITY.md §5.2), then Free. The clock used is the later of the device
-/// clock and the latest time ever seen (device or backend `iat`), so setting
-/// the phone clock back does not extend the grace. Signing out clears the
-/// token and returns to Free. Nothing here throws or touches the ledger.
+/// (SECURITY.md §5.2), then Free. The grace clock is the later of the device
+/// clock and the latest time the backend ever stamped (token `iat`), stored
+/// only from server times, so setting the phone clock back does not extend
+/// the grace and a wrong forward jump of the clock never sticks. The cached
+/// token counts only for the user `/v1/me` last named; signing out clears it
+/// and returns to Free. Nothing here throws or touches the ledger.
 class EntitlementController extends Notifier<Entitlement> {
+  /// Bumped by [clear]: a refresh that started earlier must not set Premium
+  /// for the user who just signed out.
+  int _epoch = 0;
+
   @override
   Entitlement build() {
     ref.listen(authStateProvider, (_, next) {
-      if (next is SignedOut) clear();
+      if (next is SignedOut) unawaited(clear());
     });
     return Entitlement.free;
   }
 
-  /// Forgets the cached token and its owner; back to Free.
+  /// Forgets the cached token and its owner; back to Free at once, even if
+  /// the wipe fails (storage trouble). The lifecycle calls this again at each
+  /// start while signed out, so a failed wipe is retried.
   Future<void> clear() async {
-    state = Entitlement.free;
+    _epoch++;
+    // Already Free: nothing to notify (and this may run during a build).
+    if (state.premium) state = Entitlement.free;
     await _store(_tokenKey, '');
     await _store(_userKey, '');
   }
 
   /// Never throws: any failure leaves the cached-token rule to decide.
   Future<void> refresh() async {
+    final epoch = _epoch;
     try {
-      await _seen(null);
       final api = ref.read(apiClientProvider);
+      final me = (await api.get('/v1/me') as Map<String, Object?>)['id'];
+      // Whoever is signed in now owns the cache from here on.
+      await _store(_userKey, '$me');
       final server = await api.get('/v1/entitlements') as Map<String, Object?>;
+      if (epoch != _epoch) return;
       if (server['premium'] != true) {
         await _store(_tokenKey, '');
         state = Entitlement.free;
         return;
       }
-      final fresh = await _fetchToken(api);
+      final fresh = await _fetchToken(api, me);
+      if (epoch != _epoch) return;
       if (fresh != null) {
         state = Entitlement(
           premium: true,
@@ -64,12 +80,12 @@ class EntitlementController extends Notifier<Entitlement> {
     } on Object {
       // Offline, a server error or a malformed answer: fall to the cache.
     }
-    state = await _fromCache();
+    final cached = await _fromCache();
+    if (epoch == _epoch) state = cached;
   }
 
-  Future<VerifiedToken?> _fetchToken(ApiClient api) async {
+  Future<VerifiedToken?> _fetchToken(ApiClient api, Object? me) async {
     final deviceId = await ref.read(deviceIdProvider).get();
-    final me = await api.get('/v1/me') as Map<String, Object?>;
     final reply =
         await api.post('/v1/entitlements/token', body: {'deviceId': deviceId})
             as Map<String, Object?>;
@@ -79,11 +95,13 @@ class EntitlementController extends Notifier<Entitlement> {
       publicKey: ref.read(entitlementPublicKeyProvider),
       deviceId: deviceId,
     );
-    if (verified == null || verified.subject != me['id']) return null;
-    final seen = await _seen(verified.issuedAt);
-    if (!seen.isBefore(verified.expiresAt)) return null;
+    if (verified == null || verified.subject != me) return null;
+    // The backend's own clock judges a token it just issued; the phone's may
+    // be wrong.
+    final DateTime reference = verified.issuedAt ?? ref.read(nowProvider);
+    if (!reference.isBefore(verified.expiresAt)) return null;
+    await _raiseMark(verified.issuedAt);
     await _store(_tokenKey, token);
-    await _store(_userKey, verified.subject);
     return verified;
   }
 
@@ -103,7 +121,7 @@ class EntitlementController extends Notifier<Entitlement> {
           utf8.decode(owner) != verified.subject) {
         return Entitlement.free;
       }
-      final seen = await _seen(null);
+      final seen = await _seen();
       if (!seen.isBefore(verified.graceEndsAt)) return Entitlement.free;
       return Entitlement(premium: true, expiresAt: verified.expiresAt);
     } on Object {
@@ -111,26 +129,34 @@ class EntitlementController extends Notifier<Entitlement> {
     }
   }
 
-  /// The latest instant ever seen: the device clock now, a time the backend
-  /// stamped ([serverTime]) and the stored high-water mark. Persisted, so a
-  /// clock set back later cannot move it back.
-  Future<DateTime> _seen(DateTime? serverTime) async {
-    var seen = ref.read(nowProvider);
-    if (serverTime != null && serverTime.isAfter(seen)) seen = serverTime;
+  Future<DateTime?> _storedMark() async {
     try {
       final bytes = await ref.read(keyStoreProvider).read(_highWaterKey);
       final stored = bytes == null || bytes.isEmpty
           ? null
           : int.tryParse(utf8.decode(bytes));
-      if (stored != null) {
-        final past = DateTime.fromMillisecondsSinceEpoch(stored, isUtc: true);
-        if (past.isAfter(seen)) seen = past;
-      }
+      return stored == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(stored, isUtc: true);
     } on Object {
-      // An unreadable mark leaves the device clock to decide.
+      return null;
     }
-    await _store(_highWaterKey, '${seen.millisecondsSinceEpoch}');
-    return seen;
+  }
+
+  /// The later of the device clock and the stored server-time mark.
+  Future<DateTime> _seen() async {
+    final now = ref.read(nowProvider);
+    final mark = await _storedMark();
+    return mark != null && mark.isAfter(now) ? mark : now;
+  }
+
+  /// Stores [serverTime] when it is later than the mark. Only backend times
+  /// go in, never the device clock.
+  Future<void> _raiseMark(DateTime? serverTime) async {
+    if (serverTime == null) return;
+    final mark = await _storedMark();
+    if (mark != null && !serverTime.isAfter(mark)) return;
+    await _store(_highWaterKey, '${serverTime.millisecondsSinceEpoch}');
   }
 
   Future<void> _store(String key, String value) async {

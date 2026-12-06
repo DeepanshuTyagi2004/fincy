@@ -8,8 +8,8 @@ import '../../app/premium/purchase_controller.dart';
 /// Keeps Premium current for the whole app: subscribes to the store's
 /// purchase stream at start (so a purchase delivered while no paywall is open
 /// is still verified and completed) and refreshes the entitlement at start,
-/// on resume and after sign-in. Skipped while signed out: there is no
-/// session to ask with.
+/// on resume and after sign-in. While signed out it only re-clears the
+/// cached token.
 class PremiumLifecycle extends ConsumerStatefulWidget {
   const PremiumLifecycle({super.key, required this.child});
 
@@ -41,8 +41,14 @@ class _PremiumLifecycleState extends ConsumerState<PremiumLifecycle>
   }
 
   void _refresh() {
-    if (ref.read(authStateProvider) is SignedOut) return;
-    ref.read(entitlementControllerProvider.notifier).refresh();
+    final entitlement = ref.read(entitlementControllerProvider.notifier);
+    // Signed out there is no session to ask with; clearing again retries a
+    // wipe of the last user's token that failed.
+    if (ref.read(authStateProvider) is SignedOut) {
+      entitlement.clear();
+    } else {
+      entitlement.refresh();
+    }
   }
 
   @override

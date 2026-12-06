@@ -10,6 +10,7 @@ import 'package:fincy/app/premium/store_service.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'fake_api.dart';
@@ -145,6 +146,20 @@ class PremiumRig {
   final MemoryKeyStore keys;
   final TokenMinter minter;
   final FakeStore store;
+
+  /// The same phone (keys, signing key, store) with the network down.
+  PremiumRig offline() => PremiumRig._(
+    api,
+    ApiHarness(
+      api,
+      session: oldSession,
+      http: MockClient((_) async => throw http.ClientException("offline")),
+      keys: keys,
+    ),
+    keys,
+    minter,
+    store,
+  );
 
   Future<String> deviceId() => DeviceId(keys).get();
 
