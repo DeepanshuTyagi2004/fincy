@@ -64,6 +64,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Calling an LLM per SMS.** It is slow, costly and leaks data. Use deterministic parsing first, and ML only for unresolved cases.
 
 ## Node backend
+- **Committing `.env.keys` or a plaintext `.env`.** The encrypted `.env` files are safe in git; `.env.keys` (private keys) is not, and it is git-ignored. If a key ever leaks, the encrypted values in git history are readable: rotate every secret in that env file, then re-encrypt with new keys. `tool/check-env-encrypted.sh` fails CI on plaintext values.
 - **Error messages can contain request bodies.** A JSON parse error's `message` includes a fragment of the body, which can hold financial data. Never log or return `err.message`. See `backend/src/http/errors.ts`, tested in `backend/test/app.test.ts`.
 
 - **MikroORM advisory locks must run inside the transaction through `em.execute`.** `pg_advisory_xact_lock` held on another connection, or taken outside `em.transactional`, does not serialise anything. Take the lock with `em.execute` on the transactional `em` (a per-user lock for billing, a group-row `for update` for joins), then re-read state after the lock. A concurrent test must fail without it.

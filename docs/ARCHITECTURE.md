@@ -219,7 +219,7 @@ Security, sign-in, payments and premium entitlements follow `SECURITY.md` (#51, 
   - Tombstones.
   - The opt-in `GlobalIntelContribution`: a cohort-HMAC identifier plus a category, with no amounts, times or ids.
   - Source events, skeletons and raw text never cross.
-- Environment-based config. No secrets in the repo.
+- Environment-based config through dotenvx (#79). `backend/.env` (dev) and `backend/.env.production` are committed encrypted; `npm run dev` and `npm start` run through `dotenvx run -f .env[.production] --`, which reads `DOTENV_PRIVATE_KEY[_PRODUCTION]` from the environment or the git-ignored `backend/.env.keys`. `npm test` does not use dotenvx (defaults and `TEST_DATABASE_ADMIN_URL`). `mobile/.env[.production]` holds the app config (`FINCY_API_URL`, `FINCY_ENTITLEMENT_PUBLIC_KEY`, base64 Firebase files); `mobile/tool/with_env.sh [dev|production] <flutter args>` decrypts it, writes the git-ignored Firebase files and passes `--dart-define`. `tool/check-env-encrypted.sh` (root `npm run check:env`, CI) rejects plaintext in committed env files. Optional `FIREBASE_SERVICE_ACCOUNT_JSON` (JSON content) gives firebase-admin credentials for user deletion.
 
 **Milestone 2 (built 2026-12-06 on `feat/app-milestone-2`, pending final review and merge; decided 2026-12-06, #77, #78).** Spec `superpowers/specs/2026-12-06-app-milestone-2-real-services-design.md`, plan `superpowers/plans/2026-12-06-app-milestone-2-real-services.md`.
 

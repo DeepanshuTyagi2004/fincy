@@ -10,6 +10,13 @@ permissions:
   contents: read
 
 jobs:
+  env-encrypted:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # Committed .env files must be dotenvx-encrypted (DECISIONS #79).
+      - run: sh tool/check-env-encrypted.sh
+
   engine:
     runs-on: ubuntu-latest
     defaults:

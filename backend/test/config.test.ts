@@ -2,6 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
 
 describe('loadConfig', () => {
+  it('reads the optional Firebase service-account JSON; empty counts as unset', () => {
+    expect(loadConfig({ FIREBASE_SERVICE_ACCOUNT_JSON: '{"a":1}' }).FIREBASE_SERVICE_ACCOUNT_JSON).toBe('{"a":1}');
+    expect(loadConfig({ FIREBASE_SERVICE_ACCOUNT_JSON: '' }).FIREBASE_SERVICE_ACCOUNT_JSON).toBeUndefined();
+  });
+
+  it('treats an empty APPLE_APP_ID as unset', () => {
+    expect(loadConfig({ APPLE_APP_ID: '' }).APPLE_APP_ID).toBeUndefined();
+    expect(loadConfig({ APPLE_APP_ID: '123' }).APPLE_APP_ID).toBe(123);
+  });
+
   it('applies defaults', () => {
     const c = loadConfig({});
     expect(c.NODE_ENV).toBe('development');

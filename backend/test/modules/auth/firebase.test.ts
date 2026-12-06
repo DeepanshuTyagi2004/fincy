@@ -9,7 +9,8 @@ const initializeApp = vi.fn((_o: unknown, name: string) => {
   apps.push(a);
   return a;
 });
-vi.mock('firebase-admin/app', () => ({ getApps: () => apps, initializeApp }));
+const cert = vi.fn((json: unknown) => ({ certOf: json }));
+vi.mock('firebase-admin/app', () => ({ getApps: () => apps, initializeApp, cert }));
 
 const { createFirebaseVerifier } = await import('../../../src/modules/auth/firebase.js');
 
@@ -47,6 +48,22 @@ describe('createFirebaseVerifier (firebase-admin mocked)', () => {
     await expect(v.verifyIdToken('t')).rejects.toMatchObject({ status: 503 });
     await v.deleteUser('uid-1');
     expect(deleteUser).toHaveBeenCalledWith('uid-1');
+  });
+
+  it('initialises with the project id only when no service account is set, with its credential when set', () => {
+    apps.length = 0;
+    initializeApp.mockClear();
+    createFirebaseVerifier({ FIREBASE_PROJECT_ID: 'p', FIREBASE_AUTH_EMULATOR_HOST: undefined });
+    expect(initializeApp).toHaveBeenLastCalledWith({ projectId: 'p' }, 'fincy-auth');
+    expect(cert).not.toHaveBeenCalled();
+    apps.length = 0;
+    createFirebaseVerifier({
+      FIREBASE_PROJECT_ID: 'p',
+      FIREBASE_AUTH_EMULATOR_HOST: undefined,
+      FIREBASE_SERVICE_ACCOUNT_JSON: '{"client_email":"a@b.c"}',
+    });
+    expect(cert).toHaveBeenCalledWith({ client_email: 'a@b.c' });
+    expect(initializeApp).toHaveBeenLastCalledWith({ projectId: 'p', credential: { certOf: { client_email: 'a@b.c' } } }, 'fincy-auth');
   });
 
   it('503s when no project id is configured', async () => {
