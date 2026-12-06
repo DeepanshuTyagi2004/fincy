@@ -2108,11 +2108,14 @@ function push(name, opts = {}) { // opts.flyFrom: element that flies into opts.f
   enter(to);
   if (reduced()) { to.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 }); from.classList.remove('show'); return; }
   to.animate([{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], { duration: 480, easing: E.emph });
-  from.animate([{ transform: 'translateX(0)', filter: 'brightness(1)' }, { transform: 'translateX(-28%)', filter: 'brightness(.55)' }], { duration: 480, easing: E.emph }).onfinish = () => from.classList.remove('show');
+  const fa = from.animate([{ transform: 'translateX(0)', filter: 'brightness(1)' }, { transform: 'translateX(-28%)', filter: 'brightness(.55)' }], { duration: 480, easing: E.emph });
+  entry.anims = [fa]; // back() cancels it, so a stale finish cannot hide the screen we went back to
+  fa.onfinish = () => { if (S.stack.includes(entry)) from.classList.remove('show'); };
 }
 function back() {
   const top = S.stack.pop(); if (!top) return;
   flyClear();
+  (top.anims || []).forEach((a) => a.cancel());
   if (top.name === 'paywall' && S.reopen) { const sh = S.reopen; S.reopen = ''; openSheet(sh); } // the split sheet and its draft come back
   const to = scr(top.name), from = top.from;
   from.classList.add('show');
@@ -2123,7 +2126,9 @@ function back() {
   if (reduced()) { done(); return; }
   if (top.type === 'container') return closeMorph(top, done);
   from.animate([{ transform: 'translateX(-28%)', filter: 'brightness(.55)' }, { transform: 'translateX(0)', filter: 'brightness(1)' }], { duration: 300, easing: E.std });
-  to.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }], { duration: 300, easing: E.accel }).onfinish = done;
+  const leave = () => { if (!S.stack.some((e) => e.name === top.name)) done(); }; // not when the same screen was pushed again meanwhile
+  to.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }], { duration: 300, easing: E.accel }).onfinish = leave;
+  setTimeout(leave, 380); // backstop when the animation never reports finish
 }
 
 // container transform
@@ -2144,17 +2149,18 @@ function fly(fromEl, toEl, opts = {}) {
   let layer = $('.flylayer', phone);
   if (!layer) { layer = document.createElement('div'); layer.className = 'flylayer'; phone.appendChild(layer); }
   const g = fromEl.cloneNode(true);
-  g.classList.add('css'); g.classList.remove('ping'); g.removeAttribute('data-m'); g.style.setProperty('--s', b.w + 'px');
+  g.classList.add('css'); g.classList.remove('ping'); g.removeAttribute('data-m'); g.removeAttribute('data-orb'); g.style.setProperty('--s', b.w + 'px');
   g.style.left = b.l + 'px'; g.style.top = b.t + 'px'; g.style.visibility = '';
   layer.appendChild(g);
   const prev = toEl.style.visibility;
   toEl.style.visibility = 'hidden';
   return new Promise((resolve) => {
     const an = g.animate([{ transform: `translate(${a.l - b.l}px,${a.t - b.t}px) scale(${a.w / b.w})` }, { transform: 'translate(0,0) scale(1)' }], { duration: opts.dur || 480, easing: E.emph });
-    const f = { finish() { if (!flights.delete(f)) return; an.cancel(); g.remove(); toEl.style.visibility = prev; resolve(); } };
+    let tm = 0;
+    const f = { finish() { if (!flights.delete(f)) return; clearTimeout(tm); an.cancel(); g.remove(); toEl.style.visibility = prev; resolve(); } };
     flights.add(f);
     an.onfinish = f.finish;
-    setTimeout(f.finish, (opts.dur || 480) + 80); // backstop when the animation never reports finish (hidden tab, throttled timeline)
+    tm = setTimeout(f.finish, (opts.dur || 480) + 80); // backstop when the animation never reports finish (hidden tab, throttled timeline)
   });
 }
 function openDetail(row) {

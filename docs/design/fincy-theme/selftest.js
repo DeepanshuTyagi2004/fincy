@@ -1153,8 +1153,10 @@
   check('back mid-flight leaves no clone', async () => {
     const restore = setMotionFull();
     try {
-      click('[data-act="profile"]'); await wait(120); click('[data-s="profile"] [data-act="back"]'); await wait(800);
+      click('[data-act="profile"]'); await wait(120); click('[data-s="profile"] [data-act="back"]'); await wait(100);
+      document.getAnimations().forEach((a) => { try { a.finish(); } catch (e) { /* infinite animations */ } }); await wait(800);
       ok(!document.querySelector('.flylayer *') && document.querySelector('[data-s="home"]').classList.contains('show'), 'stuck');
+      ok(!document.querySelector('[data-s="profile"]').classList.contains('show'), 'profile still shown');
       ok(document.querySelector('.hdr .av .orb').style.visibility !== 'hidden', 'home avatar hidden');
     } finally { restore(); }
   });
@@ -1167,6 +1169,13 @@
     try {
       click('[data-act="profile"]'); await wait(700); click('[data-s="profile"] [data-act="paywall"]'); await wait(700);
       ok(!document.querySelector('.flylayer *') && document.querySelector('[data-s="paywall"] .rg .rg-c .orb').style.visibility !== 'hidden', 'paywall flight');
+    } finally { restore(); }
+  });
+  check('person flight ends clean', async () => {
+    const restore = setMotionFull();
+    try {
+      click('[data-go="splits"]'); await wait(100); click('[data-act="open-person"][data-id="rohan"]'); await wait(700);
+      ok(!document.querySelector('.flylayer *') && document.querySelector('[data-s="person"] .rg .rg-c .orb').style.visibility !== 'hidden', 'person flight');
     } finally { restore(); }
   });
   // ---- end of checks ----
