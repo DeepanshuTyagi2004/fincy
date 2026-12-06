@@ -200,6 +200,42 @@ describe('balances and settlements', () => {
   });
 });
 
+describe('group settlements', () => {
+  it('nets a group settlement in the group and overall views; members only', async () => {
+    const a = await user();
+    const b = await user();
+    const c = await user();
+    const g = (await post('/v1/groups', a.id, { name: 'g', memberUserIds: [b.id] })).body.id as string;
+    await post('/v1/splits', a.id, split(a.id, b.id, { groupId: g })); // b owes a 5000
+    const s = await post('/v1/settlements', b.id, { withUserId: a.id, paise: 5000, direction: 'paid', groupId: g });
+    expect(s.status).toBe(201);
+    expect(s.body.groupId).toBe(g);
+    expect((await get(`/v1/groups/${g}`, a.id)).body.balances).toEqual([]);
+    expect((await get(`/v1/groups/${g}`, b.id)).body.balances).toEqual([]);
+    expect((await get('/v1/balances', a.id)).body).toEqual([]);
+    // a settlement outside the group does not touch the group view
+    await post('/v1/settlements', b.id, { withUserId: a.id, paise: 100, direction: 'paid' });
+    expect((await get(`/v1/groups/${g}`, a.id)).body.balances).toEqual([]);
+    expect((await get('/v1/balances', a.id)).body).toMatchObject([{ userId: b.id, netPaise: -100 }]);
+    // non-members of the group are refused
+    expect((await post('/v1/settlements', c.id, { withUserId: a.id, paise: 1, direction: 'paid', groupId: g })).status).toBe(403);
+    expect((await post('/v1/settlements', a.id, { withUserId: c.id, paise: 1, direction: 'paid', groupId: g })).status).toBe(403);
+  });
+});
+
+describe('ticket purge', () => {
+  it('deletes tickets from earlier IST days when a ticket is issued', async () => {
+    clock = new Date('2026-12-06T06:00:00Z');
+    const a = await user();
+    const old = await backdatedTicket(a.id, new Date('2026-12-05T06:00:00Z'));
+    const today = await backdatedTicket(a.id, new Date('2026-12-06T05:00:00Z'));
+    await post('/v1/splits/ticket', a.id, {});
+    const left = (await db.orm.em.fork().find(SplitTicketSchema, { user: a.id })).map((t) => t.id);
+    expect(left).toContain(today);
+    expect(left).not.toContain(old);
+  });
+});
+
 describe('daily split limit (#65)', () => {
   it('splits 1-3 save; 4 needs waited + old ticket; 6 is 402; ticket is one-shot', async () => {
     clock = new Date('2026-12-06T06:00:00Z');

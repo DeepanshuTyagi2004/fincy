@@ -133,18 +133,15 @@ async function toSplitDtos(em: EntityManager, splits: { id: string }[]): Promise
 
 /**
  * Net per counterpart, from `userId`'s view: positive = they owe `userId`.
- * Group balances (`groupId` set) use that group's splits only; settlements
- * are not group-scoped, so they count only in the overall balance.
+ * Group balances (`groupId` set) use that group's splits and settlements only.
  */
 export async function balances(em: EntityManager, userId: string, groupId?: string): Promise<Balance[]> {
   const scope = groupId === undefined ? '' : ' and s.group_id = ?';
   const scopeParams = groupId === undefined ? [] : [groupId];
-  const settlements =
-    groupId === undefined
-      ? `union all select with_user_id, case direction when 'paid' then paise else -paise end from settlements where user_id = ?
-         union all select user_id, case direction when 'paid' then -paise else paise end from settlements where with_user_id = ?`
-      : '';
-  const params = [userId, userId, ...scopeParams, userId, userId, ...scopeParams, ...(groupId === undefined ? [userId, userId] : [])];
+  const gs = groupId === undefined ? '' : ' and group_id = ?';
+  const settlements = `union all select with_user_id, case direction when 'paid' then paise else -paise end from settlements where user_id = ?${gs}
+         union all select user_id, case direction when 'paid' then -paise else paise end from settlements where with_user_id = ?${gs}`;
+  const params = [userId, userId, ...scopeParams, userId, userId, ...scopeParams, userId, ...scopeParams, userId, ...scopeParams];
   const result = await rows(
     em,
     `select t.other_id, sum(t.net) as net, u.name, u.orb_hue
@@ -176,6 +173,8 @@ export async function splitsToday(em: EntityManager, userId: string, day: string
 
 export async function issueTicket(em: EntityManager, userId: string, now: Date) {
   const day = istDay(now);
+  // Opportunistic purge: tickets only matter on their own IST day.
+  await em.execute('delete from split_tickets where day < ?', [day] as never[]);
   const ticket = em.create(SplitTicketSchema, { user: userId, day, issuedAt: now } as never);
   await em.flush();
   return { ticket: ticket.id, issuedAt: now.toISOString(), splitsToday: await splitsToday(em, userId, day) };
@@ -265,11 +264,16 @@ export async function createSettlement(
   withUserId: string,
   paise: number,
   direction: 'paid' | 'received',
+  groupId?: string,
 ) {
+  if (groupId !== undefined) {
+    const members = await memberIds(em, groupId);
+    if (!members.has(userId) || !members.has(withUserId)) throw new HttpError(403, 'forbidden');
+  }
   if (withUserId === userId || !(await existingUserIds(em, [withUserId])).has(withUserId)) {
     throw new HttpError(400, 'invalid_members');
   }
-  const s = em.create(SettlementSchema, { user: userId, withUser: withUserId, paise, direction } as never);
+  const s = em.create(SettlementSchema, { user: userId, withUser: withUserId, group: groupId ?? null, paise, direction } as never);
   await em.flush();
-  return { id: s.id, withUserId, paise, direction, createdAt: s.createdAt.toISOString() };
+  return { id: s.id, withUserId, groupId: groupId ?? null, paise, direction, createdAt: s.createdAt.toISOString() };
 }

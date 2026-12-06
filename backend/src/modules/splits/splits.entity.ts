@@ -59,6 +59,7 @@ export const SettlementSchema = defineEntity({
   properties: {
     user: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
     withUser: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
+    group: () => p.manyToOne(GroupSchema).deleteRule('cascade').updateRule('cascade').nullable(),
     paise: p.integer(),
     direction: p.enum(SETTLEMENT_DIRECTIONS),
   },

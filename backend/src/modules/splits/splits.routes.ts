@@ -42,7 +42,7 @@ const splitBody = z
   .strict();
 
 const settlementBody = z
-  .object({ withUserId: z.uuid(), paise: PAISE, direction: z.enum(['paid', 'received']) })
+  .object({ withUserId: z.uuid(), groupId: z.uuid().optional(), paise: PAISE, direction: z.enum(['paid', 'received']) })
   .strict();
 
 function parse<T>(schema: z.ZodType<T>, data: unknown): T {
@@ -89,7 +89,7 @@ export function splitsRouter(deps: SplitsDeps = {}): Router {
 
   router.post('/settlements', async (req, res) => {
     const body = parse(settlementBody, req.body);
-    res.status(201).json(await createSettlement(req.em, req.userId!, body.withUserId, body.paise, body.direction));
+    res.status(201).json(await createSettlement(req.em, req.userId!, body.withUserId, body.paise, body.direction, body.groupId));
   });
 
   router.use(referralsRouter());

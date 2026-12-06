@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../../src/app.js';
 import { signAccessToken } from '../../../src/http/access-token.js';
 import { noPremium, type EntitlementPort } from '../../../src/modules/ports.js';
@@ -80,6 +80,23 @@ describe('GET /v1/referrals/me', () => {
     // Another request sets the code after `stale` loaded the user with no code.
     await em().getConnection().execute(`update users set referral_code = 'WINNR2' where id = '${u.id}'`);
     expect(await ensureReferralCode(stale, u.id)).toBe('WINNR2');
+  });
+});
+
+describe('claim race', () => {
+  it('retries the next candidate on a unique violation and rethrows other errors', async () => {
+    const u = await createUser(em());
+    const e = em();
+    const real = e.execute.bind(e);
+    const spy = vi.spyOn(e, 'execute').mockRejectedValueOnce(Object.assign(new Error('dup'), { code: '23505' }));
+    expect(await ensureReferralCode(e, u.id)).toMatch(CODE);
+    expect(spy).toHaveBeenCalledTimes(2);
+    spy.mockRestore();
+    void real;
+    const v = await createUser(em());
+    const e2 = em();
+    vi.spyOn(e2, 'execute').mockRejectedValueOnce(new Error('boom'));
+    await expect(ensureReferralCode(e2, v.id)).rejects.toThrow('boom');
   });
 });
 
