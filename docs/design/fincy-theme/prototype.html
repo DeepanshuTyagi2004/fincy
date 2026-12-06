@@ -429,6 +429,28 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .darc{position:relative;flex:none}
 .darc i{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--dm-off)}
 .darc i.on{background:var(--dm-on)}.darc i.on.tl{background:var(--accent)}
+/* Task 3: Orbit profile scroll, Settings in Rings */
+.pf-hero{display:flex;justify-content:center;margin-top:8px}
+.pf-id{text-align:center;margin-top:6px}
+.pf-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.pf-tiles .gc{padding:12px 4px;border-radius:20px;display:grid;justify-items:center;gap:3px;text-align:center}
+.pf-tiles b{font-size:20px;font-weight:700;font-feature-settings:"tnum" 1}.pf-tiles b.tl{color:var(--accent)}
+.pf-tiles .lbl,.pf-tiles .cap{font-size:11px}
+.pf-dots{display:flex;gap:3px;margin-top:3px}.pf-dots i{width:5px;height:5px;border-radius:50%;background:var(--dm-off)}.pf-dots i.tl{background:var(--accent)}
+.pf-year{display:block;width:100%;margin-top:8px;padding:16px 16px 10px;border-radius:24px;text-align:left}
+.pf-yg{display:grid;grid-template-columns:repeat(12,1fr);grid-auto-flow:column;grid-template-rows:repeat(5,9px);justify-items:center;row-gap:7px}
+.pf-yg i{width:9px;height:9px;border-radius:50%;background:var(--dm-off)}.pf-yg i.on{background:var(--dm-on)}.pf-yg i.tl{background:var(--accent)}
+.pf-ym{display:grid;grid-template-columns:repeat(12,1fr);justify-items:center;margin-top:8px;font-size:10px;color:var(--text-3)}.pf-ym .tl{color:var(--accent)}
+.pf-mile{display:flex;gap:8px;width:100%;margin-top:8px}
+.pf-mile .gc{flex:1;padding:12px 4px;border-radius:20px;display:grid;justify-items:center;gap:6px}.pf-mile .gc.off{opacity:.8}
+.pf-mile .mb{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent)}
+.pf-mile .mb.lk{background:none;border:1px dashed var(--text-3);color:var(--text-2)}
+.pf-mile .cap{font-size:11px}
+.pf-inv{display:flex;align-items:center;gap:14px;width:100%;margin-top:10px;padding:14px 16px;text-align:left;border-radius:22px}
+.pf-inv b{display:block;font-size:14.5px;font-weight:600}
+.st-hero{display:flex;align-items:center;gap:6px;margin-top:6px}
+.st-id{display:block;flex:1}
+#setSeg button{padding:0 10px}
 #flow{position:absolute;inset:0;z-index:42;background:var(--bg)}#flow[hidden]{display:none}
 .fs{position:absolute;inset:0;display:none;background:var(--bg);overflow:hidden}.fs.show{display:block}
 .fs>.h2{padding:62px 24px 0}
@@ -1373,29 +1395,55 @@ const spacer = '<span class="gb" style="visibility:hidden" aria-hidden="true"></
 const BANKS = [{ bank: 'HDFC Bank', mask: '••4821', n: 28 }, { bank: 'ICICI Bank', mask: '••0937', n: 9 }];
 const STATS = [['7', 'Months tracked'], ['412', 'Payments'], ['23', 'Splits']];
 const MOOD = { calm: "Calm month. You're ₹6,120 under budget.", pay: 'Swiggy −₹486 just came in.', over: 'Food is ₹1,240 over budget.', payday: 'Payday. ₹85,000 received.', premium: 'Premium is on.' };
+const pRow = (icon, label, act, v = '', extra = '') => `<button class="drow btnrow p" data-act="${act}" ${extra}>${ic(icon)}<span class="l t">${label}</span>${v ? `<span class="v num">${v}</span>` : ''}${ic('chev')}</button>`;
+const pHead = (t, r = '') => `<div class="row between" style="margin-top:22px;padding:0 6px" data-in><div class="h2" style="font-size:16px">${t}</div>${r ? `<span class="cap">${r}</span>` : ''}</div>`;
+const YEAR_H = [0, 0, 0, 0, 0, 3, 4, 2, 4, 5, 3, 4];
+const yearDots = YEAR_H.map((h, c) => [0, 1, 2, 3, 4].map((r) => `<i class="${4 - r < h ? (c === 11 ? 'tl' : 'on') : ''}"></i>`).join('')).join('');
 const profileHTML = `
 <section class="scr" data-s="profile">
   ${amb('left:-60px;top:40px', 'right:-80px;top:420px')}
   <div class="scroll"><div class="pad top">
-    <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Profile</div>${spacer}</div>
-    <div style="text-align:center;margin-top:20px" data-in>
-      ${orb('me', 132, { halo: true, label: 'Your orb' })}
-      <div style="font-size:22px;font-weight:600;letter-spacing:-.02em;margin-top:14px" id="profName">Aarav</div>
+    <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Profile</div><button class="gb p" data-act="open-settings" aria-label="Settings">${ic('more')}</button></div>
+    <div class="pf-hero" data-in>
+      ${rings(300, { rings: 3, center: orb('me', 108, { halo: true, label: 'Your orb' }), sats: [
+        { angle: 285, ring: 2, html: sat(orb('rohan', 24), 'Rohan', '+₹1,240') },
+        { angle: 150, ring: 3, html: sat(orb('meera', 24), 'Meera', '−₹350') },
+        { angle: 35, ring: 3, html: sat(ic('bank', 14), 'HDFC ••4821') },
+        { angle: 215, ring: 2, html: sat(ic('bank', 14), 'ICICI ••0937') }] })}
+    </div>
+    <div class="pf-id" data-in>
+      <div style="font-size:26px;font-weight:700;letter-spacing:-.03em" id="profName">Aarav Sharma</div>
       <div class="cap" style="margin-top:2px">${FLOW_PHONE}</div><div class="cap" id="profMail" style="display:none"></div>
       <div class="sub" id="moodLine" style="margin:10px 0 0;font-size:14.5px;color:var(--text-2)" aria-live="polite"></div>
-      <span class="pill ac" id="planBadge" style="margin-top:14px">Premium</span>
+      <div class="row g12" style="justify-content:center;margin-top:14px"><span class="pill ac" id="planBadge">Premium · renews 6 Jan</span><span class="pill" id="personality">Steady saver</span></div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:22px" data-in>${STATS.map(([n, l]) => `<div class="gc" style="padding:14px 8px;display:grid;justify-items:center;gap:10px;border-radius:22px"><span class="dmh" style="height:28px;display:flex;align-items:center">${dmS(n, { step: 4, r: 1.6, off: false, on: 'var(--text)' })}</span><span class="lbl" style="font-size:12px;text-align:center">${l}</span></div>`).join('')}</div>
-    <div class="gc" style="margin-top:14px" data-in>
-      <button class="drow p" style="width:100%;text-align:left" data-act="open-banks">${ic('bank')}<span class="l">Bank accounts</span><span class="v num">${BANKS.length}</span></button>
-      <button class="drow p" style="width:100%;text-align:left" data-act="open-recurring">${ic('swap')}<span class="l">Recurring payments</span></button>
-      <button class="drow p" style="width:100%;text-align:left" data-act="open-settings">${ic('shield')}<span class="l">Settings</span></button>
+    ${pHead('This month')}
+    <div class="pf-tiles" data-in>
+      <div class="gc"><b class="tl">34%</b><span class="lbl">Savings rate</span><span class="pf-dots"><i class="tl"></i><i class="tl"></i><i class="tl"></i><i></i><i></i></span></div>
+      <div class="gc"><b>19</b><span class="lbl">Day streak</span></div>
+      <div class="gc"><b>23</b><span class="lbl">Splits settled</span><span class="cap">₹14,800 back</span></div>
+      <div class="gc"><b>7 mo</b><span class="lbl">Tracked</span><span class="cap num">412 payments</span></div>
     </div>
+    ${pHead('Your year in dots', 'Spend vs budget')}
+    <button class="gc pf-year p" data-act="open-year" data-in aria-label="Your year in dots"><span class="pf-yg">${yearDots}</span><span class="pf-ym"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span class="tl">D</span></span></button>
+    ${pHead('Milestones', '3 of 4')}
+    <button class="pf-mile p" data-act="open-milestones" data-in aria-label="Milestones"><span class="gc"><span class="mb">90</span><span class="cap">90 days</span></span><span class="gc"><span class="mb">×3</span><span class="cap">Under budget</span></span><span class="gc"><span class="mb">23</span><span class="cap">23 splits</span></span><span class="gc off"><span class="mb lk">${ic('lock', 14)}</span><span class="cap">₹1L saved</span></span></button>
+    ${pHead('Your circle')}
+    <button class="gc drow btnrow p" style="margin-top:8px;border-radius:26px" data-act="soft" data-msg="Open Splits to see everyone" data-in>${orb('rohan', 34)}<span class="l t"><span style="display:block">Net <b class="pos num" style="color:var(--accent)">+₹1,270</b></span><span class="cap" style="display:block">8 people · 3 groups</span></span>${ic('chev')}</button>
+    <button class="gc pf-inv p" data-act="open-invite" data-in><span class="tc">${ic('users')}</span><span><b>Invite friends, you both get 1 month of Premium</b><span class="cap" style="display:block">Share your link</span></span></button>
+    ${pHead('Money & accounts')}
+    <div class="gc" style="margin-top:8px" data-in>${pRow('bank', 'Bank accounts', 'open-banks', String(BANKS.length))}${pRow('phone', 'My UPI IDs', 'open-upi', '3')}${pRow('swap', 'Recurring payments', 'open-recurring', '5')}${pRow('hash', 'Categories & rules', 'open-rules', '12 learned')}${pRow('wallet', 'Budgets & goals', 'soft', '', 'data-msg="Budgets are on the Budgets tab"')}${pRow('receipt', 'Import a statement', 'open-stmt')}${pRow('send', 'Export data', 'export')}</div>
+    ${pHead('Preferences')}
+    <div class="gc" style="margin-top:8px" data-in>${pRow('bell', 'Notifications', 'open-setnotif')}${pRow('shield', 'Privacy & app lock', 'open-setprivacy')}${pRow('info', 'Appearance', 'open-settings')}${pRow('msg', 'Language', 'open-language', 'English')}${pRow('phone', 'SMS & data sources', 'open-setprivacy')}</div>
+    ${pHead('Fincy')}
+    <div class="gc" style="margin-top:8px" data-in>${pRow('target', 'Premium', 'paywall')}${pRow('info', "What's new", 'open-help')}${pRow('msg', 'Help & FAQ', 'open-help')}${pRow('send', 'Send feedback', 'soft', '', 'data-msg="Opens your mail app"')}${pRow('check', 'Rate Fincy', 'soft', '', 'data-msg="Opens the store page"')}${pRow('receipt', 'Legal', 'soft', '', 'data-msg="Opens the terms and privacy policy"')}</div>
     <div class="gc" id="profUp" style="padding:16px;margin-top:12px;display:none" data-in>
       <div class="h2" style="font-size:16px">Fincy Premium</div><p class="sub" style="margin:6px 0 12px;font-size:13.5px;color:var(--text-2)">Unlimited splits, custom categories and data export.</p>
       <button class="btn pr p" data-act="paywall">Go Premium</button>
     </div>
     <div class="row g12" style="margin-top:16px" data-in><button class="btn sc p" style="flex:1" data-act="edit-profile">Edit profile</button></div>
+    <div class="gc" style="margin-top:12px" data-in><button class="drow btnrow p" data-act="sign-out">${ic('x')}<span class="l t">Sign out</span></button></div>
+    <div class="cap ctr" style="margin:16px 0 8px" data-in>Fincy 0.1.0 · Made in India</div>
   </div></div>
 </section>`;
 const editProfileHTML = `
@@ -1403,7 +1451,7 @@ const editProfileHTML = `
   ${amb('right:-60px;top:60px', 'left:-90px;top:500px')}
   <div class="scroll"><div class="pad top">
     <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Edit profile</div>${spacer}</div>
-    <div style="text-align:center;margin-top:18px" data-in>${orb('preview', 96, { halo: true, label: 'Orb preview' })}</div>
+    <div style="display:flex;justify-content:center;margin-top:10px" data-in>${rings(170, { rings: 2, center: orb('preview', 96, { halo: true, label: 'Orb preview' }) })}</div>
     <div class="cap" style="margin-top:22px" data-in>Name</div>
     <input class="sp-note" id="epName" type="text" maxlength="24" autocomplete="off" aria-label="Name" style="margin-top:6px" data-in>
     <div class="cap" style="margin-top:14px" data-in>Email (optional)</div>
@@ -1418,7 +1466,8 @@ const banksHTML = `
   ${amb('left:-60px;top:40px', 'right:-80px;top:420px')}
   <div class="scroll"><div class="pad top">
     <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Bank accounts</div>${spacer}</div>
-    <div class="cap" style="margin-top:18px" data-in>Detected from bank SMS on this phone</div>
+    <div style="display:flex;justify-content:center;margin-top:10px" data-in>${rings(210, { rings: 2, center: `<span class="gb" style="width:56px;height:56px">${ic('bank', 24)}</span>`, sats: [{ angle: 300, ring: 2, html: sat(ic('bank', 14), 'HDFC') }, { angle: 130, ring: 2, html: sat(ic('bank', 14), 'ICICI') }] })}</div>
+    <div class="cap" style="margin-top:14px" data-in>Detected from bank SMS on this phone</div>
     <div class="gc" style="margin-top:8px" data-in>${BANKS.map((b) => `<div class="drow">${ic('bank')}<span class="l"><span style="display:block;font-size:15px;font-weight:500;color:var(--text)">${b.bank}</span><span class="cap num" style="display:block">${b.mask}</span></span><span class="v num">${b.n} payments</span></div>`).join('')}</div>
     <div class="cap" style="margin-top:10px" data-in>Payments this month. Fincy never sees your bank login.</div>
   </div></div>
@@ -1445,9 +1494,9 @@ const settingsHTML = `
   ${amb('left:-60px;top:40px', 'right:-80px;top:520px')}
   <div class="scroll"><div class="pad top">
     ${hdr('Settings')}
-    <div class="gc row g12" style="margin-top:18px;padding:14px 16px" data-in>${orb('me', 52, { label: 'Your orb' })}<span style="flex:1"><span style="display:block;font-size:16px;font-weight:600" id="setName">Aarav</span><span class="cap" style="display:block">${FLOW_PHONE}</span></span><span class="pill ac" id="setPlan">Premium</span></div>
+    <div class="st-hero" data-in>${rings(150, { rings: 2, center: orb('me', 56, { label: 'Your orb' }) })}<span class="st-id"><span style="display:block;font-size:20px;font-weight:700;letter-spacing:-.02em" id="setName">Aarav</span><span class="cap" style="display:block">${FLOW_PHONE}</span><span class="pill ac" id="setPlan" style="margin-top:10px">Premium</span></span></div>
     <div class="cap" style="margin-top:18px" data-in>Appearance</div>
-    <div class="gc" style="margin-top:8px" data-in><div class="drow">${ic('home')}<span class="l t">Theme</span><div class="seg" id="setSeg"><span class="si"></span><button class="p" data-act="set-theme" data-theme-pick="system">System</button><button class="p on" data-act="set-theme" data-theme-pick="dark">Dark</button><button class="p" data-act="set-theme" data-theme-pick="light">Light</button></div></div></div>
+    <div class="gc" style="margin-top:8px" data-in><div class="drow">${ic('home')}<span class="l t">Theme</span><div class="seg" id="setSeg"><span class="si"></span><button class="p" data-act="set-theme" data-theme-pick="system">System</button><button class="p on" data-act="set-theme" data-theme-pick="dark">Dark</button><button class="p" data-act="set-theme" data-theme-pick="light">Light</button><button class="p" data-act="set-theme" data-theme-pick="auto">Auto</button></div></div></div>
     <div class="cap" style="margin-top:18px" data-in>Security</div>
     <div class="gc" style="margin-top:8px" data-in>${tgRow('shield', 'App lock', 'applock')}${tgRow('search', 'Hide amounts on Home', 'hideamounts')}</div>
     <div class="cap" style="margin-top:18px" data-in>Your data</div>
@@ -2399,13 +2448,14 @@ function openScreen(name) {
   if (S.stack.length && S.stack[S.stack.length - 1].name === name) return;
   push(name);
 }
+const openLater = (n) => { if (scr(n)) openScreen(n); }; // Task 4 builds these screens; until then the row does nothing
 function moodSync() { const m = $('#moodLine', phone); if (m) m.textContent = MOOD[S.orb]; }
 function profileSync() {
   const free = S.plan === 'free', b = $('#planBadge', phone);
   if (!b) return;
-  b.textContent = free ? 'Free' : 'Premium'; b.classList.toggle('ac', !free);
+  b.textContent = free ? 'Free' : 'Premium · renews 6 Jan'; b.classList.toggle('ac', !free);
   $('#profUp', phone).style.display = free ? '' : 'none';
-  $('#profName', phone).textContent = S.profile.name;
+  $('#profName', phone).textContent = S.profile.name === 'Aarav' ? 'Aarav Sharma' : S.profile.name;
   const m = $('#profMail', phone); m.textContent = S.profile.email; m.style.display = S.profile.email ? '' : 'none';
   moodSync();
 }
@@ -2443,6 +2493,13 @@ Object.assign(FACT, {
   profile: () => openScreen('profile'),
   'edit-profile': () => { epInit(); openScreen('editprofile'); },
   'open-banks': () => openScreen('banks'),
+  'open-year': () => openLater('year'),
+  'open-milestones': () => openLater('milestones'),
+  'open-rules': () => openLater('rules'),
+  'open-invite': () => openLater('invite'),
+  'open-upi': () => openLater('upi'),
+  'open-language': () => openLater('language'),
+  'open-help': () => openLater('help'),
   'hue-pick': (t) => { S.hue = t.dataset.hue; huePaint(); },
   'save-profile': () => {
     S.profile.name = $('#epName', phone).value.trim() || S.profile.name; S.profile.email = $('#epMail', phone).value.trim();
@@ -2475,7 +2532,7 @@ function settingsPaint() {
   $('#expLock', phone).style.display = free ? '' : 'none'; $('#ccLock', phone).style.display = free ? '' : 'none';
   $('#smsState', phone).textContent = S.smsOk ? 'Allowed' : 'Missing'; $('#smsFix', phone).hidden = S.smsOk;
   const sys = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  if ((S.themePick === 'system' ? sys : S.themePick) !== html.dataset.theme) S.themePick = html.dataset.theme; // the side panel changed the theme
+  if (((S.themePick === 'system' || S.themePick === 'auto') ? sys : S.themePick) !== html.dataset.theme) S.themePick = html.dataset.theme; // the side panel changed the theme
   togglePaint(); themePaint(); catsPaint();
 }
 function stmtReset() {
@@ -2499,7 +2556,7 @@ Object.assign(FACT, {
   'open-delete': () => { delReset(); openSet('delete'); },
   'set-theme': (t) => {
     S.themePick = t.dataset.themePick;
-    setTheme(S.themePick === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : S.themePick, true);
+    setTheme((S.themePick === 'system' || S.themePick === 'auto') ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : S.themePick, true);
     themePaint();
   },
   toggle: (t) => {
