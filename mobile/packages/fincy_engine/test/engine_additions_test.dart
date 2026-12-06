@@ -1,0 +1,206 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/store/database.dart'
+    show TransactionsCompanion;
+import 'package:test/test.dart';
+
+import 'support.dart';
+
+void main() {
+  late FincyEngine engine;
+
+  setUp(() async {
+    engine = await FincyEngine.open(
+      executor: NativeDatabase.memory(),
+      parserBundleJson: bundleJson(),
+      fingerprintKey: List<int>.generate(32, (i) => i),
+    );
+  });
+  tearDown(() => engine.close());
+
+  Future<void> add(
+    int rupees,
+    DateTime at, {
+    String? payee,
+    String? upi,
+    String direction = 'debit',
+  }) => engine.database
+      .into(engine.database.transactions)
+      .insert(
+        TransactionsCompanion.insert(
+          amountPaise: rupees * 100,
+          direction: direction,
+          ledgerClass: direction == 'debit' ? 'spend' : 'income',
+          occurredAt: at,
+          bank: 'HDFC',
+          method: 'upi',
+          counterparty: payee == null ? const Value.absent() : Value(payee),
+          upiId: upi == null ? const Value.absent() : Value(upi),
+        ),
+      );
+
+  group('rules', () {
+    test('upsert, list, replace and remove', () async {
+      expect(await engine.rules(), isEmpty);
+      await engine.upsertRule('  Swiggy ', 'food');
+      await engine.upsertRule('zomato@icici', 'food');
+      await engine.upsertRule('swiggy', 'groceries');
+      final rules = await engine.rules();
+      expect(rules.map((r) => r.pattern), ['swiggy', 'zomato@icici']);
+      expect(rules.first.category, 'groceries');
+      expect(rules.first.source, 'you');
+      await engine.removeRule('SWIGGY');
+      expect((await engine.rules()).single.pattern, 'zomato@icici');
+    });
+
+    test('rejects empty pattern or category', () async {
+      expect(() => engine.upsertRule(' ', 'food'), throwsArgumentError);
+      expect(() => engine.upsertRule('a', ' '), throwsArgumentError);
+    });
+
+    test('ledger entries carry the rule category, UPI id first', () async {
+      final t = DateTime.utc(2026, 11, 5);
+      await add(100, t, payee: 'Swiggy', upi: 'swiggy@icici');
+      await add(200, t, payee: 'Cafe');
+      await add(300, t, payee: 'Other Shop');
+      await add(400, t, upi: 'x@y');
+      await engine.upsertRule('swiggy', 'food');
+      await engine.upsertRule('swiggy@icici', 'groceries');
+      await engine.upsertRule('cafe', 'food');
+      final entries = await engine.watchLedger().first;
+      final byAmount = {
+        for (final e in entries) e.amount.value ~/ 100: e.category,
+      };
+      expect(byAmount, {
+        100: 'groceries',
+        200: 'food',
+        300: defaultCategory,
+        400: defaultCategory,
+      });
+    });
+
+    test('ledger stream re-emits when a rule changes', () async {
+      await add(100, DateTime.utc(2026, 11, 5), payee: 'Cafe');
+      final emissions = engine.watchLedger().map((l) => l.single.category);
+      final expectation = expectLater(
+        emissions,
+        emitsInOrder(['other', 'food']),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await engine.upsertRule('cafe', 'food');
+      await expectation;
+    });
+  });
+
+  group('budgets', () {
+    test('set, replace, list, remove', () async {
+      expect(await engine.budgets(), isEmpty);
+      await engine.setBudget(monthlyPaise: 5000000);
+      await engine.setBudget(category: 'food', monthlyPaise: 100000);
+      await engine.setBudget(category: ' food ', monthlyPaise: 200000);
+      var list = await engine.budgets();
+      expect(list.map((b) => b.category), [null, 'food']);
+      expect(list.last.monthlyLimit, const Paise(200000));
+      await engine.setBudget(category: 'food', monthlyPaise: 0);
+      list = await engine.budgets();
+      expect(list.single.category, isNull);
+    });
+
+    test('rejects bad input', () {
+      expect(() => engine.setBudget(monthlyPaise: -1), throwsArgumentError);
+      expect(
+        () => engine.setBudget(category: ' ', monthlyPaise: 1),
+        throwsArgumentError,
+      );
+      expect(() => engine.budgetUsage(2026, 13), throwsArgumentError);
+    });
+
+    test('usage counts only debits in the IST month', () async {
+      await engine.setBudget(monthlyPaise: 100000);
+      await engine.setBudget(category: 'food', monthlyPaise: 10000);
+      await engine.setBudget(category: 'travel', monthlyPaise: 10000);
+      await engine.upsertRule('cafe', 'food');
+      // 2026-11-30 19:00 UTC is 2026-12-01 00:30 IST: December.
+      await add(120, DateTime.utc(2026, 11, 30, 19), payee: 'Cafe');
+      await add(70, DateTime.utc(2026, 11, 10), payee: 'Cafe');
+      await add(30, DateTime.utc(2026, 11, 11), payee: 'Shop');
+      await add(900, DateTime.utc(2026, 11, 12), direction: 'credit');
+      // 2026-10-31 19:00 UTC is 2026-11-01 00:30 IST: November.
+      await add(5, DateTime.utc(2026, 10, 31, 19), payee: 'Cafe');
+      final nov = await engine.budgetUsage(2026, 11);
+      expect(nov.map((u) => u.category), [null, 'food', 'travel']);
+      expect(nov[0].spent, const Paise(10500));
+      expect(nov[1].spent, const Paise(7500));
+      expect(nov[1].remaining, const Paise(2500));
+      expect(nov[1].isOver, isFalse);
+      expect(nov[2].spent, const Paise(0));
+      final dec = await engine.budgetUsage(2026, 12);
+      expect(dec[1].spent, const Paise(12000));
+      expect(dec[1].isOver, isTrue);
+      expect(dec[1].remaining, const Paise(-2000));
+    });
+
+    test('no budgets gives no usage', () async {
+      expect(await engine.budgetUsage(2026, 11), isEmpty);
+    });
+  });
+
+  group('recurring', () {
+    test('needs three distinct months within 10% of the median', () async {
+      await add(199, DateTime.utc(2026, 8, 5, 4), payee: 'Netflix');
+      await add(199, DateTime.utc(2026, 9, 5, 4), payee: 'netflix');
+      await add(205, DateTime.utc(2026, 10, 5, 4), payee: 'Netflix');
+      await add(2000, DateTime.utc(2026, 10, 9, 4), payee: 'Netflix');
+      // Two months only.
+      await add(100, DateTime.utc(2026, 9, 1), payee: 'Gym');
+      await add(100, DateTime.utc(2026, 10, 1), payee: 'Gym');
+      await add(100, DateTime.utc(2026, 10, 2), payee: 'Gym');
+      // Three months but only one near the median.
+      await add(100, DateTime.utc(2026, 8, 3), upi: 'rent@hdfc');
+      await add(100, DateTime.utc(2026, 9, 3), upi: 'rent@hdfc');
+      await add(500, DateTime.utc(2026, 10, 3), upi: 'rent@hdfc');
+      await add(900, DateTime.utc(2026, 11, 3), upi: 'rent@hdfc');
+      await add(900, DateTime.utc(2026, 12, 3), upi: 'rent@hdfc');
+      // Credits and payee-less rows are ignored.
+      await add(50, DateTime.utc(2026, 8, 1), direction: 'credit', payee: 'P');
+      await add(50, DateTime.utc(2026, 9, 1), direction: 'credit', payee: 'P');
+      await add(50, DateTime.utc(2026, 10, 1), direction: 'credit', payee: 'P');
+      await add(50, DateTime.utc(2026, 8, 1));
+      final found = await engine.recurring();
+      expect(found, hasLength(1));
+      final n = found.single;
+      expect(n.payee, 'Netflix');
+      expect(n.upiId, isNull);
+      expect(n.months, 3);
+      expect(n.amount, const Paise(20200));
+      expect(n.lastSeen, DateTime.utc(2026, 10, 5, 4));
+      expect(n.nextExpected, DateTime.utc(2026, 11, 5, 4));
+    });
+
+    test('median of an even count, UPI id fallback, month-end clamp', () async {
+      // 2026-01-30 .. IST days; next month of Jan 30 is Feb 28.
+      await add(100, DateTime.utc(2025, 11, 30, 4), upi: 'a@b');
+      await add(110, DateTime.utc(2025, 12, 30, 4), upi: 'a@b');
+      await add(105, DateTime.utc(2026, 1, 30, 4), upi: 'A@b');
+      await add(105, DateTime.utc(2026, 1, 31, 4), upi: 'a@b');
+      final found = await engine.recurring();
+      expect(found.single.payee, 'a@b');
+      expect(found.single.upiId, 'a@b');
+      expect(found.single.amount, const Paise(10500));
+      expect(found.single.nextExpected, DateTime.utc(2026, 2, 28, 4));
+    });
+
+    test('year rollover and ordering by next date', () async {
+      for (final m in [10, 11, 12]) {
+        await add(100, DateTime.utc(2026, m, 20, 4), payee: 'Late');
+      }
+      for (final m in [9, 10, 11]) {
+        await add(100, DateTime.utc(2026, m, 2, 4), payee: 'Early');
+      }
+      final found = await engine.recurring();
+      expect(found.map((r) => r.payee), ['Early', 'Late']);
+      expect(found.last.nextExpected, DateTime.utc(2027, 1, 20, 4));
+    });
+  });
+}

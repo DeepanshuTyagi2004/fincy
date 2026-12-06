@@ -71,3 +71,27 @@ class Cursors extends Table {
   @override
   Set<Column<Object>> get primaryKey => {name};
 }
+
+/// One monthly limit in paise. [category] is '' for the overall limit.
+@DataClassName('BudgetRow')
+class Budgets extends Table {
+  TextColumn get category => text()();
+  IntColumn get monthlyPaise => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {category};
+}
+
+/// User correction rules, authoritative over any classification.
+/// [pattern] is a lower-cased UPI id or payee name.
+@DataClassName('RuleRow')
+class CategoryRules extends Table {
+  TextColumn get pattern => text()();
+  TextColumn get category => text()();
+
+  /// `you` for a rule the user made.
+  TextColumn get source => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {pattern};
+}
