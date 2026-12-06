@@ -1,0 +1,28 @@
+# Local services. Tests use postgres only: `docker compose up -d postgres`.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: fincy
+      POSTGRES_PASSWORD: fincy
+      POSTGRES_DB: fincy
+    ports:
+      - '5433:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U fincy']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Firebase Auth emulator for manual sign-in testing. Start with:
+  # `docker compose --profile firebase up -d firebase-auth`.
+  # Then set FIREBASE_AUTH_EMULATOR_HOST=localhost:9099 in backend/.env.
+  firebase-auth:
+    profiles: ['firebase']
+    image: node:22-alpine
+    working_dir: /srv
+    command: npx --yes firebase-tools@14 emulators:start --only auth --project demo-fincy
+    volumes:
+      - ./backend/firebase/firebase.json:/srv/firebase.json:ro
+    ports:
+      - '9099:9099'

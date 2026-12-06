@@ -56,6 +56,20 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fincy
+          POSTGRES_PASSWORD: fincy
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fincy" --health-interval 2s
+          --health-timeout 3s --health-retries 30
+    env:
+      TEST_DATABASE_ADMIN_URL: postgres://fincy:fincy@localhost:5432/postgres
     defaults:
       run:
         working-directory: backend
@@ -66,4 +80,5 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run typecheck
+      # Coverage thresholds (100%) are enforced by vitest.config.ts.
       - run: npm test

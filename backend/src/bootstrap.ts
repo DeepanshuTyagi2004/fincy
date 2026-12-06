@@ -1,0 +1,42 @@
+import type { Server } from 'node:http';
+import { createApp } from './app.js';
+import type { Config } from './config.js';
+import { createOrm, type Orm } from './db/orm.js';
+import { startJobs } from './jobs/boss.js';
+
+export interface RunningServer {
+  server: Server;
+  orm: Orm;
+  stop(): Promise<void>;
+}
+
+/** Connects the database, applies pending migrations, starts jobs and HTTP. */
+export async function startServer(config: Config): Promise<RunningServer> {
+  // Undo list: if a later step fails, release what already started.
+  const undo: Array<() => Promise<unknown>> = [];
+  try {
+    const orm = await createOrm(config);
+    undo.push(() => orm.close(true));
+    await orm.migrator.up();
+    const boss = await startJobs(config);
+    undo.push(() => boss.stop());
+    const app = createApp({ orm, config });
+    undo.push(() => app.locals.close());
+    const server = app.listen(config.PORT);
+    await new Promise<void>((resolve, reject) => {
+      server.once('listening', resolve);
+      server.once('error', reject);
+    });
+    return {
+      server,
+      orm,
+      stop: async () => {
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+        for (const step of undo.reverse()) await step();
+      },
+    };
+  } catch (err) {
+    for (const step of undo.reverse()) await step();
+    throw err;
+  }
+}
