@@ -213,3 +213,10 @@ describe('default wiring', () => {
     }
   });
 });
+
+describe('default clock', () => {
+  it('reconcile runs with the system clock when none is injected', async () => {
+    const svc = createBillingService({ config: h.config, verifiers: { play: h.play, apple: h.apple } });
+    expect(await svc.reconcile(em())).toMatchObject({ failed: expect.any(Number) });
+  });
+});

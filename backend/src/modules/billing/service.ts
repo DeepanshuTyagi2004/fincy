@@ -3,6 +3,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { z } from 'zod';
 import type { Config } from '../../config.js';
 import { HttpError } from '../../http/errors.js';
+import { UserSchema } from '../users/user.entity.js';
 import { StoreNotificationSchema, StorePurchaseSchema } from './billing.entity.js';
 import { entitlementsView, expireLapsed, lockUser, recomputeStoreEntitlement, type EntitlementsView } from './entitlements.js';
 import { isKnownProduct } from './products.js';
@@ -12,7 +13,8 @@ import { StoreError, type StoreSnapshot, type StoreVerifiers } from './store.js'
 export interface BillingServiceDeps {
   config: Pick<Config, 'GOOGLE_PLAY_PACKAGE_NAME' | 'STORE_ALLOW_SANDBOX'>;
   verifiers: Pick<StoreVerifiers, 'play' | 'apple'>;
-  now: () => Date;
+  /** Defaults to the system clock. */
+  now?: () => Date;
 }
 
 export interface ReconcileResult {
@@ -46,7 +48,7 @@ const RTDN_DATA = z.looseObject({
 /** Google `voidedPurchaseNotification.productType` for subscriptions. */
 const VOIDED_SUBSCRIPTION = 1;
 
-export function createBillingService({ config, verifiers, now }: BillingServiceDeps) {
+export function createBillingService({ config, verifiers, now = () => new Date() }: BillingServiceDeps) {
   const { play, apple } = verifiers;
 
   /** Store errors on a user request: unknown purchase is the caller's fault, an outage is ours. */
@@ -64,6 +66,9 @@ export function createBillingService({ config, verifiers, now }: BillingServiceD
     await em.execute('select pg_advisory_xact_lock(hashtextextended(?, 0))', [`purchase:${platform}:${storeId}`]);
   }
 
+  const isDeleted = async (em: EntityManager, userId: string): Promise<boolean> =>
+    (await em.count(UserSchema, { id: userId, deletedAt: { $ne: null } })) > 0;
+
   /** Writes what the store said onto the purchase row and rebuilds the owner's entitlement. */
   async function applySnapshot(
     em: EntityManager,
@@ -76,13 +81,24 @@ export function createBillingService({ config, verifiers, now }: BillingServiceD
     purchase.state = snap.state;
     purchase.expiresAt = snap.expiresAt;
     purchase.environment = snap.environment;
+    purchase.revokedAt = snap.state === 'revoked' ? (purchase.revokedAt ?? now()) : null;
+    // A deleted account stays erased: only the store state is tracked (refund/webhook mapping). No raw
+    // payload, no account link, no entitlement rows or events are written for it.
+    if (await isDeleted(em, purchase.user.id)) return;
     purchase.rawLastVerified = snap.raw;
     purchase.accountLink ??= snap.accountLink;
-    purchase.revokedAt = snap.state === 'revoked' ? (purchase.revokedAt ?? now()) : null;
     if (snap.acknowledged) purchase.acknowledgedAt ??= now();
     await lockUser(em, purchase.user.id);
     await recomputeStoreEntitlement(em, purchase.user.id, actor, reason, now());
   }
+
+  /**
+   * A revoked purchase comes back only when the store shows access again AND the purchase/renewal
+   * time is newer than the revocation. Apple snapshots carry that time; Google ones do not, so a
+   * Google revocation is only undone by a newer notification (see `resync`).
+   */
+  const reinstates = (purchase: { revokedAt?: Date | null | undefined }, snap: StoreSnapshot): boolean =>
+    ACCESS_STATE_LIST.includes(snap.state) && snap.eventTime !== null && snap.eventTime > (purchase.revokedAt as Date);
 
   /** Verified purchase for `userId`. Idempotent: the same store id always maps to one row. */
   async function record(
@@ -103,6 +119,7 @@ export function createBillingService({ config, verifiers, now }: BillingServiceD
       await lockPurchase(tem, platform, storeId);
       let purchase = await tem.findOne(StorePurchaseSchema, { platform, storePurchaseId: storeId });
       if (purchase !== null && purchase.user.id !== userId) throw new HttpError(409, 'purchase_owned');
+      const wasRevoked = purchase?.state === 'revoked';
       purchase ??= tem.create(StorePurchaseSchema, {
         user: userId,
         platform,
@@ -111,6 +128,8 @@ export function createBillingService({ config, verifiers, now }: BillingServiceD
         state: snap.state,
         environment: snap.environment,
       } as never);
+
+      if (wasRevoked && !reinstates(purchase, snap)) return;
 
       if (snap.linkedPurchaseId !== null) {
         const old = await tem.findOne(StorePurchaseSchema, { platform, storePurchaseId: snap.linkedPurchaseId });
@@ -271,6 +290,8 @@ export function createBillingService({ config, verifiers, now }: BillingServiceD
       if (purchase === null) return { outcome: 'unknown_purchase', type: 'voided', purchaseId: null };
       purchase.state = 'revoked';
       purchase.revokedAt = eventTime ?? now();
+      // A deleted account only gets the purchase state: no entitlement rows or events.
+      if (await isDeleted(tem, purchase.user.id)) return { outcome: 'revoked', type: 'voided', purchaseId: purchase.id };
       await lockUser(tem, purchase.user.id);
       await recomputeStoreEntitlement(tem, purchase.user.id, 'notification', 'voided', now());
       return { outcome: 'revoked', type: 'voided', purchaseId: purchase.id };
@@ -297,7 +318,15 @@ export function createBillingService({ config, verifiers, now }: BillingServiceD
   /** Daily job: re-verify live purchases, retry acknowledgements, expire lapsed rows. */
   async function reconcile(em: EntityManager): Promise<ReconcileResult> {
     const result: ReconcileResult = { checked: 0, failed: 0, acknowledged: 0, expired: 0, purged: 0 };
-    const live = await em.find(StorePurchaseSchema, { state: { $nin: ['expired', 'revoked'] } });
+    // Live rows, plus Apple rows revoked in the last year (a resubscribe keeps the same id). Never deleted accounts.
+    const since = new Date(now().getTime() - 365 * 86_400_000);
+    const live = await em.find(StorePurchaseSchema, {
+      user: { deletedAt: null },
+      $or: [
+        { state: { $nin: ['expired', 'revoked'] } },
+        { platform: 'apple', state: 'revoked', revokedAt: { $gt: since } },
+      ],
+    });
     for (const { platform, storePurchaseId } of live) {
       result.checked++;
       const read = () => (platform === 'google' ? play.getSubscription(storePurchaseId) : apple.getSnapshot(storePurchaseId));
@@ -306,13 +335,14 @@ export function createBillingService({ config, verifiers, now }: BillingServiceD
         await em.transactional(async (tem) => {
           await lockPurchase(tem, platform, storePurchaseId);
           const purchase = await tem.findOneOrFail(StorePurchaseSchema, { platform, storePurchaseId });
+          if (purchase.state === 'revoked' && !reinstates(purchase, snap)) return;
           await applySnapshot(tem, purchase, snap, 'reconcile', 'reconcile');
         });
       } catch {
         result.failed++;
       }
     }
-    const unacknowledged = await em.find(StorePurchaseSchema, { platform: 'google', acknowledgedAt: null });
+    const unacknowledged = await em.find(StorePurchaseSchema, { platform: 'google', acknowledgedAt: null, user: { deletedAt: null } });
     for (const purchase of unacknowledged) {
       if (await acknowledgeGoogle(em, purchase.storePurchaseId)) result.acknowledged++;
     }

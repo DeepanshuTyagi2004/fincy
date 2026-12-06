@@ -12,6 +12,11 @@ export interface StoreSnapshot {
   acknowledged: boolean;
   /** Google `linkedPurchaseToken` (the purchase this one replaces). */
   linkedPurchaseId: string | null;
+  /**
+   * When the store says this access was bought or renewed (Apple `purchaseDate`, else `signedDate`).
+   * Google gives none (null): a Google revocation can only be undone by a newer notification.
+   */
+  eventTime: Date | null;
   /** Kept in `raw_last_verified`; never logged. */
   raw: Record<string, unknown>;
 }

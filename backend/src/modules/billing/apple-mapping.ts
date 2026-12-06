@@ -2,6 +2,11 @@ import type { JWSRenewalInfoDecodedPayload, JWSTransactionDecodedPayload } from 
 import { mapAppleStatus } from './states.js';
 import { StoreError, type StoreSnapshot } from './store.js';
 
+const appleTime = (tx: JWSTransactionDecodedPayload): Date | null => {
+  const ms = tx.purchaseDate ?? tx.signedDate;
+  return ms === undefined ? null : new Date(ms);
+};
+
 /**
  * Maps a verified Apple transaction (+ renewal info + subscription `Status`)
  * to our snapshot. Fails closed on a malformed transaction.
@@ -25,6 +30,7 @@ export function mapAppleSubscription(
     environment: String(tx.environment).toLowerCase() === 'sandbox' ? 'sandbox' : 'production',
     acknowledged: true,
     linkedPurchaseId: null,
+    eventTime: appleTime(tx),
     raw: { transaction: tx, renewal, status } as unknown as Record<string, unknown>,
   };
 }
