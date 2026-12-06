@@ -892,6 +892,12 @@ abstract class AppLocalizations {
   /// **'Fincy will start with an empty ledger. Your current data can\'t be opened again. Transactions from SMS are imported again where your phone allows it.'**
   String get startFreshConfirmMessage;
 
+  /// Button on a locked card that opens the Premium offer.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock with Premium'**
+  String get lockedUnlock;
+
   /// Button that closes a confirm dialog without doing anything.
   ///
   /// In en, this message translates to:
