@@ -10,6 +10,15 @@
       "flutterMode": "debug"
     },
     {
+      "name": "Fincy (Android emulator)",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "mobile",
+      "program": "lib/main.dart",
+      "flutterMode": "debug",
+      "deviceId": "emulator"
+    },
+    {
       "name": "Fincy (profile)",
       "request": "launch",
       "type": "dart",
