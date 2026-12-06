@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Premium · Rings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rot{animation:spin 80s linear infinite}
+.rev{animation:spin 110s linear infinite reverse}
+@media (prefers-reduced-motion:reduce){.rot,.rev{animation:none}}
+.ov{background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.9) 0,rgba(255,255,255,.32) 13%,transparent 32%),radial-gradient(circle at 80% 88%,#5B2BC0 0,transparent 58%),radial-gradient(circle at 18% 82%,#E4CCFF 0,transparent 52%),linear-gradient(150deg,#E4CCFF,#9A6BFF 52%,#5B2BC0);box-shadow:inset 0 -6px 14px rgba(0,0,0,.25),0 8px 26px -8px #9A6BFF}
+.g{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07)}
+.f{display:flex;align-items:center;gap:12px;height:34px;font-size:14px}
+.f i{width:18px;height:18px;border-radius:50%;background:rgba(92,200,178,.16);display:flex;align-items:center;justify-content:center;flex:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; position: relative; background: #0B0B0C; color: #F4F4F5; font-family: Geist, system-ui, sans-serif">
+  <div style="position:absolute;left:35px;top:-40px;width:320px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(154,107,255,.30) 0,transparent 64%)"></div>
+  <div class="rot" style="position:absolute;left:115px;top:20px;width:160px;height:160px;border-radius:50%;border:1px dashed rgba(255,255,255,.16)"><div style="position:absolute;left:76px;top:-4px;width:8px;height:8px;border-radius:50%;background:#5CC8B2"></div></div>
+  <div class="rev" style="position:absolute;left:70px;top:-25px;width:250px;height:250px;border-radius:50%;border:1px solid rgba(255,255,255,.08)"></div>
+  <div class="ov" style="position:absolute;left:163px;top:68px;width:64px;height:64px;border-radius:50%"></div>
+  <button aria-label="Close" class="g" style="position:absolute;right:20px;top:48px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F4F4F5" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="g" style="position:absolute;left:34px;top:96px;padding:6px 12px;border-radius:999px;font-size:11px;color:#A1A1AA">Trends</div>
+  <div class="g" style="position:absolute;left:284px;top:130px;padding:6px 12px;border-radius:999px;font-size:11px;color:#A1A1AA">Unlimited splits</div>
+
+  <div style="position:absolute;left:0;right:0;top:162px;text-align:center;font-size:28px;font-weight:700;letter-spacing:-.8px">Fincy Premium</div>
+
+  <div style="position:absolute;left:20px;right:20px;top:212px;display:flex;gap:10px">
+    <div style="flex:1.15;box-sizing:border-box;padding:16px;border-radius:26px;background:rgba(92,200,178,.10);border:2px solid #5CC8B2;position:relative;box-shadow:0 18px 44px -22px rgba(92,200,178,.7)">
+      <div style="position:absolute;right:12px;top:-11px;padding:4px 10px;border-radius:999px;background:#5CC8B2;color:#04211C;font-size:11px;font-weight:700">Save 33%</div>
+      <div style="font-size:13px;color:#A1A1AA">Yearly</div>
+      <div style="font-size:30px;font-weight:700;letter-spacing:-.8px;margin-top:4px;font-variant-numeric:tabular-nums">₹799</div>
+      <div style="font-size:12px;color:#A1A1AA;margin-top:2px">per year · ₹67 a month</div>
+    </div>
+    <div class="g" style="flex:1;box-sizing:border-box;padding:16px;border-radius:26px">
+      <div style="font-size:13px;color:#A1A1AA">Monthly</div>
+      <div style="font-size:30px;font-weight:700;letter-spacing:-.8px;margin-top:4px;font-variant-numeric:tabular-nums">₹99</div>
+      <div style="font-size:12px;color:#A1A1AA;margin-top:2px">per month</div>
+    </div>
+  </div>
+
+  <div class="g" style="position:absolute;left:20px;right:20px;top:352px;border-radius:26px;padding:10px 18px;box-sizing:border-box">
+    <div class="f"><i><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></i>History beyond 3 months</div>
+    <div class="f"><i><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></i>Trends and cash flow</div>
+    <div class="f"><i><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></i>Per-category budgets and goals</div>
+    <div class="f"><i><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></i>Recurring detection</div>
+    <div class="f"><i><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></i>Unusual-spend alerts</div>
+    <div class="f"><i><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></i>Unlimited splits</div>
+    <div class="f"><i><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></i>Custom categories</div>
+    <div class="f"><i><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></i>CSV and PDF export</div>
+  </div>
+
+  <div style="position:absolute;left:24px;right:24px;top:652px;text-align:center;font-size:13px;color:#A1A1AA">7 days free, then ₹799 a year. Cancel any time.</div>
+  <button style="position:absolute;left:24px;right:24px;top:684px;height:56px;border:0;border-radius:28px;background:#5CC8B2;color:#04211C;font:600 17px Geist,system-ui,sans-serif">Start 7-day free trial</button>
+  <button style="position:absolute;left:24px;right:24px;top:752px;height:40px;border:0;background:transparent;color:#A1A1AA;font:500 15px Geist,system-ui,sans-serif">Restore purchases</button>
+  <div style="position:absolute;left:24px;right:24px;top:798px;text-align:center;font-size:12px;color:#86868F">Placeholder prices</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

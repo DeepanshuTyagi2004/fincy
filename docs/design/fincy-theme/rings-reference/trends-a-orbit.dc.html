@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trends locked · Rings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rot{animation:spin 80s linear infinite}
+.rev{animation:spin 110s linear infinite reverse}
+@media (prefers-reduced-motion:reduce){.rot,.rev{animation:none}}
+.g{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07)}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; position: relative; background: #0B0B0C; color: #F4F4F5; font-family: Geist, system-ui, sans-serif">
+  <div style="position:absolute;left:20px;top:50px;font-size:28px;font-weight:700;letter-spacing:-.7px">Trends</div>
+  <div style="position:absolute;right:20px;top:56px;display:flex;gap:6px;font-size:12px"><span class="g" style="padding:6px 12px;border-radius:999px;color:#A1A1AA">12 months</span><span class="g" style="padding:6px 12px;border-radius:999px;color:#A1A1AA">Cash flow</span></div>
+
+  <div style="position:absolute;left:20px;right:20px;top:106px;height:300px;border-radius:28px;box-sizing:border-box;padding:20px" class="g">
+    <div style="filter:blur(5px);opacity:.9">
+      <div style="font-size:12px;color:#A1A1AA">Spent per month</div>
+      <div style="font-size:26px;font-weight:700;margin:4px 0 14px">−₹4,12,380</div>
+      <div style="display:grid;grid-template-columns:repeat(12,1fr);justify-items:center;row-gap:7px"><sc-for list="{{bars}}" as="d" hint-placeholder-count="108"><div style="{{d.s}}"></div></sc-for></div>
+    </div>
+  </div>
+  <div style="position:absolute;left:20px;right:20px;top:106px;height:300px;border-radius:28px;background:rgba(11,11,12,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.1)"></div>
+
+  <div style="position:absolute;left:35px;top:90px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(92,200,178,.20) 0,transparent 62%)"></div>
+  <div class="rot" style="position:absolute;left:125px;top:166px;width:140px;height:140px;border-radius:50%;border:1px dashed rgba(255,255,255,.2)"><div style="position:absolute;left:66px;top:-4px;width:8px;height:8px;border-radius:50%;background:#5CC8B2"></div></div>
+  <div class="rev" style="position:absolute;left:90px;top:131px;width:210px;height:210px;border-radius:50%;border:1px solid rgba(255,255,255,.1)"></div>
+  <div style="position:absolute;left:155px;top:196px;width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;box-shadow:0 0 40px -8px rgba(92,200,178,.6)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></div>
+
+  <div style="position:absolute;left:24px;right:24px;top:436px;text-align:center;font-size:28px;font-weight:700;letter-spacing:-.8px">Trends are on Premium</div>
+  <div style="position:absolute;left:36px;right:36px;top:482px;text-align:center;font-size:15px;line-height:1.5;color:#A1A1AA">See a year of spending and your cash flow month by month.</div>
+
+  <div style="position:absolute;left:20px;right:20px;top:548px;display:flex;gap:8px">
+    <div class="g" style="flex:1;padding:14px;border-radius:22px;text-align:center"><div style="font-size:12px;color:#A1A1AA">Free shows</div><div style="font-size:18px;font-weight:600;margin-top:4px">3 months</div></div>
+    <div style="flex:1;padding:14px;border-radius:22px;text-align:center;background:rgba(92,200,178,.10);border:1px solid rgba(92,200,178,.35)"><div style="font-size:12px;color:#A1A1AA">Premium shows</div><div style="font-size:18px;font-weight:600;margin-top:4px;color:#5CC8B2">12 months</div></div>
+  </div>
+  <div class="g" style="position:absolute;left:20px;right:20px;top:640px;border-radius:22px;padding:6px 16px;box-sizing:border-box;font-size:14px">
+    <div style="height:38px;display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;border-radius:50%;background:#5CC8B2"></span>Spending by month</div>
+    <div style="height:38px;display:flex;align-items:center;gap:10px;border-top:1px solid rgba(255,255,255,.06)"><span style="width:6px;height:6px;border-radius:50%;background:#5CC8B2"></span>Money in vs money out</div>
+  </div>
+
+  <button style="position:absolute;left:24px;right:24px;top:752px;height:56px;border:0;border-radius:28px;background:#5CC8B2;color:#04211C;font:600 17px Geist,system-ui,sans-serif">Unlock with Premium</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const h=[4,5,3,6,5,7,4,5,6,5,8,6].map(v=>Math.min(9,v+1));
+const bars=[];
+for(let r=0;r<9;r++){for(let c=0;c<12;c++){const lit=(8-r)<h[c];bars.push({s:'width:9px;height:9px;border-radius:50%;background:'+(lit?(c===11?'#5CC8B2':'#A1A1AA'):'rgba(255,255,255,.07)')});}}
+return {bars};
+}
+}
+</script>
+</body>
+</html>

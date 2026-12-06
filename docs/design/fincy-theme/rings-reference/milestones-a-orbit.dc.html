@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Milestones · Rings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rot{animation:spin 80s linear infinite}
+.rev{animation:spin 110s linear infinite reverse}
+@media (prefers-reduced-motion:reduce){.rot,.rev{animation:none}}
+.g{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07)}
+.l{position:absolute;left:26px;font-size:11px;font-weight:600;letter-spacing:.6px;color:#86868F}
+.c{position:absolute;left:20px;right:20px;border-radius:22px;overflow:hidden}
+.r{display:flex;align-items:center;gap:12px;padding:0 16px;height:54px;border-top:1px solid rgba(255,255,255,.06)}
+.b{width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center}
+.d{background:rgba(92,200,178,.16);border:1px solid rgba(92,200,178,.4)}
+.n{border:1px dashed rgba(255,255,255,.28)}
+.t{font-size:14px;font-weight:600}
+.s{margin-left:auto;font-size:12px;color:#A1A1AA}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; position: relative; background: #0B0B0C; color: #F4F4F5; font-family: Geist, system-ui, sans-serif">
+  <button aria-label="Back" class="g" style="position:absolute;left:20px;top:48px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F4F4F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div style="position:absolute;left:0;right:0;top:56px;text-align:center;font-size:20px;font-weight:700">Milestones</div>
+
+  <div style="position:absolute;left:35px;top:60px;width:320px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(92,200,178,.18) 0,transparent 64%)"></div>
+  <div class="rev" style="position:absolute;left:105px;top:94px;width:180px;height:140px;border-radius:50%;border:1px dashed rgba(255,255,255,.08)"></div>
+  <div style="position:absolute;left:135px;top:94px;width:120px;height:120px">
+    <sc-for list="{{ring}}" as="r" hint-placeholder-count="8"><div style="{{r.s}}"></div></sc-for>
+    <div class="rot" style="position:absolute;left:22px;top:22px;width:76px;height:76px;border-radius:50%;border:1px dashed rgba(255,255,255,.16)"></div>
+    <div style="position:absolute;left:0;top:0;width:120px;height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-size:32px;font-weight:700;letter-spacing:-1px">3<span style="font-size:18px;color:#A1A1AA;font-weight:500"> of 8</span></div></div>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:222px;text-align:center;font-size:13px;color:#A1A1AA">1 in progress · 4 to go</div>
+
+  <div class="l" style="top:256px">DONE</div>
+  <div class="g c" style="top:276px">
+    <div class="r" style="border-top:0"><div class="b d"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></div><span class="t">90 days tracked</span><span class="s">4 Sep</span></div>
+    <div class="r"><div class="b d"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></div><span class="t">Under budget 3 months</span><span class="s">30 Nov</span></div>
+    <div class="r"><div class="b d"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></div><span class="t">23 splits settled</span><span class="s">2 Dec</span></div>
+  </div>
+
+  <div class="l" style="top:456px">IN PROGRESS</div>
+  <div class="g c" style="top:476px;padding:14px 16px;box-sizing:border-box;border-color:rgba(92,200,178,.35);background:rgba(92,200,178,.07)">
+    <div style="display:flex;align-items:center;gap:12px"><div style="position:relative;width:34px;height:34px;flex:none"><sc-for list="{{mini}}" as="m" hint-placeholder-count="16"><div style="{{m.s}}"></div></sc-for></div><span class="t">₹1 lakh saved</span><span style="margin-left:auto;font-size:15px;font-weight:700;color:#5CC8B2;font-variant-numeric:tabular-nums">18%</span></div>
+    <div style="height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:12px"><div style="width:18%;height:6px;border-radius:3px;background:#5CC8B2"></div></div>
+    <div style="font-size:12px;color:#A1A1AA;margin-top:8px">₹18,000 of ₹1,00,000</div>
+  </div>
+
+  <div class="l" style="top:600px">NOT YET</div>
+  <div class="g c" style="top:620px">
+    <div class="r" style="border-top:0"><div class="b n"></div><span class="t" style="color:#A1A1AA">No-spend weekend</span></div>
+    <div class="r"><div class="b n"></div><span class="t" style="color:#A1A1AA">6-month streak</span></div>
+    <div class="r"><div class="b n"></div><span class="t" style="color:#A1A1AA">Settle every split in a month</span></div>
+    <div class="r"><div class="b n"></div><span class="t" style="color:#A1A1AA">Invite 3 friends</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const ring=Array.from({length:8},(_,i)=>{const a=i/8*Math.PI*2-Math.PI/2;return {s:'position:absolute;width:12px;height:12px;border-radius:50%;left:'+(60+54*Math.cos(a)-6).toFixed(1)+'px;top:'+(60+54*Math.sin(a)-6).toFixed(1)+'px;background:'+(i<3?'#5CC8B2':i===3?'rgba(92,200,178,.4)':'rgba(255,255,255,.1)')};});
+const mini=Array.from({length:16},(_,i)=>{const a=i/16*Math.PI*2-Math.PI/2;return {s:'position:absolute;width:4px;height:4px;border-radius:50%;left:'+(17+14*Math.cos(a)-2).toFixed(1)+'px;top:'+(17+14*Math.sin(a)-2).toFixed(1)+'px;background:'+(i<3?'#5CC8B2':'rgba(255,255,255,.12)')};});
+return {ring,mini};
+}
+}
+</script>
+</body>
+</html>

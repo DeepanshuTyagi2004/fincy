@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Enter code · Rings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rot{animation:spin 80s linear infinite}
+.rev{animation:spin 110s linear infinite reverse}
+@media (prefers-reduced-motion:reduce){.rot,.rev{animation:none}}
+.op{background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.9) 0,rgba(255,255,255,.32) 13%,transparent 32%),radial-gradient(circle at 80% 88%,#8E8A83 0,transparent 58%),radial-gradient(circle at 18% 82%,#FFFFFF 0,transparent 52%),linear-gradient(150deg,#FFFFFF,#D9D6D0 52%,#8E8A83);box-shadow:inset 0 -6px 14px rgba(0,0,0,.25),0 8px 26px -8px #D9D6D0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; position: relative; background: #0B0B0C; color: #F4F4F5; font-family: Geist, system-ui, sans-serif">
+  <button aria-label="Back" style="position:absolute;left:20px;top:48px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;padding:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F4F4F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+
+  <div style="position:absolute;left:24px;right:24px;top:108px;font-size:30px;font-weight:700;letter-spacing:-.8px">Enter the code</div>
+  <div style="position:absolute;left:24px;right:24px;top:152px;font-size:15px;color:#A1A1AA;line-height:1.45">Sent to <span style="color:#F4F4F5;font-weight:500">+91 98765 43210</span></div>
+
+  <div style="position:absolute;left:31px;top:208px;display:flex;gap:8px">
+    <div style="width:48px;height:72px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;box-sizing:border-box"><div style="{{a.grid}}"><sc-for list="{{a.cells}}" as="c" hint-placeholder-count="35"><div style="{{c.s}}"></div></sc-for></div></div>
+    <div style="width:48px;height:72px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;box-sizing:border-box"><div style="{{b.grid}}"><sc-for list="{{b.cells}}" as="c" hint-placeholder-count="35"><div style="{{c.s}}"></div></sc-for></div></div>
+    <div style="width:48px;height:72px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;box-sizing:border-box"><div style="{{c2.grid}}"><sc-for list="{{c2.cells}}" as="c" hint-placeholder-count="35"><div style="{{c.s}}"></div></sc-for></div></div>
+    <div style="width:48px;height:72px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;box-sizing:border-box"><div style="{{d.grid}}"><sc-for list="{{d.cells}}" as="c" hint-placeholder-count="35"><div style="{{c.s}}"></div></sc-for></div></div>
+    <div style="width:48px;height:72px;border-radius:16px;background:rgba(92,200,178,.10);border:1px solid #5CC8B2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:18px;box-sizing:border-box"><div style="width:20px;height:3px;border-radius:2px;background:#5CC8B2"></div></div>
+    <div style="width:48px;height:72px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);display:flex;align-items:flex-end;justify-content:center;padding-bottom:18px;box-sizing:border-box"><div style="width:20px;height:3px;border-radius:2px;background:rgba(255,255,255,.12)"></div></div>
+  </div>
+
+  <div style="position:absolute;left:24px;right:24px;top:304px;display:flex;justify-content:center"><div style="display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);font-size:13px;color:#A1A1AA">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg>Reading the code from SMS</div></div>
+
+  <div style="position:absolute;left:95px;top:380px;width:200px;height:200px">
+    <div style="position:absolute;left:-60px;top:-60px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(92,200,178,.14) 0,transparent 62%)"></div>
+    <div class="rot" style="position:absolute;left:-40px;top:-40px;width:280px;height:280px;border-radius:50%;border:1px dashed rgba(255,255,255,.10)"><div style="position:absolute;left:136px;top:-4px;width:8px;height:8px;border-radius:50%;background:#A1A1AA"></div></div>
+    <div class="rev" style="position:absolute;left:-75px;top:-75px;width:350px;height:350px;border-radius:50%;border:1px dashed rgba(255,255,255,.06)"></div>
+    <sc-for list="{{ring}}" as="r" hint-placeholder-count="40"><div style="{{r.s}}"></div></sc-for>
+    <div style="position:absolute;left:0;top:0;width:200px;height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+      <div style="font-size:12px;color:#A1A1AA;margin-bottom:4px">Resend code in</div>
+      <div style="font-size:44px;font-weight:600;letter-spacing:-1px;font-variant-numeric:tabular-nums">0:24</div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:20px;top:420px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);font-size:12px;color:#A1A1AA"><span style="width:8px;height:8px;border-radius:50%;background:#5CC8B2"></span>HDFC</div>
+  <div style="position:absolute;right:20px;top:540px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);font-size:12px;color:#A1A1AA"><span style="width:8px;height:8px;border-radius:50%;background:#A1A1AA"></span>ICICI</div>
+  <div class="op" style="position:absolute;right:42px;top:392px;width:22px;height:22px;border-radius:50%"></div>
+
+  <button style="position:absolute;left:24px;right:24px;top:664px;height:52px;border-radius:26px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);color:#86868F;font:600 16px Geist,system-ui,sans-serif">Resend code</button>
+  <button style="position:absolute;left:24px;right:24px;top:734px;height:44px;border:0;background:transparent;color:#5CC8B2;font:600 15px Geist,system-ui,sans-serif">Change number</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+dm(t,dot,gap,lit,off){
+const F={};'0:01110 10001 10011 10101 11001 10001 01110|1:00100 01100 00100 00100 00100 00100 01110|2:01110 10001 00001 00010 00100 01000 11111|3:11110 00001 00001 01110 00001 00001 11110|4:00010 00110 01010 10010 11111 00010 00010|5:11111 10000 11110 00001 00001 10001 01110|6:00110 01000 10000 11110 10001 10001 01110|7:11111 00001 00010 00100 01000 01000 01000|8:01110 10001 10001 01110 10001 10001 01110|9:01110 10001 10001 01111 00001 00010 01100'.split('|').forEach(e=>{F[e[0]]=e.slice(2).split(' ');});
+const rows=['','','','','','',''];
+[...t].forEach((ch,k)=>{F[ch].forEach((r,y)=>{rows[y]+=(k?'0':'')+r;});});
+const cells=[];rows.forEach(r=>[...r].forEach(b=>cells.push({s:'width:'+dot+'px;height:'+dot+'px;border-radius:50%;background:'+(b==='1'?lit:off)})));
+return {grid:'display:grid;grid-template-columns:repeat('+rows[0].length+','+dot+'px);gap:'+gap+'px',cells};
+}
+renderVals() {
+const L='#F4F4F5',O='rgba(255,255,255,.08)';
+const ring=Array.from({length:40},(_,i)=>{const a=i/40*Math.PI*2-Math.PI/2;const on=i<32;return {s:'position:absolute;width:6px;height:6px;border-radius:50%;left:'+(100+92*Math.cos(a)-3).toFixed(1)+'px;top:'+(100+92*Math.sin(a)-3).toFixed(1)+'px;background:'+(on?'#5CC8B2':'rgba(255,255,255,.08)')};});
+return {a:this.dm('4',5,2,L,O),b:this.dm('8',5,2,L,O),c2:this.dm('2',5,2,L,O),d:this.dm('9',5,2,L,O),ring};
+}
+}
+</script>
+</body>
+</html>

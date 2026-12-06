@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rohan · Rings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rot{animation:spin 80s linear infinite}
+.rev{animation:spin 110s linear infinite reverse}
+@media (prefers-reduced-motion:reduce){.rot,.rev{animation:none}}
+.g{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07)}
+.oa{background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.9) 0,rgba(255,255,255,.32) 13%,transparent 32%),radial-gradient(circle at 80% 88%,#2230C8 0,transparent 58%),radial-gradient(circle at 18% 82%,#BFE0FF 0,transparent 52%),linear-gradient(150deg,#BFE0FF,#4F8CFF 52%,#2230C8);box-shadow:inset 0 -6px 14px rgba(0,0,0,.25),0 8px 26px -8px #4F8CFF}
+.row{display:flex;align-items:center;gap:12px;padding:0 16px;height:64px;border-top:1px solid rgba(255,255,255,.06)}
+.a{margin-left:auto;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:#5CC8B2}
+.chip{position:absolute;padding:7px 13px;border-radius:999px;font-size:12px;color:#A1A1AA}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; position: relative; background: #0B0B0C; color: #F4F4F5; font-family: Geist, system-ui, sans-serif">
+  <button aria-label="Back" class="g" style="position:absolute;left:20px;top:48px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F4F4F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+
+  <div style="position:absolute;left:25px;top:50px;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(79,140,255,.30) 0,transparent 64%)"></div>
+  <div class="rot" style="position:absolute;left:95px;top:100px;width:200px;height:200px;border-radius:50%;border:1px dashed rgba(255,255,255,.16)"><div style="position:absolute;left:96px;top:-4px;width:8px;height:8px;border-radius:50%;background:#5CC8B2"></div></div>
+  <div class="rev" style="position:absolute;left:55px;top:60px;width:280px;height:280px;border-radius:50%;border:1px solid rgba(255,255,255,.08)"></div>
+  <div class="rot" style="position:absolute;left:15px;top:20px;width:360px;height:360px;border-radius:50%;border:1px dashed rgba(255,255,255,.06)"></div>
+  <div class="oa" style="position:absolute;left:140px;top:145px;width:110px;height:110px;border-radius:50%"></div>
+
+  <div class="chip g" style="left:28px;top:112px">Flat 302</div>
+  <div class="chip g" style="left:290px;top:290px">Goa trip</div>
+  <div class="chip g" style="left:30px;top:306px">8 shared splits</div>
+
+  <div style="position:absolute;left:0;right:0;top:340px;text-align:center;font-size:26px;font-weight:700;letter-spacing:-.7px">Rohan Mehta</div>
+
+  <div class="g" style="position:absolute;left:20px;right:20px;top:384px;height:92px;border-radius:26px;box-sizing:border-box;text-align:center;box-shadow:0 20px 50px -30px rgba(92,200,178,.6)">
+    <div style="font-size:13px;color:#A1A1AA;margin-top:14px">Rohan owes you</div>
+    <div style="font-size:36px;font-weight:700;letter-spacing:-1.2px;color:#5CC8B2;font-variant-numeric:tabular-nums;line-height:1.15">₹1,240</div>
+  </div>
+
+  <div style="position:absolute;left:26px;top:498px;font-size:12px;font-weight:600;letter-spacing:.6px;color:#86868F">SHARED HISTORY</div>
+  <div class="g" style="position:absolute;left:20px;right:20px;top:520px;border-radius:24px;overflow:hidden">
+    <div class="row" style="border-top:0"><div style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-weight:600;color:#A1A1AA">B</div><div><div style="font-size:15px;font-weight:600">BESCOM</div><div style="font-size:12px;color:#A1A1AA">Flat 302 · 2 Dec · you paid</div></div><span class="a">+₹460</span></div>
+    <div class="row"><div style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-weight:600;color:#A1A1AA">C</div><div><div style="font-size:15px;font-weight:600">Cab</div><div style="font-size:12px;color:#A1A1AA">Goa trip · 18 Nov · you paid</div></div><span class="a">+₹780</span></div>
+    <div class="row"><div style="width:36px;height:36px;border-radius:50%;border:1px dashed rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;color:#A1A1AA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A1A1AA" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></div><div><div style="font-size:15px;font-weight:600">Earlier splits</div><div style="font-size:12px;color:#A1A1AA">6 settled</div></div><span style="margin-left:auto;font-size:13px;color:#86868F">›</span></div>
+  </div>
+
+  <div style="position:absolute;left:20px;right:20px;top:760px;display:flex;gap:10px">
+    <button class="g" style="width:120px;height:54px;border-radius:27px;color:#F4F4F5;font:600 15px Geist,system-ui,sans-serif">Remind</button>
+    <button style="flex:1;height:54px;border:0;border-radius:27px;background:#5CC8B2;color:#04211C;font:600 16px Geist,system-ui,sans-serif">Settle up</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SMS access · Rings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rot{animation:spin 80s linear infinite}
+.rev{animation:spin 110s linear infinite reverse}
+@media (prefers-reduced-motion:reduce){.rot,.rev{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; position: relative; background: #0B0B0C; color: #F4F4F5; font-family: Geist, system-ui, sans-serif">
+  <div style="position:absolute;left:55px;top:60px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(92,200,178,.18) 0,transparent 66%)"></div>
+  <div class="rot" style="position:absolute;left:80px;top:85px;width:230px;height:230px;border-radius:50%;border:1px dashed rgba(255,255,255,.14)"><div style="position:absolute;left:111px;top:-4px;width:8px;height:8px;border-radius:50%;background:#5CC8B2"></div></div>
+  <div class="rev" style="position:absolute;left:40px;top:45px;width:310px;height:310px;border-radius:50%;border:1px dashed rgba(255,255,255,.07)"></div>
+
+  <div style="position:absolute;left:135px;top:140px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;box-shadow:0 0 50px -10px rgba(92,200,178,.5)">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16a1 1 0 011 1v10a1 1 0 01-1 1h-8l-5 4v-4H4a1 1 0 01-1-1V6a1 1 0 011-1z"/><path d="M8 10h8M8 13h5"/></svg>
+  </div>
+
+  <div style="position:absolute;left:20px;top:112px;padding:7px 13px;border-radius:999px;background:rgba(92,200,178,.12);border:1px solid rgba(92,200,178,.3);font-size:12px;color:#5CC8B2;font-weight:500">Bank alerts</div>
+  <div style="position:absolute;left:276px;top:300px;padding:7px 13px;border-radius:999px;background:rgba(92,200,178,.12);border:1px solid rgba(92,200,178,.3);font-size:12px;color:#5CC8B2;font-weight:500">On this phone</div>
+  <div style="position:absolute;left:278px;top:110px;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);font-size:12px;color:#86868F;text-decoration:line-through">OTPs</div>
+  <div style="position:absolute;left:24px;top:306px;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);font-size:12px;color:#86868F;text-decoration:line-through">Chats</div>
+
+  <div style="position:absolute;left:24px;right:24px;top:376px;text-align:center;font-size:28px;font-weight:700;letter-spacing:-.8px;line-height:1.15">Let Fincy read your bank SMS</div>
+  <div style="position:absolute;left:36px;right:36px;top:446px;text-align:center;font-size:14px;line-height:1.5;color:#A1A1AA">Only transaction messages are read, and they are parsed on your phone.</div>
+
+  <div style="position:absolute;left:20px;right:20px;top:500px;display:flex;gap:10px">
+    <div style="flex:1;box-sizing:border-box;padding:16px;border-radius:24px;background:rgba(92,200,178,.07);border:1px solid rgba(92,200,178,.25)">
+      <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#5CC8B2;margin-bottom:12px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5CC8B2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Reads</div>
+      <div style="font-size:13px;line-height:1.5;color:#F4F4F5">Bank debit and credit alerts</div>
+      <div style="font-size:13px;line-height:1.5;color:#F4F4F5;margin-top:8px">UPI and card payment confirmations</div>
+    </div>
+    <div style="flex:1;box-sizing:border-box;padding:16px;border-radius:24px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07)">
+      <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-bottom:12px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F4F4F5" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Never reads</div>
+      <div style="font-size:13px;line-height:1.5;color:#F4F4F5">OTPs and login codes</div>
+      <div style="font-size:13px;line-height:1.5;color:#F4F4F5;margin-top:8px">Personal messages and chats</div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:20px;right:20px;top:652px;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07)">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A1A1AA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></svg>
+    <div style="font-size:13px;line-height:1.45;color:#A1A1AA">Messages never leave your phone. You can turn this off any time in Settings.</div>
+  </div>
+
+  <button style="position:absolute;left:24px;right:24px;top:726px;height:54px;border:0;border-radius:27px;background:#5CC8B2;color:#04211C;font:600 16px Geist,system-ui,sans-serif">Allow SMS access</button>
+  <button style="position:absolute;left:24px;right:24px;top:788px;height:40px;border:0;background:transparent;color:#A1A1AA;font:500 15px Geist,system-ui,sans-serif">Not now</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
