@@ -105,7 +105,7 @@ People are shown as orbs instead of letter avatars: a glass sphere skin (white h
 
 **Legacy-avatar proof.** Opening a still with the suffix `-legacyav` draws the old letter avatars. The 20 existing stills in that mode are compared with `.baseline`, the original file rendered with the same SwiftShader flags. The 10 dark stills are identical (`pixdiff.py` says `identical`). The 10 light stills differ only in one 11 px strip at the bottom edge (the blurred nav shadow, x 70 to 711), by at most 2 of 255 per channel in 4,319 to 6,896 px; nothing else moves, so the layout, components, type and spacing of the existing screens are unchanged. The strip is SwiftShader raster noise, not a design change: rendered with `--disable-gpu` (CPU raster), the legacy stills of this file and of the original (commit 19647e5) are pixel-identical (checked 2026-12-06 on light Home and Splits).
 
-To re-run: `OUT=/tmp/legacy SUFFIX=-legacyav STILLS_ONLY=1 bash render.sh`, then `/usr/bin/python3 pixdiff.py .baseline /tmp/legacy`.
+To re-run: `GPU=cpu OUT=/tmp/legacy SUFFIX=-legacyav-static STILLS_ONLY=1 bash render.sh`, then `/usr/bin/python3 pixdiff.py .baseline /tmp/legacy`. `GPU=cpu` renders with `--disable-gpu` (CPU raster); `.baseline` is the original file (commit 19647e5) rendered the same way, so the first 20 files must all say `identical`. The suffix `-static` turns the living layer off.
 
 ## Review controls (side panel)
 

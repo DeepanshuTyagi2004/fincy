@@ -910,6 +910,23 @@
     o.classList.remove('css'); delete o.dataset.m; F.Orbs.mount(av);
     ok(/gradient/.test(bg), 'background-image: ' + bg);
   });
+  check('rings renders rings, nodes, centre and satellites', async () => {
+    const b = document.createElement('div'); b.innerHTML = __fincy.rings(240, { rings: 3, center: '<b id="rc">x</b>', sats: [{ angle: 30, ring: 2, html: '<i class="t1"></i>' }] });
+    ok(b.querySelectorAll('.rg-ring').length === 3 && b.querySelectorAll('.rg-node').length === 3 && b.querySelector('#rc') && b.querySelector('.t1'), 'parts');
+  });
+  check('dot arc lights the right count', async () => {
+    const b = document.createElement('div'); b.innerHTML = __fincy.dotArc(24, 9, { radius: 60, teal: 3 });
+    ok(b.querySelectorAll('.darc i').length === 24 && b.querySelectorAll('.darc i.on').length === 9 && b.querySelectorAll('.darc i.tl').length === 3, 'arc');
+  });
+  check('rings use theme variables (light readable)', async () => {
+    document.documentElement.dataset.theme = 'light'; const b = document.createElement('div'); b.innerHTML = __fincy.rings(120, { center: '' }); document.querySelector('#phone').appendChild(b);
+    const c = getComputedStyle(b.querySelector('.rg-ring')).borderTopColor; b.remove();
+    ok(c && c !== 'rgba(255, 255, 255, 0.12)', 'ring colour not themed: ' + c);
+  });
+  check('reduced motion stops ring spin', async () => {
+    const b = document.createElement('div'); b.innerHTML = __fincy.rings(120, { center: '' }); document.querySelector('#phone').appendChild(b);
+    const a = getComputedStyle(b.querySelector('.rg-ring')).animationName; b.remove(); ok(a === 'none', a);
+  });
   // ---- end of checks ----
 
   (async () => {

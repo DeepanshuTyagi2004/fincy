@@ -29,7 +29,7 @@
   --ring:conic-gradient(#5CC8B2,#1E1E21,#8E8E96,#0E3A33,#5CC8B2);
   --amb1:rgba(92,200,178,.2);--amb2:rgba(150,150,160,.12);
   --nav-shadow:0 16px 40px rgba(0,0,0,.25);--scrim:rgba(0,0,0,.5);--board:#050506;--frame:#26262A;--selected:#F4F4F5;--on-selected:#0B0B0C;
-  --cat-a:#DADADE;--cat-b:#7A7A82;--error:#FF8A80;
+  --cat-a:#DADADE;--cat-b:#7A7A82;--error:#FF8A80;--rgline:rgba(255,255,255,.12);
 }
 :root[data-theme=light]{
   color-scheme:light;
@@ -44,7 +44,7 @@
   --ring:conic-gradient(#0A7363,#FFFFFF,#A9A9AE,#BDEBE0,#0A7363);
   --amb1:rgba(10,115,99,.13);--amb2:rgba(120,120,130,.12);
   --scrim:rgba(17,17,19,.3);--board:#E6E6E2;--frame:#D3D3CE;--selected:#111113;--on-selected:#FFFFFF;
-  --cat-a:#2E2E33;--cat-b:#A3A3AA;
+  --cat-a:#2E2E33;--cat-b:#A3A3AA;--rgline:rgba(0,0,0,.10);
 }
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
 html,body{background:var(--board);color:var(--text)}
@@ -416,6 +416,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .still .pie,.still .pie .dots circle{animation:none!important}.still .pie{opacity:1!important}
 .still body{min-height:0}.still .wrap{padding:0;display:block;min-height:0}.still .side,.still .splash{display:none}
 .still .phone{border-radius:0;box-shadow:none}
+/* Rings (spec 4): dashed orbit rings, travelling teal node, glass satellites, dot arcs. div.rg keeps clear of the Welcome art's i.rg */
+div.rg{position:relative;flex:none}
+div.rg .rg-ring{position:absolute;left:50%;top:50%;border-radius:50%;border:1px dashed var(--rgline);transform:translate(-50%,-50%) rotate(0deg)}
+div.rg .rg-spin{animation:rg-turn 60s linear infinite}div.rg .rg-spin.rv{animation-direction:reverse;animation-duration:84s}
+div.rg .rg-node{position:absolute;left:50%;top:-3.5px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+div.rg .rg-c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center}
+.sat{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 6px;border-radius:999px;background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:12px;color:var(--text);white-space:nowrap}
+.sat .sv{color:var(--text-2)}.sat .sv.pos{color:var(--accent)}
+@keyframes rg-turn{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.reduce div.rg .rg-ring,.still div.rg .rg-ring{animation:none}
+.darc{position:relative;flex:none}
+.darc i{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--dm-off)}
+.darc i.on{background:var(--dm-on)}.darc i.on.tl{background:var(--accent)}
 #flow{position:absolute;inset:0;z-index:42;background:var(--bg)}#flow[hidden]{display:none}
 .fs{position:absolute;inset:0;display:none;background:var(--bg);overflow:hidden}.fs.show{display:block}
 .fs>.h2{padding:62px 24px 0}
@@ -525,7 +538,8 @@ const html = document.documentElement;
 const phone = $('#phone'), stage = $('#stage');
 const hashParts = location.hash.slice(1).split('-');
 const still = hashParts[0] === 'still';
-const legacyAv = still && hashParts[3] === 'legacyav'; // stills only: the old initials avatars, for the pixel proof
+const legacyAv = still && hashParts.slice(3).includes('legacyav'); // stills only: the old initials avatars, for the pixel proof
+const staticStill = still && hashParts.slice(3).includes('static'); // stills only: living layer off, so stills never differ between runs
 let scale = 1;
 
 // ---------- icons ----------
@@ -649,6 +663,33 @@ const dmRow = (n, lit, cls = 'd1') => {
   for (let i = 0; i < n; i++) out += `<circle class="${i < lit ? cls : ''}" cx="${i * 13 + 4}" cy="4" r="3.6" style="--i:${i}"/>`;
   return `<svg class="dm" width="${(n - 1) * 13 + 8}" height="8" viewBox="0 0 ${(n - 1) * 13 + 8} 8" aria-hidden="true" style="margin-top:12px">${out}</svg>`;
 };
+
+// ---------- rings (spec 4) ----------
+// size: box in px; opts.rings 2|3 (default 3); center: markup in the middle; sats: [{angle (deg, 0 = top, clockwise), ring (1 = inner), html}]
+function rings(size, { rings: n = 3, center = '', sats = [], cls = '' } = {}) {
+  const dia = (k) => size * (0.4 + 0.6 * k / n);
+  let out = '';
+  for (let k = 1; k <= n; k++) out += `<span class="rg-ring rg-spin${k % 2 ? '' : ' rv'}" style="width:${dia(k).toFixed(1)}px;height:${dia(k).toFixed(1)}px"><i class="rg-node" style="${k > 1 ? `transform:rotate(${k * 97}deg);transform-origin:50% ${(dia(k) / 2 + 3.5).toFixed(1)}px` : ''}"></i></span>`;
+  out += `<span class="rg-c">${center}</span>`;
+  sats.forEach(({ angle, ring = n, html: h }) => {
+    const r = dia(Math.min(Math.max(ring, 1), n)) / 2, a = angle * Math.PI / 180;
+    out += `<span class="sat-at" style="position:absolute;left:${(size / 2 + r * Math.sin(a)).toFixed(1)}px;top:${(size / 2 - r * Math.cos(a)).toFixed(1)}px;transform:translate(-50%,-50%)">${h}</span>`;
+  });
+  return `<div class="rg${cls ? ' ' + cls : ''}" style="width:${size}px;height:${size}px">${out}</div>`;
+}
+// glass satellite chip: content is an orb or glyph; value is teal when it starts with +
+const sat = (content, label, value = '') => `<span class="sat">${content}<span>${label}</span>${value ? `<span class="sv${value[0] === '+' ? ' pos' : ''}">${value}</span>` : ''}</span>`;
+// ring of n dots, first lit lit, first teal of those teal
+function dotArc(n, lit, { radius = 60, teal = 0 } = {}) {
+  const box = radius * 2 + 10;
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    const a = 2 * Math.PI * i / n;
+    out += `<i class="${i < lit ? 'on' : ''}${i < teal && i < lit ? ' tl' : ''}" style="left:${(box / 2 + radius * Math.sin(a)).toFixed(1)}px;top:${(box / 2 - radius * Math.cos(a)).toFixed(1)}px"></i>`;
+  }
+  return `<div class="darc" style="width:${box}px;height:${box}px" aria-hidden="true">${out}</div>`;
+}
+const dotDigits = (text, opts) => dmText(String(text), opts);
 
 // ---------- orbs ----------
 const HUES = {
@@ -1579,7 +1620,7 @@ phone.innerHTML = `
   <div class="homebar"></div>`;
 
 // ---------- state ----------
-const S = { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, gate: null, reopen: '', start: 'signed', flow: [], contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm', user: null, otpCode: '482913', failNext: '', sysKind: 'contacts', smsOk: true, sw: 0, pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' }, settings: SET_DEFAULT(), themePick: 'dark', cats: CAT_DEFAULT.slice() }; // split: payment id to the group it was split in ('' for none)
+const S = { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, gate: null, reopen: '', start: 'signed', flow: [], contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm', user: null, otpCode: '482913', failNext: '', sysKind: 'contacts', smsOk: true, sw: 0, pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' }, settings: SET_DEFAULT(), themePick: 'dark', living: true, cats: CAT_DEFAULT.slice() }; // split: payment id to the group it was split in ('' for none)
 const scr = (n) => $(`[data-s="${n}"]`, phone);
 const reduced = () => html.classList.contains('reduce');
 
@@ -2880,6 +2921,7 @@ fit(); moveInd('home'); renderAmt(false); Orbs.mount(phone);
 if (still) {
   // #still-<theme>-<view>
   html.classList.add('still'); setTheme(hashParts[1] || 'dark');
+  if (staticStill) S.living = false; // no ambient layer in static stills (wired up by the living-layer task)
   const v = hashParts[2] || 'home';
   const base = ['home', 'insights', 'budgets', 'splits'].includes(v) ? v : (v === 'detail' || v === 'split') ? v : 'home';
   if (['detail', 'split'].includes(base)) { $('#nav', phone).classList.add('away'); }
@@ -2895,7 +2937,7 @@ if (still) {
 } else if (location.hash === '#selftest') {
   setMotion('reduce');
   scr('home').classList.add('show'); enter(scr('home'));
-  window.__fincy = { S, Orbs, orbHue, orb, startAs, flowGo, flowExit, setPlan, setPlatform, flowBack, reset: () => { reset(); setTheme('dark'); } }; // a failing light check must not leak light mode
+  window.__fincy = { S, Orbs, orbHue, orb, rings, dotArc, startAs, flowGo, flowExit, setPlan, setPlatform, flowBack, reset: () => { reset(); setTheme('dark'); } }; // a failing light check must not leak light mode
   const st = document.createElement('script'); st.src = 'selftest.js'; document.body.appendChild(st);
 } else {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) setMotion('reduce');
