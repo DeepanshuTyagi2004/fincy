@@ -1132,6 +1132,12 @@ abstract class AppLocalizations {
   /// **'That did not work. Try again.'**
   String get profileActionFailed;
 
+  /// No description provided for @profileReauthPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify with your phone number first. Sign out, sign in with your number, then delete the account.'**
+  String get profileReauthPhone;
+
   /// No description provided for @profileEditAction.
   ///
   /// In en, this message translates to:

@@ -1,3 +1,4 @@
+import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
@@ -108,7 +109,7 @@ void main() {
       await tester.tap(find.text('Unlock with Premium'));
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('/paywall'), findsOneWidget);
+      expect(find.byType(PaywallPage), findsOneWidget);
     });
 
     shellTest('the window starts at the first of the third month', (

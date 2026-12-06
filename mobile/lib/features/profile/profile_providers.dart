@@ -213,9 +213,7 @@ class _DeviceAppLock implements AppLockSettings {
 /// The text the phone shows when it asks to confirm turning the lock on.
 const _lockReason = 'Confirm to turn on the app lock';
 
-final appLockSettingsProvider = Provider<AppLockSettings>(
-  _DeviceAppLock.new,
-);
+final appLockSettingsProvider = Provider<AppLockSettings>(_DeviceAppLock.new);
 
 /// A fresh Firebase ID token (a recent sign-in of the user's own provider),
 /// for deleting the account.

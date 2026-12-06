@@ -245,7 +245,7 @@ void main() {
       // Start over writes both keys and reads none of them.
       expect(store.values['ledger_db_key'], hasLength(32));
       expect(store.values['fingerprint_key'], hasLength(32));
-      expect(store.readNames, ['session', 'app_lock']);
+      expect(store.readNames, ['session', 'app_lock', 'theme_choice']);
       await finish(tester);
     });
 

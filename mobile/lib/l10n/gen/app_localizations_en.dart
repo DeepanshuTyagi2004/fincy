@@ -628,6 +628,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileActionFailed => 'That did not work. Try again.';
 
   @override
+  String get profileReauthPhone =>
+      'Verify with your phone number first. Sign out, sign in with your number, then delete the account.';
+
+  @override
   String get profileEditAction => 'Edit profile';
 
   @override
