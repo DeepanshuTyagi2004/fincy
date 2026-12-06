@@ -15,6 +15,11 @@
   const TESTS = [];
   const check = (name, fn) => TESTS.push({ name, fn });
 
+  const setMotionFull = () => { // drops html.reduce and returns a function that puts it back; call that in a finally
+    const h = document.documentElement, had = h.classList.contains('reduce');
+    h.classList.remove('reduce');
+    return () => { if (had) h.classList.add('reduce'); };
+  };
   // ---- checks (later tasks append below) ----
   check('tab change shows insights', async () => {
     click('[data-go="insights"]'); await wait(50);
@@ -927,6 +932,36 @@
     const b = document.createElement('div'); b.innerHTML = __fincy.rings(120, { center: '' }); document.querySelector('#phone').appendChild(b);
     const a = getComputedStyle(b.querySelector('.rg-ring')).animationName; b.remove(); ok(a === 'none', a);
   });
+  // Task 8: ambient light, twinkle, parallax, Living switch
+  check('ambient follows the pulse', async () => {
+    const F = window.__fincy, restore = setMotionFull();
+    try {
+      await wait(50); ok(F.Living.running, 'living not running with motion on');
+      F.Orbs.setState('over'); await wait(500);
+      ok($('#amb').dataset.pulse === 'over', 'pulse attr ' + $('#amb').dataset.pulse);
+      ok(getComputedStyle($('#amb')).opacity > 0, 'ambient layer invisible');
+      ok(getComputedStyle($('#amb')).backdropFilter === 'none' && getComputedStyle($('#amb i')).filter === 'none', 'ambient adds a blur layer');
+    } finally { restore(); }
+  });
+  check('twinkle lights unlit dots then clears them', async () => {
+    const F = window.__fincy, restore = setMotionFull();
+    try {
+      await wait(50); const n = F.Living.twinkle(); ok(n >= 1 && n <= 2, 'twinkled ' + n);
+      ok($$('#phone .tw').length === n, 'tw count');
+      await wait(750); ok($$('#phone .tw').length === 0, 'tw not cleared');
+    } finally { restore(); }
+  });
+  check('living off stops everything', async () => {
+    const F = window.__fincy, restore = setMotionFull();
+    try {
+      await wait(50); ok(F.Living.running, 'not running to begin with');
+      F.setLiving(false); await wait(50); ok(!F.Living.running, 'still running');
+      ok(!$('#amb').classList.contains('on'), 'ambient still on');
+      ok($('#livingSeg [data-living="off"]').getAttribute('aria-pressed') === 'true', 'switch not pressed');
+      F.setLiving(true); await wait(50); ok(F.Living.running, 'did not restart');
+    } finally { restore(); }
+  });
+  check('reduced motion stops ambient', async () => { ok(!window.__fincy.Living.running, 'running under reduce'); });
   // ---- end of checks ----
 
   (async () => {
