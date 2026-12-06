@@ -465,11 +465,11 @@
   "@insightsErrorMessage": {
     "description": "Message of the Insights totals error state."
   },
-  "budgetsEmptyTitle": "Budgets are coming",
+  "budgetsEmptyTitle": "No budgets yet",
   "@budgetsEmptyTitle": {
     "description": "Title of the Budgets empty state."
   },
-  "budgetsEmptyMessage": "Soon you will set a monthly limit for each category and see what is left. This arrives with the next update.",
+  "budgetsEmptyMessage": "Set a monthly limit and see what is left as you spend.",
   "@budgetsEmptyMessage": {
     "description": "Message of the Budgets empty state."
   },
@@ -666,5 +666,151 @@
   "cancel": "Cancel",
   "@cancel": {
     "description": "Button that closes a confirm dialog without doing anything."
+  },
+  "budgetsEmptyAction": "Set a budget",
+  "@budgetsEmptyAction": {
+    "description": "Button of the Budgets empty state."
+  },
+  "budgetsAdd": "Add a budget",
+  "@budgetsAdd": {
+    "description": "Tooltip of the add button on the Budgets tab."
+  },
+  "budgetsLoading": "Reading your budgets",
+  "@budgetsLoading": {
+    "description": "Loading message of the Budgets tab."
+  },
+  "budgetsErrorTitle": "Could not read your budgets",
+  "@budgetsErrorTitle": {
+    "description": "Title of the Budgets error state."
+  },
+  "budgetsErrorMessage": "Something went wrong reading the data on this phone.",
+  "@budgetsErrorMessage": {
+    "description": "Message of the Budgets error state."
+  },
+  "budgetsErrorRetry": "Try again",
+  "@budgetsErrorRetry": {
+    "description": "Retry button of the Budgets error state."
+  },
+  "budgetsOverallTitle": "Overall",
+  "@budgetsOverallTitle": {
+    "description": "Title of the overall budget gauge."
+  },
+  "budgetsCategoriesTitle": "By category",
+  "@budgetsCategoriesTitle": {
+    "description": "Section title above the category budgets."
+  },
+  "budgetsOfLimit": "{spent} of {limit}",
+  "@budgetsOfLimit": {
+    "description": "Spent of the monthly limit, e.g. ₹400 of ₹1,000.",
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetsLeft": "{amount} left",
+  "@budgetsLeft": {
+    "description": "What remains of a budget.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetsOver": "Over by {amount}",
+  "@budgetsOver": {
+    "description": "How far a budget is exceeded.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetNewTitle": "New budget",
+  "@budgetNewTitle": {
+    "description": "Title of the new-budget screen."
+  },
+  "budgetNewAmountLabel": "Monthly limit in rupees",
+  "@budgetNewAmountLabel": {
+    "description": "Label of the budget amount field."
+  },
+  "budgetNewAmountInvalid": "Enter an amount above zero, up to 1,00,00,000 rupees.",
+  "@budgetNewAmountInvalid": {
+    "description": "Error under the budget amount field."
+  },
+  "budgetNewCategoryTitle": "Applies to",
+  "@budgetNewCategoryTitle": {
+    "description": "Heading above the budget category choices."
+  },
+  "budgetNewOverall": "Overall",
+  "@budgetNewOverall": {
+    "description": "Category choice: all spending."
+  },
+  "budgetNewLockedHint": "Premium",
+  "@budgetNewLockedHint": {
+    "description": "Semantic hint on a category choice that needs Premium."
+  },
+  "budgetNewSave": "Save budget",
+  "@budgetNewSave": {
+    "description": "Save button of the new-budget screen."
+  },
+  "budgetNewFailed": "Could not save the budget. Try again.",
+  "@budgetNewFailed": {
+    "description": "Error when saving a budget failed."
+  },
+  "budgetNewBack": "Back",
+  "@budgetNewBack": {
+    "description": "Back button of the new-budget screen."
+  },
+  "categoryFood": "Food",
+  "@categoryFood": {
+    "description": "Name of the food spending category."
+  },
+  "categoryGroceries": "Groceries",
+  "@categoryGroceries": {
+    "description": "Name of the groceries spending category."
+  },
+  "categoryTransport": "Transport",
+  "@categoryTransport": {
+    "description": "Name of the transport spending category."
+  },
+  "categoryFuel": "Fuel",
+  "@categoryFuel": {
+    "description": "Name of the fuel spending category."
+  },
+  "categoryShopping": "Shopping",
+  "@categoryShopping": {
+    "description": "Name of the shopping spending category."
+  },
+  "categoryRent": "Rent",
+  "@categoryRent": {
+    "description": "Name of the rent spending category."
+  },
+  "categoryUtilities": "Utilities",
+  "@categoryUtilities": {
+    "description": "Name of the utilities spending category."
+  },
+  "categorySubscriptions": "Subscriptions",
+  "@categorySubscriptions": {
+    "description": "Name of the subscriptions spending category."
+  },
+  "categoryEntertainment": "Entertainment",
+  "@categoryEntertainment": {
+    "description": "Name of the entertainment spending category."
+  },
+  "categoryTravel": "Travel",
+  "@categoryTravel": {
+    "description": "Name of the travel spending category."
+  },
+  "categoryPersonalTransfer": "Personal transfer",
+  "@categoryPersonalTransfer": {
+    "description": "Name of the personal transfer spending category."
+  },
+  "categoryOther": "Other",
+  "@categoryOther": {
+    "description": "Name of the other spending category."
   }
 }

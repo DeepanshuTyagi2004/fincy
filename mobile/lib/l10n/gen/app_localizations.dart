@@ -619,13 +619,13 @@ abstract class AppLocalizations {
   /// Title of the Budgets empty state.
   ///
   /// In en, this message translates to:
-  /// **'Budgets are coming'**
+  /// **'No budgets yet'**
   String get budgetsEmptyTitle;
 
   /// Message of the Budgets empty state.
   ///
   /// In en, this message translates to:
-  /// **'Soon you will set a monthly limit for each category and see what is left. This arrives with the next update.'**
+  /// **'Set a monthly limit and see what is left as you spend.'**
   String get budgetsEmptyMessage;
 
   /// Title of the Splits empty state.
@@ -903,6 +903,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// Button of the Budgets empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a budget'**
+  String get budgetsEmptyAction;
+
+  /// Tooltip of the add button on the Budgets tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a budget'**
+  String get budgetsAdd;
+
+  /// Loading message of the Budgets tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your budgets'**
+  String get budgetsLoading;
+
+  /// Title of the Budgets error state.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read your budgets'**
+  String get budgetsErrorTitle;
+
+  /// Message of the Budgets error state.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong reading the data on this phone.'**
+  String get budgetsErrorMessage;
+
+  /// Retry button of the Budgets error state.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get budgetsErrorRetry;
+
+  /// Title of the overall budget gauge.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall'**
+  String get budgetsOverallTitle;
+
+  /// Section title above the category budgets.
+  ///
+  /// In en, this message translates to:
+  /// **'By category'**
+  String get budgetsCategoriesTitle;
+
+  /// Spent of the monthly limit, e.g. ₹400 of ₹1,000.
+  ///
+  /// In en, this message translates to:
+  /// **'{spent} of {limit}'**
+  String budgetsOfLimit(String spent, String limit);
+
+  /// What remains of a budget.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left'**
+  String budgetsLeft(String amount);
+
+  /// How far a budget is exceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Over by {amount}'**
+  String budgetsOver(String amount);
+
+  /// Title of the new-budget screen.
+  ///
+  /// In en, this message translates to:
+  /// **'New budget'**
+  String get budgetNewTitle;
+
+  /// Label of the budget amount field.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly limit in rupees'**
+  String get budgetNewAmountLabel;
+
+  /// Error under the budget amount field.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount above zero, up to 1,00,00,000 rupees.'**
+  String get budgetNewAmountInvalid;
+
+  /// Heading above the budget category choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to'**
+  String get budgetNewCategoryTitle;
+
+  /// Category choice: all spending.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall'**
+  String get budgetNewOverall;
+
+  /// Semantic hint on a category choice that needs Premium.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get budgetNewLockedHint;
+
+  /// Save button of the new-budget screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Save budget'**
+  String get budgetNewSave;
+
+  /// Error when saving a budget failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the budget. Try again.'**
+  String get budgetNewFailed;
+
+  /// Back button of the new-budget screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get budgetNewBack;
+
+  /// Name of the food spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get categoryFood;
+
+  /// Name of the groceries spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries'**
+  String get categoryGroceries;
+
+  /// Name of the transport spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get categoryTransport;
+
+  /// Name of the fuel spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel'**
+  String get categoryFuel;
+
+  /// Name of the shopping spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get categoryShopping;
+
+  /// Name of the rent spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent'**
+  String get categoryRent;
+
+  /// Name of the utilities spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Utilities'**
+  String get categoryUtilities;
+
+  /// Name of the subscriptions spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get categorySubscriptions;
+
+  /// Name of the entertainment spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Entertainment'**
+  String get categoryEntertainment;
+
+  /// Name of the travel spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get categoryTravel;
+
+  /// Name of the personal transfer spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal transfer'**
+  String get categoryPersonalTransfer;
+
+  /// Name of the other spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get categoryOther;
 }
 
 class _AppLocalizationsDelegate

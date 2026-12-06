@@ -1,0 +1,303 @@
+import 'dart:async';
+
+import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/budgets/budget_amount.dart';
+import 'package:fincy/features/budgets/budget_providers.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/pump_fincy.dart' show smallPhone;
+import '../support/shell_harness.dart';
+
+const _premium = Entitlement(premium: true);
+
+Future<void> _openNew(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Add a budget'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('parseBudgetPaise', () {
+    test('parses whole rupees and paise with integer maths', () {
+      expect(parseBudgetPaise('1500'), 150000);
+      expect(parseBudgetPaise(' 1500.5 '), 150050);
+      expect(parseBudgetPaise('0.07'), 7);
+      expect(parseBudgetPaise('10000000'), maxBudgetPaise);
+    });
+
+    test('rejects blank, zero, negative, malformed and too large', () {
+      for (final bad in [
+        '',
+        '  ',
+        '0',
+        '0.00',
+        '-5',
+        '1e3',
+        '1,000',
+        '1.234',
+        '.5',
+        '5.',
+        'abc',
+        '10000000.01',
+        '123456789',
+      ]) {
+        expect(parseBudgetPaise(bad), isNull, reason: bad);
+      }
+    });
+  });
+
+  group('Budgets tab', () {
+    shellTest('empty state offers to set a budget', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/budgets');
+      expect(find.text('No budgets yet'), findsOneWidget);
+      await tester.tap(find.text('Set a budget'));
+      await tester.pumpAndSettle();
+      expect(find.text('New budget'), findsOneWidget);
+    });
+
+    shellTest('the plus control opens the new-budget page', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/budgets');
+      await _openNew(tester);
+      expect(find.text('New budget'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('No budgets yet'), findsOneWidget);
+    });
+
+    shellTest('shows overall gauge and category rows', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await tester.runAsync(() async {
+        await engine.setBudget(monthlyPaise: 100000000);
+        await engine.setBudget(category: 'other', monthlyPaise: 100);
+        await engine.setBudget(category: 'zzz', monthlyPaise: 100000000);
+      });
+      await pumpApp(tester, engine, initialLocation: '/budgets');
+      expect(find.text('Overall'), findsOneWidget);
+      expect(find.textContaining(' left'), findsWidgets);
+      expect(find.text('By category'), findsOneWidget);
+      expect(find.text('Other'), findsOneWidget);
+      expect(find.text('Zzz'), findsOneWidget);
+      expect(find.textContaining('Over by'), findsOneWidget);
+    });
+
+    shellTest('an overall budget alone shows no category section', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await tester.runAsync(() => engine.setBudget(monthlyPaise: 100));
+      await pumpApp(tester, engine, initialLocation: '/budgets');
+      expect(find.textContaining('Over by'), findsOneWidget);
+      expect(find.text('By category'), findsNothing);
+    });
+
+    shellTest('only category budgets show no gauge', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await tester.runAsync(
+        () => engine.setBudget(category: 'food', monthlyPaise: 100000000),
+      );
+      await pumpApp(tester, engine, initialLocation: '/budgets');
+      expect(find.text('Food'), findsOneWidget);
+      expect(find.text('Overall'), findsNothing);
+    });
+
+    shellTest('re-reads when the ledger changes', (tester) async {
+      final engine = await openEngine(tester);
+      final ledger = StreamController<List<LedgerEntry>>();
+      addTearDown(ledger.close);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        overrides: [ledgerProvider.overrideWith((ref) => ledger.stream)],
+      );
+      expect(find.text('No budgets yet'), findsOneWidget);
+      await tester.runAsync(() => engine.setBudget(monthlyPaise: 100000000));
+      ledger.add(const []);
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('₹0 of'), findsOneWidget);
+    });
+
+    shellTest('loading and error states', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+        overrides: [
+          budgetUsageProvider.overrideWith(
+            (ref) => Completer<List<BudgetUsage>>().future,
+          ),
+        ],
+      );
+      expect(find.text('Reading your budgets'), findsOneWidget);
+    });
+
+    shellTest('error offers a retry', (tester) async {
+      final engine = await openEngine(tester);
+      var calls = 0;
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        overrides: [
+          budgetUsageProvider.overrideWith((ref) async {
+            calls++;
+            if (calls == 1) throw StateError('boom');
+            return <BudgetUsage>[];
+          }),
+        ],
+      );
+      expect(find.text('Could not read your budgets'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('No budgets yet'), findsOneWidget);
+    });
+  });
+
+  group('New budget page', () {
+    Future<void> enter(WidgetTester tester, String value) async {
+      await tester.enterText(find.byType(TextField), value);
+      await tester.tap(find.text('Save budget'));
+      await tester.pumpAndSettle();
+    }
+
+    shellTest('blank, zero and too large amounts show an error', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/budget/new');
+      for (final bad in ['', '0', '99999999']) {
+        await enter(tester, bad);
+        expect(
+          find.textContaining('Enter an amount above zero'),
+          findsOneWidget,
+          reason: bad,
+        );
+      }
+      expect(await tester.runAsync(engine.budgets), isEmpty);
+      await tester.enterText(find.byType(TextField), '5');
+      await tester.pump();
+      expect(find.textContaining('Enter an amount above zero'), findsNothing);
+    });
+
+    shellTest('saves an overall budget and returns to the tab', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/budgets');
+      await _openNew(tester);
+      await enter(tester, '1500.50');
+      final saved = (await tester.runAsync(engine.budgets))!;
+      expect(saved.single.category, isNull);
+      expect(saved.single.monthlyLimit, const Paise(150050));
+      expect(find.text('Overall'), findsOneWidget);
+      expect(find.text('New budget'), findsNothing);
+    });
+
+    shellTest('a deep link leaves to the Budgets tab', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/budget/new');
+      await enter(tester, '100');
+      expect(find.text('New budget'), findsNothing);
+      expect(find.text('Overall'), findsOneWidget);
+    });
+
+    shellTest('Free: a category choice opens the paywall', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/budget/new');
+      expect(find.byIcon(Icons.lock_outline), findsWidgets);
+      await tester.tap(find.text('Food'));
+      await tester.pumpAndSettle();
+      expect(find.text('/paywall'), findsOneWidget);
+    });
+
+    shellTest('Premium: saves a category budget', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budget/new',
+        overrides: [entitlementProvider.overrideWithValue(_premium)],
+      );
+      expect(find.byIcon(Icons.lock_outline), findsNothing);
+      await tester.tap(find.text('Food'));
+      await tester.pump();
+      await enter(tester, '2000');
+      final saved = (await tester.runAsync(engine.budgets))!;
+      expect(saved.single.category, 'food');
+      expect(saved.single.monthlyLimit, const Paise(200000));
+    });
+
+    shellTest('picking Overall again after a category works', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budget/new',
+        overrides: [entitlementProvider.overrideWithValue(_premium)],
+      );
+      await tester.tap(find.text('Food'));
+      await tester.pump();
+      await tester.tap(find.text('Overall'));
+      await tester.pump();
+      await enter(tester, '300');
+      final saved = (await tester.runAsync(engine.budgets))!;
+      expect(saved.single.category, isNull);
+    });
+
+    shellTest('a failed save shows an error and stays', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budget/new',
+        overrides: [
+          saveBudgetProvider.overrideWithValue(
+            ({category, required monthlyPaise}) async =>
+                throw StateError('broken'),
+          ),
+        ],
+      );
+      await enter(tester, '100');
+      expect(find.text('Could not save the budget. Try again.'), findsOneWidget);
+      expect(find.text('New budget'), findsOneWidget);
+    });
+  });
+
+  group('edge cases', () {
+    for (final path in ['/budgets', '/budget/new']) {
+      for (final dark in [true, false]) {
+        for (final scale in [1.0, 2.0]) {
+          shellTest(
+            '$path at 320 x 568, scale $scale, ${dark ? 'dark' : 'light'}',
+            (tester) async {
+              final engine = await openEngine(tester, messages: sampleMessages);
+              await tester.runAsync(() async {
+                await engine.setBudget(monthlyPaise: 99999999999);
+                await engine.setBudget(
+                  category: 'entertainment',
+                  monthlyPaise: 100,
+                );
+              });
+              await pumpApp(
+                tester,
+                engine,
+                initialLocation: path,
+                dark: dark,
+                textScale: scale,
+                size: smallPhone,
+              );
+              expect(tester.takeException(), isNull);
+            },
+          );
+        }
+      }
+    }
+  });
+}

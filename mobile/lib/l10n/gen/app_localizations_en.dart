@@ -326,11 +326,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something went wrong reading the data on this phone.';
 
   @override
-  String get budgetsEmptyTitle => 'Budgets are coming';
+  String get budgetsEmptyTitle => 'No budgets yet';
 
   @override
   String get budgetsEmptyMessage =>
-      'Soon you will set a monthly limit for each category and see what is left. This arrives with the next update.';
+      'Set a monthly limit and see what is left as you spend.';
 
   @override
   String get splitsEmptyTitle => 'Splits are coming';
@@ -504,4 +504,108 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancel => 'Cancel';
+
+  @override
+  String get budgetsEmptyAction => 'Set a budget';
+
+  @override
+  String get budgetsAdd => 'Add a budget';
+
+  @override
+  String get budgetsLoading => 'Reading your budgets';
+
+  @override
+  String get budgetsErrorTitle => 'Could not read your budgets';
+
+  @override
+  String get budgetsErrorMessage =>
+      'Something went wrong reading the data on this phone.';
+
+  @override
+  String get budgetsErrorRetry => 'Try again';
+
+  @override
+  String get budgetsOverallTitle => 'Overall';
+
+  @override
+  String get budgetsCategoriesTitle => 'By category';
+
+  @override
+  String budgetsOfLimit(String spent, String limit) {
+    return '$spent of $limit';
+  }
+
+  @override
+  String budgetsLeft(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String budgetsOver(String amount) {
+    return 'Over by $amount';
+  }
+
+  @override
+  String get budgetNewTitle => 'New budget';
+
+  @override
+  String get budgetNewAmountLabel => 'Monthly limit in rupees';
+
+  @override
+  String get budgetNewAmountInvalid =>
+      'Enter an amount above zero, up to 1,00,00,000 rupees.';
+
+  @override
+  String get budgetNewCategoryTitle => 'Applies to';
+
+  @override
+  String get budgetNewOverall => 'Overall';
+
+  @override
+  String get budgetNewLockedHint => 'Premium';
+
+  @override
+  String get budgetNewSave => 'Save budget';
+
+  @override
+  String get budgetNewFailed => 'Could not save the budget. Try again.';
+
+  @override
+  String get budgetNewBack => 'Back';
+
+  @override
+  String get categoryFood => 'Food';
+
+  @override
+  String get categoryGroceries => 'Groceries';
+
+  @override
+  String get categoryTransport => 'Transport';
+
+  @override
+  String get categoryFuel => 'Fuel';
+
+  @override
+  String get categoryShopping => 'Shopping';
+
+  @override
+  String get categoryRent => 'Rent';
+
+  @override
+  String get categoryUtilities => 'Utilities';
+
+  @override
+  String get categorySubscriptions => 'Subscriptions';
+
+  @override
+  String get categoryEntertainment => 'Entertainment';
+
+  @override
+  String get categoryTravel => 'Travel';
+
+  @override
+  String get categoryPersonalTransfer => 'Personal transfer';
+
+  @override
+  String get categoryOther => 'Other';
 }

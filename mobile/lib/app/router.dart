@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'auth/auth_redirect.dart';
 import 'routes.dart';
 
+import '../features/budgets/budget_new_page.dart';
 import '../features/budgets/budgets_page.dart';
 import '../features/home/home_page.dart';
 import '../features/insights/insights_page.dart';
@@ -66,6 +67,10 @@ GoRouter createRouter({
           ],
         ),
       ],
+    ),
+    GoRoute(
+      path: Routes.budgetNew,
+      builder: (_, _) => const BudgetNewPage(),
     ),
     GoRoute(
       path: '/onboarding',

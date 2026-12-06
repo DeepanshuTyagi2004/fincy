@@ -79,6 +79,5 @@ abstract final class Routes {
     paywall,
     trends,
     recurring,
-    budgetNew,
   ];
 }
