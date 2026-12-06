@@ -1197,6 +1197,12 @@
     F.setNow(14); F.setThemePick('auto'); F.reset(); ok(document.documentElement.dataset.theme === 'dark' && F.S.themePick === 'dark', 'reset applies the pick');
     ok(F.S.now === null, 'clock back to live');
   });
+  // Final fix G4
+  check('G4: gates show the status bar; satellites are not blur layers', async () => {
+    ok(document.querySelectorAll('#ov-countdown .status, #ov-block .status').length === 2, 'gate status bars');
+    const bad = [...document.querySelectorAll('.rg .sat')].filter((e) => { const b = getComputedStyle(e).backdropFilter; return b && b !== 'none'; });
+    ok(bad.length === 0, bad.length + ' satellites still blur');
+  });
   // ---- end of checks ----
 
   (async () => {
