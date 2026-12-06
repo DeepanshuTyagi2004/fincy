@@ -498,6 +498,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .lk .fg .btn{margin-top:12px;width:auto;padding:0 22px;flex:none}.lk .lkic{margin-bottom:8px}
 .pw .scroll{padding-bottom:190px}.pw .pwbar{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:12px 20px 34px;background:var(--sheet);backdrop-filter:blur(30px) saturate(1.3);-webkit-backdrop-filter:blur(30px) saturate(1.3);border-top:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi)}.pw .pwbar .btn{margin:0}.pw .pwbar .row{margin-top:8px;justify-content:center}
 /* Task 6: premium screens in Rings */
+.trhero{display:flex;justify-content:center;padding:6px 0}.trhero .rg-c{flex-direction:column;gap:2px;text-align:center}
 .gate{background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--accent) 16%,transparent) 0,transparent 62%),var(--bg);padding:64px 24px 40px;align-items:center}
 .gate .gc{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;padding:0;height:100%;align-content:center;gap:14px}
 .gate .gc .btn{width:100%}.gate .gt{font-size:24px;margin-top:10px}.gate .gs{max-width:300px}
@@ -2851,7 +2852,8 @@ function trendsPaint() {
   const box = $('#trBody', phone); if (!box) return;
   if (S.plan === 'free') { box.innerHTML = lockedCard('Trends are on Premium', 'See a year of spending and your cash flow month by month.', { preview: trChart(11), feature: 'trends', compare: ['3 months', '12 months'] }); return; }
   box.innerHTML = `
-    <div class="gc" style="padding:16px">
+    <div class="trhero">${rings(176, { rings: 2, center: `<span class="cap">Spent in 2026</span><span class="bigs" style="font-size:22px">${inr(412380, { sign: '-' })}</span>` })}</div>
+    <div class="gc" style="padding:16px;margin-top:12px">
       <div class="row between"><div class="h2" style="font-size:16px">Spent each month</div><span class="pill">2026</span></div>
       ${trChart(11)}
       <div style="display:grid;grid-template-columns:repeat(12,24px);margin:6px 0 0 -8.6px;font-size:11.5px;color:var(--text-3);text-align:center">${TR_MONTHS.map((m, i) => `<span style="${i === 11 ? 'color:var(--accent);font-weight:600' : ''}">${m}</span>`).join('')}</div>
@@ -2874,9 +2876,10 @@ function recurringPaint() {
     box.innerHTML = lockedCard('Recurring payments are on Premium', 'Fincy spots subscriptions and tells you what renews next.', { preview: prev, feature: 'recurring' }); return;
   }
   const total = RECURRING.reduce((n, r) => n + r[3], 0);
+  const sats = RECURRING.map(([i, n], k) => ({ angle: k * 72, ring: 3, html: sat(ic(i, 14), n.split(' ')[0]) }));
   box.innerHTML = `
-    <div class="gc" style="padding:16px"><div class="cap">Every month</div><div class="bigs" style="font-size:30px;margin-top:2px">${inr(total)}</div><div class="cap" style="margin-top:2px">${RECURRING.length} subscriptions found</div></div>
-    <div class="gc" style="padding:2px 16px;margin-top:12px">${RECURRING.map(([i, n, d, a]) => txRow({ icon: i, name: n, sub: d, amt: inr(a, { sign: '-' }) })).join('')}</div>`;
+    <div class="trhero">${rings(240, { rings: 3, sats, center: `<span class="cap">Every month</span><span class="bigs" style="font-size:28px">${inr(total)}</span><span class="cap">${RECURRING.length} subscriptions found</span>` })}</div>
+    <div class="gc" style="padding:2px 16px;margin-top:20px">${RECURRING.map(([i, n, d, a]) => txRow({ icon: i, name: n, sub: d, amt: inr(a, { sign: '-' }) })).join('')}</div>`;
 }
 function budgetPaint() { $$('[data-s="newbudget"] [data-lk]', phone).forEach((n) => { n.hidden = S.plan !== 'free'; }); }
 function txPrune() { // a plan change drops filters that no longer have rows (a pre-September month chip after switching to Free)

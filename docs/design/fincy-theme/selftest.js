@@ -1012,6 +1012,12 @@
       click('[data-go="insights"]'); await wait(100); ok(art.style.transform === '', 'transform left: ' + art.style.transform);
     } finally { restore(); }
   });
+  check('premium trends and recurring render Rings', async () => {
+    window.__fincy.setPlan('premium'); click('[data-go="insights"]'); await wait(100); click('[data-act="trends"]'); await wait(100);
+    ok(document.querySelector('#trBody .rg') && /4,12,380/.test(document.querySelector('#trBody .rg').textContent), 'trends');
+    click('[data-s="trends"] [data-act="back"]'); await wait(400); click('[data-act="profile"]'); await wait(100); click('[data-act="open-recurring"]'); await wait(100);
+    ok(document.querySelectorAll('#rcBody .rg .sat').length === 5, 'recurring');
+  });
   // ---- end of checks ----
 
   (async () => {
