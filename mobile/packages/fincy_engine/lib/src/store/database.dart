@@ -14,18 +14,30 @@ const smsCatchupHigh = 'smsCatchupHigh';
 const smsBackfillDone = 'smsBackfillDone';
 
 @DriftDatabase(
-  tables: [SourceEvents, Transactions, TxnEvents, IngestStats, Cursors],
+  tables: [
+    SourceEvents,
+    Transactions,
+    TxnEvents,
+    IngestStats,
+    Cursors,
+    Budgets,
+    CategoryRules,
+  ],
 )
 class FincyDatabase extends _$FincyDatabase {
   FincyDatabase(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.createTable(cursors);
+      if (from < 3) {
+        await m.createTable(budgets);
+        await m.createTable(categoryRules);
+      }
     },
   );
 

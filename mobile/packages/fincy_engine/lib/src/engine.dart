@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 
+import 'budgets/budgets.dart' as budgets_;
 import 'domain/money.dart';
 import 'domain/time.dart';
 import 'domain/transaction.dart';
@@ -11,6 +12,8 @@ import 'parse/parser.dart';
 import 'pipeline/history.dart';
 import 'pipeline/ingest.dart';
 import 'ports.dart';
+import 'recurring/recurring.dart';
+import 'rules/rules.dart' as rules_;
 import 'store/database.dart';
 
 /// How many messages of each kind one [FincyEngine.ingest] call handled.
@@ -42,6 +45,7 @@ final class LedgerEntry {
     this.accountLast4,
     this.counterparty,
     this.upiId,
+    this.category = rules_.defaultCategory,
   });
 
   final int id;
@@ -54,6 +58,9 @@ final class LedgerEntry {
   final String? counterparty;
   final String? upiId;
   final PaymentMethod method;
+
+  /// From the user's rules; `other` when none matches.
+  final String category;
 }
 
 /// Totals for one IST calendar month. [spend] is a positive amount.
@@ -155,8 +162,40 @@ final class FincyEngine {
         (t) => OrderingTerm.desc(t.occurredAt),
         (t) => OrderingTerm.desc(t.id),
       ]);
-    return query.watch().map((rows) => rows.map(_entryOf).toList());
+    // Ledger rows and user rules both decide an entry, so watch both tables.
+    return _db
+        .customSelect(
+          'SELECT 1',
+          readsFrom: {_db.transactions, _db.categoryRules},
+        )
+        .watch()
+        .asyncMap((_) async {
+          final resolver = await rules_.loadResolver(_db);
+          final rows = await query.get();
+          return rows.map((r) => _entryOf(r, resolver)).toList();
+        });
   }
+
+  Future<List<budgets_.Budget>> budgets() => budgets_.listBudgets(_db);
+
+  /// Sets the overall limit ([category] null) or one category's limit. A
+  /// [monthlyPaise] of 0 removes it.
+  Future<void> setBudget({String? category, required int monthlyPaise}) =>
+      budgets_.setBudget(_db, category: category, monthlyPaise: monthlyPaise);
+
+  /// Spend against every budget in the IST month.
+  Future<List<budgets_.BudgetUsage>> budgetUsage(int year, int month) =>
+      budgets_.budgetUsage(_db, year, month);
+
+  Future<List<RecurringPayment>> recurring() => detectRecurring(_db);
+
+  Future<List<rules_.CategoryRule>> rules() => rules_.listRules(_db);
+
+  /// Always map [pattern] (payee name or UPI id) to [category].
+  Future<void> upsertRule(String pattern, String category) =>
+      rules_.upsertRule(_db, pattern, category);
+
+  Future<void> removeRule(String pattern) => rules_.removeRule(_db, pattern);
 
   Future<MonthSummary> monthSummary(int year, int month) async {
     if (month < 1 || month > 12) {
@@ -186,7 +225,7 @@ final class FincyEngine {
   Future<void> close() => _db.close();
 }
 
-LedgerEntry _entryOf(TxnRow row) => LedgerEntry(
+LedgerEntry _entryOf(TxnRow row, rules_.RuleResolver resolver) => LedgerEntry(
   id: row.id,
   amount: Paise(row.amountPaise),
   direction: Direction.values.byName(row.direction),
@@ -198,4 +237,8 @@ LedgerEntry _entryOf(TxnRow row) => LedgerEntry(
   counterparty: row.counterparty,
   upiId: row.upiId,
   method: PaymentMethod.values.byName(row.method),
+  category: resolver.categoryOf(
+    upiId: row.upiId,
+    counterparty: row.counterparty,
+  ),
 );
