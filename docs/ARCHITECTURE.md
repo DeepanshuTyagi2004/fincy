@@ -40,7 +40,7 @@
 | Flutter app | Built (milestone 1, 2026-12-06): design tokens and theme (`lib/app/theme/`), shared widgets, GoRouter shell with floating nav, live Home and transaction detail, Insights/Budgets/Splits built with honest placeholders (#54), onboarding with the SMS disclosure and history import (`lib/features/onboarding/`, `lib/app/import_controller.dart`), catch-up on every open (`ImportController.start()` also writes the first-run flag when the permission check comes back granted, e.g. after the user grants it in settings), a clock refresh on every resume and at IST midnight (`nowProvider` is invalidated in `import_lifecycle.dart`), Home shows a "Couldn't check new messages" banner with Try again when the import failed and the ledger has rows (`home_page.dart`), a `StartupErrorApp` with Try again when `startApp` fails (`lib/app/startup_error_app.dart`), debug sample loader (debug builds only, `lib/dev/`). The ledger DB is encrypted with SQLite3MultipleCiphers; the key lives in flutter_secure_storage with `resetOnError` off; a key read that throws is retried 3 times (200 ms, 400 ms), then `KeyStoreUnavailable` gives a startup error with Try again and Start fresh; only an absent or corrupt key, or a confirmed Start fresh, resets the ledger (the unreadable ledger is set aside) (`lib/app/bootstrap.dart`, `key_store.dart`, #56, #60). Android only for ingestion; iOS shows the shell and manual data. Platforms: Android, iOS. Package `com.fincy.fincy`. 100% line coverage gate on hand-written `lib/` (`tool/check_coverage.dart`). |
 | Engine package | Built in `mobile/packages/fincy_engine`: `Paise` money and IST time helpers, `RawText`, parser (non-financial classifier plus HDFC, SBI, ICICI and Axis templates from `mobile/assets/parser/bundle.json`), Drift store, event identity, reconciliation by shared reference, and the `FincyEngine` facade (`open`, `gatePolicy`, `ingest`, `backfill`, `catchUp`, `importState`, `watchLedger`, `monthSummary`, `close`), the `SmsArchive` port and the gate policy. Drift schema v2 is dumped with migration tests. Gated by 100% line coverage (`tool/check_coverage.dart`). Not yet: notifications and proximity matching, refunds and reversals, classification, user decisions, sync, export and erase. |
 | Native Android | Built: Pigeon contract (`pigeons/platform_contract.dart`, `gen_contract` fingerprint), `IngestGate`, `InboxReader` (content-resolver paging of the SMS inbox), SMS permission resolver, `ContractHost`; Gradle unit tests. Not yet: `SmsReceiver`, `PendingQueue`, drain workers, notification listener, `AccessMonitor`. |
-| Backend | Express 5 + TypeScript scaffold: env config (zod), `GET /health`, 404 and error handlers, Vitest + Supertest tests. No database yet. |
+| Backend | Express 5 + TypeScript scaffold only: env config (zod), `GET /health`, 404 and error handlers, Vitest + Supertest tests. No database yet. Milestone 2 (in progress, branch `feat/app-milestone-2`) adds the modules in §11; this row stays until it merges. |
 | CI | `.github/workflows/ci.yml`: `engine` (generated Drift code current, analyze, 100% coverage gate), `mobile` (analyze, `gen_contract --check`, test with the 100% coverage gate, Gradle unit tests on Java 17) and `backend` (typecheck, test) jobs on push and pull request to `main`. |
 | Docs | Overview, status (session handoff), decision log, coding rules, architecture (Phase 0 approved), Google Play compliance, checklists, footshots. |
 
@@ -206,7 +206,7 @@ Every table has one writer. Derived tables can be rebuilt from the input tables 
 | Revoked consent | Components are disabled, the queue is purged, and the engine refuses events one by one. |
 | Brute-forcing hashes | Keyed HMAC only. Cohort HMAC plus server-side k-anonymity for anything shared. |
 
-## 11. Backend (planned)
+## 11. Backend (planned; milestone 2 in progress)
 
 Security, sign-in, payments and premium entitlements follow `SECURITY.md` (#51, #52).
 
@@ -220,6 +220,14 @@ Security, sign-in, payments and premium entitlements follow `SECURITY.md` (#51, 
   - The opt-in `GlobalIntelContribution`: a cohort-HMAC identifier plus a category, with no amounts, times or ids.
   - Source events, skeletons and raw text never cross.
 - Environment-based config. No secrets in the repo.
+
+**Milestone 2 plan (milestone 2, in progress; decided 2026-12-06, #77, #78).** Spec `superpowers/specs/2026-12-06-app-milestone-2-real-services-design.md`, plan `superpowers/plans/2026-12-06-app-milestone-2-real-services.md`.
+
+- Modules under `backend/src/modules/` (milestone 2, in progress): `db` (MikroORM, PostgreSQL, migrations), `http` (`/v1` router, zod DTOs, correlation id), `jobs` (pg-boss on PostgreSQL; resolves the open queue choice above), `auth` (Firebase ID token and Truecaller verification, own session; `SECURITY.md` §6), `profile`, `billing` (`SECURITY.md` §4), `splits`, `referrals`, `registry`.
+- Rate limiting on PostgreSQL (`rate-limiter-flexible`). Redis is deferred until deployment (milestone 2, in progress).
+- Docker Compose runs PostgreSQL for local development and tests; CI uses a service container (milestone 2, in progress).
+- Split members on the server are Fincy users only. A non-user member and their number stay on the inviting user's device until the person joins (§13 item 13 resolved per the spec; the DPDP legal check still applies before shipping).
+- API contract (v1): the full table is in the plan under "API contract". Groups: `/v1/auth/*` (firebase, truecaller, refresh, logout), `/v1/me` (GET, PATCH, DELETE, `/registry-opt-in`), `/v1/entitlements` (+ `/token`), `/v1/purchases/google|apple`, `/v1/webhooks/google-rtdn|apple`, `/v1/groups`, `/v1/splits` (+ `/ticket`), `/v1/balances`, `/v1/settlements`, `/v1/referrals/me`, `/v1/registry/votes` and `/v1/registry/:upiHash`. All need `Authorization: Bearer <access>` except auth refresh/sign-in and webhooks.
 
 ## 12. Future: Account Aggregator
 
@@ -239,7 +247,7 @@ AA becomes another source that skips parsing: an adapter maps AA data to `Struct
 10. Per-event write-unit throughput on a 10k-message backfill on a low-end device.
 11. Dual-SIM and multipart reassembly. iOS has no SMS source, so it relies on notifications, email or AA.
 12. Should the counterparty name sync by default, or only under `SyncScope.counterpartyNames`?
-13. Shared expenses and splitting (`DECISIONS.md` #17, #21, #22) are not in the Phase 0 design: data model, split inference, prompt surfaces, syncing groups between users, and settle-up via UPI intent. A non-user is identified by phone number (#25). Storing that number on the backend is personal data the non-user never consented to, so it needs a DPDP Act check. One design to evaluate: keep non-user splits and their numbers only on the inviting user's device, and sync them only after the person joins. Fallback (#25): people must join first.
+13. Shared expenses and splitting (`DECISIONS.md` #17, #21, #22) are not in the Phase 0 design: data model, split inference, prompt surfaces, syncing groups between users, and settle-up via UPI intent. A non-user is identified by phone number (#25). Storing that number on the backend is personal data the non-user never consented to, so it needs a DPDP Act check. Resolved for milestone 2 per the spec (2026-12-06): non-user members and their numbers stay only on the inviting user's device and sync after the person joins; the server holds Fincy users only. The legal check stays open before splits ship. Fallback (#25): people must join first.
 14. The UPI ID category registry (`DECISIONS.md` #16, #20) extends level 6 to P2P UPI IDs. It shares only an allowlist of general categories and returns top-5 percentages per UPI ID. Percentages are shown only once at least 5 distinct users have categorised the UPI ID (#24); the server must enforce this, not the app.
 15. Investment tracking (`DECISIONS.md` #19): sources and data model are not designed.
 16. iOS ingestion (`DECISIONS.md` #30, #31): feasibility checked on 2026-12-05, see `IOS_INGESTION.md`. A Shortcuts Message automation calls an App Intent that gates and queues the text; Dart drains the queue on the next app open. Still to design: the iOS queue and Pigeon calls, the trigger keyword set, setup and "automation went silent" UX, bank statement import (format, on-device parsing), and an App Store review check.
