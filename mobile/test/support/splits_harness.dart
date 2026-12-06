@@ -1,6 +1,5 @@
 import 'package:fincy/app/api/api_providers.dart';
 import 'package:fincy/app/key_store.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'fake_api.dart';

@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'fake_api.dart';
 import 'memory_key_store.dart';
 import 'shell_harness.dart';
-import 'splits_harness.dart';
 
 /// Pumps the real app at [location] with [api] as the backend. Reduced motion
 /// is on: orbs and rings animate for ever and would stop `pumpAndSettle`.

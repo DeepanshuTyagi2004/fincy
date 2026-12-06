@@ -2,7 +2,6 @@ import 'package:fincy/features/budgets/budgets_page.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/insights/insights_page.dart';
 import 'package:fincy/features/shell/chooser.dart';
-import 'package:fincy/features/shell/coming_soon_sheet.dart';
 import 'package:fincy/features/shell/not_found_page.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/splits/splits_page.dart';
