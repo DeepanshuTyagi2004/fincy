@@ -377,6 +377,13 @@ void main() {
               (await tester.runAsync(() => engine.watchLedger().first) as List)
                   .isNotEmpty;
           expect(await hasLedger(), isTrue);
+          // No session is left behind: a restart must not enter unchecked.
+          expect(
+            await tester.runAsync(
+              () => keys.read('session').then((b) => b ?? const <int>[]),
+            ),
+            isEmpty,
+          );
           keys.broken = false;
           await tester.tap(_button('Continue with Google'));
           await tester.pumpAndSettle();

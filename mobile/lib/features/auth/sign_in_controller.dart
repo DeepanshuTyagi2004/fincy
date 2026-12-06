@@ -305,7 +305,9 @@ class SignInController extends Notifier<SignInState> {
         owner = await readDataOwner(ref);
       } on Object {
         // Not "no owner": nothing is wiped and the app is not entered. The
-        // next sign-in tap runs the whole check again.
+        // session is dropped too, so a restart cannot enter without this
+        // check; the next sign-in tap runs the whole check again.
+        await api.signOut();
         _fail(SignInFailureKind.ownerUnreadable);
         return;
       }
