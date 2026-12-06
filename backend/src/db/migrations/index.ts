@@ -7,6 +7,7 @@ import { Migration20261206003000_splits_referrals } from './Migration20261206003
 import { Migration20261206003100_settlement_group } from './Migration20261206003100_settlement_group.js';
 import { Migration20261206004000_registry_votes } from './Migration20261206004000_registry_votes.js';
 import { Migration20261206005000_group_invites } from './Migration20261206005000_group_invites.js';
+import { Migration20261206006000_fk_indexes } from './Migration20261206006000_fk_indexes.js';
 
 /**
  * Explicit list (no glob), so it works the same under tsx, vitest and the
@@ -22,4 +23,5 @@ export const migrationsList = [
   { name: 'Migration20261206003100_settlement_group', class: Migration20261206003100_settlement_group },
   { name: 'Migration20261206004000_registry_votes', class: Migration20261206004000_registry_votes },
   { name: 'Migration20261206005000_group_invites', class: Migration20261206005000_group_invites },
+  { name: 'Migration20261206006000_fk_indexes', class: Migration20261206006000_fk_indexes },
 ];

@@ -10,7 +10,9 @@ export const INVITE_CODE_LENGTH = 8;
 export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const MAX_INVITE_JOINS = 20;
 export const MAX_GROUP_MEMBERS = 50;
+export const INVITE_PURGE_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const UNIQUE_VIOLATION = '23505';
+const FK_VIOLATION = '23503';
 
 export function generateInviteCode(randomIndex: (max: number) => number = randomInt): string {
   let code = '';
@@ -26,6 +28,9 @@ export async function createInvite(
   newCode: () => string = generateInviteCode,
 ): Promise<{ code: string; expiresAt: string }> {
   await requireMember(em, groupId, userId);
+  // Opportunistic purge: expired or revoked codes have no use after a grace period.
+  const cutoff = new Date(now.getTime() - INVITE_PURGE_AGE_MS);
+  await em.execute('delete from group_invites where expires_at < ? or revoked_at < ?', [cutoff, cutoff] as never[]);
   const expiresAt = new Date(now.getTime() + INVITE_TTL_MS);
   for (;;) {
     const code = newCode();
@@ -36,7 +41,10 @@ export async function createInvite(
       });
       return { code, expiresAt: expiresAt.toISOString() };
     } catch (err) {
-      if ((err as { code?: string }).code !== UNIQUE_VIOLATION) throw err;
+      const dbCode = (err as { code?: string }).code;
+      // The group was deleted after the membership check.
+      if (dbCode === FK_VIOLATION) throw new HttpError(404, 'not_found');
+      if (dbCode !== UNIQUE_VIOLATION) throw err;
     }
   }
 }
@@ -64,8 +72,10 @@ export async function joinByCode(em: EntityManager, userId: string, rawCode: str
     const gid = invite.group.id;
     await tx.execute('select id from groups where id = ? for update', [gid] as never[]);
     if ((await tx.count(GroupMemberSchema, { group: gid, user: userId })) > 0) return gid;
-    // Re-read under the lock: another join may have used the last slot.
-    await tx.refresh(invite);
+    // Re-read under the lock: another join may have used the last slot, or
+    // the invite (or its group) was deleted since the first read.
+    const current = await tx.findOne(GroupInviteSchema, { id: invite.id }, { refresh: true });
+    if (current === null) throw invalid();
     if (invite.revokedAt !== null || invite.joinCount >= MAX_INVITE_JOINS) throw invalid();
     if ((await tx.count(GroupMemberSchema, { group: gid })) >= MAX_GROUP_MEMBERS) throw new HttpError(409, 'group_full');
     tx.create(GroupMemberSchema, { group: gid, user: userId } as never);

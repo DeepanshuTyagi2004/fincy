@@ -6,6 +6,7 @@ export const GroupSchema = defineEntity({
   name: 'Group',
   tableName: 'groups',
   extends: BaseSchema,
+  indexes: [{ properties: ['createdBy'] }],
   properties: {
     name: p.string(),
     createdBy: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
@@ -17,6 +18,7 @@ export const GroupMemberSchema = defineEntity({
   name: 'GroupMember',
   tableName: 'group_members',
   extends: BaseSchema,
+  indexes: [{ properties: ['user'] }],
   uniques: [{ properties: ['group', 'user'] }],
   properties: {
     group: () => p.manyToOne(GroupSchema).deleteRule('cascade').updateRule('cascade'),
@@ -29,6 +31,7 @@ export const GroupInviteSchema = defineEntity({
   name: 'GroupInvite',
   tableName: 'group_invites',
   extends: BaseSchema,
+  indexes: [{ properties: ['group'] }, { properties: ['createdBy'] }],
   properties: {
     group: () => p.manyToOne(GroupSchema).deleteRule('cascade').updateRule('cascade'),
     createdBy: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
@@ -43,6 +46,7 @@ export const SplitSchema = defineEntity({
   name: 'Split',
   tableName: 'splits',
   extends: BaseSchema,
+  indexes: [{ properties: ['group'] }, { properties: ['createdBy'] }, { properties: ['payer'] }],
   properties: {
     group: () => p.manyToOne(GroupSchema).deleteRule('cascade').updateRule('cascade').nullable(),
     createdBy: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
@@ -56,6 +60,7 @@ export const SplitShareSchema = defineEntity({
   name: 'SplitShare',
   tableName: 'split_shares',
   extends: BaseSchema,
+  indexes: [{ properties: ['user'] }],
   uniques: [{ properties: ['split', 'user'] }],
   properties: {
     split: () => p.manyToOne(SplitSchema).deleteRule('cascade').updateRule('cascade'),
@@ -71,6 +76,7 @@ export const SettlementSchema = defineEntity({
   name: 'Settlement',
   tableName: 'settlements',
   extends: BaseSchema,
+  indexes: [{ properties: ['user'] }, { properties: ['withUser'] }, { properties: ['group'] }],
   properties: {
     user: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
     withUser: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
@@ -98,6 +104,7 @@ export const SplitTicketSchema = defineEntity({
   name: 'SplitTicket',
   tableName: 'split_tickets',
   extends: BaseSchema,
+  indexes: [{ properties: ['user'] }],
   properties: {
     user: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
     day: p.string().length(10),

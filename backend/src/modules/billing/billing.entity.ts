@@ -8,6 +8,7 @@ export const StorePurchaseSchema = defineEntity({
   name: 'StorePurchase',
   tableName: 'store_purchases',
   extends: BaseSchema,
+  indexes: [{ properties: ['user'] }, { properties: ['linkedPurchase'] }],
   uniques: [{ properties: ['platform', 'storePurchaseId'] }],
   properties: {
     user: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
@@ -31,6 +32,7 @@ export const EntitlementSchema = defineEntity({
   name: 'Entitlement',
   tableName: 'entitlements',
   extends: BaseSchema,
+  indexes: [{ properties: ['sourcePurchase'] }],
   uniques: [{ properties: ['user', 'entitlement', 'source'] }],
   properties: {
     user: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
