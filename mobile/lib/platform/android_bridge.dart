@@ -6,6 +6,11 @@ import 'contract.g.dart';
 /// The error code `ContractHost.kt` throws when READ_SMS is not granted.
 const permissionDeniedCode = 'permission-denied';
 
+/// The error code `ContractHost.kt` throws for a page read before it has a
+/// gate policy (the native side was recreated). Recoverable: the policy goes
+/// down again with the next read.
+const gateNotAppliedCode = 'gate-not-applied';
+
 /// READ_SMS is no longer granted: the user revoked it. The import stops and
 /// the ledger stays as it is.
 final class SmsPermissionRevoked implements Exception {
@@ -61,6 +66,7 @@ class AndroidBridge implements SmsArchive {
       return _toPage(await page());
     } on PlatformException catch (e) {
       if (e.code == permissionDeniedCode) throw const SmsPermissionRevoked();
+      if (e.code == gateNotAppliedCode) _gateApplied = false;
       throw SmsReadFailure(e.code);
     }
   }

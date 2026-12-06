@@ -113,6 +113,26 @@ void main() {
       expect((await b.pageBefore(null, 2)).scanned, 2);
     });
 
+    test('gate-not-applied is recoverable and pushes the gate again', () async {
+      host
+        ..failFromPage = 1
+        ..pageError = PlatformException(code: gateNotAppliedCode);
+      await expectLater(
+        bridge.pageBefore(null, 2),
+        throwsA(
+          isA<SmsReadFailure>().having(
+            (e) => e.code,
+            'code',
+            'gate-not-applied',
+          ),
+        ),
+      );
+      host.failFromPage = null;
+      final applied = host.policies.length;
+      expect((await bridge.pageBefore(null, 2)).scanned, 2);
+      expect(host.policies.length, applied + 1);
+    });
+
     test('error text names the code only', () {
       expect(const SmsReadFailure('c').toString(), 'SmsReadFailure(c)');
       expect(const SmsPermissionRevoked().toString(), 'SmsPermissionRevoked');

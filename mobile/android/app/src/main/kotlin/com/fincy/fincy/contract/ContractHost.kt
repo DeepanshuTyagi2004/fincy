@@ -40,6 +40,9 @@ class ContractHost(
         read { reader.pageAfter(afterId, InboxReader.clampLimit(limit)) }
 
     private fun read(page: () -> InboxPage): InboxPageMsg {
+        // Without a policy the gate admits nothing but the page still reports
+        // real ids, so Dart would move its cursor past unread messages for good.
+        if (!gate.isReady) throw FlutterError("gate-not-applied", "gate policy not applied", null)
         val result = try {
             page()
         } catch (e: SecurityException) {

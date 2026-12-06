@@ -7,7 +7,7 @@ import java.util.regex.PatternSyntaxException
  * Cheap pre-filter: admits only bank (alphanumeric) senders whose body has a
  * rupee amount and is not a credential (OTP) message. It mirrors the Dart
  * `GatePolicy`: the rules come from the Dart bundle through [apply], and every
- * pattern is matched case-insensitively with dot-matches-all, anywhere in the
+ * pattern is matched case-insensitively with dot-matches-all and Unicode classes, anywhere in the
  * text (`find`, not `matches`).
  *
  * Fails closed: until a valid policy is applied it admits nothing. It holds no
@@ -41,6 +41,9 @@ class IngestGate {
         }
     }
 
+    /** True once a valid policy is applied; a read before that must fail, not look empty. */
+    val isReady: Boolean get() = policy != null
+
     /**
      * True when a message from [sender] is worth reading. Callers must check
      * this before touching the body: phone-number senders never pass.
@@ -63,5 +66,9 @@ class IngestGate {
     fun admits(sender: String?, body: String): Boolean = admitsSender(sender) && admitsBody(body)
 
     private fun compile(pattern: String): Pattern =
-        Pattern.compile(pattern, Pattern.CASE_INSENSITIVE or Pattern.DOTALL)
+        // UNICODE_CHARACTER_CLASS: Dart's `\s` and `\d` are Unicode, Java's are ASCII by default.
+        Pattern.compile(
+            pattern,
+            Pattern.CASE_INSENSITIVE or Pattern.DOTALL or Pattern.UNICODE_CHARACTER_CLASS,
+        )
 }

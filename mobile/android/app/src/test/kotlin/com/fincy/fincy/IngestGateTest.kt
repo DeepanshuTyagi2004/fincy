@@ -16,6 +16,7 @@ class IngestGateTest {
     @Test
     fun `fails closed before a policy is applied`() {
         val gate = IngestGate()
+        assertFalse(gate.isReady)
         assertFalse(gate.admitsSender("AD-HDFCBK"))
         assertFalse(gate.admits("AD-HDFCBK", "Rs.250.00 debited from a/c XX1234"))
     }

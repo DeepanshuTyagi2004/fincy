@@ -12,5 +12,6 @@
   { "name": "lower-case bank sender", "sender": "ad-hdfcbk", "body": "Rs.250.00 debited from a/c XX1234", "admit": true },
   { "name": "bank debit with Rs dot space", "sender": "AD-HDFCBK", "body": "Rs. 250 debited from a/c XX1234", "admit": true },
   { "name": "bank debit with INR no space", "sender": "AX-ICICIB", "body": "INR1200.00 debited from a/c XX1234", "admit": true },
+  { "name": "bank debit with no-break space after Rs.", "sender": "AD-HDFCBK", "body": "Rs.\u00a0250 debited from a/c XX1234", "admit": true },
   { "name": "bank OTP amount-first pattern", "sender": "AD-HDFCBK", "body": "OTP is 482913 for txn of Rs.500 at Shop", "admit": false }
 ]
