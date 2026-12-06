@@ -353,7 +353,7 @@ void main() {
     await rig.pump(tester, engine);
     await tester.tap(find.byType(BackButton));
     await settleReal(tester);
-    expect(find.text('Aarav Sharma'), findsNothing);
+    expect(find.byType(BackButton), findsNothing);
   });
 
   testWidgets('every personality has a label', (tester) async {
