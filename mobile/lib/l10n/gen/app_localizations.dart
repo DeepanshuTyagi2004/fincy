@@ -310,6 +310,18 @@ abstract class AppLocalizations {
   /// **'Allow SMS access'**
   String get homePermissionAction;
 
+  /// Banner on Home when the last check for new bank messages failed but the ledger has data.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check new messages'**
+  String get homeImportFailedTitle;
+
+  /// Button on the Home banner that checks for new bank messages again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get homeImportFailedAction;
+
   /// Label above the Home hero amount when it shows spending.
   ///
   /// In en, this message translates to:

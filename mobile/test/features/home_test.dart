@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fincy/app/format.dart';
+import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
@@ -558,6 +559,78 @@ void main() {
       expect(find.text('AMAZON PAY'), findsNothing);
     });
 
+    shellTest('with data and a failed catch-up, a banner retries it', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      final host = FakeHostApi(inbox: sampleInbox())..failFromPage = 1;
+      await pumpApp(
+        tester,
+        engine,
+        smsGranted: null,
+        importOnOpen: true,
+        host: host,
+      );
+      expect(find.text("Couldn't check new messages"), findsOneWidget);
+      expect(find.text('Spent in December'), findsOneWidget);
+      expect(find.text('SMS access is off'), findsNothing);
+
+      host.failFromPage = null;
+      await tester.tap(find.widgetWithText(InkWell, 'Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text("Couldn't check new messages"), findsNothing);
+      expect(host.pageCalls, greaterThan(1));
+    });
+
+    shellTest('the failed banner goes away while a retry is running', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      final gate = Completer<void>();
+      final host = FakeHostApi(inbox: sampleInbox())..failFromPage = 1;
+      await pumpApp(
+        tester,
+        engine,
+        smsGranted: null,
+        importOnOpen: true,
+        host: host,
+      );
+      expect(find.text("Couldn't check new messages"), findsOneWidget);
+
+      host
+        ..failFromPage = null
+        ..hold = gate.future;
+      await tester.tap(find.widgetWithText(InkWell, 'Try again'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text("Couldn't check new messages"), findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text("Couldn't check new messages"), findsNothing);
+    });
+
+    for (final dark in [true, false]) {
+      shellTest('the failed banner fits at 320 x 568, scale 2.0, '
+          '${dark ? 'dark' : 'light'}', (tester) async {
+        final engine = await openEngine(tester, messages: sampleMessages);
+        await pumpApp(
+          tester,
+          engine,
+          size: smallPhone,
+          textScale: 2,
+          dark: dark,
+          overrides: [importControllerProvider.overrideWith(_FailedImport.new)],
+        );
+        expect(find.text("Couldn't check new messages"), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        final action = find.byKey(
+          const ValueKey('import-failed-banner-action'),
+        );
+        expect(tester.getSemantics(action), isNotNull);
+        expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
+      });
+    }
+
     shellTest('empty on Android with SMS access waits for messages', (
       tester,
     ) async {
@@ -652,4 +725,10 @@ void main() {
       expect(find.text('Recent'), findsOneWidget);
     });
   });
+}
+
+/// Starts out failed; the layout tests need no run behind it.
+class _FailedImport extends ImportController {
+  @override
+  ImportStatus build() => const ImportFailed('read-failed');
 }

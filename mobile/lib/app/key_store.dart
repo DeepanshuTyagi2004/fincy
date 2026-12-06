@@ -10,10 +10,13 @@ abstract interface class KeyStore {
 }
 
 /// Android Keystore-backed storage / iOS Keychain, readable after the first
-/// unlock and never migrated to another device.
+/// unlock and never migrated to another device. `resetOnError` is off: its
+/// default wipes every entry on one decrypt error. A failed read throws
+/// instead, and the callers treat it as a missing entry.
 class SecureKeyStore implements KeyStore {
   const SecureKeyStore([
     this._storage = const FlutterSecureStorage(
+      aOptions: AndroidOptions(resetOnError: false),
       iOptions: IOSOptions(
         accessibility: KeychainAccessibility.first_unlock_this_device,
       ),

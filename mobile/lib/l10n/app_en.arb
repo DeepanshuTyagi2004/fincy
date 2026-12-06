@@ -172,6 +172,14 @@
   "@homePermissionAction": {
     "description": "Button that starts the SMS access flow."
   },
+  "homeImportFailedTitle": "Couldn't check new messages",
+  "@homeImportFailedTitle": {
+    "description": "Banner on Home when the last check for new bank messages failed but the ledger has data."
+  },
+  "homeImportFailedAction": "Try again",
+  "@homeImportFailedAction": {
+    "description": "Button on the Home banner that checks for new bank messages again."
+  },
   "heroSpentLabel": "Spent in {month}",
   "@heroSpentLabel": {
     "description": "Label above the Home hero amount when it shows spending.",

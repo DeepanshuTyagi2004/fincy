@@ -99,7 +99,10 @@ void main() {
     host.calls.clear();
     await controller().start();
     final done = status() as ImportDone;
-    expect(done.progress.scanned, 2);
+    // The five stored messages sit inside the overlap window and are read
+    // again, then skipped as duplicates.
+    expect(done.progress.scanned, 7);
+    expect(done.progress.duplicates, 5);
     expect(done.progress.parsed, 1);
     expect(host.calls.where((c) => c != 'policy'), everyElement('page-after'));
     expect(await ledger(), hasLength(6));

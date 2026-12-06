@@ -218,10 +218,25 @@ class _HomePageState extends ConsumerState<HomePage> {
                 if (ref.watch(smsPermissionGrantedProvider) == false &&
                     ref.watch(platformProvider) == TargetPlatform.android) ...[
                   const SizedBox(height: Space.s16),
-                  _PermissionBanner(
+                  _NoticeBanner(
+                    icon: Icons.lock_outline,
                     message: l10n.importPermissionTitle,
                     actionLabel: l10n.homePermissionAction,
+                    actionKey: const ValueKey('permission-banner-action'),
                     onAction: () => context.push('/onboarding/sms'),
+                  ),
+                ],
+                // A failed catch-up: the numbers are real but may be behind.
+                // Gone as soon as a run starts, so it never lingers.
+                if (ref.watch(importControllerProvider) is ImportFailed) ...[
+                  const SizedBox(height: Space.s16),
+                  _NoticeBanner(
+                    icon: Icons.sync_problem_outlined,
+                    message: l10n.homeImportFailedTitle,
+                    actionLabel: l10n.homeImportFailedAction,
+                    actionKey: const ValueKey('import-failed-banner-action'),
+                    onAction: () =>
+                        ref.read(importControllerProvider.notifier).start(),
                   ),
                 ],
                 const SizedBox(height: Space.s24),
@@ -371,17 +386,22 @@ class _SwapButton extends StatelessWidget {
   }
 }
 
-/// Shown above the hero when SMS access is off but the ledger has data: the
-/// numbers are real but no longer growing.
-class _PermissionBanner extends StatelessWidget {
-  const _PermissionBanner({
+/// Shown above the hero when the ledger has data but new messages are not
+/// arriving (SMS access off, or the last check failed): the numbers are real
+/// but may be behind.
+class _NoticeBanner extends StatelessWidget {
+  const _NoticeBanner({
+    required this.icon,
     required this.message,
     required this.actionLabel,
+    required this.actionKey,
     required this.onAction,
   });
 
+  final IconData icon;
   final String message;
   final String actionLabel;
+  final Key actionKey;
   final VoidCallback onAction;
 
   @override
@@ -395,9 +415,7 @@ class _PermissionBanner extends StatelessWidget {
         children: [
           Row(
             children: [
-              ExcludeSemantics(
-                child: Icon(Icons.lock_outline, color: colors.text3),
-              ),
+              ExcludeSemantics(child: Icon(icon, color: colors.text3)),
               const SizedBox(width: Space.s12),
               Expanded(
                 child: Text(
@@ -409,7 +427,7 @@ class _PermissionBanner extends StatelessWidget {
           ),
           const SizedBox(height: Space.s12),
           FincyButton(
-            key: const ValueKey('permission-banner-action'),
+            key: actionKey,
             label: actionLabel,
             kind: FincyButtonKind.secondary,
             onPressed: onAction,

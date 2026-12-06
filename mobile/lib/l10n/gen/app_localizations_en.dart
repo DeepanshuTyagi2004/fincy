@@ -132,6 +132,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homePermissionAction => 'Allow SMS access';
 
   @override
+  String get homeImportFailedTitle => 'Couldn\'t check new messages';
+
+  @override
+  String get homeImportFailedAction => 'Try again';
+
+  @override
   String heroSpentLabel(String month) {
     return 'Spent in $month';
   }
