@@ -78,14 +78,16 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Text-scale 2.0 and side-by-side buttons.** A long word ("category") cannot wrap inside half the width and overflows. Use `stackButtons(context)` to stack them. In tests the font is wide (Ahem), so this shows up there first.
 - **Drift row classes shadow domain names.** Generated `Transaction` and `Category` collide with domain types. Use `@DataClassName`.
 - **`drift_dev make-migrations` does not keep `database.steps.dart`.** It keeps the schema dumps and `test/drift/**/generated`, but not `database.steps.dart` or the template test. Keep the steps file in sync by hand or regenerate it after each schema change.
-- **The encrypted engine opens lazily.** The key is checked only on the first query. A wrong key shows up as `SQLITE_NOTADB` (26) wrapped in `DriftRemoteException`: unwrap it. `bootstrap.dart` probes with a first query; a lost or corrupt key renames the DB to `fincy.db.unreadable-<ts>` and starts fresh.
+- **The encrypted engine opens lazily.** The key is checked only on the first query. A wrong key shows up as `SQLITE_NOTADB` (26) wrapped in `DriftRemoteException`: unwrap it. `bootstrap.dart` probes with a first query; a lost or corrupt key renames the DB and its `-journal`, `-wal` and `-shm` files to `fincy.db.unreadable-<ts>[-suffix]`, deletes older unreadable sets (undecryptable without the lost key) and starts fresh.
 - **The DB key must never appear in exception text.** The original SQLite error can carry the `PRAGMA key` hex. Catch it and rethrow a sanitized error (`StateError` with no SQL); the bootstrap test asserts the hex is absent.
+- **A provider-computed clock freezes for the process lifetime.** `nowProvider` is built once, so the month, week and relative dates stay on the day the app started. `ImportLifecycle` invalidates it on resume and at each IST midnight. Never cache `DateTime.now()` in a provider without a refresh.
 - **A Riverpod `.family` keeps its cached error.** Invalidating only the outer provider (`currentMonthSummaryProvider`) leaves the inner `monthSummaryProvider` family entry in error, so retry never recovers. Invalidate the family.
 - **Flutter does not apply weights from a variable font file reliably.** Ship static TTFs per weight (Geist 400, 500, 600, 700).
 - **Never `dart format` `lib/platform/contract.g.dart`.** It is generated and fingerprinted; formatting breaks `gen_contract --check`. Format hand-written paths only.
 
 ## Android native
-- **The Pigeon `InboxSmsMsg` is a Kotlin `data class`.** Its `toString` includes the SMS body. Never log it. It is built only in `ContractHost` and converted at once.
+- **The Pigeon `InboxSmsMsg` is a Kotlin `data class`.** Its `toString` includes the SMS body. Never log it. It is built only in `ContractHost` and converted at once. The generated Dart `InboxSmsMsg` (`contract.g.dart`) has the same problem: its `toString` prints the body too. Never log or interpolate it or an `InboxPageMsg`; `AndroidBridge` converts it to `IncomingSms` at once.
+- **Java `\s` and `\d` are ASCII, Dart's are Unicode.** A no-break space ("Rs.\u00a0250") matches in Dart but not in Java. `IngestGate` compiles with `UNICODE_CHARACTER_CLASS`, and `gate_fixtures.json` has an NBSP case read by both the Dart and the Kotlin tests. Keep new gate patterns and fixtures in step.
 - **No `LIMIT` in a ContentResolver `sortOrder`.** Providers with strict SQL grammar throw `IllegalArgumentException`. Use `_id ASC|DESC` and cap the page in `InboxReader`.
 
 ## Process
