@@ -77,6 +77,17 @@ README (Rings, living layer, new pages, stills 28-34, review controls), MOTION.m
 | Extend `prototype.html` in place, porting the Rings reference markup into its templates | **Chosen** (same reasons as the previous milestone: one clickable flow, shared tokens and tests) |
 | Embed the canvas mockups as-is | Rejected: static, no data or handlers, no light theme |
 
-## 9. Left to the builder
+## 9. Calls made after the builder check
+
+Settled by Claude, not the owner; flag any that are wrong.
+
+- **Ripple data.** A small shared model (this month's spend, this week's days, category totals, budget used, notifications, transactions) feeds the figures the ripple touches. Headline figures update too: Home "Spent in December" and the week total and highest day, the Insights category amount and share, the budget left. Elements keep their markup; only their text and dots change. With no simulated payment the numbers equal today's literals, so stills and the layout proof are unchanged.
+- **Simulate payment** cycles through three fixed payments: Swiggy −₹486 (Food), Uber −₹212 (Transport), BigBasket −₹1,140 (Groceries). `reset()` restores the seed.
+- **Clock.** One injectable clock `S.now` (IST hour). The side-panel Time control sets it; with no override it reads the real IST time. The greeting and the dawn/dusk tint always follow it; the theme follows it only when Theme is Auto. Auto is a fourth option beside System, Dark and Light. The self-test sets `S.now` to 9 and 21.
+- **Screens and stills.** The 16 restyled screens are the 16 rows of the reference canvas (Profile included). Their 17 stills are 11-27 as today, with 25 (block) restyled like the countdown. New pages get stills 28-34: year, milestones, rules, invite, upi, language, help.
+- **Fidelity.** Match the references in composition and content, not pixel by pixel. Light theme uses the same composition with the light tokens.
+- **Flights.** Navigation owns them: `push(name, { flyFrom })` snapshots the source rect, shows the target screen, hides the target element, flies a clone into place, then reveals it. Flights: Home avatar orb to Profile hero (and back on `back()`), a person's orb from Splits or Group to Person, the user's orb into the paywall. The category-icon-to-Insights flight is dropped (it crosses tabs with no single tap that leads there).
+
+## 10. Left to the builder
 
 Exact ring sizes and angles per screen; FAQ and What's new copy; how the ambient layer is layered under existing glass within the two-blur budget; the twinkle schedule.
