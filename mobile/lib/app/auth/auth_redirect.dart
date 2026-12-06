@@ -6,26 +6,37 @@ import 'auth_state.dart';
 
 const _signInPaths = {Routes.signIn, Routes.otp};
 
-final _onboardingPaths = {
-  for (final s in OnboardingStep.values) s.path,
+const _legacyOnboardingPaths = {
   Routes.onboarding,
   Routes.onboardingSms,
   Routes.onboardingImport,
 };
 
+final _onboardingPaths = {
+  for (final s in OnboardingStep.values) s.path,
+  ..._legacyOnboardingPaths,
+};
+
+const _readyKeeps = {Routes.onboardingSms, Routes.onboardingImport};
+
 /// The router's redirect rule: signed out sees only sign-in, a user in
-/// onboarding sees only the onboarding screens (and goes to the current step
-/// otherwise), a locked app shows only the lock, a ready user never sees any
+/// onboarding sees only the screen of the current step (moving to a new step
+/// moves the screen), a locked app shows only the lock, a ready user never sees any
 /// of those. Null means stay.
 String? authRedirect(AuthState auth, String location) => switch (auth) {
   SignedOut() => _signInPaths.contains(location) ? null : Routes.signIn,
   Onboarding(:final step) =>
-    _onboardingPaths.contains(location) ? null : step.path,
+    location == step.path || _legacyOnboardingPaths.contains(location)
+        ? null
+        : step.path,
   Locked() => location == Routes.lock ? null : Routes.lock,
   Ready() =>
-    _signInPaths.contains(location) ||
-            _onboardingPaths.contains(location) ||
-            location == Routes.lock
+    // Home's "Allow SMS access" opens the disclosure and import later.
+    _readyKeeps.contains(location)
+        ? null
+        : _signInPaths.contains(location) ||
+              _onboardingPaths.contains(location) ||
+              location == Routes.lock
         ? Routes.home
         : null,
 };

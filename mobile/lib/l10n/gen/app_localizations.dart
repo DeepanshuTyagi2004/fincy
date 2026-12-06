@@ -903,6 +903,432 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// Sign-in tagline, first line.
+  ///
+  /// In en, this message translates to:
+  /// **'Know where your money goes.'**
+  String get signInTagline1;
+
+  /// Sign-in tagline, second line.
+  ///
+  /// In en, this message translates to:
+  /// **'Split it without the maths.'**
+  String get signInTagline2;
+
+  /// Truecaller one-tap button.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Truecaller'**
+  String get signInTruecaller;
+
+  /// Phone field hint on sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number'**
+  String get signInPhoneHint;
+
+  /// Phone field accessibility label.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number, 10 digits'**
+  String get signInPhoneLabel;
+
+  /// Button that sends the sign-in code.
+  ///
+  /// In en, this message translates to:
+  /// **'Get OTP'**
+  String get signInGetOtp;
+
+  /// Divider between phone and social sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get signInOr;
+
+  /// Google sign-in button.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get signInGoogle;
+
+  /// Apple sign-in button (iPhone only).
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get signInApple;
+
+  /// Legal line under the sign-in buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing you agree to the Terms and Privacy Policy.'**
+  String get signInTerms;
+
+  /// Spoken while a sign-in request runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in'**
+  String get signInBusy;
+
+  /// Sign-in error: phone number not valid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 10-digit mobile number.'**
+  String get signInErrorInvalidPhone;
+
+  /// Sign-in error: network.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet and try again.'**
+  String get signInErrorNetwork;
+
+  /// Sign-in error: provider not configured.
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in method is not available on this build.'**
+  String get signInErrorUnavailable;
+
+  /// Sign-in error: generic.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in did not work. Try again.'**
+  String get signInErrorFailed;
+
+  /// Sign-in error: rate limited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a few minutes and try again.'**
+  String get signInErrorTooMany;
+
+  /// OTP error: wrong code.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not right. Check it and try again.'**
+  String get signInErrorInvalidCode;
+
+  /// Title of the OTP screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code'**
+  String get otpTitle;
+
+  /// OTP screen: where the code went.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {phone}'**
+  String otpSentTo(String phone);
+
+  /// OTP screen: Android auto-read note.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the code from SMS'**
+  String get otpAutoRead;
+
+  /// OTP screen: resend countdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code in {time}'**
+  String otpResendIn(String time);
+
+  /// OTP screen: resend button.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get otpResend;
+
+  /// OTP screen: go back to the phone field.
+  ///
+  /// In en, this message translates to:
+  /// **'Change number'**
+  String get otpChangeNumber;
+
+  /// OTP screen: confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get otpVerify;
+
+  /// OTP field accessibility label.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get otpFieldLabel;
+
+  /// Title of the name step.
+  ///
+  /// In en, this message translates to:
+  /// **'What should we call you?'**
+  String get nameTitle;
+
+  /// Body of the name step.
+  ///
+  /// In en, this message translates to:
+  /// **'This is how friends see you in splits.'**
+  String get nameBody;
+
+  /// Name field hint and label.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get nameField;
+
+  /// Name step button.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get nameContinue;
+
+  /// Name step skip button.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get nameSkip;
+
+  /// Name step error.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your name. Try again, or skip for now.'**
+  String get nameSaveFailed;
+
+  /// Swipes: next page.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get swipesNext;
+
+  /// Swipes: skip all.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get swipesSkip;
+
+  /// Swipes: last page button.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get swipesDone;
+
+  /// Swipes page 1 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks itself'**
+  String get swipesTitle1;
+
+  /// Swipes page 1 body.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads your bank SMS on this phone and sorts every payment. No typing, no spreadsheets.'**
+  String get swipesBody1;
+
+  /// Swipes page 2 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Splits without typing'**
+  String get swipesTitle2;
+
+  /// Swipes page 2 body.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a payment and your friends. Fincy does the maths.'**
+  String get swipesBody2;
+
+  /// Swipes page 3 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Private by design'**
+  String get swipesTitle3;
+
+  /// Swipes page 3 body.
+  ///
+  /// In en, this message translates to:
+  /// **'Your messages are read on your phone. Their text never leaves it.'**
+  String get swipesBody3;
+
+  /// Swipes page indicator, spoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {n} of {total}'**
+  String swipesPage(int n, int total);
+
+  /// iPhone Shortcuts step title.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up Shortcuts'**
+  String get shortcutsTitle;
+
+  /// iPhone Shortcuts step body.
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone has no SMS access, so a Shortcut hands each bank message to Fincy. Three steps.'**
+  String get shortcutsBody;
+
+  /// Shortcuts step 1 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the shortcut'**
+  String get shortcutsStep1;
+
+  /// Shortcuts step 1 body.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Add to Shortcuts, then Add Shortcut.'**
+  String get shortcutsStep1Body;
+
+  /// Shortcuts step 2 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on'**
+  String get shortcutsStep2;
+
+  /// Shortcuts step 2 body.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Open Automation and switch the automation on.'**
+  String get shortcutsStep2Body;
+
+  /// Shortcuts step 3 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow it once'**
+  String get shortcutsStep3;
+
+  /// Shortcuts step 3 body.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Allow the first time it runs.'**
+  String get shortcutsStep3Body;
+
+  /// Shortcuts step button.
+  ///
+  /// In en, this message translates to:
+  /// **'I have set it up'**
+  String get shortcutsDone;
+
+  /// Shortcuts step skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up later'**
+  String get shortcutsLater;
+
+  /// Notifications step title.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay in the loop'**
+  String get notifTitle;
+
+  /// Notifications step body.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy can nudge you at the right moment. You choose which, any time in Settings.'**
+  String get notifBody;
+
+  /// Notifications point 1 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Split prompts'**
+  String get notifSplit;
+
+  /// Notifications point 1 body.
+  ///
+  /// In en, this message translates to:
+  /// **'When a payment looks like one you share.'**
+  String get notifSplitBody;
+
+  /// Notifications point 2 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Unusual spending'**
+  String get notifUnusual;
+
+  /// Notifications point 2 body.
+  ///
+  /// In en, this message translates to:
+  /// **'A heads up before a bill surprises you.'**
+  String get notifUnusualBody;
+
+  /// Notifications step allow button.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications'**
+  String get notifAllow;
+
+  /// Notifications step skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notifNotNow;
+
+  /// Import step: button that ends the first run.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get importFlowDone;
+
+  /// Lock screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock Fincy'**
+  String get lockTitle;
+
+  /// Lock screen body.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your fingerprint, face or phone PIN to continue.'**
+  String get lockBody;
+
+  /// Lock screen unlock button.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get lockButton;
+
+  /// Lock screen alternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Use phone PIN instead'**
+  String get lockUsePin;
+
+  /// Lock screen: authentication failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not unlock. Try again.'**
+  String get lockFailed;
+
+  /// Lock screen chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get lockChipLocked;
+
+  /// Lock screen chip.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone'**
+  String get lockChipPhone;
+
+  /// Lock screen chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts hidden'**
+  String get lockChipHidden;
+
+  /// Reason text shown in the system unlock prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock Fincy'**
+  String get lockReason;
+
+  /// Sign-in error: identity belongs to a different account (409).
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in is already linked to another Fincy account. Use the method you first signed up with.'**
+  String get signInErrorConflict;
+
+  /// Sign-in error: provider unavailable (503).
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in method is not working right now. Try again later or use another method.'**
+  String get signInErrorProvider;
 }
 
 class _AppLocalizationsDelegate

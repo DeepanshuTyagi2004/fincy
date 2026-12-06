@@ -7,11 +7,16 @@ import 'package:go_router/go_router.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../platform/contract.g.dart' show FincyHostApi;
+import '../features/auth/sign_in_service.dart';
+import '../features/lock/app_lock.dart';
+import '../features/onboarding/notification_permission.dart';
+import 'auth/auth_redirect.dart';
+import 'auth/auth_state.dart';
+import 'auth/initial_auth.dart';
 import 'bootstrap.dart';
 import 'import_controller.dart';
 import 'import_lifecycle.dart';
 import 'key_store.dart';
-import 'onboarding_flag.dart';
 import 'providers.dart';
 import 'router.dart';
 import 'startup_error_app.dart';
@@ -28,6 +33,10 @@ Future<Widget> startApp({
   required Future<Directory> Function() dataDir,
   required Future<String> Function() bundleJson,
   required FincyHostApi host,
+  SignInService signIn = const UnavailableSignInService(),
+  Authenticator authenticator = const UnavailableAuthenticator(),
+  NotificationPermission notifications =
+      const UnavailableNotificationPermission(),
 }) async {
   Future<Widget> attempt({bool startOver = false}) async {
     try {
@@ -37,6 +46,9 @@ Future<Widget> startApp({
         bundleJson: await bundleJson(),
         host: host,
         startOver: startOver,
+        signIn: signIn,
+        authenticator: authenticator,
+        notifications: notifications,
       );
     } on Object catch (e) {
       // The error is never shown or logged: the text may carry paths or key
@@ -58,6 +70,9 @@ Future<Widget> _open({
   required String bundleJson,
   required FincyHostApi host,
   required bool startOver,
+  required SignInService signIn,
+  required Authenticator authenticator,
+  required NotificationPermission notifications,
 }) async {
   final start = await bootstrap(
     keys: keys,
@@ -66,18 +81,25 @@ Future<Widget> _open({
     host: host,
     startOver: startOver,
   );
-  final onboarded = await readOnboarded(keys);
-  return ProviderScope(
+  final container = ProviderContainer(
     overrides: [
       engineProvider.overrideWithValue(start.engine),
       keyStoreProvider.overrideWithValue(keys),
       hostApiProvider.overrideWithValue(host),
+      signInServiceProvider.overrideWithValue(signIn),
+      authenticatorProvider.overrideWithValue(authenticator),
+      notificationPermissionProvider.overrideWithValue(notifications),
+      initialAuthStateProvider.overrideWithValue(await initialAuthState(keys)),
+      initialAppLockProvider.overrideWithValue(await readAppLock(keys)),
     ],
+  );
+  return UncontrolledProviderScope(
+    container: container,
     child: ImportLifecycle(
-      child: FincyApp(
-        startedFresh: start.startedFresh,
-        router: createRouter(
-          initialLocation: onboarded ? '/home' : '/onboarding',
+      child: LockLifecycle(
+        child: FincyApp(
+          startedFresh: start.startedFresh,
+          router: createRouter(auth: AuthRouting(container)),
         ),
       ),
     ),

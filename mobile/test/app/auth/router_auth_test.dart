@@ -5,7 +5,11 @@ import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/router.dart';
 import 'package:fincy/app/routes.dart';
+import 'package:fincy/features/auth/sign_in_page.dart';
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/features/lock/app_lock.dart';
+import 'package:fincy/features/lock/lock_page.dart';
+import 'package:fincy/features/onboarding/swipes_page.dart';
 import 'package:fincy/features/shell/placeholder_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +22,9 @@ Future<ProviderContainer> _pump(
   AuthState initial,
   String at,
 ) async {
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAllTestValues);
   final engine = await openEngine(tester);
   final container = ProviderContainer(
     overrides: [
@@ -25,6 +32,7 @@ Future<ProviderContainer> _pump(
       engineProvider.overrideWithValue(engine),
       ambientMotionProvider.overrideWithValue(false),
       smsPermissionGrantedProvider.overrideWithValue(true),
+      authenticatorProvider.overrideWithValue(_Denies()),
     ],
   );
   addTearDown(container.dispose);
@@ -48,7 +56,7 @@ String _shown(WidgetTester tester) =>
 void main() {
   shellTest('signed out opens on sign-in', (tester) async {
     await _pump(tester, const SignedOut(), Routes.home);
-    expect(_shown(tester), Routes.signIn);
+    expect(find.byType(SignInPage), findsOneWidget);
   });
 
   shellTest('ready opens Home; signing out moves to sign-in', (tester) async {
@@ -56,30 +64,19 @@ void main() {
     expect(find.byType(HomePage), findsOneWidget);
     c.read(authStateProvider.notifier).signOut();
     await tester.pumpAndSettle();
-    expect(_shown(tester), Routes.signIn);
+    expect(find.byType(SignInPage), findsOneWidget);
     c.read(authStateProvider.notifier).startOnboarding(OnboardingStep.swipes);
     await tester.pumpAndSettle();
-    expect(_shown(tester), Routes.swipes);
+    expect(find.byType(SwipesPage), findsOneWidget);
     c.read(authStateProvider.notifier).lock();
     await tester.pumpAndSettle();
-    expect(_shown(tester), Routes.lock);
+    expect(find.byType(LockPage), findsOneWidget);
   });
 
   shellTest('every placeholder route resolves while ready', (tester) async {
     final c = await _pump(tester, const Ready(), Routes.profile);
-    final skipped = {
-      Routes.signIn,
-      Routes.otp,
-      Routes.name,
-      Routes.swipes,
-      Routes.sms,
-      Routes.shortcuts,
-      Routes.notif,
-      Routes.import,
-      Routes.lock,
-    };
     expect(c.read(authStateProvider), isA<Ready>());
-    for (final path in Routes.placeholders.where((p) => !skipped.contains(p))) {
+    for (final path in Routes.placeholders) {
       final router = GoRouter.of(tester.element(find.byType(PlaceholderPage)));
       router.go(path.replaceAll(':id', '7').replaceAll(':section', 'x'));
       await tester.pumpAndSettle();
@@ -88,10 +85,20 @@ void main() {
   });
 
   shellTest('without auth routing every route is open', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
     await tester.pumpWidget(
-      FincyApp(router: createRouter(initialLocation: Routes.signIn)),
+      ProviderScope(
+        child: FincyApp(router: createRouter(initialLocation: Routes.signIn)),
+      ),
     );
     await tester.pumpAndSettle();
-    expect(_shown(tester), Routes.signIn);
+    expect(find.byType(SignInPage), findsOneWidget);
   });
+}
+
+class _Denies implements Authenticator {
+  @override
+  Future<UnlockResult> authenticate(String reason) async => UnlockResult.failed;
 }

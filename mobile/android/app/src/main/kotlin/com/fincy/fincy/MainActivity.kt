@@ -6,10 +6,11 @@ import com.fincy.fincy.gate.IngestGate
 import com.fincy.fincy.inbox.ContentResolverInboxSource
 import com.fincy.fincy.inbox.InboxReader
 import com.fincy.fincy.permission.SmsPermissions
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 
-class MainActivity : FlutterActivity() {
+// A FragmentActivity: local_auth and the Truecaller SDK need one.
+class MainActivity : FlutterFragmentActivity() {
     private val permissions = SmsPermissions(this)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

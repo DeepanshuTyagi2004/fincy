@@ -1,0 +1,210 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/api/api_exception.dart';
+import '../../app/api/api_providers.dart';
+import '../../app/auth/auth_state.dart';
+import '../../app/import_controller.dart';
+import '../../app/onboarding_flag.dart';
+import '../../app/providers.dart';
+import '../onboarding/onboarding_flow.dart';
+import 'sign_in_service.dart';
+
+/// Digits of an Indian mobile number, and of the sign-in code.
+const phoneDigits = 10;
+const otpDigits = 6;
+
+/// How long before a new code may be asked for.
+const otpResendSeconds = 30;
+
+enum SignInPhase { idle, busy, otp }
+
+/// The sign-in screens' state. [error] is the last failure to show (null for
+/// none or a cancel); [phone] is the number the code went to.
+@immutable
+class SignInState {
+  const SignInState({this.phase = SignInPhase.idle, this.error, this.phone});
+
+  final SignInPhase phase;
+  final SignInFailureKind? error;
+  final String? phone;
+
+  bool get busy => phase == SignInPhase.busy;
+}
+
+/// The name the provider or the server already knows, to pre-fill the name
+/// step. Null when nothing is known.
+class SignedInName extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String? name) =>
+      state = name == null || name.trim().isEmpty ? null : name.trim();
+}
+
+final signedInNameProvider = NotifierProvider<SignedInName, String?>(
+  SignedInName.new,
+);
+
+final signInControllerProvider =
+    NotifierProvider<SignInController, SignInState>(SignInController.new);
+
+class SignInController extends Notifier<SignInState> {
+  SignInService get _service => ref.read(signInServiceProvider);
+
+  /// Where to go back to after a failed confirm: stays on the OTP screen.
+  String? _phone;
+
+  @override
+  SignInState build() => const SignInState();
+
+  /// Whether the Truecaller button shows.
+  Future<bool> truecallerAvailable() async {
+    try {
+      return await _service.truecallerAvailable();
+    } on Object {
+      return false;
+    }
+  }
+
+  /// The SIM's number without the country code, or null.
+  Future<String?> phoneHint() async {
+    try {
+      final hint = await _service.phoneHint();
+      if (hint == null) return null;
+      final digits = hint.replaceAll(RegExp(r'\D'), '');
+      return digits.length >= phoneDigits
+          ? digits.substring(digits.length - phoneDigits)
+          : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> truecaller() => _run(_service.truecaller);
+  Future<void> google() => _run(_service.google);
+  Future<void> apple() => _run(_service.apple);
+
+  /// Sends the code to the 10 digits in [number].
+  Future<void> sendOtp(String number) async {
+    if (!RegExp('^[6-9][0-9]{${phoneDigits - 1}}\$').hasMatch(number)) {
+      state = const SignInState(error: SignInFailureKind.invalidPhone);
+      return;
+    }
+    final phone = '+91$number';
+    state = const SignInState(phase: SignInPhase.busy);
+    try {
+      await _service.sendCode(
+        phone,
+        onAutoVerified: (result) => unawaited(_finish(result)),
+      );
+      _phone = phone;
+      state = SignInState(phase: SignInPhase.otp, phone: phone);
+    } on SignInFailure catch (e) {
+      _fail(e.kind);
+    }
+  }
+
+  /// Asks for another code to the same number.
+  Future<void> resend() async {
+    final phone = _phone;
+    if (phone == null) return;
+    await sendOtp(phone.substring('+91'.length));
+  }
+
+  /// Back to the phone field.
+  void changeNumber() {
+    _phone = null;
+    state = const SignInState();
+  }
+
+  Future<void> confirm(String code) async {
+    if (state.busy) return;
+    state = SignInState(phase: SignInPhase.busy, phone: _phone);
+    final SignInResult result;
+    try {
+      result = await _service.confirmCode(code);
+    } on SignInFailure catch (e) {
+      _fail(e.kind);
+      return;
+    }
+    await _finish(result);
+  }
+
+  /// Back to the screen the failure came from: the code screen once a code
+  /// was sent, else the sign-in screen. A cancel shows no error.
+  void _fail(SignInFailureKind kind) {
+    final shown = kind == SignInFailureKind.cancelled ? null : kind;
+    state = _phone == null
+        ? SignInState(error: shown)
+        : SignInState(phase: SignInPhase.otp, phone: _phone, error: shown);
+  }
+
+  Future<void> _run(Future<SignInResult> Function() method) async {
+    if (state.busy) return;
+    state = const SignInState(phase: SignInPhase.busy);
+    final SignInResult result;
+    try {
+      result = await method();
+    } on SignInFailure catch (e) {
+      _fail(e.kind);
+      return;
+    }
+    await _finish(result);
+  }
+
+  /// Trades the provider's proof for a session, then moves on. A failure
+  /// becomes the error state.
+  Future<void> _finish(SignInResult result) async {
+    final api = ref.read(apiClientProvider);
+    final platform = ref.read(platformProvider) == TargetPlatform.iOS
+        ? 'ios'
+        : 'android';
+    try {
+      final res = await api.authenticate(
+        result.isTruecaller ? '/v1/auth/truecaller' : '/v1/auth/firebase',
+        result.isTruecaller
+            ? {
+                'authorizationCode': result.authorizationCode,
+                'codeVerifier': result.codeVerifier,
+              }
+            : {'idToken': result.idToken},
+        devicePlatform: platform,
+      );
+      final user = res['user'] as Map<String, Object?>?;
+      final known = user?['name'] as String?;
+      ref
+          .read(signedInNameProvider.notifier)
+          .set(
+            known == null || known.trim().isEmpty ? result.displayName : known,
+          );
+    } on ApiException catch (e) {
+      _fail(
+        e.isNetwork
+            ? SignInFailureKind.network
+            : e.status == 429
+            ? SignInFailureKind.tooManyAttempts
+            : e.status == 409 && e.code == 'identity_conflict'
+            ? SignInFailureKind.identityConflict
+            : e.status == 503
+            ? SignInFailureKind.providerUnavailable
+            : SignInFailureKind.failed,
+      );
+      return;
+    } on Object {
+      _fail(SignInFailureKind.failed);
+      return;
+    }
+    _phone = null;
+    state = const SignInState();
+    final keys = ref.read(keyStoreProvider);
+    final auth = ref.read(authStateProvider.notifier);
+    if (await readOnboarded(keys)) {
+      auth.ready();
+    } else {
+      auth.startOnboarding(await readOnboardingStep(keys));
+    }
+  }
+}

@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
 import 'app/key_store.dart';
+import 'app/platform_services.dart';
 import 'platform/contract.g.dart' show FincyHostApi;
 
 /// Platform glue only: the plugin lookups, then [startApp] (tested).
@@ -13,6 +14,9 @@ Future<void> main() async {
     await startApp(
       keys: const SecureKeyStore(),
       host: FincyHostApi(),
+      signIn: PlatformSignInService(),
+      authenticator: PlatformAuthenticator(),
+      notifications: const PlatformNotificationPermission(),
       dataDir: getApplicationSupportDirectory,
       bundleJson: () => rootBundle.loadString('assets/parser/bundle.json'),
     ),

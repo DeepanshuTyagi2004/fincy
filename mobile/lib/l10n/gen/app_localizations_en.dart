@@ -504,4 +504,237 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancel => 'Cancel';
+
+  @override
+  String get signInTagline1 => 'Know where your money goes.';
+
+  @override
+  String get signInTagline2 => 'Split it without the maths.';
+
+  @override
+  String get signInTruecaller => 'Continue with Truecaller';
+
+  @override
+  String get signInPhoneHint => 'Mobile number';
+
+  @override
+  String get signInPhoneLabel => 'Mobile number, 10 digits';
+
+  @override
+  String get signInGetOtp => 'Get OTP';
+
+  @override
+  String get signInOr => 'or';
+
+  @override
+  String get signInGoogle => 'Continue with Google';
+
+  @override
+  String get signInApple => 'Continue with Apple';
+
+  @override
+  String get signInTerms =>
+      'By continuing you agree to the Terms and Privacy Policy.';
+
+  @override
+  String get signInBusy => 'Signing in';
+
+  @override
+  String get signInErrorInvalidPhone => 'Enter a 10-digit mobile number.';
+
+  @override
+  String get signInErrorNetwork =>
+      'No connection. Check your internet and try again.';
+
+  @override
+  String get signInErrorUnavailable =>
+      'This sign-in method is not available on this build.';
+
+  @override
+  String get signInErrorFailed => 'Sign-in did not work. Try again.';
+
+  @override
+  String get signInErrorTooMany =>
+      'Too many attempts. Wait a few minutes and try again.';
+
+  @override
+  String get signInErrorInvalidCode =>
+      'That code is not right. Check it and try again.';
+
+  @override
+  String get otpTitle => 'Enter the code';
+
+  @override
+  String otpSentTo(String phone) {
+    return 'Sent to $phone';
+  }
+
+  @override
+  String get otpAutoRead => 'Reading the code from SMS';
+
+  @override
+  String otpResendIn(String time) {
+    return 'Resend code in $time';
+  }
+
+  @override
+  String get otpResend => 'Resend code';
+
+  @override
+  String get otpChangeNumber => 'Change number';
+
+  @override
+  String get otpVerify => 'Verify';
+
+  @override
+  String get otpFieldLabel => '6-digit code';
+
+  @override
+  String get nameTitle => 'What should we call you?';
+
+  @override
+  String get nameBody => 'This is how friends see you in splits.';
+
+  @override
+  String get nameField => 'Your name';
+
+  @override
+  String get nameContinue => 'Continue';
+
+  @override
+  String get nameSkip => 'Skip for now';
+
+  @override
+  String get nameSaveFailed =>
+      'Could not save your name. Try again, or skip for now.';
+
+  @override
+  String get swipesNext => 'Next';
+
+  @override
+  String get swipesSkip => 'Skip';
+
+  @override
+  String get swipesDone => 'Get started';
+
+  @override
+  String get swipesTitle1 => 'Tracks itself';
+
+  @override
+  String get swipesBody1 =>
+      'Fincy reads your bank SMS on this phone and sorts every payment. No typing, no spreadsheets.';
+
+  @override
+  String get swipesTitle2 => 'Splits without typing';
+
+  @override
+  String get swipesBody2 =>
+      'Pick a payment and your friends. Fincy does the maths.';
+
+  @override
+  String get swipesTitle3 => 'Private by design';
+
+  @override
+  String get swipesBody3 =>
+      'Your messages are read on your phone. Their text never leaves it.';
+
+  @override
+  String swipesPage(int n, int total) {
+    return 'Page $n of $total';
+  }
+
+  @override
+  String get shortcutsTitle => 'Set up Shortcuts';
+
+  @override
+  String get shortcutsBody =>
+      'iPhone has no SMS access, so a Shortcut hands each bank message to Fincy. Three steps.';
+
+  @override
+  String get shortcutsStep1 => 'Add the shortcut';
+
+  @override
+  String get shortcutsStep1Body => 'Tap Add to Shortcuts, then Add Shortcut.';
+
+  @override
+  String get shortcutsStep2 => 'Turn it on';
+
+  @override
+  String get shortcutsStep2Body =>
+      'Tap Open Automation and switch the automation on.';
+
+  @override
+  String get shortcutsStep3 => 'Allow it once';
+
+  @override
+  String get shortcutsStep3Body => 'Tap Allow the first time it runs.';
+
+  @override
+  String get shortcutsDone => 'I have set it up';
+
+  @override
+  String get shortcutsLater => 'Set up later';
+
+  @override
+  String get notifTitle => 'Stay in the loop';
+
+  @override
+  String get notifBody =>
+      'Fincy can nudge you at the right moment. You choose which, any time in Settings.';
+
+  @override
+  String get notifSplit => 'Split prompts';
+
+  @override
+  String get notifSplitBody => 'When a payment looks like one you share.';
+
+  @override
+  String get notifUnusual => 'Unusual spending';
+
+  @override
+  String get notifUnusualBody => 'A heads up before a bill surprises you.';
+
+  @override
+  String get notifAllow => 'Allow notifications';
+
+  @override
+  String get notifNotNow => 'Not now';
+
+  @override
+  String get importFlowDone => 'Finish';
+
+  @override
+  String get lockTitle => 'Unlock Fincy';
+
+  @override
+  String get lockBody => 'Use your fingerprint, face or phone PIN to continue.';
+
+  @override
+  String get lockButton => 'Unlock';
+
+  @override
+  String get lockUsePin => 'Use phone PIN instead';
+
+  @override
+  String get lockFailed => 'Could not unlock. Try again.';
+
+  @override
+  String get lockChipLocked => 'Locked';
+
+  @override
+  String get lockChipPhone => 'On this phone';
+
+  @override
+  String get lockChipHidden => 'Amounts hidden';
+
+  @override
+  String get lockReason => 'Unlock Fincy';
+
+  @override
+  String get signInErrorConflict =>
+      'This sign-in is already linked to another Fincy account. Use the method you first signed up with.';
+
+  @override
+  String get signInErrorProvider =>
+      'This sign-in method is not working right now. Try again later or use another method.';
 }
