@@ -1,0 +1,483 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/auth/entitlement.dart';
+import '../../app/categories.dart';
+import '../../app/routes.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/profile_tokens.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/orb.dart';
+import '../../widgets/pill.dart';
+import '../../widgets/states.dart';
+import '../shell/not_found_page.dart';
+import 'profile_frame.dart';
+import 'profile_providers.dart';
+
+/// The sections of `/settings/:section`.
+abstract final class SettingsSections {
+  static const notifications = 'notifications';
+  static const privacy = 'privacy';
+  static const categories = 'categories';
+  static const plan = 'plan';
+  static const statementImport = 'import';
+  static const export = 'export';
+  static const signOut = 'signout';
+  static const deleteAccount = 'delete';
+}
+
+String _themeLabel(AppLocalizations l10n, ThemeChoice c) => switch (c) {
+  ThemeChoice.system => l10n.themeSystem,
+  ThemeChoice.dark => l10n.themeDark,
+  ThemeChoice.light => l10n.themeLight,
+  ThemeChoice.auto => l10n.themeAuto,
+};
+
+class SettingsPage extends ConsumerWidget {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final choice = ref.watch(themeChoiceProvider);
+    final lock = ref.watch(appLockSettingsProvider);
+    final user = ref.watch(profileProvider).value;
+    final premium = ref.watch(entitlementProvider).premium;
+    Widget nav(IconData icon, String title, String section) => navRow(
+      context,
+      icon: icon,
+      title: title,
+      route: Routes.settingsOf(section),
+    );
+    return ProfileFrame(
+      title: l10n.settingsTitle,
+      children: [
+        Row(
+          children: [
+            Orb(
+              id: 'me',
+              hue: user?.orbHue,
+              size: ProfileTokens.smallOrb,
+              label: l10n.profileOrbLabel,
+            ),
+            const SizedBox(width: Space.s16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(user?.name ?? '', style: text.titleLarge),
+                  if (user?.phone != null)
+                    Text(
+                      user!.phone!,
+                      style: text.bodyMedium!.copyWith(color: colors.text3),
+                    ),
+                  const SizedBox(height: Space.s8),
+                  FincyPill(label: premium ? l10n.planPremium : l10n.planFree),
+                ],
+              ),
+            ),
+          ],
+        ),
+        RowGroup(
+          title: l10n.settingsAppearance,
+          rows: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.s12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(l10n.settingsTheme, style: text.titleMedium),
+                  ),
+                  const SizedBox(height: Space.s8),
+                  Wrap(
+                    spacing: Space.s8,
+                    runSpacing: Space.s8,
+                    children: [
+                      for (final c in ThemeChoice.values)
+                        ChoiceChip(
+                          label: Text(_themeLabel(l10n, c)),
+                          selected: c == choice,
+                          onSelected: (_) => runGuarded(
+                            context,
+                            () => ref.read(themeChoiceProvider.notifier).set(c),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (lock.available)
+          RowGroup(
+            title: l10n.settingsSecurity,
+            rows: [_AppLockRow(settings: lock)],
+          ),
+        RowGroup(
+          title: l10n.settingsYourData,
+          rows: [
+            nav(
+              Icons.notifications_outlined,
+              l10n.settingsNotifications,
+              SettingsSections.notifications,
+            ),
+            nav(
+              Icons.shield_outlined,
+              l10n.settingsPrivacy,
+              SettingsSections.privacy,
+            ),
+            nav(
+              Icons.tag,
+              l10n.settingsCategories,
+              SettingsSections.categories,
+            ),
+            nav(
+              Icons.receipt_long_outlined,
+              l10n.settingsImport,
+              SettingsSections.statementImport,
+            ),
+            nav(Icons.ios_share, l10n.settingsExport, SettingsSections.export),
+          ],
+        ),
+        RowGroup(
+          title: l10n.settingsPlan,
+          rows: [
+            nav(Icons.star_outline, l10n.settingsPlan, SettingsSections.plan),
+          ],
+        ),
+        RowGroup(
+          title: l10n.settingsAccount,
+          rows: [
+            nav(Icons.logout, l10n.settingsSignOut, SettingsSections.signOut),
+            nav(
+              Icons.delete_outline,
+              l10n.settingsDelete,
+              SettingsSections.deleteAccount,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _AppLockRow extends StatefulWidget {
+  const _AppLockRow({required this.settings});
+
+  final AppLockSettings settings;
+
+  @override
+  State<_AppLockRow> createState() => _AppLockRowState();
+}
+
+class _AppLockRowState extends State<_AppLockRow> {
+  bool? _on;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.settings.isEnabled().then((v) {
+      if (mounted) setState(() => _on = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ListRow(
+      icon: Icons.lock_outline,
+      title: l10n.settingsAppLock,
+      semanticsLabel: l10n.settingsAppLock,
+      trailing: Switch(
+        value: _on ?? false,
+        onChanged: _on == null
+            ? null
+            : (v) async {
+                final ok = await runGuarded(
+                  context,
+                  () => widget.settings.setEnabled(v),
+                );
+                if (ok && mounted) setState(() => _on = v);
+              },
+      ),
+    );
+  }
+}
+
+/// One of the pages under `/settings/:section`.
+class SettingsSectionPage extends ConsumerWidget {
+  const SettingsSectionPage({super.key, required this.section});
+
+  final String section;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return switch (section) {
+      SettingsSections.notifications => _InfoSection(
+        title: l10n.settingsNotifications,
+        icon: Icons.notifications_outlined,
+        message: l10n.notificationsBody,
+      ),
+      SettingsSections.privacy => const _PrivacySection(),
+      SettingsSections.categories => const _CategoriesSection(),
+      SettingsSections.plan => const _PlanSection(),
+      SettingsSections.statementImport => _InfoSection(
+        title: l10n.settingsImport,
+        icon: Icons.receipt_long_outlined,
+        message: l10n.importSectionBody,
+      ),
+      SettingsSections.export => _InfoSection(
+        title: l10n.settingsExport,
+        icon: Icons.ios_share,
+        message: l10n.exportSectionBody,
+      ),
+      SettingsSections.signOut => const _SignOutSection(),
+      SettingsSections.deleteAccount => const _DeleteSection(),
+      _ => const NotFoundPage(),
+    };
+  }
+}
+
+class _InfoSection extends StatelessWidget {
+  const _InfoSection({
+    required this.title,
+    required this.icon,
+    required this.message,
+  });
+
+  final String title;
+  final IconData icon;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => ProfileFrame.state(
+    title: title,
+    state: EmptyState(icon: icon, title: title, message: message),
+  );
+}
+
+class _PrivacySection extends ConsumerWidget {
+  const _PrivacySection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    return asyncFrame(
+      context,
+      ref,
+      title: l10n.settingsPrivacy,
+      provider: profileProvider,
+      builder: (user) => ProfileFrame(
+        title: l10n.settingsPrivacy,
+        children: [
+          Text(
+            l10n.privacyBody,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium!.copyWith(color: colors.text2),
+          ),
+          RowGroup(
+            rows: [
+              ListRow(
+                icon: Icons.groups_outlined,
+                title: l10n.privacyRegistryTitle,
+                subtitle: l10n.privacyRegistrySubtitle,
+                semanticsLabel: l10n.privacyRegistryTitle,
+                trailing: Switch(
+                  value: user.registryOptIn,
+                  onChanged: (v) => runGuarded(
+                    context,
+                    () =>
+                        ref.read(profileProvider.notifier).setRegistryOptIn(v),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CategoriesSection extends StatelessWidget {
+  const _CategoriesSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ProfileFrame(
+      title: l10n.settingsCategories,
+      children: [
+        RowGroup(
+          rows: [
+            for (final key in kCategories)
+              ListRow(title: categoryLabel(context, key)),
+          ],
+        ),
+        RowGroup(
+          rows: [
+            navRow(
+              context,
+              icon: Icons.tag,
+              title: l10n.rulesTitle,
+              route: Routes.rules,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _PlanSection extends ConsumerWidget {
+  const _PlanSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final premium = ref.watch(entitlementProvider).premium;
+    return ProfileFrame(
+      title: l10n.settingsPlan,
+      children: [
+        Text(
+          premium ? l10n.planPremium : l10n.planFree,
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        const SizedBox(height: Space.s8),
+        Text(
+          premium ? l10n.planPremiumBody : l10n.planFreeBody,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
+        ),
+        if (!premium) ...[
+          const SizedBox(height: Space.s24),
+          FincyButton(
+            label: l10n.planUpgrade,
+            onPressed: () => context.push(Routes.paywall),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A full-screen confirmation that runs [action] and shows its failure.
+class _ConfirmScreen extends StatefulWidget {
+  const _ConfirmScreen({
+    required this.title,
+    required this.message,
+    required this.confirmLabel,
+    required this.destructive,
+    required this.action,
+    this.secondLabel,
+    this.secondAction,
+  });
+
+  final String title;
+  final String message;
+  final String confirmLabel;
+  final bool destructive;
+  final Future<void> Function() action;
+  final String? secondLabel;
+  final Future<void> Function()? secondAction;
+
+  @override
+  State<_ConfirmScreen> createState() => _ConfirmScreenState();
+}
+
+class _ConfirmScreenState extends State<_ConfirmScreen> {
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    final ok = await runGuarded(context, action);
+    if (mounted && !ok) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    return ProfileFrame(
+      title: widget.title,
+      children: [
+        Text(widget.title, style: text.headlineMedium),
+        const SizedBox(height: Space.s8),
+        Text(
+          widget.message,
+          style: text.bodyMedium!.copyWith(color: context.fincyColors.text2),
+        ),
+        const SizedBox(height: Space.s24),
+        FincyButton(
+          label: widget.confirmLabel,
+          kind: widget.destructive
+              ? FincyButtonKind.destructive
+              : FincyButtonKind.primary,
+          onPressed: _busy ? null : () => _run(widget.action),
+        ),
+        if (widget.secondAction != null) ...[
+          const SizedBox(height: Space.s12),
+          FincyButton(
+            label: widget.secondLabel!,
+            kind: FincyButtonKind.secondary,
+            onPressed: _busy ? null : () => _run(widget.secondAction!),
+          ),
+        ],
+        const SizedBox(height: Space.s12),
+        FincyButton(
+          label: l10n.cancel,
+          kind: FincyButtonKind.text,
+          onPressed: _busy ? null : () => context.pop(),
+        ),
+      ],
+    );
+  }
+}
+
+class _SignOutSection extends ConsumerWidget {
+  const _SignOutSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final actions = ref.read(accountActionsProvider);
+    return _ConfirmScreen(
+      title: l10n.signOutTitle,
+      message: l10n.signOutMessage,
+      confirmLabel: l10n.signOutConfirm,
+      destructive: false,
+      action: actions.signOut,
+      secondLabel: l10n.signOutAll,
+      secondAction: actions.signOutEverywhere,
+    );
+  }
+}
+
+class _DeleteSection extends ConsumerWidget {
+  const _DeleteSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return _ConfirmScreen(
+      title: l10n.deleteTitle,
+      message: l10n.deleteMessage,
+      confirmLabel: l10n.deleteConfirm,
+      destructive: true,
+      action: ref.read(accountActionsProvider).deleteAccount,
+    );
+  }
+}

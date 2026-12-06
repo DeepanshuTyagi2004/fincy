@@ -222,6 +222,14 @@ final class FincyEngine {
     return MonthSummary(spend: spend, income: income, needsReview: needsReview);
   }
 
+  /// Deletes every row of every table: the ledger, the budgets and the rules.
+  /// Used once the account is deleted on the server.
+  Future<void> wipe() => _db.transaction(() async {
+    for (final table in _db.allTables) {
+      await _db.delete(table).go();
+    }
+  });
+
   Future<void> close() => _db.close();
 }
 

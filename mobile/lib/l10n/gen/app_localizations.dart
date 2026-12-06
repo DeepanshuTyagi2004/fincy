@@ -903,6 +903,846 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @profileLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your profile'**
+  String get profileLoading;
+
+  /// No description provided for @profileLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load'**
+  String get profileLoadErrorTitle;
+
+  /// No description provided for @profileLoadErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get profileLoadErrorMessage;
+
+  /// No description provided for @profileRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get profileRetry;
+
+  /// No description provided for @profileActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Try again.'**
+  String get profileActionFailed;
+
+  /// No description provided for @profileEditAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get profileEditAction;
+
+  /// No description provided for @profileOrbLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your orb'**
+  String get profileOrbLabel;
+
+  /// No description provided for @profilePersonalityStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting started'**
+  String get profilePersonalityStarting;
+
+  /// No description provided for @profilePersonalitySaver.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady saver'**
+  String get profilePersonalitySaver;
+
+  /// No description provided for @profilePersonalityBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced'**
+  String get profilePersonalityBalanced;
+
+  /// No description provided for @profilePersonalityTight.
+  ///
+  /// In en, this message translates to:
+  /// **'Tight month'**
+  String get profilePersonalityTight;
+
+  /// No description provided for @profilePersonalityOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Overspending'**
+  String get profilePersonalityOver;
+
+  /// No description provided for @planPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get planPremium;
+
+  /// No description provided for @planFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get planFree;
+
+  /// No description provided for @profileStatSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings rate'**
+  String get profileStatSavings;
+
+  /// No description provided for @profileStatPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments tracked'**
+  String get profileStatPayments;
+
+  /// No description provided for @profileStatMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Months tracked'**
+  String get profileStatMonths;
+
+  /// No description provided for @profileGroupYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get profileGroupYou;
+
+  /// No description provided for @profileGroupMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Your money'**
+  String get profileGroupMoney;
+
+  /// No description provided for @profileGroupApp.
+  ///
+  /// In en, this message translates to:
+  /// **'The app'**
+  String get profileGroupApp;
+
+  /// No description provided for @yearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your year'**
+  String get yearTitle;
+
+  /// No description provided for @milestonesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestones'**
+  String get milestonesTitle;
+
+  /// No description provided for @inviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite friends'**
+  String get inviteTitle;
+
+  /// No description provided for @banksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank accounts'**
+  String get banksTitle;
+
+  /// No description provided for @upiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My UPI IDs'**
+  String get upiTitle;
+
+  /// No description provided for @profileRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring payments'**
+  String get profileRecurring;
+
+  /// No description provided for @rulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories and rules'**
+  String get rulesTitle;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @languageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageTitle;
+
+  /// No description provided for @helpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help and what is new'**
+  String get helpTitle;
+
+  /// No description provided for @editProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get editProfileTitle;
+
+  /// No description provided for @editProfileOrbColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Orb colour'**
+  String get editProfileOrbColour;
+
+  /// No description provided for @editProfileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get editProfileName;
+
+  /// No description provided for @editProfileNameError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name'**
+  String get editProfileNameError;
+
+  /// No description provided for @editProfileEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email (optional)'**
+  String get editProfileEmail;
+
+  /// No description provided for @editProfileEmailError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email'**
+  String get editProfileEmailError;
+
+  /// No description provided for @editProfileSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get editProfileSave;
+
+  /// No description provided for @banksEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts yet'**
+  String get banksEmptyTitle;
+
+  /// No description provided for @banksEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts show up here as Fincy reads your bank messages.'**
+  String get banksEmptyMessage;
+
+  /// No description provided for @upiEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No UPI IDs yet'**
+  String get upiEmptyTitle;
+
+  /// No description provided for @upiEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy cannot tell your own UPI IDs from payees yet, so none are listed.'**
+  String get upiEmptyMessage;
+
+  /// No description provided for @languageNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The app is in English for now. More Indian languages are coming.'**
+  String get languageNote;
+
+  /// No description provided for @inviteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends who join with your code get 30 days of Premium, and so do you.'**
+  String get inviteBody;
+
+  /// No description provided for @inviteYourCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Your code'**
+  String get inviteYourCode;
+
+  /// No description provided for @inviteCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get inviteCopy;
+
+  /// No description provided for @inviteCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get inviteCopied;
+
+  /// No description provided for @helpWhatsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'What is new'**
+  String get helpWhatsNew;
+
+  /// No description provided for @helpQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions'**
+  String get helpQuestions;
+
+  /// No description provided for @helpNew1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Orbs'**
+  String get helpNew1Title;
+
+  /// No description provided for @helpNew1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Every person gets their own glass orb.'**
+  String get helpNew1Body;
+
+  /// No description provided for @helpNew2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Split limit'**
+  String get helpNew2Title;
+
+  /// No description provided for @helpNew2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'3 free splits a day, then a short wait.'**
+  String get helpNew2Body;
+
+  /// No description provided for @helpNew3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends'**
+  String get helpNew3Title;
+
+  /// No description provided for @helpNew3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'A year of spending, month by month.'**
+  String get helpNew3Body;
+
+  /// No description provided for @helpFaq1Q.
+  ///
+  /// In en, this message translates to:
+  /// **'Why does Fincy need SMS access?'**
+  String get helpFaq1Q;
+
+  /// No description provided for @helpFaq1A.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank alerts are the only place your payments are written down. Fincy reads transaction messages on your phone and ignores everything else.'**
+  String get helpFaq1A;
+
+  /// No description provided for @helpFaq2Q.
+  ///
+  /// In en, this message translates to:
+  /// **'Is my data uploaded?'**
+  String get helpFaq2Q;
+
+  /// No description provided for @helpFaq2A.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments, categories and splits stay on this phone. Only category votes for a UPI ID are shared, and only if you opt in, never amounts or names.'**
+  String get helpFaq2A;
+
+  /// No description provided for @helpFaq3Q.
+  ///
+  /// In en, this message translates to:
+  /// **'How are splits counted?'**
+  String get helpFaq3Q;
+
+  /// No description provided for @helpFaq3A.
+  ///
+  /// In en, this message translates to:
+  /// **'Each expense you split counts once, however many people share it. Free includes 3 a day; Premium has no limit.'**
+  String get helpFaq3A;
+
+  /// No description provided for @helpFaq4Q.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I cancel Premium?'**
+  String get helpFaq4Q;
+
+  /// No description provided for @helpFaq4A.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Plan, and choose Manage. You keep Premium until the end of the period you paid for.'**
+  String get helpFaq4A;
+
+  /// No description provided for @categoryFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food and dining'**
+  String get categoryFood;
+
+  /// No description provided for @categoryGroceries.
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries'**
+  String get categoryGroceries;
+
+  /// No description provided for @categoryTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get categoryTransport;
+
+  /// No description provided for @categoryFuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel'**
+  String get categoryFuel;
+
+  /// No description provided for @categoryShopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get categoryShopping;
+
+  /// No description provided for @categoryRent.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent'**
+  String get categoryRent;
+
+  /// No description provided for @categoryUtilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Utilities'**
+  String get categoryUtilities;
+
+  /// No description provided for @categorySubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get categorySubscriptions;
+
+  /// No description provided for @categoryEntertainment.
+  ///
+  /// In en, this message translates to:
+  /// **'Entertainment'**
+  String get categoryEntertainment;
+
+  /// No description provided for @categoryTravel.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get categoryTravel;
+
+  /// No description provided for @categoryPersonalTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal transfer'**
+  String get categoryPersonalTransfer;
+
+  /// No description provided for @categoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get categoryOther;
+
+  /// No description provided for @rulesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'What Fincy learned from your corrections. Remove a rule and Fincy asks about it again.'**
+  String get rulesIntro;
+
+  /// No description provided for @rulesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rules yet. Fincy learns one each time you correct a category.'**
+  String get rulesEmpty;
+
+  /// No description provided for @rulesAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a rule'**
+  String get rulesAddTitle;
+
+  /// No description provided for @rulesPatternLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Payee name or UPI ID'**
+  String get rulesPatternLabel;
+
+  /// No description provided for @rulesAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Save rule'**
+  String get rulesAdd;
+
+  /// No description provided for @yearEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a budget first'**
+  String get yearEmptyTitle;
+
+  /// No description provided for @yearEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your year shows the days you stayed under your overall monthly budget.'**
+  String get yearEmptyMessage;
+
+  /// No description provided for @yearEmptyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Budgets'**
+  String get yearEmptyAction;
+
+  /// No description provided for @yearLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Teal dots are days under budget.'**
+  String get yearLegend;
+
+  /// No description provided for @milestoneTracked30.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days tracked'**
+  String get milestoneTracked30;
+
+  /// No description provided for @milestoneTracked90.
+  ///
+  /// In en, this message translates to:
+  /// **'90 days tracked'**
+  String get milestoneTracked90;
+
+  /// No description provided for @milestonePayments100.
+  ///
+  /// In en, this message translates to:
+  /// **'100 payments tracked'**
+  String get milestonePayments100;
+
+  /// No description provided for @milestonePayments500.
+  ///
+  /// In en, this message translates to:
+  /// **'500 payments tracked'**
+  String get milestonePayments500;
+
+  /// No description provided for @milestoneFirstRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Teach Fincy a rule'**
+  String get milestoneFirstRule;
+
+  /// No description provided for @milestoneInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite a friend'**
+  String get milestoneInvite;
+
+  /// No description provided for @milestonesGroupDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get milestonesGroupDone;
+
+  /// No description provided for @milestonesGroupProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get milestonesGroupProgress;
+
+  /// No description provided for @milestonesGroupTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get milestonesGroupTodo;
+
+  /// No description provided for @settingsAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsTheme;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get themeAuto;
+
+  /// No description provided for @settingsSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get settingsSecurity;
+
+  /// No description provided for @settingsAppLock.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get settingsAppLock;
+
+  /// No description provided for @settingsYourData.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get settingsYourData;
+
+  /// No description provided for @settingsNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get settingsNotifications;
+
+  /// No description provided for @settingsPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Data and privacy'**
+  String get settingsPrivacy;
+
+  /// No description provided for @settingsCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get settingsCategories;
+
+  /// No description provided for @settingsImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a statement'**
+  String get settingsImport;
+
+  /// No description provided for @settingsExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get settingsExport;
+
+  /// No description provided for @settingsPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get settingsPlan;
+
+  /// No description provided for @settingsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsAccount;
+
+  /// No description provided for @settingsSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get settingsSignOut;
+
+  /// No description provided for @settingsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDelete;
+
+  /// No description provided for @notificationsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads payment notifications only when you allow it in your phone settings.'**
+  String get notificationsBody;
+
+  /// No description provided for @importSectionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement import is coming in a later update.'**
+  String get importSectionBody;
+
+  /// No description provided for @exportSectionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Data export is coming in a later update.'**
+  String get exportSectionBody;
+
+  /// No description provided for @privacyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments, categories and splits stay on this phone.'**
+  String get privacyBody;
+
+  /// No description provided for @privacyRegistryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share category votes'**
+  String get privacyRegistryTitle;
+
+  /// No description provided for @privacyRegistrySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help others see common categories for a UPI ID. Never amounts or names.'**
+  String get privacyRegistrySubtitle;
+
+  /// No description provided for @planPremiumBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have Premium.'**
+  String get planPremiumBody;
+
+  /// No description provided for @planFreeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are on the Free plan.'**
+  String get planFreeBody;
+
+  /// No description provided for @planUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to Premium'**
+  String get planUpgrade;
+
+  /// No description provided for @signOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get signOutTitle;
+
+  /// No description provided for @signOutMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments stay on this phone. You sign in again to use Fincy.'**
+  String get signOutMessage;
+
+  /// No description provided for @signOutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOutConfirm;
+
+  /// No description provided for @signOutAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of all devices'**
+  String get signOutAll;
+
+  /// No description provided for @deleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteTitle;
+
+  /// No description provided for @deleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes your account and everything stored on our servers, then clears the payments on this phone. It cannot be undone. You will be asked to sign in again to confirm.'**
+  String get deleteMessage;
+
+  /// No description provided for @deleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify and delete'**
+  String get deleteConfirm;
+
+  /// No description provided for @banksPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} payment} other{{count} payments}}'**
+  String banksPayments(int count);
+
+  /// No description provided for @languageSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{language}, selected'**
+  String languageSelected(String language);
+
+  /// No description provided for @inviteCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your code, {code}'**
+  String inviteCodeLabel(String code);
+
+  /// No description provided for @inviteJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No one has joined yet} one{{count} friend joined} other{{count} friends joined}}'**
+  String inviteJoined(int count);
+
+  /// No description provided for @inviteMonthsEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} free month earned} other{{count} free months earned}}'**
+  String inviteMonthsEarned(int count);
+
+  /// No description provided for @rulesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} rule} other{{count} rules}}'**
+  String rulesCount(int count);
+
+  /// No description provided for @rulesRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove rule for {pattern}'**
+  String rulesRemove(String pattern);
+
+  /// No description provided for @yearUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'{under} of {tracked} days under budget'**
+  String yearUnder(int under, int tracked);
+
+  /// No description provided for @yearBestMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Best month: {month}, {days} days'**
+  String yearBestMonth(String month, int days);
+
+  /// No description provided for @yearLongestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest streak: {days} days'**
+  String yearLongestStreak(int days);
+
+  /// No description provided for @milestoneProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} of {target}'**
+  String milestoneProgress(int value, int target);
+
+  /// No description provided for @milestonesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done'**
+  String milestonesDone(int done, int total);
+
+  /// No description provided for @milestonesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{progress} in progress, {todo} to go'**
+  String milestonesLeft(int progress, int todo);
 }
 
 class _AppLocalizationsDelegate

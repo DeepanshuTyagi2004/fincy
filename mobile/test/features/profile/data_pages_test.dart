@@ -1,0 +1,171 @@
+import 'package:fincy/widgets/states.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/entries.dart';
+import '../../support/fake_api.dart';
+import '../../support/profile_harness.dart';
+import '../../support/shell_harness.dart';
+
+void main() {
+  group('rules', () {
+    shellTest('empty, add a rule, remove it', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(tester, engine, location: '/rules');
+      expect(find.text('0 rules'), findsOneWidget);
+      expect(find.textContaining('No rules yet'), findsOneWidget);
+
+      // An empty payee is ignored.
+      await tapText(tester, 'Save rule');
+      await tester.drag(find.byType(ListView), const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      expect(find.text('0 rules'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), ' Swiggy ');
+      await tester.tap(find.text('Groceries'));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Save rule');
+      await tester.drag(find.byType(ListView), const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      expect(find.text('1 rule'), findsOneWidget);
+      expect(find.text('swiggy'), findsOneWidget);
+      final rules = (await tester.runAsync(engine.rules))!;
+      expect(rules.single.category, 'groceries');
+
+      await tester.tap(find.byTooltip('Remove rule for swiggy'));
+      await settleReal(tester);
+      expect(find.text('0 rules'), findsOneWidget);
+    });
+
+    shellTest('a failed save says so and keeps the text', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = (await tester.runAsync(openMemoryEngine))!;
+      await rig.pump(tester, engine, location: '/rules');
+      await tester.enterText(find.byType(TextField), 'Shop');
+      await tester.runAsync(engine.close);
+      await tapText(tester, 'Save rule');
+      expect(find.text('That did not work. Try again.'), findsOneWidget);
+      expect(find.text('Shop'), findsOneWidget);
+    });
+
+    shellTest('an unknown category key is shown as it is', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await tester.runAsync(() => engine.upsertRule('x', 'weird'));
+      await rig.pump(tester, engine, location: '/rules');
+      expect(find.text('weird'), findsOneWidget);
+    });
+
+    shellTest('a failed remove says so', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await tester.runAsync(() => engine.upsertRule('x', 'food'));
+      await rig.pump(tester, engine, location: '/rules');
+      await tester.runAsync(engine.close);
+      await tester.tap(find.byTooltip('Remove rule for x'));
+      await tester.pumpAndSettle();
+      expect(find.text('That did not work. Try again.'), findsOneWidget);
+    });
+  });
+
+  group('year', () {
+    shellTest('without an overall budget it asks for one', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(tester, engine, location: '/year');
+      expect(find.text('Set a budget first'), findsOneWidget);
+      await tester.tap(find.text('Open Budgets'));
+      await tester.pumpAndSettle();
+      expect(find.text('Set a budget first'), findsNothing);
+    });
+
+    shellTest('with a budget it counts the days under it', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await tester.runAsync(() => engine.setBudget(monthlyPaise: 31000));
+      await tester.runAsync(
+        () => engine.setBudget(category: 'food', monthlyPaise: 5000),
+      );
+      await rig.pump(
+        tester,
+        engine,
+        location: '/year',
+        overrides: [
+          ledgerOf([
+            entry(id: 1, paise: 500, at: DateTime.utc(2026, 12, 2, 6)),
+            entry(id: 2, paise: 5000, at: DateTime.utc(2026, 12, 3, 6)),
+          ]),
+        ],
+      );
+      expect(find.text('7 of 8 days under budget'), findsOneWidget);
+      expect(find.text('Best month: December, 7 days'), findsOneWidget);
+      expect(find.text('Longest streak: 6 days'), findsOneWidget);
+    });
+
+    shellTest('fits 320 dp at 200% text', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await tester.runAsync(() => engine.setBudget(monthlyPaise: 31000));
+      await rig.pump(
+        tester,
+        engine,
+        location: '/year',
+        size: const Size(320, 568),
+        textScale: 2,
+        dark: false,
+        overrides: [
+          ledgerOf([entry(id: 1, at: DateTime.utc(2026, 12, 2))]),
+        ],
+      );
+      expect(find.byType(ErrorState), findsNothing);
+    });
+  });
+
+  group('milestones', () {
+    shellTest('groups done, in progress and not yet', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      rig.api.on(
+        'GET',
+        '/v1/referrals/me',
+        (_) => const FakeReply(200, {
+          'code': 'X',
+          'joined': 1,
+          'freeMonthsEarned': 1,
+        }),
+      );
+      final engine = await openEngine(tester);
+      await rig.pump(
+        tester,
+        engine,
+        location: '/milestones',
+        overrides: [
+          ledgerOf([
+            for (var i = 0; i < 3; i++)
+              entry(id: i, at: DateTime.utc(2026, 10, 1)),
+          ]),
+        ],
+      );
+      expect(find.text('Done'), findsOneWidget);
+      expect(find.text('In progress'), findsOneWidget);
+      expect(find.text('Not yet'), findsOneWidget);
+      expect(find.text('Invite a friend'), findsOneWidget);
+      expect(find.text('69 of 90'), findsOneWidget);
+      expect(find.text('2 of 6 done'), findsOneWidget);
+    });
+
+    shellTest('nothing done: no done group', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(
+        tester,
+        engine,
+        location: '/milestones',
+        overrides: [ledgerOf(const <LedgerEntry>[])],
+      );
+      expect(find.text('Done'), findsNothing);
+      expect(find.text('0 of 6 done'), findsOneWidget);
+    });
+  });
+}

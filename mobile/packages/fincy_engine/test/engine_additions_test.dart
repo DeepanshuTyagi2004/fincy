@@ -230,4 +230,14 @@ void main() {
       expect(found.last.nextExpected, DateTime.utc(2027, 1, 20, 4));
     });
   });
+
+  test('wipe deletes the ledger, budgets and rules', () async {
+    await add(100, DateTime.utc(2026, 1, 5, 4), payee: 'Shop');
+    await engine.setBudget(monthlyPaise: 5000);
+    await engine.upsertRule('shop', 'food');
+    await engine.wipe();
+    expect(await engine.watchLedger().first, isEmpty);
+    expect(await engine.budgets(), isEmpty);
+    expect(await engine.rules(), isEmpty);
+  });
 }

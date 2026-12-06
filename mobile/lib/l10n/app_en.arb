@@ -666,5 +666,251 @@
   "cancel": "Cancel",
   "@cancel": {
     "description": "Button that closes a confirm dialog without doing anything."
+  },
+  "profileTitle": "Profile",
+  "profileLoading": "Loading your profile",
+  "profileLoadErrorTitle": "Could not load",
+  "profileLoadErrorMessage": "Check your connection and try again.",
+  "profileRetry": "Try again",
+  "profileActionFailed": "That did not work. Try again.",
+  "profileEditAction": "Edit profile",
+  "profileOrbLabel": "Your orb",
+  "profilePersonalityStarting": "Getting started",
+  "profilePersonalitySaver": "Steady saver",
+  "profilePersonalityBalanced": "Balanced",
+  "profilePersonalityTight": "Tight month",
+  "profilePersonalityOver": "Overspending",
+  "planPremium": "Premium",
+  "planFree": "Free",
+  "profileStatSavings": "Savings rate",
+  "profileStatPayments": "Payments tracked",
+  "profileStatMonths": "Months tracked",
+  "profileGroupYou": "You",
+  "profileGroupMoney": "Your money",
+  "profileGroupApp": "The app",
+  "yearTitle": "Your year",
+  "milestonesTitle": "Milestones",
+  "inviteTitle": "Invite friends",
+  "banksTitle": "Bank accounts",
+  "upiTitle": "My UPI IDs",
+  "profileRecurring": "Recurring payments",
+  "rulesTitle": "Categories and rules",
+  "settingsTitle": "Settings",
+  "languageTitle": "Language",
+  "helpTitle": "Help and what is new",
+  "editProfileTitle": "Edit profile",
+  "editProfileOrbColour": "Orb colour",
+  "editProfileName": "Name",
+  "editProfileNameError": "Enter your name",
+  "editProfileEmail": "Email (optional)",
+  "editProfileEmailError": "Enter a valid email",
+  "editProfileSave": "Save",
+  "banksEmptyTitle": "No accounts yet",
+  "banksEmptyMessage": "Accounts show up here as Fincy reads your bank messages.",
+  "upiEmptyTitle": "No UPI IDs yet",
+  "upiEmptyMessage": "Fincy cannot tell your own UPI IDs from payees yet, so none are listed.",
+  "languageNote": "The app is in English for now. More Indian languages are coming.",
+  "inviteBody": "Friends who join with your code get 30 days of Premium, and so do you.",
+  "inviteYourCode": "Your code",
+  "inviteCopy": "Copy code",
+  "inviteCopied": "Code copied",
+  "helpWhatsNew": "What is new",
+  "helpQuestions": "Questions",
+  "helpNew1Title": "Orbs",
+  "helpNew1Body": "Every person gets their own glass orb.",
+  "helpNew2Title": "Split limit",
+  "helpNew2Body": "3 free splits a day, then a short wait.",
+  "helpNew3Title": "Trends",
+  "helpNew3Body": "A year of spending, month by month.",
+  "helpFaq1Q": "Why does Fincy need SMS access?",
+  "helpFaq1A": "Bank alerts are the only place your payments are written down. Fincy reads transaction messages on your phone and ignores everything else.",
+  "helpFaq2Q": "Is my data uploaded?",
+  "helpFaq2A": "Your payments, categories and splits stay on this phone. Only category votes for a UPI ID are shared, and only if you opt in, never amounts or names.",
+  "helpFaq3Q": "How are splits counted?",
+  "helpFaq3A": "Each expense you split counts once, however many people share it. Free includes 3 a day; Premium has no limit.",
+  "helpFaq4Q": "How do I cancel Premium?",
+  "helpFaq4A": "Open Settings, then Plan, and choose Manage. You keep Premium until the end of the period you paid for.",
+  "categoryFood": "Food and dining",
+  "categoryGroceries": "Groceries",
+  "categoryTransport": "Transport",
+  "categoryFuel": "Fuel",
+  "categoryShopping": "Shopping",
+  "categoryRent": "Rent",
+  "categoryUtilities": "Utilities",
+  "categorySubscriptions": "Subscriptions",
+  "categoryEntertainment": "Entertainment",
+  "categoryTravel": "Travel",
+  "categoryPersonalTransfer": "Personal transfer",
+  "categoryOther": "Other",
+  "rulesIntro": "What Fincy learned from your corrections. Remove a rule and Fincy asks about it again.",
+  "rulesEmpty": "No rules yet. Fincy learns one each time you correct a category.",
+  "rulesAddTitle": "Add a rule",
+  "rulesPatternLabel": "Payee name or UPI ID",
+  "rulesAdd": "Save rule",
+  "yearEmptyTitle": "Set a budget first",
+  "yearEmptyMessage": "Your year shows the days you stayed under your overall monthly budget.",
+  "yearEmptyAction": "Open Budgets",
+  "yearLegend": "Teal dots are days under budget.",
+  "milestoneTracked30": "30 days tracked",
+  "milestoneTracked90": "90 days tracked",
+  "milestonePayments100": "100 payments tracked",
+  "milestonePayments500": "500 payments tracked",
+  "milestoneFirstRule": "Teach Fincy a rule",
+  "milestoneInvite": "Invite a friend",
+  "milestonesGroupDone": "Done",
+  "milestonesGroupProgress": "In progress",
+  "milestonesGroupTodo": "Not yet",
+  "settingsAppearance": "Appearance",
+  "settingsTheme": "Theme",
+  "themeSystem": "System",
+  "themeDark": "Dark",
+  "themeLight": "Light",
+  "themeAuto": "Auto",
+  "settingsSecurity": "Security",
+  "settingsAppLock": "App lock",
+  "settingsYourData": "Your data",
+  "settingsNotifications": "Notifications",
+  "settingsPrivacy": "Data and privacy",
+  "settingsCategories": "Categories",
+  "settingsImport": "Import a statement",
+  "settingsExport": "Export data",
+  "settingsPlan": "Plan",
+  "settingsAccount": "Account",
+  "settingsSignOut": "Sign out",
+  "settingsDelete": "Delete account",
+  "notificationsBody": "Fincy reads payment notifications only when you allow it in your phone settings.",
+  "importSectionBody": "Statement import is coming in a later update.",
+  "exportSectionBody": "Data export is coming in a later update.",
+  "privacyBody": "Your payments, categories and splits stay on this phone.",
+  "privacyRegistryTitle": "Share category votes",
+  "privacyRegistrySubtitle": "Help others see common categories for a UPI ID. Never amounts or names.",
+  "planPremiumBody": "You have Premium.",
+  "planFreeBody": "You are on the Free plan.",
+  "planUpgrade": "Upgrade to Premium",
+  "signOutTitle": "Sign out?",
+  "signOutMessage": "Your payments stay on this phone. You sign in again to use Fincy.",
+  "signOutConfirm": "Sign out",
+  "signOutAll": "Sign out of all devices",
+  "deleteTitle": "Delete your account?",
+  "deleteMessage": "This deletes your account and everything stored on our servers, then clears the payments on this phone. It cannot be undone. You will be asked to sign in again to confirm.",
+  "deleteConfirm": "Verify and delete",
+  "banksPayments": "{count, plural, one{{count} payment} other{{count} payments}}",
+  "@banksPayments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "languageSelected": "{language}, selected",
+  "@languageSelected": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteCodeLabel": "Your code, {code}",
+  "@inviteCodeLabel": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteJoined": "{count, plural, =0{No one has joined yet} one{{count} friend joined} other{{count} friends joined}}",
+  "@inviteJoined": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteMonthsEarned": "{count, plural, one{{count} free month earned} other{{count} free months earned}}",
+  "@inviteMonthsEarned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rulesCount": "{count, plural, one{{count} rule} other{{count} rules}}",
+  "@rulesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rulesRemove": "Remove rule for {pattern}",
+  "@rulesRemove": {
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "yearUnder": "{under} of {tracked} days under budget",
+  "@yearUnder": {
+    "placeholders": {
+      "under": {
+        "type": "int"
+      },
+      "tracked": {
+        "type": "int"
+      }
+    }
+  },
+  "yearBestMonth": "Best month: {month}, {days} days",
+  "@yearBestMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "yearLongestStreak": "Longest streak: {days} days",
+  "@yearLongestStreak": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneProgress": "{value} of {target}",
+  "@milestoneProgress": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "milestonesDone": "{done} of {total} done",
+  "@milestonesDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "milestonesLeft": "{progress} in progress, {todo} to go",
+  "@milestonesLeft": {
+    "placeholders": {
+      "progress": {
+        "type": "int"
+      },
+      "todo": {
+        "type": "int"
+      }
+    }
   }
 }

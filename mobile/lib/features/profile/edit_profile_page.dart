@@ -1,0 +1,166 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/orb_tokens.dart';
+import '../../app/theme/profile_tokens.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/orb.dart';
+import 'profile_frame.dart';
+import 'profile_providers.dart';
+
+/// Edit name, email and the orb's colour. Saves with `PATCH /v1/me`.
+class EditProfilePage extends ConsumerWidget {
+  const EditProfilePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => asyncFrame(
+    context,
+    ref,
+    title: AppLocalizations.of(context).editProfileTitle,
+    provider: profileProvider,
+    builder: (user) => _EditForm(user: user),
+  );
+}
+
+class _EditForm extends ConsumerStatefulWidget {
+  const _EditForm({required this.user});
+
+  final UserProfile user;
+
+  @override
+  ConsumerState<_EditForm> createState() => _EditFormState();
+}
+
+class _EditFormState extends ConsumerState<_EditForm> {
+  late final _name = TextEditingController(text: widget.user.name);
+  late final _email = TextEditingController(text: widget.user.email ?? '');
+  late OrbHue _hue = widget.user.orbHue;
+  bool _saving = false;
+  bool _invalid = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final name = _name.text.trim();
+    final email = _email.text.trim();
+    final bad = name.isEmpty || (email.isNotEmpty && !email.contains('@'));
+    setState(() => _invalid = bad);
+    if (bad) return;
+    setState(() => _saving = true);
+    final ok = await runGuarded(
+      context,
+      () => ref.read(profileProvider.notifier).save({
+        'name': name,
+        'email': email,
+        'orbHue': _hue.name,
+      }),
+    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (ok) context.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    return ProfileFrame(
+      title: l10n.editProfileTitle,
+      children: [
+        Center(
+          child: Orb(
+            id: 'me',
+            hue: _hue,
+            size: ProfileTokens.orbSize,
+            label: l10n.profileOrbLabel,
+          ),
+        ),
+        const SizedBox(height: Space.s16),
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.editProfileOrbColour,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        const SizedBox(height: Space.s8),
+        Wrap(
+          spacing: Space.s8,
+          runSpacing: Space.s8,
+          children: [
+            for (final hue in OrbHue.values)
+              Semantics(
+                button: true,
+                selected: hue == _hue,
+                label: hue.name,
+                excludeSemantics: true,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(Radii.pill),
+                  onTap: () => setState(() => _hue = hue),
+                  child: Container(
+                    width: Space.minTarget,
+                    height: Space.minTarget,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: hue == _hue ? colors.accent : colors.line,
+                      ),
+                    ),
+                    child: ExcludeSemantics(
+                      child: Orb(
+                        id: 'me',
+                        hue: hue,
+                        size: ProfileTokens.swatchOrb,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.s24),
+        TextField(
+          controller: _name,
+          maxLength: ProfileTokens.nameMaxLength,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(
+            labelText: l10n.editProfileName,
+            errorText: _invalid && _name.text.trim().isEmpty
+                ? l10n.editProfileNameError
+                : null,
+          ),
+        ),
+        const SizedBox(height: Space.s16),
+        TextField(
+          controller: _email,
+          maxLength: ProfileTokens.emailMaxLength,
+          keyboardType: TextInputType.emailAddress,
+          decoration: InputDecoration(
+            labelText: l10n.editProfileEmail,
+            errorText:
+                _invalid &&
+                    _email.text.trim().isNotEmpty &&
+                    !_email.text.contains('@')
+                ? l10n.editProfileEmailError
+                : null,
+          ),
+        ),
+        const SizedBox(height: Space.s24),
+        FincyButton(
+          label: l10n.editProfileSave,
+          onPressed: _saving ? null : _save,
+        ),
+      ],
+    );
+  }
+}
