@@ -1238,6 +1238,7 @@ const reduced = () => html.classList.contains('reduce');
 
 const fs = (n) => $(`[data-f="${n}"]`, phone);
 const flowEl = () => $('#flow', phone);
+let otpTimer = 0; // the resend countdown interval, kept apart from fT so manual entry cannot kill it
 const fT = []; // timers and intervals of the current flow step; cleared when the step changes
 const fLater = (fn, ms) => { const id = setTimeout(fn, ms); fT.push(id); return id; };
 const FENTER = {}; // per-screen setup, run each time a flow screen is shown (filled in the first-run section)
@@ -1246,7 +1247,7 @@ let flowBusy = false; // a step transition is running: a second flowGo must not 
 function flowGo(name, dir = 1) {
   const to = fs(name), box = flowEl(), from = $('.fs.show', phone);
   if (!to || from === to || flowBusy) return false;
-  fT.splice(0).forEach(clearTimeout);
+  fT.splice(0).forEach(clearTimeout); clearInterval(otpTimer);
   if (from && dir > 0) S.flow.push(from.dataset.f);
   const rm = reduced(), d = dir >= 0 ? 1 : -1;
   const show = () => {
@@ -1267,7 +1268,7 @@ function flowBack() {
   if (flowGo(S.flow[S.flow.length - 1], -1)) S.flow.pop();
 }
 function flowClose() {
-  fT.splice(0).forEach(clearTimeout); flowBusy = false;
+  fT.splice(0).forEach(clearTimeout); clearInterval(otpTimer); flowBusy = false;
   $$('.fs', phone).forEach((f) => { f.classList.remove('show'); f.getAnimations().forEach((a) => a.cancel()); });
   flowEl().hidden = true; S.flow = []; flowFormReset(); Orbs.sync();
 }
@@ -1860,6 +1861,7 @@ function otpPaint(v) {
   });
 }
 function otpStart() {
+  fT.splice(0).forEach(clearTimeout); clearInterval(otpTimer); // a resend restarts both the autofill and the countdown
   otpPaint(''); $('#otpIn', phone).value = '';
   $('#otpErr', phone).hidden = true; $('#otpSt', phone).textContent = 'Reading the code from SMS';
   $('#otpTo', phone).textContent = 'Sent to ' + S.phoneFull;
@@ -1870,7 +1872,7 @@ function otpStart() {
   fLater(() => otpVerify(code), rm ? 150 : 500 + 6 * 120 + 300);
   let n = 30; const rs = $('#otpResend', phone);
   const tick = () => { rs.innerHTML = n > 0 ? `Resend code in 0:${String(n).padStart(2, '0')}` : '<button class="lnk p" data-act="otp-resend">Resend code</button>'; };
-  tick(); fT.push(setInterval(() => { n = Math.max(0, n - 1); tick(); }, 1000));
+  tick(); otpTimer = setInterval(() => { n = Math.max(0, n - 1); tick(); if (!n) clearInterval(otpTimer); }, 1000);
 }
 function otpVerify(code) {
   if (code === S.otpCode) { $('#otpSt', phone).textContent = 'Verified'; return signedIn('phone', '', S.phoneFull); }

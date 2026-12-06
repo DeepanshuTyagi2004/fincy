@@ -568,7 +568,8 @@
   check('wrong otp shows an error and stays', async () => {
     window.__fincy.S.failNext = 'otp'; await toSignin(); click('[data-act="phone-field"]'); await wait(50); click('[data-act="hint-pick"]'); await wait(50);
     click('[data-act="otp-get"]'); await wait(1500);
-    ok(shown('otp') && /code/i.test(document.querySelector('[data-f="otp"]').textContent), 'no error');
+    const err = document.querySelector('#otpErr');
+    ok(shown('otp') && !err.hidden && /didn't match/.test(err.textContent), 'no error');
     ok(window.__fincy.S.failNext === '', 'failNext not consumed');
   });
   check('apple only on ios', async () => {
@@ -600,6 +601,17 @@
   check('import failure offers retry', async () => {
     window.__fincy.S.failNext = 'import'; await toSms(); click('[data-act="sms-allow"]'); await wait(100); click('#sysPrompt [data-act="sys-allow"]'); await wait(100); click('[data-act="notif-allow"]'); await wait(1300);
     ok(shown('importfail') && document.querySelector('[data-act="import-retry"]'), 'no retry');
+  });
+  check('otp resend keeps one countdown and manual entry does not stop it', async () => {
+    window.__fincy.S.failNext = 'otp'; await toSignin(); click('[data-act="phone-field"]'); await wait(50); click('[data-act="hint-pick"]'); await wait(50);
+    click('[data-act="otp-get"]'); await wait(400);
+    const rs = document.querySelector('#otpResend'), otp = document.querySelector('[data-f="otp"]');
+    const resend = () => { const b = document.createElement('button'); b.dataset.act = 'otp-resend'; otp.appendChild(b); b.click(); b.remove(); };
+    window.__fincy.S.failNext = 'otp'; resend(); await wait(200); window.__fincy.S.failNext = 'otp'; resend(); await wait(1100);
+    ok(rs.textContent === 'Resend code in 0:29', 'countdown: ' + rs.textContent);
+    const before = +rs.textContent.slice(-2);
+    const inp = document.querySelector('#otpIn'); inp.value = '1'; inp.dispatchEvent(new Event('input', { bubbles: true })); await wait(1100);
+    ok(/^Resend code in 0:\d\d$/.test(rs.textContent) && +rs.textContent.slice(-2) < before, 'frozen after typing: ' + rs.textContent);
   });
   check('flowBack returns from otp to signin', async () => {
     await toSignin(); click('[data-act="phone-field"]'); await wait(50); click('[data-act="hint-pick"]'); await wait(50);
