@@ -649,6 +649,38 @@
     click('#fab'); await wait(50); click('[data-act="profile"]'); await wait(150);
     ok(!window.__fincy.S.chooser && document.querySelectorAll('[data-s="profile"].show').length === 1 && window.__fincy.S.stack.length === 1, 'overlay or stack wrong');
   });
+  // ---- settings, sub-pages, statement import, sign out, delete account (Task 6) ----
+  const toSettings = async () => { click('[data-act="profile"]'); await wait(100); click('[data-act="open-settings"]'); await wait(100); };
+  check('settings opens from profile and theme pick applies', async () => {
+    await toSettings(); ok(document.querySelector('[data-s="settings"]').classList.contains('show'), 'no settings');
+    click('[data-act="set-theme"][data-theme-pick="light"]'); ok(document.documentElement.dataset.theme === 'light', 'theme');
+  });
+  check('shared category suggestions are off by default and toggle', async () => {
+    await toSettings(); click('[data-act="open-setprivacy"]'); await wait(100);
+    ok(window.__fincy.S.settings.shareCats === false, 'not opt-in');
+    click('[data-act="toggle"][data-key="share-cats"]'); ok(window.__fincy.S.settings.shareCats === true, 'toggle');
+  });
+  check('sign out returns to sign-in', async () => {
+    await toSettings(); click('[data-act="sign-out"]'); await wait(100); click('[data-act="sign-out-ok"]'); await wait(1300);
+    ok(document.querySelector('[data-f="signin"]').classList.contains('show'), 'not sign-in');
+  });
+  check('delete account needs DELETE typed', async () => {
+    await toSettings(); click('[data-act="open-delete"]'); await wait(100);
+    const btn = document.querySelector('[data-act="delete-ok"]'); ok(btn.disabled, 'enabled before typing');
+    const f = document.querySelector('[data-s="delete"] input'); f.value = 'DELETE'; f.dispatchEvent(new Event('input', { bubbles: true }));
+    ok(!btn.disabled, 'still disabled');
+  });
+  check('statement import shows result counts', async () => {
+    await toSettings(); click('[data-act="open-setprivacy"]'); await wait(100); click('[data-act="open-stmt"]'); await wait(100);
+    click('[data-act="stmt-pick"]'); click('[data-act="stmt-import"]'); await wait(1500);
+    ok(/payments/i.test(document.querySelector('[data-s="stmt"]').textContent), 'no result');
+  });
+  check('wrong PIN message clears when the next attempt starts', async () => {
+    window.__fincy.startAs('returning'); await wait(1200);
+    click('[data-act="unlock-pin"]'); for (const d of '1111') { click(`[data-pin="${d}"]`); await wait(20); }
+    ok(/wrong/i.test(text('#pinMsg')), 'no wrong message'); await wait(400);
+    click('[data-pin="2"]'); ok(!/wrong/i.test(text('#pinMsg')), 'wrong message stays');
+  });
   // ---- end of checks ----
 
   (async () => {

@@ -329,10 +329,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .contact svg{width:18px;height:18px;color:var(--accent);opacity:0}.contact.on svg{opacity:1}
 .sp-save{margin-top:14px;padding:12px 14px;border-radius:20px;display:flex;flex-direction:column;gap:10px}
 .sp-save .row{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:500}
-.sp-save .tg{position:relative;width:46px;height:28px;border-radius:14px;background:var(--surface-3);transition:background var(--d-s)}
-.sp-save .tg::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--text-2);transition:transform var(--d-s) var(--e-std),background var(--d-s)}
-.sp-save .tg[aria-pressed=true]{background:var(--accent)}
-.sp-save .tg[aria-pressed=true]::after{transform:translateX(18px);background:var(--on-accent)}
+.sp-save .tg,.drow .tg{position:relative;flex:none;width:46px;height:28px;border-radius:14px;background:var(--surface-3);transition:background var(--d-s)}
+.sp-save .tg::after,.drow .tg::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--text-2);transition:transform var(--d-s) var(--e-std),background var(--d-s)}
+.sp-save .tg[aria-pressed=true],.drow .tg[aria-pressed=true]{background:var(--accent)}
+.sp-save .tg[aria-pressed=true]::after,.drow .tg[aria-pressed=true]::after{transform:translateX(18px);background:var(--on-accent)}
 .sp-foot{flex:none;margin:8px -20px 0;padding:12px 20px 0;border-top:1px solid var(--line)}
 .sp-foot .sum{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sp-foot #spSum{font-size:15px;font-weight:600;flex:1;min-width:0}
@@ -441,6 +441,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .fs .stp{counter-reset:s}.fs .stp .pt::before{counter-increment:s;content:counter(s);flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:600}
 .pin{display:flex;gap:14px;justify-content:center;margin-top:4px}.pin i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--text-3);transition:background var(--d-s),border-color var(--d-s)}.pin i.on{background:var(--accent);border-color:var(--accent)}
 .fs .keys{margin:6px 0 0}.fs .keys button{height:52px}
+#sh-signout:not(.on):not(.closing),#sh-wipe:not(.on):not(.closing){box-shadow:none} /* resting sheets sit just below the screen; their shadows must not stack on the tab bar */
+.drow.btnrow{width:100%;text-align:left}.drow.btnrow>svg:last-child:not(:first-child){transform:rotate(-90deg);width:16px;height:16px;color:var(--text-3)}.drow .l.t{color:var(--text);font-size:15px}.drow.dng .l,.drow.dng svg{color:var(--neg,#E5604D)}
+.stbar{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden;margin-top:14px}.stbar i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width 900ms var(--e-std)}
+.reduce .drow .tg,.reduce .drow .tg::after,.reduce .stbar i{transition-duration:1ms!important}
 .hue{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:10px}.hue button{justify-self:center;border-radius:50%;padding:4px;box-shadow:0 0 0 2px transparent;transition:box-shadow var(--d-s)}.hue button[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
 .hdr .av{cursor:pointer}
 .reduce .otp .c,.reduce .fs .pg i,.reduce .pin i,.reduce .hue button{transition-duration:1ms!important}
@@ -1243,10 +1247,10 @@ const profileHTML = `
     <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Profile</div>${spacer}</div>
     <div style="text-align:center;margin-top:20px" data-in>
       ${orb('me', 132, { halo: true, label: 'Your orb' })}
-      <div class="sub" id="moodLine" style="margin:18px 0 0;font-size:14.5px;color:var(--text-2)" aria-live="polite"></div>
       <div style="font-size:22px;font-weight:600;letter-spacing:-.02em;margin-top:14px" id="profName">Aarav</div>
       <div class="cap" style="margin-top:2px">${FLOW_PHONE}</div><div class="cap" id="profMail" style="display:none"></div>
-      <span class="pill ac" id="planBadge" style="margin-top:12px">Premium</span>
+      <div class="sub" id="moodLine" style="margin:10px 0 0;font-size:14.5px;color:var(--text-2)" aria-live="polite"></div>
+      <span class="pill ac" id="planBadge" style="margin-top:14px">Premium</span>
     </div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:22px" data-in>${STATS.map(([n, l]) => `<div class="gc" style="padding:14px 8px;display:grid;justify-items:center;gap:10px;border-radius:22px"><span class="dmh" style="height:28px;display:flex;align-items:center">${dmS(n, { step: 4, r: 1.6, off: false, on: 'var(--text)' })}</span><span class="lbl" style="font-size:12px;text-align:center">${l}</span></div>`).join('')}</div>
     <div class="gc" style="margin-top:14px" data-in>
@@ -1286,8 +1290,116 @@ const banksHTML = `
   </div></div>
 </section>`;
 
+// ---------- settings and its pages (spec 5.3, 5.5, 5.7) ----------
+const SET_DEFAULT = () => ({ applock: true, hideamounts: false, n: { split: true, unusual: true, budget: true, weekly: false }, shareCats: false });
+const CAT_DEFAULT = ['Food & dining', 'Groceries', 'Rent', 'Shopping', 'Travel', 'Bills', 'Others'];
+function requirePremium(feature) { return true; } // replaced in Task 9
+const hdr = (title) => `<div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">${title}</div>${spacer}</div>`;
+const tgRow = (icon, label, key) => `<div class="drow">${ic(icon)}<span class="l t">${label}</span><button class="tg p" data-act="toggle" data-key="${key}" aria-pressed="false" aria-label="${label}"></button></div>`;
+const goRow = (icon, label, act, v) => `<button class="drow btnrow p" data-act="${act}">${ic(icon)}<span class="l t">${label}</span>${v ? `<span class="v">${v}</span>` : ''}${ic('chev')}</button>`;
+const softRow = (icon, label, msg) => `<button class="drow btnrow p" data-act="soft" data-msg="${msg}">${ic(icon)}<span class="l t">${label}</span>${ic('chev')}</button>`;
+const settingsHTML = `
+<section class="scr" data-s="settings">
+  ${amb('left:-60px;top:40px', 'right:-80px;top:520px')}
+  <div class="scroll"><div class="pad top">
+    ${hdr('Settings')}
+    <div class="gc row g12" style="margin-top:18px;padding:14px 16px" data-in>${orb('me', 52, { label: 'Your orb' })}<span style="flex:1"><span style="display:block;font-size:16px;font-weight:600" id="setName">Aarav</span><span class="cap" style="display:block">${FLOW_PHONE}</span></span><span class="pill ac" id="setPlan">Premium</span></div>
+    <div class="cap" style="margin-top:18px" data-in>Appearance</div>
+    <div class="gc" style="margin-top:8px" data-in><div class="drow">${ic('home')}<span class="l t">Theme</span><div class="seg" id="setSeg"><span class="si"></span><button class="p" data-act="set-theme" data-theme-pick="system">System</button><button class="p on" data-act="set-theme" data-theme-pick="dark">Dark</button><button class="p" data-act="set-theme" data-theme-pick="light">Light</button></div></div></div>
+    <div class="cap" style="margin-top:18px" data-in>Security</div>
+    <div class="gc" style="margin-top:8px" data-in>${tgRow('shield', 'App lock', 'applock')}${tgRow('search', 'Hide amounts on Home', 'hideamounts')}</div>
+    <div class="cap" style="margin-top:18px" data-in>Your data</div>
+    <div class="gc" style="margin-top:8px" data-in>${goRow('bell', 'Notifications', 'open-setnotif')}${goRow('shield', 'Data and privacy', 'open-setprivacy')}${goRow('hash', 'Categories', 'open-setcats')}</div>
+    <div class="cap" style="margin-top:18px" data-in>Plan</div>
+    <div class="gc" style="margin-top:8px" data-in>${softRow('target', 'Manage subscription', 'Billing opens in the store')}${softRow('swap', 'Restore purchases', 'Looking for purchases on this account')}</div>
+    <div class="cap" style="margin-top:18px" data-in>About</div>
+    <div class="gc" style="margin-top:8px" data-in>${softRow('msg', 'Help and feedback', 'Opens the help centre')}${softRow('receipt', 'Privacy policy', 'Opens the privacy policy')}${softRow('receipt', 'Terms', 'Opens the terms')}${softRow('info', 'Open-source licences', 'Opens the licences')}<div class="drow">${ic('info')}<span class="l t">About</span><span class="v num">Fincy 1.0 (design preview)</span></div></div>
+    <div class="gc" style="margin-top:18px" data-in><button class="drow btnrow p" data-act="sign-out">${ic('x')}<span class="l t">Sign out</span></button><button class="drow btnrow dng p" data-act="open-delete">${ic('alert')}<span class="l t">Delete account</span></button></div>
+  </div></div>
+</section>`;
+const setNotifHTML = `
+<section class="scr" data-s="setnotif">
+  ${amb('right:-60px;top:60px', 'left:-90px;top:460px')}
+  <div class="scroll"><div class="pad top">
+    ${hdr('Notifications')}
+    <div class="gc" style="margin-top:18px" data-in>${tgRow('users', 'Split prompts', 'n-split')}${tgRow('alert', 'Unusual spending', 'n-unusual')}${tgRow('target', 'Budget alerts', 'n-budget')}${tgRow('cal', 'Weekly summary', 'n-weekly')}</div>
+    <div class="cap" style="margin-top:10px" data-in>Fincy sends these from your phone. Nothing leaves it.</div>
+  </div></div>
+</section>`;
+const setPrivacyHTML = `
+<section class="scr" data-s="setprivacy">
+  ${amb('left:-60px;top:40px', 'right:-80px;top:420px')}
+  <div class="scroll"><div class="pad top">
+    ${hdr('Data and privacy')}
+    <div class="gc" style="margin-top:18px" data-in>
+      <div class="drow">${ic('msg')}<span class="l t">SMS access</span><span class="v" id="smsState">Allowed</span></div>
+      <button class="drow btnrow p" data-act="sms-fix" id="smsFix" hidden>${ic('shield')}<span class="l t">Allow SMS access</span>${ic('chev')}</button>
+    </div>
+    <div class="gc" style="margin-top:12px" data-in>${tgRow('users', 'Share category suggestions', 'share-cats')}</div>
+    <div class="cap" style="margin-top:10px" data-in>Off by default. When on, Fincy shares only a merchant name and its category, never amounts or who you paid.</div>
+    <div class="gc" style="margin-top:18px" data-in>${goRow('receipt', 'Import a bank statement', 'open-stmt')}<button class="drow btnrow p" data-act="export">${ic('send')}<span class="l t">Export data</span><span class="pill" id="expLock">Premium</span></button></div>
+    <div class="gc" style="margin-top:18px" data-in><button class="drow btnrow dng p" data-act="open-wipe">${ic('alert')}<span class="l t">Delete my data on this phone</span></button></div>
+  </div></div>
+</section>`;
+const setCatsHTML = `
+<section class="scr" data-s="setcats">
+  ${amb('right:-60px;top:60px', 'left:-90px;top:500px')}
+  <div class="scroll"><div class="pad top">
+    ${hdr('Categories')}
+    <div class="cap" style="margin-top:18px" data-in>Move one up to change its order</div>
+    <div class="gc" id="catList" style="margin-top:8px" data-in></div>
+    <div class="gc" style="margin-top:14px" data-in><button class="drow btnrow p" data-act="custom-cat">${ic('plus')}<span class="l t">Add a custom category</span><span class="pill" id="ccLock">Premium</span></button></div>
+  </div></div>
+</section>`;
+const stmtHTML = `
+<section class="scr" data-s="stmt">
+  ${amb('left:-60px;top:40px', 'right:-80px;top:420px')}
+  <div class="scroll"><div class="pad top">
+    ${hdr('Import a statement')}
+    <p class="sub" style="margin:18px 0 0;font-size:14px;color:var(--text-2)" data-in>Add a bank statement PDF to fill in older payments. It is read on this phone and never uploaded.</p>
+    <div id="stPick" data-in><button class="btn sc p" style="margin-top:16px" data-act="stmt-pick">Choose a PDF</button></div>
+    <div id="stForm" hidden>
+      <div class="gc" style="margin-top:16px"><div class="drow">${ic('receipt')}<span class="l t" id="stFile"></span><span class="v num">2.1 MB</span></div></div>
+      <div class="cap" style="margin-top:14px">Password (only if the PDF is protected)</div>
+      <input class="sp-note" id="stPw" type="password" autocomplete="off" aria-label="PDF password" style="margin-top:6px">
+      <button class="btn pr p" style="margin-top:18px" data-act="stmt-import" id="stGo">Import</button>
+    </div>
+    <div id="stWork" hidden><div class="cap" style="margin-top:20px" id="stMsg">Reading the statement</div><div class="stbar"><i id="stFill"></i></div></div>
+    <div id="stDone" hidden><div class="gc" style="margin-top:20px;padding:18px;text-align:center"><div class="h2" id="stRes"></div><div class="cap" style="margin-top:6px">Nothing left this phone.</div></div></div>
+  </div></div>
+</section>`;
+const deleteHTML = `
+<section class="scr" data-s="delete">
+  ${amb('right:-60px;top:60px', 'left:-90px;top:460px')}
+  <div class="scroll"><div class="pad top">
+    ${hdr('Delete account')}
+    <div id="delForm">
+      <div class="gc" style="margin-top:18px;padding:16px" data-in><div class="h2" style="font-size:16px">What gets deleted</div><p class="sub" style="margin:8px 0 0;font-size:14px;color:var(--text-2)">Your account, your splits and shared suggestions. The payment ledger on this phone is wiped too.</p></div>
+      <div class="gc" style="margin-top:12px;padding:16px" data-in><div class="h2" style="font-size:16px">What stays</div><p class="sub" style="margin:8px 0 0;font-size:14px;color:var(--text-2)">Nothing on our servers. Nothing on this phone.</p></div>
+      <div class="cap" style="margin-top:18px" data-in>Type DELETE to confirm</div>
+      <input class="sp-note" id="delIn" type="text" autocomplete="off" autocapitalize="characters" aria-label="Type DELETE" style="margin-top:6px" data-in>
+      <button class="btn pr p" style="margin-top:18px" data-act="delete-ok" disabled data-in>Delete my account</button>
+    </div>
+    <div id="delDone" hidden style="text-align:center;margin-top:60px"><div class="h2">Account deleted</div><p class="sub" style="margin:10px 0 0;font-size:14px;color:var(--text-2)">Taking you back to sign in.</p></div>
+  </div></div>
+</section>`;
+const signoutSheet = `
+<div class="sheet" id="sh-signout" role="dialog" aria-label="Sign out">
+  <div class="handle"></div>
+  <div class="h2" style="margin-top:6px">Sign out of Fincy?</div>
+  <p class="sub" style="margin:8px 0 0;font-size:14px;color:var(--text-2)">Your payments and splits stay on this phone. Sign in again to pick up where you left off.</p>
+  <div class="row g12" style="margin-top:18px"><button class="btn sc p" style="flex:1" data-act="close">Cancel</button><button class="btn pr p" style="flex:1.6" data-act="sign-out-ok">Sign out</button></div>
+</div>`;
+const wipeSheet = `
+<div class="sheet" id="sh-wipe" role="dialog" aria-label="Delete my data on this phone">
+  <div class="handle"></div>
+  <div class="h2" style="margin-top:6px">Delete the data on this phone?</div>
+  <p class="sub" style="margin:8px 0 0;font-size:14px;color:var(--text-2)">Your payments, categories and splits are removed from this phone. Your account stays.</p>
+  <div class="row g12" style="margin-top:18px"><button class="btn sc p" style="flex:1" data-act="close">Cancel</button><button class="btn pr p" style="flex:1.6" data-act="wipe-ok">Delete data</button></div>
+</div>`;
+
 phone.innerHTML = `
-  ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}${profileHTML}${editProfileHTML}${banksHTML}
+  ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}${profileHTML}${editProfileHTML}${banksHTML}${settingsHTML}${setNotifHTML}${setPrivacyHTML}${setCatsHTML}${stmtHTML}${deleteHTML}
   ${statusBar}
   <div class="isl" id="isl"><span class="ck">${ic('check')}</span><span class="msg"><b id="tb"></b><span id="ts"></span></span></div>
   <nav class="nav" id="nav"><span class="ind" id="ind"></span>
@@ -1298,12 +1410,12 @@ phone.innerHTML = `
     <button class="ni p" data-go="splits">${ic('users')}<span>Splits</span></button>
   </nav>
   <div id="flow" hidden>${flowHTML}</div>
-  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${tcSheet}${hintSheet}${sysPromptHTML}
+  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${tcSheet}${hintSheet}${sysPromptHTML}${signoutSheet}${wipeSheet}
   <div class="splash gone" id="splash"><div class="lg"><span id="logo"></span><span class="bd"></span></div></div>
   <div class="homebar"></div>`;
 
 // ---------- state ----------
-const S = { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, start: 'signed', flow: [], contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm', user: null, otpCode: '482913', failNext: '', sysKind: 'contacts', smsOk: true, sw: 0, pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' } }; // split: payment id to the group it was split in ('' for none)
+const S = { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, start: 'signed', flow: [], contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm', user: null, otpCode: '482913', failNext: '', sysKind: 'contacts', smsOk: true, sw: 0, pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' }, settings: SET_DEFAULT(), themePick: 'dark', cats: CAT_DEFAULT.slice() }; // split: payment id to the group it was split in ('' for none)
 const scr = (n) => $(`[data-s="${n}"]`, phone);
 const reduced = () => html.classList.contains('reduce');
 
@@ -2080,6 +2192,7 @@ function unlockOk() { // the orb swells once, then Home enters
 }
 function pinKey(k) {
   if (S.unlocking) return;
+  if (k !== 'del' && !S.pinIn) $('#pinMsg', phone).textContent = 'Enter your 4 digit PIN'; // a new attempt clears the wrong-PIN message
   if (k === 'del') S.pinIn = S.pinIn.slice(0, -1);
   else if (S.pinIn.length < 4) S.pinIn += k;
   pinPaint();
@@ -2093,7 +2206,6 @@ Object.assign(FACT, {
   profile: () => openScreen('profile'),
   'edit-profile': () => { epInit(); openScreen('editprofile'); },
   'open-banks': () => openScreen('banks'),
-  'open-settings': () => { if (scr('settings')) openScreen('settings'); }, // the Settings screen arrives in a later task
   'hue-pick': (t) => { S.hue = t.dataset.hue; huePaint(); },
   'save-profile': () => {
     S.profile.name = $('#epName', phone).value.trim() || S.profile.name; S.profile.email = $('#epMail', phone).value.trim();
@@ -2104,6 +2216,82 @@ Object.assign(FACT, {
   'unlock-bio': () => { $('#lkSub', phone).textContent = 'Verifying…'; fLater(unlockOk, reduced() ? 0 : 450); },
   'unlock-pin': () => { $('#lkBio', phone).hidden = true; $('#lkBioFb', phone).hidden = true; $('#lkPin', phone).hidden = false; $('#lkSub', phone).textContent = 'Enter your PIN to continue.'; },
   'pin-back': () => lockReset(),
+});
+
+// settings logic
+function togglePaint() {
+  const v = { applock: S.settings.applock, hideamounts: S.settings.hideamounts, 'n-split': S.settings.n.split, 'n-unusual': S.settings.n.unusual, 'n-budget': S.settings.n.budget, 'n-weekly': S.settings.n.weekly, 'share-cats': S.settings.shareCats };
+  $$('[data-act="toggle"]', phone).forEach((b) => b.setAttribute('aria-pressed', !!v[b.dataset.key]));
+}
+function themePaint() {
+  const seg = $('#setSeg', phone);
+  $$('button', seg).forEach((b) => b.classList.toggle('on', b.dataset.themePick === S.themePick));
+  const on = $('button.on', seg); if (on.offsetWidth) slide(null, $('.si', seg), on);
+}
+function catsPaint() {
+  $('#catList', phone).innerHTML = S.cats.map((c, i) => `<div class="drow"><span class="l t">${c.replace('&', '&amp;')}</span>${i ? `<button class="gb p" style="width:34px;height:34px" data-act="cat-up" data-i="${i}" aria-label="Move ${c.replace('&', '&amp;')} up">${ic('up')}</button>` : '<span style="width:34px"></span>'}</div>`).join('');
+}
+function settingsPaint() {
+  const free = S.plan === 'free';
+  $('#setName', phone).textContent = S.profile.name; $('#setPlan', phone).textContent = free ? 'Free' : 'Premium'; $('#setPlan', phone).classList.toggle('ac', !free);
+  $('#expLock', phone).style.display = free ? '' : 'none'; $('#ccLock', phone).style.display = free ? '' : 'none';
+  $('#smsState', phone).textContent = S.smsOk ? 'Allowed' : 'Missing'; $('#smsFix', phone).hidden = S.smsOk;
+  const sys = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  if ((S.themePick === 'system' ? sys : S.themePick) !== html.dataset.theme) S.themePick = html.dataset.theme; // the side panel changed the theme
+  togglePaint(); themePaint(); catsPaint();
+}
+function stmtReset() {
+  $('#stPick', phone).hidden = false; $('#stForm', phone).hidden = true; $('#stWork', phone).hidden = true; $('#stDone', phone).hidden = true;
+  $('#stPw', phone).value = ''; $('#stFill', phone).style.width = '0'; $('#stGo', phone).disabled = false; $('#stMsg', phone).textContent = 'Reading the statement';
+}
+function delReset() {
+  $('#delIn', phone).value = ''; $('[data-act="delete-ok"]', phone).disabled = true; $('#delForm', phone).hidden = false; $('#delDone', phone).hidden = true;
+}
+function settingsReset() { S.settings = SET_DEFAULT(); S.themePick = 'dark'; S.cats = CAT_DEFAULT.slice(); stmtReset(); delReset(); settingsPaint(); }
+function openSet(name) { settingsPaint(); openScreen(name); if (name === 'settings') requestAnimationFrame(themePaint); }
+phone.addEventListener('input', (e) => {
+  if (e.target.id === 'delIn') $('[data-act="delete-ok"]', phone).disabled = e.target.value !== 'DELETE';
+});
+Object.assign(FACT, {
+  'open-settings': () => openSet('settings'),
+  'open-setnotif': () => openSet('setnotif'),
+  'open-setprivacy': () => openSet('setprivacy'),
+  'open-setcats': () => openSet('setcats'),
+  'open-stmt': () => { stmtReset(); openSet('stmt'); },
+  'open-delete': () => { delReset(); openSet('delete'); },
+  'set-theme': (t) => {
+    S.themePick = t.dataset.themePick;
+    setTheme(S.themePick === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : S.themePick, true);
+    themePaint();
+  },
+  toggle: (t) => {
+    const k = t.dataset.key, st = S.settings;
+    if (k.startsWith('n-')) st.n[k.slice(2)] = !st.n[k.slice(2)]; else if (k === 'share-cats') st.shareCats = !st.shareCats; else st[k] = !st[k];
+    togglePaint();
+    if (k === 'hideamounts') toast('Hide amounts', st.hideamounts ? 'Home amounts hidden (demo)' : 'Home amounts shown');
+  },
+  soft: (t) => toast($('.l', t).textContent, t.dataset.msg),
+  'sms-fix': () => { S.smsOk = true; settingsPaint(); toast('SMS access', 'Allowed'); },
+  export: () => { if (requirePremium('export')) toast('Export ready', 'Fincy-payments.csv saved to Downloads'); },
+  'custom-cat': () => { if (requirePremium('customcats') && !S.cats.includes('Pets')) { S.cats.push('Pets'); catsPaint(); toast('Category added', 'Pets'); } },
+  'cat-up': (t) => { const i = +t.dataset.i; [S.cats[i - 1], S.cats[i]] = [S.cats[i], S.cats[i - 1]]; catsPaint(); },
+  'sign-out': () => openSheet('signout'),
+  'sign-out-ok': () => { closeSheet(); startAs('new'); },
+  'open-wipe': () => openSheet('wipe'),
+  'wipe-ok': () => { closeSheet(); toast('Data deleted', 'This phone is clean'); },
+  'delete-ok': () => {
+    if ($('#delIn', phone).value !== 'DELETE') return;
+    $('#delForm', phone).hidden = true; $('#delDone', phone).hidden = false;
+    spLater(() => startAs('new'), reduced() ? 400 : 1600);
+  },
+  'stmt-pick': () => { $('#stPick', phone).hidden = true; $('#stForm', phone).hidden = false; $('#stFile', phone).textContent = 'HDFC_Nov_2026.pdf'; },
+  'stmt-import': () => {
+    if ($('#stForm', phone).hidden || $('#stGo', phone).disabled) return;
+    $('#stGo', phone).disabled = true; $('#stForm', phone).hidden = true; $('#stWork', phone).hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => { $('#stFill', phone).style.width = '100%'; }));
+    spLater(() => { $('#stMsg', phone).textContent = 'Matching with what you already have'; }, 500);
+    spLater(() => { $('#stWork', phone).hidden = true; $('#stDone', phone).hidden = false; $('#stRes', phone).textContent = '128 payments found · 3 new'; toast('Statement imported', '3 new payments added'); }, 1000);
+  },
 });
 
 // ---------- splash ----------
@@ -2124,7 +2312,7 @@ function reset(keep) { // keep: a first-run restart keeps the side-panel review 
   if (!keep) Object.assign(S, { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, otpCode: '482913', failNext: '' });
   Object.assign(S, { pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' } });
   ORB_HUE.me = 'violet'; ORB_HUE.preview = 'violet'; Orbs.recolor('me'); Orbs.recolor('preview'); epInit();
-  syncCtl();
+  settingsReset(); syncCtl();
   closeSheet(); closeChooser();
   for (const id of Object.keys(GROUPS)) if (GROUPS[id].added) delete GROUPS[id];
   $$('#groups [data-new]', phone).forEach((n) => n.remove());
@@ -2162,6 +2350,7 @@ STILLS.lock = () => stillFlow('lock', lockReset);
 STILLS.profile = () => stillPush('profile');
 STILLS.editprofile = () => { epInit(); stillPush('editprofile'); };
 STILLS.banks = () => stillPush('banks');
+STILLS.settings = () => { settingsPaint(); stillPush('settings'); themePaint(); };
 function startAs(mode) {
   reset(true); S.start = mode; syncCtl();
   scr('home').classList.add('show');
