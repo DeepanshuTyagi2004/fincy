@@ -120,6 +120,8 @@ Every app on Play must complete Play Console > App content > Financial features,
 | `sms_autofill` | The SIM phone-number hint only | The user picks a number in the system sheet | None. It is not used to read SMS, so no `READ_SMS` or `RECEIVE_SMS` is added for OTP: Firebase reads its own code through the system SMS Retriever |
 | `permission_handler` | The notifications prompt only | None | `POST_NOTIFICATIONS` (Android 13+) |
 
+**Merged manifest (read 2026-12-06, milestone 2 build):** `ACCESS_NETWORK_STATE`, `INTERNET`, `POST_NOTIFICATIONS`, `READ_SMS` (milestone 1), `USE_BIOMETRIC`, `USE_FINGERPRINT`, `com.android.vending.BILLING`, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (AndroidX), `READ_GSERVICES` (Google Play services) and `com.truecaller...read_account_state` (Truecaller SDK). `RECEIVE_SMS` is not declared yet (live ingestion is not built); there is no phone, call-log or contacts permission. `permission_handler_android` is pinned to 13.0.1 (see `COMMON_FOOTSHOTS.md`). The paywall lists only features that are built (history, trends, per-category budgets, recurring, unlimited splits), so the store listing must not claim more.
+
 None of these SDKs receives SMS-derived data. Before the first release: add the sign-in data (phone number, name, email, ID tokens, device id) to the privacy policy and the Data safety form (collected; used for account management; encrypted in transit), and re-check the Truecaller and Firebase terms (#64).
 
 ## 4. Submission checklist
@@ -134,7 +136,7 @@ Before the first submission, and again before any release that changes how SMS d
 - [ ] Data safety form matches the privacy policy and the actual network traffic.
 - [ ] Financial features declaration completed.
 - [ ] Permissions Declaration Form completed for `READ_SMS` and `RECEIVE_SMS`, with a demo video using synthetic SMS only.
-- [ ] Sign-in SDKs (section 3.1) listed in the privacy policy and the Data safety form; merged manifest read once (`./gradlew :app:processReleaseManifest`) to confirm only `READ_SMS`, `RECEIVE_SMS`, `POST_NOTIFICATIONS` and `USE_BIOMETRIC` come from our config and no unexpected phone or call-log permission is merged in.
+- [ ] Sign-in SDKs (section 3.1) listed in the privacy policy and the Data safety form; merged manifest read once (`./gradlew :app:processReleaseManifest`) to confirm only `READ_SMS`, `RECEIVE_SMS` (once live ingestion exists), `POST_NOTIFICATIONS` and `USE_BIOMETRIC` come from our config and the SDK permissions listed in section 3.1 and no unexpected phone or call-log permission is merged in.
 - [ ] Every SDK in the build checked: no SMS-derived data reaches analytics, crash reporting or ads SDKs, and no SDK resells data.
 - [ ] Notification listener allowlist contains no SMS apps.
 - [ ] No `QUERY_ALL_PACKAGES`; UPI apps found through `<queries>`.
