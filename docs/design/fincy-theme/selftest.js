@@ -985,6 +985,7 @@
     ok(document.querySelector('#ov-countdown .darc') && document.querySelector('#ov-block .rg'), 'gates');
     click('[data-act="profile"]'); await wait(100); click('[data-act="paywall"]'); await wait(100);
     ok(document.querySelector('[data-s="paywall"] .rg'), 'paywall');
+  });
   check('ambient peak alpha stays under the text-safe cap', async () => {
     const F = window.__fincy, h = document.documentElement, restore = setMotionFull();
     try {
@@ -1017,6 +1018,7 @@
     ok(document.querySelector('#trBody .rg') && /4,12,380/.test(document.querySelector('#trBody .rg').textContent), 'trends');
     click('[data-s="trends"] [data-act="back"]'); await wait(400); click('[data-act="profile"]'); await wait(100); click('[data-act="open-recurring"]'); await wait(100);
     ok(document.querySelectorAll('#rcBody .rg .sat').length === 5, 'recurring');
+  });
   // Task 5: money and splits screens in Rings
   check('money screens are in Rings', async () => {
     click('[data-act="search"]'); await wait(100); ok(document.querySelector('[data-s="alltx"] .rg'), 'alltx');
@@ -1026,10 +1028,12 @@
     click('[data-act="open-person"][data-id="rohan"]'); await wait(100); ok(document.querySelector('[data-s="person"] .rg .orb'), 'person');
     click('[data-act="settle"]'); await wait(150); ok(document.querySelector('[data-s="settle"].show .rg .orb'), 'settle');
     window.__fincy.reset();
+  });
   // Task 2: first-run screens in Rings
   check('first-run screens are in Rings', async () => {
     for (const f of ['signin','otp','swipes','sms','import','lock']) ok(document.querySelector(`[data-f="${f}"] .rg`), 'no rings on ' + f);
     ok(document.querySelector('[data-f="otp"] .darc') && document.querySelector('[data-f="import"] .dm'), 'otp arc or import digits');
+  });
   // Task 7: money model and payment ripple
   check('simulate payment ripples across screens', async () => {
     const F = window.__fincy; const homeRows = document.querySelectorAll('[data-s="home"] .tx').length;
