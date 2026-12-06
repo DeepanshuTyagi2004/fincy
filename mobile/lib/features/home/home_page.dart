@@ -1,12 +1,19 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/clock.dart';
 import '../../app/format.dart';
 import '../../app/import_controller.dart';
+import '../../app/key_store.dart';
 import '../../app/providers.dart';
+import '../../app/routes.dart';
+import '../../app/theme/fincy_motion.dart';
+import '../../app/theme/ripple_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../dev/debug_menu.dart';
@@ -17,20 +24,20 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import '../auth/sign_in_controller.dart' show dataClearedNoticeProvider;
 import '../shell/coming_soon_sheet.dart';
+import '../splits/pending_settle.dart';
 import 'hero_card.dart';
+import 'home_header.dart';
 import 'home_backdrop.dart';
 import 'recent_list.dart';
+import 'ripple_pulse.dart';
 import 'week_card.dart';
 
 /// Percent of a month-on-month change is rounded to nearest: x * 100 plus half
 /// the divisor, integer-divided.
 const _percentScale = 100;
 const _halfDivisor = 2;
-
-/// Hours (IST, 24 h clock) at which the greeting changes.
-const _noon = 12;
-const _eveningStart = 17;
 
 /// The Home tab: greeting, the month's total on the hero art, quick actions,
 /// this week's spending and the recent transactions. Loading, empty, error
@@ -48,6 +55,40 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   /// Drives the hero art, which scrolls with the page.
   final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showClearedNotice();
+      _resumeSettle();
+    });
+  }
+
+  /// A sign-in of a different account erased the last one's data: say so once.
+  void _showClearedNotice() {
+    if (!mounted || !ref.read(dataClearedNoticeProvider)) return;
+    ref.read(dataClearedNoticeProvider.notifier).dismiss();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).signInDataCleared)),
+    );
+  }
+
+  /// A "Did you pay?" question left open (the app was locked or restarted
+  /// while the UPI app was in front) is asked again on the settle screen.
+  Future<void> _resumeSettle() async {
+    final KeyStore keys;
+    try {
+      keys = ref.read(keyStoreProvider);
+    } on Object {
+      return;
+    }
+    final pending = await PendingSettleStore(keys).read();
+    if (!mounted || pending == null) return;
+    unawaited(
+      context.push(Routes.settleOf(pending.personId, groupId: pending.groupId)),
+    );
+  }
 
   @override
   void dispose() {
@@ -137,7 +178,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     double inset,
   ) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
     final now = ref.watch(nowProvider);
     final ist = istNow(now);
@@ -186,11 +226,13 @@ class _HomePageState extends ConsumerState<HomePage> {
           : l10n.heroMore(percent, previousMonth);
     }
 
-    final greeting = ist.hour < _noon
-        ? l10n.homeGreetingMorning
-        : ist.hour < _eveningStart
-        ? l10n.homeGreetingAfternoon
-        : l10n.homeGreetingEvening;
+    final greeting = switch (greetingFor(
+      ref.watch(clockProvider).value ?? now,
+    )) {
+      Greeting.morning => l10n.homeGreetingMorning,
+      Greeting.afternoon => l10n.homeGreetingAfternoon,
+      Greeting.evening => l10n.homeGreetingEvening,
+    };
 
     return CustomScrollView(
       controller: _scroll,
@@ -202,19 +244,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: Space.s16),
-                Entrance(
-                  index: 0,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        greeting,
-                        style: text.bodySmall!.copyWith(color: colors.text2),
-                      ),
-                      Text(l10n.appName, style: text.titleLarge),
-                    ],
-                  ),
-                ),
+                Entrance(index: 0, child: HomeHeader(greeting: greeting)),
                 if (ref.watch(smsPermissionGrantedProvider) == false &&
                     ref.watch(platformProvider) == TargetPlatform.android) ...[
                   const SizedBox(height: Space.s16),
@@ -284,12 +314,33 @@ class _HomePageState extends ConsumerState<HomePage> {
                 const SizedBox(height: Space.s24),
                 Entrance(
                   index: 3,
-                  child: WeekCard(week: ref.watch(weekSpendProvider)),
+                  child: RipplePulse(
+                    step: RippleStep.week,
+                    builder: (context, lit) => AnimatedContainer(
+                      duration: FincyDurations.m,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(Radii.card),
+                        boxShadow: [
+                          BoxShadow(
+                            color: colors.accent.withValues(
+                              alpha: lit ? RippleTokens.glowAlpha : 0,
+                            ),
+                            blurRadius: RippleTokens.glowBlur,
+                          ),
+                        ],
+                      ),
+                      child: WeekCard(week: ref.watch(weekSpendProvider)),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: Space.s24),
                 Entrance(
                   index: 4,
-                  child: SectionHeader(title: l10n.recentTitle),
+                  child: SectionHeader(
+                    title: l10n.recentTitle,
+                    actionLabel: l10n.homeSeeAll,
+                    onAction: () => context.push(Routes.transactions),
+                  ),
                 ),
               ],
             ),

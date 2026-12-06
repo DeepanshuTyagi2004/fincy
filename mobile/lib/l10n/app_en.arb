@@ -465,19 +465,19 @@
   "@insightsErrorMessage": {
     "description": "Message of the Insights totals error state."
   },
-  "budgetsEmptyTitle": "Budgets are coming",
+  "budgetsEmptyTitle": "No budgets yet",
   "@budgetsEmptyTitle": {
     "description": "Title of the Budgets empty state."
   },
-  "budgetsEmptyMessage": "Soon you will set a monthly limit for each category and see what is left. This arrives with the next update.",
+  "budgetsEmptyMessage": "Set a monthly limit and see what is left as you spend.",
   "@budgetsEmptyMessage": {
     "description": "Message of the Budgets empty state."
   },
-  "splitsEmptyTitle": "Splits are coming",
+  "splitsEmptyTitle": "No splits yet",
   "@splitsEmptyTitle": {
     "description": "Title of the Splits empty state."
   },
-  "splitsEmptyMessage": "Soon you will share an expense with friends and see who owes what. This arrives with the next update.",
+  "splitsEmptyMessage": "Split a bill with friends and see who owes what here.",
   "@splitsEmptyMessage": {
     "description": "Message of the Splits empty state."
   },
@@ -659,8 +659,1684 @@
   "@startFreshConfirmMessage": {
     "description": "Message of the dialog that confirms starting over with an empty ledger."
   },
+  "lockedUnlock": "Unlock with Premium",
+  "@lockedUnlock": {
+    "description": "Button on a locked card that opens the Premium offer."
+  },
   "cancel": "Cancel",
   "@cancel": {
     "description": "Button that closes a confirm dialog without doing anything."
+  },
+  "budgetsEmptyAction": "Set a budget",
+  "@budgetsEmptyAction": {
+    "description": "Button of the Budgets empty state."
+  },
+  "budgetsAdd": "Add a budget",
+  "@budgetsAdd": {
+    "description": "Tooltip of the add button on the Budgets tab."
+  },
+  "budgetsLoading": "Reading your budgets",
+  "@budgetsLoading": {
+    "description": "Loading message of the Budgets tab."
+  },
+  "budgetsErrorTitle": "Could not read your budgets",
+  "@budgetsErrorTitle": {
+    "description": "Title of the Budgets error state."
+  },
+  "budgetsErrorMessage": "Something went wrong reading the data on this phone.",
+  "@budgetsErrorMessage": {
+    "description": "Message of the Budgets error state."
+  },
+  "budgetsErrorRetry": "Try again",
+  "@budgetsErrorRetry": {
+    "description": "Retry button of the Budgets error state."
+  },
+  "budgetsOverallTitle": "Overall",
+  "@budgetsOverallTitle": {
+    "description": "Title of the overall budget gauge."
+  },
+  "budgetsCategoriesTitle": "By category",
+  "@budgetsCategoriesTitle": {
+    "description": "Section title above the category budgets."
+  },
+  "budgetsOfLimit": "{spent} of {limit}",
+  "@budgetsOfLimit": {
+    "description": "Spent of the monthly limit, e.g. ₹400 of ₹1,000.",
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetsLeft": "{amount} left",
+  "@budgetsLeft": {
+    "description": "What remains of a budget.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetsOver": "Over by {amount}",
+  "@budgetsOver": {
+    "description": "How far a budget is exceeded.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetNewTitle": "New budget",
+  "@budgetNewTitle": {
+    "description": "Title of the new-budget screen."
+  },
+  "budgetNewAmountLabel": "Monthly limit in rupees",
+  "@budgetNewAmountLabel": {
+    "description": "Label of the budget amount field."
+  },
+  "budgetNewAmountInvalid": "Enter an amount above zero, up to 1,00,00,000 rupees.",
+  "@budgetNewAmountInvalid": {
+    "description": "Error under the budget amount field."
+  },
+  "budgetNewCategoryTitle": "Applies to",
+  "@budgetNewCategoryTitle": {
+    "description": "Heading above the budget category choices."
+  },
+  "budgetNewOverall": "Overall",
+  "@budgetNewOverall": {
+    "description": "Category choice: all spending."
+  },
+  "budgetNewLockedHint": "Premium",
+  "@budgetNewLockedHint": {
+    "description": "Semantic hint on a category choice that needs Premium."
+  },
+  "budgetNewSave": "Save budget",
+  "@budgetNewSave": {
+    "description": "Save button of the new-budget screen."
+  },
+  "budgetNewFailed": "Could not save the budget. Try again.",
+  "@budgetNewFailed": {
+    "description": "Error when saving a budget failed."
+  },
+  "budgetNewBack": "Back",
+  "@budgetNewBack": {
+    "description": "Back button of the new-budget screen."
+  },
+  "categoryFood": "Food",
+  "@categoryFood": {
+    "description": "Name of the food spending category."
+  },
+  "categoryGroceries": "Groceries",
+  "@categoryGroceries": {
+    "description": "Name of the groceries spending category."
+  },
+  "categoryTransport": "Transport",
+  "@categoryTransport": {
+    "description": "Name of the transport spending category."
+  },
+  "categoryFuel": "Fuel",
+  "@categoryFuel": {
+    "description": "Name of the fuel spending category."
+  },
+  "categoryShopping": "Shopping",
+  "@categoryShopping": {
+    "description": "Name of the shopping spending category."
+  },
+  "categoryRent": "Rent",
+  "@categoryRent": {
+    "description": "Name of the rent spending category."
+  },
+  "categoryUtilities": "Utilities",
+  "@categoryUtilities": {
+    "description": "Name of the utilities spending category."
+  },
+  "categorySubscriptions": "Subscriptions",
+  "@categorySubscriptions": {
+    "description": "Name of the subscriptions spending category."
+  },
+  "categoryEntertainment": "Entertainment",
+  "@categoryEntertainment": {
+    "description": "Name of the entertainment spending category."
+  },
+  "categoryTravel": "Travel",
+  "@categoryTravel": {
+    "description": "Name of the travel spending category."
+  },
+  "categoryPersonalTransfer": "Personal transfer",
+  "@categoryPersonalTransfer": {
+    "description": "Name of the personal transfer spending category."
+  },
+  "categoryOther": "Other",
+  "@categoryOther": {
+    "description": "Name of the other spending category."
+  },
+  "profileTitle": "Profile",
+  "profileLoading": "Loading your profile",
+  "profileLoadErrorTitle": "Could not load",
+  "profileLoadErrorMessage": "Check your connection and try again.",
+  "profileRetry": "Try again",
+  "profileActionFailed": "That did not work. Try again.",
+  "profileReauthPhone": "Confirm your phone number to delete the account.",
+  "profileEditAction": "Edit profile",
+  "profileOrbLabel": "Your orb",
+  "profilePersonalityStarting": "Getting started",
+  "profilePersonalitySaver": "Steady saver",
+  "profilePersonalityBalanced": "Balanced",
+  "profilePersonalityTight": "Tight month",
+  "profilePersonalityOver": "Overspending",
+  "planPremium": "Premium",
+  "planFree": "Free",
+  "profileStatSavings": "Savings rate",
+  "profileStatPayments": "Payments tracked",
+  "profileStatMonths": "Months tracked",
+  "profileGroupYou": "You",
+  "profileGroupMoney": "Your money",
+  "profileGroupApp": "The app",
+  "yearTitle": "Your year",
+  "milestonesTitle": "Milestones",
+  "inviteTitle": "Invite friends",
+  "banksTitle": "Bank accounts",
+  "upiTitle": "My UPI IDs",
+  "profileRecurring": "Recurring payments",
+  "rulesTitle": "Categories and rules",
+  "settingsTitle": "Settings",
+  "languageTitle": "Language",
+  "helpTitle": "Help and what is new",
+  "editProfileTitle": "Edit profile",
+  "editProfileOrbColour": "Orb colour",
+  "editProfileName": "Name",
+  "editProfileNameError": "Enter your name",
+  "editProfileEmail": "Email (optional)",
+  "editProfileEmailError": "Enter a valid email",
+  "editProfileSave": "Save",
+  "banksEmptyTitle": "No accounts yet",
+  "banksEmptyMessage": "Accounts show up here as Fincy reads your bank messages.",
+  "upiEmptyTitle": "No UPI IDs yet",
+  "upiEmptyMessage": "Fincy cannot tell your own UPI IDs from payees yet, so none are listed.",
+  "languageNote": "The app is in English for now. More Indian languages are coming.",
+  "inviteBody": "Friends who join with your code get 30 days of Premium, and so do you.",
+  "inviteYourCode": "Your code",
+  "inviteCopy": "Copy code",
+  "inviteCopied": "Code copied",
+  "helpWhatsNew": "What is new",
+  "helpQuestions": "Questions",
+  "helpNew1Title": "Orbs",
+  "helpNew1Body": "Every person gets their own glass orb.",
+  "helpNew2Title": "Split limit",
+  "helpNew2Body": "3 free splits a day, then a short wait.",
+  "helpNew3Title": "Trends",
+  "helpNew3Body": "A year of spending, month by month.",
+  "helpFaq1Q": "Why does Fincy need SMS access?",
+  "helpFaq1A": "Bank alerts are the only place your payments are written down. Fincy reads transaction messages on your phone and ignores everything else.",
+  "helpFaq2Q": "Is my data uploaded?",
+  "helpFaq2A": "Your payments, categories and splits stay on this phone. Only category votes for a UPI ID are shared, and only if you opt in, never amounts or names.",
+  "helpFaq3Q": "How are splits counted?",
+  "helpFaq3A": "Each expense you split counts once, however many people share it. Free includes 3 a day; Premium has no limit.",
+  "helpFaq4Q": "How do I cancel Premium?",
+  "helpFaq4A": "Open Settings, then Plan, and choose Manage. You keep Premium until the end of the period you paid for.",
+  "rulesIntro": "What Fincy learned from your corrections. Remove a rule and Fincy asks about it again.",
+  "rulesEmpty": "No rules yet. Fincy learns one each time you correct a category.",
+  "rulesAddTitle": "Add a rule",
+  "rulesPatternLabel": "Payee name or UPI ID",
+  "rulesAdd": "Save rule",
+  "yearEmptyTitle": "Set a budget first",
+  "yearEmptyMessage": "Your year shows the days you stayed under your overall monthly budget.",
+  "yearEmptyAction": "Open Budgets",
+  "yearLegend": "Teal dots are days under budget.",
+  "milestoneTracked30": "30 days tracked",
+  "milestoneTracked90": "90 days tracked",
+  "milestonePayments100": "100 payments tracked",
+  "milestonePayments500": "500 payments tracked",
+  "milestoneFirstRule": "Teach Fincy a rule",
+  "milestoneInvite": "Invite a friend",
+  "milestonesGroupDone": "Done",
+  "milestonesGroupProgress": "In progress",
+  "milestonesGroupTodo": "Not yet",
+  "settingsAppearance": "Appearance",
+  "settingsTheme": "Theme",
+  "themeSystem": "System",
+  "themeDark": "Dark",
+  "themeLight": "Light",
+  "themeAuto": "Auto",
+  "settingsSecurity": "Security",
+  "settingsAppLock": "App lock",
+  "settingsYourData": "Your data",
+  "settingsNotifications": "Notifications",
+  "settingsPrivacy": "Data and privacy",
+  "settingsCategories": "Categories",
+  "settingsImport": "Import a statement",
+  "settingsExport": "Export data",
+  "settingsPlan": "Plan",
+  "settingsAccount": "Account",
+  "settingsSignOut": "Sign out",
+  "settingsDelete": "Delete account",
+  "notificationsBody": "Fincy reads payment notifications only when you allow it in your phone settings.",
+  "importSectionBody": "Statement import is coming in a later update.",
+  "exportSectionBody": "Data export is coming in a later update.",
+  "privacyBody": "Your payments, categories and splits stay on this phone.",
+  "privacyRegistryTitle": "Share category votes",
+  "privacyRegistrySubtitle": "Help others see common categories for a UPI ID. Never amounts or names.",
+  "planPremiumBody": "You have Premium.",
+  "planFreeBody": "You are on the Free plan.",
+  "planUpgrade": "Upgrade to Premium",
+  "signOutTitle": "Sign out?",
+  "signOutMessage": "This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings your payments back.",
+  "signOutConfirm": "Sign out",
+  "signOutAll": "Sign out of all devices",
+  "deleteTitle": "Delete your account?",
+  "deleteMessage": "This deletes your account and everything stored on our servers, then clears the payments on this phone. It cannot be undone. You will be asked to sign in again to confirm.",
+  "deleteConfirm": "Verify and delete",
+  "banksPayments": "{count, plural, one{{count} payment} other{{count} payments}}",
+  "@banksPayments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "languageSelected": "{language}, selected",
+  "@languageSelected": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteCodeLabel": "Your code, {code}",
+  "@inviteCodeLabel": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteJoined": "{count, plural, =0{No one has joined yet} one{{count} friend joined} other{{count} friends joined}}",
+  "@inviteJoined": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteMonthsEarned": "{count, plural, one{{count} free month earned} other{{count} free months earned}}",
+  "@inviteMonthsEarned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rulesCount": "{count, plural, one{{count} rule} other{{count} rules}}",
+  "@rulesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rulesRemove": "Remove rule for {pattern}",
+  "@rulesRemove": {
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "yearUnder": "{under} of {tracked} days under budget",
+  "@yearUnder": {
+    "placeholders": {
+      "under": {
+        "type": "int"
+      },
+      "tracked": {
+        "type": "int"
+      }
+    }
+  },
+  "yearBestMonth": "Best month: {month}, {days} days",
+  "@yearBestMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "yearLongestStreak": "Longest streak: {days} days",
+  "@yearLongestStreak": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneProgress": "{value} of {target}",
+  "@milestoneProgress": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "milestonesDone": "{done} of {total} done",
+  "@milestonesDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "milestonesLeft": "{progress} in progress, {todo} to go",
+  "@milestonesLeft": {
+    "placeholders": {
+      "progress": {
+        "type": "int"
+      },
+      "todo": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteDataRemainsTitle": "Account deleted",
+  "deleteDataRemainsMessage": "Your account is deleted. We couldn't clear this phone's data. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app.",
+  "deleteDataRemainsContinue": "Continue",
+  "homeSeeAll": "See all",
+  "@homeSeeAll": {
+    "description": "Action on the Recent header of Home: opens all transactions."
+  },
+  "homeSearchLabel": "Search transactions",
+  "@homeSearchLabel": {
+    "description": "Spoken label of the search button on Home."
+  },
+  "homeBellLabel": "Inbox",
+  "@homeBellLabel": {
+    "description": "Spoken label of the bell on Home."
+  },
+  "homeBellUnread": "Inbox, {count} unread",
+  "@homeBellUnread": {
+    "description": "Spoken label of the bell on Home when notifications are unread.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeAvatarLabel": "Profile",
+  "@homeAvatarLabel": {
+    "description": "Spoken label of the profile orb on Home."
+  },
+  "transactionsTitle": "All transactions",
+  "@transactionsTitle": {
+    "description": "Title of the all-transactions screen."
+  },
+  "transactionsSearchHint": "Search payee, UPI ID or amount",
+  "@transactionsSearchHint": {
+    "description": "Hint of the search box on the all-transactions screen."
+  },
+  "transactionsSearchLabel": "Search",
+  "@transactionsSearchLabel": {
+    "description": "Spoken label of the search box."
+  },
+  "transactionsDirectionAll": "All",
+  "@transactionsDirectionAll": {
+    "description": "Filter chip: debits and credits."
+  },
+  "transactionsDirectionSpent": "Spent",
+  "@transactionsDirectionSpent": {
+    "description": "Filter chip: debits only."
+  },
+  "transactionsDirectionReceived": "Received",
+  "@transactionsDirectionReceived": {
+    "description": "Filter chip: credits only."
+  },
+  "transactionsDateAny": "Any date",
+  "@transactionsDateAny": {
+    "description": "Filter chip: no date limit."
+  },
+  "transactionsDateWeek": "Last 7 days",
+  "@transactionsDateWeek": {
+    "description": "Filter chip: the last seven days."
+  },
+  "transactionsDateThisMonth": "This month",
+  "@transactionsDateThisMonth": {
+    "description": "Filter chip: the current month."
+  },
+  "transactionsDateLastMonth": "Last month",
+  "@transactionsDateLastMonth": {
+    "description": "Filter chip: the month before."
+  },
+  "transactionsCategoryAll": "All categories",
+  "@transactionsCategoryAll": {
+    "description": "Filter chip: every category."
+  },
+  "transactionsEmptyTitle": "No transactions yet",
+  "@transactionsEmptyTitle": {
+    "description": "Title when the ledger is empty."
+  },
+  "transactionsEmptyMessage": "Payments Fincy finds will be listed here.",
+  "@transactionsEmptyMessage": {
+    "description": "Message when the ledger is empty."
+  },
+  "transactionsNoMatchTitle": "No matches",
+  "@transactionsNoMatchTitle": {
+    "description": "Title when the search and filters match nothing."
+  },
+  "transactionsNoMatchMessage": "Try another search or clear the filters.",
+  "@transactionsNoMatchMessage": {
+    "description": "Message when nothing matches."
+  },
+  "transactionsClearFilters": "Clear filters",
+  "@transactionsClearFilters": {
+    "description": "Button that resets the search and filters."
+  },
+  "transactionsLockedTitle": "Older transactions",
+  "@transactionsLockedTitle": {
+    "description": "Title of the locked card under the last three months for Free users."
+  },
+  "transactionsLockedBenefit": "Free shows the last 3 months. Premium keeps your full history.",
+  "@transactionsLockedBenefit": {
+    "description": "Text of the locked card for older transactions."
+  },
+  "inboxTitle": "Inbox",
+  "@inboxTitle": {
+    "description": "Title of the notifications screen."
+  },
+  "inboxEmptyTitle": "All caught up",
+  "@inboxEmptyTitle": {
+    "description": "Title when there are no notifications."
+  },
+  "inboxEmptyMessage": "Payments, budget alerts, splits and security notices show up here.",
+  "@inboxEmptyMessage": {
+    "description": "Message when there are no notifications."
+  },
+  "inboxMarkAllRead": "Mark all read",
+  "@inboxMarkAllRead": {
+    "description": "Action that marks every notification read."
+  },
+  "inboxClear": "Clear all",
+  "@inboxClear": {
+    "description": "Action that removes every notification."
+  },
+  "inboxUnread": "Unread",
+  "@inboxUnread": {
+    "description": "Spoken at the start of an unread notification."
+  },
+  "inboxPaymentSpent": "Spent {amount} at {payee}",
+  "@inboxPaymentSpent": {
+    "description": "A payment notification for money going out.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxPaymentReceived": "Received {amount} from {payee}",
+  "@inboxPaymentReceived": {
+    "description": "A payment notification for money coming in.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "signInTagline1": "Know where your money goes.",
+  "@signInTagline1": {
+    "description": "Sign-in tagline, first line."
+  },
+  "signInTagline2": "Split it without the maths.",
+  "@signInTagline2": {
+    "description": "Sign-in tagline, second line."
+  },
+  "signInTruecaller": "Continue with Truecaller",
+  "@signInTruecaller": {
+    "description": "Truecaller one-tap button."
+  },
+  "signInPhoneHint": "Mobile number",
+  "@signInPhoneHint": {
+    "description": "Phone field hint on sign-in."
+  },
+  "signInPhoneLabel": "Mobile number, 10 digits",
+  "@signInPhoneLabel": {
+    "description": "Phone field accessibility label."
+  },
+  "signInGetOtp": "Get OTP",
+  "@signInGetOtp": {
+    "description": "Button that sends the sign-in code."
+  },
+  "signInOr": "or",
+  "@signInOr": {
+    "description": "Divider between phone and social sign-in."
+  },
+  "signInGoogle": "Continue with Google",
+  "@signInGoogle": {
+    "description": "Google sign-in button."
+  },
+  "signInApple": "Continue with Apple",
+  "@signInApple": {
+    "description": "Apple sign-in button (iPhone only)."
+  },
+  "signInTerms": "By continuing you agree to the Terms and Privacy Policy.",
+  "@signInTerms": {
+    "description": "Legal line under the sign-in buttons."
+  },
+  "signInBusy": "Signing in",
+  "@signInBusy": {
+    "description": "Spoken while a sign-in request runs."
+  },
+  "signInErrorInvalidPhone": "Enter a 10-digit mobile number.",
+  "@signInErrorInvalidPhone": {
+    "description": "Sign-in error: phone number not valid."
+  },
+  "signInErrorNetwork": "No connection. Check your internet and try again.",
+  "@signInErrorNetwork": {
+    "description": "Sign-in error: network."
+  },
+  "signInErrorUnavailable": "This sign-in method is not available on this build.",
+  "@signInErrorUnavailable": {
+    "description": "Sign-in error: provider not configured."
+  },
+  "signInErrorFailed": "Sign-in did not work. Try again.",
+  "@signInErrorFailed": {
+    "description": "Sign-in error: generic."
+  },
+  "signInErrorTooMany": "Too many attempts. Wait a few minutes and try again.",
+  "@signInErrorTooMany": {
+    "description": "Sign-in error: rate limited."
+  },
+  "signInErrorInvalidCode": "That code is not right. Check it and try again.",
+  "@signInErrorInvalidCode": {
+    "description": "OTP error: wrong code."
+  },
+  "otpTitle": "Enter the code",
+  "@otpTitle": {
+    "description": "Title of the OTP screen."
+  },
+  "otpSentTo": "Sent to {phone}",
+  "@otpSentTo": {
+    "description": "OTP screen: where the code went.",
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "otpAutoRead": "Reading the code from SMS",
+  "@otpAutoRead": {
+    "description": "OTP screen: Android auto-read note."
+  },
+  "otpResendIn": "Resend code in {time}",
+  "@otpResendIn": {
+    "description": "OTP screen: resend countdown.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "otpResend": "Resend code",
+  "@otpResend": {
+    "description": "OTP screen: resend button."
+  },
+  "otpChangeNumber": "Change number",
+  "@otpChangeNumber": {
+    "description": "OTP screen: go back to the phone field."
+  },
+  "otpVerify": "Verify",
+  "@otpVerify": {
+    "description": "OTP screen: confirm button."
+  },
+  "otpFieldLabel": "6-digit code",
+  "@otpFieldLabel": {
+    "description": "OTP field accessibility label."
+  },
+  "nameTitle": "What should we call you?",
+  "@nameTitle": {
+    "description": "Title of the name step."
+  },
+  "nameBody": "This is how friends see you in splits.",
+  "@nameBody": {
+    "description": "Body of the name step."
+  },
+  "nameField": "Your name",
+  "@nameField": {
+    "description": "Name field hint and label."
+  },
+  "nameContinue": "Continue",
+  "@nameContinue": {
+    "description": "Name step button."
+  },
+  "nameSkip": "Skip for now",
+  "@nameSkip": {
+    "description": "Name step skip button."
+  },
+  "nameSaveFailed": "Could not save your name. Try again, or skip for now.",
+  "@nameSaveFailed": {
+    "description": "Name step error."
+  },
+  "swipesNext": "Next",
+  "@swipesNext": {
+    "description": "Swipes: next page."
+  },
+  "swipesSkip": "Skip",
+  "@swipesSkip": {
+    "description": "Swipes: skip all."
+  },
+  "swipesDone": "Get started",
+  "@swipesDone": {
+    "description": "Swipes: last page button."
+  },
+  "swipesTitle1": "Tracks itself",
+  "@swipesTitle1": {
+    "description": "Swipes page 1 title."
+  },
+  "swipesBody1": "Fincy reads your bank SMS on this phone and sorts every payment. No typing, no spreadsheets.",
+  "@swipesBody1": {
+    "description": "Swipes page 1 body."
+  },
+  "swipesTitle2": "Splits without typing",
+  "@swipesTitle2": {
+    "description": "Swipes page 2 title."
+  },
+  "swipesBody2": "Pick a payment and your friends. Fincy does the maths.",
+  "@swipesBody2": {
+    "description": "Swipes page 2 body."
+  },
+  "swipesTitle3": "Private by design",
+  "@swipesTitle3": {
+    "description": "Swipes page 3 title."
+  },
+  "swipesBody3": "Your messages are read on your phone. Their text never leaves it.",
+  "@swipesBody3": {
+    "description": "Swipes page 3 body."
+  },
+  "swipesPage": "Page {n} of {total}",
+  "@swipesPage": {
+    "description": "Swipes page indicator, spoken.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shortcutsTitle": "Set up Shortcuts",
+  "@shortcutsTitle": {
+    "description": "iPhone Shortcuts step title."
+  },
+  "shortcutsBody": "iPhone has no SMS access, so a Shortcut hands each bank message to Fincy. Three steps.",
+  "@shortcutsBody": {
+    "description": "iPhone Shortcuts step body."
+  },
+  "shortcutsStep1": "Add the shortcut",
+  "@shortcutsStep1": {
+    "description": "Shortcuts step 1 title."
+  },
+  "shortcutsStep1Body": "Tap Add to Shortcuts, then Add Shortcut.",
+  "@shortcutsStep1Body": {
+    "description": "Shortcuts step 1 body."
+  },
+  "shortcutsStep2": "Turn it on",
+  "@shortcutsStep2": {
+    "description": "Shortcuts step 2 title."
+  },
+  "shortcutsStep2Body": "Tap Open Automation and switch the automation on.",
+  "@shortcutsStep2Body": {
+    "description": "Shortcuts step 2 body."
+  },
+  "shortcutsStep3": "Allow it once",
+  "@shortcutsStep3": {
+    "description": "Shortcuts step 3 title."
+  },
+  "shortcutsStep3Body": "Tap Allow the first time it runs.",
+  "@shortcutsStep3Body": {
+    "description": "Shortcuts step 3 body."
+  },
+  "shortcutsDone": "I have set it up",
+  "@shortcutsDone": {
+    "description": "Shortcuts step button."
+  },
+  "shortcutsLater": "Set up later",
+  "@shortcutsLater": {
+    "description": "Shortcuts step skip."
+  },
+  "notifTitle": "Stay in the loop",
+  "@notifTitle": {
+    "description": "Notifications step title."
+  },
+  "notifBody": "Fincy can nudge you at the right moment. You choose which, any time in Settings.",
+  "@notifBody": {
+    "description": "Notifications step body."
+  },
+  "notifSplit": "Split prompts",
+  "@notifSplit": {
+    "description": "Notifications point 1 title."
+  },
+  "notifSplitBody": "When a payment looks like one you share.",
+  "@notifSplitBody": {
+    "description": "Notifications point 1 body."
+  },
+  "notifUnusual": "Unusual spending",
+  "@notifUnusual": {
+    "description": "Notifications point 2 title."
+  },
+  "notifUnusualBody": "A heads up before a bill surprises you.",
+  "@notifUnusualBody": {
+    "description": "Notifications point 2 body."
+  },
+  "notifAllow": "Allow notifications",
+  "@notifAllow": {
+    "description": "Notifications step allow button."
+  },
+  "notifNotNow": "Not now",
+  "@notifNotNow": {
+    "description": "Notifications step skip."
+  },
+  "importFlowDone": "Finish",
+  "@importFlowDone": {
+    "description": "Import step: button that ends the first run."
+  },
+  "lockTitle": "Unlock Fincy",
+  "@lockTitle": {
+    "description": "Lock screen title."
+  },
+  "lockBody": "Use your fingerprint, face or phone PIN to continue.",
+  "@lockBody": {
+    "description": "Lock screen body."
+  },
+  "lockButton": "Unlock",
+  "@lockButton": {
+    "description": "Lock screen unlock button."
+  },
+  "lockUsePin": "Use phone PIN instead",
+  "@lockUsePin": {
+    "description": "Lock screen alternative."
+  },
+  "lockFailed": "Could not unlock. Try again.",
+  "@lockFailed": {
+    "description": "Lock screen: authentication failed."
+  },
+  "lockChipLocked": "Locked",
+  "@lockChipLocked": {
+    "description": "Lock screen chip."
+  },
+  "lockChipPhone": "On this phone",
+  "@lockChipPhone": {
+    "description": "Lock screen chip."
+  },
+  "lockChipHidden": "Amounts hidden",
+  "@lockChipHidden": {
+    "description": "Lock screen chip."
+  },
+  "lockReason": "Unlock Fincy",
+  "@lockReason": {
+    "description": "Reason text shown in the system unlock prompt."
+  },
+  "signInErrorConflict": "This sign-in is already linked to another Fincy account. Use the method you first signed up with.",
+  "@signInErrorConflict": {
+    "description": "Sign-in error: identity belongs to a different account (409)."
+  },
+  "signInErrorProvider": "This sign-in method is not working right now. Try again later or use another method.",
+  "@signInErrorProvider": {
+    "description": "Sign-in error: provider unavailable (503)."
+  },
+  "lockUnavailable": "This phone has no screen lock or biometric set up. Set one in your phone settings, then try again.",
+  "@lockUnavailable": {
+    "description": "Lock screen: the phone cannot check the owner."
+  },
+  "paywallTitle": "Fincy Premium",
+  "@paywallTitle": {
+    "description": "Title of the Premium paywall screen."
+  },
+  "paywallBack": "Back",
+  "@paywallBack": {
+    "description": "Spoken label of the back button on the Premium, Trends and Recurring screens."
+  },
+  "paywallYearly": "Yearly {price} · Save 33%",
+  "@paywallYearly": {
+    "description": "Yearly plan name with its price and saving.",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallYearlyNote": "Billed once a year",
+  "@paywallYearlyNote": {
+    "description": "Yearly plan billing note."
+  },
+  "paywallMonthly": "Monthly {price}",
+  "@paywallMonthly": {
+    "description": "Monthly plan name with its price.",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallMonthlyNote": "Billed every month",
+  "@paywallMonthlyNote": {
+    "description": "Monthly plan billing note."
+  },
+  "paywallFeatureHistory": "History beyond 3 months",
+  "@paywallFeatureHistory": {
+    "description": "Premium benefit."
+  },
+  "paywallFeatureTrends": "Trends, cash flow and year view",
+  "@paywallFeatureTrends": {
+    "description": "Premium benefit."
+  },
+  "paywallFeatureBudgets": "Per-category budgets",
+  "@paywallFeatureBudgets": {
+    "description": "Premium benefit."
+  },
+  "paywallFeatureRecurring": "Recurring and subscription detection",
+  "@paywallFeatureRecurring": {
+    "description": "Premium benefit."
+  },
+  "paywallFeatureSplits": "Unlimited splits",
+  "@paywallFeatureSplits": {
+    "description": "Premium benefit."
+  },
+  "paywallStartTrial": "Start 7-day free trial",
+  "@paywallStartTrial": {
+    "description": "Main button of the paywall."
+  },
+  "paywallRestore": "Restore purchases",
+  "@paywallRestore": {
+    "description": "Text button that asks the store for earlier purchases."
+  },
+  "paywallFootnote": "Cancel anytime in your store account.",
+  "@paywallFootnote": {
+    "description": "Small print under the plans."
+  },
+  "paywallFallbackNote": "The store did not give prices. Standard prices are shown.",
+  "@paywallFallbackNote": {
+    "description": "Shown when the store is unavailable."
+  },
+  "paywallPending": "Waiting for the store.",
+  "@paywallPending": {
+    "description": "Status while a purchase is pending."
+  },
+  "paywallVerifying": "Confirming your purchase.",
+  "@paywallVerifying": {
+    "description": "Status while the backend checks a purchase."
+  },
+  "paywallSuccess": "Premium is on.",
+  "@paywallSuccess": {
+    "description": "Status after a purchase was accepted."
+  },
+  "paywallCancelled": "Purchase cancelled. You were not charged.",
+  "@paywallCancelled": {
+    "description": "Status after the user cancelled."
+  },
+  "paywallError": "The purchase did not go through. Try again, or restore purchases.",
+  "@paywallError": {
+    "description": "Status after a purchase failed."
+  },
+  "paywallOwned": "This purchase belongs to another Fincy account.",
+  "@paywallOwned": {
+    "description": "Status when the backend refuses a purchase held by another user."
+  },
+  "paywallDone": "Done",
+  "@paywallDone": {
+    "description": "Button that closes the paywall after a successful purchase."
+  },
+  "insightsViewAll": "View all",
+  "@insightsViewAll": {
+    "description": "Text action on Insights that opens Trends (Premium)."
+  },
+  "trendsTitle": "Trends",
+  "@trendsTitle": {
+    "description": "Title of the Trends screen."
+  },
+  "trendsLockedTitle": "Trends are on Premium",
+  "@trendsLockedTitle": {
+    "description": "Locked card title."
+  },
+  "trendsLockedBenefit": "See a year of spending and your cash flow month by month.",
+  "@trendsLockedBenefit": {
+    "description": "Locked card benefit on Trends."
+  },
+  "trendsSpentInYear": "Spent in the last 12 months",
+  "@trendsSpentInYear": {
+    "description": "Caption in the middle of the Trends rings."
+  },
+  "trendsEachMonth": "Spent each month",
+  "@trendsEachMonth": {
+    "description": "Title of the monthly bar card."
+  },
+  "trendsBarsLabel": "Spent each month for the last 12 months",
+  "@trendsBarsLabel": {
+    "description": "Spoken label of the monthly dot chart."
+  },
+  "trendsCashFlow": "Cash flow in {month}",
+  "@trendsCashFlow": {
+    "description": "Title of the cash flow card.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "trendsMoneyIn": "Money in",
+  "@trendsMoneyIn": {
+    "description": "Cash flow row."
+  },
+  "trendsMoneyOut": "Money out",
+  "@trendsMoneyOut": {
+    "description": "Cash flow row."
+  },
+  "trendsLeftOver": "Left over",
+  "@trendsLeftOver": {
+    "description": "Cash flow row."
+  },
+  "trendsLoading": "Loading your trends",
+  "@trendsLoading": {
+    "description": "Loading message on Trends."
+  },
+  "trendsErrorTitle": "Could not load trends",
+  "@trendsErrorTitle": {
+    "description": "Error title on Trends."
+  },
+  "trendsErrorMessage": "Your payments are safe. Try again in a moment.",
+  "@trendsErrorMessage": {
+    "description": "Error message on Trends."
+  },
+  "recurringTitle": "Recurring",
+  "@recurringTitle": {
+    "description": "Title of the Recurring screen."
+  },
+  "recurringLockedTitle": "Recurring payments are on Premium",
+  "@recurringLockedTitle": {
+    "description": "Locked card title."
+  },
+  "recurringLockedBenefit": "Fincy spots subscriptions and tells you what renews next.",
+  "@recurringLockedBenefit": {
+    "description": "Locked card benefit on Recurring."
+  },
+  "recurringEveryMonth": "Every month",
+  "@recurringEveryMonth": {
+    "description": "Caption above the monthly total on Recurring."
+  },
+  "recurringFound": "{count, plural, =1{1 subscription found} other{{count} subscriptions found}}",
+  "@recurringFound": {
+    "description": "Count under the monthly total.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recurringNext": "Next {date}",
+  "@recurringNext": {
+    "description": "Row subtitle: when the payment is expected.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringEmptyTitle": "No recurring payments yet",
+  "@recurringEmptyTitle": {
+    "description": "Empty state title on Recurring."
+  },
+  "recurringEmptyMessage": "Fincy needs the same payment in 3 different months to spot it.",
+  "@recurringEmptyMessage": {
+    "description": "Empty state message on Recurring."
+  },
+  "recurringLoading": "Looking for recurring payments",
+  "@recurringLoading": {
+    "description": "Loading message on Recurring."
+  },
+  "recurringErrorTitle": "Could not load recurring payments",
+  "@recurringErrorTitle": {
+    "description": "Error title on Recurring."
+  },
+  "recurringErrorMessage": "Your payments are safe. Try again in a moment.",
+  "@recurringErrorMessage": {
+    "description": "Error message on Recurring."
+  },
+  "paywallAccountLinkMissing": "The store did not link this purchase to your Fincy account. You have not lost it: contact support and we will sort it out.",
+  "@paywallAccountLinkMissing": {
+    "description": "Status when the backend says the purchase carries no Fincy user id."
+  },
+  "splitsAdd": "New split",
+  "@splitsAdd": {
+    "description": "Splits: New split"
+  },
+  "splitsBack": "Back",
+  "@splitsBack": {
+    "description": "Splits: Back"
+  },
+  "splitsLoading": "Loading your splits",
+  "@splitsLoading": {
+    "description": "Splits: Loading your splits"
+  },
+  "splitsErrorTitle": "Could not load your splits",
+  "@splitsErrorTitle": {
+    "description": "Splits: Could not load your splits"
+  },
+  "splitsErrorMessage": "Check your connection and try again.",
+  "@splitsErrorMessage": {
+    "description": "Splits: Check your connection and try again."
+  },
+  "splitsErrorRetry": "Try again",
+  "@splitsErrorRetry": {
+    "description": "Splits: Try again"
+  },
+  "splitsEmptyAction": "Split a bill",
+  "@splitsEmptyAction": {
+    "description": "Splits: Split a bill"
+  },
+  "splitsGetBack": "You get back",
+  "@splitsGetBack": {
+    "description": "Splits: You get back"
+  },
+  "splitsYouOwe": "You owe",
+  "@splitsYouOwe": {
+    "description": "Splits: You owe"
+  },
+  "splitsGroups": "Groups",
+  "@splitsGroups": {
+    "description": "Splits: Groups"
+  },
+  "splitsPeople": "People",
+  "@splitsPeople": {
+    "description": "Splits: People"
+  },
+  "splitsMembersCount": "{count, plural, =1{1 person} other{{count} people}}",
+  "@splitsMembersCount": {
+    "description": "Splits: {count, plural, =1{1 person} other{{count} people}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitsSettled": "Settled",
+  "@splitsSettled": {
+    "description": "Splits: Settled"
+  },
+  "splitsOwesYou": "Owes you",
+  "@splitsOwesYou": {
+    "description": "Splits: Owes you"
+  },
+  "splitsYouOweThem": "You owe",
+  "@splitsYouOweThem": {
+    "description": "Splits: You owe"
+  },
+  "splitsNotOnFincy": "Not on Fincy yet",
+  "@splitsNotOnFincy": {
+    "description": "Splits: Not on Fincy yet"
+  },
+  "splitsMembers": "Members",
+  "@splitsMembers": {
+    "description": "Splits: Members"
+  },
+  "splitsExpenses": "Expenses",
+  "@splitsExpenses": {
+    "description": "Splits: Expenses"
+  },
+  "splitsSettledUp": "Settled up",
+  "@splitsSettledUp": {
+    "description": "Splits: Settled up"
+  },
+  "splitsAllSettled": "All settled",
+  "@splitsAllSettled": {
+    "description": "Splits: All settled"
+  },
+  "splitsYouPaid": "You paid · {date}",
+  "@splitsYouPaid": {
+    "description": "Splits: You paid · {date}",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsPaidBy": "{name} paid · {date}",
+  "@splitsPaidBy": {
+    "description": "Splits: {name} paid · {date}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsExpenseFallback": "Shared expense",
+  "@splitsExpenseFallback": {
+    "description": "Splits: Shared expense"
+  },
+  "splitsNoExpenses": "No expenses in this group yet.",
+  "@splitsNoExpenses": {
+    "description": "Splits: No expenses in this group yet."
+  },
+  "splitsGroupSplit": "Split a bill",
+  "@splitsGroupSplit": {
+    "description": "Splits: Split a bill"
+  },
+  "splitsNotFoundTitle": "Not found",
+  "@splitsNotFoundTitle": {
+    "description": "Splits: Not found"
+  },
+  "splitsNotFoundMessage": "This group or person is not available any more.",
+  "@splitsNotFoundMessage": {
+    "description": "Splits: This group or person is not available any more."
+  },
+  "splitsBalanceTitle": "Balance",
+  "@splitsBalanceTitle": {
+    "description": "Splits: Balance"
+  },
+  "splitsOwesYouAmount": "{name} owes you {amount}",
+  "@splitsOwesYouAmount": {
+    "description": "Splits: {name} owes you {amount}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsYouOweAmount": "You owe {name} {amount}",
+  "@splitsYouOweAmount": {
+    "description": "Splits: You owe {name} {amount}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsSettleUp": "Settle up",
+  "@splitsSettleUp": {
+    "description": "Splits: Settle up"
+  },
+  "splitsHistory": "History",
+  "@splitsHistory": {
+    "description": "Splits: History"
+  },
+  "splitsPendingPhone": "Not on Fincy yet · {phone}",
+  "@splitsPendingPhone": {
+    "description": "Splits: Not on Fincy yet · {phone}",
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsSettledWith": "You are settled up with {name}.",
+  "@splitsSettledWith": {
+    "description": "Splits: You are settled up with {name}.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsSettleTitle": "Settle up with {name}",
+  "@splitsSettleTitle": {
+    "description": "Splits: Settle up with {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsReceiving": "Receiving",
+  "@splitsReceiving": {
+    "description": "Splits: Receiving"
+  },
+  "splitsPaying": "Paying",
+  "@splitsPaying": {
+    "description": "Splits: Paying"
+  },
+  "splitsAmount": "Amount",
+  "@splitsAmount": {
+    "description": "Splits: Amount"
+  },
+  "splitsRecordReceived": "Record a payment I received",
+  "@splitsRecordReceived": {
+    "description": "Splits: Record a payment I received"
+  },
+  "splitsPayUpi": "Pay via UPI",
+  "@splitsPayUpi": {
+    "description": "Splits: Pay with UPI"
+  },
+  "splitsRecordPaid": "Record a payment",
+  "@splitsRecordPaid": {
+    "description": "Splits: I already paid"
+  },
+  "splitsUpiId": "Their UPI ID",
+  "@splitsUpiId": {
+    "description": "Splits: Their UPI ID (optional)"
+  },
+  "splitsNoUpiApp": "No UPI app found. Pay another way, then tap \"Record a payment\".",
+  "@splitsNoUpiApp": {
+    "description": "Splits: No UPI app found. Pay another way, then tap \"I already paid\""
+  },
+  "splitsAmountInvalid": "Enter an amount above zero.",
+  "@splitsAmountInvalid": {
+    "description": "Splits: Enter an amount above zero."
+  },
+  "splitsSettleFailed": "Could not record this. Try again.",
+  "@splitsSettleFailed": {
+    "description": "Splits: Could not record this. Try again."
+  },
+  "splitsUpiNote": "Fincy settle up",
+  "@splitsUpiNote": {
+    "description": "Splits: Fincy settle up"
+  },
+  "splitsNewTitle": "Split the bill",
+  "@splitsNewTitle": {
+    "description": "Splits: Split the bill"
+  },
+  "splitsAmountLabel": "Amount (₹)",
+  "@splitsAmountLabel": {
+    "description": "Splits: Amount (₹)"
+  },
+  "splitsNoteLabel": "What was it for?",
+  "@splitsNoteLabel": {
+    "description": "Splits: What was it for?"
+  },
+  "splitsPickGroup": "Groups",
+  "@splitsPickGroup": {
+    "description": "Splits: Groups"
+  },
+  "splitsPickPeople": "People",
+  "@splitsPickPeople": {
+    "description": "Splits: People"
+  },
+  "splitsAddPerson": "Add someone not on Fincy",
+  "@splitsAddPerson": {
+    "description": "Splits: Add someone not on Fincy"
+  },
+  "splitsNameLabel": "Name",
+  "@splitsNameLabel": {
+    "description": "Splits: Name"
+  },
+  "splitsPhoneLabel": "Phone number",
+  "@splitsPhoneLabel": {
+    "description": "Splits: Phone number"
+  },
+  "splitsPersonSave": "Add",
+  "@splitsPersonSave": {
+    "description": "Splits: Add"
+  },
+  "splitsPersonInvalid": "Enter a name and a phone number.",
+  "@splitsPersonInvalid": {
+    "description": "Splits: Enter a name and a phone number."
+  },
+  "splitsPhoneLocal": "Their number stays on this phone.",
+  "@splitsPhoneLocal": {
+    "description": "Splits: Their number stays on this phone."
+  },
+  "splitsEqually": "Equally",
+  "@splitsEqually": {
+    "description": "Splits: Equally"
+  },
+  "splitsCustom": "Custom",
+  "@splitsCustom": {
+    "description": "Splits: Custom"
+  },
+  "splitsYou": "You",
+  "@splitsYou": {
+    "description": "Splits: You"
+  },
+  "splitsPaidTheBill": "Paid the bill",
+  "@splitsPaidTheBill": {
+    "description": "Splits: Paid the bill"
+  },
+  "splitsWillOweYou": "Will owe you",
+  "@splitsWillOweYou": {
+    "description": "Splits: Will owe you"
+  },
+  "splitsSave": "Save split",
+  "@splitsSave": {
+    "description": "Splits: Save split"
+  },
+  "splitsCustomMismatch": "The shares must add up to {total}.",
+  "@splitsCustomMismatch": {
+    "description": "Splits: The shares must add up to {total}.",
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsSaveFailed": "Could not save the split. Try again.",
+  "@splitsSaveFailed": {
+    "description": "Splits: Could not save the split. Try again."
+  },
+  "splitsNeedPeople": "Pick at least one person to split with.",
+  "@splitsNeedPeople": {
+    "description": "Splits: Pick at least one person to split with."
+  },
+  "splitsNeedAmount": "Enter the bill amount first.",
+  "@splitsNeedAmount": {
+    "description": "Splits: Enter the bill amount first."
+  },
+  "splitsShareLabel": "Share of {name}",
+  "@splitsShareLabel": {
+    "description": "Splits: Share of {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsWaitTitle": "One moment",
+  "@splitsWaitTitle": {
+    "description": "Splits: One moment"
+  },
+  "splitsWaitBody": "Free plan: 3 splits a day without waiting",
+  "@splitsWaitBody": {
+    "description": "Splits: Free plan: 3 splits a day without waiting"
+  },
+  "splitsWaitSeconds": "seconds to go",
+  "@splitsWaitSeconds": {
+    "description": "Splits: seconds to go"
+  },
+  "splitsWaitSemantics": "{seconds, plural, =1{1 second to go} other{{seconds} seconds to go}}",
+  "@splitsWaitSemantics": {
+    "description": "Splits: {seconds, plural, =1{1 second to go} other{{seconds} seconds",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "splitsWaitLoading": "Getting your place in the queue",
+  "@splitsWaitLoading": {
+    "description": "Splits: Getting your place in the queue"
+  },
+  "splitsWaitErrorTitle": "Could not start the countdown",
+  "@splitsWaitErrorTitle": {
+    "description": "Splits: Could not start the countdown"
+  },
+  "splitsGoUnlimited": "Go unlimited",
+  "@splitsGoUnlimited": {
+    "description": "Splits: Go unlimited"
+  },
+  "splitsLimitTitle": "You've used today's free splits",
+  "@splitsLimitTitle": {
+    "description": "Splits: You've used today's free splits"
+  },
+  "splitsLimitBody": "Free plan includes 3 splits a day, and 2 more after a short wait. Come back tomorrow, or go unlimited.",
+  "@splitsLimitBody": {
+    "description": "Splits: Free plan includes 3 splits a day, and 2 more after a short "
+  },
+  "splitsLimitFree": "3 free",
+  "@splitsLimitFree": {
+    "description": "Splits: 3 free"
+  },
+  "splitsLimitWait": "2 after a wait",
+  "@splitsLimitWait": {
+    "description": "Splits: 2 after a wait"
+  },
+  "splitsNotNow": "Not now",
+  "@splitsNotNow": {
+    "description": "Splits: Not now"
+  },
+  "splitsMoreTitle": "More",
+  "@splitsMoreTitle": {
+    "description": "Splits: More"
+  },
+  "splitsMoreLabel": "More",
+  "@splitsMoreLabel": {
+    "description": "Splits: More"
+  },
+  "splitsUpiHint": "Enter their UPI ID, like name@bank, to pay in your UPI app.",
+  "@splitsUpiHint": {
+    "description": "Splits: Enter their UPI ID, like name@bank, to pay in your UPI app."
+  },
+  "splitsPaidConfirmTitle": "Did you pay {amount} to {name}?",
+  "@splitsPaidConfirmTitle": {
+    "description": "Splits: Did you pay {amount} to {name}?",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsPaidYes": "Yes, I paid",
+  "@splitsPaidYes": {
+    "description": "Splits: Yes, I paid"
+  },
+  "splitsPaidNo": "No, not yet",
+  "@splitsPaidNo": {
+    "description": "Splits: No, not yet"
+  },
+  "splitsNewGroup": "New group",
+  "@splitsNewGroup": {
+    "description": "Splits: New group"
+  },
+  "splitsGroupName": "Group name",
+  "@splitsGroupName": {
+    "description": "Splits: Group name"
+  },
+  "splitsGroupNameInvalid": "Give the group a name.",
+  "@splitsGroupNameInvalid": {
+    "description": "Splits: Give the group a name."
+  },
+  "splitsGroupMembers": "Add people",
+  "@splitsGroupMembers": {
+    "description": "Splits: Add people"
+  },
+  "splitsGroupCreate": "Create group",
+  "@splitsGroupCreate": {
+    "description": "Splits: Create group"
+  },
+  "splitsGroupFailed": "Could not create the group. Try again.",
+  "@splitsGroupFailed": {
+    "description": "Splits: Could not create the group. Try again."
+  },
+  "splitsGroupOnlyYou": "Only you for now. People who join Fincy later can be added.",
+  "@splitsGroupOnlyYou": {
+    "description": "Splits: Only you for now. People who join Fincy later can be added."
+  },
+  "splitsCategoryTitle": "Choose a category",
+  "@splitsCategoryTitle": {
+    "description": "Splits: Choose a category"
+  },
+  "txnNoCategoryRule": "There is no payee to remember a category for on this payment.",
+  "@txnNoCategoryRule": {
+    "description": "Why Change category is off: the payment has neither a UPI ID nor a payee."
+  },
+  "reverifyTitle": "Confirm it is you",
+  "@reverifyTitle": {
+    "description": "Re-verify screen title (account deletion step-up)."
+  },
+  "splitsInviteWithCode": "Invite with a code",
+  "@splitsInviteWithCode": {
+    "description": "Group screen: button that makes an invite code."
+  },
+  "splitsInviteTitle": "Invite to your group",
+  "@splitsInviteTitle": {
+    "description": "Invite screen title."
+  },
+  "splitsInviteBody": "Share this code. Anyone who has it can join this group on Fincy.",
+  "@splitsInviteBody": {
+    "description": "Invite screen explanation."
+  },
+  "splitsInviteExpires": "Expires {date}",
+  "@splitsInviteExpires": {
+    "description": "Invite screen: when the code stops working.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsInviteCodeLabel": "Invite code {code}",
+  "@splitsInviteCodeLabel": {
+    "description": "Invite screen: screen reader label of the code.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsInviteCopy": "Copy code",
+  "@splitsInviteCopy": {
+    "description": "Invite screen: copy button."
+  },
+  "splitsInviteCopied": "Code copied",
+  "@splitsInviteCopied": {
+    "description": "Invite screen: copied message."
+  },
+  "splitsInviteShare": "Share",
+  "@splitsInviteShare": {
+    "description": "Invite screen: share button."
+  },
+  "splitsInviteShareText": "Join my group on Fincy. Open Fincy, go to Splits, tap Join a group and enter the code {code}.",
+  "@splitsInviteShareText": {
+    "description": "Text shared with the invite code.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsInviteRevoke": "Revoke code",
+  "@splitsInviteRevoke": {
+    "description": "Invite screen: stops the code working."
+  },
+  "splitsInviteLoading": "Making your code",
+  "@splitsInviteLoading": {
+    "description": "Invite screen: loading."
+  },
+  "splitsInviteErrorTitle": "That did not work",
+  "@splitsInviteErrorTitle": {
+    "description": "Invite and join: error title."
+  },
+  "splitsInviteErrorOffline": "No connection. Check your internet and try again.",
+  "@splitsInviteErrorOffline": {
+    "description": "Invite and join: offline."
+  },
+  "splitsInviteErrorRate": "Too many tries. Wait a minute and try again.",
+  "@splitsInviteErrorRate": {
+    "description": "Invite and join: rate limited."
+  },
+  "splitsInviteErrorFailed": "Something went wrong. Try again.",
+  "@splitsInviteErrorFailed": {
+    "description": "Invite and join: other failure."
+  },
+  "splitsJoinGroup": "Join a group",
+  "@splitsJoinGroup": {
+    "description": "Splits tab: join with a code."
+  },
+  "splitsJoinTitle": "Enter the code",
+  "@splitsJoinTitle": {
+    "description": "Join screen title."
+  },
+  "splitsJoinBody": "Ask a group member for their 8-character code.",
+  "@splitsJoinBody": {
+    "description": "Join screen explanation."
+  },
+  "splitsJoinField": "Invite code",
+  "@splitsJoinField": {
+    "description": "Join screen: field label."
+  },
+  "splitsJoinAction": "Join",
+  "@splitsJoinAction": {
+    "description": "Join screen: submit."
+  },
+  "splitsJoinInvalid": "That code is not valid, or it has expired. Ask for a new one.",
+  "@splitsJoinInvalid": {
+    "description": "Join screen: invite_invalid."
+  },
+  "splitsJoinFull": "This group is full, so no one else can join.",
+  "@splitsJoinFull": {
+    "description": "Join screen: group_full."
+  },
+  "reverifyBody": "Type the mobile number on your Fincy account. We send it a code to confirm it is you.",
+  "@reverifyBody": {
+    "description": "Re-verify screen: asks for the phone number."
+  },
+  "reverifyHint": "Your account number is {phone}.",
+  "@reverifyHint": {
+    "description": "Re-verify screen: the masked number on the account.",
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "reverifySend": "Send code",
+  "@reverifySend": {
+    "description": "Re-verify screen: sends the code."
+  },
+  "signInErrorOwnerUnreadable": "Couldn't check this phone's data. Try again.",
+  "@signInErrorOwnerUnreadable": {
+    "description": "Sign-in error: the phone's secure storage could not be read, so the app is not entered."
+  },
+  "signInDataCleared": "A different account signed in, so the last account's data on this phone was cleared.",
+  "@signInDataCleared": {
+    "description": "Home: shown once after another account's data was erased at sign-in."
+  },
+  "signInReferralToggle": "Have an invite code?",
+  "@signInReferralToggle": {
+    "description": "Sign-in: reveals the invite code field."
+  },
+  "signInReferralField": "Invite code",
+  "@signInReferralField": {
+    "description": "Sign-in: invite code field label."
+  },
+  "signInErrorReferral": "That invite code does not look right. Check it, or clear the field.",
+  "@signInErrorReferral": {
+    "description": "Sign-in: the invite code is not shaped like one."
+  },
+  "paywallSubscribe": "Subscribe",
+  "@paywallSubscribe": {
+    "description": "Main button of the paywall when no free trial is on offer."
+  },
+  "deleteSubscriptionAndroid": "You have a Premium subscription. Deleting your account cancels its renewal on Google Play.",
+  "@deleteSubscriptionAndroid": {
+    "description": "Delete account: Android subscription note."
+  },
+  "deleteSubscriptionIos": "You have a Premium subscription, and deleting your account does not cancel it. Cancel it in your App Store subscriptions first, or Apple keeps charging you.",
+  "@deleteSubscriptionIos": {
+    "description": "Delete account: iPhone subscription note."
+  },
+  "deleteManageSubscription": "Manage subscription",
+  "@deleteManageSubscription": {
+    "description": "Delete account: opens the App Store subscriptions page."
+  },
+  "splitsNotConnected": "You can add people you share a group with. Invite others with a code.",
+  "@splitsNotConnected": {
+    "description": "Splits: the server refused because the person shares no group with the user."
+  },
+  "splitsNotConnectedAction": "Invite with a code",
+  "@splitsNotConnectedAction": {
+    "description": "Splits: opens the invite-code flow after not_connected."
   }
 }

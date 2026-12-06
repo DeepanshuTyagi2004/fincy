@@ -1,0 +1,29 @@
+import { Migration20261206000000_init } from './Migration20261206000000_init.js';
+import { Migration20261206000100_rate_limits } from './Migration20261206000100_rate_limits.js';
+import { Migration20261206000500_users_devices } from './Migration20261206000500_users_devices.js';
+import { Migration20261206001000_auth } from './Migration20261206001000_auth.js';
+import { Migration20261206002000_billing } from './Migration20261206002000_billing.js';
+import { Migration20261206003000_splits_referrals } from './Migration20261206003000_splits_referrals.js';
+import { Migration20261206003100_settlement_group } from './Migration20261206003100_settlement_group.js';
+import { Migration20261206004000_registry_votes } from './Migration20261206004000_registry_votes.js';
+import { Migration20261206005000_group_invites } from './Migration20261206005000_group_invites.js';
+import { Migration20261206006000_fk_indexes } from './Migration20261206006000_fk_indexes.js';
+import { Migration20261206007000_referral_referee_hash } from './Migration20261206007000_referral_referee_hash.js';
+
+/**
+ * Explicit list (no glob), so it works the same under tsx, vitest and the
+ * compiled `dist/`. Add new migrations here, oldest first.
+ */
+export const migrationsList = [
+  { name: 'Migration20261206000000_init', class: Migration20261206000000_init },
+  { name: 'Migration20261206000100_rate_limits', class: Migration20261206000100_rate_limits },
+  { name: 'Migration20261206000500_users_devices', class: Migration20261206000500_users_devices },
+  { name: 'Migration20261206001000_auth', class: Migration20261206001000_auth },
+  { name: 'Migration20261206002000_billing', class: Migration20261206002000_billing },
+  { name: 'Migration20261206003000_splits_referrals', class: Migration20261206003000_splits_referrals },
+  { name: 'Migration20261206003100_settlement_group', class: Migration20261206003100_settlement_group },
+  { name: 'Migration20261206004000_registry_votes', class: Migration20261206004000_registry_votes },
+  { name: 'Migration20261206005000_group_invites', class: Migration20261206005000_group_invites },
+  { name: 'Migration20261206006000_fk_indexes', class: Migration20261206006000_fk_indexes },
+  { name: 'Migration20261206007000_referral_referee_hash', class: Migration20261206007000_referral_referee_hash },
+];

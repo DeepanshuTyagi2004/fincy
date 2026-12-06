@@ -81,6 +81,10 @@ abstract final class Sizes {
   static const double heroTileIcon = 30;
   static const double detailRowIcon = 18;
 
+  /// The profile orb in Home's header, and the unread dot on the bell.
+  static const double avatar = 46;
+  static const double badgeDot = 8;
+
   /// Icon in the Home action buttons.
   static const double actionIcon = 19;
 
@@ -93,6 +97,14 @@ abstract final class Sizes {
   static const double dotChartStep = 10;
   static const double dotRadius = 3;
   static const int dotChartRows = 8;
+
+  /// First-run screens: OTP digit box, hero orbs, page dots.
+  static const double otpBoxWidth = 48;
+  static const double otpBoxHeight = 64;
+  static const double heroOrb = 160;
+  static const double stepOrb = 112;
+  static const double pageDot = 8;
+  static const double phoneFieldHeight = 56;
 }
 
 /// Frosted glass (MOTION.md §4, prototype `.gc`).

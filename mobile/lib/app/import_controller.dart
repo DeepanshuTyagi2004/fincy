@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../platform/android_bridge.dart';
 import '../platform/contract.g.dart';
-import 'onboarding_flag.dart';
+import 'auth/auth_state.dart';
 import 'providers.dart';
 
 /// Where the SMS history import stands.
@@ -93,13 +93,44 @@ class ImportController extends Notifier<ImportStatus> {
 
   bool _running = false;
 
-  /// The first-run flag is written once per session.
-  bool _marked = false;
+  /// The run in flight, so [stop] can wait for it.
+  Future<void>? _run;
+
+  /// Bumped by [stop]: a run that started earlier ends without touching the
+  /// ledger or the status again.
+  int _epoch = 0;
 
   @override
-  ImportStatus build() => ref.read(platformProvider) == TargetPlatform.android
-      ? const ImportIdle()
-      : const ImportUnsupported();
+  ImportStatus build() {
+    final android = ref.read(platformProvider) == TargetPlatform.android;
+    // Signing out ends any run and forgets the last result: the next person
+    // on this phone starts from nothing.
+    ref.listen(authStateProvider, (_, next) {
+      if (next is! SignedOut) return;
+      _epoch++;
+      if (android && ref.mounted) state = const ImportIdle();
+    });
+    return android ? const ImportIdle() : const ImportUnsupported();
+  }
+
+  /// Whether an import may run now: only for a signed-in user whose app is
+  /// open (Ready) or finishing first-run setup. Never while signed out or
+  /// locked, and so never after the account was deleted.
+  bool get _allowed {
+    final auth = ref.read(authStateProvider);
+    return auth is Ready || auth is Onboarding;
+  }
+
+  /// Ends the run in flight and waits until it has stopped writing, so a
+  /// wipe that follows is not undone by a late insert.
+  Future<void> stop() async {
+    _epoch++;
+    try {
+      await _run;
+    } on Object {
+      // The run reports its own failure.
+    }
+  }
 
   /// The permission as Android reports it now.
   Future<SmsPermissionStateMsg> permission() =>
@@ -119,39 +150,44 @@ class ImportController extends Notifier<ImportStatus> {
   Future<void> openSettings() => ref.read(androidBridgeProvider).openSettings();
 
   /// Checks the permission, then imports: the backfill if it has not finished,
-  /// else a catch-up on newer messages. Does nothing while a run is going.
-  /// Safe to call on every open and resume. A granted check also ends the
-  /// first-run flow, however the permission was granted (prompt or settings).
+  /// else a catch-up on newer messages. Does nothing while a run is going or
+  /// when nobody is signed in and ready. Safe to call on every open and
+  /// resume. It does not end the first-run flow: the onboarding steps do.
   Future<void> start() async {
-    if (_running || state is ImportUnsupported) return;
+    if (_running || state is ImportUnsupported || !_allowed) return;
     _running = true;
+    final epoch = _epoch;
+    final run = _import(epoch);
+    _run = run;
+    try {
+      await run;
+    } finally {
+      _running = false;
+      _run = null;
+    }
+  }
+
+  Future<void> _import(int epoch) async {
     try {
       final bridge = ref.read(androidBridgeProvider);
       final engine = ref.read(engineProvider);
-      final keys = ref.read(keyStoreProvider);
       if (!await _granted(bridge)) {
-        _set(const ImportPermissionMissing());
+        if (epoch == _epoch) _set(const ImportPermissionMissing());
         return;
       }
-      if (!_marked) {
-        _marked = true;
-        await markOnboarded(keys);
-      }
-      if (!ref.mounted) return;
+      if (!ref.mounted || epoch != _epoch) return;
       _set(const ImportRunning(_noProgress));
       // The native side may have been recreated since the last run.
       bridge.newRun();
       final backfillDone = (await engine.importState()).backfillDone;
-      if (!ref.mounted) return;
+      if (!ref.mounted || epoch != _epoch) return;
       await follow(
         backfillDone ? engine.catchUp(bridge) : engine.backfill(bridge),
       );
     } on SmsPermissionRevoked {
-      _set(const ImportPermissionMissing());
+      if (epoch == _epoch) _set(const ImportPermissionMissing());
     } on Object catch (e) {
-      _set(ImportFailed(_diagnostic(e)));
-    } finally {
-      _running = false;
+      if (epoch == _epoch) _set(ImportFailed(_diagnostic(e)));
     }
   }
 
@@ -171,11 +207,13 @@ class ImportController extends Notifier<ImportStatus> {
   @visibleForTesting
   Future<void> follow(Stream<ImportProgress> progress) async {
     var last = _noProgress;
+    final epoch = _epoch;
     await for (final p in progress) {
-      if (!ref.mounted) return;
+      if (!ref.mounted || epoch != _epoch) return;
       last = p;
       _set(p.done ? ImportDone(p) : ImportRunning(p));
     }
+    if (epoch != _epoch) return;
     if (state is ImportRunning || state is ImportIdle) _set(ImportDone(last));
   }
 

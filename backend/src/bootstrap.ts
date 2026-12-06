@@ -1,0 +1,50 @@
+import type { Server } from 'node:http';
+import { createApp } from './app.js';
+import type { Config } from './config.js';
+import { createOrm, type Orm } from './db/orm.js';
+import { startJobs } from './jobs/boss.js';
+import { createStoreVerifiers } from './modules/billing/adapters/index.js';
+import { registerBillingJobs } from './modules/billing/jobs.js';
+import { createBillingService } from './modules/billing/service.js';
+
+export interface RunningServer {
+  server: Server;
+  orm: Orm;
+  stop(): Promise<void>;
+}
+
+/** Connects the database, applies pending migrations, starts jobs and HTTP. */
+export async function startServer(config: Config): Promise<RunningServer> {
+  // Undo list: if a later step fails, release what already started.
+  const undo: Array<() => Promise<unknown>> = [];
+  try {
+    const orm = await createOrm(config);
+    undo.push(() => orm.close(true));
+    await orm.migrator.up();
+    const boss = await startJobs(config);
+    undo.push(() => boss.stop());
+    const billing = createBillingService({ config, verifiers: createStoreVerifiers(config) });
+    await registerBillingJobs(boss, orm, billing.reconcile);
+    const app = createApp({ orm, config });
+    undo.push(() => app.locals.close());
+    const server = app.listen(config.PORT);
+    // Longer than an AWS ALB's 60 s idle timeout (Node's 5 s default causes intermittent 502s); headers above that.
+    server.keepAliveTimeout = 65_000;
+    server.headersTimeout = 66_000;
+    await new Promise<void>((resolve, reject) => {
+      server.once('listening', resolve);
+      server.once('error', reject);
+    });
+    return {
+      server,
+      orm,
+      stop: async () => {
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+        for (const step of undo.reverse()) await step();
+      },
+    };
+  } catch (err) {
+    for (const step of undo.reverse()) await step();
+    throw err;
+  }
+}

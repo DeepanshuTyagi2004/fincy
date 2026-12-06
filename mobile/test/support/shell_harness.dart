@@ -3,7 +3,11 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:fincy/app/api/api_providers.dart';
+import 'package:fincy/app/auth/auth_state.dart';
+import 'package:fincy/app/api/api_client.dart';
 import 'package:fincy/app/app.dart';
+import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/import_lifecycle.dart';
 import 'package:fincy/app/key_store.dart';
@@ -16,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fake_api.dart';
 import 'memory_key_store.dart';
 
 List<Map<String, Object?>> _fixtures() =>
@@ -70,6 +75,10 @@ Future<FincyEngine> openEngine(
   return engine;
 }
 
+/// Containers a harness created (not a `ProviderScope`); [shellTest] disposes
+/// them when the test body ends.
+final ownedContainers = <ProviderContainer>[];
+
 /// A widget test that unmounts the app before it ends: drift schedules a
 /// timer when a ledger stream is cancelled, and the framework fails a test
 /// that finishes with one pending.
@@ -78,8 +87,19 @@ void shellTest(
   Future<void> Function(WidgetTester tester) body,
 ) {
   testWidgets(description, (tester) async {
-    await body(tester);
-    await tester.pumpWidget(const SizedBox());
+    try {
+      await body(tester);
+      await tester.pumpWidget(const SizedBox());
+    } finally {
+      // A container the test owns outlives the widgets; its minute clock
+      // timer must be gone before the framework checks for pending timers.
+      // Also when the body threw, so a failure does not leak into the next
+      // test.
+      for (final c in ownedContainers) {
+        c.dispose();
+      }
+      ownedContainers.clear();
+    }
     await tester.pump(const Duration(seconds: 1));
   });
 }
@@ -101,6 +121,9 @@ Future<void> pumpApp(
   FincyHostApi? host,
   TargetPlatform? platform,
   bool importOnOpen = false,
+  bool settle = true,
+  bool ambientMotion = false,
+  ApiClient? api,
   List<Override> overrides = const [],
 }) async {
   tester.view
@@ -123,14 +146,22 @@ Future<void> pumpApp(
     ProviderScope(
       overrides: [
         engineProvider.overrideWithValue(engine),
+        // Imports run only for a signed-in, ready user.
+        if (!overrides.any((o) => o.origin == initialAuthStateProvider))
+          initialAuthStateProvider.overrideWithValue(const Ready()),
         if (clock != null)
           nowProvider.overrideWith((ref) => clock())
         else
           nowProvider.overrideWithValue(now),
-        ambientMotionProvider.overrideWithValue(false),
+        ambientMotionProvider.overrideWithValue(ambientMotion),
+        clockSourceProvider.overrideWithValue(clock ?? () => now!),
         if (smsGranted != null)
           smsPermissionGrantedProvider.overrideWithValue(smsGranted),
         keyStoreProvider.overrideWithValue(keys ?? MemoryKeyStore()),
+        // Screens that read the server (the Splits tab) get an empty one;
+        // tests that care pass their own in [overrides].
+        if (api != null || !overrides.any((o) => o.origin == apiClientProvider))
+          apiClientProvider.overrideWithValue(api ?? _emptyApi()),
         if (host != null) hostApiProvider.overrideWithValue(host),
         if (platform != null) platformProvider.overrideWithValue(platform),
         ...overrides,
@@ -141,8 +172,21 @@ Future<void> pumpApp(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  // A screen holding an endless animation (Rings, Orb) cannot settle.
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump(const Duration(seconds: 1));
+  }
 }
 
 Widget _lifecycle(bool on, Widget child) =>
     on ? ImportLifecycle(child: child) : child;
+
+/// A backend with no groups and no balances.
+ApiClient _emptyApi() {
+  final api = FakeApi()
+    ..on('GET', '/v1/groups', (_) => const FakeReply(200, []))
+    ..on('GET', '/v1/balances', (_) => const FakeReply(200, []));
+  return ApiHarness(api, session: oldSession).client;
+}

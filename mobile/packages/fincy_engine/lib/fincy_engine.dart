@@ -1,3 +1,4 @@
+export 'src/budgets/budgets.dart' show Budget, BudgetUsage;
 export 'src/domain/money.dart' show Paise;
 export 'src/domain/transaction.dart' show Direction, LedgerClass, PaymentMethod;
 export 'src/engine.dart'
@@ -8,3 +9,5 @@ export 'src/parse/gate_policy.dart' show GatePolicy, GatePolicyWire;
 export 'src/pipeline/history.dart'
     show ImportProgress, ImportState, catchUpOverlap;
 export 'src/ports.dart' show SmsArchive, SmsPage;
+export 'src/recurring/recurring.dart' show RecurringPayment;
+export 'src/rules/rules.dart' show CategoryRule, defaultCategory;

@@ -6,12 +6,13 @@ The handoff between sessions. Read it at the start of every session. Update it b
 
 ## Phase
 
-Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the app shell and the Android SMS history import are built (milestone 1, merged into `main` on 2026-12-06). Live SMS ingestion, iOS ingestion, budgets and splits have not started.
+Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the app shell and the Android SMS history import are built (milestone 1, merged into `main` on 2026-12-06). App milestone 2 (real services and the new screens) is complete on `feat/app-milestone-2`: the final whole-branch review and the fix wave are done and clean; it awaits the owner's OK to push, open the PR and merge. Live SMS ingestion and iOS ingestion have not started.
 
 ## Built
 
 - `mobile/`, app milestone 1 (2026-12-06, #53-#56): design tokens and Geist theme, shared widgets, GoRouter shell with floating nav, live Home (hero, week, recent) and transaction detail from the engine, Insights/Budgets/Splits as honest placeholders, encrypted ledger (SQLite3MultipleCiphers, key in flutter_secure_storage), onboarding with SMS disclosure, history import (backfill newest first, catch-up on every open, resume), permission-missing states, debug-only sample loader. Android native: Pigeon contract with fingerprint check, `IngestGate`, `InboxReader`, permission resolver. Package `com.fincy.fincy`. 100% app coverage gate and Gradle unit tests run in CI.
-- `backend/`: Express 5 + TypeScript scaffold: zod env config, `GET /health`, 404 and error handlers, Vitest + Supertest tests. No database.
+- `backend/` (app milestone 2, built on `feat/app-milestone-2`, 2026-12-06, #77, #78): PostgreSQL with MikroORM migrations, auth (Firebase and Truecaller verification, own sessions, logout-all, account delete), billing (Play and App Store verification, webhooks, entitlements, entitlement token, daily reconcile on pg-boss), splits with groups, invites and the server-enforced daily limit, referrals, the UPI registry, PostgreSQL rate limiting. Vitest with a 100% coverage gate. Details in `ARCHITECTURE.md` §2 and §11, security in `SECURITY.md` §4.6, §6 and §7.
+- `mobile/` app milestone 2 (same branch): API client and sessions, sign-in, first run, app lock, real Budgets, Splits, profile and settings, paywall with store purchases and the entitlement cache, trends, recurring, inbox (in memory), Orb, Rings and the other shared widgets; engine schema v3 (budgets, rules, recurring, categories, `wipe()`). Group invite and join screens, in-app phone re-verify for account delete, the sign-out and user-switch wipe policy (`ARCHITECTURE.md` §2, §11) and the fix-wave items in `SECURITY.md` §4.6, §6, §7 are built. Last full runs (2026-12-06): app 1019 tests, 7948 of 7948 lines covered, analyze clean; engine 113 tests, 615 of 615 lines; backend 378 tests, 100% covered (last green run; the Docker daemon has hung since); Android unit tests pass. Merged manifest permissions are listed in `GOOGLE_PLAY_COMPLIANCE.md` §3.1.
 - `mobile/packages/fincy_engine`: pure-Dart engine foundation (money, IST time, parser for HDFC, SBI, ICICI and Axis, Drift store, event identity, reference reconciliation, `FincyEngine` facade) with a 100% coverage gate.
 - `.github/workflows/ci.yml`: engine, mobile (analyze, contract check, coverage gate, Gradle unit tests) and backend checks.
 - `docs/`: overview, architecture, decision log, coding rules, security rules (`SECURITY.md`: payments HLD/LLD, premium protection, auth, API, app hardening, DPDP/CERT-In), Google Play compliance, checklists, footshots, this file.
@@ -22,7 +23,9 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 ## In progress
 
-Prototype Orbit · Rings and living layer: all 11 tasks are on branch `feat/prototype-living-app`, awaiting the final whole-branch review, then PR to `main`. Prototype missing screens and orbs: final review done. App milestone 1 is merged into `main` (design `docs/superpowers/specs/2026-12-06-app-shell-and-sms-history-design.md`).
+Milestone 2 complete on `feat/app-milestone-2`, final review clean, awaiting owner OK to push, PR and merge (ask before push or merge). Spec `docs/superpowers/specs/2026-12-06-app-milestone-2-real-services-design.md`, plan `docs/superpowers/plans/2026-12-06-app-milestone-2-real-services.md`. Nothing has run against real Google, Apple, Firebase or Truecaller services or on a device.
+
+Prototype Orbit · Rings and living layer and the missing screens are merged into `main` (PR #8, 2026-12-06). App milestone 1 is merged into `main` (design `docs/superpowers/specs/2026-12-06-app-shell-and-sms-history-design.md`).
 
 Known gaps from review (deferred, small): cancelling an import takes up to one page; the debug ARB strings ship in release (harmless labels); a ContentResolver cursor without `LIMIT` may materialise a window of rows on some providers (performance only).
 
@@ -30,23 +33,30 @@ Known gaps from review (deferred, small): cancelling an import takes up to one p
 
 Candidates. The order is not agreed. Confirm with the owner before starting one.
 
+- Push, open the PR and merge milestone 2 (owner OK needed).
+- Real-device run once the credentials below exist (spec §10): sign-in, purchases, webhooks, lock, orb visuals.
+- Deploy the backend (AWS Mumbai, #78) and add Redis only if needed.
+- Live SMS receiver, `PendingQueue`, drain workers, notification listener (milestone 3 candidate); iOS App Intent.
+- Push channel: delivery of security notices, budget and split alerts; persist the inbox.
+- Savings goals, invite deep links, statement import and export, a real classifier.
+- Account relink or merge path (same phone, new Firebase uid).
+- Minor review leftovers (ledger in the SDD folder): inbox in memory survives sign-out, app-switcher privacy overlay, lock covers only the UPI hand-off (not store or re-auth sheets), refresh_tokens purge job, pagination of group endpoints.
+
 Prototype design gaps left open (also in `docs/design/fincy-theme/README.md` "Still open"): Recurring and Bank accounts empty states, OTP expired, the dot-matrix loading shimmer, a notifications empty state (unreachable in the prototype).
 
-- Final review and PR for `feat/prototype-living-app`, then republish the private prototype artifact.
-- Build the new prototype screens (sign-in, profile, settings, paywall, split limit and the rest) in the app, as a later milestone.
 - Live SMS: `SmsReceiver`, `PendingQueue`, drain workers and the headless engine host (ARCHITECTURE.md §4).
 - iOS ingestion: Shortcuts automation plus App Intent and statement import (`IOS_INGESTION.md`).
-- Budgets and splits: data model, engine support and real screens (the placeholders are honest today, #54). Splits need the contacts compliance work first.
-- Classification and categories in the engine.
-- Choose the backend job queue (ARCHITECTURE.md §11). The ORM is MikroORM (`DECISIONS.md` #28).
-- Design shared expenses and splitting in ARCHITECTURE.md. Not covered by Phase 0.
+- Classification in the engine (categories are rules only today). The contacts picker needs the contacts compliance work first.
 - Resolve the open questions in ARCHITECTURE.md §13 that block engine work.
 
 ## Waiting on owner
 
 Proposals and questions that need an owner decision. Once decided, move the result to `DECISIONS.md` and remove it here.
 
-- **Real prices** for Premium: the prototype shows placeholders ₹99 a month and ₹799 a year.
+- **Restart Docker Desktop:** its daemon hung after a disk-full event, so the backend suite could not be re-run after the last fixes (last green: 378 tests).
+- **Credentials for a real device run** (not blocking the build; spec §10): Firebase project (`google-services.json`, `GoogleService-Info.plist`, service account for `firebase-admin`); Play Console app, service account JSON and RTDN Pub/Sub; App Store Connect app, `.p8` key and issuer id; Truecaller partner key; the entitlement signing key pair (private key in the backend env, public key in builds via `--dart-define=FINCY_ENTITLEMENT_PUBLIC_KEY`, base64url 32-byte Ed25519); `REGISTRY_PEPPER`; Apple capabilities (Sign in with Apple, In-App Purchase, Podfile notification macro, URL scheme). Each has a placeholder and a `.env.example` entry; app-side steps are in `SIGN_IN_SETUP.md`.
+- **Device checks (milestone 2):** the Orb shader on a low-end Android GPU (GLES, mediump); Truecaller `getBackgroundMode` in `MainActivity`, error code 2 and the user-info format; a real purchase, restore, refund and webhook on both stores in the store sandboxes; re-verify for a Truecaller-only account.
+- **Legal (milestone 2):** retention periods for kept billing and audit rows after account deletion; DPDP erasure versus the append-only `entitlement_events` (`SECURITY.md` §11 items 6 and 7); Truecaller error codes (item 8); relink path for a changed Firebase uid with the same phone (item 9).
 - **Truecaller SDK:** Play compliance check and a privacy-policy entry before it ships (#64).
 - **Prototype behaviours chosen during the build, please confirm:** "Open settings" on SMS denied returns as if allowed; skipping SMS skips the import; Free Insights "View all" opens the paywall directly (#70).
 - **Owner review of the Rings screens and the living layer** (stills 11-34 and the clickable prototype: Time, Simulate payment).
@@ -55,7 +65,7 @@ Proposals and questions that need an owner decision. Once decided, move the resu
 - **Chooser layout refinement:** the final review moved Split and Add expense inside the chooser card as its bottom row (the spec sketch had them under the card). Keep it or move them back.
 - **Before splits ship:** the contacts permission must be covered in `GOOGLE_PLAY_COMPLIANCE.md` and the iOS privacy details (#43).
 - The order of the "Next up" items.
-- **Security open items** (`SECURITY.md` §11): sign-in method; India user choice billing; which features are premium; hosting provider and region.
+- **Security open items** (`SECURITY.md` §11): India user choice billing; Truecaller SDK Play compliance. Sign-in, premium list and hosting are decided.
 - **Play Financial features declaration:** which category to select in Play Console. Fincy offers no loans; the candidates are "doesn't provide any financial features", "Other" or "Financial advice" (if the analytics count as advice). See `GOOGLE_PLAY_COMPLIANCE.md` §2.7.
 - **Legal check (DPDP Act 2023):** may the backend store the phone number of a person who has not joined Fincy, for splits? If not, people must join first (`DECISIONS.md` #25). Get legal advice before building splits with non-users.
 - **Deferred (decide when scheduled, `DECISIONS.md` #23):** on-screen popups over other apps (need `SYSTEM_ALERT_WINDOW`, restricted by Google Play); investment tracking data sources.
@@ -64,6 +74,8 @@ Proposals and questions that need an owner decision. Once decided, move the resu
 
 Newest first. One entry per session: date, what changed, what is left open. Keep about the last 10 entries and delete older ones once git history holds them.
 
+- **2026-12-06:** Built app milestone 2 on `feat/app-milestone-2` with parallel subagent tasks in worktrees (#77, #78): backend on PostgreSQL (auth, billing, splits and groups with invites, referrals, registry, wiring, daily reconcile), app integration (API client, sign-in, lock, Budgets, Splits, profile, paywall, trends, recurring, theme, user name), shared widgets and engine schema v3. Each task was reviewed and fixed until clean; one account-deletion policy, sticky revocation and offline-grace rules came out of review (`SECURITY.md` §4.6, §6). Docs updated: `ARCHITECTURE.md` §2 and §11, `SECURITY.md`, footshots, both checklists, spec §11 (autonomous calls, not logged in `DECISIONS.md`). Later the same day: invite and join screens, in-app re-verify for delete, FK indexes migration, invite purge and join races, then the final review and fix wave (two Critical, fourteen Important findings fixed: `dev` token claim, referral `referee_hash`, step-up Firebase user delete, Play renewal cancel, `not_connected`, `TRUST_PROXY_HOPS`, sign-out and user-switch wipe, unreadable owner never wipes, paywall claims, Play offers) and a clean re-review. Android build: `permission_handler_android` pinned to 13.0.1, Kotlin Gradle plugin 2.3.20. Docs brought up to date. Open: owner OK to push, PR and merge; the Waiting on owner items (credentials, Docker restart, device checks, legal).
+- **2026-12-06:** Merged prototype PR #8 (`feat/prototype-living-app`) into `main`. Started app milestone 2 on `feat/app-milestone-2` (spec and plan under `docs/superpowers/`, decisions #77, #78): Wave A running. Docs updated for #78 (`SECURITY.md` §6 and §11, `ARCHITECTURE.md` §11 and §13 item 13, this file). Open: Waves B and C; owner credentials list; Truecaller compliance; India user choice billing.
 - **2026-12-06:** Prototype Orbit · Rings and living layer on `feat/prototype-living-app` (spec `docs/superpowers/specs/2026-12-06-orbit-rings-and-living-app-design.md`, decisions #71-#75): Rings restyle of screens 11-27, 7 new profile pages (stills 28-34), full Orbit profile, full screens instead of sheets for countdown, block, settle and new budget (#75), living layer (ripple, flights, Auto theme and greeting hours, Time control, Simulate payment; the ambient parts were removed by #76, the prototype keeps the non-living look). Stills 1-34 and both boards re-rendered; self-test 168 passed; legacy proof: 20 existing stills identical under CPU raster. README and `MOTION.md` §9 updated (README no longer says `.baseline` was SwiftShader). Open: final whole-branch review and PR; owner review; prices; Truecaller compliance.
 - **2026-12-06:** Prototype missing screens and living glass orbs on `feat/prototype-missing-screens` (spec `docs/superpowers/specs/2026-12-06-missing-screens-and-orbs-design.md`, decisions #63-#70): 17 new screens, orbs with calm, pay, over and payday states, flow layer, free-tier split limit with countdown and block, paywall with placeholder prices. Stills 11-27 and a second board per theme rendered; self-test 131 passed after the final review fixes (paywall prices above the fold, group-only save not gated, group Add expense opens the split sheet, settle updates Splits totals); legacy-avatar proof: dark identical, light within 2/255 in one nav-shadow strip under SwiftShader, identical under CPU raster (`--disable-gpu`). Open: PR; owner review; items under Waiting on owner.
 - **2026-12-06:** Fixed the last two milestone 1 follow-ups (#61, #62): a key-store read that throws is retried 3 times, then the startup screen offers Try again and a confirmed Start fresh, so a temporary Keychain or Keystore error no longer resets the ledger; the catch-up overlap is a separate uncounted probe, so import counts and `ingest_stats` cover only new messages. New shared pieces: `ConfirmDialog`, `FincyButtonKind.destructive`, `ButtonPair`, `ErrorState` busy state. Open: emulator run and iOS build (Waiting on owner).

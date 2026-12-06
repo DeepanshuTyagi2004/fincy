@@ -2,8 +2,8 @@ import 'package:fincy/features/budgets/budgets_page.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/insights/insights_page.dart';
 import 'package:fincy/features/shell/chooser.dart';
-import 'package:fincy/features/shell/coming_soon_sheet.dart';
 import 'package:fincy/features/shell/not_found_page.dart';
+import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:flutter/material.dart';
@@ -189,7 +189,7 @@ void main() {
       expect(find.byType(HomePage), findsOneWidget);
     });
 
-    shellTest('Split opens the coming-soon sheet', (tester) async {
+    shellTest('Split opens the new-split screen', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
       await tester.tap(_plus);
@@ -197,11 +197,7 @@ void main() {
       await tester.tap(_inChooser('Split'));
       await tester.pumpAndSettle();
       expect(find.byType(Chooser), findsNothing);
-      expect(find.byType(ComingSoonSheet), findsOneWidget);
-      expect(find.text('Split is coming soon'), findsOneWidget);
-      await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ComingSoonSheet), findsNothing);
+      expect(find.byType(NewSplitPage), findsOneWidget);
     });
 
     shellTest('Add expense opens the coming-soon sheet', (tester) async {

@@ -118,7 +118,8 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.text('Reading your messages'), findsOneWidget);
     expect(find.text('Checked 0 messages · Found 0 payments'), findsOneWidget);
-    expect(await readOnboarded(keys), isTrue);
+    // Importing is not finishing the first run: only its steps do that.
+    expect(await readOnboarded(keys), isFalse);
 
     release.complete();
     await tester.pumpAndSettle();
@@ -309,7 +310,7 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(find.byType(ImportPage), findsOneWidget);
-    expect(await readOnboarded(keys), isTrue);
+    expect(await readOnboarded(keys), isFalse);
     expect(host.requests, 0);
   });
 

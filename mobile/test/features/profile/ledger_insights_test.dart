@@ -1,0 +1,164 @@
+import 'package:fincy/features/profile/ledger_insights.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/entries.dart';
+
+final now = DateTime.utc(2026, 12, 10, 6);
+
+List<LedgerEntry> _month({
+  required int income,
+  required int spend,
+  int n = 5,
+}) => [
+  entry(
+    id: 100,
+    paise: income,
+    direction: Direction.credit,
+    at: DateTime.utc(2026, 12, 1, 6),
+  ),
+  for (var i = 0; i < n - 1; i++)
+    entry(
+      id: i + 1,
+      paise: spend ~/ (n - 1),
+      at: DateTime.utc(2026, 12, 2 + i, 6),
+    ),
+];
+
+void main() {
+  group('money personality', () {
+    test('too few payments or no income: getting started', () {
+      expect(moneyPersonality(const [], now), MoneyPersonality.gettingStarted);
+      expect(
+        moneyPersonality([entry(at: DateTime.utc(2026, 12, 2))], now),
+        MoneyPersonality.gettingStarted,
+      );
+      final noIncome = [
+        for (var i = 0; i < 6; i++) entry(id: i, at: DateTime.utc(2026, 12, 2)),
+      ];
+      expect(moneyPersonality(noIncome, now), MoneyPersonality.gettingStarted);
+      expect(savingsPercent(noIncome, now), isNull);
+    });
+
+    test('bands by savings rate', () {
+      expect(
+        moneyPersonality(_month(income: 100000, spend: 40000), now),
+        MoneyPersonality.steadySaver,
+      );
+      expect(
+        moneyPersonality(_month(income: 100000, spend: 80000), now),
+        MoneyPersonality.balanced,
+      );
+      expect(
+        moneyPersonality(_month(income: 100000, spend: 96000), now),
+        MoneyPersonality.tightMonth,
+      );
+      expect(
+        moneyPersonality(_month(income: 100000, spend: 140000), now),
+        MoneyPersonality.overspender,
+      );
+      expect(savingsPercent(_month(income: 100000, spend: 40000), now), 60);
+    });
+
+    test('ignores payments older than 30 days or in the future', () {
+      final list = [
+        ..._month(income: 100000, spend: 40000),
+        entry(id: 50, paise: 9999999, at: DateTime.utc(2026, 10, 1)),
+        entry(id: 51, paise: 9999999, at: DateTime.utc(2027, 1, 1)),
+      ];
+      expect(savingsPercent(list, now), 60);
+    });
+  });
+
+  test('tracked stats count payments and months', () {
+    expect(trackedStats(const []), (payments: 0, months: 0));
+    final list = [
+      entry(id: 1, at: DateTime.utc(2026, 8, 5)),
+      entry(id: 2, at: DateTime.utc(2026, 12, 5)),
+      entry(id: 3, at: DateTime.utc(2026, 10, 5)),
+    ];
+    expect(trackedStats(list), (payments: 3, months: 5));
+  });
+
+  test('bank accounts group by bank and last four, busiest first', () {
+    final list = [
+      entry(id: 1, bank: 'HDFC', last4: '1111'),
+      entry(id: 2, bank: 'ICICI', last4: '2222'),
+      entry(id: 3, bank: 'ICICI', last4: '2222'),
+      entry(id: 4, bank: 'SBI', last4: null),
+    ];
+    final banks = bankAccounts(list);
+    expect(banks.first, (bank: 'ICICI', last4: '2222', payments: 2));
+    expect(banks.length, 3);
+    expect(banks.any((b) => b.bank == 'SBI' && b.last4 == null), isTrue);
+  });
+
+  group('year data', () {
+    test('under, over, untracked and future days', () {
+      // Budget 31000 paise in a 31-day month: 1000 a day.
+      final list = [
+        entry(id: 1, paise: 500, at: DateTime.utc(2026, 12, 2, 6)),
+        entry(id: 2, paise: 5000, at: DateTime.utc(2026, 12, 3, 6)),
+        entry(
+          id: 3,
+          paise: 5000,
+          direction: Direction.credit,
+          at: DateTime.utc(2026, 12, 4, 6),
+        ),
+      ];
+      final data = yearData(list, 31000, now);
+      final dec = data.months.last;
+      expect((dec.year, dec.month), (2026, 12));
+      expect(dec.days[0], DayState.untracked);
+      expect(dec.days[1], DayState.under);
+      expect(dec.days[2], DayState.over);
+      expect(dec.days[3], DayState.under);
+      expect(dec.days[10], DayState.future);
+      expect(data.months.length, yearMonths);
+      expect(data.months.first.month, 6);
+      expect(data.trackedDays, 9);
+      expect(data.underDays, 8);
+      expect(data.bestMonth, 12);
+      expect(data.bestMonthUnder, 8);
+      expect(data.longestStreak, 7);
+    });
+
+    test('no payments at all: nothing tracked', () {
+      final data = yearData(const [], 1000, now);
+      expect(data.trackedDays, 0);
+      expect(data.underDays, 0);
+    });
+
+    test('rolls over the year boundary', () {
+      final data = yearData(
+        [entry(at: DateTime.utc(2026, 1, 2))],
+        1000,
+        DateTime.utc(2026, 2, 3),
+      );
+      expect(data.months.first.year, 2025);
+      expect(data.months.first.month, 8);
+    });
+  });
+
+  test('milestones from ledger, rules and referral', () {
+    final list = [
+      for (var i = 0; i < 100; i++) entry(id: i, at: DateTime.utc(2026, 10, 1)),
+    ];
+    final m = milestones(entries: list, ruleCount: 0, joined: 2, now: now);
+    MilestoneState of(Milestone x) => m.firstWhere((s) => s.milestone == x);
+    expect(of(Milestone.tracked30).done, isTrue);
+    expect(of(Milestone.tracked90).done, isFalse);
+    expect(of(Milestone.tracked90).started, isTrue);
+    expect(of(Milestone.payments100).done, isTrue);
+    expect(of(Milestone.payments500).value, 100);
+    expect(of(Milestone.firstRule).started, isFalse);
+    expect(of(Milestone.invite).done, isTrue);
+    final empty = milestones(
+      entries: const [],
+      ruleCount: 1,
+      joined: 0,
+      now: now,
+    );
+    expect(empty.first.value, 0);
+  });
+}

@@ -7,12 +7,21 @@ import 'package:go_router/go_router.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../platform/contract.g.dart' show FincyHostApi;
+import '../features/auth/sign_in_service.dart';
+import '../features/lock/app_lock.dart';
+import '../features/onboarding/notification_permission.dart';
+import '../features/profile/profile_providers.dart' show themeModeProvider;
+import '../features/premium/premium_lifecycle.dart';
+import 'auth/auth_redirect.dart';
+import 'auth/auth_state.dart';
+import 'auth/initial_auth.dart';
 import 'bootstrap.dart';
 import 'import_controller.dart';
 import 'import_lifecycle.dart';
 import 'key_store.dart';
 import 'onboarding_flag.dart';
 import 'providers.dart';
+import '../features/splits/pending_people.dart';
 import 'router.dart';
 import 'startup_error_app.dart';
 import 'theme/fincy_theme.dart';
@@ -28,6 +37,10 @@ Future<Widget> startApp({
   required Future<Directory> Function() dataDir,
   required Future<String> Function() bundleJson,
   required FincyHostApi host,
+  SignInService signIn = const UnavailableSignInService(),
+  Authenticator authenticator = const UnavailableAuthenticator(),
+  NotificationPermission notifications =
+      const UnavailableNotificationPermission(),
 }) async {
   Future<Widget> attempt({bool startOver = false}) async {
     try {
@@ -37,6 +50,9 @@ Future<Widget> startApp({
         bundleJson: await bundleJson(),
         host: host,
         startOver: startOver,
+        signIn: signIn,
+        authenticator: authenticator,
+        notifications: notifications,
       );
     } on Object catch (e) {
       // The error is never shown or logged: the text may carry paths or key
@@ -58,6 +74,9 @@ Future<Widget> _open({
   required String bundleJson,
   required FincyHostApi host,
   required bool startOver,
+  required SignInService signIn,
+  required Authenticator authenticator,
+  required NotificationPermission notifications,
 }) async {
   final start = await bootstrap(
     keys: keys,
@@ -67,27 +86,41 @@ Future<Widget> _open({
     startOver: startOver,
   );
   final onboarded = await readOnboarded(keys);
-  return ProviderScope(
+  // The Keychain survives a reinstall: a first run starts without anyone's
+  // leftover pending people.
+  if (!onboarded) await wipePendingPeople(keys);
+  // Made by hand (not a ProviderScope) so the router's AuthRouting can listen
+  // to it. It lives for the whole process on purpose: nothing outlives the
+  // app, and the OS ends the process, so it is never disposed.
+  final container = ProviderContainer(
     overrides: [
       engineProvider.overrideWithValue(start.engine),
       keyStoreProvider.overrideWithValue(keys),
       hostApiProvider.overrideWithValue(host),
+      signInServiceProvider.overrideWithValue(signIn),
+      authenticatorProvider.overrideWithValue(authenticator),
+      notificationPermissionProvider.overrideWithValue(notifications),
+      initialAuthStateProvider.overrideWithValue(await initialAuthState(keys)),
+      initialAppLockProvider.overrideWithValue(await readAppLock(keys)),
     ],
+  );
+  return UncontrolledProviderScope(
+    container: container,
     child: ImportLifecycle(
-      child: FincyApp(
-        startedFresh: start.startedFresh,
-        router: createRouter(
-          initialLocation: onboarded ? '/home' : '/onboarding',
+      child: LockLifecycle(
+        child: FincyApp(
+          startedFresh: start.startedFresh,
+          router: createRouter(auth: AuthRouting(container)),
         ),
       ),
     ),
   );
 }
 
-/// The app: theme follows the system, routes from [createRouter]. With
+/// The app: theme follows the Settings choice, routes from [createRouter]. With
 /// [startedFresh] it shows a one-time notice that the saved data could not be
 /// opened.
-class FincyApp extends StatefulWidget {
+class FincyApp extends ConsumerStatefulWidget {
   const FincyApp({super.key, this.router, this.startedFresh = false});
 
   /// For tests that start on another route; the app owns its own otherwise.
@@ -95,10 +128,10 @@ class FincyApp extends StatefulWidget {
   final bool startedFresh;
 
   @override
-  State<FincyApp> createState() => _FincyAppState();
+  ConsumerState<FincyApp> createState() => _FincyAppState();
 }
 
-class _FincyAppState extends State<FincyApp> {
+class _FincyAppState extends ConsumerState<FincyApp> {
   late final GoRouter _router = widget.router ?? createRouter();
 
   @override
@@ -113,6 +146,7 @@ class _FincyAppState extends State<FincyApp> {
     onGenerateTitle: (context) => AppLocalizations.of(context).appName,
     theme: FincyTheme.light(),
     darkTheme: FincyTheme.dark(),
+    themeMode: ref.watch(themeModeProvider),
     localizationsDelegates: const [
       AppLocalizations.delegate,
       GlobalMaterialLocalizations.delegate,
@@ -120,8 +154,10 @@ class _FincyAppState extends State<FincyApp> {
       GlobalCupertinoLocalizations.delegate,
     ],
     supportedLocales: AppLocalizations.supportedLocales,
-    builder: (context, child) =>
-        _FreshStartNotice(show: widget.startedFresh, child: child!),
+    builder: (context, child) => _FreshStartNotice(
+      show: widget.startedFresh,
+      child: PremiumLifecycle(child: child!),
+    ),
   );
 }
 

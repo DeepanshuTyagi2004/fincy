@@ -326,18 +326,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something went wrong reading the data on this phone.';
 
   @override
-  String get budgetsEmptyTitle => 'Budgets are coming';
+  String get budgetsEmptyTitle => 'No budgets yet';
 
   @override
   String get budgetsEmptyMessage =>
-      'Soon you will set a monthly limit for each category and see what is left. This arrives with the next update.';
+      'Set a monthly limit and see what is left as you spend.';
 
   @override
-  String get splitsEmptyTitle => 'Splits are coming';
+  String get splitsEmptyTitle => 'No splits yet';
 
   @override
   String get splitsEmptyMessage =>
-      'Soon you will share an expense with friends and see who owes what. This arrives with the next update.';
+      'Split a bill with friends and see who owes what here.';
 
   @override
   String get debugMenuTitle => 'Debug menu';
@@ -500,5 +500,1543 @@ class AppLocalizationsEn extends AppLocalizations {
       'Fincy will start with an empty ledger. Your current data can\'t be opened again. Transactions from SMS are imported again where your phone allows it.';
 
   @override
+  String get lockedUnlock => 'Unlock with Premium';
+
+  @override
   String get cancel => 'Cancel';
+
+  @override
+  String get budgetsEmptyAction => 'Set a budget';
+
+  @override
+  String get budgetsAdd => 'Add a budget';
+
+  @override
+  String get budgetsLoading => 'Reading your budgets';
+
+  @override
+  String get budgetsErrorTitle => 'Could not read your budgets';
+
+  @override
+  String get budgetsErrorMessage =>
+      'Something went wrong reading the data on this phone.';
+
+  @override
+  String get budgetsErrorRetry => 'Try again';
+
+  @override
+  String get budgetsOverallTitle => 'Overall';
+
+  @override
+  String get budgetsCategoriesTitle => 'By category';
+
+  @override
+  String budgetsOfLimit(String spent, String limit) {
+    return '$spent of $limit';
+  }
+
+  @override
+  String budgetsLeft(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String budgetsOver(String amount) {
+    return 'Over by $amount';
+  }
+
+  @override
+  String get budgetNewTitle => 'New budget';
+
+  @override
+  String get budgetNewAmountLabel => 'Monthly limit in rupees';
+
+  @override
+  String get budgetNewAmountInvalid =>
+      'Enter an amount above zero, up to 1,00,00,000 rupees.';
+
+  @override
+  String get budgetNewCategoryTitle => 'Applies to';
+
+  @override
+  String get budgetNewOverall => 'Overall';
+
+  @override
+  String get budgetNewLockedHint => 'Premium';
+
+  @override
+  String get budgetNewSave => 'Save budget';
+
+  @override
+  String get budgetNewFailed => 'Could not save the budget. Try again.';
+
+  @override
+  String get budgetNewBack => 'Back';
+
+  @override
+  String get categoryFood => 'Food';
+
+  @override
+  String get categoryGroceries => 'Groceries';
+
+  @override
+  String get categoryTransport => 'Transport';
+
+  @override
+  String get categoryFuel => 'Fuel';
+
+  @override
+  String get categoryShopping => 'Shopping';
+
+  @override
+  String get categoryRent => 'Rent';
+
+  @override
+  String get categoryUtilities => 'Utilities';
+
+  @override
+  String get categorySubscriptions => 'Subscriptions';
+
+  @override
+  String get categoryEntertainment => 'Entertainment';
+
+  @override
+  String get categoryTravel => 'Travel';
+
+  @override
+  String get categoryPersonalTransfer => 'Personal transfer';
+
+  @override
+  String get categoryOther => 'Other';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get profileLoading => 'Loading your profile';
+
+  @override
+  String get profileLoadErrorTitle => 'Could not load';
+
+  @override
+  String get profileLoadErrorMessage => 'Check your connection and try again.';
+
+  @override
+  String get profileRetry => 'Try again';
+
+  @override
+  String get profileActionFailed => 'That did not work. Try again.';
+
+  @override
+  String get profileReauthPhone =>
+      'Confirm your phone number to delete the account.';
+
+  @override
+  String get profileEditAction => 'Edit profile';
+
+  @override
+  String get profileOrbLabel => 'Your orb';
+
+  @override
+  String get profilePersonalityStarting => 'Getting started';
+
+  @override
+  String get profilePersonalitySaver => 'Steady saver';
+
+  @override
+  String get profilePersonalityBalanced => 'Balanced';
+
+  @override
+  String get profilePersonalityTight => 'Tight month';
+
+  @override
+  String get profilePersonalityOver => 'Overspending';
+
+  @override
+  String get planPremium => 'Premium';
+
+  @override
+  String get planFree => 'Free';
+
+  @override
+  String get profileStatSavings => 'Savings rate';
+
+  @override
+  String get profileStatPayments => 'Payments tracked';
+
+  @override
+  String get profileStatMonths => 'Months tracked';
+
+  @override
+  String get profileGroupYou => 'You';
+
+  @override
+  String get profileGroupMoney => 'Your money';
+
+  @override
+  String get profileGroupApp => 'The app';
+
+  @override
+  String get yearTitle => 'Your year';
+
+  @override
+  String get milestonesTitle => 'Milestones';
+
+  @override
+  String get inviteTitle => 'Invite friends';
+
+  @override
+  String get banksTitle => 'Bank accounts';
+
+  @override
+  String get upiTitle => 'My UPI IDs';
+
+  @override
+  String get profileRecurring => 'Recurring payments';
+
+  @override
+  String get rulesTitle => 'Categories and rules';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get languageTitle => 'Language';
+
+  @override
+  String get helpTitle => 'Help and what is new';
+
+  @override
+  String get editProfileTitle => 'Edit profile';
+
+  @override
+  String get editProfileOrbColour => 'Orb colour';
+
+  @override
+  String get editProfileName => 'Name';
+
+  @override
+  String get editProfileNameError => 'Enter your name';
+
+  @override
+  String get editProfileEmail => 'Email (optional)';
+
+  @override
+  String get editProfileEmailError => 'Enter a valid email';
+
+  @override
+  String get editProfileSave => 'Save';
+
+  @override
+  String get banksEmptyTitle => 'No accounts yet';
+
+  @override
+  String get banksEmptyMessage =>
+      'Accounts show up here as Fincy reads your bank messages.';
+
+  @override
+  String get upiEmptyTitle => 'No UPI IDs yet';
+
+  @override
+  String get upiEmptyMessage =>
+      'Fincy cannot tell your own UPI IDs from payees yet, so none are listed.';
+
+  @override
+  String get languageNote =>
+      'The app is in English for now. More Indian languages are coming.';
+
+  @override
+  String get inviteBody =>
+      'Friends who join with your code get 30 days of Premium, and so do you.';
+
+  @override
+  String get inviteYourCode => 'Your code';
+
+  @override
+  String get inviteCopy => 'Copy code';
+
+  @override
+  String get inviteCopied => 'Code copied';
+
+  @override
+  String get helpWhatsNew => 'What is new';
+
+  @override
+  String get helpQuestions => 'Questions';
+
+  @override
+  String get helpNew1Title => 'Orbs';
+
+  @override
+  String get helpNew1Body => 'Every person gets their own glass orb.';
+
+  @override
+  String get helpNew2Title => 'Split limit';
+
+  @override
+  String get helpNew2Body => '3 free splits a day, then a short wait.';
+
+  @override
+  String get helpNew3Title => 'Trends';
+
+  @override
+  String get helpNew3Body => 'A year of spending, month by month.';
+
+  @override
+  String get helpFaq1Q => 'Why does Fincy need SMS access?';
+
+  @override
+  String get helpFaq1A =>
+      'Bank alerts are the only place your payments are written down. Fincy reads transaction messages on your phone and ignores everything else.';
+
+  @override
+  String get helpFaq2Q => 'Is my data uploaded?';
+
+  @override
+  String get helpFaq2A =>
+      'Your payments, categories and splits stay on this phone. Only category votes for a UPI ID are shared, and only if you opt in, never amounts or names.';
+
+  @override
+  String get helpFaq3Q => 'How are splits counted?';
+
+  @override
+  String get helpFaq3A =>
+      'Each expense you split counts once, however many people share it. Free includes 3 a day; Premium has no limit.';
+
+  @override
+  String get helpFaq4Q => 'How do I cancel Premium?';
+
+  @override
+  String get helpFaq4A =>
+      'Open Settings, then Plan, and choose Manage. You keep Premium until the end of the period you paid for.';
+
+  @override
+  String get rulesIntro =>
+      'What Fincy learned from your corrections. Remove a rule and Fincy asks about it again.';
+
+  @override
+  String get rulesEmpty =>
+      'No rules yet. Fincy learns one each time you correct a category.';
+
+  @override
+  String get rulesAddTitle => 'Add a rule';
+
+  @override
+  String get rulesPatternLabel => 'Payee name or UPI ID';
+
+  @override
+  String get rulesAdd => 'Save rule';
+
+  @override
+  String get yearEmptyTitle => 'Set a budget first';
+
+  @override
+  String get yearEmptyMessage =>
+      'Your year shows the days you stayed under your overall monthly budget.';
+
+  @override
+  String get yearEmptyAction => 'Open Budgets';
+
+  @override
+  String get yearLegend => 'Teal dots are days under budget.';
+
+  @override
+  String get milestoneTracked30 => '30 days tracked';
+
+  @override
+  String get milestoneTracked90 => '90 days tracked';
+
+  @override
+  String get milestonePayments100 => '100 payments tracked';
+
+  @override
+  String get milestonePayments500 => '500 payments tracked';
+
+  @override
+  String get milestoneFirstRule => 'Teach Fincy a rule';
+
+  @override
+  String get milestoneInvite => 'Invite a friend';
+
+  @override
+  String get milestonesGroupDone => 'Done';
+
+  @override
+  String get milestonesGroupProgress => 'In progress';
+
+  @override
+  String get milestonesGroupTodo => 'Not yet';
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeAuto => 'Auto';
+
+  @override
+  String get settingsSecurity => 'Security';
+
+  @override
+  String get settingsAppLock => 'App lock';
+
+  @override
+  String get settingsYourData => 'Your data';
+
+  @override
+  String get settingsNotifications => 'Notifications';
+
+  @override
+  String get settingsPrivacy => 'Data and privacy';
+
+  @override
+  String get settingsCategories => 'Categories';
+
+  @override
+  String get settingsImport => 'Import a statement';
+
+  @override
+  String get settingsExport => 'Export data';
+
+  @override
+  String get settingsPlan => 'Plan';
+
+  @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get settingsSignOut => 'Sign out';
+
+  @override
+  String get settingsDelete => 'Delete account';
+
+  @override
+  String get notificationsBody =>
+      'Fincy reads payment notifications only when you allow it in your phone settings.';
+
+  @override
+  String get importSectionBody =>
+      'Statement import is coming in a later update.';
+
+  @override
+  String get exportSectionBody => 'Data export is coming in a later update.';
+
+  @override
+  String get privacyBody =>
+      'Your payments, categories and splits stay on this phone.';
+
+  @override
+  String get privacyRegistryTitle => 'Share category votes';
+
+  @override
+  String get privacyRegistrySubtitle =>
+      'Help others see common categories for a UPI ID. Never amounts or names.';
+
+  @override
+  String get planPremiumBody => 'You have Premium.';
+
+  @override
+  String get planFreeBody => 'You are on the Free plan.';
+
+  @override
+  String get planUpgrade => 'Upgrade to Premium';
+
+  @override
+  String get signOutTitle => 'Sign out?';
+
+  @override
+  String get signOutMessage =>
+      'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings your payments back.';
+
+  @override
+  String get signOutConfirm => 'Sign out';
+
+  @override
+  String get signOutAll => 'Sign out of all devices';
+
+  @override
+  String get deleteTitle => 'Delete your account?';
+
+  @override
+  String get deleteMessage =>
+      'This deletes your account and everything stored on our servers, then clears the payments on this phone. It cannot be undone. You will be asked to sign in again to confirm.';
+
+  @override
+  String get deleteConfirm => 'Verify and delete';
+
+  @override
+  String banksPayments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '$count payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String languageSelected(String language) {
+    return '$language, selected';
+  }
+
+  @override
+  String inviteCodeLabel(String code) {
+    return 'Your code, $code';
+  }
+
+  @override
+  String inviteJoined(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count friends joined',
+      one: '$count friend joined',
+      zero: 'No one has joined yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String inviteMonthsEarned(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count free months earned',
+      one: '$count free month earned',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rulesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rules',
+      one: '$count rule',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rulesRemove(String pattern) {
+    return 'Remove rule for $pattern';
+  }
+
+  @override
+  String yearUnder(int under, int tracked) {
+    return '$under of $tracked days under budget';
+  }
+
+  @override
+  String yearBestMonth(String month, int days) {
+    return 'Best month: $month, $days days';
+  }
+
+  @override
+  String yearLongestStreak(int days) {
+    return 'Longest streak: $days days';
+  }
+
+  @override
+  String milestoneProgress(int value, int target) {
+    return '$value of $target';
+  }
+
+  @override
+  String milestonesDone(int done, int total) {
+    return '$done of $total done';
+  }
+
+  @override
+  String milestonesLeft(int progress, int todo) {
+    return '$progress in progress, $todo to go';
+  }
+
+  @override
+  String get deleteDataRemainsTitle => 'Account deleted';
+
+  @override
+  String get deleteDataRemainsMessage =>
+      'Your account is deleted. We couldn\'t clear this phone\'s data. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app.';
+
+  @override
+  String get deleteDataRemainsContinue => 'Continue';
+
+  @override
+  String get homeSeeAll => 'See all';
+
+  @override
+  String get homeSearchLabel => 'Search transactions';
+
+  @override
+  String get homeBellLabel => 'Inbox';
+
+  @override
+  String homeBellUnread(int count) {
+    return 'Inbox, $count unread';
+  }
+
+  @override
+  String get homeAvatarLabel => 'Profile';
+
+  @override
+  String get transactionsTitle => 'All transactions';
+
+  @override
+  String get transactionsSearchHint => 'Search payee, UPI ID or amount';
+
+  @override
+  String get transactionsSearchLabel => 'Search';
+
+  @override
+  String get transactionsDirectionAll => 'All';
+
+  @override
+  String get transactionsDirectionSpent => 'Spent';
+
+  @override
+  String get transactionsDirectionReceived => 'Received';
+
+  @override
+  String get transactionsDateAny => 'Any date';
+
+  @override
+  String get transactionsDateWeek => 'Last 7 days';
+
+  @override
+  String get transactionsDateThisMonth => 'This month';
+
+  @override
+  String get transactionsDateLastMonth => 'Last month';
+
+  @override
+  String get transactionsCategoryAll => 'All categories';
+
+  @override
+  String get transactionsEmptyTitle => 'No transactions yet';
+
+  @override
+  String get transactionsEmptyMessage =>
+      'Payments Fincy finds will be listed here.';
+
+  @override
+  String get transactionsNoMatchTitle => 'No matches';
+
+  @override
+  String get transactionsNoMatchMessage =>
+      'Try another search or clear the filters.';
+
+  @override
+  String get transactionsClearFilters => 'Clear filters';
+
+  @override
+  String get transactionsLockedTitle => 'Older transactions';
+
+  @override
+  String get transactionsLockedBenefit =>
+      'Free shows the last 3 months. Premium keeps your full history.';
+
+  @override
+  String get inboxTitle => 'Inbox';
+
+  @override
+  String get inboxEmptyTitle => 'All caught up';
+
+  @override
+  String get inboxEmptyMessage =>
+      'Payments, budget alerts, splits and security notices show up here.';
+
+  @override
+  String get inboxMarkAllRead => 'Mark all read';
+
+  @override
+  String get inboxClear => 'Clear all';
+
+  @override
+  String get inboxUnread => 'Unread';
+
+  @override
+  String inboxPaymentSpent(String amount, String payee) {
+    return 'Spent $amount at $payee';
+  }
+
+  @override
+  String inboxPaymentReceived(String amount, String payee) {
+    return 'Received $amount from $payee';
+  }
+
+  @override
+  String get signInTagline1 => 'Know where your money goes.';
+
+  @override
+  String get signInTagline2 => 'Split it without the maths.';
+
+  @override
+  String get signInTruecaller => 'Continue with Truecaller';
+
+  @override
+  String get signInPhoneHint => 'Mobile number';
+
+  @override
+  String get signInPhoneLabel => 'Mobile number, 10 digits';
+
+  @override
+  String get signInGetOtp => 'Get OTP';
+
+  @override
+  String get signInOr => 'or';
+
+  @override
+  String get signInGoogle => 'Continue with Google';
+
+  @override
+  String get signInApple => 'Continue with Apple';
+
+  @override
+  String get signInTerms =>
+      'By continuing you agree to the Terms and Privacy Policy.';
+
+  @override
+  String get signInBusy => 'Signing in';
+
+  @override
+  String get signInErrorInvalidPhone => 'Enter a 10-digit mobile number.';
+
+  @override
+  String get signInErrorNetwork =>
+      'No connection. Check your internet and try again.';
+
+  @override
+  String get signInErrorUnavailable =>
+      'This sign-in method is not available on this build.';
+
+  @override
+  String get signInErrorFailed => 'Sign-in did not work. Try again.';
+
+  @override
+  String get signInErrorTooMany =>
+      'Too many attempts. Wait a few minutes and try again.';
+
+  @override
+  String get signInErrorInvalidCode =>
+      'That code is not right. Check it and try again.';
+
+  @override
+  String get otpTitle => 'Enter the code';
+
+  @override
+  String otpSentTo(String phone) {
+    return 'Sent to $phone';
+  }
+
+  @override
+  String get otpAutoRead => 'Reading the code from SMS';
+
+  @override
+  String otpResendIn(String time) {
+    return 'Resend code in $time';
+  }
+
+  @override
+  String get otpResend => 'Resend code';
+
+  @override
+  String get otpChangeNumber => 'Change number';
+
+  @override
+  String get otpVerify => 'Verify';
+
+  @override
+  String get otpFieldLabel => '6-digit code';
+
+  @override
+  String get nameTitle => 'What should we call you?';
+
+  @override
+  String get nameBody => 'This is how friends see you in splits.';
+
+  @override
+  String get nameField => 'Your name';
+
+  @override
+  String get nameContinue => 'Continue';
+
+  @override
+  String get nameSkip => 'Skip for now';
+
+  @override
+  String get nameSaveFailed =>
+      'Could not save your name. Try again, or skip for now.';
+
+  @override
+  String get swipesNext => 'Next';
+
+  @override
+  String get swipesSkip => 'Skip';
+
+  @override
+  String get swipesDone => 'Get started';
+
+  @override
+  String get swipesTitle1 => 'Tracks itself';
+
+  @override
+  String get swipesBody1 =>
+      'Fincy reads your bank SMS on this phone and sorts every payment. No typing, no spreadsheets.';
+
+  @override
+  String get swipesTitle2 => 'Splits without typing';
+
+  @override
+  String get swipesBody2 =>
+      'Pick a payment and your friends. Fincy does the maths.';
+
+  @override
+  String get swipesTitle3 => 'Private by design';
+
+  @override
+  String get swipesBody3 =>
+      'Your messages are read on your phone. Their text never leaves it.';
+
+  @override
+  String swipesPage(int n, int total) {
+    return 'Page $n of $total';
+  }
+
+  @override
+  String get shortcutsTitle => 'Set up Shortcuts';
+
+  @override
+  String get shortcutsBody =>
+      'iPhone has no SMS access, so a Shortcut hands each bank message to Fincy. Three steps.';
+
+  @override
+  String get shortcutsStep1 => 'Add the shortcut';
+
+  @override
+  String get shortcutsStep1Body => 'Tap Add to Shortcuts, then Add Shortcut.';
+
+  @override
+  String get shortcutsStep2 => 'Turn it on';
+
+  @override
+  String get shortcutsStep2Body =>
+      'Tap Open Automation and switch the automation on.';
+
+  @override
+  String get shortcutsStep3 => 'Allow it once';
+
+  @override
+  String get shortcutsStep3Body => 'Tap Allow the first time it runs.';
+
+  @override
+  String get shortcutsDone => 'I have set it up';
+
+  @override
+  String get shortcutsLater => 'Set up later';
+
+  @override
+  String get notifTitle => 'Stay in the loop';
+
+  @override
+  String get notifBody =>
+      'Fincy can nudge you at the right moment. You choose which, any time in Settings.';
+
+  @override
+  String get notifSplit => 'Split prompts';
+
+  @override
+  String get notifSplitBody => 'When a payment looks like one you share.';
+
+  @override
+  String get notifUnusual => 'Unusual spending';
+
+  @override
+  String get notifUnusualBody => 'A heads up before a bill surprises you.';
+
+  @override
+  String get notifAllow => 'Allow notifications';
+
+  @override
+  String get notifNotNow => 'Not now';
+
+  @override
+  String get importFlowDone => 'Finish';
+
+  @override
+  String get lockTitle => 'Unlock Fincy';
+
+  @override
+  String get lockBody => 'Use your fingerprint, face or phone PIN to continue.';
+
+  @override
+  String get lockButton => 'Unlock';
+
+  @override
+  String get lockUsePin => 'Use phone PIN instead';
+
+  @override
+  String get lockFailed => 'Could not unlock. Try again.';
+
+  @override
+  String get lockChipLocked => 'Locked';
+
+  @override
+  String get lockChipPhone => 'On this phone';
+
+  @override
+  String get lockChipHidden => 'Amounts hidden';
+
+  @override
+  String get lockReason => 'Unlock Fincy';
+
+  @override
+  String get signInErrorConflict =>
+      'This sign-in is already linked to another Fincy account. Use the method you first signed up with.';
+
+  @override
+  String get signInErrorProvider =>
+      'This sign-in method is not working right now. Try again later or use another method.';
+
+  @override
+  String get lockUnavailable =>
+      'This phone has no screen lock or biometric set up. Set one in your phone settings, then try again.';
+
+  @override
+  String get paywallTitle => 'Fincy Premium';
+
+  @override
+  String get paywallBack => 'Back';
+
+  @override
+  String paywallYearly(String price) {
+    return 'Yearly $price · Save 33%';
+  }
+
+  @override
+  String get paywallYearlyNote => 'Billed once a year';
+
+  @override
+  String paywallMonthly(String price) {
+    return 'Monthly $price';
+  }
+
+  @override
+  String get paywallMonthlyNote => 'Billed every month';
+
+  @override
+  String get paywallFeatureHistory => 'History beyond 3 months';
+
+  @override
+  String get paywallFeatureTrends => 'Trends, cash flow and year view';
+
+  @override
+  String get paywallFeatureBudgets => 'Per-category budgets';
+
+  @override
+  String get paywallFeatureRecurring => 'Recurring and subscription detection';
+
+  @override
+  String get paywallFeatureSplits => 'Unlimited splits';
+
+  @override
+  String get paywallStartTrial => 'Start 7-day free trial';
+
+  @override
+  String get paywallRestore => 'Restore purchases';
+
+  @override
+  String get paywallFootnote => 'Cancel anytime in your store account.';
+
+  @override
+  String get paywallFallbackNote =>
+      'The store did not give prices. Standard prices are shown.';
+
+  @override
+  String get paywallPending => 'Waiting for the store.';
+
+  @override
+  String get paywallVerifying => 'Confirming your purchase.';
+
+  @override
+  String get paywallSuccess => 'Premium is on.';
+
+  @override
+  String get paywallCancelled => 'Purchase cancelled. You were not charged.';
+
+  @override
+  String get paywallError =>
+      'The purchase did not go through. Try again, or restore purchases.';
+
+  @override
+  String get paywallOwned => 'This purchase belongs to another Fincy account.';
+
+  @override
+  String get paywallDone => 'Done';
+
+  @override
+  String get insightsViewAll => 'View all';
+
+  @override
+  String get trendsTitle => 'Trends';
+
+  @override
+  String get trendsLockedTitle => 'Trends are on Premium';
+
+  @override
+  String get trendsLockedBenefit =>
+      'See a year of spending and your cash flow month by month.';
+
+  @override
+  String get trendsSpentInYear => 'Spent in the last 12 months';
+
+  @override
+  String get trendsEachMonth => 'Spent each month';
+
+  @override
+  String get trendsBarsLabel => 'Spent each month for the last 12 months';
+
+  @override
+  String trendsCashFlow(String month) {
+    return 'Cash flow in $month';
+  }
+
+  @override
+  String get trendsMoneyIn => 'Money in';
+
+  @override
+  String get trendsMoneyOut => 'Money out';
+
+  @override
+  String get trendsLeftOver => 'Left over';
+
+  @override
+  String get trendsLoading => 'Loading your trends';
+
+  @override
+  String get trendsErrorTitle => 'Could not load trends';
+
+  @override
+  String get trendsErrorMessage =>
+      'Your payments are safe. Try again in a moment.';
+
+  @override
+  String get recurringTitle => 'Recurring';
+
+  @override
+  String get recurringLockedTitle => 'Recurring payments are on Premium';
+
+  @override
+  String get recurringLockedBenefit =>
+      'Fincy spots subscriptions and tells you what renews next.';
+
+  @override
+  String get recurringEveryMonth => 'Every month';
+
+  @override
+  String recurringFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count subscriptions found',
+      one: '1 subscription found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recurringNext(String date) {
+    return 'Next $date';
+  }
+
+  @override
+  String get recurringEmptyTitle => 'No recurring payments yet';
+
+  @override
+  String get recurringEmptyMessage =>
+      'Fincy needs the same payment in 3 different months to spot it.';
+
+  @override
+  String get recurringLoading => 'Looking for recurring payments';
+
+  @override
+  String get recurringErrorTitle => 'Could not load recurring payments';
+
+  @override
+  String get recurringErrorMessage =>
+      'Your payments are safe. Try again in a moment.';
+
+  @override
+  String get paywallAccountLinkMissing =>
+      'The store did not link this purchase to your Fincy account. You have not lost it: contact support and we will sort it out.';
+
+  @override
+  String get splitsAdd => 'New split';
+
+  @override
+  String get splitsBack => 'Back';
+
+  @override
+  String get splitsLoading => 'Loading your splits';
+
+  @override
+  String get splitsErrorTitle => 'Could not load your splits';
+
+  @override
+  String get splitsErrorMessage => 'Check your connection and try again.';
+
+  @override
+  String get splitsErrorRetry => 'Try again';
+
+  @override
+  String get splitsEmptyAction => 'Split a bill';
+
+  @override
+  String get splitsGetBack => 'You get back';
+
+  @override
+  String get splitsYouOwe => 'You owe';
+
+  @override
+  String get splitsGroups => 'Groups';
+
+  @override
+  String get splitsPeople => 'People';
+
+  @override
+  String splitsMembersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitsSettled => 'Settled';
+
+  @override
+  String get splitsOwesYou => 'Owes you';
+
+  @override
+  String get splitsYouOweThem => 'You owe';
+
+  @override
+  String get splitsNotOnFincy => 'Not on Fincy yet';
+
+  @override
+  String get splitsMembers => 'Members';
+
+  @override
+  String get splitsExpenses => 'Expenses';
+
+  @override
+  String get splitsSettledUp => 'Settled up';
+
+  @override
+  String get splitsAllSettled => 'All settled';
+
+  @override
+  String splitsYouPaid(String date) {
+    return 'You paid · $date';
+  }
+
+  @override
+  String splitsPaidBy(String name, String date) {
+    return '$name paid · $date';
+  }
+
+  @override
+  String get splitsExpenseFallback => 'Shared expense';
+
+  @override
+  String get splitsNoExpenses => 'No expenses in this group yet.';
+
+  @override
+  String get splitsGroupSplit => 'Split a bill';
+
+  @override
+  String get splitsNotFoundTitle => 'Not found';
+
+  @override
+  String get splitsNotFoundMessage =>
+      'This group or person is not available any more.';
+
+  @override
+  String get splitsBalanceTitle => 'Balance';
+
+  @override
+  String splitsOwesYouAmount(String name, String amount) {
+    return '$name owes you $amount';
+  }
+
+  @override
+  String splitsYouOweAmount(String name, String amount) {
+    return 'You owe $name $amount';
+  }
+
+  @override
+  String get splitsSettleUp => 'Settle up';
+
+  @override
+  String get splitsHistory => 'History';
+
+  @override
+  String splitsPendingPhone(String phone) {
+    return 'Not on Fincy yet · $phone';
+  }
+
+  @override
+  String splitsSettledWith(String name) {
+    return 'You are settled up with $name.';
+  }
+
+  @override
+  String splitsSettleTitle(String name) {
+    return 'Settle up with $name';
+  }
+
+  @override
+  String get splitsReceiving => 'Receiving';
+
+  @override
+  String get splitsPaying => 'Paying';
+
+  @override
+  String get splitsAmount => 'Amount';
+
+  @override
+  String get splitsRecordReceived => 'Record a payment I received';
+
+  @override
+  String get splitsPayUpi => 'Pay via UPI';
+
+  @override
+  String get splitsRecordPaid => 'Record a payment';
+
+  @override
+  String get splitsUpiId => 'Their UPI ID';
+
+  @override
+  String get splitsNoUpiApp =>
+      'No UPI app found. Pay another way, then tap \"Record a payment\".';
+
+  @override
+  String get splitsAmountInvalid => 'Enter an amount above zero.';
+
+  @override
+  String get splitsSettleFailed => 'Could not record this. Try again.';
+
+  @override
+  String get splitsUpiNote => 'Fincy settle up';
+
+  @override
+  String get splitsNewTitle => 'Split the bill';
+
+  @override
+  String get splitsAmountLabel => 'Amount (₹)';
+
+  @override
+  String get splitsNoteLabel => 'What was it for?';
+
+  @override
+  String get splitsPickGroup => 'Groups';
+
+  @override
+  String get splitsPickPeople => 'People';
+
+  @override
+  String get splitsAddPerson => 'Add someone not on Fincy';
+
+  @override
+  String get splitsNameLabel => 'Name';
+
+  @override
+  String get splitsPhoneLabel => 'Phone number';
+
+  @override
+  String get splitsPersonSave => 'Add';
+
+  @override
+  String get splitsPersonInvalid => 'Enter a name and a phone number.';
+
+  @override
+  String get splitsPhoneLocal => 'Their number stays on this phone.';
+
+  @override
+  String get splitsEqually => 'Equally';
+
+  @override
+  String get splitsCustom => 'Custom';
+
+  @override
+  String get splitsYou => 'You';
+
+  @override
+  String get splitsPaidTheBill => 'Paid the bill';
+
+  @override
+  String get splitsWillOweYou => 'Will owe you';
+
+  @override
+  String get splitsSave => 'Save split';
+
+  @override
+  String splitsCustomMismatch(String total) {
+    return 'The shares must add up to $total.';
+  }
+
+  @override
+  String get splitsSaveFailed => 'Could not save the split. Try again.';
+
+  @override
+  String get splitsNeedPeople => 'Pick at least one person to split with.';
+
+  @override
+  String get splitsNeedAmount => 'Enter the bill amount first.';
+
+  @override
+  String splitsShareLabel(String name) {
+    return 'Share of $name';
+  }
+
+  @override
+  String get splitsWaitTitle => 'One moment';
+
+  @override
+  String get splitsWaitBody => 'Free plan: 3 splits a day without waiting';
+
+  @override
+  String get splitsWaitSeconds => 'seconds to go';
+
+  @override
+  String splitsWaitSemantics(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$seconds seconds to go',
+      one: '1 second to go',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitsWaitLoading => 'Getting your place in the queue';
+
+  @override
+  String get splitsWaitErrorTitle => 'Could not start the countdown';
+
+  @override
+  String get splitsGoUnlimited => 'Go unlimited';
+
+  @override
+  String get splitsLimitTitle => 'You\'ve used today\'s free splits';
+
+  @override
+  String get splitsLimitBody =>
+      'Free plan includes 3 splits a day, and 2 more after a short wait. Come back tomorrow, or go unlimited.';
+
+  @override
+  String get splitsLimitFree => '3 free';
+
+  @override
+  String get splitsLimitWait => '2 after a wait';
+
+  @override
+  String get splitsNotNow => 'Not now';
+
+  @override
+  String get splitsMoreTitle => 'More';
+
+  @override
+  String get splitsMoreLabel => 'More';
+
+  @override
+  String get splitsUpiHint =>
+      'Enter their UPI ID, like name@bank, to pay in your UPI app.';
+
+  @override
+  String splitsPaidConfirmTitle(String amount, String name) {
+    return 'Did you pay $amount to $name?';
+  }
+
+  @override
+  String get splitsPaidYes => 'Yes, I paid';
+
+  @override
+  String get splitsPaidNo => 'No, not yet';
+
+  @override
+  String get splitsNewGroup => 'New group';
+
+  @override
+  String get splitsGroupName => 'Group name';
+
+  @override
+  String get splitsGroupNameInvalid => 'Give the group a name.';
+
+  @override
+  String get splitsGroupMembers => 'Add people';
+
+  @override
+  String get splitsGroupCreate => 'Create group';
+
+  @override
+  String get splitsGroupFailed => 'Could not create the group. Try again.';
+
+  @override
+  String get splitsGroupOnlyYou =>
+      'Only you for now. People who join Fincy later can be added.';
+
+  @override
+  String get splitsCategoryTitle => 'Choose a category';
+
+  @override
+  String get txnNoCategoryRule =>
+      'There is no payee to remember a category for on this payment.';
+
+  @override
+  String get reverifyTitle => 'Confirm it is you';
+
+  @override
+  String get splitsInviteWithCode => 'Invite with a code';
+
+  @override
+  String get splitsInviteTitle => 'Invite to your group';
+
+  @override
+  String get splitsInviteBody =>
+      'Share this code. Anyone who has it can join this group on Fincy.';
+
+  @override
+  String splitsInviteExpires(String date) {
+    return 'Expires $date';
+  }
+
+  @override
+  String splitsInviteCodeLabel(String code) {
+    return 'Invite code $code';
+  }
+
+  @override
+  String get splitsInviteCopy => 'Copy code';
+
+  @override
+  String get splitsInviteCopied => 'Code copied';
+
+  @override
+  String get splitsInviteShare => 'Share';
+
+  @override
+  String splitsInviteShareText(String code) {
+    return 'Join my group on Fincy. Open Fincy, go to Splits, tap Join a group and enter the code $code.';
+  }
+
+  @override
+  String get splitsInviteRevoke => 'Revoke code';
+
+  @override
+  String get splitsInviteLoading => 'Making your code';
+
+  @override
+  String get splitsInviteErrorTitle => 'That did not work';
+
+  @override
+  String get splitsInviteErrorOffline =>
+      'No connection. Check your internet and try again.';
+
+  @override
+  String get splitsInviteErrorRate =>
+      'Too many tries. Wait a minute and try again.';
+
+  @override
+  String get splitsInviteErrorFailed => 'Something went wrong. Try again.';
+
+  @override
+  String get splitsJoinGroup => 'Join a group';
+
+  @override
+  String get splitsJoinTitle => 'Enter the code';
+
+  @override
+  String get splitsJoinBody => 'Ask a group member for their 8-character code.';
+
+  @override
+  String get splitsJoinField => 'Invite code';
+
+  @override
+  String get splitsJoinAction => 'Join';
+
+  @override
+  String get splitsJoinInvalid =>
+      'That code is not valid, or it has expired. Ask for a new one.';
+
+  @override
+  String get splitsJoinFull => 'This group is full, so no one else can join.';
+
+  @override
+  String get reverifyBody =>
+      'Type the mobile number on your Fincy account. We send it a code to confirm it is you.';
+
+  @override
+  String reverifyHint(String phone) {
+    return 'Your account number is $phone.';
+  }
+
+  @override
+  String get reverifySend => 'Send code';
+
+  @override
+  String get signInErrorOwnerUnreadable =>
+      'Couldn\'t check this phone\'s data. Try again.';
+
+  @override
+  String get signInDataCleared =>
+      'A different account signed in, so the last account\'s data on this phone was cleared.';
+
+  @override
+  String get signInReferralToggle => 'Have an invite code?';
+
+  @override
+  String get signInReferralField => 'Invite code';
+
+  @override
+  String get signInErrorReferral =>
+      'That invite code does not look right. Check it, or clear the field.';
+
+  @override
+  String get paywallSubscribe => 'Subscribe';
+
+  @override
+  String get deleteSubscriptionAndroid =>
+      'You have a Premium subscription. Deleting your account cancels its renewal on Google Play.';
+
+  @override
+  String get deleteSubscriptionIos =>
+      'You have a Premium subscription, and deleting your account does not cancel it. Cancel it in your App Store subscriptions first, or Apple keeps charging you.';
+
+  @override
+  String get deleteManageSubscription => 'Manage subscription';
+
+  @override
+  String get splitsNotConnected =>
+      'You can add people you share a group with. Invite others with a code.';
+
+  @override
+  String get splitsNotConnectedAction => 'Invite with a code';
 }

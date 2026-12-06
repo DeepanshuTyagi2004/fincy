@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fincy/app/import_controller.dart';
+import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/platform/android_bridge.dart';
@@ -22,9 +23,13 @@ void main() {
   late List<ImportStatus> seen;
   late MemoryKeyStore keys;
 
-  ProviderContainer open({TargetPlatform platform = TargetPlatform.android}) {
+  ProviderContainer open({
+    TargetPlatform platform = TargetPlatform.android,
+    AuthState auth = const Ready(),
+  }) {
     final c = ProviderContainer(
       overrides: [
+        initialAuthStateProvider.overrideWithValue(auth),
         engineProvider.overrideWithValue(engine),
         hostApiProvider.overrideWithValue(host),
         platformProvider.overrideWithValue(platform),
@@ -176,24 +181,78 @@ void main() {
     },
   );
 
-  test('a granted check ends the first-run flow, once', () async {
-    host.permission = SmsPermissionStateMsg.denied;
-    await controller().start();
-    expect(await readOnboarded(keys), isFalse);
+  test('a granted check does not end the first-run flow', () async {
     host.permission = SmsPermissionStateMsg.granted;
+    container = open(auth: const Onboarding(OnboardingStep.import));
     await controller().start();
-    expect(await readOnboarded(keys), isTrue);
-    keys.values.clear();
-    await controller().start();
+    expect(status(), isA<ImportDone>());
+    expect(await readOnboarded(keys), isFalse);
     expect(keys.values, isEmpty);
   });
 
-  test('a failing flag write does not stop the import', () async {
-    keys = _BrokenWrites();
-    container = open();
-    await controller().start();
-    expect(status(), isA<ImportDone>());
+  test('nothing runs while signed out or locked', () async {
+    host.permission = SmsPermissionStateMsg.granted;
+    for (final auth in [const SignedOut(), const Locked()]) {
+      container = open(auth: auth);
+      await controller().start();
+      expect(status(), isA<ImportIdle>());
+      expect(await ledger(), isEmpty);
+      expect(host.pageCalls, 0);
+    }
   });
+
+  test('signing out ends a run and clears its status', () async {
+    host.permission = SmsPermissionStateMsg.granted;
+    container = open();
+    final progress = StreamController<ImportProgress>();
+    final run = controller().follow(progress.stream);
+    progress.add(
+      const ImportProgress(
+        scanned: 1,
+        admitted: 0,
+        parsed: 0,
+        duplicates: 0,
+        rejected: 0,
+        unknown: 0,
+        nonFinancial: 0,
+        done: false,
+      ),
+    );
+    await pumpEventQueue();
+    expect(status(), isA<ImportRunning>());
+    container.read(authStateProvider.notifier).signOut();
+    await pumpEventQueue();
+    expect(status(), isA<ImportIdle>());
+    // A late event of the old run changes nothing.
+    progress.add(
+      const ImportProgress(
+        scanned: 2,
+        admitted: 0,
+        parsed: 0,
+        duplicates: 0,
+        rejected: 0,
+        unknown: 0,
+        nonFinancial: 0,
+        done: true,
+      ),
+    );
+    await progress.close();
+    await run;
+    expect(status(), isA<ImportIdle>());
+  });
+
+  test(
+    'stop waits for the run in flight, then the import is not resumed',
+    () async {
+      host.permission = SmsPermissionStateMsg.granted;
+      final started = controller().start();
+      await controller().stop();
+      await started;
+      final after = await ledger();
+      await controller().stop();
+      expect(await ledger(), after);
+    },
+  );
 
   test('a stream that ends without done still ends the run', () async {
     ImportProgress at(int n) => ImportProgress(
@@ -276,10 +335,4 @@ class _BrokenPermission extends FakeHostApi {
   @override
   Future<SmsPermissionStateMsg> smsPermissionState() =>
       throw PlatformException(code: 'channel-error');
-}
-
-class _BrokenWrites extends MemoryKeyStore {
-  @override
-  Future<void> write(String name, List<int> value) =>
-      throw PlatformException(code: 'keystore-error');
 }

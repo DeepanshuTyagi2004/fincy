@@ -1,21 +1,275 @@
+import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/splits_tokens.dart';
+import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/titled_empty_screen.dart';
+import '../../widgets/amount_text.dart';
+import '../../widgets/entrance.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/glass_panel.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/states.dart';
+import '../../app/format.dart';
+import 'pending_people.dart';
+import 'splits_models.dart';
+import 'splits_repository.dart';
+import 'splits_widgets.dart';
 
-/// The Splits tab. Splits do not exist yet, so it says what is coming
-/// instead of showing numbers.
-class SplitsPage extends StatelessWidget {
+/// The Splits tab: what the user gets back and owes, groups and people.
+/// Groups and balances come from the server; people not on Fincy yet are read
+/// from this device and shown as pending.
+class SplitsPage extends ConsumerWidget {
   const SplitsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final groups = ref.watch(groupsProvider);
+    final balances = ref.watch(balancesProvider);
+    final pending = ref.watch(pendingPeopleProvider);
+
+    final Widget body;
+    if (groups.hasError || balances.hasError) {
+      body = ErrorState(
+        title: l10n.splitsErrorTitle,
+        message: l10n.splitsErrorMessage,
+        actionLabel: l10n.splitsErrorRetry,
+        onAction: () => refreshSplits(ref),
+      );
+    } else if (!groups.hasValue || !balances.hasValue) {
+      body = LoadingState(message: l10n.splitsLoading);
+    } else {
+      body = _Content(
+        groups: groups.requireValue,
+        balances: balances.requireValue,
+        pending: pending.value ?? const PendingState(),
+      );
+    }
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(
+            left: Space.screen,
+            top: Space.s16,
+            right: Space.screen,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.tabSplits,
+                    style: Theme.of(context).textTheme.headlineLarge,
+                  ),
+                ),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.glass,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colors.glassLine),
+                ),
+                child: SizedBox.square(
+                  dimension: Space.minTarget,
+                  child: IconButton(
+                    tooltip: l10n.splitsAdd,
+                    icon: const Icon(Icons.add_rounded),
+                    onPressed: () => context.push(Routes.splitNew),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: body),
+      ],
+    );
+  }
+}
+
+class _Content extends StatelessWidget {
+  const _Content({
+    required this.groups,
+    required this.balances,
+    required this.pending,
+  });
+
+  final List<Group> groups;
+  final List<Balance> balances;
+  final PendingState pending;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return TitledEmptyScreen(
-      title: l10n.tabSplits,
-      emptyTitle: l10n.splitsEmptyTitle,
-      emptyMessage: l10n.splitsEmptyMessage,
-      icon: Icons.call_split_rounded,
+    final nets = [
+      for (final b in balances) b.netPaise,
+      for (final m in pending.members) pending.net(m.id),
+    ];
+    final getBack = nets.where((n) => n > 0).fold(0, (a, n) => a + n);
+    final owe = nets.where((n) => n < 0).fold(0, (a, n) => a - n);
+    final empty = groups.isEmpty && balances.isEmpty && pending.members.isEmpty;
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        Space.screen,
+        Space.s16,
+        Space.screen,
+        FincyContentInset.of(context) + Space.s16,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Entrance(
+            index: 0,
+            child: _Summary(getBack: getBack, owe: owe),
+          ),
+          const SizedBox(height: Space.s24),
+          if (empty)
+            Entrance(
+              index: 1,
+              child: GlassPanel(
+                child: SizedBox(
+                  height: Sizes.emptyCardHeight,
+                  child: EmptyState(
+                    icon: Icons.call_split_rounded,
+                    title: l10n.splitsEmptyTitle,
+                    message: l10n.splitsEmptyMessage,
+                    actionLabel: l10n.splitsEmptyAction,
+                    onAction: () => context.push(Routes.splitNew),
+                  ),
+                ),
+              ),
+            ),
+          ...[
+            Entrance(
+              index: 1,
+              child: SectionHeader(
+                title: l10n.splitsGroups,
+                actionLabel: l10n.splitsNewGroup,
+                onAction: () => context.push(Routes.groupNew),
+              ),
+            ),
+            const SizedBox(height: Space.s12),
+            if (groups.isNotEmpty)
+              Entrance(
+                index: 2,
+                child: GlassPanel(
+                  child: Column(
+                    children: separated([
+                      for (final g in groups)
+                        OrbRow(
+                          leading: PersonOrb(
+                            id: g.id,
+                            size: SplitsTokens.rowOrb,
+                          ),
+                          title: g.name,
+                          subtitle: l10n.splitsMembersCount(g.memberCount),
+                          onTap: () => context.push(Routes.groupOf(g.id)),
+                        ),
+                    ]),
+                  ),
+                ),
+              ),
+            const SizedBox(height: Space.s8),
+            Entrance(
+              index: 2,
+              child: FincyButton(
+                label: l10n.splitsJoinGroup,
+                icon: Icons.login_rounded,
+                kind: FincyButtonKind.text,
+                onPressed: () => context.push(Routes.groupJoin),
+              ),
+            ),
+            const SizedBox(height: Space.s24),
+          ],
+          if (balances.isNotEmpty || pending.members.isNotEmpty) ...[
+            Entrance(index: 3, child: SectionHeader(title: l10n.splitsPeople)),
+            const SizedBox(height: Space.s12),
+            Entrance(
+              index: 4,
+              child: GlassPanel(
+                child: Column(
+                  children: separated([
+                    for (final b in balances)
+                      OrbRow(
+                        leading: PersonOrb(
+                          id: b.userId,
+                          hue: b.orbHue,
+                          size: SplitsTokens.rowOrb,
+                        ),
+                        title: b.name,
+                        subtitle: balanceCaption(l10n, b.netPaise),
+                        trailing: BalanceAmount(b.netPaise),
+                        onTap: () => context.push(Routes.personOf(b.userId)),
+                      ),
+                    for (final m in pending.members)
+                      OrbRow(
+                        leading: PersonOrb(id: m.id, size: SplitsTokens.rowOrb),
+                        title: m.name,
+                        subtitle: l10n.splitsNotOnFincy,
+                        trailing: BalanceAmount(pending.net(m.id)),
+                        onTap: () => context.push(Routes.personOf(m.id)),
+                      ),
+                  ]),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary({required this.getBack, required this.owe});
+
+  final int getBack;
+  final int owe;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    Widget cell(String label, Paise amount, AmountSign sign) => Expanded(
+      child: Padding(
+        padding: const EdgeInsets.all(Space.s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: text.bodyMedium!.copyWith(color: colors.text2)),
+            const SizedBox(height: Space.s4),
+            AmountText(
+              amount,
+              sign: sign,
+              size: AmountSize.large,
+              alignment: AlignmentDirectional.centerStart,
+            ),
+          ],
+        ),
+      ),
+    );
+    return GlassPanel(
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            cell(l10n.splitsGetBack, Paise(getBack), AmountSign.income),
+            VerticalDivider(width: 1, thickness: 1, color: colors.line),
+            cell(l10n.splitsYouOwe, Paise(owe), AmountSign.spend),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -1,0 +1,280 @@
+import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/app/premium/store_service.dart';
+import 'package:fincy/features/premium/paywall_page.dart';
+import 'package:fincy/widgets/fincy_button.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/fake_api.dart';
+import '../../support/premium_support.dart';
+import '../../support/pump_fincy.dart' show smallPhone;
+import '../../support/shell_harness.dart';
+
+const _premium = Entitlement(premium: true);
+
+Future<PremiumRig> _open(
+  WidgetTester tester, {
+  bool storeUp = true,
+  bool premium = false,
+  bool dark = true,
+  double textScale = 1,
+  Size size = const Size(390, 844),
+}) async {
+  final rig = await PremiumRig.create();
+  rig.store.available = storeUp;
+  final engine = await openEngine(tester);
+  await pumpApp(
+    tester,
+    engine,
+    initialLocation: '/paywall',
+    reducedMotion: true,
+    keys: rig.keys,
+    dark: dark,
+    textScale: textScale,
+    size: size,
+    overrides: [
+      ...rig.screenOverrides(),
+      if (premium) entitlementProvider.overrideWithValue(_premium),
+    ],
+  );
+  return rig;
+}
+
+void main() {
+  group('paywall', () {
+    shellTest('shows store prices, features and the trial button', (
+      tester,
+    ) async {
+      await _open(tester);
+      expect(find.byType(PaywallPage), findsOneWidget);
+      expect(find.text('Fincy Premium'), findsOneWidget);
+      expect(find.text('Yearly ₹749.00 · Save 33%'), findsOneWidget);
+      expect(find.text('Monthly ₹95.00'), findsOneWidget);
+      expect(find.text('History beyond 3 months'), findsOneWidget);
+      expect(find.text('Start 7-day free trial'), findsOneWidget);
+      expect(find.text('Restore purchases'), findsOneWidget);
+      expect(
+        find.text('Cancel anytime in your store account.'),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('lists only features that are built', (tester) async {
+      await _open(tester);
+      for (final built in [
+        'History beyond 3 months',
+        'Trends, cash flow and year view',
+        'Per-category budgets',
+        'Recurring and subscription detection',
+        'Unlimited splits',
+      ]) {
+        expect(find.text(built), findsOneWidget);
+      }
+      for (final notBuilt in [
+        'Unusual-spend alerts',
+        'Custom categories',
+        'CSV and PDF export',
+      ]) {
+        expect(find.text(notBuilt), findsNothing);
+      }
+      expect(find.textContaining('savings goals'), findsNothing);
+    });
+
+    shellTest('without an eligible trial the button says Subscribe', (
+      tester,
+    ) async {
+      final rig = await PremiumRig.create();
+      rig.store.catalogue = [
+        const StoreProduct(
+          id: 'premium_yearly',
+          price: '₹749.00',
+          trial: false,
+        ),
+        const StoreProduct(
+          id: 'premium_monthly',
+          price: '₹95.00',
+          trial: false,
+        ),
+      ];
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/paywall',
+        reducedMotion: true,
+        keys: rig.keys,
+        overrides: rig.screenOverrides(),
+      );
+      expect(find.text('Subscribe'), findsOneWidget);
+      expect(find.text('Start 7-day free trial'), findsNothing);
+    });
+
+    shellTest('falls back to 799 and 99 without the store', (tester) async {
+      await _open(tester, storeUp: false);
+      expect(find.text('Yearly ₹799 · Save 33%'), findsOneWidget);
+      expect(find.text('Monthly ₹99'), findsOneWidget);
+      expect(
+        find.text('The store did not give prices. Standard prices are shown.'),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('plan choice decides the product that is bought', (tester) async {
+      final rig = await _open(tester);
+      await tester.tap(find.byKey(const ValueKey('plan-monthly')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('paywall-buy')));
+      await tester.pumpAndSettle();
+      expect(rig.store.bought, ['premium_monthly']);
+      expect(find.text('Waiting for the store.'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('plan-yearly')));
+      await tester.pumpAndSettle();
+    });
+
+    shellTest('selected plan is announced', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester);
+      expect(
+        tester.getSemantics(find.byKey(const ValueKey('plan-yearly'))),
+        matchesSemantics(
+          isButton: true,
+          isSelected: true,
+          hasSelectedState: true,
+          isInMutuallyExclusiveGroup: true,
+          hasTapAction: true,
+          hasEnabledState: false,
+          label: 'Yearly ₹749.00 · Save 33%. Billed once a year',
+        ),
+      );
+      handle.dispose();
+    });
+
+    shellTest('every purchase state has its message', (tester) async {
+      final rig = await _open(tester);
+      Future<void> shows(StorePurchaseStatus s, String text) async {
+        rig.store.emit(StorePurchase(productId: 'premium_yearly', status: s));
+        await tester.pumpAndSettle();
+        expect(find.text(text), findsOneWidget);
+      }
+
+      await shows(StorePurchaseStatus.pending, 'Waiting for the store.');
+      expect(
+        tester
+            .widget<FincyButton>(find.byKey(const ValueKey('paywall-buy')))
+            .onPressed,
+        isNull,
+      );
+      await shows(
+        StorePurchaseStatus.cancelled,
+        'Purchase cancelled. You were not charged.',
+      );
+      await shows(
+        StorePurchaseStatus.error,
+        'The purchase did not go through. Try again, or restore purchases.',
+      );
+    });
+
+    shellTest('accepted purchase turns the screen into Done', (tester) async {
+      final rig = await _open(tester);
+      final dev = await tester.runAsync(rig.deviceId);
+      rig.serverPremium(
+        (await tester.runAsync(
+          () => rig.minter.mint(
+            deviceId: dev!,
+            expiresAt: DateTime.utc(2026, 12, 10, 6),
+          ),
+        ))!,
+      );
+      rig.api.on(
+        'POST',
+        '/v1/purchases/google',
+        (_) => const FakeReply(200, {'premium': true}),
+      );
+      rig.store.emit(
+        const StorePurchase(
+          productId: 'premium_yearly',
+          status: StorePurchaseStatus.purchased,
+          proof: 't',
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(find.text('Premium is on.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('paywall-done')), findsOneWidget);
+    });
+
+    shellTest('a purchase without the account link says so', (tester) async {
+      final rig = await _open(tester);
+      rig.api.on(
+        'POST',
+        '/v1/purchases/google',
+        (_) => const FakeReply(400, {'error': 'account_link_missing'}),
+      );
+      rig.store.emit(
+        const StorePurchase(
+          productId: 'premium_yearly',
+          status: StorePurchaseStatus.purchased,
+          proof: 't',
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('did not link this purchase'), findsOneWidget);
+    });
+
+    shellTest('owned purchase says so', (tester) async {
+      final rig = await _open(tester);
+      rig.api.on(
+        'POST',
+        '/v1/purchases/google',
+        (_) => const FakeReply(409, {'error': 'purchase_owned'}),
+      );
+      rig.store.emit(
+        const StorePurchase(
+          productId: 'premium_yearly',
+          status: StorePurchaseStatus.purchased,
+          proof: 't',
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('This purchase belongs to another Fincy account.'),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('Restore asks the store', (tester) async {
+      final rig = await _open(tester);
+      await tester.tap(find.byKey(const ValueKey('paywall-restore')));
+      await tester.pumpAndSettle();
+      expect(rig.store.restores, 1);
+    });
+
+    shellTest('on Premium the button is Done and goes home', (tester) async {
+      await _open(tester, premium: true);
+      expect(find.byKey(const ValueKey('paywall-buy')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('paywall-done')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallPage), findsNothing);
+    });
+
+    shellTest('back goes home when nothing is below', (tester) async {
+      await _open(tester);
+      await tester.tap(find.byKey(const ValueKey('premium-back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallPage), findsNothing);
+    });
+
+    for (final dark in [true, false]) {
+      shellTest('fits 320 dp at 200% text, ${dark ? 'dark' : 'light'}', (
+        tester,
+      ) async {
+        await _open(tester, dark: dark, textScale: 2, size: smallPhone);
+        expect(tester.takeException(), isNull);
+        expect(find.text('Start 7-day free trial'), findsOneWidget);
+      });
+    }
+  });
+}

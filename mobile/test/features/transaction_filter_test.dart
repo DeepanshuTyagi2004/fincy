@@ -1,0 +1,106 @@
+import 'package:fincy/features/transactions/transaction_filter.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/entries.dart';
+
+// 11:30 IST on 9 Dec 2026.
+final _now = DateTime.utc(2026, 12, 9, 6);
+
+LedgerEntry _e(
+  int id, {
+  String? payee,
+  String? upi,
+  int paise = 10000,
+  Direction direction = Direction.debit,
+  DateTime? at,
+  String category = 'other',
+}) {
+  final base = entry(
+    id: id,
+    counterparty: payee,
+    upiId: upi,
+    paise: paise,
+    direction: direction,
+    at: at,
+  );
+  return LedgerEntry(
+    id: base.id,
+    amount: base.amount,
+    direction: base.direction,
+    ledgerClass: base.ledgerClass,
+    occurredAt: base.occurredAt,
+    bank: base.bank,
+    method: base.method,
+    counterparty: base.counterparty,
+    upiId: base.upiId,
+    category: category,
+  );
+}
+
+List<int> _ids(List<LedgerEntry> l) => [for (final e in l) e.id];
+
+void main() {
+  final entries = [
+    _e(1, payee: 'Swiggy', upi: 'swiggy@icici', paise: 48600),
+    _e(2, payee: 'Salary', direction: Direction.credit, paise: 12345600),
+    _e(3, upi: 'rohan@okhdfc', category: 'food'),
+    _e(4, payee: 'Old', at: DateTime.utc(2026, 11, 15)),
+  ];
+
+  List<int> run(TransactionFilter f) => _ids(filterEntries(entries, f, _now));
+
+  test('no filter keeps everything and is inactive', () {
+    expect(run(const TransactionFilter()), [1, 2, 3, 4]);
+    expect(const TransactionFilter().isActive, isFalse);
+  });
+
+  test('isActive follows each field', () {
+    expect(const TransactionFilter(query: ' x ').isActive, isTrue);
+    expect(const TransactionFilter(query: '  ').isActive, isFalse);
+    expect(const TransactionFilter(category: 'food').isActive, isTrue);
+    expect(
+      const TransactionFilter(direction: Direction.debit).isActive,
+      isTrue,
+    );
+    expect(const TransactionFilter(date: DatePreset.week).isActive, isTrue);
+  });
+
+  test('search matches the payee, ignoring case', () {
+    expect(run(const TransactionFilter(query: 'SWIG')), [1]);
+  });
+
+  test('search matches the UPI ID', () {
+    expect(run(const TransactionFilter(query: 'okhdfc')), [3]);
+  });
+
+  test('search matches an amount typed any usual way', () {
+    expect(run(const TransactionFilter(query: '486')), [1]);
+    expect(run(const TransactionFilter(query: '₹486.00')), [1]);
+    expect(run(const TransactionFilter(query: '1,23,456')), [2]);
+    expect(run(const TransactionFilter(query: '123456.00')), [2]);
+    expect(run(const TransactionFilter(query: '₹')), isEmpty);
+  });
+
+  test('search that matches nothing returns nothing', () {
+    expect(run(const TransactionFilter(query: 'zzz')), isEmpty);
+  });
+
+  test('category and direction filters', () {
+    expect(run(const TransactionFilter(category: 'food')), [3]);
+    expect(run(const TransactionFilter(direction: Direction.credit)), [2]);
+    expect(run(const TransactionFilter(direction: Direction.debit)), [1, 3, 4]);
+  });
+
+  test('date presets use IST months and a rolling week', () {
+    // Entries 1 to 3 default to 2026-12-08 16:12 UTC: this month, within 7 days.
+    expect(run(const TransactionFilter(date: DatePreset.thisMonth)), [1, 2, 3]);
+    expect(run(const TransactionFilter(date: DatePreset.lastMonth)), [4]);
+    expect(run(const TransactionFilter(date: DatePreset.week)), [1, 2, 3]);
+    expect(run(const TransactionFilter(date: DatePreset.any)), [1, 2, 3, 4]);
+  });
+
+  test('the Free window is this IST month and the two before', () {
+    expect(freeHistoryStartUtc(_now), DateTime.utc(2026, 9, 30, 18, 30));
+  });
+}

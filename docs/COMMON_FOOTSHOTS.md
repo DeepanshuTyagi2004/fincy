@@ -66,6 +66,10 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 ## Node backend
 - **Error messages can contain request bodies.** A JSON parse error's `message` includes a fragment of the body, which can hold financial data. Never log or return `err.message`. See `backend/src/http/errors.ts`, tested in `backend/test/app.test.ts`.
 
+- **MikroORM advisory locks must run inside the transaction through `em.execute`.** `pg_advisory_xact_lock` held on another connection, or taken outside `em.transactional`, does not serialise anything. Take the lock with `em.execute` on the transactional `em` (a per-user lock for billing, a group-row `for update` for joins), then re-read state after the lock. A concurrent test must fail without it.
+- **Soft delete skips database cascades.** `DELETE /v1/me` only sets `deleted_at`, so FK `on delete cascade` never runs. Each module cleans up explicitly (`cleanupDeletedAccount`), and background paths (reconcile, webhooks, voided notifications) must skip deleted users or they re-create data.
+- **A throwing referral or other optional hook rolls back sign-up.** Hooks that run inside the sign-in transaction (`onNewUser`) swallow and log their own errors.
+
 ## Flutter and Dart
 - **Business logic in widgets.** It becomes untestable. Keep parsing and classification in pure Dart.
 - **Schema change without a migration.** Existing users' DB breaks on upgrade. Always add a Drift migration and test the upgrade from the previous version.
@@ -87,12 +91,24 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Flutter does not apply weights from a variable font file reliably.** Ship static TTFs per weight (Geist 400, 500, 600, 700).
 - **Never `dart format` `lib/platform/contract.g.dart`.** It is generated and fingerprinted; formatting breaks `gen_contract --check`. Format hand-written paths only.
 
+- **`dart format` on `lib/` rewrites `lib/platform/contract.g.dart`.** The file is generated and fingerprinted, so `gen_contract --check` and `contract_check_test` then fail. Format named hand-written paths only; if the file shows modified, `git checkout` it.
+- **A widget with an animating Orb or Rings never settles.** Use `tester.pump(duration)`, not `pumpAndSettle` (it times out). The shell harness turns ambient motion off for the app; widget tests of Orb, Rings, the paywall and the Home header pump explicitly.
+- **A minute-clock `Timer` in a test-owned `ProviderContainer` fails the pending-timer check.** `clockProvider` ticks every minute; a container created by the test and disposed only in `addTearDown` is disposed after Flutter checks for pending timers. Register such containers with the harness (`ownedContainers`) and dispose them after unmounting.
+- **Concurrent `dart run` races on the sqlite native-assets build.** Two `dart run` processes (for example parallel worktrees or `contract_check_test` beside other tests) race in `.dart_tool` and fail intermittently with codesign or "Contract drift" errors. `contract_check_test` takes a file lock (`.dart_tool/gen_contract.lock`) and writes to a scratch directory; do not run several `dart run` for one package at once.
+- **Complete a store purchase only after the server accepted it.** Finishing it first removes the only retry (the store stops redelivering) and a purchase the server never saw is lost; not finishing a rejected one makes the store redeliver forever. `409 purchase_owned` completes it; `400 account_link_missing` does not (Play refunds it after 3 days) and is shown once per transaction.
+- **A set-back device clock breaks both offline premium and the app lock.** Never judge grace or the lock timeout from the device clock alone: the entitlement high-water time is raised only by backend times, and the lock treats a clock earlier than the time it went to the background as "locked". Never store device `now` as the high-water mark either, or one forward jump makes a paying user Free.
+- **A test double that is kinder than the server hides a real bug.** The re-verify screen passed its tests with an unmasked phone number, while `/v1/me` returns it masked, so the real flow sent OTPs to a masked string (the C2 bug). Build fakes from realistic server DTOs (masked phone, UTF-8 bodies like Express) and cross-check one backend-made fixture (for example a token) against the app's verifier.
+- **A fail-safe that wipes on an unreadable key deletes user data.** "Owner unreadable, so assume a different user and wipe" turns a transient key-store error into a lost ledger. For user data fail open: stop the action with a retry, never wipe. Wipe only on a positively different owner.
+- **A stored session survives a failed post-auth check unless you drop it.** If a check after sign-in fails (for example the data-owner read) and the code only shows an error, the session is already stored and the next start enters the app. Drop the session on that failure path.
+
 ## Android native
-- **The Pigeon `InboxSmsMsg` is a Kotlin `data class`.** Its `toString` includes the SMS body. Never log it. It is built only in `ContractHost` and converted at once. The generated Dart `InboxSmsMsg` (`contract.g.dart`) has the same problem: its `toString` prints the body too. Never log or interpolate it or an `InboxPageMsg`; `AndroidBridge` converts it to `IncomingSms` at once.
+- **`permission_handler_android` 14.x needs AGP 9.** The project is on AGP 8.11.1, so the build fails. Pin `permission_handler_android` 13.0.1 under `dependency_overrides` in `pubspec.yaml` until the Gradle plugin is upgraded.
+- **firebase-bom 35.x ships Kotlin 2.3 metadata.** Kotlin Gradle plugin 2.2.x cannot read it; use KGP 2.3.20 or newer.- **The Pigeon `InboxSmsMsg` is a Kotlin `data class`.** Its `toString` includes the SMS body. Never log it. It is built only in `ContractHost` and converted at once. The generated Dart `InboxSmsMsg` (`contract.g.dart`) has the same problem: its `toString` prints the body too. Never log or interpolate it or an `InboxPageMsg`; `AndroidBridge` converts it to `IncomingSms` at once.
 - **Java `\s` and `\d` are ASCII, Dart's are Unicode.** A no-break space ("Rs.\u00a0250") matches in Dart but not in Java. `IngestGate` compiles with `UNICODE_CHARACTER_CLASS`, and `gate_fixtures.json` has an NBSP case read by both the Dart and the Kotlin tests. Keep new gate patterns and fixtures in step.
 - **No `LIMIT` in a ContentResolver `sortOrder`.** Providers with strict SQL grammar throw `IllegalArgumentException`. Use `_id ASC|DESC` and cap the page in `InboxReader`.
 - **`gradlew` is git-ignored** (Flutter template), so a fresh clone or CI has no wrapper and `./gradlew` fails with exit 127. Run `flutter build apk --config-only` first; CI and `npm test` do.
 
 ## Process
+- **`git stash` is shared across worktrees.** All worktrees of a repo share one stash list, so a stash and pop in one can apply to or take another's changes (this happened in milestone 2). Commit work in progress on the branch instead, and never `git stash` in a worktree setup.
 - **Building features before Phase 0 approval.** The architecture must be reviewed first.
 - **Skipping real-device testing.** Emulators do not reproduce OEM background restrictions or real SMS delivery.

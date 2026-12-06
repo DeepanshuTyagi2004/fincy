@@ -2,12 +2,17 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:fincy/app/api/session_store.dart';
 import 'package:fincy/app/app.dart';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/auth/sign_in_page.dart';
 import 'package:fincy/features/home/home_page.dart';
-import 'package:fincy/features/onboarding/welcome_page.dart';
+import 'package:fincy/features/lock/app_lock.dart';
+import 'package:fincy/features/lock/lock_page.dart';
+import 'package:fincy/features/onboarding/name_page.dart';
+import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
 import 'package:flutter/material.dart';
@@ -16,6 +21,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_host_api.dart';
 import '../support/memory_key_store.dart';
+
+Future<void> _signIn(KeyStore keys) =>
+    SessionStore(keys).write(oldSessionForTests);
+
+const oldSessionForTests = Session(accessToken: 'a', refreshToken: 'r');
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -29,13 +39,14 @@ void main() {
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
-  Future<void> run(WidgetTester tester) async {
+  Future<void> run(WidgetTester tester, {Authenticator? lock}) async {
     final app = (await tester.runAsync(
       () => startApp(
         keys: keys,
         dataDir: () async => dir,
         bundleJson: () async => bundleJson,
         host: FakeHostApi(permission: SmsPermissionStateMsg.denied),
+        authenticator: lock ?? const UnavailableAuthenticator(),
       ),
     ))!;
     // The hero sculpture drifts for ever; reduced motion holds it still.
@@ -56,23 +67,79 @@ void main() {
     await tester.runAsync(engine.close);
   }
 
-  testWidgets('a first run starts on the welcome page', (tester) async {
+  testWidgets('no session starts on sign-in, even with a finished first run', (
+    tester,
+  ) async {
+    await markOnboarded(keys);
     await run(tester);
-    expect(find.byType(WelcomePage), findsOneWidget);
+    expect(find.byType(SignInPage), findsOneWidget);
     expect(find.byType(HomePage), findsNothing);
     await finish(tester);
   });
 
-  testWidgets('an unreadable first-run flag starts on welcome, no crash', (
+  testWidgets('a session without a finished first run resumes at the name', (
+    tester,
+  ) async {
+    await _signIn(keys);
+    await run(tester);
+    expect(find.byType(NamePage), findsOneWidget);
+    await finish(tester);
+  });
+
+  Future<void> seedPending() => PendingStore(keys, 'u1').write(
+    const PendingState(
+      members: [PendingMember(id: 'p-1', name: 'Kabir', phone: '1')],
+    ),
+  );
+
+  testWidgets('a fresh install wipes leftover pending people', (tester) async {
+    await seedPending();
+    await run(tester);
+    expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
+    await finish(tester);
+  });
+
+  testWidgets('a returning user keeps their pending people', (tester) async {
+    await markOnboarded(keys);
+    await seedPending();
+    await run(tester);
+    expect((await PendingStore(keys, 'u1').read()).members, hasLength(1));
+    await finish(tester);
+  });
+
+  testWidgets('an unreadable first-run flag resumes at the name, no crash', (
     tester,
   ) async {
     keys = _FlagReadFails();
+    await _signIn(keys);
     await run(tester);
-    expect(find.byType(WelcomePage), findsOneWidget);
+    expect(find.byType(NamePage), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('an unreadable session starts on sign-in, no crash', (
+    tester,
+  ) async {
+    keys = _SessionReadFails();
+    await run(tester);
+    expect(find.byType(SignInPage), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('the app lock covers a finished first run at a cold start', (
+    tester,
+  ) async {
+    await _signIn(keys);
+    await markOnboarded(keys);
+    keys.values['app_lock'] = [1];
+    await run(tester, lock: _Denies());
+    expect(find.byType(LockPage), findsOneWidget);
+    expect(find.byType(HomePage), findsNothing);
     await finish(tester);
   });
 
   testWidgets('startApp opens the ledger and shows Home', (tester) async {
+    await _signIn(keys);
     await markOnboarded(keys);
     await run(tester);
     expect(find.byType(HomePage), findsOneWidget);
@@ -81,6 +148,7 @@ void main() {
   });
 
   testWidgets('a lost key shows the fresh-start notice once', (tester) async {
+    await _signIn(keys);
     await markOnboarded(keys);
     await run(tester);
     await finish(tester);
@@ -194,12 +262,20 @@ void main() {
       await tester.tap(find.text('Start fresh'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FincyButton, 'Start fresh').last);
-      await _untilWelcome(tester);
-      expect(find.byType(WelcomePage), findsOneWidget);
+      await _untilSignIn(tester);
+      expect(find.byType(SignInPage), findsOneWidget);
       // Start over writes both keys and reads none of them.
       expect(store.values['ledger_db_key'], hasLength(32));
       expect(store.values['fingerprint_key'], hasLength(32));
-      expect(store.readNames, ['onboarding_done']);
+      // The first-run flag and the pending-people index are read for the
+      // fresh-install wipe.
+      expect(store.readNames, [
+        'onboarding_done',
+        'pending_people_index',
+        'session',
+        'app_lock',
+        'theme_choice',
+      ]);
       await finish(tester);
     });
 
@@ -303,8 +379,8 @@ void main() {
       await tester.pumpAndSettle();
       store.down = false;
       await tester.tap(find.text('Try again'));
-      await _untilWelcome(tester);
-      expect(find.byType(WelcomePage), findsOneWidget);
+      await _untilSignIn(tester);
+      expect(find.byType(SignInPage), findsOneWidget);
       await finish(tester);
     });
 
@@ -320,8 +396,8 @@ void main() {
 
       store.failWrites = false;
       await tester.tap(find.text('Try again'));
-      await _untilWelcome(tester);
-      expect(find.byType(WelcomePage), findsOneWidget);
+      await _untilSignIn(tester);
+      expect(find.byType(SignInPage), findsOneWidget);
       expect(find.text('Fincy could not start'), findsNothing);
       await finish(tester);
     });
@@ -356,6 +432,12 @@ class _FlagReadFails extends MemoryKeyStore {
       name == 'onboarding_done' ? throw StateError('down') : super.read(name);
 }
 
+class _SessionReadFails extends MemoryKeyStore {
+  @override
+  Future<List<int>?> read(String name) =>
+      name == 'session' ? throw StateError('down') : super.read(name);
+}
+
 class _FlakyKeys extends MemoryKeyStore {
   bool failWrites = false;
   int writes = 0;
@@ -370,8 +452,8 @@ class _FlakyKeys extends MemoryKeyStore {
   }
 }
 
-Future<void> _untilWelcome(WidgetTester tester) async {
-  for (var i = 0; i < 30 && find.byType(WelcomePage).evaluate().isEmpty; i++) {
+Future<void> _untilSignIn(WidgetTester tester) async {
+  for (var i = 0; i < 100 && find.byType(SignInPage).evaluate().isEmpty; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
@@ -402,4 +484,9 @@ class _ReadDown extends MemoryKeyStore {
     if (failWrites) throw StateError('secret-detail');
     await super.write(name, value);
   }
+}
+
+class _Denies implements Authenticator {
+  @override
+  Future<UnlockResult> authenticate(String reason) async => UnlockResult.failed;
 }

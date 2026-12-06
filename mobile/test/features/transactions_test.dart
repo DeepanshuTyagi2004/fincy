@@ -1,0 +1,405 @@
+import 'package:fincy/features/premium/paywall_page.dart';
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/features/transaction/transaction_page.dart';
+import 'package:fincy/widgets/locked_card.dart';
+import 'package:fincy/widgets/states.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/entries.dart';
+import '../support/pump_fincy.dart' show smallPhone;
+import '../support/shell_harness.dart';
+
+const _tall = Size(390, 2000);
+final _premium = entitlementProvider.overrideWithValue(
+  const Entitlement(premium: true),
+);
+final _search = find.byKey(const ValueKey('transactions-search'));
+
+Finder _row(int id) => find.byKey(ValueKey('txn-row-$id'));
+
+LedgerEntry _withCategory(LedgerEntry e, String category) => LedgerEntry(
+  id: e.id,
+  amount: e.amount,
+  direction: e.direction,
+  ledgerClass: e.ledgerClass,
+  occurredAt: e.occurredAt,
+  bank: e.bank,
+  method: e.method,
+  counterparty: e.counterparty,
+  upiId: e.upiId,
+  category: category,
+);
+
+// "Now" in pumpApp is 2026-12-09 11:30 IST: the Free window starts 1 Oct.
+final _entries = [
+  entry(id: 1, counterparty: 'Swiggy', paise: 48600),
+  entry(
+    id: 2,
+    counterparty: 'Salary',
+    direction: Direction.credit,
+    paise: 5000000,
+    at: DateTime.utc(2026, 12, 1, 5),
+  ),
+  _withCategory(
+    entry(id: 3, counterparty: 'Zomato', upiId: 'zomato@icici', paise: 25000),
+    'food',
+  ),
+  entry(id: 4, counterparty: 'Landlord', at: DateTime.utc(2026, 11, 10)),
+  entry(id: 5, counterparty: 'Ancient', at: DateTime.utc(2026, 5, 3)),
+];
+
+void main() {
+  shellTest('lists every transaction newest first from the ledger', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      initialLocation: '/transactions',
+      size: _tall,
+      overrides: [
+        ledgerOf(_entries),
+        entitlementProvider.overrideWithValue(const Entitlement(premium: true)),
+      ],
+    );
+    expect(find.text('All transactions'), findsOneWidget);
+    for (final id in [1, 2, 3, 4, 5]) {
+      expect(_row(id), findsOneWidget);
+    }
+    expect(find.byType(LockedCard), findsNothing);
+    expect(
+      tester.getTopLeft(_row(1)).dy,
+      lessThan(tester.getTopLeft(_row(5)).dy),
+    );
+  });
+
+  group('Free history', () {
+    shellTest('hides rows older than three IST months behind a locked card', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/transactions',
+        size: _tall,
+        settle: false,
+        overrides: [ledgerOf(_entries)],
+      );
+      expect(_row(4), findsOneWidget);
+      expect(_row(5), findsNothing);
+      expect(find.byType(LockedCard), findsOneWidget);
+      expect(find.text('Older transactions'), findsOneWidget);
+    });
+
+    shellTest('the locked card opens the paywall', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/transactions',
+        size: _tall,
+        settle: false,
+        overrides: [ledgerOf(_entries)],
+      );
+      await tester.tap(find.text('Unlock with Premium'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(PaywallPage), findsOneWidget);
+    });
+
+    shellTest('the window starts at the first of the third month', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/transactions',
+        size: _tall,
+        settle: false,
+        overrides: [
+          ledgerOf([
+            // 00:00 IST on 1 Oct is the first instant shown.
+            entry(id: 1, at: DateTime.utc(2026, 9, 30, 18, 30)),
+            entry(id: 2, at: DateTime.utc(2026, 9, 30, 18, 29)),
+          ]),
+        ],
+      );
+      expect(_row(1), findsOneWidget);
+      expect(_row(2), findsNothing);
+      expect(find.byType(LockedCard), findsOneWidget);
+    });
+
+    shellTest('only old rows: the locked card stands alone, no "no matches"', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/transactions',
+        size: _tall,
+        settle: false,
+        overrides: [
+          ledgerOf([_entries.last]),
+        ],
+      );
+      expect(find.byType(LockedCard), findsOneWidget);
+      expect(find.text('No matches'), findsNothing);
+    });
+  });
+
+  group('search and filters', () {
+    Future<void> open(WidgetTester tester, {bool focus = false}) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/transactions',
+        size: _tall,
+        overrides: [
+          ledgerOf(_entries),
+          entitlementProvider.overrideWithValue(
+            const Entitlement(premium: true),
+          ),
+        ],
+      );
+    }
+
+    shellTest('search by payee, UPI ID and amount', (tester) async {
+      await open(tester);
+      await tester.enterText(_search, 'swig');
+      await tester.pumpAndSettle();
+      expect(
+        [
+          for (final id in [1, 2, 3]) _row(id).evaluate().length,
+        ],
+        [1, 0, 0],
+      );
+
+      await tester.enterText(_search, 'zomato@');
+      await tester.pumpAndSettle();
+      expect(_row(3), findsOneWidget);
+      expect(_row(1), findsNothing);
+
+      await tester.enterText(_search, '₹250');
+      await tester.pumpAndSettle();
+      expect(_row(3), findsOneWidget);
+      expect(_row(1), findsNothing);
+    });
+
+    shellTest('no match shows an empty state that clears the filters', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.enterText(_search, 'nothing like this');
+      await tester.pumpAndSettle();
+      expect(find.text('No matches'), findsOneWidget);
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      expect(_row(1), findsOneWidget);
+      expect(tester.widget<TextField>(_search).controller!.text, isEmpty);
+    });
+
+    shellTest('direction chips', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('Received'));
+      await tester.pumpAndSettle();
+      expect(_row(2), findsOneWidget);
+      expect(_row(1), findsNothing);
+
+      await tester.tap(find.text('Spent'));
+      await tester.pumpAndSettle();
+      expect(_row(2), findsNothing);
+      expect(_row(1), findsOneWidget);
+
+      await tester.tap(find.text('All'));
+      await tester.pumpAndSettle();
+      expect(_row(2), findsOneWidget);
+    });
+
+    shellTest('category chips', (tester) async {
+      await open(tester);
+      await tester.tap(find.byKey(const ValueKey('category-food')));
+      await tester.pumpAndSettle();
+      expect(find.text('Food'), findsOneWidget);
+      expect(_row(3), findsOneWidget);
+      expect(_row(1), findsNothing);
+
+      await tester.tap(find.text('All categories'));
+      await tester.pumpAndSettle();
+      expect(_row(1), findsOneWidget);
+    });
+
+    shellTest('date chips', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('Last month'));
+      await tester.pumpAndSettle();
+      expect(_row(4), findsOneWidget);
+      expect(_row(1), findsNothing);
+
+      await tester.tap(find.text('This month'));
+      await tester.pumpAndSettle();
+      expect(_row(1), findsOneWidget);
+      expect(_row(4), findsNothing);
+
+      await tester.tap(find.text('Last 7 days'));
+      await tester.pumpAndSettle();
+      expect(_row(1), findsOneWidget);
+      expect(_row(2), findsNothing);
+
+      await tester.tap(find.text('Any date'));
+      await tester.pumpAndSettle();
+      expect(_row(2), findsOneWidget);
+    });
+
+    shellTest('filters combine', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('This month'));
+      await tester.tap(find.text('Spent'));
+      await tester.enterText(_search, 'o');
+      await tester.pumpAndSettle();
+      expect(_row(3), findsOneWidget);
+      expect(_row(1), findsNothing);
+      expect(_row(2), findsNothing);
+    });
+
+    shellTest('a row opens the transaction detail', (tester) async {
+      await open(tester);
+      await tester.tap(_row(1));
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionPage), findsOneWidget);
+    });
+  });
+
+  group('search focus', () {
+    shellTest('opens focused when asked', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, overrides: [ledgerOf(_entries)]);
+      await tester.tap(find.byKey(const ValueKey('home-search')));
+      await tester.pump(const Duration(seconds: 1)); // the caret blinks
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.widget<TextField>(_search).autofocus, isTrue);
+      expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .focusNode
+            .hasFocus,
+        isTrue,
+      );
+    });
+
+    shellTest('See all opens it without focus', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [ledgerOf(_entries), _premium],
+        size: _tall,
+      );
+      await tester.tap(find.text('See all'));
+      await tester.pumpAndSettle();
+      expect(find.text('All transactions'), findsOneWidget);
+      expect(tester.widget<TextField>(_search).autofocus, isFalse);
+    });
+  });
+
+  group('states', () {
+    shellTest('an empty ledger says so', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/transactions',
+        overrides: [ledgerOf(const [])],
+      );
+      expect(find.text('No transactions yet'), findsOneWidget);
+      expect(_search, findsNothing);
+    });
+
+    shellTest('loading', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/transactions',
+        settle: false,
+        overrides: [ledgerProvider.overrideWith((ref) => const Stream.empty())],
+      );
+      expect(find.byType(LoadingState), findsOneWidget);
+    });
+
+    shellTest('an error retries', (tester) async {
+      final engine = await openEngine(tester);
+      var fail = true;
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/transactions',
+        overrides: [
+          _premium,
+          ledgerProvider.overrideWith(
+            (ref) =>
+                fail ? Stream.error(StateError('x')) : Stream.value(_entries),
+          ),
+        ],
+      );
+      expect(find.byType(ErrorState), findsOneWidget);
+      fail = false;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ErrorState), findsNothing);
+    });
+
+    shellTest('back returns to the previous screen, or home on a deep link', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/transactions',
+        overrides: [ledgerOf(_entries), _premium],
+      );
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Recent'), findsOneWidget);
+
+      await tester.tap(find.text('See all'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Recent'), findsOneWidget);
+    });
+
+    for (final dark in [true, false]) {
+      for (final scale in [1.0, 2.0]) {
+        shellTest('320 wide, scale $scale, dark $dark', (tester) async {
+          final engine = await openEngine(tester);
+          await pumpApp(
+            tester,
+            engine,
+            dark: dark,
+            textScale: scale,
+            size: smallPhone,
+            initialLocation: '/transactions',
+            settle: false,
+            overrides: [
+              ledgerOf([
+                entry(id: 1, counterparty: 'Q' * 60),
+                _withCategory(entry(id: 2), 'a-very-long-category-name'),
+                entry(id: 3, at: DateTime.utc(2026, 5, 3)),
+              ]),
+            ],
+          );
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
+}

@@ -69,6 +69,16 @@ For each supported bank or provider template:
 - [ ] The ledger file is not readable as plain SQLite.
 - [ ] Release builds contain no debug sample loader (`release_isolation_test.dart`).
 
+## Milestone 2: services (unit and integration tests)
+- [ ] **Auth and session:** sign-in creates the user and device; refresh rotates; reuse of an old refresh token revokes the family; logout and logout-all revoke; identity conflict gives 409; a provider outage gives 503; rate limits per IP, device and hashed number give 429; a migration drift test fails if entities and migrations differ.
+- [ ] **Purchases and webhooks:** every store state maps to access or no access; the same token or notification twice; out-of-order notifications; account link missing or owned by another user; refund then a stale active snapshot stays revoked; newer event time reinstates; Apple resubscribe after a refund; sandbox rejected in production; the entitlement token `exp` never passes `valid_until`; the reconcile job expires lapsed rows and purges payloads older than 30 days.
+- [ ] **Split limit races:** concurrent split posts at the limit, concurrent group joins at the member and use caps, a ticket reused or used early; Free gets 402 on the 6th split, Premium 201.
+- [ ] **Registry privacy:** a hash that differs from the stored key; 403 without opt-in for both calls; below 5 voters returns `{ total: 0 }`; opting out drops a voter from the count.
+- [ ] **Account deletion:** each deleted, anonymised and kept item in `SECURITY.md` §6; reconcile, webhooks and voided notifications after deletion create nothing; a failing hook rolls the delete back; other members' balances still add up; the same number can sign up again.
+- [ ] **Offline premium (app):** token verified; wrong `sub` ignored; grace ends at 72 h; a set-back clock does not extend it; a forward jump does not stick; sign-out clears; a failed wipe still shows Free.
+- [ ] **App lock (app):** locks on cold start, after sign-in, after 60 s and after a set-back clock; unavailable device check stays locked; unlock needs a successful check.
+- [ ] **Engine v3:** budget usage over the IST month boundary, rule normalisation (messy payee and UPI id), recurring needs 3 months within 10%, `wipe()` empties the ledger, v1 to v3 and v2 to v3 migrations.
+
 ## UI (widget tests)
 - [ ] Each screen and shared component: safe-area padding, text scale 2.0, 320 × 568 dp, dark theme, keyboard open, every data state, long text and a very large amount — no overflow (`UI_RULES.md` §6).
 - [ ] Token test (`test/app/no_raw_style_test.dart`): no raw colours, font sizes, durations or numbers other than 0, 1 and infinity outside `lib/app/theme/`.
@@ -83,6 +93,8 @@ For each supported bank or provider template:
 - [ ] Migrations are tested on a DB from the previous version.
 
 ## Release QA (devices, before every release)
+
+Milestone 2 device checks: the Orb shader on a low-end Android GPU (GLES, mediump precision); Truecaller one-tap (`getBackgroundMode`, error code 2 meaning declined, the user-info format); real Play and App Store purchases with the account link, restore, refund and a webhook; app lock with and without a screen lock; phone OTP auto-read.
 
 These behaviours depend on real OS and OEM behaviour that unit and integration tests cannot reproduce. They are not run per feature (`DECISIONS.md` #32). Run them on real devices before every release (`DECISIONS.md` #33).
 

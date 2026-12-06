@@ -1,0 +1,304 @@
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/categories.dart';
+import '../../app/format.dart';
+import '../../app/providers.dart';
+import '../../app/routes.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/profile_tokens.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/glass_panel.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/states.dart';
+import 'ledger_insights.dart';
+import 'profile_frame.dart';
+import 'profile_providers.dart';
+
+/// The rules Fincy learned from the user's corrections: remove one, or add
+/// one by naming a payee or UPI ID and a category.
+class RulesPage extends ConsumerStatefulWidget {
+  const RulesPage({super.key});
+
+  @override
+  ConsumerState<RulesPage> createState() => _RulesPageState();
+}
+
+class _RulesPageState extends ConsumerState<RulesPage> {
+  final _pattern = TextEditingController();
+  String _category = kCategories.last;
+
+  @override
+  void dispose() {
+    _pattern.dispose();
+    super.dispose();
+  }
+
+  Future<void> _add() async {
+    final pattern = _pattern.text.trim();
+    if (pattern.isEmpty) return;
+    final ok = await runGuarded(
+      context,
+      () => ref.read(engineProvider).upsertRule(pattern, _category),
+    );
+    if (!ok) return;
+    _pattern.clear();
+    ref.invalidate(rulesProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    return asyncFrame(
+      context,
+      ref,
+      title: l10n.rulesTitle,
+      provider: rulesProvider,
+      builder: (rules) => ProfileFrame(
+        title: l10n.rulesTitle,
+        children: [
+          Text(l10n.rulesCount(rules.length), style: text.headlineMedium),
+          Text(
+            l10n.rulesIntro,
+            style: text.bodyMedium!.copyWith(color: colors.text2),
+          ),
+          const SizedBox(height: Space.s16),
+          if (rules.isEmpty)
+            GlassPanel(
+              padding: const EdgeInsets.all(Space.s16),
+              child: Text(l10n.rulesEmpty, style: text.bodyMedium),
+            )
+          else
+            RowGroup(
+              rows: [
+                for (final r in rules)
+                  ListRow(
+                    title: r.pattern,
+                    subtitle: categoryLabel(
+                      AppLocalizations.of(context),
+                      r.category,
+                    ),
+                    trailing: IconButton(
+                      tooltip: l10n.rulesRemove(r.pattern),
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () async {
+                        final ok = await runGuarded(
+                          context,
+                          () => ref.read(engineProvider).removeRule(r.pattern),
+                        );
+                        if (ok) ref.invalidate(rulesProvider);
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          const SizedBox(height: Space.s24),
+          Semantics(
+            header: true,
+            child: Text(l10n.rulesAddTitle, style: text.titleMedium),
+          ),
+          const SizedBox(height: Space.s8),
+          TextField(
+            controller: _pattern,
+            decoration: InputDecoration(labelText: l10n.rulesPatternLabel),
+          ),
+          const SizedBox(height: Space.s12),
+          Wrap(
+            spacing: Space.s8,
+            runSpacing: Space.s8,
+            children: [
+              for (final key in kCategories)
+                ChoiceChip(
+                  label: Text(categoryLabel(AppLocalizations.of(context), key)),
+                  selected: key == _category,
+                  onSelected: (_) => setState(() => _category = key),
+                ),
+            ],
+          ),
+          const SizedBox(height: Space.s16),
+          FincyButton(label: l10n.rulesAdd, onPressed: _add),
+        ],
+      ),
+    );
+  }
+}
+
+String _monthName(BuildContext context, int month) =>
+    monthName(month, Localizations.localeOf(context).toString());
+
+/// Days under the overall budget over the last months, as a dot grid.
+class YearPage extends ConsumerWidget {
+  const YearPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    return asyncFrame(
+      context,
+      ref,
+      title: l10n.yearTitle,
+      provider: overallBudgetProvider,
+      builder: (budget) {
+        if (budget <= 0) {
+          return ProfileFrame.state(
+            title: l10n.yearTitle,
+            state: EmptyState(
+              icon: Icons.grid_view_outlined,
+              title: l10n.yearEmptyTitle,
+              message: l10n.yearEmptyMessage,
+              actionLabel: l10n.yearEmptyAction,
+              onAction: () => context.go(Routes.budgets),
+            ),
+          );
+        }
+        final data = yearData(
+          ref.watch(ledgerProvider).value ?? const <LedgerEntry>[],
+          budget,
+          ref.watch(nowProvider),
+        );
+        Color colour(DayState s) => switch (s) {
+          DayState.under => colors.accent,
+          DayState.over => colors.text2,
+          DayState.untracked || DayState.future => colors.dmOff,
+        };
+        return ProfileFrame(
+          title: l10n.yearTitle,
+          children: [
+            Semantics(
+              container: true,
+              child: Text(
+                l10n.yearUnder(data.underDays, data.trackedDays),
+                style: text.headlineMedium,
+              ),
+            ),
+            Text(
+              l10n.yearBestMonth(
+                _monthName(context, data.bestMonth),
+                data.bestMonthUnder,
+              ),
+              style: text.bodyMedium!.copyWith(color: colors.text2),
+            ),
+            Text(
+              l10n.yearLongestStreak(data.longestStreak),
+              style: text.bodyMedium!.copyWith(color: colors.text2),
+            ),
+            const SizedBox(height: Space.s16),
+            ExcludeSemantics(
+              child: GlassPanel(
+                padding: const EdgeInsets.all(Space.s16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final m in data.months)
+                      Column(
+                        children: [
+                          Text(
+                            DateFormat.MMM(
+                              Localizations.localeOf(context).toString(),
+                            ).format(DateTime.utc(m.year, m.month)),
+                            style: text.labelSmall,
+                          ),
+                          const SizedBox(height: Space.s4),
+                          for (final d in m.days)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: Space.s4),
+                              child: SizedBox.square(
+                                dimension: ProfileTokens.yearDot,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: colour(d),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: Space.s12),
+            Text(
+              l10n.yearLegend,
+              style: text.bodySmall!.copyWith(color: colors.text3),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+String _milestoneTitle(AppLocalizations l10n, Milestone m) => switch (m) {
+  Milestone.tracked30 => l10n.milestoneTracked30,
+  Milestone.tracked90 => l10n.milestoneTracked90,
+  Milestone.payments100 => l10n.milestonePayments100,
+  Milestone.payments500 => l10n.milestonePayments500,
+  Milestone.firstRule => l10n.milestoneFirstRule,
+  Milestone.invite => l10n.milestoneInvite,
+};
+
+class MilestonesPage extends ConsumerWidget {
+  const MilestonesPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final rules = ref.watch(rulesProvider).value?.length ?? 0;
+    final joined = ref.watch(referralProvider).value?.joined ?? 0;
+    final all = milestones(
+      entries: ref.watch(ledgerProvider).value ?? const <LedgerEntry>[],
+      ruleCount: rules,
+      joined: joined,
+      now: ref.watch(nowProvider),
+    );
+    final done = all.where((m) => m.done).toList();
+    final progress = all.where((m) => !m.done && m.started).toList();
+    final todo = all.where((m) => !m.done && !m.started).toList();
+    Widget group(String title, List<MilestoneState> list, IconData icon) =>
+        list.isEmpty
+        ? const SizedBox.shrink()
+        : RowGroup(
+            title: title,
+            rows: [
+              for (final m in list)
+                ListRow(
+                  icon: icon,
+                  title: _milestoneTitle(l10n, m.milestone),
+                  subtitle: m.done
+                      ? null
+                      : l10n.milestoneProgress(m.value, m.target),
+                ),
+            ],
+          );
+    return ProfileFrame(
+      title: l10n.milestonesTitle,
+      children: [
+        Text(
+          l10n.milestonesDone(done.length, all.length),
+          style: text.headlineMedium,
+        ),
+        Text(
+          l10n.milestonesLeft(progress.length, todo.length),
+          style: text.bodyMedium!.copyWith(color: colors.text2),
+        ),
+        group(l10n.milestonesGroupDone, done, Icons.check_circle_outline),
+        group(l10n.milestonesGroupProgress, progress, Icons.timelapse),
+        group(l10n.milestonesGroupTodo, todo, Icons.radio_button_unchecked),
+      ],
+    );
+  }
+}

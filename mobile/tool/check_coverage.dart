@@ -8,9 +8,31 @@ const _excluded = {
   'lib/app/key_store.dart':
       'SecureKeyStore wraps the flutter_secure_storage plugin, which needs a '
       'device; KeyStore is faked at the platform boundary in tests',
+  'lib/app/platform_services.dart':
+      'only the raw Firebase, Truecaller, Google, Apple, sms_autofill and '
+      'permission_handler calls, which need a device and the owner\'s '
+      'config; error mapping and unlock decisions live in covered files '
+      '(sign_in_errors.dart, device_authenticator.dart)',
   'lib/app/theme/tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/fincy_motion.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/features/splits/url_opener.dart':
+      'one call into the url_launcher plugin, which needs a device; the opener '
+      'is faked at the platform boundary in tests',
+  'lib/features/splits/share_text.dart':
+      'one call into the share_plus plugin, which needs a device; the sharer '
+      'is faked at the platform boundary in tests',
+  // Only `static const` fields (abstract final classes): nothing to execute.
+  'lib/app/theme/splits_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/rings_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/profile_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/ripple_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/premium_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
 };
 

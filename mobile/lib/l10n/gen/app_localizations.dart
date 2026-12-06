@@ -619,25 +619,25 @@ abstract class AppLocalizations {
   /// Title of the Budgets empty state.
   ///
   /// In en, this message translates to:
-  /// **'Budgets are coming'**
+  /// **'No budgets yet'**
   String get budgetsEmptyTitle;
 
   /// Message of the Budgets empty state.
   ///
   /// In en, this message translates to:
-  /// **'Soon you will set a monthly limit for each category and see what is left. This arrives with the next update.'**
+  /// **'Set a monthly limit and see what is left as you spend.'**
   String get budgetsEmptyMessage;
 
   /// Title of the Splits empty state.
   ///
   /// In en, this message translates to:
-  /// **'Splits are coming'**
+  /// **'No splits yet'**
   String get splitsEmptyTitle;
 
   /// Message of the Splits empty state.
   ///
   /// In en, this message translates to:
-  /// **'Soon you will share an expense with friends and see who owes what. This arrives with the next update.'**
+  /// **'Split a bill with friends and see who owes what here.'**
   String get splitsEmptyMessage;
 
   /// Title of the debug-only menu sheet (debug builds only).
@@ -892,11 +892,2699 @@ abstract class AppLocalizations {
   /// **'Fincy will start with an empty ledger. Your current data can\'t be opened again. Transactions from SMS are imported again where your phone allows it.'**
   String get startFreshConfirmMessage;
 
+  /// Button on a locked card that opens the Premium offer.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock with Premium'**
+  String get lockedUnlock;
+
   /// Button that closes a confirm dialog without doing anything.
   ///
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// Button of the Budgets empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a budget'**
+  String get budgetsEmptyAction;
+
+  /// Tooltip of the add button on the Budgets tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a budget'**
+  String get budgetsAdd;
+
+  /// Loading message of the Budgets tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your budgets'**
+  String get budgetsLoading;
+
+  /// Title of the Budgets error state.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read your budgets'**
+  String get budgetsErrorTitle;
+
+  /// Message of the Budgets error state.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong reading the data on this phone.'**
+  String get budgetsErrorMessage;
+
+  /// Retry button of the Budgets error state.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get budgetsErrorRetry;
+
+  /// Title of the overall budget gauge.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall'**
+  String get budgetsOverallTitle;
+
+  /// Section title above the category budgets.
+  ///
+  /// In en, this message translates to:
+  /// **'By category'**
+  String get budgetsCategoriesTitle;
+
+  /// Spent of the monthly limit, e.g. ₹400 of ₹1,000.
+  ///
+  /// In en, this message translates to:
+  /// **'{spent} of {limit}'**
+  String budgetsOfLimit(String spent, String limit);
+
+  /// What remains of a budget.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left'**
+  String budgetsLeft(String amount);
+
+  /// How far a budget is exceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Over by {amount}'**
+  String budgetsOver(String amount);
+
+  /// Title of the new-budget screen.
+  ///
+  /// In en, this message translates to:
+  /// **'New budget'**
+  String get budgetNewTitle;
+
+  /// Label of the budget amount field.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly limit in rupees'**
+  String get budgetNewAmountLabel;
+
+  /// Error under the budget amount field.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount above zero, up to 1,00,00,000 rupees.'**
+  String get budgetNewAmountInvalid;
+
+  /// Heading above the budget category choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to'**
+  String get budgetNewCategoryTitle;
+
+  /// Category choice: all spending.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall'**
+  String get budgetNewOverall;
+
+  /// Semantic hint on a category choice that needs Premium.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get budgetNewLockedHint;
+
+  /// Save button of the new-budget screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Save budget'**
+  String get budgetNewSave;
+
+  /// Error when saving a budget failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the budget. Try again.'**
+  String get budgetNewFailed;
+
+  /// Back button of the new-budget screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get budgetNewBack;
+
+  /// Name of the food spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get categoryFood;
+
+  /// Name of the groceries spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries'**
+  String get categoryGroceries;
+
+  /// Name of the transport spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get categoryTransport;
+
+  /// Name of the fuel spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel'**
+  String get categoryFuel;
+
+  /// Name of the shopping spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get categoryShopping;
+
+  /// Name of the rent spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent'**
+  String get categoryRent;
+
+  /// Name of the utilities spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Utilities'**
+  String get categoryUtilities;
+
+  /// Name of the subscriptions spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get categorySubscriptions;
+
+  /// Name of the entertainment spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Entertainment'**
+  String get categoryEntertainment;
+
+  /// Name of the travel spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get categoryTravel;
+
+  /// Name of the personal transfer spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal transfer'**
+  String get categoryPersonalTransfer;
+
+  /// Name of the other spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get categoryOther;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @profileLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your profile'**
+  String get profileLoading;
+
+  /// No description provided for @profileLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load'**
+  String get profileLoadErrorTitle;
+
+  /// No description provided for @profileLoadErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get profileLoadErrorMessage;
+
+  /// No description provided for @profileRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get profileRetry;
+
+  /// No description provided for @profileActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Try again.'**
+  String get profileActionFailed;
+
+  /// No description provided for @profileReauthPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your phone number to delete the account.'**
+  String get profileReauthPhone;
+
+  /// No description provided for @profileEditAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get profileEditAction;
+
+  /// No description provided for @profileOrbLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your orb'**
+  String get profileOrbLabel;
+
+  /// No description provided for @profilePersonalityStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting started'**
+  String get profilePersonalityStarting;
+
+  /// No description provided for @profilePersonalitySaver.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady saver'**
+  String get profilePersonalitySaver;
+
+  /// No description provided for @profilePersonalityBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced'**
+  String get profilePersonalityBalanced;
+
+  /// No description provided for @profilePersonalityTight.
+  ///
+  /// In en, this message translates to:
+  /// **'Tight month'**
+  String get profilePersonalityTight;
+
+  /// No description provided for @profilePersonalityOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Overspending'**
+  String get profilePersonalityOver;
+
+  /// No description provided for @planPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get planPremium;
+
+  /// No description provided for @planFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get planFree;
+
+  /// No description provided for @profileStatSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings rate'**
+  String get profileStatSavings;
+
+  /// No description provided for @profileStatPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments tracked'**
+  String get profileStatPayments;
+
+  /// No description provided for @profileStatMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Months tracked'**
+  String get profileStatMonths;
+
+  /// No description provided for @profileGroupYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get profileGroupYou;
+
+  /// No description provided for @profileGroupMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Your money'**
+  String get profileGroupMoney;
+
+  /// No description provided for @profileGroupApp.
+  ///
+  /// In en, this message translates to:
+  /// **'The app'**
+  String get profileGroupApp;
+
+  /// No description provided for @yearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your year'**
+  String get yearTitle;
+
+  /// No description provided for @milestonesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestones'**
+  String get milestonesTitle;
+
+  /// No description provided for @inviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite friends'**
+  String get inviteTitle;
+
+  /// No description provided for @banksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank accounts'**
+  String get banksTitle;
+
+  /// No description provided for @upiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My UPI IDs'**
+  String get upiTitle;
+
+  /// No description provided for @profileRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring payments'**
+  String get profileRecurring;
+
+  /// No description provided for @rulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories and rules'**
+  String get rulesTitle;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @languageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageTitle;
+
+  /// No description provided for @helpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help and what is new'**
+  String get helpTitle;
+
+  /// No description provided for @editProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get editProfileTitle;
+
+  /// No description provided for @editProfileOrbColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Orb colour'**
+  String get editProfileOrbColour;
+
+  /// No description provided for @editProfileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get editProfileName;
+
+  /// No description provided for @editProfileNameError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name'**
+  String get editProfileNameError;
+
+  /// No description provided for @editProfileEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email (optional)'**
+  String get editProfileEmail;
+
+  /// No description provided for @editProfileEmailError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email'**
+  String get editProfileEmailError;
+
+  /// No description provided for @editProfileSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get editProfileSave;
+
+  /// No description provided for @banksEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts yet'**
+  String get banksEmptyTitle;
+
+  /// No description provided for @banksEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts show up here as Fincy reads your bank messages.'**
+  String get banksEmptyMessage;
+
+  /// No description provided for @upiEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No UPI IDs yet'**
+  String get upiEmptyTitle;
+
+  /// No description provided for @upiEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy cannot tell your own UPI IDs from payees yet, so none are listed.'**
+  String get upiEmptyMessage;
+
+  /// No description provided for @languageNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The app is in English for now. More Indian languages are coming.'**
+  String get languageNote;
+
+  /// No description provided for @inviteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends who join with your code get 30 days of Premium, and so do you.'**
+  String get inviteBody;
+
+  /// No description provided for @inviteYourCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Your code'**
+  String get inviteYourCode;
+
+  /// No description provided for @inviteCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get inviteCopy;
+
+  /// No description provided for @inviteCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get inviteCopied;
+
+  /// No description provided for @helpWhatsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'What is new'**
+  String get helpWhatsNew;
+
+  /// No description provided for @helpQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions'**
+  String get helpQuestions;
+
+  /// No description provided for @helpNew1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Orbs'**
+  String get helpNew1Title;
+
+  /// No description provided for @helpNew1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Every person gets their own glass orb.'**
+  String get helpNew1Body;
+
+  /// No description provided for @helpNew2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Split limit'**
+  String get helpNew2Title;
+
+  /// No description provided for @helpNew2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'3 free splits a day, then a short wait.'**
+  String get helpNew2Body;
+
+  /// No description provided for @helpNew3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends'**
+  String get helpNew3Title;
+
+  /// No description provided for @helpNew3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'A year of spending, month by month.'**
+  String get helpNew3Body;
+
+  /// No description provided for @helpFaq1Q.
+  ///
+  /// In en, this message translates to:
+  /// **'Why does Fincy need SMS access?'**
+  String get helpFaq1Q;
+
+  /// No description provided for @helpFaq1A.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank alerts are the only place your payments are written down. Fincy reads transaction messages on your phone and ignores everything else.'**
+  String get helpFaq1A;
+
+  /// No description provided for @helpFaq2Q.
+  ///
+  /// In en, this message translates to:
+  /// **'Is my data uploaded?'**
+  String get helpFaq2Q;
+
+  /// No description provided for @helpFaq2A.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments, categories and splits stay on this phone. Only category votes for a UPI ID are shared, and only if you opt in, never amounts or names.'**
+  String get helpFaq2A;
+
+  /// No description provided for @helpFaq3Q.
+  ///
+  /// In en, this message translates to:
+  /// **'How are splits counted?'**
+  String get helpFaq3Q;
+
+  /// No description provided for @helpFaq3A.
+  ///
+  /// In en, this message translates to:
+  /// **'Each expense you split counts once, however many people share it. Free includes 3 a day; Premium has no limit.'**
+  String get helpFaq3A;
+
+  /// No description provided for @helpFaq4Q.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I cancel Premium?'**
+  String get helpFaq4Q;
+
+  /// No description provided for @helpFaq4A.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Plan, and choose Manage. You keep Premium until the end of the period you paid for.'**
+  String get helpFaq4A;
+
+  /// No description provided for @rulesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'What Fincy learned from your corrections. Remove a rule and Fincy asks about it again.'**
+  String get rulesIntro;
+
+  /// No description provided for @rulesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rules yet. Fincy learns one each time you correct a category.'**
+  String get rulesEmpty;
+
+  /// No description provided for @rulesAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a rule'**
+  String get rulesAddTitle;
+
+  /// No description provided for @rulesPatternLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Payee name or UPI ID'**
+  String get rulesPatternLabel;
+
+  /// No description provided for @rulesAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Save rule'**
+  String get rulesAdd;
+
+  /// No description provided for @yearEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a budget first'**
+  String get yearEmptyTitle;
+
+  /// No description provided for @yearEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your year shows the days you stayed under your overall monthly budget.'**
+  String get yearEmptyMessage;
+
+  /// No description provided for @yearEmptyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Budgets'**
+  String get yearEmptyAction;
+
+  /// No description provided for @yearLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Teal dots are days under budget.'**
+  String get yearLegend;
+
+  /// No description provided for @milestoneTracked30.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days tracked'**
+  String get milestoneTracked30;
+
+  /// No description provided for @milestoneTracked90.
+  ///
+  /// In en, this message translates to:
+  /// **'90 days tracked'**
+  String get milestoneTracked90;
+
+  /// No description provided for @milestonePayments100.
+  ///
+  /// In en, this message translates to:
+  /// **'100 payments tracked'**
+  String get milestonePayments100;
+
+  /// No description provided for @milestonePayments500.
+  ///
+  /// In en, this message translates to:
+  /// **'500 payments tracked'**
+  String get milestonePayments500;
+
+  /// No description provided for @milestoneFirstRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Teach Fincy a rule'**
+  String get milestoneFirstRule;
+
+  /// No description provided for @milestoneInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite a friend'**
+  String get milestoneInvite;
+
+  /// No description provided for @milestonesGroupDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get milestonesGroupDone;
+
+  /// No description provided for @milestonesGroupProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get milestonesGroupProgress;
+
+  /// No description provided for @milestonesGroupTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get milestonesGroupTodo;
+
+  /// No description provided for @settingsAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsTheme;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get themeAuto;
+
+  /// No description provided for @settingsSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get settingsSecurity;
+
+  /// No description provided for @settingsAppLock.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get settingsAppLock;
+
+  /// No description provided for @settingsYourData.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get settingsYourData;
+
+  /// No description provided for @settingsNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get settingsNotifications;
+
+  /// No description provided for @settingsPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Data and privacy'**
+  String get settingsPrivacy;
+
+  /// No description provided for @settingsCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get settingsCategories;
+
+  /// No description provided for @settingsImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a statement'**
+  String get settingsImport;
+
+  /// No description provided for @settingsExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get settingsExport;
+
+  /// No description provided for @settingsPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get settingsPlan;
+
+  /// No description provided for @settingsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsAccount;
+
+  /// No description provided for @settingsSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get settingsSignOut;
+
+  /// No description provided for @settingsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDelete;
+
+  /// No description provided for @notificationsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads payment notifications only when you allow it in your phone settings.'**
+  String get notificationsBody;
+
+  /// No description provided for @importSectionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement import is coming in a later update.'**
+  String get importSectionBody;
+
+  /// No description provided for @exportSectionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Data export is coming in a later update.'**
+  String get exportSectionBody;
+
+  /// No description provided for @privacyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments, categories and splits stay on this phone.'**
+  String get privacyBody;
+
+  /// No description provided for @privacyRegistryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share category votes'**
+  String get privacyRegistryTitle;
+
+  /// No description provided for @privacyRegistrySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help others see common categories for a UPI ID. Never amounts or names.'**
+  String get privacyRegistrySubtitle;
+
+  /// No description provided for @planPremiumBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have Premium.'**
+  String get planPremiumBody;
+
+  /// No description provided for @planFreeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are on the Free plan.'**
+  String get planFreeBody;
+
+  /// No description provided for @planUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to Premium'**
+  String get planUpgrade;
+
+  /// No description provided for @signOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get signOutTitle;
+
+  /// No description provided for @signOutMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings your payments back.'**
+  String get signOutMessage;
+
+  /// No description provided for @signOutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOutConfirm;
+
+  /// No description provided for @signOutAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of all devices'**
+  String get signOutAll;
+
+  /// No description provided for @deleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteTitle;
+
+  /// No description provided for @deleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes your account and everything stored on our servers, then clears the payments on this phone. It cannot be undone. You will be asked to sign in again to confirm.'**
+  String get deleteMessage;
+
+  /// No description provided for @deleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify and delete'**
+  String get deleteConfirm;
+
+  /// No description provided for @banksPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} payment} other{{count} payments}}'**
+  String banksPayments(int count);
+
+  /// No description provided for @languageSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{language}, selected'**
+  String languageSelected(String language);
+
+  /// No description provided for @inviteCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your code, {code}'**
+  String inviteCodeLabel(String code);
+
+  /// No description provided for @inviteJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No one has joined yet} one{{count} friend joined} other{{count} friends joined}}'**
+  String inviteJoined(int count);
+
+  /// No description provided for @inviteMonthsEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} free month earned} other{{count} free months earned}}'**
+  String inviteMonthsEarned(int count);
+
+  /// No description provided for @rulesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} rule} other{{count} rules}}'**
+  String rulesCount(int count);
+
+  /// No description provided for @rulesRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove rule for {pattern}'**
+  String rulesRemove(String pattern);
+
+  /// No description provided for @yearUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'{under} of {tracked} days under budget'**
+  String yearUnder(int under, int tracked);
+
+  /// No description provided for @yearBestMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Best month: {month}, {days} days'**
+  String yearBestMonth(String month, int days);
+
+  /// No description provided for @yearLongestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest streak: {days} days'**
+  String yearLongestStreak(int days);
+
+  /// No description provided for @milestoneProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} of {target}'**
+  String milestoneProgress(int value, int target);
+
+  /// No description provided for @milestonesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done'**
+  String milestonesDone(int done, int total);
+
+  /// No description provided for @milestonesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{progress} in progress, {todo} to go'**
+  String milestonesLeft(int progress, int todo);
+
+  /// No description provided for @deleteDataRemainsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deleted'**
+  String get deleteDataRemainsTitle;
+
+  /// No description provided for @deleteDataRemainsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is deleted. We couldn\'t clear this phone\'s data. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app.'**
+  String get deleteDataRemainsMessage;
+
+  /// No description provided for @deleteDataRemainsContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get deleteDataRemainsContinue;
+
+  /// Action on the Recent header of Home: opens all transactions.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get homeSeeAll;
+
+  /// Spoken label of the search button on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Search transactions'**
+  String get homeSearchLabel;
+
+  /// Spoken label of the bell on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox'**
+  String get homeBellLabel;
+
+  /// Spoken label of the bell on Home when notifications are unread.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox, {count} unread'**
+  String homeBellUnread(int count);
+
+  /// Spoken label of the profile orb on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get homeAvatarLabel;
+
+  /// Title of the all-transactions screen.
+  ///
+  /// In en, this message translates to:
+  /// **'All transactions'**
+  String get transactionsTitle;
+
+  /// Hint of the search box on the all-transactions screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Search payee, UPI ID or amount'**
+  String get transactionsSearchHint;
+
+  /// Spoken label of the search box.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get transactionsSearchLabel;
+
+  /// Filter chip: debits and credits.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get transactionsDirectionAll;
+
+  /// Filter chip: debits only.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get transactionsDirectionSpent;
+
+  /// Filter chip: credits only.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get transactionsDirectionReceived;
+
+  /// Filter chip: no date limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Any date'**
+  String get transactionsDateAny;
+
+  /// Filter chip: the last seven days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get transactionsDateWeek;
+
+  /// Filter chip: the current month.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get transactionsDateThisMonth;
+
+  /// Filter chip: the month before.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get transactionsDateLastMonth;
+
+  /// Filter chip: every category.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get transactionsCategoryAll;
+
+  /// Title when the ledger is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yet'**
+  String get transactionsEmptyTitle;
+
+  /// Message when the ledger is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments Fincy finds will be listed here.'**
+  String get transactionsEmptyMessage;
+
+  /// Title when the search and filters match nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get transactionsNoMatchTitle;
+
+  /// Message when nothing matches.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another search or clear the filters.'**
+  String get transactionsNoMatchMessage;
+
+  /// Button that resets the search and filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get transactionsClearFilters;
+
+  /// Title of the locked card under the last three months for Free users.
+  ///
+  /// In en, this message translates to:
+  /// **'Older transactions'**
+  String get transactionsLockedTitle;
+
+  /// Text of the locked card for older transactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Free shows the last 3 months. Premium keeps your full history.'**
+  String get transactionsLockedBenefit;
+
+  /// Title of the notifications screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox'**
+  String get inboxTitle;
+
+  /// Title when there are no notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up'**
+  String get inboxEmptyTitle;
+
+  /// Message when there are no notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments, budget alerts, splits and security notices show up here.'**
+  String get inboxEmptyMessage;
+
+  /// Action that marks every notification read.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all read'**
+  String get inboxMarkAllRead;
+
+  /// Action that removes every notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get inboxClear;
+
+  /// Spoken at the start of an unread notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get inboxUnread;
+
+  /// A payment notification for money going out.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {amount} at {payee}'**
+  String inboxPaymentSpent(String amount, String payee);
+
+  /// A payment notification for money coming in.
+  ///
+  /// In en, this message translates to:
+  /// **'Received {amount} from {payee}'**
+  String inboxPaymentReceived(String amount, String payee);
+
+  /// Sign-in tagline, first line.
+  ///
+  /// In en, this message translates to:
+  /// **'Know where your money goes.'**
+  String get signInTagline1;
+
+  /// Sign-in tagline, second line.
+  ///
+  /// In en, this message translates to:
+  /// **'Split it without the maths.'**
+  String get signInTagline2;
+
+  /// Truecaller one-tap button.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Truecaller'**
+  String get signInTruecaller;
+
+  /// Phone field hint on sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number'**
+  String get signInPhoneHint;
+
+  /// Phone field accessibility label.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number, 10 digits'**
+  String get signInPhoneLabel;
+
+  /// Button that sends the sign-in code.
+  ///
+  /// In en, this message translates to:
+  /// **'Get OTP'**
+  String get signInGetOtp;
+
+  /// Divider between phone and social sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get signInOr;
+
+  /// Google sign-in button.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get signInGoogle;
+
+  /// Apple sign-in button (iPhone only).
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get signInApple;
+
+  /// Legal line under the sign-in buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing you agree to the Terms and Privacy Policy.'**
+  String get signInTerms;
+
+  /// Spoken while a sign-in request runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in'**
+  String get signInBusy;
+
+  /// Sign-in error: phone number not valid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 10-digit mobile number.'**
+  String get signInErrorInvalidPhone;
+
+  /// Sign-in error: network.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet and try again.'**
+  String get signInErrorNetwork;
+
+  /// Sign-in error: provider not configured.
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in method is not available on this build.'**
+  String get signInErrorUnavailable;
+
+  /// Sign-in error: generic.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in did not work. Try again.'**
+  String get signInErrorFailed;
+
+  /// Sign-in error: rate limited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a few minutes and try again.'**
+  String get signInErrorTooMany;
+
+  /// OTP error: wrong code.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not right. Check it and try again.'**
+  String get signInErrorInvalidCode;
+
+  /// Title of the OTP screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code'**
+  String get otpTitle;
+
+  /// OTP screen: where the code went.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {phone}'**
+  String otpSentTo(String phone);
+
+  /// OTP screen: Android auto-read note.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the code from SMS'**
+  String get otpAutoRead;
+
+  /// OTP screen: resend countdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code in {time}'**
+  String otpResendIn(String time);
+
+  /// OTP screen: resend button.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get otpResend;
+
+  /// OTP screen: go back to the phone field.
+  ///
+  /// In en, this message translates to:
+  /// **'Change number'**
+  String get otpChangeNumber;
+
+  /// OTP screen: confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get otpVerify;
+
+  /// OTP field accessibility label.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get otpFieldLabel;
+
+  /// Title of the name step.
+  ///
+  /// In en, this message translates to:
+  /// **'What should we call you?'**
+  String get nameTitle;
+
+  /// Body of the name step.
+  ///
+  /// In en, this message translates to:
+  /// **'This is how friends see you in splits.'**
+  String get nameBody;
+
+  /// Name field hint and label.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get nameField;
+
+  /// Name step button.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get nameContinue;
+
+  /// Name step skip button.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get nameSkip;
+
+  /// Name step error.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your name. Try again, or skip for now.'**
+  String get nameSaveFailed;
+
+  /// Swipes: next page.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get swipesNext;
+
+  /// Swipes: skip all.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get swipesSkip;
+
+  /// Swipes: last page button.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get swipesDone;
+
+  /// Swipes page 1 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks itself'**
+  String get swipesTitle1;
+
+  /// Swipes page 1 body.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads your bank SMS on this phone and sorts every payment. No typing, no spreadsheets.'**
+  String get swipesBody1;
+
+  /// Swipes page 2 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Splits without typing'**
+  String get swipesTitle2;
+
+  /// Swipes page 2 body.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a payment and your friends. Fincy does the maths.'**
+  String get swipesBody2;
+
+  /// Swipes page 3 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Private by design'**
+  String get swipesTitle3;
+
+  /// Swipes page 3 body.
+  ///
+  /// In en, this message translates to:
+  /// **'Your messages are read on your phone. Their text never leaves it.'**
+  String get swipesBody3;
+
+  /// Swipes page indicator, spoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {n} of {total}'**
+  String swipesPage(int n, int total);
+
+  /// iPhone Shortcuts step title.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up Shortcuts'**
+  String get shortcutsTitle;
+
+  /// iPhone Shortcuts step body.
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone has no SMS access, so a Shortcut hands each bank message to Fincy. Three steps.'**
+  String get shortcutsBody;
+
+  /// Shortcuts step 1 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the shortcut'**
+  String get shortcutsStep1;
+
+  /// Shortcuts step 1 body.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Add to Shortcuts, then Add Shortcut.'**
+  String get shortcutsStep1Body;
+
+  /// Shortcuts step 2 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on'**
+  String get shortcutsStep2;
+
+  /// Shortcuts step 2 body.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Open Automation and switch the automation on.'**
+  String get shortcutsStep2Body;
+
+  /// Shortcuts step 3 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow it once'**
+  String get shortcutsStep3;
+
+  /// Shortcuts step 3 body.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Allow the first time it runs.'**
+  String get shortcutsStep3Body;
+
+  /// Shortcuts step button.
+  ///
+  /// In en, this message translates to:
+  /// **'I have set it up'**
+  String get shortcutsDone;
+
+  /// Shortcuts step skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up later'**
+  String get shortcutsLater;
+
+  /// Notifications step title.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay in the loop'**
+  String get notifTitle;
+
+  /// Notifications step body.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy can nudge you at the right moment. You choose which, any time in Settings.'**
+  String get notifBody;
+
+  /// Notifications point 1 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Split prompts'**
+  String get notifSplit;
+
+  /// Notifications point 1 body.
+  ///
+  /// In en, this message translates to:
+  /// **'When a payment looks like one you share.'**
+  String get notifSplitBody;
+
+  /// Notifications point 2 title.
+  ///
+  /// In en, this message translates to:
+  /// **'Unusual spending'**
+  String get notifUnusual;
+
+  /// Notifications point 2 body.
+  ///
+  /// In en, this message translates to:
+  /// **'A heads up before a bill surprises you.'**
+  String get notifUnusualBody;
+
+  /// Notifications step allow button.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications'**
+  String get notifAllow;
+
+  /// Notifications step skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notifNotNow;
+
+  /// Import step: button that ends the first run.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get importFlowDone;
+
+  /// Lock screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock Fincy'**
+  String get lockTitle;
+
+  /// Lock screen body.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your fingerprint, face or phone PIN to continue.'**
+  String get lockBody;
+
+  /// Lock screen unlock button.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get lockButton;
+
+  /// Lock screen alternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Use phone PIN instead'**
+  String get lockUsePin;
+
+  /// Lock screen: authentication failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not unlock. Try again.'**
+  String get lockFailed;
+
+  /// Lock screen chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get lockChipLocked;
+
+  /// Lock screen chip.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone'**
+  String get lockChipPhone;
+
+  /// Lock screen chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts hidden'**
+  String get lockChipHidden;
+
+  /// Reason text shown in the system unlock prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock Fincy'**
+  String get lockReason;
+
+  /// Sign-in error: identity belongs to a different account (409).
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in is already linked to another Fincy account. Use the method you first signed up with.'**
+  String get signInErrorConflict;
+
+  /// Sign-in error: provider unavailable (503).
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in method is not working right now. Try again later or use another method.'**
+  String get signInErrorProvider;
+
+  /// Lock screen: the phone cannot check the owner.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no screen lock or biometric set up. Set one in your phone settings, then try again.'**
+  String get lockUnavailable;
+
+  /// Title of the Premium paywall screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy Premium'**
+  String get paywallTitle;
+
+  /// Spoken label of the back button on the Premium, Trends and Recurring screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get paywallBack;
+
+  /// Yearly plan name with its price and saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly {price} · Save 33%'**
+  String paywallYearly(String price);
+
+  /// Yearly plan billing note.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed once a year'**
+  String get paywallYearlyNote;
+
+  /// Monthly plan name with its price.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly {price}'**
+  String paywallMonthly(String price);
+
+  /// Monthly plan billing note.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed every month'**
+  String get paywallMonthlyNote;
+
+  /// Premium benefit.
+  ///
+  /// In en, this message translates to:
+  /// **'History beyond 3 months'**
+  String get paywallFeatureHistory;
+
+  /// Premium benefit.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends, cash flow and year view'**
+  String get paywallFeatureTrends;
+
+  /// Premium benefit.
+  ///
+  /// In en, this message translates to:
+  /// **'Per-category budgets'**
+  String get paywallFeatureBudgets;
+
+  /// Premium benefit.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring and subscription detection'**
+  String get paywallFeatureRecurring;
+
+  /// Premium benefit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited splits'**
+  String get paywallFeatureSplits;
+
+  /// Main button of the paywall.
+  ///
+  /// In en, this message translates to:
+  /// **'Start 7-day free trial'**
+  String get paywallStartTrial;
+
+  /// Text button that asks the store for earlier purchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get paywallRestore;
+
+  /// Small print under the plans.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel anytime in your store account.'**
+  String get paywallFootnote;
+
+  /// Shown when the store is unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The store did not give prices. Standard prices are shown.'**
+  String get paywallFallbackNote;
+
+  /// Status while a purchase is pending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the store.'**
+  String get paywallPending;
+
+  /// Status while the backend checks a purchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirming your purchase.'**
+  String get paywallVerifying;
+
+  /// Status after a purchase was accepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium is on.'**
+  String get paywallSuccess;
+
+  /// Status after the user cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase cancelled. You were not charged.'**
+  String get paywallCancelled;
+
+  /// Status after a purchase failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The purchase did not go through. Try again, or restore purchases.'**
+  String get paywallError;
+
+  /// Status when the backend refuses a purchase held by another user.
+  ///
+  /// In en, this message translates to:
+  /// **'This purchase belongs to another Fincy account.'**
+  String get paywallOwned;
+
+  /// Button that closes the paywall after a successful purchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get paywallDone;
+
+  /// Text action on Insights that opens Trends (Premium).
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get insightsViewAll;
+
+  /// Title of the Trends screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends'**
+  String get trendsTitle;
+
+  /// Locked card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends are on Premium'**
+  String get trendsLockedTitle;
+
+  /// Locked card benefit on Trends.
+  ///
+  /// In en, this message translates to:
+  /// **'See a year of spending and your cash flow month by month.'**
+  String get trendsLockedBenefit;
+
+  /// Caption in the middle of the Trends rings.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent in the last 12 months'**
+  String get trendsSpentInYear;
+
+  /// Title of the monthly bar card.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent each month'**
+  String get trendsEachMonth;
+
+  /// Spoken label of the monthly dot chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent each month for the last 12 months'**
+  String get trendsBarsLabel;
+
+  /// Title of the cash flow card.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash flow in {month}'**
+  String trendsCashFlow(String month);
+
+  /// Cash flow row.
+  ///
+  /// In en, this message translates to:
+  /// **'Money in'**
+  String get trendsMoneyIn;
+
+  /// Cash flow row.
+  ///
+  /// In en, this message translates to:
+  /// **'Money out'**
+  String get trendsMoneyOut;
+
+  /// Cash flow row.
+  ///
+  /// In en, this message translates to:
+  /// **'Left over'**
+  String get trendsLeftOver;
+
+  /// Loading message on Trends.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your trends'**
+  String get trendsLoading;
+
+  /// Error title on Trends.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load trends'**
+  String get trendsErrorTitle;
+
+  /// Error message on Trends.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments are safe. Try again in a moment.'**
+  String get trendsErrorMessage;
+
+  /// Title of the Recurring screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring'**
+  String get recurringTitle;
+
+  /// Locked card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring payments are on Premium'**
+  String get recurringLockedTitle;
+
+  /// Locked card benefit on Recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy spots subscriptions and tells you what renews next.'**
+  String get recurringLockedBenefit;
+
+  /// Caption above the monthly total on Recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Every month'**
+  String get recurringEveryMonth;
+
+  /// Count under the monthly total.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 subscription found} other{{count} subscriptions found}}'**
+  String recurringFound(int count);
+
+  /// Row subtitle: when the payment is expected.
+  ///
+  /// In en, this message translates to:
+  /// **'Next {date}'**
+  String recurringNext(String date);
+
+  /// Empty state title on Recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'No recurring payments yet'**
+  String get recurringEmptyTitle;
+
+  /// Empty state message on Recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy needs the same payment in 3 different months to spot it.'**
+  String get recurringEmptyMessage;
+
+  /// Loading message on Recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for recurring payments'**
+  String get recurringLoading;
+
+  /// Error title on Recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load recurring payments'**
+  String get recurringErrorTitle;
+
+  /// Error message on Recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments are safe. Try again in a moment.'**
+  String get recurringErrorMessage;
+
+  /// Status when the backend says the purchase carries no Fincy user id.
+  ///
+  /// In en, this message translates to:
+  /// **'The store did not link this purchase to your Fincy account. You have not lost it: contact support and we will sort it out.'**
+  String get paywallAccountLinkMissing;
+
+  /// Splits: New split
+  ///
+  /// In en, this message translates to:
+  /// **'New split'**
+  String get splitsAdd;
+
+  /// Splits: Back
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get splitsBack;
+
+  /// Splits: Loading your splits
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your splits'**
+  String get splitsLoading;
+
+  /// Splits: Could not load your splits
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your splits'**
+  String get splitsErrorTitle;
+
+  /// Splits: Check your connection and try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get splitsErrorMessage;
+
+  /// Splits: Try again
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get splitsErrorRetry;
+
+  /// Splits: Split a bill
+  ///
+  /// In en, this message translates to:
+  /// **'Split a bill'**
+  String get splitsEmptyAction;
+
+  /// Splits: You get back
+  ///
+  /// In en, this message translates to:
+  /// **'You get back'**
+  String get splitsGetBack;
+
+  /// Splits: You owe
+  ///
+  /// In en, this message translates to:
+  /// **'You owe'**
+  String get splitsYouOwe;
+
+  /// Splits: Groups
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get splitsGroups;
+
+  /// Splits: People
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get splitsPeople;
+
+  /// Splits: {count, plural, =1{1 person} other{{count} people}}
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String splitsMembersCount(int count);
+
+  /// Splits: Settled
+  ///
+  /// In en, this message translates to:
+  /// **'Settled'**
+  String get splitsSettled;
+
+  /// Splits: Owes you
+  ///
+  /// In en, this message translates to:
+  /// **'Owes you'**
+  String get splitsOwesYou;
+
+  /// Splits: You owe
+  ///
+  /// In en, this message translates to:
+  /// **'You owe'**
+  String get splitsYouOweThem;
+
+  /// Splits: Not on Fincy yet
+  ///
+  /// In en, this message translates to:
+  /// **'Not on Fincy yet'**
+  String get splitsNotOnFincy;
+
+  /// Splits: Members
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get splitsMembers;
+
+  /// Splits: Expenses
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get splitsExpenses;
+
+  /// Splits: Settled up
+  ///
+  /// In en, this message translates to:
+  /// **'Settled up'**
+  String get splitsSettledUp;
+
+  /// Splits: All settled
+  ///
+  /// In en, this message translates to:
+  /// **'All settled'**
+  String get splitsAllSettled;
+
+  /// Splits: You paid · {date}
+  ///
+  /// In en, this message translates to:
+  /// **'You paid · {date}'**
+  String splitsYouPaid(String date);
+
+  /// Splits: {name} paid · {date}
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid · {date}'**
+  String splitsPaidBy(String name, String date);
+
+  /// Splits: Shared expense
+  ///
+  /// In en, this message translates to:
+  /// **'Shared expense'**
+  String get splitsExpenseFallback;
+
+  /// Splits: No expenses in this group yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No expenses in this group yet.'**
+  String get splitsNoExpenses;
+
+  /// Splits: Split a bill
+  ///
+  /// In en, this message translates to:
+  /// **'Split a bill'**
+  String get splitsGroupSplit;
+
+  /// Splits: Not found
+  ///
+  /// In en, this message translates to:
+  /// **'Not found'**
+  String get splitsNotFoundTitle;
+
+  /// Splits: This group or person is not available any more.
+  ///
+  /// In en, this message translates to:
+  /// **'This group or person is not available any more.'**
+  String get splitsNotFoundMessage;
+
+  /// Splits: Balance
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get splitsBalanceTitle;
+
+  /// Splits: {name} owes you {amount}
+  ///
+  /// In en, this message translates to:
+  /// **'{name} owes you {amount}'**
+  String splitsOwesYouAmount(String name, String amount);
+
+  /// Splits: You owe {name} {amount}
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {name} {amount}'**
+  String splitsYouOweAmount(String name, String amount);
+
+  /// Splits: Settle up
+  ///
+  /// In en, this message translates to:
+  /// **'Settle up'**
+  String get splitsSettleUp;
+
+  /// Splits: History
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get splitsHistory;
+
+  /// Splits: Not on Fincy yet · {phone}
+  ///
+  /// In en, this message translates to:
+  /// **'Not on Fincy yet · {phone}'**
+  String splitsPendingPhone(String phone);
+
+  /// Splits: You are settled up with {name}.
+  ///
+  /// In en, this message translates to:
+  /// **'You are settled up with {name}.'**
+  String splitsSettledWith(String name);
+
+  /// Splits: Settle up with {name}
+  ///
+  /// In en, this message translates to:
+  /// **'Settle up with {name}'**
+  String splitsSettleTitle(String name);
+
+  /// Splits: Receiving
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving'**
+  String get splitsReceiving;
+
+  /// Splits: Paying
+  ///
+  /// In en, this message translates to:
+  /// **'Paying'**
+  String get splitsPaying;
+
+  /// Splits: Amount
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get splitsAmount;
+
+  /// Splits: Record a payment I received
+  ///
+  /// In en, this message translates to:
+  /// **'Record a payment I received'**
+  String get splitsRecordReceived;
+
+  /// Splits: Pay with UPI
+  ///
+  /// In en, this message translates to:
+  /// **'Pay via UPI'**
+  String get splitsPayUpi;
+
+  /// Splits: I already paid
+  ///
+  /// In en, this message translates to:
+  /// **'Record a payment'**
+  String get splitsRecordPaid;
+
+  /// Splits: Their UPI ID (optional)
+  ///
+  /// In en, this message translates to:
+  /// **'Their UPI ID'**
+  String get splitsUpiId;
+
+  /// Splits: No UPI app found. Pay another way, then tap "I already paid"
+  ///
+  /// In en, this message translates to:
+  /// **'No UPI app found. Pay another way, then tap \"Record a payment\".'**
+  String get splitsNoUpiApp;
+
+  /// Splits: Enter an amount above zero.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount above zero.'**
+  String get splitsAmountInvalid;
+
+  /// Splits: Could not record this. Try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not record this. Try again.'**
+  String get splitsSettleFailed;
+
+  /// Splits: Fincy settle up
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy settle up'**
+  String get splitsUpiNote;
+
+  /// Splits: Split the bill
+  ///
+  /// In en, this message translates to:
+  /// **'Split the bill'**
+  String get splitsNewTitle;
+
+  /// Splits: Amount (₹)
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (₹)'**
+  String get splitsAmountLabel;
+
+  /// Splits: What was it for?
+  ///
+  /// In en, this message translates to:
+  /// **'What was it for?'**
+  String get splitsNoteLabel;
+
+  /// Splits: Groups
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get splitsPickGroup;
+
+  /// Splits: People
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get splitsPickPeople;
+
+  /// Splits: Add someone not on Fincy
+  ///
+  /// In en, this message translates to:
+  /// **'Add someone not on Fincy'**
+  String get splitsAddPerson;
+
+  /// Splits: Name
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get splitsNameLabel;
+
+  /// Splits: Phone number
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get splitsPhoneLabel;
+
+  /// Splits: Add
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get splitsPersonSave;
+
+  /// Splits: Enter a name and a phone number.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name and a phone number.'**
+  String get splitsPersonInvalid;
+
+  /// Splits: Their number stays on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Their number stays on this phone.'**
+  String get splitsPhoneLocal;
+
+  /// Splits: Equally
+  ///
+  /// In en, this message translates to:
+  /// **'Equally'**
+  String get splitsEqually;
+
+  /// Splits: Custom
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get splitsCustom;
+
+  /// Splits: You
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get splitsYou;
+
+  /// Splits: Paid the bill
+  ///
+  /// In en, this message translates to:
+  /// **'Paid the bill'**
+  String get splitsPaidTheBill;
+
+  /// Splits: Will owe you
+  ///
+  /// In en, this message translates to:
+  /// **'Will owe you'**
+  String get splitsWillOweYou;
+
+  /// Splits: Save split
+  ///
+  /// In en, this message translates to:
+  /// **'Save split'**
+  String get splitsSave;
+
+  /// Splits: The shares must add up to {total}.
+  ///
+  /// In en, this message translates to:
+  /// **'The shares must add up to {total}.'**
+  String splitsCustomMismatch(String total);
+
+  /// Splits: Could not save the split. Try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the split. Try again.'**
+  String get splitsSaveFailed;
+
+  /// Splits: Pick at least one person to split with.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one person to split with.'**
+  String get splitsNeedPeople;
+
+  /// Splits: Enter the bill amount first.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the bill amount first.'**
+  String get splitsNeedAmount;
+
+  /// Splits: Share of {name}
+  ///
+  /// In en, this message translates to:
+  /// **'Share of {name}'**
+  String splitsShareLabel(String name);
+
+  /// Splits: One moment
+  ///
+  /// In en, this message translates to:
+  /// **'One moment'**
+  String get splitsWaitTitle;
+
+  /// Splits: Free plan: 3 splits a day without waiting
+  ///
+  /// In en, this message translates to:
+  /// **'Free plan: 3 splits a day without waiting'**
+  String get splitsWaitBody;
+
+  /// Splits: seconds to go
+  ///
+  /// In en, this message translates to:
+  /// **'seconds to go'**
+  String get splitsWaitSeconds;
+
+  /// Splits: {seconds, plural, =1{1 second to go} other{{seconds} seconds
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =1{1 second to go} other{{seconds} seconds to go}}'**
+  String splitsWaitSemantics(int seconds);
+
+  /// Splits: Getting your place in the queue
+  ///
+  /// In en, this message translates to:
+  /// **'Getting your place in the queue'**
+  String get splitsWaitLoading;
+
+  /// Splits: Could not start the countdown
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the countdown'**
+  String get splitsWaitErrorTitle;
+
+  /// Splits: Go unlimited
+  ///
+  /// In en, this message translates to:
+  /// **'Go unlimited'**
+  String get splitsGoUnlimited;
+
+  /// Splits: You've used today's free splits
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used today\'s free splits'**
+  String get splitsLimitTitle;
+
+  /// Splits: Free plan includes 3 splits a day, and 2 more after a short
+  ///
+  /// In en, this message translates to:
+  /// **'Free plan includes 3 splits a day, and 2 more after a short wait. Come back tomorrow, or go unlimited.'**
+  String get splitsLimitBody;
+
+  /// Splits: 3 free
+  ///
+  /// In en, this message translates to:
+  /// **'3 free'**
+  String get splitsLimitFree;
+
+  /// Splits: 2 after a wait
+  ///
+  /// In en, this message translates to:
+  /// **'2 after a wait'**
+  String get splitsLimitWait;
+
+  /// Splits: Not now
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get splitsNotNow;
+
+  /// Splits: More
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get splitsMoreTitle;
+
+  /// Splits: More
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get splitsMoreLabel;
+
+  /// Splits: Enter their UPI ID, like name@bank, to pay in your UPI app.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter their UPI ID, like name@bank, to pay in your UPI app.'**
+  String get splitsUpiHint;
+
+  /// Splits: Did you pay {amount} to {name}?
+  ///
+  /// In en, this message translates to:
+  /// **'Did you pay {amount} to {name}?'**
+  String splitsPaidConfirmTitle(String amount, String name);
+
+  /// Splits: Yes, I paid
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I paid'**
+  String get splitsPaidYes;
+
+  /// Splits: No, not yet
+  ///
+  /// In en, this message translates to:
+  /// **'No, not yet'**
+  String get splitsPaidNo;
+
+  /// Splits: New group
+  ///
+  /// In en, this message translates to:
+  /// **'New group'**
+  String get splitsNewGroup;
+
+  /// Splits: Group name
+  ///
+  /// In en, this message translates to:
+  /// **'Group name'**
+  String get splitsGroupName;
+
+  /// Splits: Give the group a name.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the group a name.'**
+  String get splitsGroupNameInvalid;
+
+  /// Splits: Add people
+  ///
+  /// In en, this message translates to:
+  /// **'Add people'**
+  String get splitsGroupMembers;
+
+  /// Splits: Create group
+  ///
+  /// In en, this message translates to:
+  /// **'Create group'**
+  String get splitsGroupCreate;
+
+  /// Splits: Could not create the group. Try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the group. Try again.'**
+  String get splitsGroupFailed;
+
+  /// Splits: Only you for now. People who join Fincy later can be added.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you for now. People who join Fincy later can be added.'**
+  String get splitsGroupOnlyYou;
+
+  /// Splits: Choose a category
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category'**
+  String get splitsCategoryTitle;
+
+  /// Why Change category is off: the payment has neither a UPI ID nor a payee.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no payee to remember a category for on this payment.'**
+  String get txnNoCategoryRule;
+
+  /// Re-verify screen title (account deletion step-up).
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it is you'**
+  String get reverifyTitle;
+
+  /// Group screen: button that makes an invite code.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite with a code'**
+  String get splitsInviteWithCode;
+
+  /// Invite screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite to your group'**
+  String get splitsInviteTitle;
+
+  /// Invite screen explanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this code. Anyone who has it can join this group on Fincy.'**
+  String get splitsInviteBody;
+
+  /// Invite screen: when the code stops working.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {date}'**
+  String splitsInviteExpires(String date);
+
+  /// Invite screen: screen reader label of the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code {code}'**
+  String splitsInviteCodeLabel(String code);
+
+  /// Invite screen: copy button.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get splitsInviteCopy;
+
+  /// Invite screen: copied message.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get splitsInviteCopied;
+
+  /// Invite screen: share button.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get splitsInviteShare;
+
+  /// Text shared with the invite code.
+  ///
+  /// In en, this message translates to:
+  /// **'Join my group on Fincy. Open Fincy, go to Splits, tap Join a group and enter the code {code}.'**
+  String splitsInviteShareText(String code);
+
+  /// Invite screen: stops the code working.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke code'**
+  String get splitsInviteRevoke;
+
+  /// Invite screen: loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Making your code'**
+  String get splitsInviteLoading;
+
+  /// Invite and join: error title.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work'**
+  String get splitsInviteErrorTitle;
+
+  /// Invite and join: offline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet and try again.'**
+  String get splitsInviteErrorOffline;
+
+  /// Invite and join: rate limited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Wait a minute and try again.'**
+  String get splitsInviteErrorRate;
+
+  /// Invite and join: other failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get splitsInviteErrorFailed;
+
+  /// Splits tab: join with a code.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a group'**
+  String get splitsJoinGroup;
+
+  /// Join screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code'**
+  String get splitsJoinTitle;
+
+  /// Join screen explanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a group member for their 8-character code.'**
+  String get splitsJoinBody;
+
+  /// Join screen: field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get splitsJoinField;
+
+  /// Join screen: submit.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get splitsJoinAction;
+
+  /// Join screen: invite_invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not valid, or it has expired. Ask for a new one.'**
+  String get splitsJoinInvalid;
+
+  /// Join screen: group_full.
+  ///
+  /// In en, this message translates to:
+  /// **'This group is full, so no one else can join.'**
+  String get splitsJoinFull;
+
+  /// Re-verify screen: asks for the phone number.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the mobile number on your Fincy account. We send it a code to confirm it is you.'**
+  String get reverifyBody;
+
+  /// Re-verify screen: the masked number on the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account number is {phone}.'**
+  String reverifyHint(String phone);
+
+  /// Re-verify screen: sends the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get reverifySend;
+
+  /// Sign-in error: the phone's secure storage could not be read, so the app is not entered.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check this phone\'s data. Try again.'**
+  String get signInErrorOwnerUnreadable;
+
+  /// Home: shown once after another account's data was erased at sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'A different account signed in, so the last account\'s data on this phone was cleared.'**
+  String get signInDataCleared;
+
+  /// Sign-in: reveals the invite code field.
+  ///
+  /// In en, this message translates to:
+  /// **'Have an invite code?'**
+  String get signInReferralToggle;
+
+  /// Sign-in: invite code field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get signInReferralField;
+
+  /// Sign-in: the invite code is not shaped like one.
+  ///
+  /// In en, this message translates to:
+  /// **'That invite code does not look right. Check it, or clear the field.'**
+  String get signInErrorReferral;
+
+  /// Main button of the paywall when no free trial is on offer.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe'**
+  String get paywallSubscribe;
+
+  /// Delete account: Android subscription note.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a Premium subscription. Deleting your account cancels its renewal on Google Play.'**
+  String get deleteSubscriptionAndroid;
+
+  /// Delete account: iPhone subscription note.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a Premium subscription, and deleting your account does not cancel it. Cancel it in your App Store subscriptions first, or Apple keeps charging you.'**
+  String get deleteSubscriptionIos;
+
+  /// Delete account: opens the App Store subscriptions page.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get deleteManageSubscription;
+
+  /// Splits: the server refused because the person shares no group with the user.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add people you share a group with. Invite others with a code.'**
+  String get splitsNotConnected;
+
+  /// Splits: opens the invite-code flow after not_connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite with a code'**
+  String get splitsNotConnectedAction;
 }
 
 class _AppLocalizationsDelegate

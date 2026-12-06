@@ -1,0 +1,46 @@
+import { Router } from 'express';
+import type { Config } from '../config.js';
+import type { Orm } from '../db/orm.js';
+import { splitsRouter, type SplitsDeps } from '../modules/splits/splits.routes.js';
+import { authRouter, defaultAuthDeps, type AuthDeps } from '../modules/auth/auth.routes.js';
+import { billingRouter, type BillingDeps } from '../modules/billing/billing.routes.js';
+import { createStoreVerifiers } from '../modules/billing/adapters/index.js';
+import { cancelPlayRenewals } from '../modules/billing/account-deletion.js';
+import { healthRouter } from '../modules/health/health.routes.js';
+import { cleanupDeletedAccount, referralOnNewUser } from '../modules/wiring.js';
+import { registryRouter } from '../modules/registry/registry.routes.js';
+
+/**
+ * All `/v1` routes. Feature routers (auth, purchases, ...) are mounted here
+ * by later tasks. Every request gets its own entity manager fork.
+ */
+/** Injected services and ports per feature module (tests, or wiring real ports at integration). */
+export interface V1Deps {
+  auth?: Partial<AuthDeps>;
+  splits?: SplitsDeps;
+  billing?: Partial<BillingDeps>;
+}
+
+export function v1Router(orm: Orm, config: Config, extraRoutes?: Router, deps: V1Deps = {}): Router {
+  const router = Router();
+  const verifiers = deps.billing?.verifiers ?? createStoreVerifiers(config);
+  router.use((req, _res, next) => {
+    req.em = orm.em.fork();
+    next();
+  });
+  router.use('/health', healthRouter);
+  router.use(
+    authRouter(config, {
+      ...defaultAuthDeps(config),
+      onNewUser: referralOnNewUser(config),
+      onAccountDeleted: cleanupDeletedAccount,
+      afterAccountDeleted: (em, userId) => cancelPlayRenewals(verifiers.play, em, userId),
+      ...deps.auth,
+    }),
+  );
+  router.use('/registry', registryRouter());
+  router.use(splitsRouter(deps.splits));
+  router.use(billingRouter(config, { ...deps.billing, verifiers }));
+  if (extraRoutes !== undefined) router.use(extraRoutes);
+  return router;
+}
