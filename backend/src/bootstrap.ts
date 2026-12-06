@@ -12,18 +12,31 @@ export interface RunningServer {
 
 /** Connects the database, applies pending migrations, starts jobs and HTTP. */
 export async function startServer(config: Config): Promise<RunningServer> {
-  const orm = await createOrm(config);
-  await orm.migrator.up();
-  const boss = await startJobs(config);
-  const server = createApp({ orm, config }).listen(config.PORT);
-  await new Promise<void>((resolve) => server.once('listening', resolve));
-  return {
-    server,
-    orm,
-    stop: async () => {
-      await new Promise<void>((resolve) => server.close(() => resolve()));
-      await boss.stop();
-      await orm.close(true);
-    },
-  };
+  // Undo list: if a later step fails, release what already started.
+  const undo: Array<() => Promise<unknown>> = [];
+  try {
+    const orm = await createOrm(config);
+    undo.push(() => orm.close(true));
+    await orm.migrator.up();
+    const boss = await startJobs(config);
+    undo.push(() => boss.stop());
+    const app = createApp({ orm, config });
+    undo.push(() => app.locals.close());
+    const server = app.listen(config.PORT);
+    await new Promise<void>((resolve, reject) => {
+      server.once('listening', resolve);
+      server.once('error', reject);
+    });
+    return {
+      server,
+      orm,
+      stop: async () => {
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+        for (const step of undo.reverse()) await step();
+      },
+    };
+  } catch (err) {
+    for (const step of undo.reverse()) await step();
+    throw err;
+  }
 }

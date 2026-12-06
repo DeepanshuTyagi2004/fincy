@@ -1,4 +1,5 @@
 import express, { type Router } from 'express';
+import pg from 'pg';
 import helmet from 'helmet';
 import type { Config } from './config.js';
 import type { Orm } from './db/orm.js';
@@ -17,6 +18,11 @@ export interface AppDeps {
 export function createApp({ orm, config, extraRoutes }: AppDeps) {
   const app = express();
   app.locals.config = config;
+  // Used by the rate limiter (shared counters in Postgres). Small: it only does upserts.
+  const pool = new pg.Pool({ connectionString: config.DATABASE_URL, max: 3 });
+  app.locals.pool = pool;
+  /** Releases the rate-limit pool. Call on shutdown. */
+  app.locals.close = () => pool.end();
 
   app.disable('x-powered-by');
   app.set('trust proxy', config.TRUST_PROXY_HOPS);

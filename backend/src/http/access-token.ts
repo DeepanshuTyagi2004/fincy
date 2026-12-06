@@ -3,6 +3,7 @@ import type { Config } from '../config.js';
 
 export const ACCESS_TOKEN_ISSUER = 'fincy';
 export const ACCESS_TOKEN_AUDIENCE = 'fincy-api';
+export const ACCESS_TOKEN_TYP = 'at+jwt';
 export const ACCESS_TOKEN_TTL_SEC = 900;
 
 const keyCache = new Map<string, CryptoKey>();
@@ -26,7 +27,7 @@ export async function signAccessToken(
   if (pem === undefined) throw new Error('JWT_PRIVATE_KEY is not configured');
   const key = await cached(pem, () => importPKCS8(pem, 'EdDSA'));
   return new SignJWT({})
-    .setProtectedHeader({ alg: 'EdDSA', typ: 'at+jwt' })
+    .setProtectedHeader({ alg: 'EdDSA', typ: ACCESS_TOKEN_TYP })
     .setSubject(userId)
     .setIssuer(ACCESS_TOKEN_ISSUER)
     .setAudience(ACCESS_TOKEN_AUDIENCE)
@@ -42,6 +43,7 @@ export async function verifyAccessToken(config: Pick<Config, 'JWT_PUBLIC_KEY'>, 
   const key = await cached(pem, () => importSPKI(pem, 'EdDSA'));
   const { payload } = await jwtVerify(token, key, {
     algorithms: ['EdDSA'],
+    typ: ACCESS_TOKEN_TYP,
     issuer: ACCESS_TOKEN_ISSUER,
     audience: ACCESS_TOKEN_AUDIENCE,
     requiredClaims: ['sub', 'exp'],

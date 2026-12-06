@@ -2,10 +2,11 @@ import { MikroORM } from '@mikro-orm/postgresql';
 import { Migrator } from '@mikro-orm/migrations';
 import type { Config } from '../config.js';
 import { BaseSchema } from './base.entity.js';
+import { RateLimitSchema } from './rate-limit.entity.js';
 import { migrationsList } from './migrations/index.js';
 
 /** Entities for discovery. Feature modules append their schemas here. */
-export const entities = [BaseSchema];
+export const entities = [BaseSchema, RateLimitSchema];
 
 export async function createOrm(config: Pick<Config, 'DATABASE_URL'>, extraEntities: typeof entities = []) {
   return MikroORM.init({

@@ -71,6 +71,18 @@ describe('requireAuth', () => {
     await expectGeneric401(await request(app).get('/v1/whoami').set('Authorization', `Bearer ${token}`));
   });
 
+  it('rejects a token without typ at+jwt', async () => {
+    const key = await importPKCS8(t.db.config.JWT_PRIVATE_KEY!, 'EdDSA');
+    const token = await new SignJWT({})
+      .setProtectedHeader({ alg: 'EdDSA' })
+      .setSubject('user-1')
+      .setIssuer('fincy')
+      .setAudience('fincy-api')
+      .setExpirationTime('5m')
+      .sign(key);
+    await expectGeneric401(await request(app).get('/v1/whoami').set('Authorization', `Bearer ${token}`));
+  });
+
   it('rejects a token with the wrong audience', async () => {
     const key = await importPKCS8(t.db.config.JWT_PRIVATE_KEY!, 'EdDSA');
     const token = await new SignJWT({})

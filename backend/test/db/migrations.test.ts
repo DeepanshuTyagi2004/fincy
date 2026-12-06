@@ -29,3 +29,12 @@ describe('migrations', () => {
     });
   });
 });
+
+describe('schema drift guard', () => {
+  it('has no pending schema update after migrations (entities match migrations)', async () => {
+    await withEmptyOrm(async (orm) => {
+      await orm.migrator.up();
+      expect(await orm.schema.getUpdateSchemaSQL()).toBe('');
+    });
+  });
+});

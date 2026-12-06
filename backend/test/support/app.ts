@@ -19,6 +19,9 @@ export async function testApp(): Promise<TestApp> {
     app,
     db,
     bearer: async (userId) => `Bearer ${await signAccessToken(db.config, userId)}`,
-    close: () => db.close(),
+    close: async () => {
+      await app.locals.close();
+      await db.close();
+    },
   };
 }
