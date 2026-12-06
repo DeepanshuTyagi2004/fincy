@@ -58,8 +58,11 @@ class FincyDatabase extends _$FincyDatabase {
         updates: {cursors},
       );
 
-  /// True if [inboxId] was already ingested, or the same [fingerprint] arrived
-  /// within [window] of [receivedAt]. Two indexed lookups, not one OR query.
+  /// True if the inbox row ([inboxId], [receivedAt]) was already ingested, or
+  /// the same [fingerprint] arrived within [window] of [receivedAt]. The id
+  /// alone is not an identity: Android reuses the id of a deleted newest
+  /// message, and the reused id carries a new date. Two indexed lookups, not
+  /// one OR query.
   Future<bool> isDuplicate({
     required int? inboxId,
     required String fingerprint,
@@ -69,7 +72,11 @@ class FincyDatabase extends _$FincyDatabase {
     if (inboxId != null) {
       final sameInbox =
           await (select(sourceEvents)
-                ..where((e) => e.inboxId.equals(inboxId))
+                ..where(
+                  (e) =>
+                      e.inboxId.equals(inboxId) &
+                      e.receivedAt.equals(receivedAt),
+                )
                 ..limit(1))
               .get();
       if (sameInbox.isNotEmpty) return true;

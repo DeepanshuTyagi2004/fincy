@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import '../ingest/incoming_sms.dart';
 import '../parse/parser.dart';
 import '../ports.dart';
@@ -109,24 +111,40 @@ Stream<ImportProgress> _backfillPass(
   }
 }
 
+/// How many ids below the high cursor a catch-up reads again.
+///
+/// Android's SMS table uses `INTEGER PRIMARY KEY` without `AUTOINCREMENT`, so
+/// after the newest message is deleted the next one reuses its id, which can
+/// sit at or below the high cursor. Reading strictly above the cursor would
+/// skip it for good. Re-reading the last 50 ids catches a reuse after a few
+/// deletions; the rows already stored are deduped by (inbox id, date). A reuse
+/// that falls further back than this window is not caught.
+const int catchUpOverlap = 50;
+
 /// Reads messages newer than the high cursor, oldest first, until none are
-/// left.
+/// left. The first page starts [catchUpOverlap] ids below the cursor; every
+/// later page continues from the last id read. The cursor itself only ever
+/// moves up, so the overlap changes where reading starts, never what is
+/// recorded as done.
 Stream<ImportProgress> _catchUpPass(
   _Run run,
   SmsArchive archive,
   int limit,
 ) async* {
   final db = run.db;
+  final high = await db.cursor(smsCatchupHigh) ?? 0;
+  var from = max(high - catchUpOverlap, 0);
   while (true) {
-    final high = await db.cursor(smsCatchupHigh) ?? 0;
-    final page = await archive.pageAfter(high, limit);
+    final page = await archive.pageAfter(from, limit);
     if (page.scanned == 0) return;
+    final readFrom = from;
     await run.commitPage(page, () async {
-      if (page.highestId! <= high) {
+      if (page.highestId! <= readFrom) {
         throw StateError('catch-up page did not move the cursor up');
       }
       await db.setCursorIfHigher(smsCatchupHigh, page.highestId!);
     });
+    from = page.highestId!;
     yield run.progress();
   }
 }

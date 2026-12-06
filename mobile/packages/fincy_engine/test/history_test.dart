@@ -125,14 +125,16 @@ void main() {
   test('catchUp rejects a page that does not go higher', () async {
     await engine.backfill(parsedInbox(2), pageLimit: 5).drain<void>();
     final archive = _ScriptedArchive([
-      SmsPage(admitted: [_msg(base, 9)], scanned: 1, lowestId: 2, highestId: 2),
+      SmsPage(admitted: [_msg(base, 9)], scanned: 1, lowestId: 5, highestId: 5),
+      SmsPage(admitted: [_msg(base, 8)], scanned: 1, lowestId: 5, highestId: 5),
     ]);
     await expectLater(
       engine.catchUp(archive, pageLimit: 1).drain<void>(),
       throwsStateError,
     );
-    expect(await countRows('transactions'), 2);
-    expect((await engine.importState()).highestId, 2);
+    // The first page committed; the second rolled back.
+    expect(await countRows('transactions'), 3);
+    expect((await engine.importState()).highestId, 5);
   });
 
   test('cursor writes only ever move the right way', () async {
@@ -262,14 +264,85 @@ void main() {
 
     final last = await lastOf(engine.catchUp(archive, pageLimit: 2));
     expect(last.done, isTrue);
-    expect(last.scanned, 5);
+    // The 4 stored messages are inside the overlap window and read again.
+    expect(last.scanned, 9);
     expect(last.parsed, 5);
+    expect(last.duplicates, 4);
     expect(await countRows('transactions'), 9);
     expect((await engine.importState()).highestId, 9);
 
+    // Nothing new: only the overlap window is read, and all of it is known.
     final again = await lastOf(engine.catchUp(archive, pageLimit: 2));
-    expect(again.scanned, 0);
     expect(again.done, isTrue);
+    expect(again.parsed, 0);
+    expect(again.duplicates, again.admitted);
+    expect(await countRows('transactions'), 9);
+    expect((await engine.importState()).highestId, 9);
+  });
+
+  group('reused inbox ids', () {
+    /// A message with a chosen id and its own date and reference.
+    ({int id, IncomingSms sms}) row(int id, int n) =>
+        (id: id, sms: syntheticParsed(base, n, inboxId: id));
+
+    test(
+      'a message that reuses a deleted newest id is ingested once',
+      () async {
+        final archive = FakeArchive([row(1, 1), row(2, 2), row(3, 3)]);
+        await engine.backfill(archive, pageLimit: 10).drain<void>();
+        expect(await countRows('transactions'), 3);
+
+        // The newest message is deleted and the next one takes its id.
+        archive.rows.removeWhere((r) => r.id == 3);
+        archive.rows.add(row(3, 4));
+
+        final first = await lastOf(engine.catchUp(archive, pageLimit: 10));
+        expect(first.parsed, 1);
+        expect(await countRows('transactions'), 4);
+        expect((await engine.importState()).highestId, 3);
+
+        final second = await lastOf(engine.catchUp(archive, pageLimit: 10));
+        expect(second.parsed, 0);
+        expect(await countRows('transactions'), 4);
+        expect(await countRows('source_events'), 4);
+      },
+    );
+
+    test('the overlap re-read does not duplicate stored rows', () async {
+      final archive = parsedInbox(120);
+      await engine.backfill(archive, pageLimit: 50).drain<void>();
+      final last = await lastOf(engine.catchUp(archive, pageLimit: 7));
+      expect(last.scanned, catchUpOverlap);
+      expect(last.parsed, 0);
+      expect(last.duplicates, catchUpOverlap);
+      expect(await countRows('source_events'), 120);
+      expect((await engine.importState()).highestId, 120);
+    });
+
+    test('new messages beyond a small page limit are all read', () async {
+      final archive = parsedInbox(5);
+      await engine.backfill(archive, pageLimit: 10).drain<void>();
+      archive.rows.addAll([row(6, 6), row(7, 7), row(8, 8), row(9, 9)]);
+      final last = await lastOf(engine.catchUp(archive, pageLimit: 2));
+      expect(last.parsed, 4);
+      expect(await countRows('transactions'), 9);
+    });
+
+    test('the same id and date is still a duplicate', () async {
+      final archive = FakeArchive([row(1, 1), row(2, 2)]);
+      await engine.backfill(archive, pageLimit: 10).drain<void>();
+      final result = await engine.ingest([archive.rows.last.sms!]);
+      expect(result.duplicates, 1);
+      expect(await countRows('source_events'), 2);
+    });
+
+    test('the cursor never moves down', () async {
+      final archive = parsedInbox(10);
+      await engine.backfill(archive, pageLimit: 10).drain<void>();
+      archive.rows.removeWhere((r) => r.id > 7);
+      await engine.catchUp(archive, pageLimit: 10).drain<void>();
+      expect((await engine.importState()).highestId, 10);
+    });
   });
 
   test('catchUp before backfill runs backfill', () async {
