@@ -620,7 +620,7 @@ void main(){
   const STATES = { calm: { spd: .55, e: .9, k: 4 }, pay: { spd: 1.9, e: 1.35, k: 4 }, over: { spd: 1.3, e: 1.2, k: 6 }, payday: { spd: 1.1, e: 1.4, k: 5 } };
   const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
   const list = new Set();
-  const O = { gl: false, contexts: 0, running: false };
+  const O = { gl: false, contexts: 0, running: false, fallback: false }; // fallback: test hook, mount as CSS orbs
   let g = null, cv = null, U = null, tried = false, raf = 0, pingT = 0, last = 0, clock = 0;
   let cur = { ...STATES.calm }, tgt = STATES.calm;
 
@@ -682,21 +682,22 @@ void main(){
     for (const o of list) if (!o.isConnected) list.delete(o); // orbs that left the DOM
     for (const o of $$('.orb:not([data-m])', root)) {
       o.dataset.m = '1'; list.add(o); paint(o);
-      o.classList.toggle('css', !O.gl);
-      if (O.gl) draw(o, still_t(o));
+      o.classList.toggle('css', !O.gl || O.fallback);
+      if (O.gl && !O.fallback) draw(o, still_t(o));
     }
     sync();
   };
   O.recolor = (id) => {
     for (const o of list) if (o.dataset.orb === id) { paint(o); if (O.gl && !O.running) draw(o, still_t(o)); }
   };
+  function endPing() { $$('.orb', phone).forEach((o) => o.classList.remove('ping')); }
   O.setState = (name) => {
     if (!STATES[name]) return;
-    clearTimeout(pingT); S.orb = name; tgt = STATES[name];
+    clearTimeout(pingT); endPing(); S.orb = name; tgt = STATES[name];
     if (name === 'pay' || name === 'payday') {
       $$('.orb', phone).forEach((o) => o.classList.add('ping'));
       pingT = setTimeout(() => {
-        $$('.orb', phone).forEach((o) => o.classList.remove('ping'));
+        endPing();
         if (name === 'pay') { S.orb = 'calm'; tgt = STATES.calm; }
       }, 900);
     }

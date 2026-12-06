@@ -477,17 +477,36 @@
     const box = document.createElement('div');
     box.innerHTML = Array.from({ length: 24 }, (_, i) => window.__fincy.orb('p' + i, 32)).join('');
     document.querySelector('#phone').appendChild(box); window.__fincy.Orbs.mount(box); await wait(50);
-    ok(window.__fincy.Orbs.contexts <= 1, 'contexts ' + window.__fincy.Orbs.contexts);
+    ok(window.__fincy.Orbs.gl === true, 'webgl unavailable');
+    ok(window.__fincy.Orbs.contexts === 1, 'contexts ' + window.__fincy.Orbs.contexts);
     box.remove();
   });
   check('reduced motion stops the orb loop', async () => {
+    ok(window.__fincy.Orbs.gl === true, 'webgl unavailable');
     ok(!window.__fincy.Orbs.running, 'loop running under reduced motion');
   });
   check('orb state pay pings then settles', async () => {
     const box = document.createElement('div'); box.innerHTML = window.__fincy.orb('me', 40);
     document.querySelector('#phone').appendChild(box); window.__fincy.Orbs.mount(box);
     window.__fincy.Orbs.setState('pay'); ok(box.querySelector('.orb').classList.contains('ping'), 'no ping');
-    await wait(1000); ok(!box.querySelector('.orb').classList.contains('ping'), 'ping stuck'); box.remove();
+    await wait(1000); ok(!box.querySelector('.orb').classList.contains('ping'), 'ping stuck');
+    ok(window.__fincy.S.orb === 'calm', 'S.orb ' + window.__fincy.S.orb); box.remove();
+  });
+  check('orb state change during a ping clears it', async () => {
+    const box = document.createElement('div'); box.innerHTML = window.__fincy.orb('me', 40);
+    document.querySelector('#phone').appendChild(box); window.__fincy.Orbs.mount(box);
+    window.__fincy.Orbs.setState('pay'); window.__fincy.Orbs.setState('over');
+    ok(!box.querySelector('.orb').classList.contains('ping'), 'ping not cleared');
+    await wait(1000); ok(!box.querySelector('.orb').classList.contains('ping'), 'ping stuck');
+    ok(window.__fincy.S.orb === 'over', 'S.orb ' + window.__fincy.S.orb);
+    window.__fincy.Orbs.setState('calm'); box.remove();
+  });
+  check('orb falls back to the css sphere without webgl', async () => {
+    const box = document.createElement('div'); box.innerHTML = window.__fincy.orb('priya', 40);
+    document.querySelector('#phone').appendChild(box);
+    window.__fincy.Orbs.fallback = true; window.__fincy.Orbs.mount(box); window.__fincy.Orbs.fallback = false;
+    const o = box.querySelector('.orb');
+    ok(o.classList.contains('css') && o.style.getPropertyValue('--mid'), 'no css fallback'); box.remove();
   });
   // ---- end of checks ----
 
