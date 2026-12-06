@@ -96,7 +96,7 @@ describe('groups', () => {
     expect(detail.status).toBe(200);
     expect(detail.body.members.map((m: { userId: string }) => m.userId).sort()).toEqual([a.id, b.id].sort());
     expect(detail.body.expenses).toHaveLength(2);
-    expect(detail.body.expenses.map((e: { note: string | null }) => e.note).sort()).toEqual([null, 'cab']);
+    expect(detail.body.expenses.map((e: { note: string | null }) => e.note).map(String).sort()).toEqual(['cab', 'null']);
     expect(detail.body.balances).toMatchObject([{ userId: a.id, netPaise: -10000 }]);
 
     expect((await get(`/v1/groups/${gid}`, c.id)).status).toBe(404);
