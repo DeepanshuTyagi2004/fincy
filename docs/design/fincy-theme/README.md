@@ -100,19 +100,20 @@ People are shown as orbs instead of letter avatars: a glass sphere skin (white h
 - **Hues:** eight (azure, violet, rose, amber, emerald, cyan, fuchsia, pearl). A person's id (phone number) hashes to a hue and a flow seed, so they look the same everywhere. Aarav is violet; before sign-in the orb is pearl; the user can pick a hue in Edit profile.
 - **States:** calm (default), pay (swells to 1.08 for about 0.9 s), over (faster, busier, when a budget is over), payday (brighter, one swell). They ease over about 400 ms. The profile shows a one-line mood. Details in `MOTION.md` §8.
 - **Where:** the new screens above, plus avatar elements only on the existing screens (Home header, split rows, contacts, split chips and shares, group stacks). Size and position of those elements are unchanged (#67).
-- **One WebGL context** draws every orb into its own 2D canvas; only orbs on the visible screen update. Without WebGL the orb is a CSS sphere (static gradients, CSS breathing and swell). Headless `render.sh` runs Chrome with `--disable-gpu`, so the stills use the CSS orb; that is accepted.
+- **One WebGL context** draws every orb into its own 2D canvas; only orbs on the visible screen update. Without WebGL the orb is a CSS sphere (static gradients, CSS breathing and swell). `render.sh` runs headless Chrome with SwiftShader (`--use-angle=swiftshader --enable-unsafe-swiftshader`), so the stills show the shader orb; SwiftShader renders pixel-identical across runs. `.baseline` was re-rendered from the original file with the same flags.
 - **Reduced motion and stills:** a fixed frame, no breathing or swell, same pixels each run.
 
-**Legacy-avatar proof.** Opening a still with the suffix `-legacyav` draws the old letter avatars. The 20 existing stills in that mode match the pre-orb baseline (`.baseline`) exactly (`pixdiff.py` says `identical` for all 20), so the design of the existing screens is unchanged. With orbs on, `06-split` and `10-split-who` differ from the pre-orb stills by 1104 px and 18 px of 1-2 px speckle at the blurred fluted-hero edges (backdrop-filter rasterisation when orb layers exist); the avatars themselves are the intended change.
+**Legacy-avatar proof.** Opening a still with the suffix `-legacyav` draws the old letter avatars. The 20 existing stills in that mode are compared with `.baseline`, the original file rendered with the same SwiftShader flags. The 10 dark stills are identical (`pixdiff.py` says `identical`). The 10 light stills differ only in one 11 px strip at the bottom edge (the blurred nav shadow, x 70 to 711), by at most 2 of 255 per channel in 4,319 to 6,896 px; nothing else moves, so the layout, components, type and spacing of the existing screens are unchanged. The strip differs because the page now holds more backdrop-filter layers than the original file.
 
 To re-run: `OUT=/tmp/legacy SUFFIX=-legacyav STILLS_ONLY=1 bash render.sh`, then `/usr/bin/python3 pixdiff.py .baseline /tmp/legacy`.
 
 ## Review controls (side panel)
 
-Start as (New user / Returning / Signed in, default Signed in), Platform (Android / iOS), Truecaller installed, Plan (Free / Premium, default Premium so existing screens look as today, #68), Splits today (count and Reset), Orb state (calm / pay / over / payday) and a Simulate payment button.
+Start as (New user / Returning / Signed in, default Signed in), Platform (Android / iOS), Truecaller installed, Plan (Free / Premium, default Premium so existing screens look as today, #68), Splits today (count and Reset), Orb state (Calm / Over / Payday) and a Simulate payment button, which plays the pay swell. Buying Premium plays the same swell with the line "Premium is on." and returns to calm.
 
 ## Still open
 
 - Motion details still open: `MOTION.md` §7.
 - Contacts permission: "Allow contacts" needs `GOOGLE_PLAY_COMPLIANCE.md` and the iOS privacy details to cover it before it ships (`DECISIONS.md` #43).
-- Not designed yet: loading, empty, error and permission-missing states; text scale 200%; small screens (320 dp). `UI_RULES.md` §5 requires all of these before a screen ships.
+- Designed now: wrong-OTP and phone-number errors, contacts and SMS permission prompts and denied states, empty rows in Group and Person, locked Premium teasers, the split-limit countdown and block.
+- Not designed yet: Recurring and Bank accounts empty states, OTP expired, the dot-matrix loading shimmer, a notifications empty state (unreachable in the prototype), text scale 200%, small screens (320 dp). `UI_RULES.md` §5 requires all of these before a screen ships.

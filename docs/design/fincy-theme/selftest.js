@@ -781,7 +781,25 @@
     click('[data-act="paywall"]'); await wait(100);
     ok(/₹799/.test(document.querySelector('[data-s="paywall"]').textContent) && /₹99/.test(document.querySelector('[data-s="paywall"]').textContent), 'prices');
     click('[data-act="buy"]'); await wait(400);
-    ok(window.__fincy.S.plan === 'premium' && window.__fincy.S.orb === 'payday', 'not premium');
+    ok(window.__fincy.S.plan === 'premium' && window.__fincy.S.orb === 'premium', 'not premium');
+    ok(!document.querySelector('[data-s="trends"] .locked:not([hidden])'), 'teaser still locked after buying');
+  });
+  check('buy swells the orb, says Premium is on, then returns to calm', async () => {
+    const F = window.__fincy; F.setPlan('free'); click('[data-act="profile"]'); await wait(100);
+    F.setPlan('premium'); F.Orbs.setState('premium');
+    ok(text('#moodLine') === 'Premium is on.', 'mood ' + text('#moodLine'));
+    await wait(1000);
+    ok(F.S.orb === 'calm' && !/Payday|Premium/.test(text('#moodLine')), 'not calm ' + F.S.orb + ' ' + text('#moodLine'));
+    F.Orbs.setState('payday'); ok(/₹85,000/.test(text('#moodLine')), 'payday ' + text('#moodLine')); F.Orbs.setState('calm');
+  });
+  check('paywall shows both prices without scrolling', async () => {
+    document.querySelector('#phone').scrollTop = 0; // an earlier focus() can scroll the overflow-hidden phone; this check measures the paywall itself
+    window.__fincy.setPlan('free'); click('[data-act="profile"]'); await wait(100); click('[data-act="manage-sub"]'); await wait(900);
+    const pr = document.querySelector('[data-s="paywall"]').getBoundingClientRect(), bar = document.querySelector('.pwbar').getBoundingClientRect();
+    for (const o of document.querySelectorAll('[data-s="paywall"] .opt')) {
+      const r = o.getBoundingClientRect();
+      ok(r.top > pr.top && r.bottom <= bar.top, 'plan card below the fold: ' + [r.top, r.bottom, pr.top, bar.top].map(Math.round));
+    }
   });
   check('free: recurring shows locked teaser', async () => {
     window.__fincy.setPlan('free'); click('[data-act="profile"]'); await wait(100); click('[data-act="open-recurring"]'); await wait(100);
@@ -843,6 +861,54 @@
     const F = window.__fincy; F.S.splitsToday = 9; await saveOneSplit(); await wait(1500);
     ok(F.S.splitsToday === 10, 'premium save not counted ' + F.S.splitsToday);
     ok(!document.querySelector('#ov-block:not([hidden])') && !document.querySelector('#ov-countdown:not([hidden])'), 'gated on premium');
+  });
+  check('group-only save is not a split: no gate, count unchanged', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.splitsToday = 5;
+    click('[data-go="splits"]'); await wait(100); click('[aria-label="New group"]'); await wait(300);
+    click('.person[data-person="rohan"]');
+    const g = $('#spGroupName'); g.value = 'Trip'; g.dispatchEvent(new Event('input', { bubbles: true }));
+    click('[data-act="sp-save"]'); await wait(1500);
+    ok(!document.querySelector('#ov-block:not([hidden])') && !document.querySelector('#ov-countdown:not([hidden])'), 'gated');
+    ok($('#groups [data-new]') && F.S.splitsToday === 5, 'group ' + !!$('#groups [data-new]') + ' count ' + F.S.splitsToday);
+  });
+  check('group detail Add expense opens the split sheet with the group chosen', async () => {
+    const F = window.__fincy;
+    click('[data-go="splits"]'); await wait(100); click('[data-act="open-group"][data-id="goa"]'); await wait(100);
+    click('[data-s="group"] [data-act="group-add"]'); await wait(300);
+    ok(F.S.sheet === 'new-split' && F.S.sp.group === 'goa', 'sheet ' + F.S.sheet + ' group ' + F.S.sp.group);
+    ok(!$('#sh-add').classList.contains('on'), 'cash sheet opened');
+    ok(F.S.sp.people.size === 4, 'members ' + F.S.sp.people.size);
+  });
+  check('settling updates the Splits totals and the group row', async () => {
+    const F = window.__fincy;
+    click('[data-go="splits"]'); await wait(100); click('[data-act="open-group"][data-id="flat"]'); await wait(100);
+    click('[data-act="open-person"][data-id="rohan"]'); await wait(100);
+    click('[data-act="settle"]'); await wait(100); click('[data-act="settle-record"]'); await wait(300);
+    ok($('#owed').dataset.pc === '38000', 'owed ' + $('#owed').dataset.pc);
+    ok(/₹380/.test($('#groups [data-id="flat"] .amt').textContent), 'row ' + $('#groups [data-id="flat"]').textContent);
+    click('[data-act="back"]'); await wait(400); click('[data-act="back"]'); await wait(400);
+    click('[data-act="open-group"][data-id="goa"]'); await wait(100); click('[data-act="open-person"][data-id="meera"]'); await wait(100);
+    click('[data-act="settle"]'); await wait(100); click('[data-act="settle-record"]'); await wait(300);
+    ok($('#owe').dataset.pc === '0', 'owe ' + $('#owe').dataset.pc);
+    ok(/Settled/.test($('#groups [data-id="goa"]').textContent), 'goa row ' + $('#groups [data-id="goa"]').textContent);
+  });
+  check('reset restores the Splits totals and group rows after a settle', async () => {
+    ok($('#owed').dataset.pc === '162000' && $('#owe').dataset.pc === '35000', 'totals ' + $('#owed').dataset.pc + ' ' + $('#owe').dataset.pc);
+    ok(/\+₹1,620/.test($('#groups [data-id="flat"] .amt').textContent) && /−₹350/.test($('#groups [data-id="goa"] .amt').textContent), 'rows');
+  });
+  check('going Premium closes a countdown or block overlay', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.splitsToday = 5;
+    await saveOneSplit(); await wait(50);
+    ok(document.querySelector('#ov-block:not([hidden])'), 'no block');
+    F.setPlan('premium'); await wait(50);
+    ok(document.querySelector('#ov-block').hidden && !F.S.gate, 'overlay stays up on Premium');
+  });
+  check('home avatar orb paints the css orb colour without webgl', async () => {
+    const F = window.__fincy, av = $('[data-s="home"] .hdr .av'), o = av.querySelector('.orb');
+    delete o.dataset.m; F.Orbs.fallback = true; F.Orbs.mount(av); F.Orbs.fallback = false;
+    const bg = getComputedStyle(o).backgroundImage;
+    o.classList.remove('css'); delete o.dataset.m; F.Orbs.mount(av);
+    ok(/gradient/.test(bg), 'background-image: ' + bg);
   });
   // ---- end of checks ----
 

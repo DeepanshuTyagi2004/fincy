@@ -10,7 +10,7 @@ SUFFIX="${SUFFIX:-}"
 mkdir -p "$OUT"
 case "$OUT" in /*) ;; *) OUT="$PWD/$OUT" ;; esac
 shot() { # out, width, height, url
-  "$CHROME" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
+  "$CHROME" --headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --hide-scrollbars --force-device-scale-factor=2 \
     --virtual-time-budget=4000 --window-size="$2,$3" --screenshot="$1" "$4" 2>/dev/null
 }
 views=(home insights budgets splits detail split cat add chooser who signin otp swipes sms import lock profile settings alltx inbox group person settle countdown block paywall trendslocked)
@@ -20,8 +20,12 @@ for theme in dark light; do
     shot "$OUT/$theme-${names[$i]}.png" 390 844 "file://$PWD/prototype.html#still-$theme-${views[$i]}$SUFFIX"
   done
 done
+board() { # the boards are only images, no WebGL: software raster is enough and SwiftShader hangs on the tall pages
+  "$CHROME" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
+    --virtual-time-budget=4000 --window-size="$2,$3" --screenshot="$1" "$4" 2>/dev/null
+}
 if [ "${STILLS_ONLY:-}" != 1 ]; then for theme in dark light; do
-  shot "$PWD/fincy-$theme.png" 1896 3120 "file://$PWD/board.html#$theme"
-  shot "$PWD/fincy-$theme-new.png" 1896 5000 "file://$PWD/board-new.html#$theme"
+  board "$PWD/fincy-$theme.png" 1896 3120 "file://$PWD/board.html#$theme"
+  board "$PWD/fincy-$theme-new.png" 1896 5000 "file://$PWD/board-new.html#$theme"
 done; fi
 echo "Rendered to $PWD"

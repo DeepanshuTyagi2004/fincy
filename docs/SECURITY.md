@@ -244,7 +244,7 @@ Based on OWASP API Security Top 10 (2023) and ASVS 5.0.
 1. ~~Sign-in method~~: decided 2026-12-06 (#62): Truecaller one-tap when installed, else phone number (SIM hint) with auto-read OTP, plus Google and, on iOS, Sign in with Apple. Sign-in comes first (#61). Open: Truecaller SDK Play compliance and privacy-policy entry; OTP SIM-swap care.
 2. ~~Ledger encryption~~: decided 2026-12-06, encrypted from the first build with SQLite3MultipleCiphers (#56).
 3. **India user choice billing:** use it or Play Billing only. This is a business call; the backend design is the same either way.
-4. **Which features are premium** (partly decided 2026-12-06, #63: split limit of 3 a day, countdown on the 4th and 5th, block from the 6th; core analytics free; the premium analytics list is open): decides how much is server-backed (crack-proof) versus on-phone (hardened).
+4. **Which features are premium** (decided 2026-12-06, #63, #64, #68: split limit of 3 a day, countdown on the 4th and 5th, block from the 6th; core analytics free; the premium list is set): decides how much is server-backed (crack-proof) versus on-phone (hardened).
 5. **Hosting provider and region** (India region recommended).
 
 ## Sources (checked 2026-12-06)
