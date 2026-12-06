@@ -760,6 +760,44 @@
   });
   // ---- end of checks ----
 
+  // ---- Task 9: paywall, teasers, gating, trends, recurring, new budget ----
+  check('premium: insights view all opens trends', async () => {
+    click('[data-go="insights"]'); await wait(100); click('[data-act="trends"]'); await wait(100);
+    ok(document.querySelector('[data-s="trends"]').classList.contains('show') && !document.querySelector('[data-s="trends"] .locked'), 'trends');
+  });
+  check('free: budgets category row opens the paywall without changing budgets', async () => {
+    window.__fincy.setPlan('free'); click('[data-go="budgets"]'); await wait(100);
+    const before = document.querySelector('[data-s="budgets"]').innerHTML;
+    click('[data-s="budgets"] .brow'); await wait(100);
+    ok(document.querySelector('[data-s="paywall"]').classList.contains('show'), 'no paywall');
+    ok(document.querySelector('[data-s="budgets"]').innerHTML === before, 'budgets changed');
+  });
+  check('free: new budget allows overall, locks category', async () => {
+    window.__fincy.setPlan('free'); click('[data-go="budgets"]'); await wait(100); click('[data-act="budget-new"]'); await wait(100);
+    ok(window.__fincy.S.sheet === 'budget', 'no sheet');
+    click('[data-act="budget-kind"][data-kind="category"]'); await wait(100);
+    ok(document.querySelector('[data-s="paywall"]').classList.contains('show'), 'category not locked');
+  });
+  check('buying unlocks a locked teaser', async () => {
+    window.__fincy.setPlan('free'); click('[data-go="insights"]'); await wait(100); click('[data-act="trends"]'); await wait(100);
+    click('[data-act="paywall"]'); await wait(100);
+    ok(/₹799/.test(document.querySelector('[data-s="paywall"]').textContent) && /₹99/.test(document.querySelector('[data-s="paywall"]').textContent), 'prices');
+    click('[data-act="buy"]'); await wait(400);
+    ok(window.__fincy.S.plan === 'premium' && window.__fincy.S.orb === 'payday', 'not premium');
+  });
+  check('free: recurring shows locked teaser', async () => {
+    window.__fincy.setPlan('free'); click('[data-act="profile"]'); await wait(100); click('[data-act="open-recurring"]'); await wait(100);
+    ok(document.querySelector('[data-s="recurring"] .locked'), 'no lock');
+  });
+  check('switching to Free drops a month filter that has no rows', async () => {
+    click('[data-act="alltx"]'); await wait(100);
+    click('[data-act="filter"][data-filter="2026-07"]'); await wait(50);
+    ok(document.querySelector('[data-s="alltx"] [data-month="2026-07"]'), 'filter not applied');
+    window.__fincy.setPlan('free'); await wait(50);
+    ok(document.querySelectorAll('[data-s="alltx"] .tx').length > 0 && !/No payments/.test(document.querySelector('#txList').textContent), 'list empty after plan change');
+    ok(!document.querySelector('[data-act="filter"][data-filter="2026-07"]'), 'stale chip');
+  });
+
   (async () => {
     const lines = [];
     let pass = 0, fail = 0;
