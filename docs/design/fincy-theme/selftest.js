@@ -460,6 +460,35 @@
     click('#fab'); await wait(50);
     ok(!$('.paychip[data-pay="bescom"]'), 'bescom still offered');
   });
+  check('orb hue is stable and seeded', async () => {
+    const { orbHue } = window.__fincy;
+    ok(orbHue('rohan') === orbHue('rohan'), 'unstable');
+    ok(orbHue('me') === 'violet', 'me not violet');
+    ok(orbHue('guest') === 'pearl', 'guest not pearl');
+    ok(new Set(['rohan', 'priya', 'kabir', 'meera', 'dev', 'sana', 'tanvi', 'vikram'].map(orbHue)).size >= 4, 'hues not spread');
+  });
+  check('orb markup has canvas and glass skin', async () => {
+    const box = document.createElement('div'); box.innerHTML = window.__fincy.orb('rohan', 40, { label: 'Rohan Mehta' });
+    const o = box.querySelector('.orb');
+    ok(o && o.querySelector('canvas') && o.querySelector('.skin'), 'parts');
+    ok(o.getAttribute('aria-label') === 'Rohan Mehta' && o.style.getPropertyValue('--s') === '40px', 'label/size');
+  });
+  check('one webgl context for many orbs', async () => {
+    const box = document.createElement('div');
+    box.innerHTML = Array.from({ length: 24 }, (_, i) => window.__fincy.orb('p' + i, 32)).join('');
+    document.querySelector('#phone').appendChild(box); window.__fincy.Orbs.mount(box); await wait(50);
+    ok(window.__fincy.Orbs.contexts <= 1, 'contexts ' + window.__fincy.Orbs.contexts);
+    box.remove();
+  });
+  check('reduced motion stops the orb loop', async () => {
+    ok(!window.__fincy.Orbs.running, 'loop running under reduced motion');
+  });
+  check('orb state pay pings then settles', async () => {
+    const box = document.createElement('div'); box.innerHTML = window.__fincy.orb('me', 40);
+    document.querySelector('#phone').appendChild(box); window.__fincy.Orbs.mount(box);
+    window.__fincy.Orbs.setState('pay'); ok(box.querySelector('.orb').classList.contains('ping'), 'no ping');
+    await wait(1000); ok(!box.querySelector('.orb').classList.contains('ping'), 'ping stuck'); box.remove();
+  });
   // ---- end of checks ----
 
   (async () => {

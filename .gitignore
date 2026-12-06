@@ -18,3 +18,6 @@ coverage/
 docs/design/inspiration/
 
 .superpowers/
+
+# Baseline stills for the orb/avatar comparison
+docs/design/fincy-theme/.baseline/
