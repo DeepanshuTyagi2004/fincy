@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../platform/android_bridge.dart';
 import '../platform/contract.g.dart';
+import 'onboarding_flag.dart';
 import 'providers.dart';
 
 /// Where the SMS history import stands.
@@ -92,6 +93,9 @@ class ImportController extends Notifier<ImportStatus> {
 
   bool _running = false;
 
+  /// The first-run flag is written once per session.
+  bool _marked = false;
+
   @override
   ImportStatus build() => ref.read(platformProvider) == TargetPlatform.android
       ? const ImportIdle()
@@ -116,25 +120,32 @@ class ImportController extends Notifier<ImportStatus> {
 
   /// Checks the permission, then imports: the backfill if it has not finished,
   /// else a catch-up on newer messages. Does nothing while a run is going.
-  /// Safe to call on every open and resume.
+  /// Safe to call on every open and resume. A granted check also ends the
+  /// first-run flow, however the permission was granted (prompt or settings).
   Future<void> start() async {
     if (_running || state is ImportUnsupported) return;
     _running = true;
     try {
       final bridge = ref.read(androidBridgeProvider);
-      if (await bridge.permissionState() != SmsPermissionStateMsg.granted) {
+      final engine = ref.read(engineProvider);
+      final keys = ref.read(keyStoreProvider);
+      if (!await _granted(bridge)) {
         _set(const ImportPermissionMissing());
         return;
       }
-      _set(const ImportRunning(_noProgress));
-      final engine = ref.read(engineProvider);
-      final backfillDone = (await engine.importState()).backfillDone;
-      final progress = backfillDone
-          ? engine.catchUp(bridge)
-          : engine.backfill(bridge);
-      await for (final p in progress) {
-        _set(p.done ? ImportDone(p) : ImportRunning(p));
+      if (!_marked) {
+        _marked = true;
+        await markOnboarded(keys);
       }
+      if (!ref.mounted) return;
+      _set(const ImportRunning(_noProgress));
+      // The native side may have been recreated since the last run.
+      bridge.newRun();
+      final backfillDone = (await engine.importState()).backfillDone;
+      if (!ref.mounted) return;
+      await follow(
+        backfillDone ? engine.catchUp(bridge) : engine.backfill(bridge),
+      );
     } on SmsPermissionRevoked {
       _set(const ImportPermissionMissing());
     } on Object catch (e) {
@@ -142,6 +153,30 @@ class ImportController extends Notifier<ImportStatus> {
     } finally {
       _running = false;
     }
+  }
+
+  /// A permission that cannot be read counts as not granted: Home then offers
+  /// the disclosure instead of claiming messages are on their way.
+  Future<bool> _granted(AndroidBridge bridge) async {
+    try {
+      return await bridge.permissionState() == SmsPermissionStateMsg.granted;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Mirrors [progress] into the status. A stream that ends without its
+  /// `done` event still ends the run as done, never stuck on running. Stops
+  /// (cancelling the stream) once the controller is disposed.
+  @visibleForTesting
+  Future<void> follow(Stream<ImportProgress> progress) async {
+    var last = _noProgress;
+    await for (final p in progress) {
+      if (!ref.mounted) return;
+      last = p;
+      _set(p.done ? ImportDone(p) : ImportRunning(p));
+    }
+    if (state is ImportRunning || state is ImportIdle) _set(ImportDone(last));
   }
 
   /// A code or a type name, never `e.toString()`: a database error's text can

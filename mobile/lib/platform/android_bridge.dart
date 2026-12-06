@@ -36,6 +36,10 @@ class AndroidBridge implements SmsArchive {
   final GatePolicy _gate;
   bool _gateApplied = false;
 
+  /// Call at the start of each import run: the gate is pushed again with the
+  /// next page, in case the native side was recreated while Dart lived on.
+  void newRun() => _gateApplied = false;
+
   Future<SmsPermissionStateMsg> permissionState() => _host.smsPermissionState();
 
   Future<SmsPermissionStateMsg> requestPermission() =>

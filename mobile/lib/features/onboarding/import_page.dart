@@ -48,7 +48,7 @@ class ImportPage extends ConsumerWidget {
               alignment: AlignmentDirectional.centerStart,
               child: ExcludeSemantics(
                 child: SizedBox.square(
-                  dimension: Space.s32,
+                  dimension: Sizes.spinner,
                   child: CircularProgressIndicator(
                     strokeWidth: Sizes.spinnerStroke,
                     color: colors.accent,

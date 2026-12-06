@@ -51,6 +51,13 @@ void main() {
     expect(host.policies.single.credentialPatterns, wire.credentialPatterns);
   });
 
+  test('a new run pushes the gate again, a long-lived bridge too', () async {
+    await bridge.pageBefore(null, 2);
+    bridge.newRun();
+    await bridge.pageAfter(10, 2);
+    expect(host.calls, ['policy', 'page-before', 'policy', 'page-after']);
+  });
+
   test('permission calls reach the host', () async {
     host.permission = SmsPermissionStateMsg.permanentlyDenied;
     expect(

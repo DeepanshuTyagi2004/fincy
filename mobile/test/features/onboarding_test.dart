@@ -274,6 +274,106 @@ void main() {
     expect(host.requests, 0);
   });
 
+  shellTest('granting in settings sets the flag and the page moves on', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(
+      permission: SmsPermissionStateMsg.permanentlyDenied,
+      inbox: sampleInbox(),
+    );
+    final keys = MemoryKeyStore();
+    await pumpApp(
+      tester,
+      engine,
+      host: host,
+      keys: keys,
+      smsGranted: null,
+      importOnOpen: true,
+      initialLocation: '/onboarding/sms',
+    );
+    expect(find.text('Open settings'), findsOneWidget);
+    expect(await readOnboarded(keys), isFalse);
+
+    // The user grants in system settings and comes back.
+    host.permission = SmsPermissionStateMsg.granted;
+    for (final s in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await tester.pumpAndSettle();
+    expect(find.byType(ImportPage), findsOneWidget);
+    expect(await readOnboarded(keys), isTrue);
+    expect(host.requests, 0);
+  });
+
+  shellTest('back from the disclosure returns to Welcome, no consent', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    final host = _fresh();
+    final keys = MemoryKeyStore();
+    await pumpApp(
+      tester,
+      engine,
+      host: host,
+      keys: keys,
+      smsGranted: null,
+      importOnOpen: true,
+      initialLocation: '/onboarding',
+    );
+    await tester.tap(_continue);
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(WelcomePage), findsOneWidget);
+    expect(host.requests, 0);
+    expect(await readOnboarded(keys), isFalse);
+  });
+
+  shellTest('Not now still reaches Home when the flag cannot be saved', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      host: _fresh(),
+      keys: _BrokenWrites(),
+      smsGranted: null,
+      importOnOpen: true,
+      initialLocation: '/onboarding/sms',
+    );
+    await tester.tap(_notNow);
+    await tester.pumpAndSettle();
+    expect(find.byType(HomePage), findsOneWidget);
+  });
+
+  shellTest('Welcome Continue on iPhone reaches Home when the flag fails', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      host: FakeHostApi(),
+      keys: _BrokenWrites(),
+      platform: TargetPlatform.iOS,
+      smsGranted: null,
+      importOnOpen: true,
+      initialLocation: '/onboarding',
+    );
+    await tester.tap(_continue);
+    await tester.pumpAndSettle();
+    expect(find.byType(HomePage), findsOneWidget);
+  });
+
   shellTest('declining the prompt keeps the page and explains', (tester) async {
     final engine = await openEngine(tester);
     final host = _fresh()..requestResult = SmsPermissionStateMsg.denied;
@@ -479,4 +579,10 @@ class _ThrowingState extends FakeHostApi {
   @override
   Future<SmsPermissionStateMsg> smsPermissionState() =>
       throw PlatformException(code: 'channel-error');
+}
+
+class _BrokenWrites extends MemoryKeyStore {
+  @override
+  Future<void> write(String name, List<int> value) =>
+      throw PlatformException(code: 'keystore-error');
 }

@@ -60,8 +60,9 @@ abstract final class Sizes {
   /// Lines the payee name may take on the detail screen before ellipsis.
   static const int payeeMaxLines = 2;
 
-  /// Spinner stroke width.
+  /// Spinner stroke width, and the spinner's own size on the import page.
   static const double spinnerStroke = 2;
+  static const double spinner = 32;
 
   /// How far the chooser card and its action row rise while entering.
   static const double chooserCardRise = 48;

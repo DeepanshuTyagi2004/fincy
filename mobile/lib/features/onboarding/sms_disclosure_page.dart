@@ -66,7 +66,7 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
       return;
     }
     if (result == SmsPermissionStateMsg.granted) {
-      await markOnboarded(ref.read(keyStoreProvider));
+      // The controller ends the first-run flow once it sees the grant.
       unawaited(controller.start());
       if (mounted) context.go('/onboarding/import');
       return;
@@ -86,6 +86,11 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
 
   @override
   Widget build(BuildContext context) {
+    // Access granted in system settings (Open settings, then back to the app):
+    // the resume check sees it and the page moves on to the import.
+    ref.listen(smsPermissionGrantedProvider, (_, granted) {
+      if (granted == true) context.go('/onboarding/import');
+    });
     final l10n = AppLocalizations.of(context);
     final permanent = _permission == SmsPermissionStateMsg.permanentlyDenied;
     final note = _failed

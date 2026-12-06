@@ -60,6 +60,15 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('an unreadable first-run flag starts on welcome, no crash', (
+    tester,
+  ) async {
+    keys = _FlagReadFails();
+    await run(tester);
+    expect(find.byType(WelcomePage), findsOneWidget);
+    await finish(tester);
+  });
+
   testWidgets('startApp opens the ledger and shows Home', (tester) async {
     await markOnboarded(keys);
     await run(tester);
@@ -86,4 +95,10 @@ void main() {
     expect(find.textContaining('started fresh'), findsNothing);
     await finish(tester);
   });
+}
+
+class _FlagReadFails extends MemoryKeyStore {
+  @override
+  Future<List<int>?> read(String name) =>
+      name == 'onboarding_done' ? throw StateError('down') : super.read(name);
 }
