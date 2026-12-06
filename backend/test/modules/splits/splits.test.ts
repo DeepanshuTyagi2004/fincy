@@ -2,7 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../../src/app.js';
 import { istDay } from '../../../src/modules/splits/splits.service.js';
-import { SplitTicketSchema } from '../../../src/modules/splits/splits.entity.js';
+import { GroupMemberSchema, GroupSchema, SplitTicketSchema } from '../../../src/modules/splits/splits.entity.js';
 import { noPremium, type EntitlementPort } from '../../../src/modules/ports.js';
 import { testDb, type TestDb } from '../../support/db.js';
 import { signAccessToken } from '../../../src/http/access-token.js';
@@ -36,11 +36,12 @@ async function post(path: string, id: string, body: unknown) {
 async function get(path: string, id: string) {
   return request(app).get(path).set('Authorization', await auth(id));
 }
-/** One shared group, so the users may split and settle outside it. */
+/** One shared group (seeded directly: the API only adds people you are already connected to). */
 async function connect(...users: { id: string }[]) {
-  const [first, ...rest] = users;
-  const res = await post('/v1/groups', first!.id, { name: 'Link', memberUserIds: rest.map((u) => u.id) });
-  expect(res.status).toBe(201);
+  const em = db.orm.em.fork();
+  const g = em.create(GroupSchema, { name: 'Link', createdBy: users[0]!.id } as never);
+  for (const u of users) em.create(GroupMemberSchema, { group: g.id, user: u.id } as never);
+  await em.flush();
 }
 const split = (me: string, other: string, extra: Record<string, unknown> = {}) => ({
   paise: 10000,
@@ -87,18 +88,19 @@ describe('groups', () => {
     const a = await user();
     const b = await user();
     const c = await user();
+    await connect(a, b);
     const created = await post('/v1/groups', a.id, { name: ' Goa trip ', memberUserIds: [b.id, b.id, a.id] });
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ name: 'Goa trip', memberCount: 2 });
     const gid = created.body.id as string;
 
-    expect((await get('/v1/groups', b.id)).body).toMatchObject([{ id: gid, memberCount: 2 }]);
+    expect((await get('/v1/groups', b.id)).body[0]).toMatchObject({ id: gid, memberCount: 2 });
     expect((await get('/v1/groups', c.id)).body).toEqual([]);
 
     await post('/v1/splits', a.id, split(a.id, b.id, { groupId: gid, note: 'cab' }));
     await post('/v1/splits', a.id, split(a.id, b.id, { groupId: gid }));
     await post('/v1/groups', a.id, { name: 'Second', memberUserIds: [] });
-    expect((await get('/v1/groups', a.id)).body.map((g: { name: string }) => g.name)).toEqual(['Second', 'Goa trip']);
+    expect((await get('/v1/groups', a.id)).body.map((g: { name: string }) => g.name)).toEqual(['Second', 'Goa trip', 'Link']);
     const detail = await get(`/v1/groups/${gid}`, b.id);
     expect(detail.status).toBe(200);
     expect(detail.body.members.map((m: { userId: string }) => m.userId).sort()).toEqual([a.id, b.id].sort());
@@ -152,6 +154,7 @@ describe('split validation', () => {
     const a = await user();
     const b = await user();
     const c = await user();
+    await connect(a, b);
     const g = (await post('/v1/groups', a.id, { name: 'g', memberUserIds: [b.id] })).body.id as string;
     expect((await post('/v1/splits', a.id, split(c.id, a.id, { groupId: g }))).body.error).toBe('invalid_members');
     expect((await post('/v1/splits', a.id, split(a.id, c.id, { groupId: g }))).body.error).toBe('invalid_members');
@@ -262,11 +265,34 @@ describe('strangers cannot write into other users balances (not_connected)', () 
   });
 });
 
+describe('adding people to a group needs a connection (not_connected)', () => {
+  it('an unconnected user id is 403 and no group is created; the creator is always added', async () => {
+    const a = await user();
+    const stranger = await user();
+    const refused = await post('/v1/groups', a.id, { name: 'Nope', memberUserIds: [stranger.id] });
+    expect(refused.status).toBe(403);
+    expect(refused.body.error).toBe('not_connected');
+    expect((await get('/v1/groups', a.id)).body).toEqual([]);
+    const solo = await post('/v1/groups', a.id, { name: 'Solo', memberUserIds: [] });
+    expect(solo.body.memberCount).toBe(1);
+  });
+
+  it('a connected id is accepted; one unconnected id among several refuses all', async () => {
+    const a = await user();
+    const b = await user();
+    const stranger = await user();
+    await connect(a, b);
+    expect((await post('/v1/groups', a.id, { name: 'Ok', memberUserIds: [b.id] })).body.memberCount).toBe(2);
+    expect((await post('/v1/groups', a.id, { name: 'Mixed', memberUserIds: [b.id, stranger.id] })).status).toBe(403);
+  });
+});
+
 describe('group settlements', () => {
   it('nets a group settlement in the group and overall views; members only', async () => {
     const a = await user();
     const b = await user();
     const c = await user();
+    await connect(a, b);
     const g = (await post('/v1/groups', a.id, { name: 'g', memberUserIds: [b.id] })).body.id as string;
     await post('/v1/splits', a.id, split(a.id, b.id, { groupId: g })); // b owes a 5000
     const s = await post('/v1/settlements', b.id, { withUserId: a.id, paise: 5000, direction: 'paid', groupId: g });

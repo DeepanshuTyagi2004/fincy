@@ -92,6 +92,8 @@ export async function requireMember(em: EntityManager, groupId: string, userId: 
 export async function createGroup(em: EntityManager, userId: string, name: string, memberUserIds: string[]) {
   const ids = [...new Set([userId, ...memberUserIds])];
   if ((await existingUserIds(em, ids)).size !== ids.length) throw new HttpError(400, 'invalid_members');
+  // Others can only be added when they already share a group with the creator; new people join by invite code.
+  await requireConnected(em, userId, ids);
   const group = em.create(GroupSchema, { name, createdBy: userId } as never);
   for (const id of ids) em.create(GroupMemberSchema, { group: group.id, user: id } as never);
   await em.flush();

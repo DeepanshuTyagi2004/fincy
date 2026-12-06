@@ -17,6 +17,12 @@ const em = () => t.db.orm.em.fork();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const sql = async (query: string, params: unknown[] = []): Promise<any[]> => em().execute(query, params);
 
+/** Seeds a shared group directly (the API only adds people you are already connected to). */
+async function link(...ids: string[]) {
+  const [gid] = (await sql("insert into groups (id, created_at, updated_at, name, created_by_id) values (gen_random_uuid(), now(), now(), 'Link', ?) returning id", [ids[0]])).map((r) => r.id);
+  for (const id of ids) await sql('insert into group_members (id, created_at, updated_at, group_id, user_id) values (gen_random_uuid(), now(), now(), ?, ?)', [gid, id]);
+}
+
 async function signUp(name: string, referralCode?: string, optIn = false) {
   const uid = `wire-${++n}`;
   const phoneNumber = `+9166${String(n).padStart(8, '0')}`;
@@ -39,9 +45,8 @@ describe('splits premium check', () => {
     const a = await signUp('Free');
     const p = await signUp('Prem');
     const b = await signUp('Other');
-    for (const u of [a, p]) {
-      await request(t.app).post('/v1/groups').set(u.auth).send({ name: 'Link', memberUserIds: [b.id] }).expect(201);
-    }
+    await link(a.id, b.id);
+    await link(p.id, b.id);
     await createBillingEntitlements().grantReferral(em(), p.id, 30);
     for (const u of [a, p]) {
       // Tickets: splits 4-5 need an old ticket, so seed the counter directly.
@@ -103,6 +108,7 @@ describe('account deletion', () => {
     expect((await request(t.app).get(`/v1/registry/${hash}`).set(pal.auth)).body.total).toBe(5);
 
     // group + split where Leaver paid and Pal owes; a settlement; counters and ticket; referral
+    await link(del.id, pal.id);
     const group = await request(t.app).post('/v1/groups').set(del.auth).send({ name: 'Trip', memberUserIds: [pal.id] });
     expect(group.status).toBe(201);
     const sp = await request(t.app).post('/v1/splits').set(del.auth).send({

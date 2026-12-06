@@ -12,7 +12,7 @@ import {
   INVITE_PURGE_AGE_MS,
   generateInviteCode,
 } from '../../../src/modules/splits/invites.service.js';
-import { GroupInviteSchema, GroupMemberSchema } from '../../../src/modules/splits/splits.entity.js';
+import { GroupInviteSchema, GroupMemberSchema, GroupSchema } from '../../../src/modules/splits/splits.entity.js';
 import { cleanupDeletedAccount } from '../../../src/modules/wiring.js';
 import { HttpError } from '../../../src/http/errors.js';
 import { signAccessToken } from '../../../src/http/access-token.js';
@@ -163,6 +163,10 @@ describe('join', () => {
     const a = await user();
     const b = await user();
     const c = await user();
+    const seed = db.orm.em.fork();
+    const link = seed.create(GroupSchema, { name: 'Link', createdBy: a.id } as never);
+    for (const u of [a, c]) seed.create(GroupMemberSchema, { group: link.id, user: u.id } as never);
+    await seed.flush();
     const made = await send('post', '/v1/groups', a.id, { name: 'Trip', memberUserIds: [c.id] });
     const gid = made.body.id as string;
     const sp = await send('post', '/v1/splits', a.id, {
