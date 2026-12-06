@@ -50,15 +50,6 @@ abstract final class Routes {
 
   /// The routes Wave B screens replace; each shows a placeholder until then.
   static const placeholders = [
-    signIn,
-    otp,
-    name,
-    swipes,
-    sms,
-    shortcuts,
-    notif,
-    import,
-    lock,
     group,
     person,
     settle,

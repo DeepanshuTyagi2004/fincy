@@ -5,6 +5,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase config is owner-provided (docs/SIGN_IN_SETUP.md). Without the file
+// the app still builds; sign-in then reports "not available on this build".
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.fincy.fincy"
     compileSdk = flutter.compileSdkVersion

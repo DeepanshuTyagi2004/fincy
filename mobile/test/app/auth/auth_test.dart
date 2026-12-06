@@ -27,6 +27,8 @@ void main() {
       expect(authRedirect(const Ready(), Routes.lock), Routes.home);
       expect(authRedirect(const Ready(), Routes.name), Routes.home);
       expect(authRedirect(const Ready(), Routes.onboarding), Routes.home);
+      expect(authRedirect(const Ready(), Routes.onboardingSms), isNull);
+      expect(authRedirect(const Ready(), Routes.onboardingImport), isNull);
       expect(authRedirect(const Ready(), Routes.profile), isNull);
       expect(authRedirect(const Ready(), Routes.home), isNull);
     });
@@ -35,7 +37,8 @@ void main() {
       const auth = Onboarding(OnboardingStep.sms);
       expect(authRedirect(auth, Routes.home), Routes.sms);
       expect(authRedirect(auth, Routes.signIn), Routes.sms);
-      expect(authRedirect(auth, Routes.notif), isNull);
+      expect(authRedirect(auth, Routes.sms), isNull);
+      expect(authRedirect(auth, Routes.notif), Routes.sms);
       expect(authRedirect(auth, Routes.onboardingSms), isNull);
     });
 

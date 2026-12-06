@@ -1194,5 +1194,311 @@
         "type": "String"
       }
     }
+  },
+  "signInTagline1": "Know where your money goes.",
+  "@signInTagline1": {
+    "description": "Sign-in tagline, first line."
+  },
+  "signInTagline2": "Split it without the maths.",
+  "@signInTagline2": {
+    "description": "Sign-in tagline, second line."
+  },
+  "signInTruecaller": "Continue with Truecaller",
+  "@signInTruecaller": {
+    "description": "Truecaller one-tap button."
+  },
+  "signInPhoneHint": "Mobile number",
+  "@signInPhoneHint": {
+    "description": "Phone field hint on sign-in."
+  },
+  "signInPhoneLabel": "Mobile number, 10 digits",
+  "@signInPhoneLabel": {
+    "description": "Phone field accessibility label."
+  },
+  "signInGetOtp": "Get OTP",
+  "@signInGetOtp": {
+    "description": "Button that sends the sign-in code."
+  },
+  "signInOr": "or",
+  "@signInOr": {
+    "description": "Divider between phone and social sign-in."
+  },
+  "signInGoogle": "Continue with Google",
+  "@signInGoogle": {
+    "description": "Google sign-in button."
+  },
+  "signInApple": "Continue with Apple",
+  "@signInApple": {
+    "description": "Apple sign-in button (iPhone only)."
+  },
+  "signInTerms": "By continuing you agree to the Terms and Privacy Policy.",
+  "@signInTerms": {
+    "description": "Legal line under the sign-in buttons."
+  },
+  "signInBusy": "Signing in",
+  "@signInBusy": {
+    "description": "Spoken while a sign-in request runs."
+  },
+  "signInErrorInvalidPhone": "Enter a 10-digit mobile number.",
+  "@signInErrorInvalidPhone": {
+    "description": "Sign-in error: phone number not valid."
+  },
+  "signInErrorNetwork": "No connection. Check your internet and try again.",
+  "@signInErrorNetwork": {
+    "description": "Sign-in error: network."
+  },
+  "signInErrorUnavailable": "This sign-in method is not available on this build.",
+  "@signInErrorUnavailable": {
+    "description": "Sign-in error: provider not configured."
+  },
+  "signInErrorFailed": "Sign-in did not work. Try again.",
+  "@signInErrorFailed": {
+    "description": "Sign-in error: generic."
+  },
+  "signInErrorTooMany": "Too many attempts. Wait a few minutes and try again.",
+  "@signInErrorTooMany": {
+    "description": "Sign-in error: rate limited."
+  },
+  "signInErrorInvalidCode": "That code is not right. Check it and try again.",
+  "@signInErrorInvalidCode": {
+    "description": "OTP error: wrong code."
+  },
+  "otpTitle": "Enter the code",
+  "@otpTitle": {
+    "description": "Title of the OTP screen."
+  },
+  "otpSentTo": "Sent to {phone}",
+  "@otpSentTo": {
+    "description": "OTP screen: where the code went.",
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "otpAutoRead": "Reading the code from SMS",
+  "@otpAutoRead": {
+    "description": "OTP screen: Android auto-read note."
+  },
+  "otpResendIn": "Resend code in {time}",
+  "@otpResendIn": {
+    "description": "OTP screen: resend countdown.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "otpResend": "Resend code",
+  "@otpResend": {
+    "description": "OTP screen: resend button."
+  },
+  "otpChangeNumber": "Change number",
+  "@otpChangeNumber": {
+    "description": "OTP screen: go back to the phone field."
+  },
+  "otpVerify": "Verify",
+  "@otpVerify": {
+    "description": "OTP screen: confirm button."
+  },
+  "otpFieldLabel": "6-digit code",
+  "@otpFieldLabel": {
+    "description": "OTP field accessibility label."
+  },
+  "nameTitle": "What should we call you?",
+  "@nameTitle": {
+    "description": "Title of the name step."
+  },
+  "nameBody": "This is how friends see you in splits.",
+  "@nameBody": {
+    "description": "Body of the name step."
+  },
+  "nameField": "Your name",
+  "@nameField": {
+    "description": "Name field hint and label."
+  },
+  "nameContinue": "Continue",
+  "@nameContinue": {
+    "description": "Name step button."
+  },
+  "nameSkip": "Skip for now",
+  "@nameSkip": {
+    "description": "Name step skip button."
+  },
+  "nameSaveFailed": "Could not save your name. Try again, or skip for now.",
+  "@nameSaveFailed": {
+    "description": "Name step error."
+  },
+  "swipesNext": "Next",
+  "@swipesNext": {
+    "description": "Swipes: next page."
+  },
+  "swipesSkip": "Skip",
+  "@swipesSkip": {
+    "description": "Swipes: skip all."
+  },
+  "swipesDone": "Get started",
+  "@swipesDone": {
+    "description": "Swipes: last page button."
+  },
+  "swipesTitle1": "Tracks itself",
+  "@swipesTitle1": {
+    "description": "Swipes page 1 title."
+  },
+  "swipesBody1": "Fincy reads your bank SMS on this phone and sorts every payment. No typing, no spreadsheets.",
+  "@swipesBody1": {
+    "description": "Swipes page 1 body."
+  },
+  "swipesTitle2": "Splits without typing",
+  "@swipesTitle2": {
+    "description": "Swipes page 2 title."
+  },
+  "swipesBody2": "Pick a payment and your friends. Fincy does the maths.",
+  "@swipesBody2": {
+    "description": "Swipes page 2 body."
+  },
+  "swipesTitle3": "Private by design",
+  "@swipesTitle3": {
+    "description": "Swipes page 3 title."
+  },
+  "swipesBody3": "Your messages are read on your phone. Their text never leaves it.",
+  "@swipesBody3": {
+    "description": "Swipes page 3 body."
+  },
+  "swipesPage": "Page {n} of {total}",
+  "@swipesPage": {
+    "description": "Swipes page indicator, spoken.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shortcutsTitle": "Set up Shortcuts",
+  "@shortcutsTitle": {
+    "description": "iPhone Shortcuts step title."
+  },
+  "shortcutsBody": "iPhone has no SMS access, so a Shortcut hands each bank message to Fincy. Three steps.",
+  "@shortcutsBody": {
+    "description": "iPhone Shortcuts step body."
+  },
+  "shortcutsStep1": "Add the shortcut",
+  "@shortcutsStep1": {
+    "description": "Shortcuts step 1 title."
+  },
+  "shortcutsStep1Body": "Tap Add to Shortcuts, then Add Shortcut.",
+  "@shortcutsStep1Body": {
+    "description": "Shortcuts step 1 body."
+  },
+  "shortcutsStep2": "Turn it on",
+  "@shortcutsStep2": {
+    "description": "Shortcuts step 2 title."
+  },
+  "shortcutsStep2Body": "Tap Open Automation and switch the automation on.",
+  "@shortcutsStep2Body": {
+    "description": "Shortcuts step 2 body."
+  },
+  "shortcutsStep3": "Allow it once",
+  "@shortcutsStep3": {
+    "description": "Shortcuts step 3 title."
+  },
+  "shortcutsStep3Body": "Tap Allow the first time it runs.",
+  "@shortcutsStep3Body": {
+    "description": "Shortcuts step 3 body."
+  },
+  "shortcutsDone": "I have set it up",
+  "@shortcutsDone": {
+    "description": "Shortcuts step button."
+  },
+  "shortcutsLater": "Set up later",
+  "@shortcutsLater": {
+    "description": "Shortcuts step skip."
+  },
+  "notifTitle": "Stay in the loop",
+  "@notifTitle": {
+    "description": "Notifications step title."
+  },
+  "notifBody": "Fincy can nudge you at the right moment. You choose which, any time in Settings.",
+  "@notifBody": {
+    "description": "Notifications step body."
+  },
+  "notifSplit": "Split prompts",
+  "@notifSplit": {
+    "description": "Notifications point 1 title."
+  },
+  "notifSplitBody": "When a payment looks like one you share.",
+  "@notifSplitBody": {
+    "description": "Notifications point 1 body."
+  },
+  "notifUnusual": "Unusual spending",
+  "@notifUnusual": {
+    "description": "Notifications point 2 title."
+  },
+  "notifUnusualBody": "A heads up before a bill surprises you.",
+  "@notifUnusualBody": {
+    "description": "Notifications point 2 body."
+  },
+  "notifAllow": "Allow notifications",
+  "@notifAllow": {
+    "description": "Notifications step allow button."
+  },
+  "notifNotNow": "Not now",
+  "@notifNotNow": {
+    "description": "Notifications step skip."
+  },
+  "importFlowDone": "Finish",
+  "@importFlowDone": {
+    "description": "Import step: button that ends the first run."
+  },
+  "lockTitle": "Unlock Fincy",
+  "@lockTitle": {
+    "description": "Lock screen title."
+  },
+  "lockBody": "Use your fingerprint, face or phone PIN to continue.",
+  "@lockBody": {
+    "description": "Lock screen body."
+  },
+  "lockButton": "Unlock",
+  "@lockButton": {
+    "description": "Lock screen unlock button."
+  },
+  "lockUsePin": "Use phone PIN instead",
+  "@lockUsePin": {
+    "description": "Lock screen alternative."
+  },
+  "lockFailed": "Could not unlock. Try again.",
+  "@lockFailed": {
+    "description": "Lock screen: authentication failed."
+  },
+  "lockChipLocked": "Locked",
+  "@lockChipLocked": {
+    "description": "Lock screen chip."
+  },
+  "lockChipPhone": "On this phone",
+  "@lockChipPhone": {
+    "description": "Lock screen chip."
+  },
+  "lockChipHidden": "Amounts hidden",
+  "@lockChipHidden": {
+    "description": "Lock screen chip."
+  },
+  "lockReason": "Unlock Fincy",
+  "@lockReason": {
+    "description": "Reason text shown in the system unlock prompt."
+  },
+  "signInErrorConflict": "This sign-in is already linked to another Fincy account. Use the method you first signed up with.",
+  "@signInErrorConflict": {
+    "description": "Sign-in error: identity belongs to a different account (409)."
+  },
+  "signInErrorProvider": "This sign-in method is not working right now. Try again later or use another method.",
+  "@signInErrorProvider": {
+    "description": "Sign-in error: provider unavailable (503)."
+  },
+  "lockUnavailable": "This phone has no screen lock or biometric set up. Set one in your phone settings, then try again.",
+  "@lockUnavailable": {
+    "description": "Lock screen: the phone cannot check the owner."
   }
 }

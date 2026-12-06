@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/auth/auth_state.dart';
 import '../../app/import_controller.dart';
 import '../../app/onboarding_flag.dart';
 import '../../app/providers.dart';
@@ -12,13 +13,19 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../platform/contract.g.dart' show SmsPermissionStateMsg;
 import '../../widgets/fincy_button.dart';
+import 'onboarding_flow.dart';
 import 'onboarding_layout.dart';
 
 /// The prominent disclosure that comes right before the system SMS prompt
 /// (`GOOGLE_PLAY_COMPLIANCE.md` §2.3). "Allow SMS access" is the only thing
 /// that asks for the permission; "Not now" leaves a usable app.
+///
+/// With [step] the page is part of the sign-up flow: it moves to the next step
+/// instead of Home or the import screen.
 class SmsDisclosurePage extends ConsumerStatefulWidget {
-  const SmsDisclosurePage({super.key});
+  const SmsDisclosurePage({super.key, this.step});
+
+  final OnboardingStep? step;
 
   @override
   ConsumerState<SmsDisclosurePage> createState() => _SmsDisclosurePageState();
@@ -68,7 +75,7 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
     if (result == SmsPermissionStateMsg.granted) {
       // The controller ends the first-run flow once it sees the grant.
       unawaited(controller.start());
-      if (mounted) context.go('/onboarding/import');
+      await _granted();
       return;
     }
     if (!mounted) return;
@@ -79,7 +86,22 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
     });
   }
 
+  /// Access is on: on to the import screen, or the next sign-up step.
+  Future<void> _granted() async {
+    final step = widget.step;
+    if (step != null) {
+      await ref.read(onboardingFlowProvider).advance(step);
+    } else if (mounted) {
+      context.go('/onboarding/import');
+    }
+  }
+
   Future<void> _notNow() async {
+    final step = widget.step;
+    if (step != null) {
+      await ref.read(onboardingFlowProvider).advance(step);
+      return;
+    }
     await markOnboarded(ref.read(keyStoreProvider));
     if (mounted) context.go('/home');
   }
@@ -89,7 +111,7 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
     // Access granted in system settings (Open settings, then back to the app):
     // the resume check sees it and the page moves on to the import.
     ref.listen(smsPermissionGrantedProvider, (_, granted) {
-      if (granted == true) context.go('/onboarding/import');
+      if (granted == true) unawaited(_granted());
     });
     final l10n = AppLocalizations.of(context);
     final permanent = _permission == SmsPermissionStateMsg.permanentlyDenied;

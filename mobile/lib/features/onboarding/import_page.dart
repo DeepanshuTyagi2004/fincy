@@ -5,18 +5,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/auth/auth_state.dart';
 import '../../app/import_controller.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
+import 'onboarding_flow.dart';
 import 'onboarding_layout.dart';
 
 /// Progress of the history import right after SMS access is granted. The
 /// import belongs to the app-scoped controller, so leaving this page never
 /// stops it.
+///
+/// With [step] the page is the last sign-up step: its button ends the first
+/// run instead of going Home directly.
 class ImportPage extends ConsumerWidget {
-  const ImportPage({super.key});
+  const ImportPage({super.key, this.step});
+
+  final OnboardingStep? step;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,7 +77,9 @@ class ImportPage extends ConsumerWidget {
             kind: FincyButtonKind.secondary,
             onPressed: () => unawaited(controller.start()),
           ),
-        if (status is ImportPermissionMissing)
+        // In the sign-up flow the SMS step is behind us; the redirect would
+        // send this button straight back.
+        if (status is ImportPermissionMissing && step == null)
           FincyButton(
             label: l10n.disclosureAllow,
             kind: FincyButtonKind.secondary,
@@ -78,7 +87,9 @@ class ImportPage extends ConsumerWidget {
           ),
         FincyButton(
           label: l10n.importContinue,
-          onPressed: () => context.go('/home'),
+          onPressed: () => step == null
+              ? context.go('/home')
+              : unawaited(ref.read(onboardingFlowProvider).advance(step!)),
         ),
       ],
     );

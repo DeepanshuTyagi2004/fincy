@@ -2,14 +2,22 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import 'auth/auth_redirect.dart';
+import 'auth/auth_state.dart';
 import 'routes.dart';
 
+import '../features/auth/otp_page.dart';
+import '../features/auth/sign_in_page.dart';
 import '../features/budgets/budget_new_page.dart';
 import '../features/budgets/budgets_page.dart';
 import '../features/home/home_page.dart';
-import '../features/insights/insights_page.dart';
 import '../features/inbox/inbox_page.dart';
+import '../features/insights/insights_page.dart';
+import '../features/lock/lock_page.dart';
 import '../features/onboarding/import_page.dart';
+import '../features/onboarding/name_page.dart';
+import '../features/onboarding/notifications_page.dart';
+import '../features/onboarding/shortcuts_page.dart';
+import '../features/onboarding/swipes_page.dart';
 import '../features/onboarding/sms_disclosure_page.dart';
 import '../features/onboarding/welcome_page.dart';
 import '../features/profile/data_pages.dart';
@@ -45,6 +53,21 @@ GoRouter createRouter({
       : (context, state) => authRedirect(auth.current, state.matchedLocation),
   errorBuilder: (_, _) => const NotFoundPage(),
   routes: [
+    GoRoute(path: Routes.signIn, builder: (_, _) => const SignInPage()),
+    GoRoute(path: Routes.otp, builder: (_, _) => const OtpPage()),
+    GoRoute(path: Routes.name, builder: (_, _) => const NamePage()),
+    GoRoute(path: Routes.swipes, builder: (_, _) => const SwipesPage()),
+    GoRoute(
+      path: Routes.sms,
+      builder: (_, _) => const SmsDisclosurePage(step: OnboardingStep.sms),
+    ),
+    GoRoute(path: Routes.shortcuts, builder: (_, _) => const ShortcutsPage()),
+    GoRoute(path: Routes.notif, builder: (_, _) => const NotificationsPage()),
+    GoRoute(
+      path: Routes.import,
+      builder: (_, _) => const ImportPage(step: OnboardingStep.import),
+    ),
+    GoRoute(path: Routes.lock, builder: (_, _) => const LockPage()),
     for (final path in Routes.placeholders)
       GoRoute(
         path: path,
