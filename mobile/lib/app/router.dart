@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import 'auth/auth_redirect.dart';
+import 'routes.dart';
+
 import '../features/budgets/budgets_page.dart';
 import '../features/home/home_page.dart';
 import '../features/insights/insights_page.dart';
@@ -9,6 +12,7 @@ import '../features/onboarding/sms_disclosure_page.dart';
 import '../features/onboarding/welcome_page.dart';
 import '../features/shell/fade_through_branches.dart';
 import '../features/shell/not_found_page.dart';
+import '../features/shell/placeholder_page.dart';
 import '../features/shell/shell_page.dart';
 import '../features/splits/splits_page.dart';
 import '../features/transaction/container_transform.dart';
@@ -18,10 +22,26 @@ import '../features/transaction/transaction_page.dart';
 /// the transaction detail pushed above the shell, and the onboarding screens
 /// (welcome, SMS disclosure, import progress). A first run starts on
 /// `/onboarding`.
-GoRouter createRouter({String initialLocation = '/home'}) => GoRouter(
+///
+/// With [auth], routes follow the auth state ([authRedirect]); without it
+/// every route is open, which the screens' tests rely on. The other routes of
+/// [Routes.placeholders] show a [PlaceholderPage] until their screen exists.
+GoRouter createRouter({
+  String initialLocation = Routes.home,
+  AuthRouting? auth,
+}) => GoRouter(
   initialLocation: initialLocation,
+  refreshListenable: auth,
+  redirect: auth == null
+      ? null
+      : (context, state) => authRedirect(auth.current, state.matchedLocation),
   errorBuilder: (_, _) => const NotFoundPage(),
   routes: [
+    for (final path in Routes.placeholders)
+      GoRoute(
+        path: path,
+        builder: (_, _) => PlaceholderPage(path: path),
+      ),
     StatefulShellRoute(
       builder: (context, state, shell) => ShellPage(navigationShell: shell),
       navigatorContainerBuilder: (context, shell, children) =>
