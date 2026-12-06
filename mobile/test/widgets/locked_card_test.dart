@@ -74,4 +74,33 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('preview cannot take focus and the title is a header', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpFincy(
+      tester,
+      _card(
+        preview: TextButton(onPressed: () {}, child: const Text('inside')),
+      ),
+      disableAnimations: true,
+    );
+    expect(
+      find.ancestor(
+        of: find.text('inside'),
+        matching: find.byType(ExcludeFocus),
+      ),
+      findsWidgets,
+    );
+    expect(
+      tester.getSemantics(find.text('Trends are on Premium')),
+      matchesSemantics(
+        label: 'Trends are on Premium',
+        isHeader: true,
+        textDirection: TextDirection.ltr,
+      ),
+    );
+    handle.dispose();
+  });
 }

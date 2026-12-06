@@ -75,15 +75,17 @@ class _RingsState extends State<Rings> with SingleTickerProviderStateMixin {
         alignment: Alignment.center,
         children: [
           ExcludeSemantics(
-            child: CustomPaint(
-              size: box,
-              painter: _RingsPainter(
-                diameters: [
-                  for (var k = 1; k <= widget.ringCount; k++) _diameter(k),
-                ],
-                turns: _controller,
-                line: colors.glassLine,
-                node: colors.accent,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: box,
+                painter: _RingsPainter(
+                  diameters: [
+                    for (var k = 1; k <= widget.ringCount; k++) _diameter(k),
+                  ],
+                  turns: _controller,
+                  line: colors.rgLine,
+                  node: colors.accent,
+                ),
               ),
             ),
           ),

@@ -11,7 +11,7 @@ class _From extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     body: Align(
       alignment: Alignment.topLeft,
-      child: FincyFlight(
+      child: FincyFlight.tag(
         'orb',
         child: const SizedBox.square(dimension: 40, child: Text('from')),
       ),
@@ -33,7 +33,7 @@ class _To extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     body: Align(
       alignment: Alignment.bottomRight,
-      child: FincyFlight(
+      child: FincyFlight.tag(
         'orb',
         child: const SizedBox.square(dimension: 80, child: Text('to')),
       ),
@@ -42,6 +42,34 @@ class _To extends StatelessWidget {
 }
 
 void main() {
+  test('FlightTag has value equality and never equals a bare id', () {
+    expect(const FlightTag('a'), const FlightTag('a'));
+    expect(const FlightTag('a').hashCode, const FlightTag('a').hashCode);
+    expect(const FlightTag('a'), isNot(const FlightTag('b')));
+    expect(const FlightTag('a').id == 'a', isTrue);
+    expect(Object() == const FlightTag('a'), isFalse);
+    expect(const FlightTag('a').toString(), 'FlightTag(a)');
+  });
+
+  testWidgets('two flights with the same id pair as one Hero tag', (
+    tester,
+  ) async {
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: Column(
+          children: [
+            FincyFlight.tag('a', child: const Text('1')),
+            FincyFlight.tag('b', child: const Text('2')),
+          ],
+        ),
+      ),
+    );
+    final tags = tester.widgetList<Hero>(find.byType(Hero)).map((h) => h.tag);
+    expect(tags, [const FlightTag('a'), const FlightTag('b')]);
+    expect(tags.first, isNot('a'));
+  });
+
   test('the flight is the emphasized 480 ms curve', () {
     expect(FlightTokens.duration, const Duration(milliseconds: 480));
     expect(FlightTokens.curve, const Cubic(.05, .7, .1, 1));
@@ -69,7 +97,7 @@ void main() {
   testWidgets('the rect tween eases on the emphasized curve', (tester) async {
     await pumpFincy(
       tester,
-      const Scaffold(body: FincyFlight('t', child: SizedBox())),
+      Scaffold(body: FincyFlight.tag('t', child: SizedBox())),
     );
     final hero = tester.widget<Hero>(find.byType(Hero));
     const a = Rect.fromLTWH(0, 0, 10, 10);
@@ -84,7 +112,7 @@ void main() {
   testWidgets('reduced motion: no travel, fade in', (tester) async {
     await pumpFincy(
       tester,
-      const Scaffold(body: FincyFlight('t', child: Text('x'))),
+      Scaffold(body: FincyFlight.tag('t', child: Text('x'))),
       disableAnimations: true,
     );
     final hero = tester.widget<Hero>(find.byType(Hero));

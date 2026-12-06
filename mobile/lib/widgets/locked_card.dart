@@ -38,26 +38,28 @@ class LockedCard extends StatelessWidget {
         children: [
           Positioned.fill(
             child: ExcludeSemantics(
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: LockTokens.previewOpacity,
-                  child: ImageFiltered(
-                    imageFilter: ImageFilter.blur(
-                      sigmaX: LockTokens.previewBlur,
-                      sigmaY: LockTokens.previewBlur,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(Space.s16),
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child:
-                            preview ??
-                            const DotMatrix.bars(
-                              LockTokens.previewBars,
-                              semanticsLabel: '',
-                              step: LockTokens.previewStep,
-                              radius: LockTokens.previewDotRadius,
-                            ),
+              child: ExcludeFocus(
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: LockTokens.previewOpacity,
+                    child: ImageFiltered(
+                      imageFilter: ImageFilter.blur(
+                        sigmaX: LockTokens.previewBlur,
+                        sigmaY: LockTokens.previewBlur,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(Space.s16),
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child:
+                              preview ??
+                              const DotMatrix.bars(
+                                LockTokens.previewBars,
+                                semanticsLabel: '',
+                                step: LockTokens.previewStep,
+                                radius: LockTokens.previewDotRadius,
+                              ),
+                        ),
                       ),
                     ),
                   ),
@@ -90,10 +92,13 @@ class LockedCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: Space.s8),
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: theme.titleLarge,
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: theme.titleLarge,
+                      ),
                     ),
                     const SizedBox(height: Space.s8),
                     Text(
