@@ -239,7 +239,7 @@ class _Detail extends StatelessWidget {
           const SizedBox(height: Space.s16),
           Entrance(
             index: 3,
-            child: _Actions(
+            child: ButtonPair(
               secondary: FincyButton(
                 label: l10n.txnChangeCategory,
                 kind: FincyButtonKind.secondary,
@@ -259,32 +259,6 @@ class _Detail extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The two buttons side by side, stacked at large text sizes.
-class _Actions extends StatelessWidget {
-  const _Actions({required this.secondary, required this.primary});
-
-  final Widget secondary;
-  final Widget primary;
-
-  @override
-  Widget build(BuildContext context) => stackButtons(context)
-      ? Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            secondary,
-            const SizedBox(height: Space.s12),
-            primary,
-          ],
-        )
-      : Row(
-          children: [
-            Expanded(child: secondary),
-            const SizedBox(width: Space.s12),
-            Expanded(child: primary),
-          ],
-        );
 }
 
 class _DetailRow extends StatelessWidget {

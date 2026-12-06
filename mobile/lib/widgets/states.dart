@@ -60,7 +60,8 @@ class EmptyState extends StatelessWidget {
   );
 }
 
-/// Something failed. Says what and offers the retry.
+/// Something failed. Says what and offers the retry, and optionally a second,
+/// quieter way out ([secondaryLabel] with [onSecondary], both or neither).
 class ErrorState extends StatelessWidget {
   const ErrorState({
     super.key,
@@ -68,12 +69,16 @@ class ErrorState extends StatelessWidget {
     required this.message,
     required this.actionLabel,
     required this.onAction,
-  });
+    this.secondaryLabel,
+    this.onSecondary,
+  }) : assert((secondaryLabel == null) == (onSecondary == null));
 
   final String title;
   final String message;
   final String actionLabel;
   final VoidCallback onAction;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
 
   @override
   Widget build(BuildContext context) => _StateLayout(
@@ -83,6 +88,8 @@ class ErrorState extends StatelessWidget {
     message: message,
     actionLabel: actionLabel,
     onAction: onAction,
+    secondaryLabel: secondaryLabel,
+    onSecondary: onSecondary,
     liveRegion: true,
   );
 }
@@ -113,6 +120,32 @@ class PermissionState extends StatelessWidget {
   );
 }
 
+/// Two buttons side by side, stacked at large text sizes.
+class ButtonPair extends StatelessWidget {
+  const ButtonPair({super.key, required this.secondary, required this.primary});
+
+  final Widget secondary;
+  final Widget primary;
+
+  @override
+  Widget build(BuildContext context) => stackButtons(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            secondary,
+            const SizedBox(height: Space.s12),
+            primary,
+          ],
+        )
+      : Row(
+          children: [
+            Expanded(child: secondary),
+            const SizedBox(width: Space.s12),
+            Expanded(child: primary),
+          ],
+        );
+}
+
 /// Shared layout: centred, scrolls when text scale or a short screen needs
 /// the room.
 class _StateLayout extends StatelessWidget {
@@ -124,6 +157,8 @@ class _StateLayout extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.secondaryLabel,
+    this.onSecondary,
     this.liveRegion = false,
   });
 
@@ -134,6 +169,8 @@ class _StateLayout extends StatelessWidget {
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
   final bool liveRegion;
 
   @override
@@ -177,7 +214,20 @@ class _StateLayout extends StatelessWidget {
                   ),
                   if (actionLabel != null) ...[
                     const SizedBox(height: Space.s24),
-                    FincyButton(label: actionLabel!, onPressed: onAction),
+                    if (secondaryLabel == null)
+                      FincyButton(label: actionLabel!, onPressed: onAction)
+                    else
+                      ButtonPair(
+                        secondary: FincyButton(
+                          label: secondaryLabel!,
+                          onPressed: onSecondary,
+                          kind: FincyButtonKind.secondary,
+                        ),
+                        primary: FincyButton(
+                          label: actionLabel!,
+                          onPressed: onAction,
+                        ),
+                      ),
                   ],
                 ],
               ),

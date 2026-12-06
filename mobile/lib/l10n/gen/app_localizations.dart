@@ -861,6 +861,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get startupErrorRetry;
+
+  /// Title of the launch failure screen when the phone's secure storage did not give up the data key.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy can\'t unlock your data'**
+  String get startupKeyErrorTitle;
+
+  /// Message of the launch failure screen for a secure storage failure. Never shows the error text.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone\'s secure storage didn\'t respond. Unlock your phone, then try again. Your saved data is not deleted.'**
+  String get startupKeyErrorMessage;
+
+  /// Secondary button on the launch failure screen, and the confirm button of its dialog, that replaces the ledger with an empty one.
+  ///
+  /// In en, this message translates to:
+  /// **'Start fresh'**
+  String get startupStartFresh;
+
+  /// Title of the dialog that confirms starting over with an empty ledger.
+  ///
+  /// In en, this message translates to:
+  /// **'Start fresh?'**
+  String get startFreshConfirmTitle;
+
+  /// Message of the dialog that confirms starting over with an empty ledger.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy will start with an empty ledger. Your current data can\'t be opened again. Transactions from SMS are imported again where your phone allows it.'**
+  String get startFreshConfirmMessage;
+
+  /// Button that closes a confirm dialog without doing anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
 }
 
 class _AppLocalizationsDelegate

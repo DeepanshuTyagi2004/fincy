@@ -69,7 +69,7 @@ packages/fincy_engine/          PURE DART. pubspec: drift, meta, crypto. NO flut
   lib/src/sync/                 wire (SyncEnvelope), outbox
 lib/                            Flutter app, THIN
   main.dart, background_main.dart   UI and headless entrypoints, one bootstrap
-  app/bootstrap.dart            builds the DB executor and keys, opens the engine (sole drift import)
+  app/bootstrap.dart            builds the DB executor and keys, opens the engine (sole drift import); key read errors retry, then `KeyStoreUnavailable` (never a silent reset)
   app/providers.dart            Riverpod over engine streams and the one command door
   app/theme/                    design tokens: ColorScheme, FincyColors, TextTheme, Space, Radii, Durations (UI_RULES.md)
   app/format.dart               the one money and date formatter (₹ Indian grouping, IST)

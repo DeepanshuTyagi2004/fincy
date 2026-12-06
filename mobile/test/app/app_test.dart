@@ -8,6 +8,7 @@ import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/onboarding/welcome_page.dart';
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -140,6 +141,113 @@ void main() {
       });
     }
 
+    for (final dark in [true, false]) {
+      testWidgets('a key read failure offers Start fresh '
+          '(dark: $dark, 320 dp, text 2.0)', (tester) async {
+        final store = _ReadDown()..down = true;
+        final app = (await tester.runAsync(() => startWith(store)))!;
+        setUpView(tester, dark: dark, scale: 2);
+        tester.view.physicalSize = const Size(320, 568);
+        await tester.pumpWidget(app);
+        await tester.pumpAndSettle();
+        expect(find.text("Fincy can't unlock your data"), findsOneWidget);
+        expect(find.textContaining('secure storage'), findsOneWidget);
+        expect(find.text('Try again'), findsOneWidget);
+        expect(find.text('Start fresh'), findsOneWidget);
+        expect(find.textContaining('secret-detail'), findsNothing);
+        await tester.ensureVisible(find.text('Start fresh'));
+        await tester.tap(find.text('Start fresh'));
+        await tester.pumpAndSettle();
+        expect(find.text('Start fresh?'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('Start fresh then Cancel does not open anything', (
+      tester,
+    ) async {
+      final store = _ReadDown()..down = true;
+      final app = (await tester.runAsync(() => startWith(store)))!;
+      setUpView(tester);
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+      store.readNames.clear();
+      await tester.tap(find.text('Start fresh'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Start fresh?'), findsNothing);
+      expect(find.text("Fincy can't unlock your data"), findsOneWidget);
+      expect(store.writes, 0);
+      expect(store.readNames, isEmpty);
+    });
+
+    testWidgets('Start fresh then confirm opens the app with new keys', (
+      tester,
+    ) async {
+      final store = _ReadDown()..down = true;
+      final app = (await tester.runAsync(() => startWith(store)))!;
+      setUpView(tester);
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+      store.readNames.clear();
+      await tester.tap(find.text('Start fresh'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FincyButton, 'Start fresh').last);
+      await _untilWelcome(tester);
+      expect(find.byType(WelcomePage), findsOneWidget);
+      // Start over writes both keys and reads none of them.
+      expect(store.values['ledger_db_key'], hasLength(32));
+      expect(store.values['fingerprint_key'], hasLength(32));
+      expect(store.readNames, ['onboarding_done']);
+      await finish(tester);
+    });
+
+    testWidgets('a generic failure has no Start fresh', (tester) async {
+      final store = _FlakyKeys()..failWrites = true;
+      final app = (await tester.runAsync(() => startWith(store)))!;
+      setUpView(tester);
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+      expect(find.text('Fincy could not start'), findsOneWidget);
+      expect(find.text('Start fresh'), findsNothing);
+    });
+
+    testWidgets('Try again switches the screen when the failure changes', (
+      tester,
+    ) async {
+      final store = _ReadDown()..down = true;
+      final app = (await tester.runAsync(() => startWith(store)))!;
+      setUpView(tester);
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+      store
+        ..down = false
+        ..failWrites = true;
+      await tester.tap(find.text('Try again'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Fincy could not start'), findsOneWidget);
+      expect(find.text('Start fresh'), findsNothing);
+    });
+
+    testWidgets('Try again starts the app after a key read failure', (
+      tester,
+    ) async {
+      final store = _ReadDown()..down = true;
+      final app = (await tester.runAsync(() => startWith(store)))!;
+      setUpView(tester);
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+      store.down = false;
+      await tester.tap(find.text('Try again'));
+      await _untilWelcome(tester);
+      expect(find.byType(WelcomePage), findsOneWidget);
+      await finish(tester);
+    });
+
     testWidgets('Try again starts the app when the second attempt works', (
       tester,
     ) async {
@@ -152,17 +260,7 @@ void main() {
 
       store.failWrites = false;
       await tester.tap(find.text('Try again'));
-      for (
-        var i = 0;
-        i < 20 && find.byType(WelcomePage).evaluate().isEmpty;
-        i++
-      ) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
-        await tester.pump();
-      }
-      await tester.pumpAndSettle();
+      await _untilWelcome(tester);
       expect(find.byType(WelcomePage), findsOneWidget);
       expect(find.text('Fincy could not start'), findsNothing);
       await finish(tester);
@@ -207,6 +305,38 @@ class _FlakyKeys extends MemoryKeyStore {
   Future<void> write(String name, List<int> value) async {
     writes++;
     await hold?.future;
+    if (failWrites) throw StateError('secret-detail');
+    await super.write(name, value);
+  }
+}
+
+Future<void> _untilWelcome(WidgetTester tester) async {
+  for (var i = 0; i < 30 && find.byType(WelcomePage).evaluate().isEmpty; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
+/// Reads throw while [down]; writes can fail too.
+class _ReadDown extends MemoryKeyStore {
+  bool down = false;
+  bool failWrites = false;
+  final readNames = <String>[];
+  int writes = 0;
+
+  @override
+  Future<List<int>?> read(String name) {
+    readNames.add(name);
+    if (down) throw StateError('secret-detail');
+    return super.read(name);
+  }
+
+  @override
+  Future<void> write(String name, List<int> value) async {
+    writes++;
     if (failWrites) throw StateError('secret-detail');
     await super.write(name, value);
   }

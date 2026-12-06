@@ -31,22 +31,39 @@ class _ThrowingDb implements CommonDatabase {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Reads throw, as a decrypt error from the plugin would; writes go through.
+/// Reads throw, as a decrypt error from the plugin would, for the first
+/// [failures] calls (all of them by default); writes are recorded.
 class _ReadFailsKeyStore implements KeyStore {
-  _ReadFailsKeyStore(this._inner);
+  _ReadFailsKeyStore(this._inner, {this.failures = 1 << 30});
 
   final MemoryKeyStore _inner;
+  final int failures;
   int reads = 0;
+  final writes = <String>[];
 
   @override
   Future<List<int>?> read(String name) {
-    reads++;
-    throw StateError('decrypt failed key=abcd');
+    if (reads++ < failures) throw StateError('decrypt failed key=abcd');
+    return _inner.read(name);
   }
 
   @override
-  Future<void> write(String name, List<int> value) => _inner.write(name, value);
+  Future<void> write(String name, List<int> value) {
+    writes.add(name);
+    return _inner.write(name, value);
+  }
 }
+
+/// Never read: proves a start over leaves the old keys alone.
+class _NoReadKeyStore extends MemoryKeyStore {
+  @override
+  Future<List<int>?> read(String name) => throw StateError('read $name');
+}
+
+Map<String, List<int>> _snapshot(Directory dir) => {
+  for (final f in dir.listSync().whereType<File>())
+    f.uri.pathSegments.last: f.readAsBytesSync(),
+};
 
 List<Map<String, Object?>> _fixtures() =>
     (jsonDecode(
@@ -237,22 +254,124 @@ void main() {
     expect(host.excluded, isNotEmpty);
   });
 
-  test('an unreadable key store entry counts as a lost key', () async {
+  Future<AppStart> startWith(
+    KeyStore store, {
+    bool startOver = false,
+    List<Duration>? waits,
+  }) => bootstrap(
+    keys: store,
+    dataDir: dir,
+    bundleJson: bundleJson,
+    host: host,
+    startOver: startOver,
+    wait: (d) async => waits?.add(d),
+  );
+
+  Future<void> seedLedger() async {
     final first = await start();
     await first.engine.ingest([_sms('hdfc_upi_sent')]);
     await first.engine.close();
-    final broken = _ReadFailsKeyStore(keys);
+  }
+
+  test(
+    'a read that throws once is retried and the stored key is used',
+    () async {
+      await seedLedger();
+      final stored = {
+        for (final e in keys.values.entries) e.key: List<int>.of(e.value),
+      };
+      final flaky = _ReadFailsKeyStore(keys, failures: 1);
+      final waits = <Duration>[];
+      final second = await startWith(flaky, waits: waits);
+      addTearDown(second.engine.close);
+      expect(second.startedFresh, isFalse);
+      expect(flaky.writes, isEmpty);
+      expect(keys.values, stored);
+      expect(waits, [const Duration(milliseconds: 200)]);
+      expect(await second.engine.watchLedger().first, hasLength(1));
+    },
+  );
+
+  test(
+    'three failed reads throw KeyStoreUnavailable and touch nothing',
+    () async {
+      await seedLedger();
+      for (final side in ['-journal', '-wal', '-shm']) {
+        File('${dir.path}/fincy.db$side').writeAsStringSync('side$side');
+      }
+      final before = _snapshot(dir);
+      final broken = _ReadFailsKeyStore(keys);
+      final waits = <Duration>[];
+      await expectLater(
+        startWith(broken, waits: waits),
+        throwsA(isA<KeyStoreUnavailable>()),
+      );
+      expect(broken.reads, 3);
+      expect(broken.writes, isEmpty);
+      expect(waits, [
+        const Duration(milliseconds: 200),
+        const Duration(milliseconds: 400),
+      ]);
+      final after = _snapshot(dir);
+      expect(after.keys, unorderedEquals(before.keys));
+      for (final name in before.keys) {
+        expect(after[name], before[name], reason: name);
+      }
+    },
+  );
+
+  test('KeyStoreUnavailable text carries no cause or key', () {
+    final text = const KeyStoreUnavailable().toString();
+    expect(text, isNot(contains('abcd')));
+    expect(text, isNot(contains('decrypt')));
+    expect(text, contains('KeyStoreUnavailable'));
+  });
+
+  test('the default wait really waits', () async {
+    // Default `wait` is Future.delayed; one real 200 ms retry covers it.
+    await seedLedger();
+    final flaky = _ReadFailsKeyStore(keys, failures: 1);
     final second = await bootstrap(
-      keys: broken,
+      keys: flaky,
       dataDir: dir,
       bundleJson: bundleJson,
       host: host,
     );
     addTearDown(second.engine.close);
+    expect(second.startedFresh, isFalse);
+  });
+
+  for (final (label, value) in [
+    ('16 bytes', List<int>.filled(16, 1)),
+    ('33 bytes', List<int>.filled(33, 1)),
+  ]) {
+    test('a stored key of $label counts as a lost key', () async {
+      await seedLedger();
+      keys.values['ledger_db_key'] = value;
+      final second = await start();
+      addTearDown(second.engine.close);
+      expect(second.startedFresh, isTrue);
+      expect(keys.values['ledger_db_key'], hasLength(32));
+    });
+  }
+
+  test('start over replaces both keys without reading them', () async {
+    await seedLedger();
+    final oldDb = List<int>.of(keys.values['ledger_db_key']!);
+    final oldFingerprint = List<int>.of(keys.values['fingerprint_key']!);
+    final store = _NoReadKeyStore()..values.addAll(keys.values);
+    final second = await startWith(store, startOver: true);
+    addTearDown(second.engine.close);
     expect(second.startedFresh, isTrue);
-    expect(broken.reads, greaterThan(0));
-    // The fresh keys were written; the failure text never surfaced.
-    expect(keys.values['ledger_db_key'], hasLength(32));
+    expect(store.values['ledger_db_key'], hasLength(32));
+    expect(store.values['ledger_db_key'], isNot(oldDb));
+    expect(store.values['fingerprint_key'], isNot(oldFingerprint));
+    expect(await second.engine.watchLedger().first, isEmpty);
+    final names = dir.listSync().map((e) => e.uri.pathSegments.last);
+    expect(
+      names.where((n) => n.startsWith('fincy.db.unreadable-')),
+      hasLength(1),
+    );
   });
 
   test('PRAGMA key failure hides the statement and key', () {
