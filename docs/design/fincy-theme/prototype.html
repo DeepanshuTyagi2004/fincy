@@ -406,6 +406,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .still .pie,.still .pie .dots circle{animation:none!important}.still .pie{opacity:1!important}
 .still body{min-height:0}.still .wrap{padding:0;display:block;min-height:0}.still .side,.still .splash{display:none}
 .still .phone{border-radius:0;box-shadow:none}
+#flow{position:absolute;inset:0;z-index:42;background:var(--bg)}#flow[hidden]{display:none}
+.fs{position:absolute;inset:0;display:none;background:var(--bg);overflow:hidden}.fs.show{display:block}
+.fs .h2{padding:62px 24px 0}
+.side h2.rv{margin-top:6px}.side .ctl .num{font-size:14px;margin-left:8px;color:var(--text)}
 </style>
 </head>
 <body>
@@ -417,6 +421,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
     <div class="ctl"><span>Theme</span><div class="seg2" id="themeSeg"><button data-theme-set="dark" aria-pressed="true">Dark</button><button data-theme-set="light" aria-pressed="false">Light</button></div></div>
     <div class="ctl"><span>Motion</span><div class="seg2" id="motionSeg"><button data-motion-set="full" aria-pressed="true">Full</button><button data-motion-set="reduce" aria-pressed="false">Reduced</button></div></div>
     <button class="rp" id="replay">Replay intro</button>
+    <h2 class="rv">Review controls</h2>
+    <div class="ctl"><span>Start as</span><div class="seg2" id="startSeg"><button data-start="new" aria-pressed="false">New</button><button data-start="returning" aria-pressed="false">Returning</button><button data-start="signed" aria-pressed="true">Signed in</button></div></div>
+    <div class="ctl"><span>Platform</span><div class="seg2" id="platformSeg"><button data-platform="android" aria-pressed="true">Android</button><button data-platform="ios" aria-pressed="false">iOS</button></div></div>
+    <div class="ctl"><span>Truecaller</span><div class="seg2" id="tcSeg"><button data-tc="on" aria-pressed="true">On</button><button data-tc="off" aria-pressed="false">Off</button></div></div>
+    <div class="ctl"><span>Plan</span><div class="seg2" id="planSeg"><button data-plan="premium" aria-pressed="true">Premium</button><button data-plan="free" aria-pressed="false">Free</button></div></div>
+    <div class="ctl"><span>Splits today<b class="num" id="splitsToday">0</b></span><div class="seg2"><button id="splitsReset">Reset</button></div></div>
+    <div class="ctl"><span>Orb</span><div class="seg2" id="orbSeg"><button data-orb-state="calm" aria-pressed="true">Calm</button><button data-orb-state="over" aria-pressed="false">Over</button><button data-orb-state="payday" aria-pressed="false">Payday</button></div></div>
+    <button class="rp" id="simPay" style="margin:0 0 24px">Simulate a payment</button>
     <h2>Try this</h2>
     <ol>
       <li><b>⇅ on Home</b> swaps spent and received, with a count-up.</li>
@@ -670,7 +682,7 @@ void main(){
   }
   const still_t = (o) => orbSeed(o.dataset.orb) * .37 + 3; // fixed frame per seed for reduced motion and stills
   function live(o) { // only orbs on a shown screen, open sheet or chooser animate; others keep their last frame
-    const host = o.closest('.scr,.sheet,.chooser');
+    const host = o.closest('.scr,.sheet,.chooser,.fs');
     return !host || host.classList.contains('show') || host.classList.contains('on');
   }
   function frame(now) {
@@ -1057,6 +1069,9 @@ const chooserHTML = `<div class="chooser" id="chooser" role="dialog" aria-label=
     <div class="ch-acts"><button class="pill p" data-act="split-new">${ic('divide')}Split</button><button class="pill p" data-act="add-new">${ic('plus')}Add expense</button></div>
   </div>
 </div>`;
+// ---------- flow screens (filled by later tasks) ----------
+const flowHTML = `<section class="fs" data-f="signin"><div class="h2">Sign in</div></section><section class="fs" data-f="lock"><div class="h2">Welcome back</div></section>`;
+
 phone.innerHTML = `
   ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}
   ${statusBar}
@@ -1068,14 +1083,38 @@ phone.innerHTML = `
     <button class="ni p" data-go="budgets">${ic('target')}<span>Budgets</span></button>
     <button class="ni p" data-go="splits">${ic('users')}<span>Splits</span></button>
   </nav>
+  <div id="flow" hidden>${flowHTML}</div>
   <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${sysPromptHTML}
   <div class="splash gone" id="splash"><div class="lg"><span id="logo"></span><span class="bd"></span></div></div>
   <div class="homebar"></div>`;
 
 // ---------- state ----------
-const S = { contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm' }; // split: payment id to the group it was split in ('' for none)
+const S = { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, start: 'signed', flow: [], contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm' }; // split: payment id to the group it was split in ('' for none)
 const scr = (n) => $(`[data-s="${n}"]`, phone);
 const reduced = () => html.classList.contains('reduce');
+
+const fs = (n) => $(`[data-f="${n}"]`, phone);
+const flowEl = () => $('#flow', phone);
+// shared-axis step (MOTION.md: 30 px, 120 ms accelerate out, 300 ms emphasized in; fades under reduced motion)
+function flowGo(name, dir = 1) {
+  const to = fs(name), box = flowEl(), from = $('.fs.show', phone);
+  if (!to || from === to) return;
+  if (from && dir > 0) S.flow.push(from.dataset.f);
+  const rm = reduced(), d = dir >= 0 ? 1 : -1;
+  const show = () => {
+    box.hidden = false; to.classList.add('show'); Orbs.sync();
+    to.animate(rm ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateX(${30 * d}px)` }, { opacity: 1, transform: 'none' }], { duration: rm ? 120 : 300, easing: E.emph });
+  };
+  if (!from) return show();
+  const a = from.animate(rm ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-30 * d}px)` }], { duration: 120, easing: E.accel, fill: 'forwards' });
+  a.onfinish = () => { from.classList.remove('show'); a.cancel(); show(); };
+}
+function flowBack() { if (!S.flow.length) return flowExit(); flowGo(S.flow.pop(), -1); }
+function flowClose() {
+  $$('.fs', phone).forEach((f) => { f.classList.remove('show'); f.getAnimations().forEach((a) => a.cancel()); });
+  flowEl().hidden = true; S.flow = []; Orbs.sync();
+}
+function flowExit() { flowClose(); scr('home').classList.add('show'); enter(scr('home')); }
 
 function enter(el) {
   $$('[data-in]', el).forEach((n, k) => n.style.setProperty('--k', k));
@@ -1630,17 +1669,20 @@ phone.addEventListener('click', (e) => {
 });
 
 // ---------- splash ----------
-function splash() {
+function splash(next) { // next: flow screen to open after the splash; none lands on Home
   const sp = $('#splash', phone);
+  const handoff = () => (next ? flowGo(next) : enter(scr('home')));
   $('#logo', phone).innerHTML = dmText('fincy', { step: 11, r: 4.4, off: false, scatter: true, on: 'var(--text)' });
   sp.classList.remove('gone', 'out');
-  if (reduced()) { setTimeout(() => sp.classList.add('out'), 500); setTimeout(() => { sp.classList.add('gone'); enter(scr('home')); }, 800); return; }
-  setTimeout(() => sp.classList.add('out'), 1700);
-  setTimeout(() => enter(scr('home')), 1800);
-  setTimeout(() => sp.classList.add('gone'), 2300);
+  if (reduced()) { spLater(() => sp.classList.add('out'), 500); spLater(() => { sp.classList.add('gone'); handoff(); }, 800); return; }
+  spLater(() => sp.classList.add('out'), 1700);
+  spLater(handoff, 1800);
+  spLater(() => sp.classList.add('gone'), 2300);
 }
 function reset() {
   spTimers.splice(0).forEach(clearTimeout); S.sp.pending = null;
+  flowClose(); Orbs.setState('calm'); $('#splash', phone).classList.add('gone');
+  Object.assign(S, { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, start: 'signed' }); syncCtl();
   closeSheet(); closeChooser();
   for (const id of Object.keys(GROUPS)) if (GROUPS[id].added) delete GROUPS[id];
   $$('#groups [data-new]', phone).forEach((n) => n.remove());
@@ -1660,6 +1702,27 @@ function reset() {
 }
 
 // ---------- controls ----------
+const STILLS = {}; // setup per new still view (#still-<theme>-<view>); later tasks register theirs here
+function startAs(mode) {
+  reset(); S.start = mode; syncCtl();
+  scr('home').classList.add('show');
+  splash(mode === 'new' ? 'signin' : mode === 'returning' ? 'lock' : undefined);
+}
+function setPlan(p) { S.plan = p; syncCtl(); }
+function setPlatform(p) { S.platform = p; syncCtl(); }
+function syncCtl() {
+  const press = (sel, attr, v) => $$(`${sel} button`).forEach((b) => b.setAttribute('aria-pressed', b.dataset[attr] === v));
+  press('#startSeg', 'start', S.start); press('#platformSeg', 'platform', S.platform); press('#planSeg', 'plan', S.plan);
+  press('#tcSeg', 'tc', S.truecaller ? 'on' : 'off'); press('#orbSeg', 'orbState', S.orb);
+  $('#splitsToday').textContent = S.splitsToday;
+}
+$('#startSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) startAs(b.dataset.start); });
+$('#platformSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setPlatform(b.dataset.platform); });
+$('#planSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setPlan(b.dataset.plan); });
+$('#tcSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { S.truecaller = b.dataset.tc === 'on'; syncCtl(); } });
+$('#orbSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { Orbs.setState(b.dataset.orbState); syncCtl(); } });
+$('#simPay').addEventListener('click', () => Orbs.setState('pay'));
+$('#splitsReset').addEventListener('click', () => { S.splitsToday = 0; syncCtl(); });
 function fit() {
   if (still) { scale = 1; } else {
     const narrow = innerWidth < 900;
@@ -1680,7 +1743,7 @@ function setMotion(m) {
 }
 $('#themeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTheme(b.dataset.themeSet, true); });
 $('#motionSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setMotion(b.dataset.motionSet); });
-$('#replay').addEventListener('click', () => { reset(); splash(); });
+$('#replay').addEventListener('click', () => startAs(S.start));
 addEventListener('resize', fit);
 
 // ---------- start ----------
@@ -1699,10 +1762,11 @@ if (still) {
   if (v === 'add') { openSheet('add'); S.amount = '486'; renderAmt(false); }
   if (v === 'chooser') openChooser();
   if (v === 'who') openSplit('bescom');
+  if (STILLS[v]) STILLS[v]();
 } else if (location.hash === '#selftest') {
   setMotion('reduce');
   scr('home').classList.add('show'); enter(scr('home'));
-  window.__fincy = { S, Orbs, orbHue, orb, reset: () => { reset(); setTheme('dark'); } }; // a failing light check must not leak light mode
+  window.__fincy = { S, Orbs, orbHue, orb, startAs, flowGo, flowExit, setPlan, setPlatform, reset: () => { reset(); setTheme('dark'); } }; // a failing light check must not leak light mode
   const st = document.createElement('script'); st.src = 'selftest.js'; document.body.appendChild(st);
 } else {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) setMotion('reduce');

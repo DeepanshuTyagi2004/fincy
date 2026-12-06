@@ -525,6 +525,23 @@
     const o = box.querySelector('.orb');
     ok(o.classList.contains('css') && o.style.getPropertyValue('--mid'), 'no css fallback'); box.remove();
   });
+  check('start as new user opens sign-in in the flow', async () => {
+    window.__fincy.startAs('new'); await wait(1200);
+    ok(!$('#flow').hidden && $('[data-f="signin"]').classList.contains('show'), 'no sign-in');
+  });
+  check('flow exit lands on home', async () => {
+    window.__fincy.startAs('new'); await wait(1200); window.__fincy.flowExit(); await wait(200);
+    ok($('#flow').hidden && $('[data-s="home"]').classList.contains('show'), 'not home');
+  });
+  check('reset restores signed-in premium defaults', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.setPlatform('ios'); F.S.splitsToday = 5; F.S.truecaller = false; F.Orbs.setState('over'); F.startAs('new'); await wait(1200);
+    F.reset(); await wait(50);
+    ok(F.S.plan === 'premium' && F.S.platform === 'android' && F.S.splitsToday === 0 && F.S.truecaller === true && F.S.orb === 'calm', 'state');
+    ok($('#flow').hidden && $('[data-s="home"]').classList.contains('show'), 'screen');
+  });
+  check('side panel plan control switches plan', async () => {
+    click('#planSeg [data-plan="free"]'); ok(window.__fincy.S.plan === 'free', 'plan');
+  });
   // ---- end of checks ----
 
   (async () => {
