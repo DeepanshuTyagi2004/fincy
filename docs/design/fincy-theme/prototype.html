@@ -476,16 +476,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .lk .fg .btn{margin-top:12px;width:auto;padding:0 22px;flex:none}.lk .lkic{margin-bottom:8px}
 .pw .scroll{padding-bottom:190px}.pw .pwbar{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:12px 20px 34px;background:var(--sheet);backdrop-filter:blur(30px) saturate(1.3);-webkit-backdrop-filter:blur(30px) saturate(1.3);border-top:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi)}.pw .pwbar .btn{margin:0}.pw .pwbar .row{margin-top:8px;justify-content:center}
 /* Task 6: premium screens in Rings */
+.gate{background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--accent) 16%,transparent) 0,transparent 62%),var(--bg);padding:64px 24px 40px;align-items:center}
+.gate .gc{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;padding:0;height:100%;align-content:center;gap:14px}
+.gate .gc .btn{width:100%}.gate .gt{font-size:24px;margin-top:10px}.gate .gs{max-width:300px}
 .gate .gring{position:relative;width:220px;height:220px}.gate .gring .darc{position:absolute;left:5px;top:5px}
 .gate .gring .rg-c{flex-direction:column}.gate .gcap{font-size:13px;color:var(--text-2)}
 .gate .gn{height:auto;margin:0}
 .pw .pwrg{margin:0 auto}.pw .sat{font-size:11px;color:var(--text-2)}
 .lk .lkrg{margin-bottom:4px}.lk .bg{min-height:340px}
 .lk .lkcmp{display:flex;gap:8px;margin-top:12px;font-size:15px;font-weight:600}.lk .lkcmp span{flex:1;white-space:nowrap;padding:8px 10px;border-radius:16px;background:var(--glass);border:1px solid var(--glass-line)}.lk .lkcmp i{display:block;font-style:normal;font-size:11px;font-weight:400;color:var(--text-2)}.lk .lkcmp .pr{color:var(--accent);border-color:var(--accent)}
-#sh-budget .opt .tc{background:var(--glass);border:1px solid var(--glass-line)}
+[data-s="newbudget"] .opt .tc{background:var(--glass);border:1px solid var(--glass-line)}
 .pw .opt{text-align:left}.pw .opt .m b{display:block;font-size:15px;font-weight:600}.pw .opt .m span{font-size:13px;color:var(--text-2)}
 .pill.lkm{height:26px;font-size:12px;padding:0 10px}
-#sh-budget:not(.on){transform:translateY(calc(100% + 90px));box-shadow:inset 0 1px 0 var(--glass-hi)}
 .stbar{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden;margin-top:14px}.stbar i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width 900ms var(--e-std)}
 .reduce .drow .tg,.reduce .drow .tg::after,.reduce .stbar i{transition-duration:1ms!important}
 .hue{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:10px}.hue button{justify-self:center;border-radius:50%;padding:4px;box-shadow:0 0 0 2px transparent;transition:box-shadow var(--d-s)}.hue button[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
@@ -1571,11 +1573,16 @@ const recurringHTML = `
   </div></div>
 </section>`;
 const budgetSheet = `
-<div class="sheet" id="sh-budget" role="dialog" aria-label="New budget">
-  <div class="handle"></div>
-  <div class="row between"><div class="h2">New budget</div><button class="gb p" data-act="close" aria-label="Close" style="width:40px;height:40px">${ic('x')}</button></div>
+<section class="scr" data-s="newbudget">
+  ${amb('right:-60px;top:60px', 'left:-90px;top:480px')}
+  <div class="scroll"><div class="pad top">
+    ${hdr('New budget')}
+    <div style="margin-top:12px;display:flex;justify-content:center" data-in>${rings(150, { rings: 2, center: orb('me', 56, { label: 'Your orb' }) })}</div>
+    <div style="margin-top:8px" data-in>
   ${[['overall', 'wallet', 'Overall budget', 'One limit for the whole month', false], ['category', 'hash', 'Category budget', 'A limit for food, travel and more', true], ['goal', 'plane', 'Savings goal', 'Save towards something', true]].map(([k, i, t, c, lk]) => `<button class="opt p" data-act="budget-kind" data-kind="${k}"><span class="tc">${ic(i)}</span><span class="m"><span style="display:block;font-size:15px;font-weight:500">${t}</span><span class="cap" style="display:block">${c}</span></span>${lk ? `<span class="pill lkm" data-lk>${ic('lock', 13)}Premium</span>` : ''}</button>`).join('')}
-</div>`;
+    </div>
+  </div></div>
+</section>`;
 const allTxHTML = `
 <section class="scr" data-s="alltx">
   ${amb('right:-60px;top:60px', 'left:-90px;top:500px')}
@@ -1612,7 +1619,7 @@ const wipeSheet = `
 </div>`;
 
 phone.innerHTML = `
-  ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}${profileHTML}${editProfileHTML}${banksHTML}${settingsHTML}${setNotifHTML}${setPrivacyHTML}${setCatsHTML}${stmtHTML}${deleteHTML}${allTxHTML}${inboxHTML}${groupHTML}${personHTML}${paywallHTML}${trendsHTML}${recurringHTML}
+  ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}${profileHTML}${editProfileHTML}${banksHTML}${settingsHTML}${setNotifHTML}${setPrivacyHTML}${setCatsHTML}${stmtHTML}${deleteHTML}${allTxHTML}${inboxHTML}${groupHTML}${personHTML}${paywallHTML}${trendsHTML}${recurringHTML}${budgetSheet}
   ${statusBar}
   <div class="isl" id="isl"><span class="ck">${ic('check')}</span><span class="msg"><b id="tb"></b><span id="ts"></span></span></div>
   <nav class="nav" id="nav"><span class="ind" id="ind"></span>
@@ -1623,7 +1630,7 @@ phone.innerHTML = `
     <button class="ni p" data-go="splits">${ic('users')}<span>Splits</span></button>
   </nav>
   <div id="flow" hidden>${flowHTML}</div>
-  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${tcSheet}${hintSheet}${sysPromptHTML}${gateHTML}${signoutSheet}${wipeSheet}${settleSheet}${moreSheet}${budgetSheet}
+  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${tcSheet}${hintSheet}${sysPromptHTML}${gateHTML}${signoutSheet}${wipeSheet}${settleSheet}${moreSheet}
   <div class="splash gone" id="splash"><div class="lg"><span id="logo"></span><span class="bd"></span></div></div>
   <div class="homebar"></div>`;
 
@@ -2793,7 +2800,7 @@ function recurringPaint() {
     <div class="gc" style="padding:16px"><div class="cap">Every month</div><div class="bigs" style="font-size:30px;margin-top:2px">${inr(total)}</div><div class="cap" style="margin-top:2px">${RECURRING.length} subscriptions found</div></div>
     <div class="gc" style="padding:2px 16px;margin-top:12px">${RECURRING.map(([i, n, d, a]) => txRow({ icon: i, name: n, sub: d, amt: inr(a, { sign: '-' }) })).join('')}</div>`;
 }
-function budgetPaint() { $$('#sh-budget [data-lk]', phone).forEach((n) => { n.hidden = S.plan !== 'free'; }); }
+function budgetPaint() { $$('[data-s="newbudget"] [data-lk]', phone).forEach((n) => { n.hidden = S.plan !== 'free'; }); }
 function txPrune() { // a plan change drops filters that no longer have rows (a pre-September month chip after switching to Free)
   const vis = txVisible(), F = TX_FILTERS;
   if (F.month && !vis.some((t) => t.at.startsWith(F.month))) F.month = '';
@@ -2817,11 +2824,11 @@ Object.assign(FACT, {
   trends: () => { if (requirePremium('trends')) { trendsPaint(); openScreen('trends'); } },
   'open-recurring': () => { recurringPaint(); openScreen('recurring'); },
   'gate-budgets': () => { requirePremium('budgets'); },
-  'budget-new': () => { budgetPaint(); openSheet('budget'); },
+  'budget-new': () => { budgetPaint(); openScreen('newbudget'); },
   'budget-kind': (t) => {
     const k = t.dataset.kind;
     if (k !== 'overall' && !requirePremium('budgets')) return;
-    closeSheet(); toast(k === 'overall' ? 'Overall budget' : k === 'category' ? 'Category budget' : 'Savings goal', k === 'overall' ? '₹40,000 a month is set' : 'Pick what to track (demo)');
+    back(); toast(k === 'overall' ? 'Overall budget' : k === 'category' ? 'Category budget' : 'Savings goal', k === 'overall' ? '₹40,000 a month is set' : 'Pick what to track (demo)');
   },
 });
 

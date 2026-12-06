@@ -772,7 +772,7 @@
   });
   check('free: new budget allows overall, locks category', async () => {
     window.__fincy.setPlan('free'); click('[data-go="budgets"]'); await wait(100); click('[data-act="budget-new"]'); await wait(100);
-    ok(window.__fincy.S.sheet === 'budget', 'no sheet');
+    ok(document.querySelector('[data-s="newbudget"]').classList.contains('show'), 'no full-screen new budget page');
     click('[data-act="budget-kind"][data-kind="category"]'); await wait(100);
     ok(document.querySelector('[data-s="paywall"]').classList.contains('show'), 'category not locked');
   });
