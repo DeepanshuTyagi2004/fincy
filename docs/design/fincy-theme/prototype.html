@@ -1949,8 +1949,9 @@ function spSave() {
   sp.paidBy = spPayer();
   const ids = spIds(), sh = sharesPaise(), pay = sp.pay;
   const grp = sp.group ? GROUPS[sp.group].name : sp.saveGroup ? sp.groupName.trim() : '';
-  const title = grp ? `Split saved in ${grp}` : 'Split saved';
-  const sub = sp.paidBy === 'me' ? owedSub(sh, ids) : sh.me > 0 ? `You owe ${spName(sp.paidBy)} ${rsText(sh.me)}` : 'Nothing for you to pay';
+  const groupOnly = !sp.paise && !pay; // opened from Splits "New group": no amount, so save the group only
+  const title = groupOnly ? 'Group created' : grp ? `Split saved in ${grp}` : 'Split saved';
+  const sub = groupOnly ? grp : sp.paidBy === 'me' ? owedSub(sh, ids) : sh.me > 0 ? `You owe ${spName(sp.paidBy)} ${rsText(sh.me)}` : 'Nothing for you to pay';
   const owedTotal = ids.reduce((a, w) => a + (w === 'me' ? 0 : sh[w]), 0), members = [...sp.people], paidBy = sp.paidBy;
   const newGroup = !sp.group && sp.saveGroup && grp;
   sp.saving = true;
@@ -2522,13 +2523,18 @@ function personPaint() {
 }
 function settleStep(n) { $$('#sh-settle [data-stp]', phone).forEach((d) => { d.hidden = +d.dataset.stp !== n; }); }
 function settleAmt() { return Math.round((parseFloat($('#stAmt', phone).value.replace(/[^\d.]/g, '')) || 0) * 100); }
+const settleClamped = () => Math.min(settleAmt(), Math.abs(balOf(S.settleWho))); // never more than what is owed
 function settleSync() {
   const bad = settleAmt() <= 0; $('#stUpi', phone).disabled = bad; $('#stRec', phone).disabled = bad;
-  $('#stAsk', phone).textContent = S.settleWho ? `${rsText(settleAmt())} to ${firstName(S.settleWho)}` : '';
+  $('#stAsk', phone).textContent = S.settleWho ? `${rsText(settleClamped())} to ${firstName(S.settleWho)}` : '';
 }
 function settleOpen(id) {
   const b = balOf(id); if (!b) return;
   S.settleWho = id; settleStep(1);
+  const owed = b > 0; // they owe you: you can only record what you received; you owe them: pay by UPI or record
+  $('#stUpi', phone).hidden = owed;
+  $('#stRec', phone).textContent = owed ? 'Record a payment I received' : 'Record a payment I already made';
+  $('#stRec', phone).className = owed ? 'btn pr p' : 'btn sc p';
   $('#stTitle', phone).textContent = 'Settle up with ' + firstName(id);
   $('#stSub', phone).textContent = b > 0 ? `${firstName(id)} owes you ${rsText(b)}` : `You owe ${firstName(id)} ${rsText(-b)}`;
   $('#stAmt', phone).value = String(Math.abs(b) / 100);
@@ -2536,10 +2542,11 @@ function settleOpen(id) {
 }
 function settleFinish() {
   const id = S.settleWho; if (!id || !balOf(id)) return;
-  const b = balOf(id);
-  SETTLED[id] = { paise: Math.abs(b), dir: b > 0 ? 1 : -1 }; BALANCES[id] = 0;
+  const b = balOf(id), paid = settleClamped(); if (paid <= 0) return;
+  const dir = b > 0 ? 1 : -1, left = b - dir * paid;
+  SETTLED[id] = { paise: paid, dir }; BALANCES[id] = left;
   closeSheet(); personPaint(); groupPaint();
-  toast('Settled with ' + firstName(id), `${rsText(SETTLED[id].paise)} recorded`);
+  toast(left ? 'Payment recorded' : 'Settled with ' + firstName(id), left ? `${rsText(paid)} with ${firstName(id)}` : `${rsText(paid)} recorded`);
 }
 $('#stAmt', phone).addEventListener('input', settleSync);
 function splitsReset() {
@@ -2570,7 +2577,7 @@ Object.assign(FACT, {
   'tx-cat': () => openSheet('cat'),
   'more-cat': () => { closeSheet(); openSheet('cat'); },
   'more-split': () => { closeSheet(); push('split'); },
-  'more-hide': () => { closeSheet(); $('#tx-swiggy', phone).style.display = 'none'; back(); toast('Payment hidden', 'It no longer shows in your lists'); },
+  'more-hide': () => { closeSheet(); $('#tx-swiggy', phone).style.display = 'none'; back(); toast('Payment hidden', 'Hidden from Home'); },
 });
 
 function reset(keep) { // keep: a first-run restart keeps the side-panel review toggles and test hooks; the full reset restores every default

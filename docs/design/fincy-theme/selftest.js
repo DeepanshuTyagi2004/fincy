@@ -730,6 +730,34 @@
     click('[data-act="close"]'); await wait(400);
     click('[data-act="tx-cat"]'); await wait(100); ok(window.__fincy.S.sheet === 'cat', 'change category');
   });
+  const openRohan = async () => { click('[data-go="splits"]'); await wait(100); click('[data-act="open-group"][data-id="flat"]'); await wait(100); click('[data-act="open-person"][data-id="rohan"]'); await wait(100); };
+  check('partial settle leaves the rest and the toast matches', async () => {
+    await openRohan(); click('[data-act="settle"]'); await wait(100);
+    ok(document.querySelector('#stUpi').hidden, 'UPI offered when they owe you');
+    const a = $('#stAmt'); a.value = '500'; a.dispatchEvent(new Event('input', { bubbles: true }));
+    click('[data-act="settle-record"]'); await wait(300);
+    ok(/Rohan owes you ₹740/.test(document.querySelector('[data-s="person"]').textContent), 'rest: ' + document.querySelector('[data-s="person"]').textContent);
+    ok(!/are settled up/.test(document.querySelector('[data-s="person"]').textContent), 'settled too early');
+    ok(/₹500/.test($('#tb').nextSibling.textContent) , 'toast amount: ' + $('#ts').textContent);
+  });
+  check('settle amount above the balance is clamped', async () => {
+    await openRohan(); click('[data-act="settle"]'); await wait(100);
+    const a = $('#stAmt'); a.value = '99999'; a.dispatchEvent(new Event('input', { bubbles: true }));
+    ok(/₹1,240 to Rohan/.test($('#stAsk').textContent), 'ask: ' + $('#stAsk').textContent);
+    click('[data-act="settle-record"]'); await wait(300);
+    ok(/settled up/i.test(document.querySelector('[data-s="person"]').textContent), 'not settled');
+    ok(/₹1,240/.test($('#ts').textContent), 'toast: ' + $('#ts').textContent);
+  });
+  check('new group without an amount saves only the group', async () => {
+    click('[data-go="splits"]'); await wait(100); click('[aria-label="New group"]'); await wait(300);
+    ok(window.__fincy.S.sheet === 'new-split', 'no split sheet');
+    click('.person[data-person="rohan"]');
+    const g = $('#spGroupName'); g.value = 'Trip'; g.dispatchEvent(new Event('input', { bubbles: true }));
+    click('[data-act="sp-save"]'); await wait(1500);
+    ok($('#groups [data-new]'), 'no group row');
+    ok($('#owed').dataset.pc === '162000', 'totals moved');
+    ok(!/₹0/.test($('#ts').textContent) && /Trip/.test($('#ts').textContent), 'toast: ' + $('#ts').textContent);
+  });
   // ---- end of checks ----
 
   (async () => {
