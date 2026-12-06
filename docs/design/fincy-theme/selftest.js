@@ -1081,6 +1081,40 @@
     F.setNow(6); ok(amb.classList.contains('dawn') && !amb.classList.contains('dusk'), 'dawn'); F.setNow(18); ok(amb.classList.contains('dusk') && !amb.classList.contains('dawn'), 'dusk'); F.setNow(12); ok(!amb.classList.contains('dawn') && !amb.classList.contains('dusk'), 'noon');
     F.setNow(null); ok(F.nowHour() >= 0 && F.nowHour() <= 23, 'live hour'); F.setNow(9); F.reset(); ok(F.S.now === null, 'now reset'); ok(F.S.themePick === 'dark', 'pick reset');
   });
+  // Task 10: shared-element flights
+  check('avatar flies into profile and leaves no clone', async () => {
+    const restore = setMotionFull();
+    try {
+      click('[data-act="profile"]'); await wait(700);
+      ok(!document.querySelector('.flylayer *') && document.querySelector('[data-s="profile"] .rg .orb').style.visibility !== 'hidden', 'clone or hidden target');
+    } finally { restore(); }
+  });
+  check('flight clone exists mid-flight', async () => {
+    const restore = setMotionFull();
+    try {
+      click('[data-act="profile"]'); await wait(150);
+      ok(document.querySelector('.flylayer .orb') && document.querySelector('[data-s="profile"] .rg .orb[data-orb="me"]').style.visibility === 'hidden', 'no clone mid-flight');
+    } finally { restore(); }
+  });
+  check('back mid-flight leaves no clone', async () => {
+    const restore = setMotionFull();
+    try {
+      click('[data-act="profile"]'); await wait(120); click('[data-s="profile"] [data-act="back"]'); await wait(800);
+      ok(!document.querySelector('.flylayer *') && document.querySelector('[data-s="home"]').classList.contains('show'), 'stuck');
+      ok(document.querySelector('.hdr .av .orb').style.visibility !== 'hidden', 'home avatar hidden');
+    } finally { restore(); }
+  });
+  check('reduced motion flight leaves no clone and shows target', async () => {
+    click('[data-act="profile"]'); await wait(300);
+    ok(!document.querySelector('.flylayer *') && document.querySelector('[data-s="profile"] .rg .orb').style.visibility !== 'hidden', 'clone or hidden');
+  });
+  check('paywall flight ends clean', async () => {
+    const restore = setMotionFull();
+    try {
+      click('[data-act="profile"]'); await wait(700); click('[data-s="profile"] [data-act="paywall"]'); await wait(700);
+      ok(!document.querySelector('.flylayer *') && document.querySelector('[data-s="paywall"] .rg .rg-c .orb').style.visibility !== 'hidden', 'paywall flight');
+    } finally { restore(); }
+  });
   // ---- end of checks ----
 
   (async () => {
