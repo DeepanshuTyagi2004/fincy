@@ -2,17 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../l10n/gen/app_localizations.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/fincy_scaffold.dart';
 import '../widgets/states.dart';
 import 'theme/fincy_theme.dart';
 
 /// Shown when the app could not open its data at launch. Says so and offers
-/// "Try again", which runs [retry]: a [Widget] back replaces this screen, null
-/// means it failed again. No error text is shown, it could carry paths or keys.
+/// "Try again", which runs [retry]. The widget it returns replaces this
+/// screen: the app, or a new [StartupErrorApp] when it failed again (of
+/// whatever kind). When [keyStoreFailed], the secure storage did not respond:
+/// the screen says so and also offers "Start fresh", which after a confirm
+/// runs [startFresh] the same way. No error text is shown, it could carry
+/// paths or keys.
 class StartupErrorApp extends StatefulWidget {
-  const StartupErrorApp({super.key, required this.retry});
+  const StartupErrorApp({
+    super.key,
+    required this.retry,
+    required this.startFresh,
+    this.keyStoreFailed = false,
+  });
 
-  final Future<Widget?> Function() retry;
+  final Future<Widget> Function() retry;
+  final Future<Widget> Function() startFresh;
+  final bool keyStoreFailed;
 
   @override
   State<StartupErrorApp> createState() => _StartupErrorAppState();
@@ -20,14 +32,34 @@ class StartupErrorApp extends StatefulWidget {
 
 class _StartupErrorAppState extends State<StartupErrorApp> {
   Widget? _started;
-  bool _retrying = false;
+  bool _busy = false;
+  bool _confirming = false;
 
-  Future<void> _retry() async {
-    if (_retrying) return;
-    _retrying = true;
-    final started = await widget.retry();
-    _retrying = false;
-    if (started != null && mounted) setState(() => _started = started);
+  Future<void> _run(Future<Widget> Function() open) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final next = await open();
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _started = next;
+      });
+    }
+  }
+
+  Future<void> _startFresh(BuildContext context) async {
+    if (_busy || _confirming) return;
+    _confirming = true;
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await confirmDestructive(
+      context,
+      title: l10n.startFreshConfirmTitle,
+      message: l10n.startFreshConfirmMessage,
+      confirmLabel: l10n.startupStartFresh,
+      cancelLabel: l10n.cancel,
+    );
+    _confirming = false;
+    if (confirmed && mounted) await _run(widget.startFresh);
   }
 
   @override
@@ -49,10 +81,21 @@ class _StartupErrorAppState extends State<StartupErrorApp> {
             final l10n = AppLocalizations.of(context);
             return FincyScaffold(
               body: ErrorState(
-                title: l10n.startupErrorTitle,
-                message: l10n.startupErrorMessage,
+                title: widget.keyStoreFailed
+                    ? l10n.startupKeyErrorTitle
+                    : l10n.startupErrorTitle,
+                message: widget.keyStoreFailed
+                    ? l10n.startupKeyErrorMessage
+                    : l10n.startupErrorMessage,
+                busy: _busy,
                 actionLabel: l10n.startupErrorRetry,
-                onAction: _retry,
+                onAction: () => _run(widget.retry),
+                secondaryLabel: widget.keyStoreFailed
+                    ? l10n.startupStartFresh
+                    : null,
+                onSecondary: widget.keyStoreFailed
+                    ? () => _startFresh(context)
+                    : null,
               ),
             );
           },

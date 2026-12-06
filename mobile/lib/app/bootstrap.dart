@@ -15,6 +15,24 @@ const _fingerprintKeyName = 'fingerprint_key';
 const _dbFileName = 'fincy.db';
 const _keyBytes = 32;
 
+/// Waits between the attempts to read a key: a read that throws is retried
+/// after each of these, so there are one more attempts than waits.
+const keyReadRetryWaits = [
+  Duration(milliseconds: 200),
+  Duration(milliseconds: 400),
+];
+
+/// The key store kept throwing on read, so the keys are unknown. Not the same
+/// as a missing key: nothing was written and the database was not touched, so
+/// a later launch can still open the ledger. Never carries the cause: it could
+/// include key material.
+class KeyStoreUnavailable implements Exception {
+  const KeyStoreUnavailable();
+
+  @override
+  String toString() => 'KeyStoreUnavailable: the key store did not respond';
+}
+
 /// The opened engine, and whether the ledger had to start empty because the
 /// existing database could not be opened with the stored key.
 class AppStart {
@@ -43,15 +61,30 @@ void applyKey(CommonDatabase db, List<int> key) {
 }
 
 /// Opens the encrypted ledger in [dataDir] and the engine on top of it.
+///
+/// A key read that throws is retried (see [keyReadRetryWaits]), then fails
+/// with [KeyStoreUnavailable]: it never counts as a missing key, so a
+/// temporary Keychain or Keystore failure cannot reset the ledger. With
+/// [startOver] the stored keys are not read: both are replaced, and an
+/// existing database is set aside like one whose key was lost.
 Future<AppStart> bootstrap({
   required KeyStore keys,
   required Directory dataDir,
   required String bundleJson,
   required FincyHostApi host,
+  bool startOver = false,
   @visibleForTesting Future<void> Function(FincyEngine engine)? closeEngine,
+  @visibleForTesting
+  Future<void> Function(Duration) wait = Future<void>.delayed,
 }) async {
-  final dbKey = await _loadOrCreate(keys, _dbKeyName);
-  final fingerprintKey = await _loadOrCreate(keys, _fingerprintKeyName);
+  final dbRead = startOver ? null : await _read(keys, _dbKeyName, wait);
+  final fingerprintRead = startOver
+      ? null
+      : await _read(keys, _fingerprintKeyName, wait);
+  // Both reads are done before any write: a failure leaves the store as it was.
+  final dbKey = dbRead ?? await _create(keys, _dbKeyName);
+  final fingerprintKey =
+      fingerprintRead ?? await _create(keys, _fingerprintKeyName);
   final file = File('${dataDir.path}/$_dbFileName');
 
   Future<FincyEngine> open() => FincyEngine.open(
@@ -132,17 +165,29 @@ void _setAsideUnreadable(File file, int stamp) {
   }
 }
 
-/// A key that cannot be read or decrypted counts as missing: the caller makes
-/// a new one, and an old database that needed the lost key is set aside.
-/// Never rethrown: the error text could carry key material.
-Future<List<int>> _loadOrCreate(KeyStore keys, String name) async {
-  List<int>? existing;
-  try {
-    existing = await keys.read(name);
-  } on Object {
-    existing = null;
+/// The stored key, or null when it is missing or not exactly 32 bytes (the
+/// caller makes a new one, and an old database that needed the lost key is set
+/// aside). A read that throws is retried, then [KeyStoreUnavailable]. Never
+/// rethrows the cause: the error text could carry key material.
+Future<List<int>?> _read(
+  KeyStore keys,
+  String name,
+  Future<void> Function(Duration) wait,
+) async {
+  for (var attempt = 0; ; attempt++) {
+    try {
+      final existing = await keys.read(name);
+      return existing != null && existing.length == _keyBytes ? existing : null;
+    } on Object {
+      if (attempt == keyReadRetryWaits.length) {
+        throw const KeyStoreUnavailable();
+      }
+      await wait(keyReadRetryWaits[attempt]);
+    }
   }
-  if (existing != null && existing.length == _keyBytes) return existing;
+}
+
+Future<List<int>> _create(KeyStore keys, String name) async {
   final random = Random.secure();
   final created = List<int>.generate(_keyBytes, (_) => random.nextInt(256));
   await keys.write(name, created);

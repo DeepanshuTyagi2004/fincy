@@ -4,7 +4,7 @@ import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_motion.dart';
 import '../app/theme/tokens.dart';
 
-enum FincyButtonKind { primary, secondary, text }
+enum FincyButtonKind { primary, secondary, text, destructive }
 
 /// True when the text is large enough that buttons meant to sit side by side
 /// should stack (see [TextScaling.stackButtons]).
@@ -60,6 +60,11 @@ class _FincyButtonState extends State<FincyButton> {
         colors.bg.withValues(alpha: 0),
         colors.accent,
         colors.bg.withValues(alpha: 0),
+      ),
+      FincyButtonKind.destructive => (
+        colors.bg.withValues(alpha: 0),
+        colors.error,
+        colors.error,
       ),
     };
     final style = Theme.of(context).textTheme.labelLarge!.copyWith(

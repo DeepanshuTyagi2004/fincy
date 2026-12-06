@@ -80,6 +80,36 @@ void main() {
     expect(taps, 1);
   });
 
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('ErrorState with a secondary action (text $scale)', (
+      tester,
+    ) async {
+      var retries = 0;
+      var others = 0;
+      await pumpFincy(
+        tester,
+        Scaffold(
+          body: ErrorState(
+            title: 'Cannot unlock',
+            message: 'Try again.',
+            actionLabel: 'Try again',
+            onAction: () => retries++,
+            secondaryLabel: 'Start fresh',
+            onSecondary: () => others++,
+          ),
+        ),
+        textScale: scale,
+      );
+      final retry = tester.getTopLeft(find.text('Try again').last);
+      final other = tester.getTopLeft(find.text('Start fresh'));
+      // Side by side at normal text, stacked from 1.25.
+      expect(retry.dy == other.dy, scale == 1);
+      await tester.tap(find.text('Start fresh'));
+      await tester.tap(find.text('Try again').last);
+      expect([retries, others], [1, 1]);
+    });
+  }
+
   testWidgets('PermissionState offers its grant action', (tester) async {
     var taps = 0;
     await pumpFincy(

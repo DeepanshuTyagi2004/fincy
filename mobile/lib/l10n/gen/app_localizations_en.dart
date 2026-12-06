@@ -481,4 +481,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupErrorRetry => 'Try again';
+
+  @override
+  String get startupKeyErrorTitle => 'Fincy can\'t unlock your data';
+
+  @override
+  String get startupKeyErrorMessage =>
+      'Your phone\'s secure storage didn\'t respond. Unlock your phone, then try again. Your saved data is not deleted.';
+
+  @override
+  String get startupStartFresh => 'Start fresh';
+
+  @override
+  String get startFreshConfirmTitle => 'Start fresh?';
+
+  @override
+  String get startFreshConfirmMessage =>
+      'Fincy will start with an empty ledger. Your current data can\'t be opened again. Transactions from SMS are imported again where your phone allows it.';
+
+  @override
+  String get cancel => 'Cancel';
 }

@@ -16,15 +16,18 @@ enum IngestResult { parsed, duplicate, nonFinancial, rejected, unknown }
 const Duration _duplicateWindow = Duration(seconds: 120);
 
 /// Parses one message and writes its rows, all in one database transaction.
+/// A caller that already parsed [sms] passes the result as [outcome] to skip
+/// the second parse.
 // ponytail: no dead-letter handling; a throw aborts this message's writes and
 // propagates. Add a failed-events table and retry if that proves too blunt.
 Future<IngestResult> ingestOne(
   FincyDatabase db,
   Parser parser,
   List<int> fingerprintKey,
-  IncomingSms sms,
-) {
-  final outcome = parser.parse(sms);
+  IncomingSms sms, {
+  ParseOutcome? outcome,
+}) {
+  final resolved = outcome ?? parser.parse(sms);
   // Only bank senders reach an event insert, so the code is never null there.
   final senderCode = parser.senderCode(sms.sender);
   Future<int?> insertNew({
@@ -44,7 +47,7 @@ Future<IngestResult> ingestOne(
   );
 
   return db.transaction(() async {
-    switch (outcome) {
+    switch (resolved) {
       case NonFinancial(:final kind):
         await db.countNonFinancial(kind.name);
         return IngestResult.nonFinancial;
