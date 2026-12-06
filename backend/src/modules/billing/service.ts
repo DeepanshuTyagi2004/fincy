@@ -66,6 +66,9 @@ export function createBillingService({ config, verifiers, now = () => new Date()
     await em.execute('select pg_advisory_xact_lock(hashtextextended(?, 0))', [`purchase:${platform}:${storeId}`]);
   }
 
+  const isDeleted = async (em: EntityManager, userId: string): Promise<boolean> =>
+    (await em.count(UserSchema, { id: userId, deletedAt: { $ne: null } })) > 0;
+
   /** Writes what the store said onto the purchase row and rebuilds the owner's entitlement. */
   async function applySnapshot(
     em: EntityManager,
@@ -81,7 +84,7 @@ export function createBillingService({ config, verifiers, now = () => new Date()
     purchase.revokedAt = snap.state === 'revoked' ? (purchase.revokedAt ?? now()) : null;
     // A deleted account stays erased: only the store state is tracked (refund/webhook mapping). No raw
     // payload, no account link, no entitlement rows or events are written for it.
-    if ((await em.count(UserSchema, { id: purchase.user.id, deletedAt: { $ne: null } })) > 0) return;
+    if (await isDeleted(em, purchase.user.id)) return;
     purchase.rawLastVerified = snap.raw;
     purchase.accountLink ??= snap.accountLink;
     if (snap.acknowledged) purchase.acknowledgedAt ??= now();
@@ -287,6 +290,8 @@ export function createBillingService({ config, verifiers, now = () => new Date()
       if (purchase === null) return { outcome: 'unknown_purchase', type: 'voided', purchaseId: null };
       purchase.state = 'revoked';
       purchase.revokedAt = eventTime ?? now();
+      // A deleted account only gets the purchase state: no entitlement rows or events.
+      if (await isDeleted(tem, purchase.user.id)) return { outcome: 'revoked', type: 'voided', purchaseId: purchase.id };
       await lockUser(tem, purchase.user.id);
       await recomputeStoreEntitlement(tem, purchase.user.id, 'notification', 'voided', now());
       return { outcome: 'revoked', type: 'voided', purchaseId: purchase.id };
@@ -337,7 +342,7 @@ export function createBillingService({ config, verifiers, now = () => new Date()
         result.failed++;
       }
     }
-    const unacknowledged = await em.find(StorePurchaseSchema, { platform: 'google', acknowledgedAt: null });
+    const unacknowledged = await em.find(StorePurchaseSchema, { platform: 'google', acknowledgedAt: null, user: { deletedAt: null } });
     for (const purchase of unacknowledged) {
       if (await acknowledgeGoogle(em, purchase.storePurchaseId)) result.acknowledged++;
     }

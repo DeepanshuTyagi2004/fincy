@@ -102,3 +102,54 @@ describe('deleted users stay scrubbed', () => {
     expect((await sql('select state from store_purchases where user_id = ?', [u]))[0].state).toBe('expired');
   });
 });
+
+describe('round 2', () => {
+  async function buyer(fixture = 'active') {
+    const u = await fresh();
+    const t = `r2-token-${++n}`;
+    h.play.subs.set(t, googleFixture(fixture, u));
+    const res = await request(h.app).post('/v1/purchases/google').set('Authorization', await h.bearer(u)).send({ productId: 'premium_monthly', purchaseToken: t });
+    expect(res.status).toBe(200);
+    return { u, t };
+  }
+  const deleteUser = async (u: string) => {
+    await sql('update users set deleted_at = now(), phone_e164 = null where id = ?', [u]);
+    await sql('delete from entitlements where user_id = ?', [u]);
+  };
+
+  it('a voided-purchase notification revokes the purchase of a deleted user without entitlement rows or events', async () => {
+    const { u, t } = await buyer();
+    await deleteUser(u);
+    const events = (await sql('select 1 from entitlement_events where user_id = ?', [u])).length;
+    const data = { packageName: PACKAGE, eventTimeMillis: String(NOW.getTime()), voidedPurchaseNotification: { purchaseToken: t, orderId: 'GPA.9', productType: 1 } };
+    const res = await request(h.app)
+      .post('/v1/webhooks/google-rtdn')
+      .set('Authorization', 'Bearer push-token')
+      .send({ message: { data: Buffer.from(JSON.stringify(data)).toString('base64'), messageId: `void-${u}` } });
+    expect(res.status).toBe(204);
+    expect((await sql('select state from store_purchases where user_id = ?', [u]))[0].state).toBe('revoked');
+    expect(await sql('select 1 from entitlements where user_id = ?', [u])).toHaveLength(0);
+    expect(await sql('select 1 from entitlement_events where user_id = ?', [u])).toHaveLength(events);
+  });
+
+  it('reconcile does not acknowledge purchases of deleted users', async () => {
+    const { u, t } = await buyer();
+    await sql('update store_purchases set acknowledged_at = null where user_id = ?', [u]);
+    h.play.acked = [];
+    await deleteUser(u);
+    await reconcile();
+    expect(h.play.acked).not.toContain(t);
+    expect((await sql('select acknowledged_at from store_purchases where user_id = ?', [u]))[0].acknowledged_at).toBeNull();
+  });
+
+  it('re-reads revoked Apple purchases revoked up to a year ago, not older', async () => {
+    const { u, id, f } = await refundedApple();
+    f.transaction.purchaseDate = NOW.getTime() + 3_600_000;
+    await sql("update store_purchases set revoked_at = ? where store_purchase_id = ?", [new Date(NOW.getTime() - 366 * 86_400_000), id]);
+    await reconcile();
+    expect((await premium(u)).premium).toBe(false);
+    await sql("update store_purchases set revoked_at = ? where store_purchase_id = ?", [new Date(NOW.getTime() - 364 * 86_400_000), id]);
+    await reconcile();
+    expect((await premium(u)).premium).toBe(true);
+  });
+});
