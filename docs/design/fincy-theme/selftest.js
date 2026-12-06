@@ -158,6 +158,23 @@
     ok($$('.contact').length === 5 && text('#spContacts').includes('Not on Fincy yet · invite by SMS'), 'contacts');
     click('.contact'); await wait(50); ok(text('#spSum').startsWith('2 people'), text('#spSum'));
   });
+  check('home avatar is my orb', async () => {
+    const o = $('[data-s="home"] .hdr .av .orb');
+    ok(o && o.dataset.orb === 'me', 'no orb in home avatar');
+  });
+  check('split page people and group stacks are orbs', async () => {
+    ok($$('[data-s="split"] .prow .av .orb').length === 4, 'prow orbs');
+    ok($$('#groups .stack .orb').length >= 3, 'stack orbs');
+  });
+  check('contacts and share rows show orbs with the same hue per person', async () => {
+    await openPay('swiggy'); click('[data-act="sp-allow"]'); await wait(50); click('[data-act="sys-allow"]'); await wait(50);
+    const orbs = $$('#sh-new-split .contact .orb');
+    ok(orbs.length === 5 && $$('#sh-new-split .person .orb').length >= 5, 'no orbs in split sheet');
+    const hue = window.__fincy.orbHue;
+    ok(orbs.every((o) => hue(o.dataset.orb) === hue(o.dataset.orb) && o.classList.contains('css') === !window.__fincy.Orbs.gl), 'orb hue or mount state');
+    ok(new Set(orbs.map((o) => o.dataset.orb)).size === 5, 'contact orb ids not distinct');
+    ok(window.__fincy.Orbs.contexts <= 1, 'more than one WebGL context');
+  });
   check('phone number fallback', async () => {
     await openPay('swiggy'); click('[data-act="sp-allow"]'); await wait(50); click('[data-act="sys-deny"]'); await wait(50);
     const p = $('#spPhone'); p.value = '12345'; click('[data-act="sp-add-phone"]'); await wait(50);

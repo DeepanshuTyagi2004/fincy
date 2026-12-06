@@ -128,7 +128,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .art-wrap{position:absolute;left:0;top:0;-webkit-mask:linear-gradient(#000 64%,transparent);mask:linear-gradient(#000 64%,transparent)}
 .art-wrap::after{content:"";position:absolute;inset:0;background:linear-gradient(var(--art-top),transparent 28%)}
 .hdr .av{width:46px;height:46px;border-radius:50%;padding:2px;background:conic-gradient(var(--accent),var(--glass-line),var(--accent));flex:none}
-.hdr .av span{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:var(--surface-3);font-weight:600;color:var(--text)}
+.hdr .av.o{padding:0;background:none}
+.hdr .av>span{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:var(--surface-3);font-weight:600;color:var(--text)}
 .hero-wrap{margin-top:26px}
 :root[data-theme=light] .ink{background:var(--ink);color:var(--text);border-radius:32px;box-shadow:var(--glass-shadow)}
 .hero{border-radius:30px;padding:20px 20px 22px;text-align:center;background:var(--hero-glass);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-shadow)}
@@ -228,8 +229,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .gauge .in{position:absolute;left:0;right:0;bottom:2px;text-align:center}
 .bigs{font-size:36px;font-weight:600;letter-spacing:-.03em;font-feature-settings:"tnum" 1}
 .brow{padding:14px 0;border-bottom:1px solid var(--line)}.brow:last-child{border-bottom:0}
-.stack{display:flex}.stack span{width:32px;height:32px;border-radius:50%;margin-left:-9px;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--surface-3);border:2px solid var(--bg)}
-.stack span:first-child{margin-left:0}
+.stack{display:flex}.stack>span{width:32px;height:32px;border-radius:50%;margin-left:-9px;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--surface-3);border:2px solid var(--bg)}
+.stack>span:first-child{margin-left:0}
+.stack>span.o{background:none}
 .pulse{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 var(--accent);animation:pl 2s infinite}
 @keyframes pl{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
 
@@ -242,6 +244,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .card-art .ov{position:absolute;inset:14px;border-radius:20px;padding:16px 18px;background:var(--hero-glass);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi)}
 .prow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.prow:last-child{border-bottom:0}
 .prow .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:14px;background:var(--surface-3);flex:none}
+.prow .av.o{background:none}
 .sm{height:26px;padding:0 10px;font-size:11.5px;margin-top:4px}
 .btn{height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:600;width:100%}
 .btn.pr{background:var(--accent);color:var(--on-accent)}
@@ -308,6 +311,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .sp-row .person{padding-left:5px}
 .sp-row .person .pv{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;margin-right:7px;font-size:12px;font-weight:600;background:var(--surface-3);color:var(--text);vertical-align:middle}
 .sp-row .person.on .pv{background:var(--accent);color:var(--on-accent)}
+.sp-row .person .pv.o,.sp-row .person.on .pv.o{background:none}.sp-row .person.on .pv.o{box-shadow:0 0 0 2px var(--accent)}
 .sp-card{padding:14px 16px;border-radius:20px}
 .sp-card p{margin:0 0 12px;font-size:13.5px;line-height:1.4;color:var(--text-2)}
 .sp-card .btn{height:44px;border-radius:22px;font-size:14.5px}
@@ -320,6 +324,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .contact:last-child{border-bottom:0}
 .contact .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;background:var(--surface-3);flex:none}
 .contact.on .av{background:var(--accent);color:var(--on-accent)}
+.contact .av.o,.contact.on .av.o{background:none}.contact.on .av.o{box-shadow:0 0 0 2px var(--accent)}
 .contact .m{flex:1;min-width:0}.contact .n{display:block;font-size:14.5px;font-weight:500}.contact .s{display:block;font-size:12.5px;color:var(--text-3)}
 .contact svg{width:18px;height:18px;color:var(--accent);opacity:0}.contact.on svg{opacity:1}
 .sp-save{margin-top:14px;padding:12px 14px;border-radius:20px;display:flex;flex-direction:column;gap:10px}
@@ -338,6 +343,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .sharerow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .sharerow:last-child{border-bottom:0}
 .sharerow .pv{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;background:var(--surface-3);flex:none}
+.sharerow .pv.o{background:none}
 .sharerow .nm{flex:1;min-width:0;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sharerow .am{font-size:15px;font-weight:600;font-feature-settings:"tnum" 1}
 .shin{display:flex;align-items:center;gap:4px;height:40px;width:112px;padding:0 12px;border-radius:14px;background:var(--glass);border:1px solid var(--glass-line);color:var(--text-2)}
@@ -446,6 +452,7 @@ const html = document.documentElement;
 const phone = $('#phone'), stage = $('#stage');
 const hashParts = location.hash.slice(1).split('-');
 const still = hashParts[0] === 'still';
+const legacyAv = still && hashParts[3] === 'legacyav'; // stills only: the old initials avatars, for the pixel proof
 let scale = 1;
 
 // ---------- icons ----------
@@ -587,6 +594,10 @@ function orb(id, size, opts = {}) {
   const o = `<span class="orb" data-orb="${esc(id)}" style="--s:${size}px" ${a}><canvas></canvas><span class="skin"></span></span>`;
   return opts.halo ? `<span class="orb-halo">${o}</span>` : o;
 }
+// avatar markup: an orb, or the old initials when legacyAv; cls is the element's tag and classes, in is the initial
+const av = (cls, id, size, ini, label) => { const [tag, ...c] = cls.split('.'); return legacyAv ? `<${tag} class="${c.join(' ')}">${ini}</${tag}>` : `<${tag} class="${c.join(' ')} o">${orb(id, size, { label })}</${tag}>`; };
+const NAMES = { me: 'Aarav', rohan: 'Rohan', priya: 'Priya', kabir: 'Kabir', meera: 'Meera', sana: 'Sana', tanvi: 'Tanvi', dev: 'Dev', vikram: 'Vikram' };
+const stk = (...ids) => ids.map((id) => legacyAv ? `<span>${(NAMES[id] || PEOPLE[id].name)[0]}</span>` : `<span class="o">${orb(id, 28)}</span>`).join('');
 const Orbs = (() => {
   const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   // fragment shader ported from orb-study.html (B2, glass body, no dot-matrix branch)
@@ -733,7 +744,7 @@ const homeHTML = `
     <div class="art-wrap">${fluted(390, 448, 24)}</div>
     <div style="position:relative" class="top">
       <div class="pad row between hdr" data-in>
-        <div class="row g12"><span class="av"><span>A</span></span><div><div style="font-size:13px;color:var(--text-2)">Good evening</div><div style="font-size:18px;font-weight:600;letter-spacing:-.01em">Aarav</div></div></div>
+        <div class="row g12">${legacyAv ? '<span class="av"><span>A</span></span>' : `<span class="av o">${orb('me', 46, { label: 'Aarav' })}</span>`}<div><div style="font-size:13px;color:var(--text-2)">Good evening</div><div style="font-size:18px;font-weight:600;letter-spacing:-.01em">Aarav</div></div></div>
         <div class="row g8"><button class="gb p" aria-label="Search">${ic('search')}</button><button class="gb p" aria-label="Notifications">${ic('bell')}<span class="dot"></span></button></div>
       </div>
       <div class="pad"><div class="hero-wrap" data-in><div class="hero">
@@ -882,9 +893,9 @@ const splitsHTML = `
     </div>
     <div class="h2" style="margin:24px 0 6px" data-in>Groups</div>
     <div class="gc" style="padding:2px 16px" data-in id="groups">
-      <div class="prow"><div class="stack"><span>R</span><span>P</span><span>K</span></div><div style="flex:1"><div style="font-size:15px;font-weight:500">Flat 302</div><div class="cap">4 people · rent, bills, groceries</div></div><div class="amt in" style="font-size:14px">+₹1,620</div></div>
-      <div class="prow"><div class="stack"><span>M</span><span>S</span><span>T</span></div><div style="flex:1"><div style="font-size:15px;font-weight:500">Goa trip</div><div class="cap">5 people · March 2027</div></div><div class="amt" style="font-size:14px">−₹350</div></div>
-      <div class="prow"><div class="stack"><span>D</span><span>V</span></div><div style="flex:1"><div style="font-size:15px;font-weight:500">Office lunch</div><div class="cap">3 people</div></div><div class="cap">Settled</div></div>
+      <div class="prow"><div class="stack">${stk('rohan', 'priya', 'kabir')}</div><div style="flex:1"><div style="font-size:15px;font-weight:500">Flat 302</div><div class="cap">4 people · rent, bills, groceries</div></div><div class="amt in" style="font-size:14px">+₹1,620</div></div>
+      <div class="prow"><div class="stack">${stk('meera', 'sana', 'tanvi')}</div><div style="flex:1"><div style="font-size:15px;font-weight:500">Goa trip</div><div class="cap">5 people · March 2027</div></div><div class="amt" style="font-size:14px">−₹350</div></div>
+      <div class="prow"><div class="stack">${stk('dev', 'vikram')}</div><div style="flex:1"><div style="font-size:15px;font-weight:500">Office lunch</div><div class="cap">3 people</div></div><div class="cap">Settled</div></div>
     </div>
   </div></div>
 </section>`;
@@ -927,14 +938,14 @@ const splitHTML = `
         <div class="lbl">Paid by you · 5 Dec, 4:05 PM</div></div>
     </div>
     <div class="row between" style="margin-top:20px" data-in>
-      <div class="row g12"><div class="stack"><span>A</span><span>R</span><span>P</span><span>K</span></div><div><div style="font-size:15px;font-weight:600">Flat 302</div><div class="cap">4 people</div></div></div>
+      <div class="row g12"><div class="stack">${stk('me', 'rohan', 'priya', 'kabir')}</div><div><div style="font-size:15px;font-weight:600">Flat 302</div><div class="cap">4 people</div></div></div>
       <div class="seg" id="sseg"><span class="si"></span><button class="on" data-seg="eq">Equally</button><button data-seg="cu">Custom</button></div>
     </div>
     <div class="gc" style="padding:2px 16px;margin-top:14px" data-in>
-      <div class="prow"><span class="av">A</span><div style="flex:1"><div style="font-size:15px;font-weight:500">You</div><div class="cap">Paid the bill</div></div><div><div class="amt">₹810</div><div class="cap">Your share</div></div></div>
-      <div class="prow"><span class="av">R</span><div style="flex:1"><div style="font-size:15px;font-weight:500">Rohan Mehta</div><div class="cap">Will owe you</div></div><div class="amt">₹810</div></div>
-      <div class="prow"><span class="av">P</span><div style="flex:1"><div style="font-size:15px;font-weight:500">Priya Nair</div><div class="cap">Will owe you</div></div><div class="amt">₹810</div></div>
-      <div class="prow"><span class="av">K</span><div style="flex:1"><div style="font-size:15px;font-weight:500">Kabir Shah</div><div class="cap">Not on Fincy yet · invite by SMS</div></div><div class="amt">₹810</div></div>
+      <div class="prow">${av('span.av', 'me', 40, 'A')}<div style="flex:1"><div style="font-size:15px;font-weight:500">You</div><div class="cap">Paid the bill</div></div><div><div class="amt">₹810</div><div class="cap">Your share</div></div></div>
+      <div class="prow">${av('span.av', 'rohan', 40, 'R')}<div style="flex:1"><div style="font-size:15px;font-weight:500">Rohan Mehta</div><div class="cap">Will owe you</div></div><div class="amt">₹810</div></div>
+      <div class="prow">${av('span.av', 'priya', 40, 'P')}<div style="flex:1"><div style="font-size:15px;font-weight:500">Priya Nair</div><div class="cap">Will owe you</div></div><div class="amt">₹810</div></div>
+      <div class="prow">${av('span.av', 'kabir', 40, 'K')}<div style="flex:1"><div style="font-size:15px;font-weight:500">Kabir Shah</div><div class="cap">Not on Fincy yet · invite by SMS</div></div><div class="amt">₹810</div></div>
     </div>
     <div class="row between" style="margin:16px 4px 0" data-in><span class="lbl" style="font-size:15px">You get back</span><span class="amt in" style="font-size:20px">+₹2,430</span></div>
   </div></div>
@@ -1229,7 +1240,7 @@ function spWho() {
   const ids = [...RECENT, ...rest.filter((id) => q || sp.people.has(id) || sp.touched.has(id))];
   $('#spGroups', phone).innerHTML = Object.entries(GROUPS).map(([id, g]) => `<button class="grp p ${sp.group === id ? 'on' : ''}" data-grp="${id}" aria-pressed="${sp.group === id}" ${spMatch({ name: g.name, phone: '' }, q) ? '' : 'hidden'}>${sp.group === id ? ic('check') : ''}${g.name}</button>`).join('')
     + '<button class="p" data-act="sp-newgroup">+ New group</button>';
-  $('#spPeople', phone).innerHTML = ids.map((id) => { const x = PEOPLE[id]; return `<button class="person p ${sp.people.has(id) ? 'on' : ''}" data-person="${id}" aria-pressed="${sp.people.has(id)}" ${spMatch(x, q) ? '' : 'hidden'}><span class="pv">${initial(x.name)}</span>${id.startsWith('ph') ? x.name : x.name.split(' ')[0]}</button>`; }).join('');
+  $('#spPeople', phone).innerHTML = ids.map((id) => { const x = PEOPLE[id]; return `<button class="person p ${sp.people.has(id) ? 'on' : ''}" data-person="${id}" aria-pressed="${sp.people.has(id)}" ${spMatch(x, q) ? '' : 'hidden'}>${av('span.pv', id, 26, initial(x.name))}${id.startsWith('ph') ? x.name : x.name.split(' ')[0]}</button>`; }).join('');
   const box = $('#spContacts', phone), keep = $('#spPhone', phone)?.value || '';
   if (S.contacts === 'ask') box.innerHTML = `<div class="gc sp-card" style="margin-top:16px"><p>Find anyone in your contacts. Fincy reads names and numbers only on this phone.</p><button class="btn sc p" data-act="sp-allow">Allow contacts</button></div>`;
   else if (S.contacts === 'denied') {
@@ -1237,11 +1248,12 @@ function spWho() {
     $('#spPhone', phone).value = keep;
     if (!$('#spPhone', phone).dataset.bound) { $('#spPhone', phone).dataset.bound = 1; $('#spPhone', phone).addEventListener('input', () => { $('#spPhoneErr', phone).textContent = ''; }); }
   } else {
-    box.innerHTML = '<div class="lbl sp-lbl">From contacts</div>' + Object.values(CONTACTS).map((c) => `<button class="contact p ${sp.people.has(c.id) ? 'on' : ''}" data-contact="${c.id}" aria-pressed="${sp.people.has(c.id)}" ${spMatch(c, q) ? '' : 'hidden'}><span class="av">${initial(c.name)}</span><span class="m"><span class="n">${c.name}</span><span class="s">${c.onFincy ? c.phone : 'Not on Fincy yet · invite by SMS'}</span></span>${ic('check')}</button>`).join('');
+    box.innerHTML = '<div class="lbl sp-lbl">From contacts</div>' + Object.values(CONTACTS).map((c) => `<button class="contact p ${sp.people.has(c.id) ? 'on' : ''}" data-contact="${c.id}" aria-pressed="${sp.people.has(c.id)}" ${spMatch(c, q) ? '' : 'hidden'}>${av('span.av', c.id, 36, initial(c.name))}<span class="m"><span class="n">${c.name}</span><span class="s">${c.onFincy ? c.phone : 'Not on Fincy yet · invite by SMS'}</span></span>${ic('check')}</button>`).join('');
   }
   const found = !q || ids.some((id) => spMatch(PEOPLE[id], q)) || Object.values(GROUPS).some((g) => spMatch({ name: g.name, phone: '' }, q))
     || (S.contacts === 'allowed' && Object.values(CONTACTS).some((c) => spMatch(c, q)));
   $('#spNone', phone).hidden = found;
+  Orbs.mount(phone);
   const n = sp.people.size;
   $('#spSaveGroup', phone).hidden = sp.group || !(n >= 2 || sp.saveGroup);
   $('[data-act="sp-savegroup"]', phone).setAttribute('aria-pressed', sp.saveGroup);
@@ -1420,9 +1432,10 @@ function spStep3() {
   const sp = S.sp, sh = spSheet(), sp3 = sharesPaise();
   $$('#spMode button', sh).forEach((b) => b.classList.toggle('on', b.dataset.spmode === sp.mode));
   slide(null, $('#spMode .si', sh), $('#spMode .on', sh));
-  $('#spShares', sh).innerHTML = spIds().map((w) => `<div class="sharerow" data-who="${w}"><span class="pv">${initial(spName(w))}</span><span class="nm">${spName(w)}</span>${
+  $('#spShares', sh).innerHTML = spIds().map((w) => `<div class="sharerow" data-who="${w}">${av('span.pv', w, 36, initial(spName(w)))}<span class="nm">${spName(w)}</span>${
     sp.mode === 'eq' ? `<span class="am">${rsText(sp3[w])}</span>`
       : `<label class="shin">${sp.mode === 'ex' ? '₹' : ''}<input data-share="${w}" inputmode="decimal" autocomplete="off" aria-label="${spName(w)}" value="${sp.shares[w] ?? ''}">${sp.mode === 'pc' ? '%' : ''}</label>`}</div>`).join('');
+  Orbs.mount(sh);
   $$('[data-share]', sh).forEach((i) => i.addEventListener('input', () => { sp.shares[i.dataset.share] = i.value; spLeftUpdate(); }));
   $('#spPaid', sh).innerHTML = spIds().map((w) => `<button class="p ${sp.paidBy === w ? 'on' : ''}" data-paid="${w}" aria-pressed="${sp.paidBy === w}">${spName(w)}</button>`).join('');
   spLeftUpdate();
@@ -1486,9 +1499,9 @@ function spSave() {
     if (newGroup) {
       GROUPS['g' + Date.now()] = { name: grp, members, added: true };
       const row = document.createElement('div'); row.className = 'prow flash'; row.dataset.new = '';
-      row.innerHTML = `<div class="stack">${members.slice(0, 3).map((id) => `<span>${initial(PEOPLE[id].name)}</span>`).join('')}</div><div style="flex:1"><div style="font-size:15px;font-weight:500"></div><div class="cap">${members.length + 1} people</div></div>`;
+      row.innerHTML = `<div class="stack">${stk(...members.slice(0, 3))}</div><div style="flex:1"><div style="font-size:15px;font-weight:500"></div><div class="cap">${members.length + 1} people</div></div>`;
       row.querySelector('div[style]').textContent = grp;
-      $('#groups', phone).appendChild(row);
+      $('#groups', phone).appendChild(row); Orbs.mount(row);
     }
   };
   sp.pending = () => { doToast(); doCommit(); };
@@ -1671,7 +1684,7 @@ $('#replay').addEventListener('click', () => { reset(); splash(); });
 addEventListener('resize', fit);
 
 // ---------- start ----------
-fit(); moveInd('home'); renderAmt(false);
+fit(); moveInd('home'); renderAmt(false); Orbs.mount(phone);
 if (still) {
   // #still-<theme>-<view>
   html.classList.add('still'); setTheme(hashParts[1] || 'dark');
