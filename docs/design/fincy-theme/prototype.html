@@ -120,7 +120,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .art i{position:absolute;border-radius:50%;display:block}
 .art .o1{width:58%;aspect-ratio:1;left:38%;top:14%;background:var(--o1);animation:dr1 16s ease-in-out infinite alternate}
 .art .o2{width:40%;aspect-ratio:1;left:2%;top:36%;background:var(--o2);animation:dr2 19s ease-in-out infinite alternate}
-.art .rg{width:54%;aspect-ratio:1;left:18%;top:0;background:var(--ring);-webkit-mask:radial-gradient(circle,transparent 53%,#000 54%,#000 69%,transparent 70%);mask:radial-gradient(circle,transparent 53%,#000 54%,#000 69%,transparent 70%);animation:spin 26s linear infinite}
+.art .rgw{width:54%;aspect-ratio:1;left:18%;top:0;background:var(--ring);-webkit-mask:radial-gradient(circle,transparent 53%,#000 54%,#000 69%,transparent 70%);mask:radial-gradient(circle,transparent 53%,#000 54%,#000 69%,transparent 70%);animation:spin 26s linear infinite}
 .art .o3{width:15%;aspect-ratio:1;left:80%;top:64%;background:var(--o1);animation:dr3 12s ease-in-out infinite alternate}
 @keyframes dr1{to{transform:translate(-16%,10%)}}@keyframes dr2{to{transform:translate(26%,-14%)}}@keyframes dr3{to{transform:translate(-60%,-40%)}}@keyframes spin{to{transform:rotate(360deg)}}
 
@@ -416,16 +416,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .still .pie,.still .pie .dots circle{animation:none!important}.still .pie{opacity:1!important}
 .still body{min-height:0}.still .wrap{padding:0;display:block;min-height:0}.still .side,.still .splash{display:none}
 .still .phone{border-radius:0;box-shadow:none}
-/* Rings (spec 4): dashed orbit rings, travelling teal node, glass satellites, dot arcs. div.rg keeps clear of the Welcome art's i.rg */
-div.rg{position:relative;flex:none}
-div.rg .rg-ring{position:absolute;left:50%;top:50%;border-radius:50%;border:1px dashed var(--rgline);transform:translate(-50%,-50%) rotate(0deg)}
-div.rg .rg-spin{animation:rg-turn 60s linear infinite}div.rg .rg-spin.rv{animation-direction:reverse;animation-duration:84s}
-div.rg .rg-node{position:absolute;left:50%;top:-3.5px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
-div.rg .rg-c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center}
+/* Rings (spec 4): dashed orbit rings, travelling teal node, glass satellites, dot arcs. */
+.rg{position:relative;flex:none}
+.rg .rg-ring{position:absolute;left:50%;top:50%;border-radius:50%;border:1px dashed var(--rgline);transform:translate(-50%,-50%) rotate(0deg)}
+.rg .rg-spin{animation:rg-turn 60s linear infinite}.rg .rg-spin.rv{animation-direction:reverse;animation-duration:84s}
+.rg .rg-node{position:absolute;left:50%;top:-3.5px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.rg .rg-c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center}
 .sat{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 6px;border-radius:999px;background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:12px;color:var(--text);white-space:nowrap}
 .sat .sv{color:var(--text-2)}.sat .sv.pos{color:var(--accent)}
 @keyframes rg-turn{to{transform:translate(-50%,-50%) rotate(360deg)}}
-.reduce div.rg .rg-ring,.still div.rg .rg-ring{animation:none}
+.reduce .rg .rg-ring,.still .rg .rg-ring{animation:none}
 .darc{position:relative;flex:none}
 .darc i{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--dm-off)}
 .darc i.on{background:var(--dm-on)}.darc i.on.tl{background:var(--accent)}
@@ -835,7 +835,7 @@ void main(){
 })();
 
 // ---------- fluted glass ----------
-const ART = '<i class="o2"></i><i class="rg"></i><i class="o1"></i><i class="o3"></i>';
+const ART = '<i class="o2"></i><i class="rgw"></i><i class="o1"></i><i class="o3"></i>';
 function fluted(w, h, n) {
   const sw = w / n;
   let s = '';
