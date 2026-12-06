@@ -604,6 +604,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 #amb[data-pulse=pay]{--astr:.4;--adur:8s}
 #amb[data-pulse=payday],#amb[data-pulse=premium]{--astr:.55;--adur:11s}
 #amb.swell{animation:ambs 1400ms ease-in-out}
+/* Task 9: dawn and dusk tint on the ambient light */
+#amb.dawn .a2{background:radial-gradient(circle,rgba(255,176,120,.8) 0,transparent 66%)}
+#amb.dusk .a2{background:radial-gradient(circle,rgba(255,120,150,.75) 0,transparent 66%)}
 @keyframes ambd{to{transform:translate(70px,-50px) scale(1.12)}}
 @keyframes ambs{35%{opacity:calc(var(--apk)*var(--ts))}}
 .art .o1{animation-duration:calc(16s*var(--fdm,1))}.art .o2{animation-duration:calc(19s*var(--fdm,1))}.art .o3{animation-duration:calc(12s*var(--fdm,1))}
@@ -619,6 +622,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
     <h1>Fincy prototype</h1>
     <p>Fincy's own theme in motion: fluted glass, a dot-matrix layer for numbers and charts, and the transition system. Sample data. Draft for review, 5 December 2026.</p>
     <div class="ctl"><span>Theme</span><div class="seg2" id="themeSeg"><button data-theme-set="dark" aria-pressed="true">Dark</button><button data-theme-set="light" aria-pressed="false">Light</button></div></div>
+    <div class="ctl"><span>Time</span><div class="seg2" id="timeSeg"><button data-time="9" aria-pressed="false">Morning</button><button data-time="14" aria-pressed="false">Afternoon</button><button data-time="19" aria-pressed="false">Evening</button><button data-time="23" aria-pressed="false">Night</button><button data-time="live" aria-pressed="true">Live</button></div></div>
     <div class="ctl"><span>Motion</span><div class="seg2" id="motionSeg"><button data-motion-set="full" aria-pressed="true">Full</button><button data-motion-set="reduce" aria-pressed="false">Reduced</button></div></div>
     <button class="rp" id="replay">Replay intro</button>
     <h2 class="rv">Review controls</h2>
@@ -989,7 +993,7 @@ const homeHTML = `
     <div class="art-wrap">${fluted(390, 448, 24)}</div>
     <div style="position:relative" class="top">
       <div class="pad row between hdr" data-in>
-        <div class="row g12">${legacyAv ? '<span class="av" data-act="profile"><span>A</span></span>' : `<span class="av o" data-act="profile">${orb('me', 46, { label: 'Aarav' })}</span>`}<div><div style="font-size:13px;color:var(--text-2)">Good evening</div><div style="font-size:18px;font-weight:600;letter-spacing:-.01em">Aarav</div></div></div>
+        <div class="row g12">${legacyAv ? '<span class="av" data-act="profile"><span>A</span></span>' : `<span class="av o" data-act="profile">${orb('me', 46, { label: 'Aarav' })}</span>`}<div><div id="greet" style="font-size:13px;color:var(--text-2)">Good evening</div><div style="font-size:18px;font-weight:600;letter-spacing:-.01em">Aarav</div></div></div>
         <div class="row g8"><button class="gb p" data-act="search" aria-label="Search">${ic('search')}</button><button class="gb p" data-act="inbox" aria-label="Notifications">${ic('bell')}<span class="dot"></span></button></div>
       </div>
       <div class="pad"><div class="hero-wrap" data-in><div class="hero">
@@ -1822,7 +1826,7 @@ phone.innerHTML = `
   <div class="homebar"></div>`;
 
 // ---------- state ----------
-const S = { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, gate: null, reopen: '', start: 'signed', flow: [], contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm', user: null, otpCode: '482913', failNext: '', sysKind: 'contacts', smsOk: true, sw: 0, pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' }, settings: SET_DEFAULT(), themePick: 'dark', living: true, cats: CAT_DEFAULT.slice() }; // split: payment id to the group it was split in ('' for none)
+const S = { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, gate: null, reopen: '', start: 'signed', flow: [], contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm', user: null, otpCode: '482913', failNext: '', sysKind: 'contacts', smsOk: true, sw: 0, pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' }, settings: SET_DEFAULT(), themePick: 'dark', living: true, now: null, cats: CAT_DEFAULT.slice() }; // split: payment id to the group it was split in ('' for none)
 const scr = (n) => $(`[data-s="${n}"]`, phone);
 const reduced = () => html.classList.contains('reduce');
 
@@ -2693,8 +2697,7 @@ function settingsPaint() {
   $('#subLbl', phone).textContent = free ? 'Go Premium' : 'Manage subscription';
   $('#expLock', phone).style.display = free ? '' : 'none'; $('#ccLock', phone).style.display = free ? '' : 'none';
   $('#smsState', phone).textContent = S.smsOk ? 'Allowed' : 'Missing'; $('#smsFix', phone).hidden = S.smsOk;
-  const sys = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  if (((S.themePick === 'system' || S.themePick === 'auto') ? sys : S.themePick) !== html.dataset.theme) S.themePick = html.dataset.theme; // the side panel changed the theme
+  if (themeFor(S.themePick) !== html.dataset.theme) S.themePick = html.dataset.theme; // the side panel changed the theme
   togglePaint(); themePaint(); catsPaint();
 }
 function stmtReset() {
@@ -2718,7 +2721,7 @@ Object.assign(FACT, {
   'open-delete': () => { delReset(); openSet('delete'); },
   'set-theme': (t) => {
     S.themePick = t.dataset.themePick;
-    setTheme((S.themePick === 'system' || S.themePick === 'auto') ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : S.themePick, true);
+    setThemePick(S.themePick, true);
     themePaint();
   },
   toggle: (t) => {
@@ -3143,7 +3146,7 @@ Object.assign(FACT, {
 function reset(keep) { // keep: a first-run restart keeps the side-panel review toggles and test hooks; the full reset restores every default
   spTimers.splice(0).forEach(clearTimeout); S.sp.pending = null; gateClose(); S.reopen = '';
   flowClose(); Orbs.setState('calm'); $('#splash', phone).classList.add('gone');
-  S.living = true; Living.sync();
+  S.living = true; Living.sync(); S.now = null; clockPaint();
   Object.assign(S, { countdownSecs: 10, start: 'signed', user: null });
   if (!keep) Object.assign(S, { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, otpCode: '482913', failNext: '' });
   Object.assign(S, { pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' } });
@@ -3229,6 +3232,22 @@ function fit() {
   stage.style.width = 390 * scale + 'px'; stage.style.height = 844 * scale + 'px';
   phone.style.transform = `scale(${scale})`;
 }
+// Task 9: clock (IST hour), Auto theme, greeting, dawn/dusk tint
+function nowHour() { return S.now == null ? +new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(new Date()) : S.now; }
+function greeting(h) { return h >= 5 && h <= 11 ? 'Good morning' : h >= 12 && h <= 16 ? 'Good afternoon' : 'Good evening'; }
+function themeFor(pick) { // the concrete theme a pick resolves to now
+  if (pick === 'auto') { const h = nowHour(); return h >= 6 && h < 18 ? 'light' : 'dark'; }
+  if (pick === 'system') return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  return pick;
+}
+function clockPaint() {
+  const h = nowHour(), g = $('#greet', phone); if (g) g.textContent = greeting(h);
+  ambEl.classList.toggle('dawn', h >= 5 && h <= 7); ambEl.classList.toggle('dusk', h >= 17 && h <= 19);
+  $$('#timeSeg button').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.time === 'live' ? null : +b.dataset.time) === S.now));
+}
+function setThemePick(p, animate) { S.themePick = p; setTheme(themeFor(p), animate); themePaint(); }
+function setNow(h) { S.now = h == null ? null : h; if (S.themePick === 'auto') setTheme(themeFor('auto'), true); clockPaint(); }
+setInterval(() => { if (S.now == null) { clockPaint(); if (S.themePick === 'auto') setTheme(themeFor('auto')); } }, 60000);
 function setTheme(t, animate) {
   if (animate) { html.classList.add('theming'); setTimeout(() => html.classList.remove('theming'), 450); }
   html.dataset.theme = t;
@@ -3282,6 +3301,7 @@ ambEl.addEventListener('animationend', () => ambEl.classList.remove('swell'));
   Orbs.recolor = (id) => { recolor(id); if (id === 'me') ambSync(); }; }
 new MutationObserver(() => Living.sync()).observe(html, { attributes: true, attributeFilter: ['class'] }); // reduced motion toggles
 function setLiving(on) { S.living = !!on; Living.sync(); syncCtl(); }
+$('#timeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setNow(b.dataset.time === 'live' ? null : +b.dataset.time); });
 $('#livingSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setLiving(b.dataset.living === 'on'); });
 
 // ---------- start ----------
@@ -3289,6 +3309,7 @@ fit(); moveInd('home'); renderAmt(false); Orbs.mount(phone); Living.sync();
 if (still) {
   // #still-<theme>-<view>
   html.classList.add('still'); setTheme(hashParts[1] || 'dark');
+  S.now = 19; clockPaint(); // stills keep 'Good evening'
   if (staticStill) S.living = false; // no ambient layer in static stills (wired up by the living-layer task)
   const v = hashParts[2] || 'home';
   const base = ['home', 'insights', 'budgets', 'splits'].includes(v) ? v : (v === 'detail' || v === 'split') ? v : 'home';
@@ -3308,6 +3329,7 @@ if (still) {
   window.__fincy = { S, Orbs, orbHue, orb, rings, dotArc, startAs, flowGo, flowExit, setPlan, setPlatform, flowBack, reset: () => { reset(); setTheme('dark'); } }; // a failing light check must not leak light mode
   Object.assign(window.__fincy, { setLiving, Living });
   Object.assign(window.__fincy, { simulatePayment, MONEY, moneyReset });
+  Object.assign(window.__fincy, { setLiving, Living, setNow, setThemePick, nowHour, greeting });
   const st = document.createElement('script'); st.src = 'selftest.js'; document.body.appendChild(st);
 } else {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) setMotion('reduce');
