@@ -608,4 +608,466 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoryOther => 'Other';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get profileLoading => 'Loading your profile';
+
+  @override
+  String get profileLoadErrorTitle => 'Could not load';
+
+  @override
+  String get profileLoadErrorMessage => 'Check your connection and try again.';
+
+  @override
+  String get profileRetry => 'Try again';
+
+  @override
+  String get profileActionFailed => 'That did not work. Try again.';
+
+  @override
+  String get profileEditAction => 'Edit profile';
+
+  @override
+  String get profileOrbLabel => 'Your orb';
+
+  @override
+  String get profilePersonalityStarting => 'Getting started';
+
+  @override
+  String get profilePersonalitySaver => 'Steady saver';
+
+  @override
+  String get profilePersonalityBalanced => 'Balanced';
+
+  @override
+  String get profilePersonalityTight => 'Tight month';
+
+  @override
+  String get profilePersonalityOver => 'Overspending';
+
+  @override
+  String get planPremium => 'Premium';
+
+  @override
+  String get planFree => 'Free';
+
+  @override
+  String get profileStatSavings => 'Savings rate';
+
+  @override
+  String get profileStatPayments => 'Payments tracked';
+
+  @override
+  String get profileStatMonths => 'Months tracked';
+
+  @override
+  String get profileGroupYou => 'You';
+
+  @override
+  String get profileGroupMoney => 'Your money';
+
+  @override
+  String get profileGroupApp => 'The app';
+
+  @override
+  String get yearTitle => 'Your year';
+
+  @override
+  String get milestonesTitle => 'Milestones';
+
+  @override
+  String get inviteTitle => 'Invite friends';
+
+  @override
+  String get banksTitle => 'Bank accounts';
+
+  @override
+  String get upiTitle => 'My UPI IDs';
+
+  @override
+  String get profileRecurring => 'Recurring payments';
+
+  @override
+  String get rulesTitle => 'Categories and rules';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get languageTitle => 'Language';
+
+  @override
+  String get helpTitle => 'Help and what is new';
+
+  @override
+  String get editProfileTitle => 'Edit profile';
+
+  @override
+  String get editProfileOrbColour => 'Orb colour';
+
+  @override
+  String get editProfileName => 'Name';
+
+  @override
+  String get editProfileNameError => 'Enter your name';
+
+  @override
+  String get editProfileEmail => 'Email (optional)';
+
+  @override
+  String get editProfileEmailError => 'Enter a valid email';
+
+  @override
+  String get editProfileSave => 'Save';
+
+  @override
+  String get banksEmptyTitle => 'No accounts yet';
+
+  @override
+  String get banksEmptyMessage =>
+      'Accounts show up here as Fincy reads your bank messages.';
+
+  @override
+  String get upiEmptyTitle => 'No UPI IDs yet';
+
+  @override
+  String get upiEmptyMessage =>
+      'Fincy cannot tell your own UPI IDs from payees yet, so none are listed.';
+
+  @override
+  String get languageNote =>
+      'The app is in English for now. More Indian languages are coming.';
+
+  @override
+  String get inviteBody =>
+      'Friends who join with your code get 30 days of Premium, and so do you.';
+
+  @override
+  String get inviteYourCode => 'Your code';
+
+  @override
+  String get inviteCopy => 'Copy code';
+
+  @override
+  String get inviteCopied => 'Code copied';
+
+  @override
+  String get helpWhatsNew => 'What is new';
+
+  @override
+  String get helpQuestions => 'Questions';
+
+  @override
+  String get helpNew1Title => 'Orbs';
+
+  @override
+  String get helpNew1Body => 'Every person gets their own glass orb.';
+
+  @override
+  String get helpNew2Title => 'Split limit';
+
+  @override
+  String get helpNew2Body => '3 free splits a day, then a short wait.';
+
+  @override
+  String get helpNew3Title => 'Trends';
+
+  @override
+  String get helpNew3Body => 'A year of spending, month by month.';
+
+  @override
+  String get helpFaq1Q => 'Why does Fincy need SMS access?';
+
+  @override
+  String get helpFaq1A =>
+      'Bank alerts are the only place your payments are written down. Fincy reads transaction messages on your phone and ignores everything else.';
+
+  @override
+  String get helpFaq2Q => 'Is my data uploaded?';
+
+  @override
+  String get helpFaq2A =>
+      'Your payments, categories and splits stay on this phone. Only category votes for a UPI ID are shared, and only if you opt in, never amounts or names.';
+
+  @override
+  String get helpFaq3Q => 'How are splits counted?';
+
+  @override
+  String get helpFaq3A =>
+      'Each expense you split counts once, however many people share it. Free includes 3 a day; Premium has no limit.';
+
+  @override
+  String get helpFaq4Q => 'How do I cancel Premium?';
+
+  @override
+  String get helpFaq4A =>
+      'Open Settings, then Plan, and choose Manage. You keep Premium until the end of the period you paid for.';
+
+  @override
+  String get rulesIntro =>
+      'What Fincy learned from your corrections. Remove a rule and Fincy asks about it again.';
+
+  @override
+  String get rulesEmpty =>
+      'No rules yet. Fincy learns one each time you correct a category.';
+
+  @override
+  String get rulesAddTitle => 'Add a rule';
+
+  @override
+  String get rulesPatternLabel => 'Payee name or UPI ID';
+
+  @override
+  String get rulesAdd => 'Save rule';
+
+  @override
+  String get yearEmptyTitle => 'Set a budget first';
+
+  @override
+  String get yearEmptyMessage =>
+      'Your year shows the days you stayed under your overall monthly budget.';
+
+  @override
+  String get yearEmptyAction => 'Open Budgets';
+
+  @override
+  String get yearLegend => 'Teal dots are days under budget.';
+
+  @override
+  String get milestoneTracked30 => '30 days tracked';
+
+  @override
+  String get milestoneTracked90 => '90 days tracked';
+
+  @override
+  String get milestonePayments100 => '100 payments tracked';
+
+  @override
+  String get milestonePayments500 => '500 payments tracked';
+
+  @override
+  String get milestoneFirstRule => 'Teach Fincy a rule';
+
+  @override
+  String get milestoneInvite => 'Invite a friend';
+
+  @override
+  String get milestonesGroupDone => 'Done';
+
+  @override
+  String get milestonesGroupProgress => 'In progress';
+
+  @override
+  String get milestonesGroupTodo => 'Not yet';
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeAuto => 'Auto';
+
+  @override
+  String get settingsSecurity => 'Security';
+
+  @override
+  String get settingsAppLock => 'App lock';
+
+  @override
+  String get settingsYourData => 'Your data';
+
+  @override
+  String get settingsNotifications => 'Notifications';
+
+  @override
+  String get settingsPrivacy => 'Data and privacy';
+
+  @override
+  String get settingsCategories => 'Categories';
+
+  @override
+  String get settingsImport => 'Import a statement';
+
+  @override
+  String get settingsExport => 'Export data';
+
+  @override
+  String get settingsPlan => 'Plan';
+
+  @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get settingsSignOut => 'Sign out';
+
+  @override
+  String get settingsDelete => 'Delete account';
+
+  @override
+  String get notificationsBody =>
+      'Fincy reads payment notifications only when you allow it in your phone settings.';
+
+  @override
+  String get importSectionBody =>
+      'Statement import is coming in a later update.';
+
+  @override
+  String get exportSectionBody => 'Data export is coming in a later update.';
+
+  @override
+  String get privacyBody =>
+      'Your payments, categories and splits stay on this phone.';
+
+  @override
+  String get privacyRegistryTitle => 'Share category votes';
+
+  @override
+  String get privacyRegistrySubtitle =>
+      'Help others see common categories for a UPI ID. Never amounts or names.';
+
+  @override
+  String get planPremiumBody => 'You have Premium.';
+
+  @override
+  String get planFreeBody => 'You are on the Free plan.';
+
+  @override
+  String get planUpgrade => 'Upgrade to Premium';
+
+  @override
+  String get signOutTitle => 'Sign out?';
+
+  @override
+  String get signOutMessage =>
+      'Your payments stay on this phone. You sign in again to use Fincy.';
+
+  @override
+  String get signOutConfirm => 'Sign out';
+
+  @override
+  String get signOutAll => 'Sign out of all devices';
+
+  @override
+  String get deleteTitle => 'Delete your account?';
+
+  @override
+  String get deleteMessage =>
+      'This deletes your account and everything stored on our servers, then clears the payments on this phone. It cannot be undone. You will be asked to sign in again to confirm.';
+
+  @override
+  String get deleteConfirm => 'Verify and delete';
+
+  @override
+  String banksPayments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '$count payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String languageSelected(String language) {
+    return '$language, selected';
+  }
+
+  @override
+  String inviteCodeLabel(String code) {
+    return 'Your code, $code';
+  }
+
+  @override
+  String inviteJoined(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count friends joined',
+      one: '$count friend joined',
+      zero: 'No one has joined yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String inviteMonthsEarned(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count free months earned',
+      one: '$count free month earned',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rulesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rules',
+      one: '$count rule',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rulesRemove(String pattern) {
+    return 'Remove rule for $pattern';
+  }
+
+  @override
+  String yearUnder(int under, int tracked) {
+    return '$under of $tracked days under budget';
+  }
+
+  @override
+  String yearBestMonth(String month, int days) {
+    return 'Best month: $month, $days days';
+  }
+
+  @override
+  String yearLongestStreak(int days) {
+    return 'Longest streak: $days days';
+  }
+
+  @override
+  String milestoneProgress(int value, int target) {
+    return '$value of $target';
+  }
+
+  @override
+  String milestonesDone(int done, int total) {
+    return '$done of $total done';
+  }
+
+  @override
+  String milestonesLeft(int progress, int todo) {
+    return '$progress in progress, $todo to go';
+  }
+
+  @override
+  String get deleteDataRemainsTitle => 'Account deleted';
+
+  @override
+  String get deleteDataRemainsMessage =>
+      'Your account is deleted. We couldn\'t clear this phone\'s data. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app.';
+
+  @override
+  String get deleteDataRemainsContinue => 'Continue';
 }

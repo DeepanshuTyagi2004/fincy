@@ -1,0 +1,328 @@
+import 'package:fincy/app/auth/auth_state.dart';
+import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/app/key_store.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy/features/profile/profile_providers.dart';
+import 'package:fincy/features/shell/placeholder_page.dart';
+import 'package:fincy/widgets/list_row.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/fake_api.dart';
+import '../../support/memory_key_store.dart';
+import '../../support/profile_harness.dart';
+import '../../support/shell_harness.dart';
+
+const _failed = 'That did not work. Try again.';
+
+void main() {
+  group('settings', () {
+    shellTest('theme choice is kept and the lock row stays hidden', (
+      tester,
+    ) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      final keys = MemoryKeyStore();
+      await rig.pump(tester, engine, location: '/settings', keys: keys);
+      expect(find.text('Aarav Sharma'), findsOneWidget);
+      expect(find.text('App lock'), findsNothing);
+      await tester.tap(find.text('Dark'));
+      await tester.pumpAndSettle();
+      expect(containerOf(tester).read(themeChoiceProvider), ThemeChoice.dark);
+      expect(String.fromCharCodes(keys.values['theme_choice']!), 'dark');
+    });
+
+    shellTest('app lock toggles through the interface', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      final lock = FakeAppLock();
+      await rig.pump(
+        tester,
+        engine,
+        location: '/settings',
+        overrides: [appLockSettingsProvider.overrideWithValue(lock)],
+      );
+      final toggle = find.byType(Switch);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(lock.on, isTrue);
+      expect(tester.widget<Switch>(toggle).value, isTrue);
+    });
+
+    shellTest('app lock failure says so and keeps the switch', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(
+        tester,
+        engine,
+        location: '/settings',
+        overrides: [
+          appLockSettingsProvider.overrideWithValue(FakeAppLock(fail: true)),
+        ],
+      );
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(find.text(_failed), findsOneWidget);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    });
+
+    shellTest('theme save failure is shown', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(
+        tester,
+        engine,
+        location: '/settings',
+        keys: _ThrowingKeys(),
+      );
+      await tester.tap(find.text('Light'));
+      await tester.pumpAndSettle();
+      expect(find.text(_failed), findsOneWidget);
+    });
+
+    shellTest('rows open their sections', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(tester, engine, location: '/settings');
+      for (final (row, title) in [
+        ('Notifications', 'Fincy reads payment notifications'),
+        ('Data and privacy', 'Share category votes'),
+        ('Categories', 'Groceries'),
+        ('Import a statement', 'Statement import is coming'),
+        ('Export data', 'Data export is coming'),
+        ('Plan', 'You are on the Free plan.'),
+        ('Sign out', 'Sign out?'),
+        ('Delete account', 'Delete your account?'),
+      ]) {
+        final tile = find.widgetWithText(ListRow, row);
+        await see(tester, tile);
+        await tester.tap(tile);
+        await settleReal(tester);
+        expect(find.textContaining(title), findsWidgets, reason: row);
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+      }
+    });
+
+    shellTest('fits 320 dp at 200% text, light theme', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(
+        tester,
+        engine,
+        location: '/settings',
+        size: const Size(320, 568),
+        textScale: 2,
+        dark: false,
+        overrides: [
+          appLockSettingsProvider.overrideWithValue(FakeAppLock(on: true)),
+        ],
+      );
+      await see(tester, find.text('Delete account'));
+    });
+  });
+
+  group('sections', () {
+    shellTest('privacy: registry opt-in', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      rig.api.on('PATCH', '/v1/me/registry-opt-in', (r) {
+        rig.user = userJson(registryOptIn: true);
+        return FakeReply(200, rig.user);
+      });
+      final engine = await openEngine(tester);
+      await rig.pump(tester, engine, location: '/settings/privacy');
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(rig.api.requests.last.body, {'optIn': true});
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+      rig.api.on(
+        'PATCH',
+        '/v1/me/registry-opt-in',
+        (_) => const FakeReply(500),
+      );
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(find.text(_failed), findsOneWidget);
+    });
+
+    shellTest('categories link to the rules', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(tester, engine, location: '/settings/categories');
+      await tapText(tester, 'Categories and rules');
+      expect(find.text('0 rules'), findsOneWidget);
+    });
+
+    shellTest('plan: free upgrades through the paywall route', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(tester, engine, location: '/settings/plan');
+      await tester.tap(find.text('Upgrade to Premium'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<PlaceholderPage>(find.byType(PlaceholderPage)).path,
+        '/paywall',
+      );
+    });
+
+    shellTest('plan: premium has no upgrade button', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(
+        tester,
+        engine,
+        location: '/settings/plan',
+        overrides: [
+          entitlementProvider.overrideWithValue(
+            const Entitlement(premium: true),
+          ),
+        ],
+      );
+      expect(find.text('You have Premium.'), findsOneWidget);
+      expect(find.text('Upgrade to Premium'), findsNothing);
+    });
+
+    shellTest('an unknown section is not found', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(tester, engine, location: '/settings/nothing');
+      expect(find.text('Page not found'), findsOneWidget);
+    });
+  });
+
+  group('sign out', () {
+    Future<ProfileRig> open(WidgetTester tester) async {
+      final rig = ProfileRig(FakeApi());
+      rig.api.on('POST', '/v1/auth/logout', (_) => const FakeReply(204));
+      rig.api.on('POST', '/v1/auth/logout-all', (_) => const FakeReply(204));
+      final engine = await openEngine(tester);
+      await rig.pump(tester, engine, location: '/settings');
+      await tapText(tester, 'Sign out');
+      return rig;
+    }
+
+    shellTest('signs this device out', (tester) async {
+      final rig = await open(tester);
+      await tester.tap(find.widgetWithText(InkWell, 'Sign out'));
+      await tester.pumpAndSettle();
+      expect(rig.api.count('POST', '/v1/auth/logout'), 1);
+      expect(rig.api.count('POST', '/v1/auth/logout-all'), 0);
+      expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
+    });
+
+    shellTest('signs out of all devices, then this one', (tester) async {
+      final rig = await open(tester);
+      await tester.tap(find.text('Sign out of all devices'));
+      await tester.pumpAndSettle();
+      expect(rig.api.count('POST', '/v1/auth/logout-all'), 1);
+      expect(rig.api.count('POST', '/v1/auth/logout'), 1);
+      expect(rig.api.requests.first.authorization, 'Bearer old');
+      expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
+    });
+
+    shellTest('all devices failing leaves the user signed in', (tester) async {
+      final rig = await open(tester);
+      rig.api.on('POST', '/v1/auth/logout-all', (_) => const FakeReply(500));
+      await tester.tap(find.text('Sign out of all devices'));
+      await tester.pumpAndSettle();
+      expect(find.text(_failed), findsOneWidget);
+      expect(rig.api.count('POST', '/v1/auth/logout'), 0);
+      expect(containerOf(tester).read(authStateProvider), isA<Ready>());
+      // The buttons work again.
+      rig.api.on('POST', '/v1/auth/logout-all', (_) => const FakeReply(204));
+      await tester.tap(find.text('Sign out of all devices'));
+      await tester.pumpAndSettle();
+      expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
+    });
+
+    shellTest('cancel goes back', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Settings'), findsOneWidget);
+    });
+  });
+
+  group('delete account', () {
+    Future<(ProfileRig, FakeReauth, FincyEngine)> open(
+      WidgetTester tester, {
+      bool reauthFails = false,
+      bool closeEngine = false,
+    }) async {
+      final rig = ProfileRig(FakeApi());
+      rig.api.on('DELETE', '/v1/me', (_) => const FakeReply(204));
+      rig.api.on('POST', '/v1/auth/logout', (_) => const FakeReply(204));
+      final engine = await openEngine(tester, messages: sampleMessages);
+      final reauth = FakeReauth(fail: reauthFails);
+      await rig.pump(
+        tester,
+        engine,
+        location: '/settings/delete',
+        reauth: reauth,
+      );
+      return (rig, reauth, engine);
+    }
+
+    Future<int> ledgerSize(WidgetTester tester, FincyEngine engine) async =>
+        (await tester.runAsync(() => engine.watchLedger().first) as List)
+            .length;
+
+    shellTest('deletes on the server, then wipes the phone', (tester) async {
+      final (rig, reauth, engine) = await open(tester);
+      expect(await ledgerSize(tester, engine), greaterThan(0));
+      await tester.tap(find.text('Verify and delete'));
+      await tester.pumpAndSettle();
+      expect(reauth.calls, 1);
+      final delete = rig.api.requests.firstWhere((r) => r.method == 'DELETE');
+      expect(delete.body, {'recentIdToken': 'fresh-token'});
+      expect(await ledgerSize(tester, engine), 0);
+      expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
+    });
+
+    shellTest('no fresh sign-in: nothing is deleted', (tester) async {
+      final (rig, _, engine) = await open(tester, reauthFails: true);
+      final before = await ledgerSize(tester, engine);
+      await tester.tap(find.text('Verify and delete'));
+      await tester.pumpAndSettle();
+      expect(find.text(_failed), findsOneWidget);
+      expect(rig.api.count('DELETE', '/v1/me'), 0);
+      expect(await ledgerSize(tester, engine), before);
+      expect(containerOf(tester).read(authStateProvider), isA<Ready>());
+    });
+
+    shellTest('server refuses: the ledger stays', (tester) async {
+      final (rig, _, engine) = await open(tester);
+      rig.api.on('DELETE', '/v1/me', (_) => const FakeReply(403));
+      final before = await ledgerSize(tester, engine);
+      await tester.tap(find.text('Verify and delete'));
+      await tester.pumpAndSettle();
+      expect(find.text(_failed), findsOneWidget);
+      expect(await ledgerSize(tester, engine), before);
+      expect(containerOf(tester).read(authStateProvider), isA<Ready>());
+    });
+
+    shellTest('a wipe failure tells the user, then signs out', (tester) async {
+      final (_, _, engine) = await open(tester);
+      await tester.runAsync(() => engine.close());
+      await tester.tap(find.text('Verify and delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Account deleted'), findsWidgets);
+      expect(find.textContaining('Clear storage'), findsOneWidget);
+      expect(find.text(_failed), findsNothing);
+      expect(containerOf(tester).read(authStateProvider), isA<Ready>());
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
+    });
+  });
+}
+
+class _ThrowingKeys implements KeyStore {
+  @override
+  Future<List<int>?> read(String name) async => null;
+
+  @override
+  Future<void> write(String name, List<int> value) async =>
+      throw StateError('keychain');
+}

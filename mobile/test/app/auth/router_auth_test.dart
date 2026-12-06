@@ -66,7 +66,7 @@ void main() {
   });
 
   shellTest('every placeholder route resolves while ready', (tester) async {
-    final c = await _pump(tester, const Ready(), Routes.profile);
+    final c = await _pump(tester, const Ready(), Routes.transactions);
     final skipped = {
       Routes.signIn,
       Routes.otp,

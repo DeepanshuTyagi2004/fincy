@@ -1,0 +1,248 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/providers.dart';
+import '../../app/routes.dart';
+import '../../app/auth/entitlement.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/profile_tokens.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/glass_panel.dart';
+import '../../widgets/orb.dart';
+import '../../widgets/pill.dart';
+import '../../widgets/rings.dart';
+import '../../widgets/satellite.dart';
+import 'ledger_insights.dart';
+import 'profile_frame.dart';
+import 'profile_providers.dart';
+
+String personalityLabel(AppLocalizations l10n, MoneyPersonality p) =>
+    switch (p) {
+      MoneyPersonality.gettingStarted => l10n.profilePersonalityStarting,
+      MoneyPersonality.steadySaver => l10n.profilePersonalitySaver,
+      MoneyPersonality.balanced => l10n.profilePersonalityBalanced,
+      MoneyPersonality.tightMonth => l10n.profilePersonalityTight,
+      MoneyPersonality.overspender => l10n.profilePersonalityOver,
+    };
+
+/// The Orbit profile: the user's orb inside rings with their banks, name,
+/// plan and money personality, a few numbers, and the way to every page.
+class ProfilePage extends ConsumerWidget {
+  const ProfilePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return asyncFrame(
+      context,
+      ref,
+      title: l10n.profileTitle,
+      provider: profileProvider,
+      builder: (user) {
+        final colors = context.fincyColors;
+        final text = Theme.of(context).textTheme;
+        final entries = ref.watch(ledgerProvider).value ?? const [];
+        final now = ref.watch(nowProvider);
+        final banks = bankAccounts(entries);
+        final stats = trackedStats(entries);
+        final percent = savingsPercent(entries, now);
+        final personality = moneyPersonality(entries, now);
+        final premium = ref.watch(entitlementProvider).premium;
+        final tiles = [
+          (
+            value: percent == null ? '–' : '$percent%',
+            label: l10n.profileStatSavings,
+          ),
+          (value: '${stats.payments}', label: l10n.profileStatPayments),
+          (value: '${stats.months}', label: l10n.profileStatMonths),
+        ];
+        return ProfileFrame(
+          title: l10n.profileTitle,
+          action: IconButton(
+            tooltip: l10n.profileEditAction,
+            onPressed: () => context.push(Routes.profileEdit),
+            icon: const Icon(Icons.edit_outlined),
+          ),
+          children: [
+            Center(
+              child: LayoutBuilder(
+                builder: (context, box) => Rings(
+                  size: math.min(box.maxWidth, ProfileTokens.ringsSize),
+                  center: Orb(
+                    id: 'me',
+                    hue: user.orbHue,
+                    size: ProfileTokens.orbSize,
+                    label: l10n.profileOrbLabel,
+                  ),
+                  satellites: [
+                    for (final (i, b) in banks.take(2).indexed)
+                      RingSatellite(
+                        angle: i == 0
+                            ? ProfileTokens.outerAngle
+                            : ProfileTokens.innerAngle,
+                        ring: i == 0 ? null : 1,
+                        child: Satellite(
+                          leading: Icon(
+                            Icons.account_balance_outlined,
+                            size: Sizes.pillIcon,
+                            color: colors.text,
+                          ),
+                          label: b.last4 == null
+                              ? b.bank
+                              : l10n.txnBankAccount(b.bank, b.last4!),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: Space.s16),
+            Semantics(
+              header: true,
+              child: Text(
+                user.name,
+                textAlign: TextAlign.center,
+                style: text.headlineLarge,
+              ),
+            ),
+            if (user.phone != null)
+              Text(
+                user.phone!,
+                textAlign: TextAlign.center,
+                style: text.bodyMedium!.copyWith(color: colors.text3),
+              ),
+            const SizedBox(height: Space.s16),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: Space.s8,
+              runSpacing: Space.s8,
+              children: [
+                FincyPill(
+                  label: premium ? l10n.planPremium : l10n.planFree,
+                  icon: premium ? Icons.star_outline : null,
+                ),
+                FincyPill(label: personalityLabel(l10n, personality)),
+              ],
+            ),
+            const SizedBox(height: Space.s24),
+            LayoutBuilder(
+              builder: (context, box) {
+                final columns = (box.maxWidth / ProfileTokens.tileMinWidth)
+                    .floor()
+                    .clamp(1, ProfileTokens.tileMaxColumns);
+                final width =
+                    (box.maxWidth - Space.s12 * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: Space.s12,
+                  runSpacing: Space.s12,
+                  children: [
+                    for (final t in tiles)
+                      SizedBox(
+                        width: width,
+                        child: MergeSemantics(
+                          child: GlassPanel(
+                            padding: const EdgeInsets.all(Space.s16),
+                            child: Column(
+                              children: [
+                                Text(t.value, style: text.headlineMedium),
+                                Text(
+                                  t.label,
+                                  textAlign: TextAlign.center,
+                                  style: text.bodySmall!.copyWith(
+                                    color: colors.text3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+            RowGroup(
+              title: l10n.profileGroupYou,
+              rows: [
+                navRow(
+                  context,
+                  icon: Icons.grid_view_outlined,
+                  title: l10n.yearTitle,
+                  route: Routes.year,
+                ),
+                navRow(
+                  context,
+                  icon: Icons.flag_outlined,
+                  title: l10n.milestonesTitle,
+                  route: Routes.milestones,
+                ),
+                navRow(
+                  context,
+                  icon: Icons.group_add_outlined,
+                  title: l10n.inviteTitle,
+                  route: Routes.invite,
+                ),
+              ],
+            ),
+            RowGroup(
+              title: l10n.profileGroupMoney,
+              rows: [
+                navRow(
+                  context,
+                  icon: Icons.account_balance_outlined,
+                  title: l10n.banksTitle,
+                  route: Routes.banks,
+                ),
+                navRow(
+                  context,
+                  icon: Icons.phone_android_outlined,
+                  title: l10n.upiTitle,
+                  route: Routes.upi,
+                ),
+                navRow(
+                  context,
+                  icon: Icons.repeat,
+                  title: l10n.profileRecurring,
+                  route: Routes.recurring,
+                ),
+                navRow(
+                  context,
+                  icon: Icons.tag,
+                  title: l10n.rulesTitle,
+                  route: Routes.rules,
+                ),
+              ],
+            ),
+            RowGroup(
+              title: l10n.profileGroupApp,
+              rows: [
+                navRow(
+                  context,
+                  icon: Icons.settings_outlined,
+                  title: l10n.settingsTitle,
+                  route: Routes.settings,
+                ),
+                navRow(
+                  context,
+                  icon: Icons.language,
+                  title: l10n.languageTitle,
+                  route: Routes.language,
+                ),
+                navRow(
+                  context,
+                  icon: Icons.help_outline,
+                  title: l10n.helpTitle,
+                  route: Routes.help,
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

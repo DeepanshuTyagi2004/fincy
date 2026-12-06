@@ -11,6 +11,11 @@ import '../features/insights/insights_page.dart';
 import '../features/onboarding/import_page.dart';
 import '../features/onboarding/sms_disclosure_page.dart';
 import '../features/onboarding/welcome_page.dart';
+import '../features/profile/data_pages.dart';
+import '../features/profile/edit_profile_page.dart';
+import '../features/profile/list_pages.dart';
+import '../features/profile/profile_page.dart';
+import '../features/profile/settings_pages.dart';
 import '../features/shell/fade_through_branches.dart';
 import '../features/shell/not_found_page.dart';
 import '../features/shell/placeholder_page.dart';
@@ -43,6 +48,25 @@ GoRouter createRouter({
         path: path,
         builder: (_, _) => PlaceholderPage(path: path),
       ),
+    GoRoute(path: Routes.profile, builder: (_, _) => const ProfilePage()),
+    GoRoute(
+      path: Routes.profileEdit,
+      builder: (_, _) => const EditProfilePage(),
+    ),
+    GoRoute(path: Routes.banks, builder: (_, _) => const BanksPage()),
+    GoRoute(path: Routes.settings, builder: (_, _) => const SettingsPage()),
+    GoRoute(
+      path: Routes.settingsSection,
+      builder: (_, state) =>
+          SettingsSectionPage(section: state.pathParameters['section']!),
+    ),
+    GoRoute(path: Routes.year, builder: (_, _) => const YearPage()),
+    GoRoute(path: Routes.milestones, builder: (_, _) => const MilestonesPage()),
+    GoRoute(path: Routes.rules, builder: (_, _) => const RulesPage()),
+    GoRoute(path: Routes.invite, builder: (_, _) => const InvitePage()),
+    GoRoute(path: Routes.upi, builder: (_, _) => const UpiPage()),
+    GoRoute(path: Routes.language, builder: (_, _) => const LanguagePage()),
+    GoRoute(path: Routes.help, builder: (_, _) => const HelpPage()),
     StatefulShellRoute(
       builder: (context, state, shell) => ShellPage(navigationShell: shell),
       navigatorContainerBuilder: (context, shell, children) =>
