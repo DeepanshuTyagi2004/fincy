@@ -819,6 +819,7 @@
   "profileLoadErrorMessage": "Check your connection and try again.",
   "profileRetry": "Try again",
   "profileActionFailed": "That did not work. Try again.",
+  "profileReauthPhone": "Verify with your phone number first. Sign out, sign in with your number, then delete the account.",
   "profileEditAction": "Edit profile",
   "profileOrbLabel": "Your orb",
   "profilePersonalityStarting": "Getting started",

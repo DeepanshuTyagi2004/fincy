@@ -7,6 +7,7 @@ import 'package:fincy/app/user_name.dart';
 import 'package:fincy/app/theme/orb_tokens.dart';
 import 'package:fincy/app/theme/ripple_tokens.dart';
 import 'package:fincy/features/inbox/inbox_store.dart';
+import 'package:fincy/features/profile/profile_page.dart';
 import 'package:fincy/widgets/orb.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -65,8 +66,8 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('home-avatar')));
       await tester.pumpAndSettle();
-      expect(find.text('/profile'), findsOneWidget);
-      GoRouter.of(tester.element(find.text('/profile'))).pop();
+      expect(find.byType(ProfilePage), findsOneWidget);
+      GoRouter.of(tester.element(find.byType(ProfilePage))).pop();
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('home-bell')));

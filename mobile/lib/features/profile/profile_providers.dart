@@ -7,8 +7,11 @@ import 'package:flutter/material.dart' show ThemeMode;
 import '../../app/api/api_exception.dart';
 import '../../app/api/api_providers.dart';
 import '../../app/auth/auth_state.dart';
+import '../../app/clock.dart';
 import '../../app/providers.dart';
 import '../../app/theme/orb_tokens.dart';
+import '../auth/sign_in_service.dart';
+import '../lock/app_lock.dart';
 
 /// A failed load shows its error state at once; Riverpod's automatic retry
 /// would keep the screen on loading.
@@ -158,60 +161,96 @@ final themeChoiceProvider = NotifierProvider<ThemeChoiceNotifier, ThemeChoice>(
   ThemeChoiceNotifier.new,
 );
 
-/// Chooses light or dark for Auto from the time (the IST-hour rule). The
-/// clock task replaces this; until then Auto follows the system.
-// TODO(integration): B7 overrides this with the IST-hour light/dark rule.
-final autoThemeModeProvider = Provider<ThemeMode Function(DateTime)>(
-  (ref) =>
-      (_) => ThemeMode.system,
-);
-
-/// The `themeMode` the app should use. Integration: `FincyApp` watches it.
+/// The `themeMode` the app uses (`FincyApp` watches it). Auto is light from
+/// 06:00 to 17:59 IST by the minute clock, which holds UTC instants.
 final themeModeProvider = Provider<ThemeMode>((ref) {
   return switch (ref.watch(themeChoiceProvider)) {
     ThemeChoice.system => ThemeMode.system,
     ThemeChoice.dark => ThemeMode.dark,
     ThemeChoice.light => ThemeMode.light,
-    ThemeChoice.auto => ref.watch(autoThemeModeProvider)(
-      ref.watch(nowProvider),
+    ThemeChoice.auto => autoThemeModeFor(
+      ref.watch(clockProvider).value ?? ref.watch(clockSourceProvider)(),
     ),
   };
 });
 
-/// The app lock switch in Settings. The lock task implements it (its
-/// `appLockProvider`); integration overrides [appLockSettingsProvider].
+/// The app lock switch in Settings, backed by the lock task's
+/// `appLockProvider`.
 abstract interface class AppLockSettings {
   /// False when the device cannot lock the app; Settings hides the row.
   bool get available;
   Future<bool> isEnabled();
+
+  /// Turning it on needs a successful device check first; throws when the
+  /// lock did not end up as asked, so the switch stays where it was.
   Future<void> setEnabled(bool enabled);
 }
 
-class _NoAppLock implements AppLockSettings {
-  const _NoAppLock();
-
-  @override
-  bool get available => false;
-
-  @override
-  Future<bool> isEnabled() async => false;
-
-  @override
-  Future<void> setEnabled(bool enabled) async {}
+/// Thrown when the device check did not pass, so the lock stayed off.
+class AppLockNotEnabled implements Exception {
+  const AppLockNotEnabled();
 }
 
+class _DeviceAppLock implements AppLockSettings {
+  _DeviceAppLock(this._ref);
+  final Ref _ref;
+
+  @override
+  bool get available => true;
+
+  @override
+  Future<bool> isEnabled() async => _ref.read(appLockProvider);
+
+  @override
+  Future<void> setEnabled(bool enabled) async {
+    final on = await _ref
+        .read(appLockProvider.notifier)
+        .set(enabled, reason: _lockReason);
+    if (on != enabled) throw const AppLockNotEnabled();
+  }
+}
+
+/// The text the phone shows when it asks to confirm turning the lock on.
+const _lockReason = 'Confirm to turn on the app lock';
+
 final appLockSettingsProvider = Provider<AppLockSettings>(
-  (ref) => const _NoAppLock(),
+  _DeviceAppLock.new,
 );
 
-/// A fresh Firebase ID token (the user signs in again if needed), for
-/// deleting the account. The sign-in task implements it.
+/// A fresh Firebase ID token (a recent sign-in of the user's own provider),
+/// for deleting the account.
 abstract interface class ReauthService {
   Future<String> freshIdToken();
 }
 
+/// The user signed in with Truecaller or a phone code that is too old to
+/// count: they must verify with their phone number again.
+class ReauthNeedsPhone implements Exception {
+  const ReauthNeedsPhone();
+}
+
+/// Phone and Truecaller users have no provider sheet to reopen, and Google and
+/// Apple users re-run theirs, which refreshes the sign-in time the server
+/// checks.
+class FirebaseReauth implements ReauthService {
+  FirebaseReauth(this._service);
+  final SignInService _service;
+
+  @override
+  Future<String> freshIdToken() async {
+    final token = switch (await _service.currentProvider()) {
+      SignInProvider.google => (await _service.google()).idToken,
+      SignInProvider.apple => (await _service.apple()).idToken,
+      SignInProvider.phone => await _service.recentIdToken(),
+      null => null,
+    };
+    if (token == null) throw const ReauthNeedsPhone();
+    return token;
+  }
+}
+
 final reauthServiceProvider = Provider<ReauthService>(
-  (ref) => throw UnimplementedError('reauthServiceProvider must be overridden'),
+  (ref) => FirebaseReauth(ref.watch(signInServiceProvider)),
 );
 
 /// The server deleted the account but this phone's data could not be cleared.

@@ -95,6 +95,17 @@ class FakeSignIn implements SignInService {
 
   @override
   Future<SignInResult> apple() => _answer('apple');
+
+  /// What the reauth path reads: the current user's provider and the token a
+  /// recent sign-in still holds.
+  SignInProvider? provider;
+  String? recentToken;
+
+  @override
+  Future<SignInProvider?> currentProvider() async => provider;
+
+  @override
+  Future<String?> recentIdToken() async => recentToken;
 }
 
 class FakeAuthenticator implements Authenticator {
@@ -212,7 +223,7 @@ Future<FlowApp> pumpFlow(
       ...overrides,
     ],
   );
-  addTearDown(container.dispose);
+  ownedContainers.add(container);
   final auth = AuthRouting(container);
   addTearDown(auth.dispose);
   await tester.pumpWidget(

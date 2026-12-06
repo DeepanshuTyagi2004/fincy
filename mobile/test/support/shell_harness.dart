@@ -71,6 +71,10 @@ Future<FincyEngine> openEngine(
   return engine;
 }
 
+/// Containers a harness created (not a `ProviderScope`); [shellTest] disposes
+/// them when the test body ends.
+final ownedContainers = <ProviderContainer>[];
+
 /// A widget test that unmounts the app before it ends: drift schedules a
 /// timer when a ledger stream is cancelled, and the framework fails a test
 /// that finishes with one pending.
@@ -81,6 +85,12 @@ void shellTest(
   testWidgets(description, (tester) async {
     await body(tester);
     await tester.pumpWidget(const SizedBox());
+    // A container the test owns outlives the widgets; its minute clock timer
+    // must be gone before the framework checks for pending timers.
+    for (final c in ownedContainers) {
+      c.dispose();
+    }
+    ownedContainers.clear();
     await tester.pump(const Duration(seconds: 1));
   });
 }

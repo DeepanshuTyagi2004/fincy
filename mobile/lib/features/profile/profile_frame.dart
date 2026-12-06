@@ -11,6 +11,7 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/states.dart';
+import 'profile_providers.dart';
 
 /// The frame of every profile, settings and page screen: a back button, a
 /// centred title, an optional [action] on the right, and a scrolling body.
@@ -193,11 +194,14 @@ Future<bool> runGuarded(
   Future<void> Function() action,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
-  final message = AppLocalizations.of(context).profileActionFailed;
+  final l10n = AppLocalizations.of(context);
   try {
     await action();
     return true;
-  } on Object {
+  } on Object catch (e) {
+    final message = e is ReauthNeedsPhone
+        ? l10n.profileReauthPhone
+        : l10n.profileActionFailed;
     messenger.showSnackBar(SnackBar(content: Text(message)));
     return false;
   }
