@@ -82,3 +82,28 @@ Firebase project (`google-services.json`, `GoogleService-Info.plist`, service ac
 ## 11. Calls made by Claude (autonomous)
 
 pg-boss for jobs; PostgreSQL-backed rate limiting (Redis deferred); non-user split members stay on device; money personality computed on device; recurring rule (≥3 months, ±10%); split-limit countdown ticket enforced server-side; SIM-change handling on new-device sign-in; referral reward as a 30-day Premium grant per new account.
+
+Rulings made while building (2026-12-06):
+
+- Added a users and devices foundation task (B0) before auth, billing, splits and registry, because all of them reference the users table.
+- No automatic account merge: a Firebase uid and phone that point at different users give `409 identity_conflict`; a relink path is deferred.
+- Referral failures never fail sign-up (the redeem call is wrapped and logged).
+- Registry keys are stored as an HMAC with a server-only `REGISTRY_PEPPER`; reads and writes both need opt-in; a result needs 5 opted-in voters, and below that the answer is `{ total: 0 }`.
+- Settlements may carry an optional group id (nullable `settlements.group_id`); group views net them, `/v1/balances` nets all.
+- Group invite and join by code (8 characters, 7 days, 20 uses, 50 members) was added as a follow-up task, because the first splits design had no way to add Fincy people to a group.
+- Entitlements are one row per user per source; webhooks are processed inline with the stored payload (purged after 30 days) rather than through a queue.
+- A purchase must carry the account link (user id); one without it is unclaimable.
+- `STORE_ALLOW_SANDBOX` is rejected in production; the entitlement token expires no later than `valid_until`; revocation is sticky unless a newer store event time says access is back.
+- Account deletion: explicit per-module cleanup; split history anonymised and kept; store purchases and the append-only entitlement events kept; retention is left to the owner and legal.
+- Reconcile and webhooks never touch a deleted user's entitlements.
+- Offline premium grace is 72 hours against a high-water time raised only by backend times; sign-out clears the cached token.
+- One app-wide category set: the contract's 12 general categories in `lib/app/categories.dart`.
+- Pending (non-user) split people stay on the device, keyed per user, and are wiped on explicit sign-out, delete and fresh install, but not on a forced 401 sign-out.
+- Settling with UPI records the settlement only after the user confirms "Did you pay?"; the UPI link requires a valid payee VPA.
+- Change category from a transaction writes an engine rule.
+- A phone that cannot check the app lock stays locked instead of opening; the lock also triggers on a set-back clock.
+- The app lock uses the device credential (biometric or PIN) through `local_auth`; there is no separate in-app PIN.
+- The in-app inbox is in memory and the new-device security notice has no delivery channel; both wait for a push and inbox milestone.
+- Home header gained the orb avatar, search and bell per the prototype; ripple fires only for entries newer than 10 minutes (a backfill is silent).
+- Theme Auto switches by IST hour (light 06:00-17:59).
+- `FincyEngine.wipe()` was added for sign-out and delete; the contract check runs hermetically under a file lock.

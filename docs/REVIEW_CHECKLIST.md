@@ -30,6 +30,15 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] New endpoints have rate limits; errors and logs carry no tokens, OTPs, purchase tokens or message text.
 - [ ] Tokens and keys live only in Keystore/Keychain or the secret manager; release builds keep obfuscation, R8 and `debuggable=false`.
 
+## Milestone 2 areas (sessions, purchases, splits, registry, deletion, lock)
+- [ ] **Auth and session:** an auth change keeps refresh rotation and reuse revocation, logout-all, the `409 identity_conflict` (no auto-merge), `503 provider_unavailable`, hashed phone rate-limit keys and the emulator host rejected in production. Tokens live only in the Keystore or Keychain. A forced 401 sign-out does not wipe local data; only explicit sign-out and delete do.
+- [ ] **Purchases and webhooks:** the server decides from the store's answer only; the account link must equal the user id; sandbox is rejected in production; revocation stays sticky unless the store event time is newer; webhooks are idempotent and in any order; the app completes a purchase only after the server accepted it.
+- [ ] **Split limit races:** the daily limit, ticket and countdown are enforced on the server inside one transaction with a lock taken through `em.execute`; group join caps (50 members, 20 uses) are race-tested. The client never decides the limit.
+- [ ] **Registry privacy:** the stored key is the pepper HMAC, never the client hash; reads and writes need opt-in; a result needs 5 or more distinct opted-in voters; nothing below that threshold leaks a count.
+- [ ] **Account deletion:** a new table or column that holds user data is added to `cleanupDeletedAccount` and to the deletion table in `SECURITY.md` §6 (deleted, anonymised or kept, with the reason); background jobs skip deleted users.
+- [ ] **Offline premium:** grace is judged against the backend-raised high-water time, the token `sub` must match the signed-in user, and sign-out clears the cache.
+- [ ] **App lock:** the lock covers cold start, sign-in, 60 s in the background and a set-back clock; a phone that cannot check stays locked; export and delete set `lockSuspendedProvider`.
+
 ## Ingestion and parsing
 - [ ] New or changed templates have regression fixtures, both positive and negative.
 - [ ] Parser rules are config or data driven, not one-off regexes scattered across files.

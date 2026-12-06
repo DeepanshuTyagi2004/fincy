@@ -2,7 +2,7 @@
 
 The security rules for the app, the backend and payments. Read this before you touch payments, premium features, sign-in, the backend API, storage, networking, or release builds.
 
-Status: written 2026-12-06 from decisions #51 and #52. Payments and premium are not built yet; this document is the design they must follow. Rules marked **MUST** are binding; **SHOULD** needs a written reason in the PR to skip. External facts (store APIs, Indian law) were checked on 2026-12-06; re-check the ones marked *(re-check)* before launch.
+Status: written 2026-12-06 from decisions #51 and #52. Payments, premium and sign-in were built in app milestone 2 (branch `feat/app-milestone-2`, pending merge); §4.6, §6 and §7 record what was built and where it differs from the design. Nothing here has run against real Google, Apple, Firebase or Truecaller services yet. Rules marked **MUST** are binding; **SHOULD** needs a written reason in the PR to skip. External facts (store APIs, Indian law) were checked on 2026-12-06; re-check the ones marked *(re-check)* before launch.
 
 Related: privacy rules in `ARCHITECTURE.md` §10, Play rules in `GOOGLE_PLAY_COMPLIANCE.md`, traps in `COMMON_FOOTSHOTS.md`, checks in `REVIEW_CHECKLIST.md`.
 
@@ -139,6 +139,21 @@ Rules for this API:
 - Integration: Play license testers and test cards; App Store sandbox and StoreKit test configuration; a recorded set of signed notifications replayed through the webhook.
 - A test that no endpoint grants access from client-supplied fields.
 
+### 4.6 As built (milestone 2, 2026-12-06)
+
+Where the code differs from or settles the design above:
+
+- **Entitlements: one row per user per source** (`entitlements` keyed on user and source, for example `google`, `apple`, `referral`), not one row per user and entitlement. Premium is the best of the user's rows; a user with a Google and an Apple subscription has two rows. `entitlement_events` is append-only.
+- **Webhooks are processed inline**, not enqueued: the endpoint verifies, stores the notification (`store_notifications`, with `notification_type` and `purchase_id`), re-reads the store state, updates the entitlement and answers non-2xx on failure so the store retries. The raw signed payload is stored for replay and **purged after 30 days** by the daily reconcile job (`signed_payload` becomes null).
+- **Account link is required.** A purchase is claimable only if its store account link equals our user id: the app sets `obfuscatedAccountId` (Google) and `appAccountToken` (Apple) to the id from `GET /v1/me`. A purchase without the link is rejected (`400 account_link_missing`) and cannot be claimed later; Google refunds it if not acknowledged. A link that names another user is rejected (`409 purchase_owned`). Apple notifications without a UUID are rejected (`400 invalid_notification`).
+- **Sandbox:** `STORE_ALLOW_SANDBOX=true` is rejected by the config check when `NODE_ENV=production`.
+- **Entitlement token:** Ed25519, `exp` is the smaller of now + 24 h and the entitlement's `valid_until`, so a lapsed subscription cannot outlive its token. The app checks the signature, the `sub` (must equal the signed-in user's id from `GET /v1/me`) and `exp`.
+- **Offline grace:** 72 hours after the token's `exp`, judged against a high-water time that only backend times raise (the token `iat`); the device clock is never written to it. A set-back device clock therefore cannot extend grace, and a one-time forward jump neither blocks a paying user nor sticks. Sign-out clears the token and its owner; a cached token counts only if its `sub` matches the account that refreshed it.
+- **Revocation is sticky:** a revoked purchase (`revoked_at`) is reinstated only when the store says access is back and the store event time (Google `eventTimeMillis`, Apple `purchaseDate` or `signedDate`) is later than `revoked_at`. A verify call with no event time never reinstates. Apple keeps the same `originalTransactionId` on resubscribe, so a refunded user who resubscribes with the same Apple id stays revoked until a newer webhook or the reconcile job (which re-reads Apple purchases revoked in the last 365 days) reinstates it. A `linkedPurchaseToken` revokes only the same user's old purchase.
+- **Purchase completion:** the app completes (finishes) a store purchase only after the server accepted it. `409 purchase_owned` also completes it; `400 account_link_missing` does not (Play refunds it), and the message is shown once per transaction per session.
+- **Reconcile job:** pg-boss queue `billing-reconcile`, daily 03:00; it expires lapsed entitlements (each user locked and re-read), retries unacknowledged Google purchases and purges old notification payloads. Reconcile and webhooks never write entitlement rows, account links or events for a deleted user.
+- **Not built:** `integrity_verdicts`, Play Integrity and App Attest gating (§5.3) and the on-phone hardening list (§5.4). The token is issued without an integrity proof for now. Pub/Sub OIDC audience and service account come from config (`GOOGLE_RTDN_AUDIENCE`, `GOOGLE_RTDN_SERVICE_ACCOUNT_EMAIL`); Apple roots are in `backend/certs/apple`.
+
 ## 5. Premium protection against modded apps (#52)
 
 ### 5.1 The two kinds of premium
@@ -201,6 +216,31 @@ Session rules:
 - **SHOULD:** an optional app lock (biometric or device PIN) on opening Fincy.
 - Passwords, if ever used: Argon2id, breached-password check, no length cap below 64.
 
+As built (milestone 2):
+
+- **Sign out of all devices:** `POST /v1/auth/logout-all` revokes every refresh-token family and device. The app offers it in settings.
+- **Identity conflict:** a sign-in whose Firebase uid and verified phone number point at different users, or whose number is already linked to another uid, answers `409 identity_conflict`. There is **no automatic account merge** in milestone 2.
+- **Emulator host:** `FIREBASE_AUTH_EMULATOR_HOST` is rejected by the config check in production.
+- **Rate-limit keys:** per-number and per-uid keys are SHA-256 hashes, so the limiter table never holds a phone number. Limits default to 5 per minute per IP, 10 per minute per device, 10 per hour per number.
+- **Provider outage:** an unconfigured or unreachable Firebase or Truecaller answers `503 provider_unavailable`, not 500 and not 401.
+- **Tokens:** access tokens are `typ: at+jwt` (checked on verify). An access token stays valid up to 15 minutes after logout or delete; `GET /v1/me` also checks `deleted_at`.
+- **App lock:** optional, off by default, `local_auth` (biometric or device PIN, no separate in-app PIN). It applies on a cold start, after sign-in and after 60 seconds in the background or when the clock was set back while away. With the lock on, a phone that can no longer check (no screen lock) stays locked with a message; it never opens the app.
+- **Step-up in the app:** Google and Apple re-run their sheet; phone sign-in counts only if it was less than 4 minutes ago, otherwise the user is asked to verify the number first (no in-app OTP re-verify screen yet). The backend step-up window is 5 minutes.
+- **Security notices:** a new-device sign-in for an existing number records a `security_events` row for the previous device. Nothing delivers it yet (no push channel).
+- **Session length:** refresh rotation is sliding 30 days with no absolute cap.
+
+### Account deletion policy (as built)
+
+`DELETE /v1/me` runs in one transaction. The user row is soft-deleted and anonymised (phone, Firebase uid, Truecaller id, name and email nulled, so the number can sign up again); because it is a soft delete, database cascades do not run and each module cleans up explicitly (`cleanupDeletedAccount`, `src/modules/wiring.ts`). After the commit the Firebase user is deleted (best effort; a failure is logged as `firebase_delete_failed` with the correlation id only). The app then wipes the local ledger, tokens and device-only pending split people.
+
+| | What |
+|---|---|
+| **Deleted** | refresh tokens, devices (ids and attestation keys are re-linkable), security events, registry votes, group memberships, groups where the user was the only member (with their splits), group invites the user created, split counters and tickets, referral rows where the user was the referrer, the user's referral code, all entitlement rows, `store_purchases.account_link` and `raw_last_verified`, note text on splits the user created |
+| **Anonymised** | the user row (keeps only language, orb hue, registry opt-in and timestamps, no direct identifier); splits, shares and settlements keep only the anonymous user id so other members' balances still add up |
+| **Kept** | `store_purchases` (state, expiry, store ids: refund and webhook mapping, financial record); the referral row where the user was the referee (ids only, keeps the referrer's count); append-only `entitlement_events` (ids and states) |
+
+Why: split history belongs to the other members too, and the financial and audit rows are needed to match store refunds and webhooks. Retention periods for the kept rows, and whether append-only audit rows fit a DPDP erasure request, are open (§11). After deletion, reconcile and webhooks update only state, expiry and `revoked_at` on a deleted user's purchases and never reinstate access.
+
 ## 7. Backend and API rules
 
 Based on OWASP API Security Top 10 (2023) and ASVS 5.0.
@@ -208,7 +248,8 @@ Based on OWASP API Security Top 10 (2023) and ASVS 5.0.
 - **Object-level authorisation (API1):** every query is scoped by the authenticated `user_id` in the data layer, not by ids from the request. A test per endpoint proves user A cannot read or change user B's rows.
 - **Property-level authorisation (API3):** request schemas (zod) are strict (`.strict()`), so unknown fields are rejected; responses are built from explicit DTOs, never raw ORM entities.
 - **Input:** zod at every boundary (already the rule); body size limit (100 KB default); no raw SQL with string building (MikroORM parameters only).
-- **Resource limits (API4):** rate limits per IP, user and device (Redis); stricter on sign-in, OTP, purchases and exports; pagination with a max page size.
+- **Resource limits (API4):** rate limits per IP, user and device (PostgreSQL-backed in milestone 2, Redis later); stricter on sign-in, OTP, purchases and exports; pagination with a max page size.
+- **Registry privacy (built):** the app sends a salted SHA-256 of the normalised UPI id (the salt ships in the app, so this only obscures). The server never stores that value: it stores `HMAC-SHA256(REGISTRY_PEPPER, client hash)`, where `REGISTRY_PEPPER` is a server-only secret (at least 32 characters, required in production, never in the app), so a leaked table cannot be matched against guessable UPI ids offline. Both `POST /v1/registry/votes` and `GET /v1/registry/:upiHash` require the user's registry opt-in. A summary is returned only from 5 or more distinct opted-in voters; below that the answer is `{ total: 0 }` (a real count of 1 to 4 could identify a voter). Opting out stops a user's votes counting but does not delete them; account deletion does.
 - **Errors:** generic messages; never return or log `err.message` from parsers (`COMMON_FOOTSHOTS.md`); correlation id in every response.
 - **Transport:** TLS 1.2+ only, HSTS, no HTTP listener in production; CORS disabled (mobile clients only); security headers via helmet.
 - **Webhooks and server-to-server:** authenticate every inbound call (OIDC for Pub/Sub, signed JWS for Apple); allowlist outbound hosts (Google and Apple APIs) to limit SSRF (API7).
@@ -254,6 +295,10 @@ Based on OWASP API Security Top 10 (2023) and ASVS 5.0.
 3. **India user choice billing:** use it or Play Billing only. This is a business call; the backend design is the same either way.
 4. ~~Which features are premium~~ (decided 2026-12-06, #65, #66, #70; prices #78: ₹99 a month, ₹799 a year, 7-day trial: split limit of 3 a day, countdown on the 4th and 5th, block from the 6th; core analytics free; the premium list is set): decides how much is server-backed (crack-proof) versus on-phone (hardened).
 5. ~~Hosting provider and region~~: decided 2026-12-06 (#78): AWS Mumbai (ap-south-1) when deployed. Deployment is out of scope for milestone 2 (#77); build and run locally.
+6. **Retention of kept rows (legal):** how long to keep `store_purchases`, `entitlement_events`, `store_notifications` metadata and the sign-in and security logs after an account is deleted. The code keeps them with no end date today (§6 "Account deletion policy").
+7. **DPDP erasure versus append-only `entitlement_events` (legal):** the table holds only ids and states and has no update or delete path for the app, but it still links a deleted user's id to purchase events. Decide whether that satisfies an erasure request or the rows must be anonymised or purged after a fixed period.
+8. **Truecaller error codes:** the backend parses Truecaller's user-info format from the docs only, and the app treats error code 2 as "user declined" (cancel) without a device check. Verify both on a real device and account before release, plus the `getBackgroundMode` setting the SDK README asks for in `MainActivity` (not applied).
+9. **Relink for a changed Firebase uid with the same phone:** such a sign-in is a permanent `409 identity_conflict` today (no automatic merge). A support or relink path is needed before launch.
 
 ## Sources (checked 2026-12-06)
 
