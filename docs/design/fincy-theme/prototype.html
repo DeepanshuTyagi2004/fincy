@@ -2643,6 +2643,7 @@ phone.addEventListener('click', (e) => {
     const v = +S.amount, chip = S.chip; closeSheet();
     setTimeout(() => {
       const box = $('#recent', phone), wrap = document.createElement('div');
+      wrap.dataset.sim = '1';
       wrap.innerHTML = `<div class="tx flash"><span class="tc">${ic(chip === 'Groceries' ? 'cart' : chip === 'Travel' ? 'car' : chip === 'Shopping' ? 'bag' : chip === 'Bills' ? 'zap' : chip === 'Rent' ? 'rent' : 'food')}</span><span class="m"><span class="n" style="display:block">Cash</span><span class="s" style="display:block">${chip.replace('&', '&amp;')} · just now</span></span><span class="amt">${inr(v, { sign: '-' })}</span></div>`;
       box.prepend(wrap);
       if (!reduced()) wrap.animate([{ height: '0px', opacity: 0 }, { height: wrap.offsetHeight + 'px', opacity: 1 }], { duration: 420, easing: E.emph });
@@ -2741,7 +2742,7 @@ function importPaint(k) {
   $$('[data-f="import"] .darc i', phone).forEach((d, i) => d.classList.toggle('on', i < lit));
   $('#imPct', phone).textContent = pct + '% done'; $('#imB1', phone).style.width = b1 * 100 + '%'; $('#imB2', phone).style.width = pct + '%';
   $('#imBt1', phone).textContent = b1 >= 1 ? 'Done' : 'Reading · ' + Math.round(b1 * 100) + '%'; $('#imBt2', phone).textContent = e >= 1 ? 'Done' : 'Reading · ' + pct + '%';
-  put('#imMsg', Math.round(4120 * e), { step: 5, r: 2 }); put('#imPay', Math.round(612 * e)); put('#imBank', Math.round(3 * e));
+  put('#imMsg', Math.round(4120 * e), { step: 5, r: 2 }); put('#imPay', Math.round(612 * e)); put('#imBank', Math.round(2 * e));
 }
 function importDone() {
   importPaint(1); $('#imTitle', phone).textContent = "You're set"; $('#imSub', phone).textContent = 'Your payments are ready. Welcome to Fincy.'; $('#imHead', phone).textContent = "You're all set";
@@ -3069,7 +3070,7 @@ const MONEY_SEED = () => ({
   week: [66000, 99000, 82000, 132000, 82000, 115000, 48000], // Mon..Sun, sums to 624000 (Thursday highest)
   cats: Object.fromEntries(DON_SEED.map(([n, a]) => [n, a * 100])), // Insights spent categories
   budgets: { Overall: { limit: 4000000, used: 2138000 }, 'Food & dining': { limit: 1000000, used: 842000 }, Shopping: { limit: 600000, used: 696000 }, Travel: { limit: 500000, used: 225000 } },
-  recent: [], simN: 0,
+  recent: [], simN: 0, simIdx: 0,
 });
 const MONEY = MONEY_SEED();
 const SIM_PAYMENTS = [{ merchant: 'Swiggy', paise: 48600, cat: 'Food & dining' }, { merchant: 'Uber', paise: 21200, cat: 'Transport' }, { merchant: 'BigBasket', paise: 114000, cat: 'Groceries' }];
@@ -3108,9 +3109,11 @@ function moneyInsights() {
 }
 function moneyBudgets() {
   const o = MONEY.budgets.Overall, left = (o.limit - o.used) / 100, bs = $('[data-s="budgets"]', phone), g = $('.gauge', bs);
-  g.firstElementChild.outerHTML = dmArc(0.535 + (o.used - 2138000) / o.limit);
-  const b = $('.bigs', g); b.dataset.count = left; b.innerHTML = inr(left);
-  $('.pill.ac', bs).textContent = `About ${rsPlain(Math.round(left / 5))} a day for 5 days`;
+  const over = left < 0;
+  g.firstElementChild.outerHTML = dmArc(Math.min(1, Math.max(0, 0.535 + (o.used - 2138000) / o.limit)));
+  const b = $('.bigs', g); b.dataset.count = Math.abs(left); b.innerHTML = inr(Math.abs(left));
+  $('.lbl', g).textContent = over ? 'over ₹40,000' : 'left of ₹40,000';
+  $('.pill.ac', bs).textContent = over ? 'Over budget' : `About ${rsPlain(Math.round(left / 5))} a day for 5 days`;
   const rows = $$('.brow', bs);
   [['food', 'Food &amp; dining', 'Food & dining'], ['bag', 'Shopping', 'Shopping'], ['car', 'Travel', 'Travel']].forEach(([icon, label, key], i) => {
     const bd = MONEY.budgets[key]; if (rows[i]) rows[i].outerHTML = budRow(icon, label, bd.used / 100, bd.limit / 100);
@@ -3143,7 +3146,7 @@ function recordPayment(p, { home = true, island = true } = {}) {
   if (reduced() || still) steps.forEach((f) => f()); else steps.forEach((f, i) => moneyT.push(setTimeout(f, i * 120)));
 }
 function simulatePayment() {
-  const p = { ...SIM_PAYMENTS[MONEY.simN % SIM_PAYMENTS.length] };
+  const p = { ...SIM_PAYMENTS[MONEY.simIdx++ % SIM_PAYMENTS.length] };
   recordPayment(p);
   return p;
 }
@@ -3560,7 +3563,7 @@ if (still) {
   setMotion('reduce');
   scr('home').classList.add('show'); enter(scr('home')); clockPaint();
   window.__fincy = { S, Orbs, orbHue, orb, rings, dotArc, startAs, flowGo, flowExit, setPlan, setPlatform, flowBack, reset: () => { reset(); setTheme('dark'); } }; // a failing light check must not leak light mode
-  Object.assign(window.__fincy, { simulatePayment, MONEY, moneyReset });
+  Object.assign(window.__fincy, { simulatePayment, MONEY, moneyReset, txIds: () => TX_HISTORY.map((t) => t.id), notifIds: () => NOTIFS.map((n) => n.id) });
   Object.assign(window.__fincy, { setNow, setThemePick, nowHour, greeting });
   Object.assign(window.__fincy, { RULES, rulesReset });
   const st = document.createElement('script'); st.src = 'selftest.js'; document.body.appendChild(st);

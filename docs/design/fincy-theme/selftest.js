@@ -992,7 +992,7 @@
     for (let i = 0; i < 9; i++) sum += F.simulatePayment().paise;
     ok(F.MONEY.monthSpent === 4238050 + sum && F.MONEY.week.reduce((a, b) => a + b, 0) === 624000 + sum, 'model sums');
     ok(F.MONEY.budgets.Overall.used === 2138000 + sum, 'overall budget');
-    const ids = [...document.querySelectorAll('[data-s="alltx"] [id]')].map((e) => e.id); ok(new Set(ids).size === ids.length, 'duplicate ids');
+    const ids = F.txIds(), nids = F.notifIds(); ok(new Set(ids).size === ids.length && new Set(nids).size === nids.length && ids.some((x) => x.startsWith('tx-sim-')), 'duplicate ids');
     ok(document.querySelectorAll('[data-s="home"] #recent .tx').length === rows0 + 9, 'home rows');
     F.reset(); await wait(50);
     const t = (s) => document.querySelector(s).textContent;
@@ -1129,6 +1129,23 @@
     click('[data-act="profile"]'); await wait(150); F.Orbs.setState('pay'); await wait(50);
     ok(/Uber −₹212/.test(line()), 'uber: ' + line());
     F.reset(); await wait(50);
+  });
+  // Final fix G3
+  check('over budget shows over, never a negative rupee', async () => {
+    const F = window.__fincy; F.reset(); await wait(50);
+    for (let i = 0; i < 30; i++) F.simulatePayment();
+    const t = document.querySelector('[data-s="budgets"]').textContent;
+    ok(/over/i.test(t) && !/₹-|₹−/.test(t), 'over text: ' + t.slice(0, 120));
+    F.reset(); await wait(50);
+  });
+  check('cash add does not shift the simulate cycle and reset removes its row', async () => {
+    const F = window.__fincy; F.reset(); await wait(50); const rows0 = document.querySelectorAll('[data-s="home"] #recent .tx').length;
+    click('[data-s="home"] [data-act="add"]'); await wait(50); for (const k of ['1', '2']) click(`[data-key="${k}"]`);
+    click('[data-act="save-add"]'); await wait(500);
+    const box = document.querySelector('#recent'); ok(box.querySelectorAll('[data-sim]').length >= 1, 'cash row tagged');
+    ok(F.simulatePayment().merchant === 'Swiggy', 'first simulate is Swiggy');
+    F.reset(); await wait(50);
+    ok(document.querySelectorAll('[data-s="home"] #recent .tx').length === rows0 && !box.querySelector('[data-sim]'), 'tagged rows removed');
   });
   // ---- end of checks ----
 
