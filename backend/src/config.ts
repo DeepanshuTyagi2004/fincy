@@ -11,7 +11,10 @@ const optionalPem = optional.transform((v) => v?.replaceAll('\\n', '\n'));
 
 const DEV_DATABASE_URL = 'postgres://fincy:fincy@localhost:5433/fincy';
 
-const REQUIRED_IN_PRODUCTION = ['DATABASE_URL', 'JWT_PRIVATE_KEY', 'JWT_PUBLIC_KEY', 'REGISTRY_SALT'] as const;
+/** Dev and test only; production must set REGISTRY_PEPPER. */
+const DEV_REGISTRY_PEPPER = 'dev-only-registry-pepper-not-secret-0000';
+
+const REQUIRED_IN_PRODUCTION = ['DATABASE_URL', 'JWT_PRIVATE_KEY', 'JWT_PUBLIC_KEY', 'REGISTRY_SALT', 'REGISTRY_PEPPER'] as const;
 
 const EnvSchema = z
   .object({
@@ -41,6 +44,8 @@ const EnvSchema = z
 
     /** Salt for the UPI registry hash. */
     REGISTRY_SALT: optional,
+    /** Server-only secret (>= 32 chars) keying the stored registry hash (HMAC). Never sent to the app. */
+    REGISTRY_PEPPER: optional.pipe(z.string().min(32).optional()),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;
@@ -50,7 +55,7 @@ const EnvSchema = z
       }
     }
   })
-  .transform((env) => ({ ...env, DATABASE_URL: env.DATABASE_URL ?? DEV_DATABASE_URL }));
+  .transform((env) => ({ ...env, DATABASE_URL: env.DATABASE_URL ?? DEV_DATABASE_URL, REGISTRY_PEPPER: env.REGISTRY_PEPPER ?? DEV_REGISTRY_PEPPER }));
 
 export type Config = z.infer<typeof EnvSchema>;
 

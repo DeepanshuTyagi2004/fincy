@@ -2,7 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { REGISTRY_CATEGORIES, RegistryVoteSchema } from '../../../src/modules/registry/registry.entity.js';
 import { summarise } from '../../../src/modules/registry/registry.routes.js';
-import { hashUpiId, normaliseUpiId } from '../../../src/modules/registry/upi-hash.js';
+import { hashUpiId, normaliseUpiId, storageKey } from '../../../src/modules/registry/upi-hash.js';
 import { UserSchema } from '../../../src/modules/users/user.entity.js';
 import { testApp, type TestApp } from '../../support/app.js';
 import { createUser } from '../../support/users.js';
@@ -35,6 +35,16 @@ describe('upi hash', () => {
   });
 });
 
+describe('storageKey', () => {
+  it('is a keyed, consistent HMAC', () => {
+    const a = storageKey('p'.repeat(32), HASH);
+    expect(a).toMatch(/^[0-9a-f]{64}$/);
+    expect(a).not.toBe(HASH);
+    expect(storageKey('p'.repeat(32), HASH)).toBe(a);
+    expect(storageKey('q'.repeat(32), HASH)).not.toBe(a);
+  });
+});
+
 describe('summarise', () => {
   it('hides everything below 5 voters', () => {
     expect(summarise([{ category: 'food', count: 4 }])).toEqual({ total: 0 });
@@ -55,6 +65,17 @@ describe('summarise', () => {
   });
 });
 
+describe('summarise rounding', () => {
+  it('rounds each share independently (3/3/1 of 7)', () => {
+    const r = summarise([
+      { category: 'food', count: 3 },
+      { category: 'rent', count: 3 },
+      { category: 'fuel', count: 1 },
+    ]);
+    expect(r.top!.map((x) => x.share)).toEqual([43, 43, 14]);
+  });
+});
+
 describe('POST /v1/registry/votes', () => {
   it('401 without token', async () => {
     await request(t.app).post('/v1/registry/votes').send({}).expect(401);
@@ -63,6 +84,7 @@ describe('POST /v1/registry/votes', () => {
     const u = await voter(false);
     const res = await vote(u.auth, HASH, 'food').expect(403);
     expect(res.body.error).toBe('registry_opt_in_required');
+    expect(await t.db.orm.em.fork().count(RegistryVoteSchema, { user: u.id })).toBe(0);
   });
   it('401 for a deleted user', async () => {
     const u = await voter();
@@ -96,8 +118,10 @@ describe('POST /v1/registry/votes', () => {
     const h = 'b'.repeat(64);
     for (const c of REGISTRY_CATEGORIES) await vote(u.auth, h, c).expect(204);
     await vote(u.auth, h, 'rent').expect(204);
-    const rows = await t.db.orm.em.fork().find(RegistryVoteSchema, { upiHash: h });
+    const rows = await t.db.orm.em.fork().find(RegistryVoteSchema, { user: u.id });
     expect(rows).toHaveLength(1);
+    expect(rows[0]!.upiHash).toBe(storageKey(t.db.config.REGISTRY_PEPPER, h));
+    expect(rows[0]!.upiHash).not.toBe(h);
     expect(rows[0]!.category).toBe('rent');
   });
   it('rate limits per user (30/min)', async () => {
@@ -117,9 +141,33 @@ describe('GET /v1/registry/:upiHash', () => {
     const u = await voter();
     await get(u.auth, 'nothex').expect(400);
   });
+  it('403 when the reader is not opted in; 401 when deleted', async () => {
+    const u = await voter(false);
+    expect((await get(u.auth, HASH).expect(403)).body.error).toBe('registry_opt_in_required');
+    const d = await voter();
+    const em = t.db.orm.em.fork();
+    (await em.findOneOrFail(UserSchema, d.id)).deletedAt = new Date();
+    await em.flush();
+    await get(d.auth, HASH).expect(401);
+  });
+  it('opted-out voters stop counting toward k', async () => {
+    const h = 'f'.repeat(64);
+    const reader = await voter();
+    const voters = [];
+    for (let i = 0; i < 5; i++) {
+      const v = await voter();
+      await vote(v.auth, h, 'food').expect(204);
+      voters.push(v);
+    }
+    expect((await get(reader.auth, h).expect(200)).body.total).toBe(5);
+    const em = t.db.orm.em.fork();
+    (await em.findOneOrFail(UserSchema, voters[0]!.id)).registryOptIn = false;
+    await em.flush();
+    expect((await get(reader.auth, h).expect(200)).body).toEqual({ total: 0 });
+  });
   it('reveals nothing below 5 distinct users', async () => {
     const h = 'c'.repeat(64);
-    const reader = await voter(false);
+    const reader = await voter();
     for (let i = 0; i < 4; i++) await vote((await voter()).auth, h, 'food').expect(204);
     const res = await get(reader.auth, h).expect(200);
     expect(res.body).toEqual({ total: 0 });

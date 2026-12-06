@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../../http/auth.js';
 import { HttpError } from '../../http/errors.js';
@@ -6,7 +6,7 @@ import { rateLimit } from '../../http/rate-limit.js';
 import '../../http/request-context.js';
 import { UserSchema } from '../users/user.entity.js';
 import { REGISTRY_CATEGORIES } from './registry.entity.js';
-import { UPI_HASH_PATTERN } from './upi-hash.js';
+import { UPI_HASH_PATTERN, storageKey } from './upi-hash.js';
 
 /** Suggestions appear only once this many distinct users voted (decision #24). */
 export const MIN_VOTERS = 5;
@@ -21,6 +21,10 @@ export interface RegistrySuggestion {
 }
 
 /**
+ * Shares are `Math.round(count * 100 / total)` per category, so they can sum to
+ * 99-101 (3/3/1 of 7 gives 43, 43, 14). Clients show them as independent
+ * percentages. Clients read `{ total: 0 }` as "no suggestion yet".
+ *
  * Pure: counts per category (one vote per user, so counts sum to distinct
  * voters) -> response. Below the threshold nothing about the votes is
  * returned, not even the count, because 1-4 voters could be identified.
@@ -35,6 +39,13 @@ export function summarise(counts: { category: string; count: number }[]): Regist
   return { total, top };
 }
 
+/** Loads the caller and enforces the server-side opt-in (403 otherwise). */
+async function requireOptedIn(req: Request): Promise<void> {
+  const user = await req.em.findOne(UserSchema, { id: req.userId!, deletedAt: null });
+  if (user === null) throw new HttpError(401, 'unauthorized');
+  if (!user.registryOptIn) throw new HttpError(403, 'registry_opt_in_required');
+}
+
 export function registryRouter(): Router {
   const router = Router();
   router.use(requireAuth);
@@ -43,15 +54,14 @@ export function registryRouter(): Router {
     const body = VoteBody.safeParse(req.body);
     if (!body.success) throw new HttpError(400, 'invalid_request');
     const userId = req.userId!;
-    const user = await req.em.findOne(UserSchema, { id: userId, deletedAt: null });
-    if (user === null) throw new HttpError(401, 'unauthorized');
-    if (!user.registryOptIn) throw new HttpError(403, 'registry_opt_in_required');
+    await requireOptedIn(req);
+    const key = storageKey(req.app.locals.config.REGISTRY_PEPPER, body.data.upiHash);
     // Atomic upsert: concurrent first votes cannot hit the unique constraint.
     await req.em.getConnection().execute(
       `insert into registry_votes (id, created_at, updated_at, user_id, upi_hash, category)
        values (gen_random_uuid(), now(), now(), ?, ?, ?)
        on conflict (user_id, upi_hash) do update set category = excluded.category, updated_at = now()`,
-      [userId, body.data.upiHash, body.data.category],
+      [userId, key, body.data.category],
     );
     res.status(204).end();
   });
@@ -59,12 +69,15 @@ export function registryRouter(): Router {
   router.get('/:upiHash', rateLimit('registry-read', 60, 60, (req) => req.userId!), async (req, res) => {
     const hash = upiHash.safeParse(req.params.upiHash);
     if (!hash.success) throw new HttpError(400, 'invalid_request');
-    const rows = await req.em
-      .getConnection()
-      .execute<{ category: string; count: string }[]>(
-        'select category, count(*) as count from registry_votes where upi_hash = ? group by category',
-        [hash.data],
-      );
+    await requireOptedIn(req);
+    const key = storageKey(req.app.locals.config.REGISTRY_PEPPER, hash.data);
+    // Only voters who are still opted in count toward k and the shares.
+    const rows = await req.em.getConnection().execute<{ category: string; count: string }[]>(
+      `select v.category, count(*) as count from registry_votes v
+       join users u on u.id = v.user_id and u.registry_opt_in and u.deleted_at is null
+       where v.upi_hash = ? group by v.category`,
+      [key],
+    );
     res.json(summarise(rows.map((r) => ({ category: r.category, count: Number(r.count) }))));
   });
 
