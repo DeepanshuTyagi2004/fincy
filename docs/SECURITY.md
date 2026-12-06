@@ -183,12 +183,20 @@ Rule: when a premium feature can reasonably use the server, it **SHOULD** be ser
 
 ## 6. Identity, sign-in and sessions
 
-The sign-in method is not decided yet (owner decision; see §11). Whatever it is:
+Sign-in is decided (#63, #64, #77, #78; milestone 2, in progress, decided 2026-12-06):
 
-- **MUST:** short-lived access tokens (15 minutes) and rotating refresh tokens (30 days, single use, bound to the device key). Reuse of an old refresh token revokes the whole session family.
+- Firebase Auth verifies phone OTP, Google and Apple sign-in. Firebase enforces the OTP attempt and send limits. The backend verifies the Firebase ID token (`POST /v1/auth/firebase`) and issues its own session; the Firebase token is not the session.
+- Truecaller one-tap is a separate SDK. The backend verifies its authorization code server-side (`POST /v1/auth/truecaller`).
+- The backend rate-limits `/v1/auth/*` (per IP, per device and per number), backed by PostgreSQL.
+- A sign-in from a new device for an existing number re-verifies the number and notifies the previous device (SIM-change care).
+- Hosting is AWS Mumbai (ap-south-1) when deployed. Deployment is out of scope for milestone 2. Items marked *(re-check)* stay marked.
+
+Session rules:
+
+- **MUST:** short-lived access tokens (15 minutes, Ed25519 JWT) and rotating refresh tokens (30 days, single use, bound to the device key). Reuse of an old refresh token revokes the whole session family.
 - **MUST:** tokens stored only in Android Keystore-backed storage or the iOS Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`), never in shared preferences or plain files.
 - **MUST:** sign-out revokes the refresh token on the server; "sign out of all devices" exists; deleting the account revokes everything.
-- **MUST:** if phone OTP is used: 6 digits, 5-minute expiry, at most 5 attempts per code, rate limits per number, per device and per IP, and OTP sends capped per day.
+- **MUST:** phone OTP: 6 digits, 5-minute expiry, at most 5 attempts per code, rate limits per number, per device and per IP, and OTP sends capped per day. Firebase Auth enforces the OTP limits; confirm its settings meet these values.
 - **SHOULD:** step-up checks (fresh sign-in or biometric) before export, account deletion, adding a device and changing the phone number.
 - **SHOULD:** an optional app lock (biometric or device PIN) on opening Fincy.
 - Passwords, if ever used: Argon2id, breached-password check, no length cap below 64.
@@ -241,11 +249,11 @@ Based on OWASP API Security Top 10 (2023) and ASVS 5.0.
 
 ## 11. Open items for the owner
 
-1. ~~Sign-in method~~: decided 2026-12-06 (#64): Truecaller one-tap when installed, else phone number (SIM hint) with auto-read OTP, plus Google and, on iOS, Sign in with Apple. Sign-in comes first (#63). Open: Truecaller SDK Play compliance and privacy-policy entry; OTP SIM-swap care.
+1. ~~Sign-in method~~: decided 2026-12-06 (#64): Truecaller one-tap when installed, else phone number (SIM hint) with auto-read OTP, plus Google and, on iOS, Sign in with Apple. Sign-in comes first (#63). Implemented by #78: Firebase Auth plus backend session (§6). Open: Truecaller SDK Play compliance and privacy-policy entry (#64).
 2. ~~Ledger encryption~~: decided 2026-12-06, encrypted from the first build with SQLite3MultipleCiphers (#56).
 3. **India user choice billing:** use it or Play Billing only. This is a business call; the backend design is the same either way.
-4. **Which features are premium** (decided 2026-12-06, #65, #66, #70: split limit of 3 a day, countdown on the 4th and 5th, block from the 6th; core analytics free; the premium list is set): decides how much is server-backed (crack-proof) versus on-phone (hardened).
-5. **Hosting provider and region** (India region recommended).
+4. ~~Which features are premium~~ (decided 2026-12-06, #65, #66, #70; prices #78: ₹99 a month, ₹799 a year, 7-day trial: split limit of 3 a day, countdown on the 4th and 5th, block from the 6th; core analytics free; the premium list is set): decides how much is server-backed (crack-proof) versus on-phone (hardened).
+5. ~~Hosting provider and region~~: decided 2026-12-06 (#78): AWS Mumbai (ap-south-1) when deployed. Deployment is out of scope for milestone 2 (#77); build and run locally.
 
 ## Sources (checked 2026-12-06)
 
