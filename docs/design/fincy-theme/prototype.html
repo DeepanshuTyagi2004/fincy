@@ -665,8 +665,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 #amb[data-pulse=payday],#amb[data-pulse=premium]{--astr:.55;--adur:11s}
 #amb.swell{animation:ambs 1400ms ease-in-out}
 /* Task 9: dawn and dusk tint on the ambient light */
-#amb.dawn .a2{background:radial-gradient(circle,rgba(255,176,120,.8) 0,transparent 66%)}
-#amb.dusk .a2{background:radial-gradient(circle,rgba(255,120,150,.75) 0,transparent 66%)}
+#amb.dawn .a1{background:radial-gradient(circle,rgba(92,200,178,.5) 0,transparent 66%)}
+#amb.dusk .a2{background:radial-gradient(circle,var(--ah,rgba(154,107,255,.5)) 0,transparent 66%)}
 @keyframes ambd{to{transform:translate(70px,-50px) scale(1.12)}}
 @keyframes ambs{35%{opacity:calc(var(--apk)*var(--ts))}}
 .art .o1{animation-duration:calc(16s*var(--fdm,1))}.art .o2{animation-duration:calc(19s*var(--fdm,1))}.art .o3{animation-duration:calc(12s*var(--fdm,1))}
@@ -3505,7 +3505,7 @@ function setMotion(m) {
   $$('#motionSeg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.motionSet === m));
   Orbs.sync();
 }
-$('#themeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTheme(b.dataset.themeSet, true); });
+$('#themeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setThemePick(b.dataset.themeSet, true); });
 $('#motionSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setMotion(b.dataset.motionSet); });
 $('#replay').addEventListener('click', () => startAs(S.start));
 addEventListener('resize', fit);
