@@ -986,6 +986,47 @@
     click('[data-act="profile"]'); await wait(100); click('[data-act="paywall"]'); await wait(100);
     ok(document.querySelector('[data-s="paywall"] .rg'), 'paywall');
   });
+  // Task 4: seven new profile pages
+  const toProfile = async () => { click('[data-act="profile"]'); await wait(100); };
+  check('each new profile page opens from profile', async () => {
+    for (const [a, s] of [['open-year','year'],['open-milestones','milestones'],['open-rules','rules'],['open-invite','invite'],['open-upi','upi'],['open-language','language'],['open-help','help']]) {
+      window.__fincy.reset(); await toProfile(); click(`[data-act="${a}"]`); await wait(100);
+      ok(document.querySelector(`[data-s="${s}"]`).classList.contains('show') && document.querySelector(`[data-s="${s}"] .rg`), s);
+    }
+  });
+  check('removing a rule drops it and reset restores', async () => {
+    await toProfile(); click('[data-act="open-rules"]'); await wait(100);
+    const n = document.querySelectorAll('[data-s="rules"] [data-rule]').length; click('[data-s="rules"] [data-act="rule-remove"]'); await wait(50);
+    ok(document.querySelectorAll('[data-s="rules"] [data-rule]').length === n - 1, 'not removed');
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-rules"]'); await wait(100);
+    ok(document.querySelectorAll('[data-s="rules"] [data-rule]').length === n, 'not restored');
+  });
+  check('editing a rule changes its category through the Categorise sheet', async () => {
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-rules"]'); await wait(100);
+    click('[data-s="rules"] [data-act="rule-edit"]'); await wait(100);
+    ok($('#sh-cat').classList.contains('on'), 'sheet not open');
+    click('#sh-cat [data-opt="2"]'); click('#catSave'); await wait(100);
+    ok(text('[data-s="rules"] [data-rule] .cat') === 'Rent', 'category ' + text('[data-s="rules"] [data-rule] .cat'));
+  });
+  check('language changes only the preview', async () => {
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-language"]'); await wait(100);
+    const before = document.querySelector('[data-s="home"]').innerHTML;
+    click('[data-act="lang-pick"][data-lang="hi"]'); ok(window.__fincy.S.lang === 'hi' && !/^[\x00-\x7F]*$/.test(document.querySelector('#langPreview').textContent), 'preview');
+    ok(document.querySelector('[data-s="home"]').innerHTML === before, 'app copy changed');
+  });
+  check('help FAQ expands', async () => {
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-help"]'); await wait(100);
+    click('[data-act="faq"]'); ok(document.querySelector('[data-s="help"] .faq.open'), 'not open');
+    click('[data-act="faq"]'); ok(!document.querySelector('[data-s="help"] .faq.open'), 'not closed');
+  });
+  check('invite buttons toast and UPI make primary moves the badge', async () => {
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-invite"]'); await wait(100);
+    click('[data-act="invite-copy"]'); ok(text('#tb') === 'Code copied', text('#tb'));
+    click('[data-act="invite-share"]'); ok(/share/i.test(text('#tb')), text('#tb'));
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-upi"]'); await wait(100);
+    click('[data-act="upi-primary"]'); ok(window.__fincy.S.upiPrimary === 'aarav.s@ybl', window.__fincy.S.upiPrimary);
+    ok(document.querySelectorAll('[data-s="upi"] .up-k .pill').length === 1, 'one primary badge');
+  });
   // ---- end of checks ----
 
   (async () => {
