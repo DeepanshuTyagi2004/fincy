@@ -132,9 +132,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homePermissionAction => 'Allow SMS access';
 
   @override
-  String get homeSmsAccessFeature => 'SMS access';
-
-  @override
   String heroSpentLabel(String month) {
     return 'Spent in $month';
   }
@@ -167,6 +164,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get heroUnavailable => 'Could not read this month\'s total.';
+
+  @override
+  String get heroLoading => 'Loading this month\'s total.';
 
   @override
   String heroToReview(int count) {
@@ -362,4 +362,107 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get debugReportUnknown => 'Unknown format';
+
+  @override
+  String get welcomeTitle => 'Welcome to Fincy';
+
+  @override
+  String get welcomeBody =>
+      'Fincy turns your bank messages into a clear picture of your money. Everything stays on your phone.';
+
+  @override
+  String get welcomeContinue => 'Continue';
+
+  @override
+  String get disclosureTitle => 'Read bank messages on this phone';
+
+  @override
+  String get disclosureReads =>
+      'Fincy reads bank and payment SMS on this phone to track your spending.';
+
+  @override
+  String get disclosureIgnores =>
+      'It ignores personal messages and one-time passwords (OTPs).';
+
+  @override
+  String get disclosureStays =>
+      'The text of your messages never leaves your phone.';
+
+  @override
+  String get disclosureLeaves =>
+      'Transaction details, never message text, may later leave your phone for sync and backup. A category for a UPI ID is shared only if you opt in.';
+
+  @override
+  String get disclosureAllow => 'Allow SMS access';
+
+  @override
+  String get disclosureNotNow => 'Not now';
+
+  @override
+  String get disclosureDeclined =>
+      'SMS access was not granted. You can try again, or continue without it.';
+
+  @override
+  String get disclosurePermanent =>
+      'Android will not show the prompt again. Open settings to allow SMS access.';
+
+  @override
+  String get disclosureOpenSettings => 'Open settings';
+
+  @override
+  String get disclosureFailed => 'Could not ask for SMS access. Try again.';
+
+  @override
+  String get importTitleRunning => 'Reading your messages';
+
+  @override
+  String get importTitleDone => 'Import finished';
+
+  @override
+  String importProgress(int scanned, int parsed) {
+    final intl.NumberFormat scannedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scannedString = scannedNumberFormat.format(scanned);
+    final intl.NumberFormat parsedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String parsedString = parsedNumberFormat.format(parsed);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      scanned,
+      locale: localeName,
+      other: '$scannedString messages',
+      one: '1 message',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      parsed,
+      locale: localeName,
+      other: '$parsedString payments',
+      one: '1 payment',
+    );
+    return 'Checked $_temp0 · Found $_temp1';
+  }
+
+  @override
+  String get importHint =>
+      'You can leave this screen. The import keeps running while Fincy is open.';
+
+  @override
+  String get importContinue => 'Continue to Home';
+
+  @override
+  String get importFailedTitle => 'Import stopped';
+
+  @override
+  String get importFailedMessage =>
+      'Something went wrong while reading your messages. What was saved is kept, and Fincy tries again next time you open it.';
+
+  @override
+  String get importRetry => 'Try again';
+
+  @override
+  String get importPermissionTitle => 'SMS access is off';
+
+  @override
+  String get importPermissionMessage =>
+      'Fincy cannot read your bank messages without SMS access. What was already imported is kept.';
 }

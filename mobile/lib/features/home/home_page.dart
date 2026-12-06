@@ -2,8 +2,10 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
+import '../../app/import_controller.dart';
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
@@ -12,6 +14,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/glass_panel.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../shell/coming_soon_sheet.dart';
@@ -98,12 +101,16 @@ class _HomePageState extends ConsumerState<HomePage> {
       ),
       data: (entries) {
         if (entries.isNotEmpty) return _content(context, entries, inset);
-        if (defaultTargetPlatform == TargetPlatform.iOS) {
+        if (ref.watch(platformProvider) == TargetPlatform.iOS) {
           return state(
             EmptyState(title: l10n.homeEmptyTitle, message: l10n.homeEmptyIos),
           );
         }
-        if (ref.watch(smsPermissionGrantedProvider)) {
+        final granted = ref.watch(smsPermissionGrantedProvider);
+        if (granted == null) {
+          return state(LoadingState(message: l10n.homeLoading));
+        }
+        if (granted) {
           return state(
             EmptyState(
               title: l10n.homeEmptyTitle,
@@ -116,10 +123,8 @@ class _HomePageState extends ConsumerState<HomePage> {
             title: l10n.homePermissionTitle,
             message: l10n.homePermissionMessage,
             actionLabel: l10n.homePermissionAction,
-            // ponytail: Task 12 routes this to the SMS disclosure screen
-            // (`/onboarding`, which does not exist yet).
-            onAction: () =>
-                showComingSoonSheet(context, ComingSoonFeature.smsAccess),
+            // Never asks directly: the disclosure comes first.
+            onAction: () => context.push('/onboarding/sms'),
           ),
         );
       },
@@ -210,6 +215,15 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ],
                   ),
                 ),
+                if (ref.watch(smsPermissionGrantedProvider) == false &&
+                    ref.watch(platformProvider) == TargetPlatform.android) ...[
+                  const SizedBox(height: Space.s16),
+                  _PermissionBanner(
+                    message: l10n.importPermissionTitle,
+                    actionLabel: l10n.homePermissionAction,
+                    onAction: () => context.push('/onboarding/sms'),
+                  ),
+                ],
                 const SizedBox(height: Space.s24),
                 Entrance(
                   index: 1,
@@ -352,6 +366,55 @@ class _SwapButton extends StatelessWidget {
             child: Icon(Icons.swap_vert_rounded, color: colors.text),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Shown above the hero when SMS access is off but the ledger has data: the
+/// numbers are real but no longer growing.
+class _PermissionBanner extends StatelessWidget {
+  const _PermissionBanner({
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final String message;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return GlassPanel(
+      radius: Radii.card,
+      padding: const EdgeInsets.all(Space.s16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              ExcludeSemantics(
+                child: Icon(Icons.lock_outline, color: colors.text3),
+              ),
+              const SizedBox(width: Space.s12),
+              Expanded(
+                child: Text(
+                  message,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.s12),
+          FincyButton(
+            key: const ValueKey('permission-banner-action'),
+            label: actionLabel,
+            kind: FincyButtonKind.secondary,
+            onPressed: onAction,
+          ),
+        ],
       ),
     );
   }

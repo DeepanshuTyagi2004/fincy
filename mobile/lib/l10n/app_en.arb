@@ -172,10 +172,6 @@
   "@homePermissionAction": {
     "description": "Button that starts the SMS access flow."
   },
-  "homeSmsAccessFeature": "SMS access",
-  "@homeSmsAccessFeature": {
-    "description": "Name of the SMS access step in the coming-soon sheet."
-  },
   "heroSpentLabel": "Spent in {month}",
   "@heroSpentLabel": {
     "description": "Label above the Home hero amount when it shows spending.",
@@ -238,6 +234,10 @@
   "heroUnavailable": "Could not read this month's total.",
   "@heroUnavailable": {
     "description": "Spoken by screen readers for the Home hero when the month summary failed to load."
+  },
+  "heroLoading": "Loading this month's total.",
+  "@heroLoading": {
+    "description": "Spoken by screen readers for the Home hero while the month summary loads."
   },
   "heroToReview": "{count, plural, =1{1 transaction to review} other{{count} transactions to review}}",
   "@heroToReview": {
@@ -494,13 +494,129 @@
     "description": "Heading above the counts after loading sample messages."
   },
   "debugReportParsed": "Parsed",
-  "@debugReportParsed": {"description": "Ingest report count of parsed messages."},
+  "@debugReportParsed": {
+    "description": "Ingest report count of parsed messages."
+  },
   "debugReportDuplicates": "Duplicates",
-  "@debugReportDuplicates": {"description": "Ingest report count of duplicate messages."},
+  "@debugReportDuplicates": {
+    "description": "Ingest report count of duplicate messages."
+  },
   "debugReportNonFinancial": "Not financial",
-  "@debugReportNonFinancial": {"description": "Ingest report count of non-financial messages."},
+  "@debugReportNonFinancial": {
+    "description": "Ingest report count of non-financial messages."
+  },
   "debugReportRejected": "Rejected",
-  "@debugReportRejected": {"description": "Ingest report count of rejected messages."},
+  "@debugReportRejected": {
+    "description": "Ingest report count of rejected messages."
+  },
   "debugReportUnknown": "Unknown format",
-  "@debugReportUnknown": {"description": "Ingest report count of messages with no template."}
+  "@debugReportUnknown": {
+    "description": "Ingest report count of messages with no template."
+  },
+  "welcomeTitle": "Welcome to Fincy",
+  "@welcomeTitle": {
+    "description": "Title of the first onboarding screen."
+  },
+  "welcomeBody": "Fincy turns your bank messages into a clear picture of your money. Everything stays on your phone.",
+  "@welcomeBody": {
+    "description": "Body of the first onboarding screen."
+  },
+  "welcomeContinue": "Continue",
+  "@welcomeContinue": {
+    "description": "Button on the welcome screen."
+  },
+  "disclosureTitle": "Read bank messages on this phone",
+  "@disclosureTitle": {
+    "description": "Title of the SMS disclosure screen shown before the system permission prompt."
+  },
+  "disclosureReads": "Fincy reads bank and payment SMS on this phone to track your spending.",
+  "@disclosureReads": {
+    "description": "First point of the SMS disclosure."
+  },
+  "disclosureIgnores": "It ignores personal messages and one-time passwords (OTPs).",
+  "@disclosureIgnores": {
+    "description": "Second point of the SMS disclosure."
+  },
+  "disclosureStays": "The text of your messages never leaves your phone.",
+  "@disclosureStays": {
+    "description": "Third point of the SMS disclosure."
+  },
+  "disclosureLeaves": "Transaction details, never message text, may later leave your phone for sync and backup. A category for a UPI ID is shared only if you opt in.",
+  "@disclosureLeaves": {
+    "description": "Fourth point of the SMS disclosure: what can leave the phone."
+  },
+  "disclosureAllow": "Allow SMS access",
+  "@disclosureAllow": {
+    "description": "The button that starts the system SMS permission prompt."
+  },
+  "disclosureNotNow": "Not now",
+  "@disclosureNotNow": {
+    "description": "Button that skips SMS access and opens Home."
+  },
+  "disclosureDeclined": "SMS access was not granted. You can try again, or continue without it.",
+  "@disclosureDeclined": {
+    "description": "Shown after the user declines the system prompt."
+  },
+  "disclosurePermanent": "Android will not show the prompt again. Open settings to allow SMS access.",
+  "@disclosurePermanent": {
+    "description": "Shown when the permission can only be granted in system settings."
+  },
+  "disclosureOpenSettings": "Open settings",
+  "@disclosureOpenSettings": {
+    "description": "Button that opens the app settings in Android."
+  },
+  "disclosureFailed": "Could not ask for SMS access. Try again.",
+  "@disclosureFailed": {
+    "description": "Shown when the permission request failed."
+  },
+  "importTitleRunning": "Reading your messages",
+  "@importTitleRunning": {
+    "description": "Title of the import screen while it runs."
+  },
+  "importTitleDone": "Import finished",
+  "@importTitleDone": {
+    "description": "Title of the import screen when it is done."
+  },
+  "importProgress": "Checked {scanned, plural, =1{1 message} other{{scanned} messages}} · Found {parsed, plural, =1{1 payment} other{{parsed} payments}}",
+  "@importProgress": {
+    "description": "Import progress. Counts are grouped, for example 4,120.",
+    "placeholders": {
+      "scanned": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "parsed": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importHint": "You can leave this screen. The import keeps running while Fincy is open.",
+  "@importHint": {
+    "description": "Hint on the import screen while it runs."
+  },
+  "importContinue": "Continue to Home",
+  "@importContinue": {
+    "description": "Button on the import screen that opens Home."
+  },
+  "importFailedTitle": "Import stopped",
+  "@importFailedTitle": {
+    "description": "Title of the import screen after an error."
+  },
+  "importFailedMessage": "Something went wrong while reading your messages. What was saved is kept, and Fincy tries again next time you open it.",
+  "@importFailedMessage": {
+    "description": "Message of the import screen after an error."
+  },
+  "importRetry": "Try again",
+  "@importRetry": {
+    "description": "Retry button of the import screen."
+  },
+  "importPermissionTitle": "SMS access is off",
+  "@importPermissionTitle": {
+    "description": "Title of the import screen when the permission is missing."
+  },
+  "importPermissionMessage": "Fincy cannot read your bank messages without SMS access. What was already imported is kept.",
+  "@importPermissionMessage": {
+    "description": "Message of the import screen when the permission is missing."
+  }
 }

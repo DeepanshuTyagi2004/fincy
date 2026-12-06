@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fincy/app/format.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
+import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/widgets/fluted_hero.dart';
 import 'package:fincy/features/home/recent_list.dart';
@@ -131,6 +132,40 @@ void main() {
       expect(_money(const Paise(0)), findsNothing);
       expect(find.byKey(const ValueKey('hero-retry')), findsNothing);
       expect(find.byType(FincyPill), findsNothing);
+    });
+
+    shellTest('the hero announces loading neutrally, failure only on error', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [
+          currentMonthSummaryProvider.overrideWith(
+            (ref) => Completer<MonthSummary>().future,
+          ),
+        ],
+      );
+      var node = tester.getSemantics(
+        find.bySemanticsLabel('Spent in December'),
+      );
+      expect(node.value, "Loading this month's total.");
+      expect(node.value, isNot(contains('Could not')));
+      await tester.pumpWidget(const SizedBox());
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [
+          currentMonthSummaryProvider.overrideWith(
+            (ref) => Future<MonthSummary>.error(StateError('read failed')),
+          ),
+        ],
+      );
+      node = tester.getSemantics(find.bySemanticsLabel('Spent in December'));
+      expect(node.value, "Could not read this month's total.");
+      handle.dispose();
     });
 
     shellTest('the hero is a live region so the swap is announced', (
@@ -455,19 +490,36 @@ void main() {
       tester,
     ) async {
       final engine = await openEngine(tester);
-      await pumpApp(tester, engine);
+      await pumpApp(tester, engine, smsGranted: false);
       expect(find.text('Allow SMS access'), findsNWidgets(2));
       await tester.tap(find.widgetWithText(InkWell, 'Allow SMS access'));
       await tester.pumpAndSettle();
-      // ponytail: Task 12 routes this to the disclosure screen.
-      expect(find.text('SMS access is coming soon'), findsOneWidget);
+      expect(find.byType(SmsDisclosurePage), findsOneWidget);
+    });
+
+    shellTest('empty on Android before the permission check shows loading', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, smsGranted: null, reducedMotion: true);
+      expect(find.text('Loading your transactions'), findsOneWidget);
+      expect(find.text('Allow SMS access'), findsNothing);
+    });
+
+    shellTest('with data and SMS access off, a banner offers to allow it', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, smsGranted: false);
+      expect(find.text('SMS access is off'), findsOneWidget);
+      expect(find.text('AMAZON PAY'), findsNothing);
     });
 
     shellTest('empty on Android with SMS access waits for messages', (
       tester,
     ) async {
       final engine = await openEngine(tester);
-      await pumpApp(tester, engine, smsGranted: true);
+      await pumpApp(tester, engine);
       expect(find.text('No transactions yet'), findsOneWidget);
       expect(find.textContaining('New bank messages'), findsOneWidget);
       expect(find.text('Allow SMS access'), findsNothing);

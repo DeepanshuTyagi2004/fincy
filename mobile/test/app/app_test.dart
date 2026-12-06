@@ -2,12 +2,16 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:fincy/app/app.dart';
+import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/features/onboarding/welcome_page.dart';
+import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fake_host_api.dart';
 import '../support/memory_key_store.dart';
 
 void main() {
@@ -24,7 +28,12 @@ void main() {
 
   Future<void> run(WidgetTester tester) async {
     final app = (await tester.runAsync(
-      () => startApp(keys: keys, dataDir: dir, bundleJson: bundleJson),
+      () => startApp(
+        keys: keys,
+        dataDir: dir,
+        bundleJson: bundleJson,
+        host: FakeHostApi(permission: SmsPermissionStateMsg.denied),
+      ),
     ))!;
     // The hero sculpture drifts for ever; reduced motion holds it still.
     tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -44,7 +53,15 @@ void main() {
     await tester.runAsync(engine.close);
   }
 
+  testWidgets('a first run starts on the welcome page', (tester) async {
+    await run(tester);
+    expect(find.byType(WelcomePage), findsOneWidget);
+    expect(find.byType(HomePage), findsNothing);
+    await finish(tester);
+  });
+
   testWidgets('startApp opens the ledger and shows Home', (tester) async {
+    await markOnboarded(keys);
     await run(tester);
     expect(find.byType(HomePage), findsOneWidget);
     expect(find.textContaining('started fresh'), findsNothing);
@@ -52,6 +69,7 @@ void main() {
   });
 
   testWidgets('a lost key shows the fresh-start notice once', (tester) async {
+    await markOnboarded(keys);
     await run(tester);
     await finish(tester);
     keys.values.remove('ledger_db_key');

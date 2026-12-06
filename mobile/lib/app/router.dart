@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../features/budgets/budgets_page.dart';
 import '../features/home/home_page.dart';
 import '../features/insights/insights_page.dart';
+import '../features/onboarding/import_page.dart';
+import '../features/onboarding/sms_disclosure_page.dart';
+import '../features/onboarding/welcome_page.dart';
 import '../features/shell/fade_through_branches.dart';
 import '../features/shell/not_found_page.dart';
 import '../features/shell/shell_page.dart';
@@ -12,8 +15,9 @@ import '../features/transaction/container_transform.dart';
 import '../features/transaction/transaction_page.dart';
 
 /// The app's routes: four tabs in a shell that keeps each tab's state, and
-/// the transaction detail pushed above the shell. `/onboarding` joins with the
-/// SMS disclosure screen.
+/// the transaction detail pushed above the shell, and the onboarding screens
+/// (welcome, SMS disclosure, import progress). A first run starts on
+/// `/onboarding`.
 GoRouter createRouter({String initialLocation = '/home'}) => GoRouter(
   initialLocation: initialLocation,
   errorBuilder: (_, _) => const NotFoundPage(),
@@ -41,6 +45,14 @@ GoRouter createRouter({String initialLocation = '/home'}) => GoRouter(
             GoRoute(path: '/splits', builder: (_, _) => const SplitsPage()),
           ],
         ),
+      ],
+    ),
+    GoRoute(
+      path: '/onboarding',
+      builder: (_, _) => const WelcomePage(),
+      routes: [
+        GoRoute(path: 'sms', builder: (_, _) => const SmsDisclosurePage()),
+        GoRoute(path: 'import', builder: (_, _) => const ImportPage()),
       ],
     ),
     GoRoute(

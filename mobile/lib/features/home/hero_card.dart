@@ -65,9 +65,12 @@ class HeroCard extends StatelessWidget {
           // Announces the swap between spent and received.
           liveRegion: true,
           label: label,
-          value: shown == null
-              ? l10n.heroUnavailable
-              : l10n.amountLabel(spoken),
+          // Loading is neutral; only a failed read says it could not be read.
+          value: shown != null
+              ? l10n.amountLabel(spoken)
+              : onRetry == null
+              ? l10n.heroLoading
+              : l10n.heroUnavailable,
           child: ExcludeSemantics(
             child: Column(
               children: [

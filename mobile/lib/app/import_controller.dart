@@ -1,0 +1,157 @@
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../platform/android_bridge.dart';
+import '../platform/contract.g.dart';
+import 'providers.dart';
+
+/// Where the SMS history import stands.
+sealed class ImportStatus {
+  const ImportStatus();
+}
+
+/// Nothing has run yet this session.
+final class ImportIdle extends ImportStatus {
+  const ImportIdle();
+}
+
+/// A run is reading the inbox. Counts are cumulative for the run.
+final class ImportRunning extends ImportStatus {
+  const ImportRunning(this.progress);
+
+  final ImportProgress progress;
+}
+
+/// The last run reached the end of the inbox.
+final class ImportDone extends ImportStatus {
+  const ImportDone(this.progress);
+
+  final ImportProgress progress;
+}
+
+/// The last run stopped on an error. Everything saved so far is kept; the
+/// next start resumes. [message] is a diagnostic code, never message text.
+final class ImportFailed extends ImportStatus {
+  const ImportFailed(this.message);
+
+  final String message;
+}
+
+/// READ_SMS is not granted (never asked, declined or revoked).
+final class ImportPermissionMissing extends ImportStatus {
+  const ImportPermissionMissing();
+}
+
+/// This platform has no SMS inbox to read (iPhone).
+final class ImportUnsupported extends ImportStatus {
+  const ImportUnsupported();
+}
+
+/// The platform, injected so tests can cover both Android and iPhone.
+final platformProvider = Provider<TargetPlatform>(
+  (ref) => defaultTargetPlatform,
+);
+
+/// The generated host API. Overridden in tests with a fake.
+final hostApiProvider = Provider<FincyHostApi>((ref) => FincyHostApi());
+
+final androidBridgeProvider = Provider<AndroidBridge>(
+  (ref) => AndroidBridge(
+    ref.watch(hostApiProvider),
+    ref.watch(engineProvider).gatePolicy,
+  ),
+);
+
+/// Whether Android has granted READ_SMS; null until the first check ends.
+final smsPermissionGrantedProvider = Provider<bool?>(
+  (ref) => switch (ref.watch(importControllerProvider)) {
+    ImportIdle() => null,
+    ImportPermissionMissing() => false,
+    _ => true,
+  },
+);
+
+/// Runs the history import on the engine and reports its status. App-scoped,
+/// so a run keeps going when the import page is left.
+final importControllerProvider =
+    NotifierProvider<ImportController, ImportStatus>(ImportController.new);
+
+class ImportController extends Notifier<ImportStatus> {
+  static const _noProgress = ImportProgress(
+    scanned: 0,
+    admitted: 0,
+    parsed: 0,
+    duplicates: 0,
+    rejected: 0,
+    unknown: 0,
+    nonFinancial: 0,
+    done: false,
+  );
+
+  bool _running = false;
+
+  @override
+  ImportStatus build() => ref.read(platformProvider) == TargetPlatform.android
+      ? const ImportIdle()
+      : const ImportUnsupported();
+
+  /// The permission as Android reports it now.
+  Future<SmsPermissionStateMsg> permission() =>
+      ref.read(androidBridgeProvider).permissionState();
+
+  /// Shows the system prompt. Call only from the disclosure screen's
+  /// "Allow SMS access" button. Anything but granted marks the status
+  /// permission-missing.
+  Future<SmsPermissionStateMsg> requestPermission() async {
+    final result = await ref.read(androidBridgeProvider).requestPermission();
+    if (result != SmsPermissionStateMsg.granted && ref.mounted) {
+      state = const ImportPermissionMissing();
+    }
+    return result;
+  }
+
+  Future<void> openSettings() => ref.read(androidBridgeProvider).openSettings();
+
+  /// Checks the permission, then imports: the backfill if it has not finished,
+  /// else a catch-up on newer messages. Does nothing while a run is going.
+  /// Safe to call on every open and resume.
+  Future<void> start() async {
+    if (_running || state is ImportUnsupported) return;
+    _running = true;
+    try {
+      final bridge = ref.read(androidBridgeProvider);
+      if (await bridge.permissionState() != SmsPermissionStateMsg.granted) {
+        _set(const ImportPermissionMissing());
+        return;
+      }
+      _set(const ImportRunning(_noProgress));
+      final engine = ref.read(engineProvider);
+      final backfillDone = (await engine.importState()).backfillDone;
+      final progress = backfillDone
+          ? engine.catchUp(bridge)
+          : engine.backfill(bridge);
+      await for (final p in progress) {
+        _set(p.done ? ImportDone(p) : ImportRunning(p));
+      }
+    } on SmsPermissionRevoked {
+      _set(const ImportPermissionMissing());
+    } on Object catch (e) {
+      _set(ImportFailed(_diagnostic(e)));
+    } finally {
+      _running = false;
+    }
+  }
+
+  /// A code or a type name, never `e.toString()`: a database error's text can
+  /// carry SQL or data.
+  static String _diagnostic(Object e) => switch (e) {
+    SmsReadFailure(:final code) || PlatformException(:final code) => code,
+    _ => e.runtimeType.toString(),
+  };
+
+  void _set(ImportStatus status) {
+    if (ref.mounted) state = status;
+  }
+}

@@ -6,8 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../l10n/gen/app_localizations.dart';
+import '../platform/contract.g.dart' show FincyHostApi;
 import 'bootstrap.dart';
+import 'import_controller.dart';
+import 'import_lifecycle.dart';
 import 'key_store.dart';
+import 'onboarding_flag.dart';
 import 'providers.dart';
 import 'router.dart';
 import 'theme/fincy_theme.dart';
@@ -19,15 +23,28 @@ Future<Widget> startApp({
   required KeyStore keys,
   required Directory dataDir,
   required String bundleJson,
+  @visibleForTesting FincyHostApi? host,
 }) async {
   final start = await bootstrap(
     keys: keys,
     dataDir: dataDir,
     bundleJson: bundleJson,
   );
+  final onboarded = await readOnboarded(keys);
   return ProviderScope(
-    overrides: [engineProvider.overrideWithValue(start.engine)],
-    child: FincyApp(startedFresh: start.startedFresh),
+    overrides: [
+      engineProvider.overrideWithValue(start.engine),
+      keyStoreProvider.overrideWithValue(keys),
+      if (host != null) hostApiProvider.overrideWithValue(host),
+    ],
+    child: ImportLifecycle(
+      child: FincyApp(
+        startedFresh: start.startedFresh,
+        router: createRouter(
+          initialLocation: onboarded ? '/home' : '/onboarding',
+        ),
+      ),
+    ),
   );
 }
 

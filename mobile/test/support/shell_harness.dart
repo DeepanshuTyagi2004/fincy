@@ -4,13 +4,19 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:fincy/app/app.dart';
+import 'package:fincy/app/import_controller.dart';
+import 'package:fincy/app/import_lifecycle.dart';
+import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/router.dart';
+import 'package:fincy/platform/contract.g.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+
+import 'memory_key_store.dart';
 
 List<Map<String, Object?>> _fixtures() =>
     (jsonDecode(
@@ -41,20 +47,22 @@ final sampleMessages = [
   fixtureSms('axis_upi_debit', receivedAt: DateTime.utc(2026, 12, 5, 6)),
 ];
 
+/// A real in-memory engine. The caller closes it.
+Future<FincyEngine> openMemoryEngine() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  return FincyEngine.open(
+    executor: NativeDatabase.memory(),
+    parserBundleJson: File('assets/parser/bundle.json').readAsStringSync(),
+    fingerprintKey: List<int>.filled(32, 7),
+  );
+}
+
 /// A real in-memory engine, closed at the end of the test.
 Future<FincyEngine> openEngine(
   WidgetTester tester, {
   List<IncomingSms> messages = const [],
 }) async {
-  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-  final bundle = File('assets/parser/bundle.json').readAsStringSync();
-  final engine = (await tester.runAsync(
-    () => FincyEngine.open(
-      executor: NativeDatabase.memory(),
-      parserBundleJson: bundle,
-      fingerprintKey: List<int>.filled(32, 7),
-    ),
-  ))!;
+  final engine = (await tester.runAsync(openMemoryEngine))!;
   if (messages.isNotEmpty) {
     await tester.runAsync(() => engine.ingest(messages));
   }
@@ -87,7 +95,11 @@ Future<void> pumpApp(
   bool reducedMotion = false,
   String initialLocation = '/home',
   DateTime? now,
-  bool smsGranted = false,
+  bool? smsGranted = true,
+  KeyStore? keys,
+  FincyHostApi? host,
+  TargetPlatform? platform,
+  bool importOnOpen = false,
   List<Override> overrides = const [],
 }) async {
   tester.view
@@ -112,11 +124,21 @@ Future<void> pumpApp(
         engineProvider.overrideWithValue(engine),
         nowProvider.overrideWithValue(now),
         ambientMotionProvider.overrideWithValue(false),
-        if (smsGranted) smsPermissionGrantedProvider.overrideWithValue(true),
+        if (smsGranted != null)
+          smsPermissionGrantedProvider.overrideWithValue(smsGranted),
+        keyStoreProvider.overrideWithValue(keys ?? MemoryKeyStore()),
+        if (host != null) hostApiProvider.overrideWithValue(host),
+        if (platform != null) platformProvider.overrideWithValue(platform),
         ...overrides,
       ],
-      child: FincyApp(router: createRouter(initialLocation: initialLocation)),
+      child: _lifecycle(
+        importOnOpen,
+        FincyApp(router: createRouter(initialLocation: initialLocation)),
+      ),
     ),
   );
   await tester.pumpAndSettle();
 }
+
+Widget _lifecycle(bool on, Widget child) =>
+    on ? ImportLifecycle(child: child) : child;

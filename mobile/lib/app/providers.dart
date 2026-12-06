@@ -2,6 +2,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'format.dart';
+import 'key_store.dart';
 
 /// Overridden at start with the opened engine.
 final engineProvider = Provider<FincyEngine>(
@@ -20,10 +21,10 @@ final ledgerProvider = StreamProvider<List<LedgerEntry>>(
   retry: (_, _) => null,
 );
 
-/// Whether Android has granted READ_SMS.
-// ponytail: Task 12 replaces this with the real permission status; until
-// then an empty ledger on Android shows the "Allow SMS access" state.
-final smsPermissionGrantedProvider = Provider<bool>((ref) => false);
+/// Where the first-run flag and the keys live. Overridden at start.
+final keyStoreProvider = Provider<KeyStore>(
+  (ref) => throw UnimplementedError('keyStoreProvider must be overridden'),
+);
 
 typedef YearMonth = ({int year, int month});
 

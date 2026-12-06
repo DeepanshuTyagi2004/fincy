@@ -310,12 +310,6 @@ abstract class AppLocalizations {
   /// **'Allow SMS access'**
   String get homePermissionAction;
 
-  /// Name of the SMS access step in the coming-soon sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'SMS access'**
-  String get homeSmsAccessFeature;
-
   /// Label above the Home hero amount when it shows spending.
   ///
   /// In en, this message translates to:
@@ -363,6 +357,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not read this month\'s total.'**
   String get heroUnavailable;
+
+  /// Spoken by screen readers for the Home hero while the month summary loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading this month\'s total.'**
+  String get heroLoading;
 
   /// Hero pill on the received view: transactions with an unknown direction.
   ///
@@ -687,6 +687,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unknown format'**
   String get debugReportUnknown;
+
+  /// Title of the first onboarding screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Fincy'**
+  String get welcomeTitle;
+
+  /// Body of the first onboarding screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy turns your bank messages into a clear picture of your money. Everything stays on your phone.'**
+  String get welcomeBody;
+
+  /// Button on the welcome screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get welcomeContinue;
+
+  /// Title of the SMS disclosure screen shown before the system permission prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Read bank messages on this phone'**
+  String get disclosureTitle;
+
+  /// First point of the SMS disclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads bank and payment SMS on this phone to track your spending.'**
+  String get disclosureReads;
+
+  /// Second point of the SMS disclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'It ignores personal messages and one-time passwords (OTPs).'**
+  String get disclosureIgnores;
+
+  /// Third point of the SMS disclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'The text of your messages never leaves your phone.'**
+  String get disclosureStays;
+
+  /// Fourth point of the SMS disclosure: what can leave the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction details, never message text, may later leave your phone for sync and backup. A category for a UPI ID is shared only if you opt in.'**
+  String get disclosureLeaves;
+
+  /// The button that starts the system SMS permission prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow SMS access'**
+  String get disclosureAllow;
+
+  /// Button that skips SMS access and opens Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get disclosureNotNow;
+
+  /// Shown after the user declines the system prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS access was not granted. You can try again, or continue without it.'**
+  String get disclosureDeclined;
+
+  /// Shown when the permission can only be granted in system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Android will not show the prompt again. Open settings to allow SMS access.'**
+  String get disclosurePermanent;
+
+  /// Button that opens the app settings in Android.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get disclosureOpenSettings;
+
+  /// Shown when the permission request failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not ask for SMS access. Try again.'**
+  String get disclosureFailed;
+
+  /// Title of the import screen while it runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your messages'**
+  String get importTitleRunning;
+
+  /// Title of the import screen when it is done.
+  ///
+  /// In en, this message translates to:
+  /// **'Import finished'**
+  String get importTitleDone;
+
+  /// Import progress. Counts are grouped, for example 4,120.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked {scanned, plural, =1{1 message} other{{scanned} messages}} · Found {parsed, plural, =1{1 payment} other{{parsed} payments}}'**
+  String importProgress(int scanned, int parsed);
+
+  /// Hint on the import screen while it runs.
+  ///
+  /// In en, this message translates to:
+  /// **'You can leave this screen. The import keeps running while Fincy is open.'**
+  String get importHint;
+
+  /// Button on the import screen that opens Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to Home'**
+  String get importContinue;
+
+  /// Title of the import screen after an error.
+  ///
+  /// In en, this message translates to:
+  /// **'Import stopped'**
+  String get importFailedTitle;
+
+  /// Message of the import screen after an error.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while reading your messages. What was saved is kept, and Fincy tries again next time you open it.'**
+  String get importFailedMessage;
+
+  /// Retry button of the import screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get importRetry;
+
+  /// Title of the import screen when the permission is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS access is off'**
+  String get importPermissionTitle;
+
+  /// Message of the import screen when the permission is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy cannot read your bank messages without SMS access. What was already imported is kept.'**
+  String get importPermissionMessage;
 }
 
 class _AppLocalizationsDelegate
