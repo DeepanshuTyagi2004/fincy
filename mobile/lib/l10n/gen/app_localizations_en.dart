@@ -992,4 +992,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String milestonesLeft(int progress, int todo) {
     return '$progress in progress, $todo to go';
   }
+
+  @override
+  String get deleteDataRemainsTitle => 'Account deleted';
+
+  @override
+  String get deleteDataRemainsMessage =>
+      'Your account is deleted. We couldn\'t clear this phone\'s data. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app.';
+
+  @override
+  String get deleteDataRemainsContinue => 'Continue';
 }

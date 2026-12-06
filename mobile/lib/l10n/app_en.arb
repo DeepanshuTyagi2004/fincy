@@ -912,5 +912,8 @@
         "type": "int"
       }
     }
-  }
+  },
+  "deleteDataRemainsTitle": "Account deleted",
+  "deleteDataRemainsMessage": "Your account is deleted. We couldn't clear this phone's data. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app.",
+  "deleteDataRemainsContinue": "Continue"
 }

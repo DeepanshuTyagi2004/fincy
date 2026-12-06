@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/features/profile/ledger_insights.dart';
 import 'package:fincy/features/profile/profile_page.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
@@ -9,6 +11,7 @@ import 'package:fincy/widgets/satellite.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -343,5 +346,46 @@ void main() {
       for (final p in MoneyPersonality.values) personalityLabel(l10n, p),
     };
     expect(labels.length, MoneyPersonality.values.length);
+  });
+
+  shellTest('the next user on the device never sees the last one', (
+    tester,
+  ) async {
+    final rig = await _rig();
+    rig.user = userJson(name: 'Aarav Sharma', email: 'aarav@x.in');
+    rig.api.on(
+      'GET',
+      '/v1/referrals/me',
+      (_) => FakeReply(200, {
+        'code': rig.user['name'] == 'Aarav Sharma' ? 'AARAV7' : 'MEERA3',
+        'joined': 0,
+        'freeMonthsEarned': 0,
+      }),
+    );
+    rig.api.on('POST', '/v1/auth/logout', (_) => const FakeReply(204));
+    final engine = await openEngine(tester);
+    await rig.pump(tester, engine, overrides: [ledgerOf(const [])]);
+    final c = containerOf(tester);
+    expect(find.text('Aarav Sharma'), findsOneWidget);
+    expect(
+      (await tester.runAsync(() => c.read(referralProvider.future)))!.code,
+      'AARAV7',
+    );
+
+    await tester.runAsync(c.read(accountActionsProvider).signOut);
+    await tester.pumpAndSettle();
+    expect(find.text('Aarav Sharma'), findsNothing);
+    expect(c.read(profileProvider), isA<AsyncError<UserProfile>>());
+
+    rig.user = userJson(name: 'Meera Rao', orbHue: 'rose');
+    c.read(authStateProvider.notifier).ready();
+    await settleReal(tester);
+    expect(find.text('Meera Rao'), findsOneWidget);
+    expect(find.text('Aarav Sharma'), findsNothing);
+    expect(find.text('aarav@x.in'), findsNothing);
+    expect(
+      (await tester.runAsync(() => c.read(referralProvider.future)))!.code,
+      'MEERA3',
+    );
   });
 }

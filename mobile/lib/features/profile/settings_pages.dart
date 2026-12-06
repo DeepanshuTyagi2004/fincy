@@ -466,18 +466,56 @@ class _SignOutSection extends ConsumerWidget {
   }
 }
 
-class _DeleteSection extends ConsumerWidget {
+class _DeleteSection extends ConsumerStatefulWidget {
   const _DeleteSection();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_DeleteSection> createState() => _DeleteSectionState();
+}
+
+class _DeleteSectionState extends ConsumerState<_DeleteSection> {
+  bool _dataRemains = false;
+
+  Future<void> _delete() async {
+    try {
+      await ref.read(accountActionsProvider).deleteAccount();
+    } on DataNotCleared {
+      setState(() => _dataRemains = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    if (_dataRemains) {
+      return ProfileFrame(
+        title: l10n.deleteDataRemainsTitle,
+        children: [
+          Text(
+            l10n.deleteDataRemainsTitle,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: Space.s8),
+          Text(
+            l10n.deleteDataRemainsMessage,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
+          ),
+          const SizedBox(height: Space.s24),
+          FincyButton(
+            label: l10n.deleteDataRemainsContinue,
+            onPressed: ref.read(accountActionsProvider).signOut,
+          ),
+        ],
+      );
+    }
     return _ConfirmScreen(
       title: l10n.deleteTitle,
       message: l10n.deleteMessage,
       confirmLabel: l10n.deleteConfirm,
       destructive: true,
-      action: ref.read(accountActionsProvider).deleteAccount,
+      action: _delete,
     );
   }
 }

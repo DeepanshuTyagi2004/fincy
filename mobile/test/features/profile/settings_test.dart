@@ -302,10 +302,16 @@ void main() {
       expect(containerOf(tester).read(authStateProvider), isA<Ready>());
     });
 
-    shellTest('a wipe failure still signs out', (tester) async {
+    shellTest('a wipe failure tells the user, then signs out', (tester) async {
       final (_, _, engine) = await open(tester);
       await tester.runAsync(() => engine.close());
       await tester.tap(find.text('Verify and delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Account deleted'), findsWidgets);
+      expect(find.textContaining('Clear storage'), findsOneWidget);
+      expect(find.text(_failed), findsNothing);
+      expect(containerOf(tester).read(authStateProvider), isA<Ready>());
+      await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
     });

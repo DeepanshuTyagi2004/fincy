@@ -4,6 +4,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart' show ThemeMode;
 
+import '../../app/api/api_exception.dart';
 import '../../app/api/api_providers.dart';
 import '../../app/auth/auth_state.dart';
 import '../../app/providers.dart';
@@ -12,6 +13,12 @@ import '../../app/theme/orb_tokens.dart';
 /// A failed load shows its error state at once; Riverpod's automatic retry
 /// would keep the screen on loading.
 Duration? noRetry(int retryCount, Object error) => null;
+
+/// True while a user is signed in. Providers that hold one user's data watch
+/// it, so the next person to sign in on the same device starts clean.
+final signedInProvider = Provider<bool>(
+  (ref) => ref.watch(authStateProvider) is! SignedOut,
+);
 
 /// The signed-in user (`User` of the API contract).
 class UserProfile {
@@ -47,8 +54,12 @@ class UserProfile {
 /// `GET/PATCH /v1/me`. No automatic retry: a failure shows the error state.
 class ProfileNotifier extends AsyncNotifier<UserProfile> {
   @override
-  Future<UserProfile> build() async =>
-      UserProfile.fromJson(await ref.watch(apiClientProvider).get('/v1/me'));
+  Future<UserProfile> build() async {
+    if (!ref.watch(signedInProvider)) throw const ApiException(401);
+    return UserProfile.fromJson(
+      await ref.watch(apiClientProvider).get('/v1/me'),
+    );
+  }
 
   /// Saves the given fields (`name`, `email`, `orbHue`, `language`).
   Future<void> save(Map<String, Object?> fields) async {
@@ -85,6 +96,7 @@ class Referral {
 }
 
 final referralProvider = FutureProvider<Referral>((ref) async {
+  if (!ref.watch(signedInProvider)) throw const ApiException(401);
   final m =
       await ref.watch(apiClientProvider).get('/v1/referrals/me')
           as Map<String, Object?>;
@@ -96,13 +108,14 @@ final referralProvider = FutureProvider<Referral>((ref) async {
 }, retry: noRetry);
 
 /// The user's category rules; invalidate after a change.
-final rulesProvider = FutureProvider<List<CategoryRule>>(
-  (ref) => ref.watch(engineProvider).rules(),
-  retry: noRetry,
-);
+final rulesProvider = FutureProvider<List<CategoryRule>>((ref) {
+  ref.watch(signedInProvider);
+  return ref.watch(engineProvider).rules();
+}, retry: noRetry);
 
 /// The overall monthly budget in paise; 0 when none is set.
 final overallBudgetProvider = FutureProvider<int>((ref) async {
+  ref.watch(signedInProvider);
   ref.watch(ledgerProvider);
   final all = await ref.watch(engineProvider).budgets();
   return all
@@ -136,8 +149,8 @@ class ThemeChoiceNotifier extends Notifier<ThemeChoice> {
   }
 
   Future<void> set(ThemeChoice choice) async {
-    state = choice;
     await ref.read(keyStoreProvider).write(_themeKey, utf8.encode(choice.name));
+    state = choice;
   }
 }
 
@@ -201,6 +214,11 @@ final reauthServiceProvider = Provider<ReauthService>(
   (ref) => throw UnimplementedError('reauthServiceProvider must be overridden'),
 );
 
+/// The server deleted the account but this phone's data could not be cleared.
+class DataNotCleared implements Exception {
+  const DataNotCleared();
+}
+
 /// Sign out and delete account.
 class AccountActions {
   AccountActions(this._ref);
@@ -220,7 +238,8 @@ class AccountActions {
 
   /// Deletes the account on the server with a fresh ID token, and only then
   /// wipes the local ledger. Any failure before the server's answer leaves
-  /// everything as it was.
+  /// everything as it was. If the wipe fails the user stays signed in, so the
+  /// screen can tell them ([DataNotCleared]) before [signOut].
   Future<void> deleteAccount() async {
     final token = await _ref.read(reauthServiceProvider).freshIdToken();
     await _ref
@@ -228,9 +247,10 @@ class AccountActions {
         .delete('/v1/me', body: {'recentIdToken': token});
     try {
       await _ref.read(engineProvider).wipe();
-    } finally {
-      await signOut();
+    } on Object {
+      throw const DataNotCleared();
     }
+    await signOut();
   }
 }
 

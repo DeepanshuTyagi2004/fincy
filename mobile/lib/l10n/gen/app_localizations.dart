@@ -1743,6 +1743,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{progress} in progress, {todo} to go'**
   String milestonesLeft(int progress, int todo);
+
+  /// No description provided for @deleteDataRemainsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deleted'**
+  String get deleteDataRemainsTitle;
+
+  /// No description provided for @deleteDataRemainsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is deleted. We couldn\'t clear this phone\'s data. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app.'**
+  String get deleteDataRemainsMessage;
+
+  /// No description provided for @deleteDataRemainsContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get deleteDataRemainsContinue;
 }
 
 class _AppLocalizationsDelegate
