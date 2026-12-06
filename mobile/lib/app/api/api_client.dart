@@ -30,6 +30,9 @@ class ApiClient {
   final void Function() _onSignedOut;
   Future<bool>? _refreshing;
 
+  /// Bumped by every sign-out; a refresh that began earlier stores nothing.
+  int _epoch = 0;
+
   Future<Object?> get(String path) => _send('GET', path);
 
   Future<Object?> post(String path, {Object? body, bool public = false}) =>
@@ -71,7 +74,13 @@ class ApiClient {
 
   /// Revokes the refresh token on the server (best effort) and signs out.
   Future<void> signOut() async {
-    final session = await _sessions.read();
+    _epoch++;
+    Session? session;
+    try {
+      session = await _sessions.read();
+    } on Object {
+      // Unreadable: still sign out locally below.
+    }
     if (session != null) {
       try {
         await post(
@@ -82,8 +91,15 @@ class ApiClient {
         // Offline sign-out still signs out locally.
       }
     }
-    await _sessions.clear();
-    _onSignedOut();
+    await _signedOut();
+  }
+
+  Future<Session?> _session() async {
+    try {
+      return await _sessions.read();
+    } on Object {
+      throw const ApiException.network();
+    }
   }
 
   Future<Object?> _send(
@@ -92,16 +108,11 @@ class ApiClient {
     Object? body,
     bool public = false,
   }) async {
-    final used = public ? null : (await _sessions.read())?.accessToken;
+    final used = public ? null : (await _session())?.accessToken;
     var res = await _once(method, path, body, used);
     if (res.statusCode == 401 && !public) {
       if (!await _refresh(used)) throw const ApiException(401);
-      res = await _once(
-        method,
-        path,
-        body,
-        (await _sessions.read())?.accessToken,
-      );
+      res = await _once(method, path, body, (await _session())?.accessToken);
     }
     return _decode(res);
   }
@@ -142,7 +153,9 @@ class ApiClient {
     if (res.statusCode >= 200 && res.statusCode < 300) return json;
     throw ApiException(
       res.statusCode,
-      code: json is Map<String, Object?> ? json['error'] as String? : null,
+      code: json is Map<String, Object?> && json['error'] is String
+          ? json['error']! as String
+          : null,
     );
   }
 
@@ -154,7 +167,8 @@ class ApiClient {
   /// differs, another request already refreshed and this one only retries.
   /// Returns false when the session is gone.
   Future<bool> _doRefresh(String? stale) async {
-    final session = await _sessions.read();
+    final epoch = _epoch;
+    final session = await _session();
     if (session == null) {
       await _signedOut();
       return false;
@@ -164,21 +178,34 @@ class ApiClient {
       'refreshToken': session.refreshToken,
       'deviceId': await _device.get(),
     }, null);
+    // Signed out while the refresh was in flight: store nothing.
+    if (epoch != _epoch) return false;
     if (res.statusCode == 401) {
       await _signedOut();
       return false;
     }
-    final json = _decode(res)! as Map<String, Object?>;
-    await _sessions.write(
-      Session(
+    final json = _decode(res);
+    final Session fresh;
+    if (json is Map<String, Object?> &&
+        json['accessToken'] is String &&
+        json['refreshToken'] is String) {
+      fresh = Session(
         accessToken: json['accessToken']! as String,
         refreshToken: json['refreshToken']! as String,
-      ),
-    );
+      );
+    } else {
+      throw const ApiException(502, code: 'bad_response');
+    }
+    try {
+      await _sessions.write(fresh);
+    } on Object {
+      throw const ApiException.network();
+    }
     return true;
   }
 
   Future<void> _signedOut() async {
+    _epoch++;
     await _sessions.clear();
     _onSignedOut();
   }

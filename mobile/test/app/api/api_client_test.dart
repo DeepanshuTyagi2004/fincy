@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:fincy/app/api/api_exception.dart';
 import 'package:fincy/app/api/session_store.dart';
+import 'package:fincy/app/key_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -126,24 +129,24 @@ void main() {
     });
 
     test('two parallel 401s make one refresh', () async {
-      api.on('GET', '/v1/a', (r) {
-        return r.authorization == 'Bearer new'
-            ? const FakeReply(200, {'ok': 'a'})
-            : const FakeReply(401);
-      });
-      api.on('GET', '/v1/b', (r) {
-        return r.authorization == 'Bearer new'
-            ? const FakeReply(200, {'ok': 'b'})
-            : const FakeReply(401);
-      });
+      for (final path in ['/v1/a', '/v1/b']) {
+        api.on('GET', path, (r) {
+          return r.authorization == 'Bearer new'
+              ? FakeReply(200, {'ok': path})
+              : const FakeReply(401);
+        });
+      }
       refreshOk();
-      final results = await Future.wait([
-        h.client.get('/v1/a'),
-        h.client.get('/v1/b'),
-      ]);
-      expect(results, [
-        {'ok': 'a'},
-        {'ok': 'b'},
+      final open = Completer<void>();
+      api.gate = open.future;
+      final both = Future.wait([h.client.get('/v1/a'), h.client.get('/v1/b')]);
+      await Future<void>.delayed(Duration.zero);
+      // Both requests are held in flight with the old token.
+      expect(api.count('GET', '/v1/a') + api.count('GET', '/v1/b'), 2);
+      open.complete();
+      expect(await both, [
+        {'ok': '/v1/a'},
+        {'ok': '/v1/b'},
       ]);
       expect(api.count('POST', '/v1/auth/refresh'), 1);
     });
@@ -189,6 +192,90 @@ void main() {
       );
       expect(bare.signedOut, 1);
       expect(api.count('POST', '/v1/auth/refresh'), 0);
+    });
+
+    test('signOut during a refresh: tokens are not written back', () async {
+      api.on('GET', '/v1/me', (_) => const FakeReply(401));
+      api.on('POST', '/v1/auth/logout', (_) => const FakeReply(204));
+      final reached = Completer<void>();
+      final release = Completer<void>();
+      api.on('POST', '/v1/auth/refresh', (_) {
+        api.gate = release.future;
+        reached.complete();
+        return const FakeReply(200, _fresh);
+      });
+      final pending = h.client
+          .get('/v1/me')
+          .then<Object?>((v) => v, onError: (_) => 'err');
+      await Future<void>.delayed(Duration.zero);
+      await reached.future;
+      api.gate = null;
+      await h.client.signOut();
+      release.complete();
+      expect(await pending, 'err');
+      expect(await h.sessions.read(), isNull);
+      expect(h.signedOut, 1);
+    });
+
+    test('a transient storage read error keeps the session', () async {
+      final flaky = _FlakyKeys(h.keys);
+      final c = ApiHarness(api, http: api.client, keys: flaky);
+      api.on('GET', '/v1/me', (_) => const FakeReply(200, {'id': 1}));
+      flaky.failReads = true;
+      await expectLater(
+        c.client.get('/v1/me'),
+        throwsA(isA<ApiException>().having((e) => e.isNetwork, 'net', true)),
+      );
+      expect(c.signedOut, 0);
+      flaky.failReads = false;
+      expect(await c.client.get('/v1/me'), {'id': 1});
+      // The same during the refresh step.
+      api.on('GET', '/v1/me', (_) {
+        flaky.failReads = true;
+        return const FakeReply(401);
+      });
+      await expectLater(
+        c.client.get('/v1/me'),
+        throwsA(isA<ApiException>().having((e) => e.isNetwork, 'net', true)),
+      );
+      flaky.failReads = false;
+      expect(c.signedOut, 0);
+      expect((await c.sessions.read())!.refreshToken, 'r1');
+    });
+
+    test('a malformed refresh body is a failure, session kept', () async {
+      api.on('GET', '/v1/me', (_) => const FakeReply(401));
+      api.on('POST', '/v1/auth/refresh', (_) => const FakeReply(200, {'x': 1}));
+      await expectLater(
+        h.client.get('/v1/me'),
+        throwsA(
+          isA<ApiException>().having((e) => e.code, 'code', 'bad_response'),
+        ),
+      );
+      expect(h.signedOut, 0);
+      expect((await h.sessions.read())!.refreshToken, 'r1');
+    });
+
+    test('a refresh that cannot be stored is a network error', () async {
+      final flaky = _FlakyKeys(h.keys);
+      final c = ApiHarness(api, keys: flaky);
+      api.on('GET', '/v1/me', (_) => const FakeReply(401));
+      api.on('POST', '/v1/auth/refresh', (_) {
+        flaky.failWrites = true;
+        return const FakeReply(200, _fresh);
+      });
+      await expectLater(
+        c.client.get('/v1/me'),
+        throwsA(isA<ApiException>().having((e) => e.isNetwork, 'net', true)),
+      );
+    });
+
+    test('a non-string error code is ignored', () async {
+      api.on('GET', '/v1/x', (_) => const FakeReply(400, {'error': 5}));
+      await expectLater(
+        h.client.get('/v1/x'),
+        throwsA(isA<ApiException>().having((e) => e.code, 'code', isNull)),
+      );
     });
 
     test('a refresh that fails on the network keeps the session', () async {
@@ -244,4 +331,19 @@ void main() {
       expect(api.requests, isEmpty);
     });
   });
+}
+
+class _FlakyKeys implements KeyStore {
+  _FlakyKeys(this._inner);
+  final KeyStore _inner;
+  bool failReads = false;
+  bool failWrites = false;
+
+  @override
+  Future<List<int>?> read(String name) async =>
+      failReads ? throw StateError('keystore') : _inner.read(name);
+
+  @override
+  Future<void> write(String name, List<int> value) async =>
+      failWrites ? throw StateError('keystore') : _inner.write(name, value);
 }

@@ -5,6 +5,8 @@ import 'package:fincy/app/api/session_store.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'package:fincy/app/key_store.dart';
+
 import 'memory_key_store.dart';
 
 /// One request the fake backend saw.
@@ -38,11 +40,12 @@ class FakeApi {
         req.body.isEmpty ? null : jsonDecode(req.body),
       );
       requests.add(seen);
-      if (gate != null) await gate;
       final handler = _routes['${req.method} ${req.url.path}'];
       final reply = handler == null
           ? const FakeReply(404, {'error': 'not_found'})
           : handler(seen);
+      // Held after the handler ran, so a handler may set the gate for itself.
+      if (gate != null) await gate;
       return http.Response(
         reply.json == null ? '' : jsonEncode(reply.json),
         reply.status,
@@ -74,20 +77,23 @@ class FakeApi {
 /// A client wired to [api] with a stored session; `signedOut` counts calls
 /// of the sign-out callback.
 class ApiHarness {
-  ApiHarness(this.api, {Session? session, http.Client? http}) {
-    if (session != null) keys.values['session'] = _encode(session);
+  ApiHarness(this.api, {Session? session, http.Client? http, KeyStore? keys}) {
+    this.keys = keys ?? MemoryKeyStore();
+    if (session != null) {
+      this.keys.write('session', _encode(session));
+    }
     client = ApiClient(
       baseUrl: Uri.parse('https://api.test'),
       client: http ?? api.client,
       sessions: sessions,
-      device: DeviceId(keys),
+      device: DeviceId(this.keys),
       onSignedOut: () => signedOut++,
       timeout: const Duration(seconds: 1),
     );
   }
 
   final FakeApi api;
-  final keys = MemoryKeyStore();
+  late final KeyStore keys;
   late final sessions = SessionStore(keys);
   late final ApiClient client;
   int signedOut = 0;

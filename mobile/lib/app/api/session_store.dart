@@ -18,17 +18,18 @@ class Session {
 const _sessionKey = 'session';
 const _deviceKey = 'device_id';
 
-/// Keeps the [Session] in secure storage. A read that fails or holds
-/// something unreadable counts as signed out: signing in again beats a crash.
+/// Keeps the [Session] in secure storage. Nothing stored, or something
+/// unreadable, is null (signed out). A key store that fails to read throws:
+/// that is transient and must not look like a sign-out.
 class SessionStore {
   const SessionStore(this._keys);
 
   final KeyStore _keys;
 
   Future<Session?> read() async {
+    final raw = await _keys.read(_sessionKey);
+    if (raw == null || raw.isEmpty) return null;
     try {
-      final raw = await _keys.read(_sessionKey);
-      if (raw == null || raw.isEmpty) return null;
       final json = jsonDecode(utf8.decode(raw)) as Map<String, Object?>;
       return Session(
         accessToken: json['accessToken']! as String,
@@ -65,9 +66,9 @@ class DeviceId {
   DeviceId(this._keys);
 
   final KeyStore _keys;
-  String? _cached;
+  Future<String>? _cached;
 
-  Future<String> get() async => _cached ??= await _load();
+  Future<String> get() => _cached ??= _load();
 
   Future<String> _load() async {
     try {
