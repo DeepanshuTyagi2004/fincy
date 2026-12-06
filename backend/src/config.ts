@@ -1,9 +1,56 @@
 import { z } from 'zod';
 
-const EnvSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-});
+/** An optional string where an empty value counts as unset. */
+const optional = z
+  .string()
+  .optional()
+  .transform((v) => (v === undefined || v === '' ? undefined : v));
+
+/** PEM keys often arrive with literal `\n` in env files. */
+const optionalPem = optional.transform((v) => v?.replaceAll('\\n', '\n'));
+
+const DEV_DATABASE_URL = 'postgres://fincy:fincy@localhost:5433/fincy';
+
+const REQUIRED_IN_PRODUCTION = ['DATABASE_URL', 'JWT_PRIVATE_KEY', 'JWT_PUBLIC_KEY', 'REGISTRY_SALT'] as const;
+
+const EnvSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(0).max(65535).default(3000),
+    /** Number of reverse proxies in front of the app (for `req.ip`). */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+    /** Defaults to the docker-compose Postgres outside production. */
+    DATABASE_URL: optional,
+
+    // Our own access / entitlement tokens (Ed25519, PEM).
+    JWT_PRIVATE_KEY: optionalPem,
+    JWT_PUBLIC_KEY: optionalPem,
+
+    // Sign-in providers.
+    FIREBASE_PROJECT_ID: optional,
+    FIREBASE_AUTH_EMULATOR_HOST: optional,
+    TRUECALLER_CLIENT_ID: optional,
+
+    // Store verification.
+    GOOGLE_PLAY_PACKAGE_NAME: optional,
+    GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: optional,
+    APPLE_BUNDLE_ID: optional,
+    APPLE_ISSUER_ID: optional,
+    APPLE_KEY_ID: optional,
+    APPLE_PRIVATE_KEY: optionalPem,
+
+    /** Salt for the UPI registry hash. */
+    REGISTRY_SALT: optional,
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') return;
+    for (const key of REQUIRED_IN_PRODUCTION) {
+      if (env[key] === undefined) {
+        ctx.addIssue({ code: 'custom', path: [key], message: 'required in production' });
+      }
+    }
+  })
+  .transform((env) => ({ ...env, DATABASE_URL: env.DATABASE_URL ?? DEV_DATABASE_URL }));
 
 export type Config = z.infer<typeof EnvSchema>;
 

@@ -1,0 +1,22 @@
+import { MikroORM } from '@mikro-orm/postgresql';
+import { Migrator } from '@mikro-orm/migrations';
+import type { Config } from '../config.js';
+import { BaseSchema } from './base.entity.js';
+import { migrationsList } from './migrations/index.js';
+
+/** Entities for discovery. Feature modules append their schemas here. */
+export const entities = [BaseSchema];
+
+export async function createOrm(config: Pick<Config, 'DATABASE_URL'>, extraEntities: typeof entities = []) {
+  return MikroORM.init({
+    clientUrl: config.DATABASE_URL,
+    entities: [...entities, ...extraEntities],
+    extensions: [Migrator],
+    migrations: { migrationsList, transactional: true, allOrNothing: true, snapshot: false },
+    discovery: { warnWhenNoEntities: false },
+    // Every request gets `orm.em.fork()`; the global EM must never be used.
+    allowGlobalContext: false,
+  });
+}
+
+export type Orm = Awaited<ReturnType<typeof createOrm>>;
