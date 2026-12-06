@@ -6,7 +6,7 @@ The handoff between sessions. Read it at the start of every session. Update it b
 
 ## Phase
 
-Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the app shell and the Android SMS history import are built (milestone 1, branch `feat/app-shell`, ready for PR and merge). Live SMS ingestion, iOS ingestion, budgets and splits have not started.
+Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the app shell and the Android SMS history import are built (milestone 1, merged into `main` on 2026-12-06). Live SMS ingestion, iOS ingestion, budgets and splits have not started.
 
 ## Built
 
@@ -21,7 +21,7 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 ## In progress
 
-App milestone 1 on `feat/app-shell` is built and ready for PR and merge (design `docs/superpowers/specs/2026-12-06-app-shell-and-sms-history-design.md`). Nothing else is half done.
+Nothing is half done. App milestone 1 is merged into `main` (design `docs/superpowers/specs/2026-12-06-app-shell-and-sms-history-design.md`).
 
 Known gaps from review (deferred, small): Home is silent about a failed import when the ledger already has rows (the import page shows it); cancelling an import takes up to one page; a re-import inflates the non-financial counter; the debug ARB strings ship in release (harmless labels); a ContentResolver cursor without `LIMIT` may materialise a window of rows on some providers (performance only).
 
