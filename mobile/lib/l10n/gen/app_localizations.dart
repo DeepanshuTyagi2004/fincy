@@ -903,6 +903,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// Action on the Recent header of Home: opens all transactions.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get homeSeeAll;
+
+  /// Spoken label of the search button on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Search transactions'**
+  String get homeSearchLabel;
+
+  /// Spoken label of the bell on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox'**
+  String get homeBellLabel;
+
+  /// Spoken label of the bell on Home when notifications are unread.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox, {count} unread'**
+  String homeBellUnread(int count);
+
+  /// Spoken label of the profile orb on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get homeAvatarLabel;
+
+  /// Title of the all-transactions screen.
+  ///
+  /// In en, this message translates to:
+  /// **'All transactions'**
+  String get transactionsTitle;
+
+  /// Hint of the search box on the all-transactions screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Search payee, UPI ID or amount'**
+  String get transactionsSearchHint;
+
+  /// Spoken label of the search box.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get transactionsSearchLabel;
+
+  /// Filter chip: debits and credits.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get transactionsDirectionAll;
+
+  /// Filter chip: debits only.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get transactionsDirectionSpent;
+
+  /// Filter chip: credits only.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get transactionsDirectionReceived;
+
+  /// Filter chip: no date limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Any date'**
+  String get transactionsDateAny;
+
+  /// Filter chip: the last seven days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get transactionsDateWeek;
+
+  /// Filter chip: the current month.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get transactionsDateThisMonth;
+
+  /// Filter chip: the month before.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get transactionsDateLastMonth;
+
+  /// Filter chip: every category.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get transactionsCategoryAll;
+
+  /// Title when the ledger is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yet'**
+  String get transactionsEmptyTitle;
+
+  /// Message when the ledger is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments Fincy finds will be listed here.'**
+  String get transactionsEmptyMessage;
+
+  /// Title when the search and filters match nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get transactionsNoMatchTitle;
+
+  /// Message when nothing matches.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another search or clear the filters.'**
+  String get transactionsNoMatchMessage;
+
+  /// Button that resets the search and filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get transactionsClearFilters;
+
+  /// Title of the locked card under the last three months for Free users.
+  ///
+  /// In en, this message translates to:
+  /// **'Older transactions'**
+  String get transactionsLockedTitle;
+
+  /// Text of the locked card for older transactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Free shows the last 3 months. Premium keeps your full history.'**
+  String get transactionsLockedBenefit;
+
+  /// Title of the notifications screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox'**
+  String get inboxTitle;
+
+  /// Title when there are no notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up'**
+  String get inboxEmptyTitle;
+
+  /// Message when there are no notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments, budget alerts, splits and security notices show up here.'**
+  String get inboxEmptyMessage;
+
+  /// Action that marks every notification read.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all read'**
+  String get inboxMarkAllRead;
+
+  /// Action that removes every notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get inboxClear;
+
+  /// Spoken at the start of an unread notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get inboxUnread;
+
+  /// A payment notification for money going out.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {amount} at {payee}'**
+  String inboxPaymentSpent(String amount, String payee);
+
+  /// A payment notification for money coming in.
+  ///
+  /// In en, this message translates to:
+  /// **'Received {amount} from {payee}'**
+  String inboxPaymentReceived(String amount, String payee);
+
+  /// Name of the food spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get categoryFood;
+
+  /// Name of the groceries spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries'**
+  String get categoryGroceries;
+
+  /// Name of the transport spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get categoryTransport;
+
+  /// Name of the fuel spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel'**
+  String get categoryFuel;
+
+  /// Name of the shopping spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get categoryShopping;
+
+  /// Name of the rent spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent'**
+  String get categoryRent;
+
+  /// Name of the utilities spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Utilities'**
+  String get categoryUtilities;
+
+  /// Name of the subscriptions spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get categorySubscriptions;
+
+  /// Name of the entertainment spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Entertainment'**
+  String get categoryEntertainment;
+
+  /// Name of the travel spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get categoryTravel;
+
+  /// Name of the personal transfer spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal transfer'**
+  String get categoryPersonalTransfer;
+
+  /// Name of the other spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get categoryOther;
 }
 
 class _AppLocalizationsDelegate

@@ -1,0 +1,179 @@
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/inbox/inbox_store.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/entries.dart';
+import '../support/pump_fincy.dart' show smallPhone;
+import '../support/shell_harness.dart';
+
+final _at = DateTime.utc(2026, 12, 9, 6);
+
+Override _ledger(Stream<List<LedgerEntry>> s) =>
+    ledgerProvider.overrideWith((ref) => s);
+
+void main() {
+  group('store', () {
+    test('adds notices newest first and counts the unread', () {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      final inbox = c.read(inboxProvider.notifier);
+      inbox.add(kind: InboxKind.budget, at: _at, title: 'a', body: 'b');
+      inbox.add(kind: InboxKind.security, at: _at, title: 'c', body: 'd');
+      expect(c.read(inboxProvider).map((i) => i.title), ['c', 'a']);
+      expect(c.read(inboxUnreadProvider), 2);
+
+      inbox.markRead(c.read(inboxProvider).last.id);
+      expect(c.read(inboxUnreadProvider), 1);
+      inbox.markAllRead();
+      expect(c.read(inboxUnreadProvider), 0);
+      inbox.clear();
+      expect(c.read(inboxProvider), isEmpty);
+    });
+
+    test('keeps only the newest $inboxLimit', () {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      final inbox = c.read(inboxProvider.notifier);
+      for (var i = 0; i < inboxLimit + 5; i++) {
+        inbox.add(kind: InboxKind.split, at: _at, title: '$i', body: '');
+      }
+      final items = c.read(inboxProvider);
+      expect(items, hasLength(inboxLimit));
+      expect(items.first.title, '${inboxLimit + 4}');
+    });
+
+    test('a new ledger entry becomes a payment notice', () async {
+      final ledger = Stream.fromIterable([
+        [entry(id: 1)],
+        [
+          entry(id: 2, counterparty: null, upiId: 'a@b'),
+          entry(id: 3, direction: Direction.credit, paise: 5000),
+          entry(id: 1),
+        ],
+      ]);
+      final c = ProviderContainer(overrides: [_ledger(ledger)]);
+      addTearDown(c.dispose);
+      c.listen(inboxProvider, (_, _) {});
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      final items = c.read(inboxProvider);
+      expect(items.map((i) => i.kind), everyElement(InboxKind.payment));
+      expect(items.map((i) => i.payee), ['a@b', 'Swiggy']);
+      expect(items.map((i) => i.received), [false, true]);
+    });
+  });
+
+  group('screen', () {
+    shellTest('empty: says all caught up and offers no menu', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/inbox');
+      expect(find.text('All caught up'), findsOneWidget);
+      expect(find.byKey(const ValueKey('inbox-menu')), findsNothing);
+    });
+
+    shellTest('lists notices, marks them read and clears', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/inbox');
+      final container = ProviderScope.containerOf(
+        tester.element(find.text('All caught up')),
+      );
+      final inbox = container.read(inboxProvider.notifier);
+      inbox.add(
+        kind: InboxKind.budget,
+        at: _at,
+        title: 'Food is at 90%',
+        body: 'Nearly there',
+      );
+      inbox.add(
+        kind: InboxKind.split,
+        at: _at,
+        title: 'Rohan paid you back',
+        body: '',
+      );
+      inbox.add(
+        kind: InboxKind.security,
+        at: _at,
+        title: 'New sign-in',
+        body: 'x',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Food is at 90%'), findsOneWidget);
+      expect(find.text('Nearly there'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Unread')), findsNWidgets(3));
+
+      await tester.tap(find.text('Food is at 90%'));
+      await tester.pumpAndSettle();
+      expect(container.read(inboxUnreadProvider), 2);
+
+      await tester.tap(find.byKey(const ValueKey('inbox-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mark all read'));
+      await tester.pumpAndSettle();
+      expect(container.read(inboxUnreadProvider), 0);
+
+      // Nothing unread: only Clear all is offered.
+      await tester.tap(find.byKey(const ValueKey('inbox-menu')));
+      await tester.pumpAndSettle();
+      expect(find.text('Mark all read'), findsNothing);
+      await tester.tap(find.text('Clear all'));
+      await tester.pumpAndSettle();
+      expect(find.text('All caught up'), findsOneWidget);
+    });
+
+    shellTest('words payments from their data', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/inbox',
+        overrides: [
+          _ledger(
+            Stream.fromIterable([
+              [entry(id: 1)],
+              [
+                entry(id: 2, counterparty: null, upiId: null),
+                entry(id: 3, direction: Direction.credit, paise: 500000),
+                entry(id: 1),
+              ],
+            ]),
+          ),
+        ],
+      );
+      // The inbox listens as soon as it is read, so the page alone starts it.
+      expect(find.text('Received ₹5,000 from Swiggy'), findsOneWidget);
+      expect(find.text('Spent ₹486 at Unknown payee'), findsOneWidget);
+    });
+
+    for (final dark in [true, false]) {
+      shellTest('320 wide at 2.0 text, dark $dark', (tester) async {
+        final engine = await openEngine(tester);
+        await pumpApp(
+          tester,
+          engine,
+          dark: dark,
+          textScale: 2,
+          size: smallPhone,
+          initialLocation: '/inbox',
+        );
+        final container = ProviderScope.containerOf(
+          tester.element(find.text('All caught up')),
+        );
+        container
+            .read(inboxProvider.notifier)
+            .add(
+              kind: InboxKind.budget,
+              at: _at,
+              title: 'A very long notice title that must wrap or cut',
+              body: 'And a long body that also has to wrap without overflow',
+            );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+}

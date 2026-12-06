@@ -666,5 +666,198 @@
   "cancel": "Cancel",
   "@cancel": {
     "description": "Button that closes a confirm dialog without doing anything."
+  },
+  "homeSeeAll": "See all",
+  "@homeSeeAll": {
+    "description": "Action on the Recent header of Home: opens all transactions."
+  },
+  "homeSearchLabel": "Search transactions",
+  "@homeSearchLabel": {
+    "description": "Spoken label of the search button on Home."
+  },
+  "homeBellLabel": "Inbox",
+  "@homeBellLabel": {
+    "description": "Spoken label of the bell on Home."
+  },
+  "homeBellUnread": "Inbox, {count} unread",
+  "@homeBellUnread": {
+    "description": "Spoken label of the bell on Home when notifications are unread.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeAvatarLabel": "Profile",
+  "@homeAvatarLabel": {
+    "description": "Spoken label of the profile orb on Home."
+  },
+  "transactionsTitle": "All transactions",
+  "@transactionsTitle": {
+    "description": "Title of the all-transactions screen."
+  },
+  "transactionsSearchHint": "Search payee, UPI ID or amount",
+  "@transactionsSearchHint": {
+    "description": "Hint of the search box on the all-transactions screen."
+  },
+  "transactionsSearchLabel": "Search",
+  "@transactionsSearchLabel": {
+    "description": "Spoken label of the search box."
+  },
+  "transactionsDirectionAll": "All",
+  "@transactionsDirectionAll": {
+    "description": "Filter chip: debits and credits."
+  },
+  "transactionsDirectionSpent": "Spent",
+  "@transactionsDirectionSpent": {
+    "description": "Filter chip: debits only."
+  },
+  "transactionsDirectionReceived": "Received",
+  "@transactionsDirectionReceived": {
+    "description": "Filter chip: credits only."
+  },
+  "transactionsDateAny": "Any date",
+  "@transactionsDateAny": {
+    "description": "Filter chip: no date limit."
+  },
+  "transactionsDateWeek": "Last 7 days",
+  "@transactionsDateWeek": {
+    "description": "Filter chip: the last seven days."
+  },
+  "transactionsDateThisMonth": "This month",
+  "@transactionsDateThisMonth": {
+    "description": "Filter chip: the current month."
+  },
+  "transactionsDateLastMonth": "Last month",
+  "@transactionsDateLastMonth": {
+    "description": "Filter chip: the month before."
+  },
+  "transactionsCategoryAll": "All categories",
+  "@transactionsCategoryAll": {
+    "description": "Filter chip: every category."
+  },
+  "transactionsEmptyTitle": "No transactions yet",
+  "@transactionsEmptyTitle": {
+    "description": "Title when the ledger is empty."
+  },
+  "transactionsEmptyMessage": "Payments Fincy finds will be listed here.",
+  "@transactionsEmptyMessage": {
+    "description": "Message when the ledger is empty."
+  },
+  "transactionsNoMatchTitle": "No matches",
+  "@transactionsNoMatchTitle": {
+    "description": "Title when the search and filters match nothing."
+  },
+  "transactionsNoMatchMessage": "Try another search or clear the filters.",
+  "@transactionsNoMatchMessage": {
+    "description": "Message when nothing matches."
+  },
+  "transactionsClearFilters": "Clear filters",
+  "@transactionsClearFilters": {
+    "description": "Button that resets the search and filters."
+  },
+  "transactionsLockedTitle": "Older transactions",
+  "@transactionsLockedTitle": {
+    "description": "Title of the locked card under the last three months for Free users."
+  },
+  "transactionsLockedBenefit": "Free shows the last 3 months. Premium keeps your full history.",
+  "@transactionsLockedBenefit": {
+    "description": "Text of the locked card for older transactions."
+  },
+  "inboxTitle": "Inbox",
+  "@inboxTitle": {
+    "description": "Title of the notifications screen."
+  },
+  "inboxEmptyTitle": "All caught up",
+  "@inboxEmptyTitle": {
+    "description": "Title when there are no notifications."
+  },
+  "inboxEmptyMessage": "Payments, budget alerts, splits and security notices show up here.",
+  "@inboxEmptyMessage": {
+    "description": "Message when there are no notifications."
+  },
+  "inboxMarkAllRead": "Mark all read",
+  "@inboxMarkAllRead": {
+    "description": "Action that marks every notification read."
+  },
+  "inboxClear": "Clear all",
+  "@inboxClear": {
+    "description": "Action that removes every notification."
+  },
+  "inboxUnread": "Unread",
+  "@inboxUnread": {
+    "description": "Spoken at the start of an unread notification."
+  },
+  "inboxPaymentSpent": "Spent {amount} at {payee}",
+  "@inboxPaymentSpent": {
+    "description": "A payment notification for money going out.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxPaymentReceived": "Received {amount} from {payee}",
+  "@inboxPaymentReceived": {
+    "description": "A payment notification for money coming in.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryFood": "Food",
+  "@categoryFood": {
+    "description": "Name of the food spending category."
+  },
+  "categoryGroceries": "Groceries",
+  "@categoryGroceries": {
+    "description": "Name of the groceries spending category."
+  },
+  "categoryTransport": "Transport",
+  "@categoryTransport": {
+    "description": "Name of the transport spending category."
+  },
+  "categoryFuel": "Fuel",
+  "@categoryFuel": {
+    "description": "Name of the fuel spending category."
+  },
+  "categoryShopping": "Shopping",
+  "@categoryShopping": {
+    "description": "Name of the shopping spending category."
+  },
+  "categoryRent": "Rent",
+  "@categoryRent": {
+    "description": "Name of the rent spending category."
+  },
+  "categoryUtilities": "Utilities",
+  "@categoryUtilities": {
+    "description": "Name of the utilities spending category."
+  },
+  "categorySubscriptions": "Subscriptions",
+  "@categorySubscriptions": {
+    "description": "Name of the subscriptions spending category."
+  },
+  "categoryEntertainment": "Entertainment",
+  "@categoryEntertainment": {
+    "description": "Name of the entertainment spending category."
+  },
+  "categoryTravel": "Travel",
+  "@categoryTravel": {
+    "description": "Name of the travel spending category."
+  },
+  "categoryPersonalTransfer": "Personal transfer",
+  "@categoryPersonalTransfer": {
+    "description": "Name of the personal transfer spending category."
+  },
+  "categoryOther": "Other",
+  "@categoryOther": {
+    "description": "Name of the other spending category."
   }
 }

@@ -71,8 +71,6 @@ abstract final class Routes {
     upi,
     language,
     help,
-    transactions,
-    inbox,
     group,
     person,
     settle,

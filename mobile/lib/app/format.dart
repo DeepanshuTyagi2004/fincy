@@ -69,6 +69,13 @@ DateTime nextIstMidnightUtc(DateTime nowUtc) {
   return DateTime.utc(ist.year, ist.month, ist.day + 1).subtract(_istOffset);
 }
 
+/// The first instant of the IST month [monthsBack] months before the one
+/// holding [nowUtc], as a UTC instant.
+DateTime istMonthStartUtc(DateTime nowUtc, {int monthsBack = 0}) {
+  final ist = istNow(nowUtc);
+  return DateTime.utc(ist.year, ist.month - monthsBack).subtract(_istOffset);
+}
+
 /// `6 Dec 2026`, in IST.
 String formatIstDate(DateTime utc) {
   final ist = istNow(utc);

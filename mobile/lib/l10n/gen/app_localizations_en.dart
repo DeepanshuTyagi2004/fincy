@@ -504,4 +504,143 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancel => 'Cancel';
+
+  @override
+  String get homeSeeAll => 'See all';
+
+  @override
+  String get homeSearchLabel => 'Search transactions';
+
+  @override
+  String get homeBellLabel => 'Inbox';
+
+  @override
+  String homeBellUnread(int count) {
+    return 'Inbox, $count unread';
+  }
+
+  @override
+  String get homeAvatarLabel => 'Profile';
+
+  @override
+  String get transactionsTitle => 'All transactions';
+
+  @override
+  String get transactionsSearchHint => 'Search payee, UPI ID or amount';
+
+  @override
+  String get transactionsSearchLabel => 'Search';
+
+  @override
+  String get transactionsDirectionAll => 'All';
+
+  @override
+  String get transactionsDirectionSpent => 'Spent';
+
+  @override
+  String get transactionsDirectionReceived => 'Received';
+
+  @override
+  String get transactionsDateAny => 'Any date';
+
+  @override
+  String get transactionsDateWeek => 'Last 7 days';
+
+  @override
+  String get transactionsDateThisMonth => 'This month';
+
+  @override
+  String get transactionsDateLastMonth => 'Last month';
+
+  @override
+  String get transactionsCategoryAll => 'All categories';
+
+  @override
+  String get transactionsEmptyTitle => 'No transactions yet';
+
+  @override
+  String get transactionsEmptyMessage =>
+      'Payments Fincy finds will be listed here.';
+
+  @override
+  String get transactionsNoMatchTitle => 'No matches';
+
+  @override
+  String get transactionsNoMatchMessage =>
+      'Try another search or clear the filters.';
+
+  @override
+  String get transactionsClearFilters => 'Clear filters';
+
+  @override
+  String get transactionsLockedTitle => 'Older transactions';
+
+  @override
+  String get transactionsLockedBenefit =>
+      'Free shows the last 3 months. Premium keeps your full history.';
+
+  @override
+  String get inboxTitle => 'Inbox';
+
+  @override
+  String get inboxEmptyTitle => 'All caught up';
+
+  @override
+  String get inboxEmptyMessage =>
+      'Payments, budget alerts, splits and security notices show up here.';
+
+  @override
+  String get inboxMarkAllRead => 'Mark all read';
+
+  @override
+  String get inboxClear => 'Clear all';
+
+  @override
+  String get inboxUnread => 'Unread';
+
+  @override
+  String inboxPaymentSpent(String amount, String payee) {
+    return 'Spent $amount at $payee';
+  }
+
+  @override
+  String inboxPaymentReceived(String amount, String payee) {
+    return 'Received $amount from $payee';
+  }
+
+  @override
+  String get categoryFood => 'Food';
+
+  @override
+  String get categoryGroceries => 'Groceries';
+
+  @override
+  String get categoryTransport => 'Transport';
+
+  @override
+  String get categoryFuel => 'Fuel';
+
+  @override
+  String get categoryShopping => 'Shopping';
+
+  @override
+  String get categoryRent => 'Rent';
+
+  @override
+  String get categoryUtilities => 'Utilities';
+
+  @override
+  String get categorySubscriptions => 'Subscriptions';
+
+  @override
+  String get categoryEntertainment => 'Entertainment';
+
+  @override
+  String get categoryTravel => 'Travel';
+
+  @override
+  String get categoryPersonalTransfer => 'Personal transfer';
+
+  @override
+  String get categoryOther => 'Other';
 }

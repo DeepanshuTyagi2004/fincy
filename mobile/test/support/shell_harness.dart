@@ -101,6 +101,8 @@ Future<void> pumpApp(
   FincyHostApi? host,
   TargetPlatform? platform,
   bool importOnOpen = false,
+  bool settle = true,
+  bool ambientMotion = false,
   List<Override> overrides = const [],
 }) async {
   tester.view
@@ -127,7 +129,7 @@ Future<void> pumpApp(
           nowProvider.overrideWith((ref) => clock())
         else
           nowProvider.overrideWithValue(now),
-        ambientMotionProvider.overrideWithValue(false),
+        ambientMotionProvider.overrideWithValue(ambientMotion),
         if (smsGranted != null)
           smsPermissionGrantedProvider.overrideWithValue(smsGranted),
         keyStoreProvider.overrideWithValue(keys ?? MemoryKeyStore()),
@@ -141,7 +143,12 @@ Future<void> pumpApp(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  // A screen holding an endless animation (Rings, Orb) cannot settle.
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump(const Duration(seconds: 1));
+  }
 }
 
 Widget _lifecycle(bool on, Widget child) =>
