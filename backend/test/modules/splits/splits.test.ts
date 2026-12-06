@@ -19,7 +19,7 @@ let app: ReturnType<typeof createApp>;
 
 beforeAll(async () => {
   db = await testDb();
-  app = createApp({ orm: db.orm, config: db.config, features: { splits: { entitlements, now: () => clock } } });
+  app = createApp({ orm: db.orm, config: db.config, deps: { splits: { entitlements, now: () => clock } } });
 });
 afterAll(async () => {
   await app.locals.close();
@@ -53,7 +53,7 @@ async function backdatedTicket(id: string, issuedAt: Date) {
 }
 
 describe('defaults', () => {
-  it('works with the default clock and no premium (no features injected)', async () => {
+  it('works with the default clock and no premium (no deps injected)', async () => {
     const plain = createApp({ orm: db.orm, config: db.config });
     const a = await user();
     const b = await user();

@@ -14,6 +14,7 @@ import {
   SplitTicketSchema,
 } from '../modules/splits/splits.entity.js';
 import { ReferralRedemptionSchema } from '../modules/referrals/referral.entity.js';
+import { RefreshTokenSchema, SecurityEventSchema } from '../modules/auth/auth.entity.js';
 import { RegistryVoteSchema } from '../modules/registry/registry.entity.js';
 import { migrationsList } from './migrations/index.js';
 
@@ -23,6 +24,8 @@ export const entities = [
   RateLimitSchema,
   UserSchema,
   DeviceSchema,
+  RefreshTokenSchema,
+  SecurityEventSchema,
   GroupSchema,
   GroupMemberSchema,
   SplitSchema,

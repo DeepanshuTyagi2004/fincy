@@ -49,6 +49,10 @@ const EnvSchema = z
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;
+    // The emulator accepts unsigned tokens: never allow it in production.
+    if (env.FIREBASE_AUTH_EMULATOR_HOST !== undefined) {
+      ctx.addIssue({ code: 'custom', path: ['FIREBASE_AUTH_EMULATOR_HOST'], message: 'not allowed in production' });
+    }
     for (const key of REQUIRED_IN_PRODUCTION) {
       if (env[key] === undefined) {
         ctx.addIssue({ code: 'custom', path: [key], message: 'required in production' });

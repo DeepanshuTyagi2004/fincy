@@ -26,6 +26,21 @@ describe('loadConfig', () => {
     );
   });
 
+  it('rejects the Firebase emulator in production', () => {
+    expect(() =>
+      loadConfig({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgres://u:p@h/db',
+        JWT_PRIVATE_KEY: 'a',
+        JWT_PUBLIC_KEY: 'b',
+        REGISTRY_SALT: 's',
+        REGISTRY_PEPPER: 'p'.repeat(32),
+        FIREBASE_AUTH_EMULATOR_HOST: 'localhost:9099',
+      }),
+    ).toThrow(/^Invalid environment variables: FIREBASE_AUTH_EMULATOR_HOST$/);
+    expect(loadConfig({ FIREBASE_AUTH_EMULATOR_HOST: 'localhost:9099' }).FIREBASE_AUTH_EMULATOR_HOST).toBe('localhost:9099');
+  });
+
   it('accepts a full production config and unescapes PEM newlines', () => {
     const c = loadConfig({
       NODE_ENV: 'production',

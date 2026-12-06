@@ -5,7 +5,7 @@ import type { Config } from './config.js';
 import type { Orm } from './db/orm.js';
 import { correlationId } from './http/correlation.js';
 import { errorHandler, notFound } from './http/errors.js';
-import { v1Router, type FeatureDeps } from './http/v1.js';
+import { v1Router, type V1Deps } from './http/v1.js';
 import { healthRouter } from './modules/health/health.routes.js';
 
 export interface AppDeps {
@@ -13,11 +13,11 @@ export interface AppDeps {
   config: Config;
   /** Extra routes mounted under `/v1` (used by tests and feature tasks). */
   extraRoutes?: Router;
-  /** Ports injected into feature routers (entitlements, clock). */
-  features?: FeatureDeps;
+  /** Injected services and ports for feature modules (see `V1Deps`). */
+  deps?: V1Deps;
 }
 
-export function createApp({ orm, config, extraRoutes, features }: AppDeps) {
+export function createApp({ orm, config, extraRoutes, deps }: AppDeps) {
   const app = express();
   app.locals.config = config;
   // Used by the rate limiter (shared counters in Postgres). Small: it only does upserts.
@@ -34,7 +34,7 @@ export function createApp({ orm, config, extraRoutes, features }: AppDeps) {
 
   // Load balancer liveness, no database.
   app.use('/health', healthRouter);
-  app.use('/v1', v1Router(orm, config, extraRoutes, features));
+  app.use('/v1', v1Router(orm, config, extraRoutes, deps));
 
   app.use(notFound);
   app.use(errorHandler);
