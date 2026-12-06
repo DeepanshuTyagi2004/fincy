@@ -1,6 +1,7 @@
 import 'dart:math' show max;
 
 import '../ingest/incoming_sms.dart';
+import '../parse/outcome.dart';
 import '../parse/parser.dart';
 import '../ports.dart';
 import '../store/database.dart';
@@ -75,9 +76,37 @@ final class _Run {
     // Counted only after the commit, so a rolled-back page adds nothing.
     scanned += page.scanned;
     admitted += page.admitted.length;
-    pageCounts.forEach(
-      (result, n) => counts.update(result, (t) => t + n, ifAbsent: () => n),
+    _add(pageCounts);
+  }
+
+  void _add(Map<IngestResult, int> more) => more.forEach(
+    (result, n) => counts.update(result, (t) => t + n, ifAbsent: () => n),
+  );
+
+  /// The catch-up overlap probe (see `_catchUpPass`). Counted only after the
+  /// commit, like a page.
+  Future<void> probeOverlap(SmsArchive archive, int high) async {
+    final page = await archive.pageAfter(
+      max(high - catchUpOverlap, 0),
+      catchUpOverlap,
     );
+    final found = <IngestResult, int>{};
+    var fresh = 0;
+    await db.transaction(() async {
+      for (final sms in page.admitted) {
+        final id = sms.inboxId;
+        if (id == null || id > high) continue;
+        final outcome = parser.parse(sms);
+        if (outcome is NonFinancial) continue;
+        final result = await ingestOne(db, parser, key, sms, outcome: outcome);
+        if (result == IngestResult.duplicate) continue;
+        found.update(result, (n) => n + 1, ifAbsent: () => 1);
+        fresh++;
+      }
+    });
+    scanned += fresh;
+    admitted += fresh;
+    _add(found);
   }
 }
 
@@ -111,29 +140,41 @@ Stream<ImportProgress> _backfillPass(
   }
 }
 
-/// How many ids below the high cursor a catch-up reads again.
+/// How many ids below the high cursor the overlap probe reads.
 ///
 /// Android's SMS table uses `INTEGER PRIMARY KEY` without `AUTOINCREMENT`, so
 /// after the newest message is deleted the next one reuses its id, which can
 /// sit at or below the high cursor. Reading strictly above the cursor would
-/// skip it for good. Re-reading the last 50 ids catches a reuse after a few
-/// deletions; the rows already stored are deduped by (inbox id, date). A reuse
-/// that falls further back than this window is not caught.
+/// skip it for good. Before each catch-up, one probe page of the last 50 ids
+/// below the cursor looks for such a message (see [_catchUpPass]); rows already
+/// stored are deduped by (inbox id, date). A reuse that falls further back than
+/// this window is not caught.
 const int catchUpOverlap = 50;
 
 /// Reads messages newer than the high cursor, oldest first, until none are
-/// left. The first page starts [catchUpOverlap] ids below the cursor; every
-/// later page continues from the last id read. The cursor itself only ever
-/// moves up, so the overlap changes where reading starts, never what is
-/// recorded as done.
+/// left. The main pass reads strictly above the cursor, so its counts and
+/// cursor rules are those of any other page: the cursor only ever moves up.
+///
+/// Before it, when a high cursor exists, one overlap probe reads
+/// `pageAfter(max(high - catchUpOverlap, 0), catchUpOverlap)` and considers
+/// only admitted messages with an inbox id at or below the cursor (higher ids
+/// are left to the main pass). A message that parses as non-financial is
+/// skipped entirely: it is not stored, so it can never dedupe, and counting
+/// it would bump `ingest_stats` again on every catch-up. Trade-off: a
+/// non-financial message that lands on a reused id is not counted in that
+/// parser-health counter. Any other message is ingested; a duplicate adds
+/// nothing, and anything new counts as one scanned and one admitted message
+/// plus its result. The probe's own page counts are not added and it writes
+/// no cursor.
 Stream<ImportProgress> _catchUpPass(
   _Run run,
   SmsArchive archive,
   int limit,
 ) async* {
   final db = run.db;
-  final high = await db.cursor(smsCatchupHigh) ?? 0;
-  var from = max(high - catchUpOverlap, 0);
+  final stored = await db.cursor(smsCatchupHigh);
+  if (stored != null) await run.probeOverlap(archive, stored);
+  var from = stored ?? 0;
   while (true) {
     final page = await archive.pageAfter(from, limit);
     if (page.scanned == 0) return;

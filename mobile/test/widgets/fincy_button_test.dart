@@ -1,3 +1,4 @@
+import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +27,17 @@ double _scale(WidgetTester tester) =>
     tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale;
 
 void main() {
+  testWidgets('destructive uses the error colour on a clear fill', (
+    tester,
+  ) async {
+    await pumpFincy(
+      tester,
+      _button(onPressed: () {}, kind: FincyButtonKind.destructive),
+    );
+    final text = tester.widget<Text>(find.text('Allow SMS access'));
+    expect(text.style!.color, FincyColors.dark.error);
+  });
+
   testWidgets('tap calls back; target is at least 56 dp tall', (tester) async {
     var taps = 0;
     await pumpFincy(tester, _button(onPressed: () => taps++));

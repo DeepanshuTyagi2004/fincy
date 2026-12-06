@@ -21,22 +21,15 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 ## In progress
 
-Nothing is half done. Branch `feat/prototype-missing-screens` (prototype missing screens and orbs) awaits final review and a PR. App milestone 1 is merged into `main` (design `docs/superpowers/specs/2026-12-06-app-shell-and-sms-history-design.md`).
+Nothing is half done. Prototype missing screens and orbs: final review done; PR to `main`. App milestone 1 is merged into `main` (design `docs/superpowers/specs/2026-12-06-app-shell-and-sms-history-design.md`).
 
-Known gaps from review (deferred, small): cancelling an import takes up to one page; a re-import inflates the non-financial counter; the debug ARB strings ship in release (harmless labels); a ContentResolver cursor without `LIMIT` may materialise a window of rows on some providers (performance only).
+Known gaps from review (deferred, small): cancelling an import takes up to one page; the debug ARB strings ship in release (harmless labels); a ContentResolver cursor without `LIMIT` may materialise a window of rows on some providers (performance only).
 
 ## Next up
 
 Candidates. The order is not agreed. Confirm with the owner before starting one.
 
 Prototype design gaps left open (also in `docs/design/fincy-theme/README.md` "Still open"): Recurring and Bank accounts empty states, OTP expired, the dot-matrix loading shimmer, a notifications empty state (unreachable in the prototype).
-
-Follow-ups from the milestone 1 follow-up review:
-
-- Before iOS ingestion: a transient Keychain read error makes `bootstrap` create a new key and set the old ledger aside (#60). On Android the ledger is rebuilt from SMS; on iOS it is not, so revisit (retry or distinguish "missing" from "unreadable") before iOS holds data that cannot be rebuilt.
-- Each catch-up re-reads up to 50 stored messages (#59), so `ingest_stats` and `ImportDone` counts include them as duplicates. Nothing user-facing shows these counts today; fix before showing them.
-
-Candidates:
 
 - Build the new prototype screens (sign-in, profile, settings, paywall, split limit and the rest) in the app, as a later milestone.
 - Live SMS: `SmsReceiver`, `PendingQueue`, drain workers and the headless engine host (ARCHITECTURE.md §4).
@@ -70,6 +63,7 @@ Proposals and questions that need an owner decision. Once decided, move the resu
 Newest first. One entry per session: date, what changed, what is left open. Keep about the last 10 entries and delete older ones once git history holds them.
 
 - **2026-12-06:** Prototype missing screens and living glass orbs on `feat/prototype-missing-screens` (spec `docs/superpowers/specs/2026-12-06-missing-screens-and-orbs-design.md`, decisions #63-#70): 17 new screens, orbs with calm, pay, over and payday states, flow layer, free-tier split limit with countdown and block, paywall with placeholder prices. Stills 11-27 and a second board per theme rendered; self-test 131 passed after the final review fixes (paywall prices above the fold, group-only save not gated, group Add expense opens the split sheet, settle updates Splits totals); legacy-avatar proof: dark identical, light within 2/255 in one nav-shadow strip under SwiftShader, identical under CPU raster (`--disable-gpu`). Open: PR; owner review; items under Waiting on owner.
+- **2026-12-06:** Fixed the last two milestone 1 follow-ups (#61, #62): a key-store read that throws is retried 3 times, then the startup screen offers Try again and a confirmed Start fresh, so a temporary Keychain or Keystore error no longer resets the ledger; the catch-up overlap is a separate uncounted probe, so import counts and `ingest_stats` cover only new messages. New shared pieces: `ConfirmDialog`, `FincyButtonKind.destructive`, `ButtonPair`, `ErrorState` busy state. Open: emulator run and iOS build (Waiting on owner).
 - **2026-12-06:** Milestone 1 follow-ups (#59, #60): Home banner with Try again when catch-up fails and the ledger has rows; catch-up re-reads the last 50 ids and inbox dedup is (inbox id, received time); `resetOnError` off and a key read error takes the lost-key path; iOS ledger excluded from iCloud backup (`excludeFromBackup`, Swift unbuilt, no Xcode here); CI actions pinned by SHA. Open: check the iOS change on a Mac build.
 - **2026-12-06:** Final whole-branch review fixes for milestone 1: the clock (`nowProvider`) refreshes on resume and at IST midnight; `startApp` returns a `StartupErrorApp` with Try again instead of hanging on the splash; the native gate fails a read with `gate-not-applied` until it has a policy; Java regexes use Unicode classes like Dart; ledger recovery moves SQLite side files and prunes older `unreadable-*` sets; Welcome copy no longer says everything stays on the phone; CI got read-only permissions and a Gradle cache. Open: PR and merge; emulator run; the items added under Next up.
 - **2026-12-06:** Built app milestone 1 on `feat/app-shell` with subagent-driven tasks: encrypted Drift ledger and history backfill/catch-up engine, tokens and theme, shared widgets, app shell and screens, debug sample loader, Android Pigeon contract with `IngestGate` and `InboxReader`, onboarding with the SMS disclosure and import controller, then CI (`gen_contract --check`, app coverage gate, Gradle unit tests on Java 17) and docs. Review fixes included strict-grammar inbox query, family-provider retry, key kept out of exception text. Decisions #53-#56. Open: PR review; emulator run (see Waiting on owner); the deferred minors under "In progress".

@@ -29,21 +29,27 @@ Future<Widget> startApp({
   required Future<String> Function() bundleJson,
   required FincyHostApi host,
 }) async {
-  Future<Widget?> attempt() async {
+  Future<Widget> attempt({bool startOver = false}) async {
     try {
       return await _open(
         keys: keys,
         dataDir: await dataDir(),
         bundleJson: await bundleJson(),
         host: host,
+        startOver: startOver,
       );
-    } on Object {
-      // Never shown or logged: the text may carry paths or key material.
-      return null;
+    } on Object catch (e) {
+      // The error is never shown or logged: the text may carry paths or key
+      // material. Only its kind picks the screen.
+      return StartupErrorApp(
+        keyStoreFailed: e is KeyStoreUnavailable,
+        retry: attempt,
+        startFresh: () => attempt(startOver: true),
+      );
     }
   }
 
-  return await attempt() ?? StartupErrorApp(retry: attempt);
+  return attempt();
 }
 
 Future<Widget> _open({
@@ -51,12 +57,14 @@ Future<Widget> _open({
   required Directory dataDir,
   required String bundleJson,
   required FincyHostApi host,
+  required bool startOver,
 }) async {
   final start = await bootstrap(
     keys: keys,
     dataDir: dataDir,
     bundleJson: bundleJson,
     host: host,
+    startOver: startOver,
   );
   final onboarded = await readOnboarded(keys);
   return ProviderScope(

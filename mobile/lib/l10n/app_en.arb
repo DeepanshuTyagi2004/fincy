@@ -638,5 +638,29 @@
   "startupErrorRetry": "Try again",
   "@startupErrorRetry": {
     "description": "Button on the launch failure screen that starts the app again."
+  },
+  "startupKeyErrorTitle": "Fincy can't unlock your data",
+  "@startupKeyErrorTitle": {
+    "description": "Title of the launch failure screen when the phone's secure storage did not give up the data key."
+  },
+  "startupKeyErrorMessage": "Your phone's secure storage didn't respond. Unlock your phone, then try again. Your saved data is not deleted.",
+  "@startupKeyErrorMessage": {
+    "description": "Message of the launch failure screen for a secure storage failure. Never shows the error text."
+  },
+  "startupStartFresh": "Start fresh",
+  "@startupStartFresh": {
+    "description": "Secondary button on the launch failure screen, and the confirm button of its dialog, that replaces the ledger with an empty one."
+  },
+  "startFreshConfirmTitle": "Start fresh?",
+  "@startFreshConfirmTitle": {
+    "description": "Title of the dialog that confirms starting over with an empty ledger."
+  },
+  "startFreshConfirmMessage": "Fincy will start with an empty ledger. Your current data can't be opened again. Transactions from SMS are imported again where your phone allows it.",
+  "@startFreshConfirmMessage": {
+    "description": "Message of the dialog that confirms starting over with an empty ledger."
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Button that closes a confirm dialog without doing anything."
   }
 }

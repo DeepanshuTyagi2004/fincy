@@ -60,7 +60,8 @@ class EmptyState extends StatelessWidget {
   );
 }
 
-/// Something failed. Says what and offers the retry.
+/// Something failed. Says what and offers the retry, and optionally a second,
+/// quieter way out ([secondaryLabel] with [onSecondary], both or neither).
 class ErrorState extends StatelessWidget {
   const ErrorState({
     super.key,
@@ -68,12 +69,20 @@ class ErrorState extends StatelessWidget {
     required this.message,
     required this.actionLabel,
     required this.onAction,
-  });
+    this.secondaryLabel,
+    this.onSecondary,
+    this.busy = false,
+  }) : assert((secondaryLabel == null) == (onSecondary == null));
 
   final String title;
   final String message;
   final String actionLabel;
   final VoidCallback onAction;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
+
+  /// An action is running: both buttons are disabled and a spinner shows.
+  final bool busy;
 
   @override
   Widget build(BuildContext context) => _StateLayout(
@@ -82,7 +91,10 @@ class ErrorState extends StatelessWidget {
     title: title,
     message: message,
     actionLabel: actionLabel,
-    onAction: onAction,
+    onAction: busy ? null : onAction,
+    secondaryLabel: secondaryLabel,
+    onSecondary: busy ? null : onSecondary,
+    busy: busy,
     liveRegion: true,
   );
 }
@@ -113,6 +125,32 @@ class PermissionState extends StatelessWidget {
   );
 }
 
+/// Two buttons side by side, stacked at large text sizes.
+class ButtonPair extends StatelessWidget {
+  const ButtonPair({super.key, required this.secondary, required this.primary});
+
+  final Widget secondary;
+  final Widget primary;
+
+  @override
+  Widget build(BuildContext context) => stackButtons(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            secondary,
+            const SizedBox(height: Space.s12),
+            primary,
+          ],
+        )
+      : Row(
+          children: [
+            Expanded(child: secondary),
+            const SizedBox(width: Space.s12),
+            Expanded(child: primary),
+          ],
+        );
+}
+
 /// Shared layout: centred, scrolls when text scale or a short screen needs
 /// the room.
 class _StateLayout extends StatelessWidget {
@@ -124,6 +162,9 @@ class _StateLayout extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.secondaryLabel,
+    this.onSecondary,
+    this.busy = false,
     this.liveRegion = false,
   });
 
@@ -134,6 +175,9 @@ class _StateLayout extends StatelessWidget {
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
+  final bool busy;
   final bool liveRegion;
 
   @override
@@ -175,9 +219,34 @@ class _StateLayout extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: text.bodyMedium!.copyWith(color: colors.text2),
                   ),
+                  if (busy && !MediaQuery.disableAnimationsOf(context)) ...[
+                    const SizedBox(height: Space.s16),
+                    ExcludeSemantics(
+                      child: SizedBox.square(
+                        dimension: Sizes.spinner,
+                        child: CircularProgressIndicator(
+                          strokeWidth: Sizes.spinnerStroke,
+                          color: colors.accent,
+                        ),
+                      ),
+                    ),
+                  ],
                   if (actionLabel != null) ...[
                     const SizedBox(height: Space.s24),
-                    FincyButton(label: actionLabel!, onPressed: onAction),
+                    if (secondaryLabel == null)
+                      FincyButton(label: actionLabel!, onPressed: onAction)
+                    else
+                      ButtonPair(
+                        secondary: FincyButton(
+                          label: secondaryLabel!,
+                          onPressed: onSecondary,
+                          kind: FincyButtonKind.secondary,
+                        ),
+                        primary: FincyButton(
+                          label: actionLabel!,
+                          onPressed: onAction,
+                        ),
+                      ),
                   ],
                 ],
               ),
