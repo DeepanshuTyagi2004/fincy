@@ -4,10 +4,11 @@ import type { Config } from '../config.js';
 import { BaseSchema } from './base.entity.js';
 import { RateLimitSchema } from './rate-limit.entity.js';
 import { DeviceSchema, UserSchema } from '../modules/users/user.entity.js';
+import { RegistryVoteSchema } from '../modules/registry/registry.entity.js';
 import { migrationsList } from './migrations/index.js';
 
 /** Entities for discovery. Feature modules append their schemas here. */
-export const entities = [BaseSchema, RateLimitSchema, UserSchema, DeviceSchema];
+export const entities = [BaseSchema, RateLimitSchema, UserSchema, DeviceSchema, RegistryVoteSchema];
 
 export async function createOrm(config: Pick<Config, 'DATABASE_URL'>, extraEntities: typeof entities = []) {
   return MikroORM.init({
