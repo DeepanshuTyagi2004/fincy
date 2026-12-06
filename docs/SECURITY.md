@@ -215,7 +215,7 @@ Based on OWASP API Security Top 10 (2023) and ASVS 5.0.
 
 | MASVS group | Fincy rule |
 |---|---|
-| STORAGE | Ledger encrypted with SQLite3MultipleCiphers, key in Android Keystore / iOS Keychain (#56). Tokens only in Keystore/Keychain. Backups: exclude the database and tokens from cloud and device-transfer backups unless encrypted with a user key. |
+| STORAGE | Ledger encrypted with SQLite3MultipleCiphers, key in Android Keystore / iOS Keychain (#56). Tokens only in Keystore/Keychain. Backups: exclude the database and tokens from cloud and device-transfer backups unless encrypted with a user key. Android: `allowBackup=false`. iOS: the ledger and its side files are marked `isExcludedFromBackup` through the `excludeFromBackup` contract method (#60). Secure storage never self-wipes (`resetOnError` off). |
 | CRYPTO | Platform crypto only (Keystore, Secure Enclave, `package:cryptography` / `crypto`). No home-made crypto. Keyed HMAC for any hashed identifier (already the rule). |
 | AUTH | §6. Biometric unlock uses the platform API with a Keystore/Keychain-bound key, not a boolean. |
 | NETWORK | HTTPS only; `cleartextTrafficPermitted=false`; certificate pinning to our API with SPKI pins: the current key plus at least two backups, with an expiry date and a remote kill switch. Pin in Dart (`SecurityContext` / `badCertificateCallback` checks), because Android's Network Security Config does not cover Dart's `HttpClient` *(verify on a test build)*. Store APIs (Google, Apple) are not pinned. |

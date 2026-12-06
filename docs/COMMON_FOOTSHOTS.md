@@ -46,6 +46,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Heavy work in `BroadcastReceiver.onReceive`.** It has about 10 seconds and runs on the main thread. Use `goAsync()`, do only the gate and the encrypted queue append on a background executor, kick WorkManager, then `finish()`.
 - **WorkManager `KEEP` drops triggers.** An SMS arriving while a drain is running is ignored until the next kick. Use `APPEND_OR_REPLACE`.
 - **One poison event blocks the queue.** A batch-wide transaction, or an event that always throws, stalls every event behind it. Use one write unit per event and dead-letter after 3 faults, with a systemic stop so a bad release cannot dead-letter everything.
+- **SMS `_id` is reused.** The Android SMS table has `INTEGER PRIMARY KEY` without `AUTOINCREMENT`, so after the newest message is deleted the next one takes its id, at or below the catch-up high mark. Reading strictly above the mark skips it, and id-only dedup calls it a duplicate. Re-read an overlap window (`catchUpOverlap`) and dedup on (inbox id, received time) (#59).
 - **Page cursor committed with the last event.** A failure in the middle of a page is then skipped forever. Advance the cursor per event, only to the last contiguous success.
 - **Two engines, one DB.** The UI and headless engines can both open the Drift file. Use IMMEDIATE transactions with the identity check inside, and refresh UI streams via `ledgerChangedElsewhere` → `notifyExternalWrite()`.
 - **Pigeon's codec is not a storage format.** Queue rows need their own schema version so rows written by an old app version still decode.
@@ -70,6 +71,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Schema change without a migration.** Existing users' DB breaks on upgrade. Always add a Drift migration and test the upgrade from the previous version.
 - **Secrets in `--dart-define` or source.** These ship in the APK and are extractable. Keep real secrets server-side.
 - **Analyzer diagnostics are not compile errors.** `implementation_imports` and `invalid_use_of_internal_member` do not fail `flutter build`. CI must run `analyze --fatal-infos` and the architecture tests.
+- **`flutter_secure_storage` `resetOnError` defaults to true.** One decrypt error then deletes every secure entry, not just the broken one. Set `AndroidOptions(resetOnError: false)` and treat a failed read as a missing key.
 - **Riverpod 3 moved `StateProvider` to legacy.** It is not exported from `flutter_riverpod`'s main library. Use `Notifier`.
 - **Stale generated Drift code.** Editing `store/tables.dart` without re-running `dart run build_runner build --delete-conflicting-outputs` leaves `database.g.dart` out of date. CI runs the build and `git diff --exit-code`, so commit the regenerated file.
 - **Riverpod 3 retries a failing provider.** A throwing stream or future stays in a loading state while it retries, so the error state never shows. `ledgerProvider` sets `retry: (_, _) => null`; the screen's retry button invalidates it.

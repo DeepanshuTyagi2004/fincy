@@ -58,6 +58,9 @@ For each supported bank or provider template:
 - [ ] Consent revocation stops ingestion immediately.
 
 ## History import, encryption and disclosure
+- [ ] A reused inbox id (deleted newest message, new date) is ingested once; the catch-up overlap re-read adds no duplicates; the same id and date is still a duplicate; the high mark never moves down.
+- [ ] A key store read error starts a fresh ledger and keeps other secure entries; `excludeFromBackup` is called for the ledger and its existing side files, and its failure does not block launch.
+- [ ] Home shows the failed-import banner only when the ledger has rows, and it disappears while a retry runs (320 dp, text scale 2.0, both themes).
 - [ ] Backfill imports newest first, stops at the first failure and resumes from the saved cursor; catch-up picks up only newer messages; re-import creates no duplicates.
 - [ ] A permission-denied or revoked state shows the permission-missing UI; any other platform error is recoverable and retried.
 - [ ] The SMS disclosure screen shows before the system permission prompt, and declining leaves the app usable with no SMS read.

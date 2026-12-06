@@ -23,19 +23,11 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 Nothing is half done. App milestone 1 is merged into `main` (design `docs/superpowers/specs/2026-12-06-app-shell-and-sms-history-design.md`).
 
-Known gaps from review (deferred, small): Home is silent about a failed import when the ledger already has rows (the import page shows it); cancelling an import takes up to one page; a re-import inflates the non-financial counter; the debug ARB strings ship in release (harmless labels); a ContentResolver cursor without `LIMIT` may materialise a window of rows on some providers (performance only).
+Known gaps from review (deferred, small): cancelling an import takes up to one page; a re-import inflates the non-financial counter; the debug ARB strings ship in release (harmless labels); a ContentResolver cursor without `LIMIT` may materialise a window of rows on some providers (performance only).
 
 ## Next up
 
 Candidates. The order is not agreed. Confirm with the owner before starting one.
-
-Follow-ups from the milestone 1 final review:
-
-- Home notice when catch-up fails while the ledger already has rows.
-- SMS `_id` can be reused after the newest SMS is deleted, so a cursor can skip new messages. Consider an overlap window when designing live ingestion.
-- `flutter_secure_storage` `resetOnError` wipes storage on a decrypt error. Fine while the ledger is rebuildable from SMS; revisit before any non-rebuildable data is stored.
-- Exclude the iOS ledger from iCloud backup (`NSURLIsExcludedFromBackupKey`) before iOS ingestion.
-- Pin the CI actions by commit SHA.
 
 Candidates:
 
@@ -64,6 +56,7 @@ Proposals and questions that need an owner decision. Once decided, move the resu
 
 Newest first. One entry per session: date, what changed, what is left open. Keep about the last 10 entries and delete older ones once git history holds them.
 
+- **2026-12-06:** Milestone 1 follow-ups (#59, #60): Home banner with Try again when catch-up fails and the ledger has rows; catch-up re-reads the last 50 ids and inbox dedup is (inbox id, received time); `resetOnError` off and a key read error takes the lost-key path; iOS ledger excluded from iCloud backup (`excludeFromBackup`, Swift unbuilt, no Xcode here); CI actions pinned by SHA. Open: check the iOS change on a Mac build.
 - **2026-12-06:** Final whole-branch review fixes for milestone 1: the clock (`nowProvider`) refreshes on resume and at IST midnight; `startApp` returns a `StartupErrorApp` with Try again instead of hanging on the splash; the native gate fails a read with `gate-not-applied` until it has a policy; Java regexes use Unicode classes like Dart; ledger recovery moves SQLite side files and prunes older `unreadable-*` sets; Welcome copy no longer says everything stays on the phone; CI got read-only permissions and a Gradle cache. Open: PR and merge; emulator run; the items added under Next up.
 - **2026-12-06:** Built app milestone 1 on `feat/app-shell` with subagent-driven tasks: encrypted Drift ledger and history backfill/catch-up engine, tokens and theme, shared widgets, app shell and screens, debug sample loader, Android Pigeon contract with `IngestGate` and `InboxReader`, onboarding with the SMS disclosure and import controller, then CI (`gen_contract --check`, app coverage gate, Gradle unit tests on Java 17) and docs. Review fixes included strict-grammar inbox query, family-provider retry, key kept out of exception text. Decisions #53-#56. Open: PR review; emulator run (see Waiting on owner); the deferred minors under "In progress".
 - **2026-12-06:** Owner set the security rules: payment checks only on the backend (#51) and premium protection as a mix of server-backed premium and hardened on-phone extras (#52). Wrote `docs/SECURITY.md` (threat model, payments HLD/LLD, entitlement tokens, Play Integrity and App Attest, auth, API, MASVS app rules, DPDP and CERT-In, operations) from store and law sources checked on 2026-12-06; added review checklist items and a pointer in `ARCHITECTURE.md` §11. Open: §11 owner items.
