@@ -12,7 +12,8 @@ import { StoreError, type StoreSnapshot, type StoreVerifiers } from './store.js'
 export interface BillingServiceDeps {
   config: Pick<Config, 'GOOGLE_PLAY_PACKAGE_NAME' | 'STORE_ALLOW_SANDBOX'>;
   verifiers: Pick<StoreVerifiers, 'play' | 'apple'>;
-  now: () => Date;
+  /** Defaults to the system clock. */
+  now?: () => Date;
 }
 
 export interface ReconcileResult {
@@ -46,7 +47,7 @@ const RTDN_DATA = z.looseObject({
 /** Google `voidedPurchaseNotification.productType` for subscriptions. */
 const VOIDED_SUBSCRIPTION = 1;
 
-export function createBillingService({ config, verifiers, now }: BillingServiceDeps) {
+export function createBillingService({ config, verifiers, now = () => new Date() }: BillingServiceDeps) {
   const { play, apple } = verifiers;
 
   /** Store errors on a user request: unknown purchase is the caller's fault, an outage is ours. */
@@ -103,6 +104,7 @@ export function createBillingService({ config, verifiers, now }: BillingServiceD
       await lockPurchase(tem, platform, storeId);
       let purchase = await tem.findOne(StorePurchaseSchema, { platform, storePurchaseId: storeId });
       if (purchase !== null && purchase.user.id !== userId) throw new HttpError(409, 'purchase_owned');
+      const wasRevoked = purchase?.state === 'revoked';
       purchase ??= tem.create(StorePurchaseSchema, {
         user: userId,
         platform,
@@ -111,6 +113,10 @@ export function createBillingService({ config, verifiers, now }: BillingServiceD
         state: snap.state,
         environment: snap.environment,
       } as never);
+
+      // A verify carries no store event time, so it can never prove "newer than the revocation":
+      // only a webhook (see `resync`) may reinstate a revoked purchase.
+      if (wasRevoked) return;
 
       if (snap.linkedPurchaseId !== null) {
         const old = await tem.findOne(StorePurchaseSchema, { platform, storePurchaseId: snap.linkedPurchaseId });

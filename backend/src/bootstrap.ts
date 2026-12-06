@@ -3,6 +3,9 @@ import { createApp } from './app.js';
 import type { Config } from './config.js';
 import { createOrm, type Orm } from './db/orm.js';
 import { startJobs } from './jobs/boss.js';
+import { createStoreVerifiers } from './modules/billing/adapters/index.js';
+import { registerBillingJobs } from './modules/billing/jobs.js';
+import { createBillingService } from './modules/billing/service.js';
 
 export interface RunningServer {
   server: Server;
@@ -20,6 +23,8 @@ export async function startServer(config: Config): Promise<RunningServer> {
     await orm.migrator.up();
     const boss = await startJobs(config);
     undo.push(() => boss.stop());
+    const billing = createBillingService({ config, verifiers: createStoreVerifiers(config) });
+    await registerBillingJobs(boss, orm, billing.reconcile);
     const app = createApp({ orm, config });
     undo.push(() => app.locals.close());
     const server = app.listen(config.PORT);

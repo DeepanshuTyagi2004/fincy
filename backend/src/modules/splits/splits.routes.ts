@@ -4,7 +4,8 @@ import { requireAuth } from '../../http/auth.js';
 import { HttpError } from '../../http/errors.js';
 import { rateLimit } from '../../http/rate-limit.js';
 import '../../http/request-context.js';
-import { noPremium, type EntitlementPort } from '../ports.js';
+import { billingEntitlements } from '../billing/entitlements.js';
+import type { EntitlementPort } from '../ports.js';
 import { referralsRouter } from '../referrals/referrals.routes.js';
 import {
   balances,
@@ -53,7 +54,7 @@ function parse<T>(schema: z.ZodType<T>, data: unknown): T {
 
 /** Groups, splits, balances, settlements, referrals. Mounted inside `v1Router`. */
 export function splitsRouter(deps: SplitsDeps = {}): Router {
-  const entitlements = deps.entitlements ?? noPremium;
+  const entitlements = deps.entitlements ?? billingEntitlements;
   const now = deps.now ?? (() => new Date());
   const router = Router();
   // Scoped by path: this router is mounted at the /v1 root next to public routes.

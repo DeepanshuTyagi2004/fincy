@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer } from 'node:net';
 import request from 'supertest';
 import { startServer } from '../src/bootstrap.js';
+import { RECONCILE_CRON, RECONCILE_QUEUE } from '../src/modules/billing/jobs.js';
 import { emptyDb, type EmptyDb } from './support/db.js';
 
 let db: EmptyDb;
@@ -17,6 +18,9 @@ describe('startServer', () => {
       const res = await request(running.server).get('/v1/health/ready');
       expect(res.status).toBe(200);
       expect(await running.orm.migrator.getPending()).toHaveLength(0);
+      // Daily billing reconcile is scheduled by bootstrap.
+      const schedules = await running.orm.em.fork().execute('select name, cron from pgboss.schedule');
+      expect(schedules).toEqual([{ name: RECONCILE_QUEUE, cron: RECONCILE_CRON }]);
     } finally {
       await running.stop();
     }

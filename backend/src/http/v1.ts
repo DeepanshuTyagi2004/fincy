@@ -6,6 +6,7 @@ import { authRouter, defaultAuthDeps, type AuthDeps } from '../modules/auth/auth
 import { billingRouter, type BillingDeps } from '../modules/billing/billing.routes.js';
 import { createStoreVerifiers } from '../modules/billing/adapters/index.js';
 import { healthRouter } from '../modules/health/health.routes.js';
+import { cleanupDeletedAccount, referralOnNewUser } from '../modules/wiring.js';
 import { registryRouter } from '../modules/registry/registry.routes.js';
 
 /**
@@ -26,7 +27,12 @@ export function v1Router(orm: Orm, config: Config, extraRoutes?: Router, deps: V
     next();
   });
   router.use('/health', healthRouter);
-  router.use(authRouter(config, { ...defaultAuthDeps(config), ...deps.auth }));
+  router.use(authRouter(config, {
+      ...defaultAuthDeps(config),
+      onNewUser: referralOnNewUser(),
+      onAccountDeleted: cleanupDeletedAccount,
+      ...deps.auth,
+    }));
   router.use('/registry', registryRouter());
   router.use(splitsRouter(deps.splits));
   router.use(billingRouter(config, { ...deps.billing, verifiers: deps.billing?.verifiers ?? createStoreVerifiers(config) }));

@@ -398,3 +398,27 @@ describe('no endpoint grants access from client-supplied fields', () => {
     expect(view.body).toEqual({ premium: false, source: null, expiresAt: null, state: 'none' });
   });
 });
+
+describe('verify path keeps a revocation sticky', () => {
+  it('a revoked purchase is not reinstated by posting it again, even if the store says active', async () => {
+    const u = await fresh();
+    const t = token();
+    h.play.subs.set(t, googleFixture('active', u));
+    expect((await postGoogle(u, { productId: 'premium_monthly', purchaseToken: t })).body.premium).toBe(true);
+    // A refund arrives (voided purchase notification).
+    const data = { packageName: 'app.fincy', eventTimeMillis: String(Date.now()), voidedPurchaseNotification: { purchaseToken: t, orderId: 'GPA.1', productType: 1 } };
+    const hook = await request(h.app)
+      .post('/v1/webhooks/google-rtdn')
+      .set('Authorization', 'Bearer push-token')
+      .send({ message: { data: Buffer.from(JSON.stringify(data)).toString('base64'), messageId: `sticky-${u}` } });
+    expect(hook.status).toBe(204);
+    expect((await sql('select state from store_purchases where store_purchase_id = ?', [t]))[0].state).toBe('revoked');
+    // The app posts the same token again; the store still reports it active.
+    const again = await postGoogle(u, { productId: 'premium_monthly', purchaseToken: t });
+    expect(again.status).toBe(200);
+    expect(again.body).toMatchObject({ premium: false, state: 'revoked' });
+    const [row] = await sql('select state, revoked_at from store_purchases where store_purchase_id = ?', [t]);
+    expect(row.state).toBe('revoked');
+    expect(row.revoked_at).not.toBeNull();
+  });
+});
