@@ -282,7 +282,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .chips button.on,.sp-row button.on{background:var(--selected);color:var(--on-selected);border-color:transparent}
 /* split sheet */
 .sheet [hidden]{display:none!important}
-#sh-settle:not(.on),#sh-more:not(.on){transform:translateY(calc(100% + 90px))} /* short sheets: park fully below the screen so the upward shadow does not show */
+#sh-more:not(.on){transform:translateY(calc(100% + 90px))} /* short sheet: park fully below the screen so the upward shadow does not show */
 .btn:disabled{opacity:.4;pointer-events:none}
 .sheet.sp{max-height:790px;display:flex;flex-direction:column}
 .sp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
@@ -429,6 +429,21 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .darc{position:relative;flex:none}
 .darc i{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--dm-off)}
 .darc i.on{background:var(--dm-on)}.darc i.on.tl{background:var(--accent)}
+/* Task 5: money and splits screens in Rings */
+.rgcen{display:flex;flex-direction:column;align-items:center;text-align:center}
+.rgcen .rg{margin:26px auto 22px}
+.rgcen .rg-c{flex-direction:column;text-align:center}
+.rgcen .rg-c .bigs{line-height:1.05}
+.rgcen .lbl{display:block}
+.txsum{display:flex;align-items:center;gap:14px;padding:12px 16px 12px 10px;margin-top:12px}
+.txsum .tsm{flex:1;min-width:0}
+.txsum .tsm .tn{font-size:26px;font-weight:700;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+.txsum .tsm .row{gap:8px;margin-top:8px;flex-wrap:wrap}
+.rgcen .rg .sat .o{display:inline-flex}
+[data-s="settle"] [hidden]{display:none!important}
+.ntcen{display:flex;justify-content:center;margin-top:10px}
+.ntcen .rg-c .tc{width:44px;height:44px}
+.sat-nm{font-size:11px;color:var(--text-2);text-align:center;margin-top:2px;display:block}
 #flow{position:absolute;inset:0;z-index:42;background:var(--bg)}#flow[hidden]{display:none}
 .fs{position:absolute;inset:0;display:none;background:var(--bg);overflow:hidden}.fs.show{display:block}
 .fs>.h2{padding:62px 24px 0}
@@ -1050,7 +1065,7 @@ const groupHTML = `
   ${amb('left:-60px;top:40px', 'right:-80px;top:460px')}
   <div class="scroll"><div class="pad top">
     <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2" id="grName"></div><button class="gb" style="visibility:hidden" tabindex="-1" aria-hidden="true">${ic('more')}</button></div>
-    <div class="gc" style="padding:18px;margin-top:18px" id="grHead" data-in></div>
+    <div class="rgcen" style="margin-top:12px" id="grHead" data-in></div>
     <div class="h2" style="margin:22px 0 6px" data-in>Members</div>
     <div class="gc" style="padding:2px 16px" id="grMembers" data-in></div>
     <div class="h2" style="margin:22px 0 6px" data-in>Expenses</div>
@@ -1063,24 +1078,26 @@ const personHTML = `
   ${amb('right:-60px;top:60px', 'left:-90px;top:480px')}
   <div class="scroll"><div class="pad top">
     <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Balance</div><button class="gb" style="visibility:hidden" tabindex="-1" aria-hidden="true">${ic('more')}</button></div>
-    <div style="text-align:center;margin-top:18px" id="pbHead" data-in></div>
+    <div class="rgcen" style="margin-top:12px" id="pbHead" data-in></div>
     <div class="h2" style="margin:24px 0 6px" data-in>Shared history</div>
     <div class="gc" style="padding:2px 16px" id="pbHist" data-in></div>
     <div style="margin-top:16px" id="pbAct" data-in></div>
   </div></div>
 </section>`;
-const settleSheet = `
-<div class="sheet" id="sh-settle" role="dialog" aria-label="Settle up">
-  <div class="handle"></div>
+const settleHTML = `
+<section class="scr" data-s="settle" id="sh-settle">
+  ${amb('right:-60px;top:60px', 'left:-90px;top:480px')}
+  <div class="scroll"><div class="pad top">
+  <div class="row between"><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2" id="stTitle"></div><button class="gb" style="visibility:hidden" tabindex="-1" aria-hidden="true">${ic('more')}</button></div>
   <div data-stp="1">
-    <div class="h2" id="stTitle" style="margin-top:6px"></div>
-    <div class="cap" id="stSub" style="margin-top:2px"></div>
+    <div class="rgcen" id="stHero"></div>
+    <div class="cap" id="stSub" style="margin-top:2px;text-align:center"></div>
     <div class="gc" style="padding:14px 16px;margin-top:16px"><div class="lbl">Amount</div><div class="row g8" style="margin-top:4px"><span class="bigs" style="font-size:28px">₹</span><input class="sp-note" id="stAmt" type="text" inputmode="numeric" maxlength="7" autocomplete="off" aria-label="Amount in rupees" style="font-size:22px;font-weight:600"></div></div>
     <button class="btn pr p" style="margin-top:18px" data-act="settle-upi" id="stUpi">Pay with UPI app</button>
     <button class="btn sc p" style="margin-top:10px" data-act="settle-record" id="stRec">Record a payment I already made</button>
   </div>
   <div data-stp="2" hidden>
-    <div class="h2" style="margin-top:6px">Open with</div>
+    <div class="h2" style="margin-top:18px">Open with</div>
     <div class="cap" style="margin-top:2px">Pick the app you pay with.</div>
     <div class="gc" style="margin-top:14px">
       ${['UPI app 1', 'UPI app 2', 'Your UPI app'].map((n) => `<button class="drow btnrow p" data-act="settle-app"><span class="tc" style="width:36px;height:36px">${ic('send')}</span><span class="l t">${n}</span></button>`).join('')}
@@ -1088,14 +1105,16 @@ const settleSheet = `
     <button class="btn sc p" style="margin-top:14px" data-act="settle-notyet">Cancel</button>
   </div>
   <div data-stp="3" hidden>
-    <div class="h2" style="margin-top:6px">Did the payment go through?</div>
+    <div class="h2" style="margin-top:18px">Did the payment go through?</div>
     <div class="cap" style="margin-top:2px" id="stAsk"></div>
     <div class="row g12" style="margin-top:18px"><button class="btn sc p" style="flex:1" data-act="settle-notyet">Not yet</button><button class="btn pr p" style="flex:1.4" data-act="settle-done">Yes, it did</button></div>
   </div>
-</div>`;
+</div></div>
+</section>`;
 const moreSheet = `
 <div class="sheet" id="sh-more" role="dialog" aria-label="More">
   <div class="handle"></div>
+  <div class="rgcen" style="margin-top:4px">${rings(96, { rings: 2, center: `<span class="tc">${ic('send')}</span>` })}</div>
   <div class="gc" style="margin-top:8px">
     <button class="drow btnrow p" data-act="more-cat">${ic('hash')}<span class="l t">Change category</span></button>
     <button class="drow btnrow p" data-act="more-split">${ic('divide')}<span class="l t">Split this</span></button>
@@ -1575,6 +1594,7 @@ const allTxHTML = `
     ${hdr('All transactions')}
     <div class="sp-search" data-in>${ic('search')}<input class="sp-note" id="txSearch" type="search" placeholder="Search payments" autocomplete="off" aria-label="Search payments"></div>
     <div class="chips" id="txChips" style="margin-top:12px" data-in></div>
+    <div class="gc txsum" id="txSum" data-in></div>
     <div id="txList"></div>
     ${lockedCard('Older payments are on Premium', 'Free shows the last 3 months. Premium keeps your full history.', { id: 'txLock', hidden: true, feature: 'history' })}
   </div></div>
@@ -1584,7 +1604,8 @@ const inboxHTML = `
   ${amb('left:-60px;top:40px', 'right:-80px;top:460px')}
   <div class="scroll"><div class="pad top">
     <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Notifications</div><button class="pill p" data-act="mark-read">Mark all read</button></div>
-    <div class="gc" id="ntList" style="margin-top:18px" data-in></div>
+    <div class="ntcen" id="ntHero" data-in></div>
+    <div class="gc" id="ntList" style="margin-top:8px" data-in></div>
     <div class="txe" id="ntEmpty" hidden><b>You are all caught up</b>New alerts show up here.</div>
   </div></div>
 </section>`;
@@ -1604,7 +1625,7 @@ const wipeSheet = `
 </div>`;
 
 phone.innerHTML = `
-  ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}${profileHTML}${editProfileHTML}${banksHTML}${settingsHTML}${setNotifHTML}${setPrivacyHTML}${setCatsHTML}${stmtHTML}${deleteHTML}${allTxHTML}${inboxHTML}${groupHTML}${personHTML}${paywallHTML}${trendsHTML}${recurringHTML}
+  ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}${profileHTML}${editProfileHTML}${banksHTML}${settingsHTML}${setNotifHTML}${setPrivacyHTML}${setCatsHTML}${stmtHTML}${deleteHTML}${allTxHTML}${inboxHTML}${groupHTML}${personHTML}${settleHTML}${paywallHTML}${trendsHTML}${recurringHTML}
   ${statusBar}
   <div class="isl" id="isl"><span class="ck">${ic('check')}</span><span class="msg"><b id="tb"></b><span id="ts"></span></span></div>
   <nav class="nav" id="nav"><span class="ind" id="ind"></span>
@@ -1615,7 +1636,7 @@ phone.innerHTML = `
     <button class="ni p" data-go="splits">${ic('users')}<span>Splits</span></button>
   </nav>
   <div id="flow" hidden>${flowHTML}</div>
-  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${tcSheet}${hintSheet}${sysPromptHTML}${gateHTML}${signoutSheet}${wipeSheet}${settleSheet}${moreSheet}${budgetSheet}
+  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${tcSheet}${hintSheet}${sysPromptHTML}${gateHTML}${signoutSheet}${wipeSheet}${moreSheet}${budgetSheet}
   <div class="splash gone" id="splash"><div class="lg"><span id="logo"></span><span class="bd"></span></div></div>
   <div class="homebar"></div>`;
 
@@ -2605,6 +2626,9 @@ function renderTx() {
   if (mo) out += '</div>';
   if (!rows.length) out = '<div class="txe"><b>No payments found</b>Try a different name or clear a filter.</div>';
   $('#txList', phone).innerHTML = out;
+  const mkey = TODAY.slice(0, 7), mrows = txVisible().filter((t) => t.at.startsWith(mkey));
+  const spent = mrows.filter((t) => t.dir === 'out').reduce((a, t) => a + t.paise, 0), got = mrows.filter((t) => t.dir === 'in').reduce((a, t) => a + t.paise, 0);
+  $('#txSum', phone).innerHTML = `${rings(112, { rings: 2, center: `<span style="font-size:13px;font-weight:600;position:relative">${dotArc(24, Math.round(24 * +TODAY.slice(8) / 31), { radius: 30, teal: 1 })}</span><span style="position:absolute;font-size:13px;font-weight:600">${MONTH_NAMES[+mkey.slice(5) - 1]}</span>` })}<div class="tsm"><div class="lbl">Month total</div><div class="tn">${inr(spent / 100, { paise: spent % 100 !== 0, sign: '-' })}</div><div class="row"><span class="pill ac">${inr(got / 100, { sign: '+' })} in</span><span class="pill">${mrows.length} payments</span></div></div>`;
   $('#txLock', phone).hidden = S.plan !== 'free';
 }
 function txReset() { Object.assign(TX_FILTERS, { dir: '', cat: '', bank: '', month: '' }); $('#txSearch', phone).value = ''; renderTx(); }
@@ -2612,6 +2636,7 @@ function renderInbox() {
   const unread = NOTIFS.filter((n) => !n.read).length;
   $('#ntList', phone).innerHTML = NOTIFS.map((n) => `<button class="drow nt p ${n.read ? '' : 'unread'}" data-act="notif-open" data-kind="${n.kind}" data-id="${n.id}"><span class="ud"></span>${ic(NOTIF_ICON[n.kind])}<span class="l"><span class="ti">${n.title}</span><span class="bd">${n.body}</span><span class="at">${n.at}</span></span></button>`).join('');
   $('#ntList', phone).hidden = !NOTIFS.length; $('#ntEmpty', phone).hidden = !!NOTIFS.length;
+  $('#ntHero', phone).innerHTML = rings(150, { rings: 2, center: `<span class="tc">${ic('bell')}</span>`, sats: [{ angle: 300, ring: 2, html: sat('', `${unread} new`) }, { angle: 120, ring: 2, html: sat('', `${NOTIFS.length} total`) }] });
   $('[data-act="mark-read"]', phone).hidden = !unread;
   const dot = $('[data-s="home"] [data-act="inbox"] .dot', phone); if (dot) dot.style.display = unread ? '' : 'none';
 }
@@ -2652,8 +2677,9 @@ function groupPaint() {
   const g = GROUPS[S.group]; if (!g) return;
   const net = g.members.reduce((a, id) => a + balOf(id), 0);
   $('#grName', phone).textContent = g.name;
-  $('#grHead', phone).innerHTML = `<div class="row g12"><div class="stack">${stk('me', ...g.members.slice(0, 4))}</div><div><div style="font-size:15px;font-weight:600">${escH(g.name)}</div><div class="cap">${g.members.length + 1} people</div></div></div>
-    <div style="margin-top:16px"><div class="lbl">${net > 0 ? 'You get back' : net < 0 ? 'You owe' : 'Group balance'}</div>${net ? `<div class="bigs" style="font-size:30px;${net > 0 ? 'color:var(--accent)' : ''}">${money(net, true)}</div>` : '<div class="bigs" style="font-size:30px">All settled up</div>'}</div>`;
+  const gm = g.members.slice(0, 5), gang = [30, 100, 170, 240, 310];
+  $('#grHead', phone).innerHTML = `${rings(260, { rings: 3, center: `<span class="lbl">${net > 0 ? 'You get back' : net < 0 ? 'You owe' : 'Group balance'}</span>${net ? `<span class="bigs" style="font-size:28px;${net > 0 ? 'color:var(--accent)' : ''}">${money(net, true)}</span>` : '<span class="bigs" style="font-size:20px">All settled up</span>'}`, sats: [{ angle: 0, ring: 3, html: `<span class="o">${orb('me', 44)}</span>` }].concat(gm.map((id, k) => ({ angle: gang[k], ring: 3, html: `<span class="o">${orb(id, 44, { label: PEOPLE[id].name })}</span>` }))) })}
+    <div class="cap">${escH(g.name)} · ${g.members.length + 1} people</div>`;
   $('#grMembers', phone).innerHTML = g.members.map((id) => { const b = balOf(id); return `<div class="prow p" role="button" tabindex="0" data-act="open-person" data-id="${id}">${av('span.av', id, 40, initial(PEOPLE[id].name), PEOPLE[id].name)}<div style="flex:1"><div style="font-size:15px;font-weight:500">${escH(PEOPLE[id].name)}</div><div class="cap">${b > 0 ? 'Owes you' : b < 0 ? 'You owe' : 'Settled up'}</div></div>${b ? `<div class="amt ${b > 0 ? 'in' : ''}">${money(b, true)}</div>` : ''}</div>`; }).join('');
   const ex = EXPENSES[S.group] || [];
   $('#grExp', phone).innerHTML = ex.length ? ex.map(([icon, name, sub, paise]) => txRow({ icon, name, sub, amt: rsText(paise) })).join('') : '<div class="txe">No expenses yet<br>Add the first one below.</div>';
@@ -2663,8 +2689,8 @@ function personPaint() {
   const id = S.person; if (!id || !PEOPLE[id]) return;
   const b = balOf(id), n = firstName(id), done = SETTLED[id];
   const line = b > 0 ? `${n} owes you ${rsText(b)}` : b < 0 ? `You owe ${n} ${rsText(-b)}` : `You and ${n} are settled up`;
-  $('#pbHead', phone).innerHTML = `<span style="display:inline-block">${orb(id, 72, { label: PEOPLE[id].name })}</span>
-    <div style="font-size:18px;font-weight:600;margin-top:12px">${escH(PEOPLE[id].name)}</div>
+  $('#pbHead', phone).innerHTML = `${rings(220, { rings: 2, center: orb(id, 72, { label: PEOPLE[id].name }), sats: [{ angle: 60, ring: 2, html: `<span class="o">${orb('me', 36)}</span>` }].concat(b ? [{ angle: 230, ring: 2, html: sat('', b > 0 ? 'Owes you' : 'You owe', money(b, true)) }] : [{ angle: 230, ring: 2, html: sat(ic('check'), 'Settled') }]) })}
+    <div style="font-size:18px;font-weight:600;margin-top:8px">${escH(PEOPLE[id].name)}</div>
     <div style="font-size:15px;color:var(--text-2);margin-top:4px">${line}</div>
     ${b ? `<div class="big" style="font-size:44px;margin:6px 0 0;${b > 0 ? 'color:var(--accent)' : ''}">${money(b, true)}</div>` : `<span class="pill ac" style="margin-top:12px">${ic('check')}Settled</span>`}`;
   const rows = (done ? [['check', 'Payment recorded', '6 Dec', done.dir * done.paise]] : []).concat(b ? (HISTORY[id] || []) : []);
@@ -2672,11 +2698,12 @@ function personPaint() {
   $('#pbAct', phone).innerHTML = b ? `<button class="btn pr p" data-act="settle" data-id="${id}">Settle up</button>` : '';
   Orbs.mount($('[data-s="person"]', phone));
 }
-function settleStep(n) { $$('#sh-settle [data-stp]', phone).forEach((d) => { d.hidden = +d.dataset.stp !== n; }); }
+function settleStep(n) { $$('[data-s="settle"] [data-stp]', phone).forEach((d) => { d.hidden = +d.dataset.stp !== n; }); }
 function settleAmt() { return Math.round((parseFloat($('#stAmt', phone).value.replace(/[^\d.]/g, '')) || 0) * 100); }
 const settleClamped = () => Math.min(settleAmt(), Math.abs(balOf(S.settleWho))); // never more than what is owed
 function settleSync() {
   const bad = settleAmt() <= 0; $('#stUpi', phone).disabled = bad; $('#stRec', phone).disabled = bad;
+  const sa = $('#stAmtC', phone); if (sa) sa.textContent = rsText(settleClamped());
   $('#stAsk', phone).textContent = S.settleWho ? `${rsText(settleClamped())} to ${firstName(S.settleWho)}` : '';
 }
 function settleOpen(id) {
@@ -2686,10 +2713,12 @@ function settleOpen(id) {
   $('#stUpi', phone).hidden = owed;
   $('#stRec', phone).textContent = owed ? 'Record a payment I received' : 'Record a payment I already made';
   $('#stRec', phone).className = owed ? 'btn pr p' : 'btn sc p';
+  $('#stHero', phone).innerHTML = rings(210, { rings: 2, center: `<span class="lbl">${owed ? 'Receiving' : 'Paying'}</span><span class="bigs" id="stAmtC" style="font-size:26px;${owed ? 'color:var(--accent)' : ''}"></span>`, sats: [{ angle: 0, ring: 2, html: `<span class="o">${orb(id, 46, { label: PEOPLE[id].name })}</span>` }, { angle: 180, ring: 2, html: `<span class="o">${orb('me', 40)}</span>` }] });
+  Orbs.mount($('[data-s="settle"]', phone));
   $('#stTitle', phone).textContent = 'Settle up with ' + firstName(id);
   $('#stSub', phone).textContent = b > 0 ? `${firstName(id)} owes you ${rsText(b)}` : `You owe ${firstName(id)} ${rsText(-b)}`;
   $('#stAmt', phone).value = String(Math.abs(b) / 100);
-  settleSync(); openSheet('settle');
+  settleSync(); openScreen('settle');
 }
 function settleFinish() {
   const id = S.settleWho; if (!id || !balOf(id)) return;
@@ -2698,7 +2727,7 @@ function settleFinish() {
   SETTLED[id] = { paise: paid, dir }; BALANCES[id] = left;
   if (dir > 0) bumpTotal($('#owed', phone), -paid, '+'); else bumpTotal($('#owe', phone), -paid, '-'); // Splits totals follow the settle
   groupRowsPaint();
-  closeSheet(); personPaint(); groupPaint();
+  back(); personPaint(); groupPaint();
   toast(left ? 'Payment recorded' : 'Settled with ' + firstName(id), left ? `${rsText(paid)} with ${firstName(id)}` : `${rsText(paid)} recorded`);
 }
 $('#stAmt', phone).addEventListener('input', settleSync);
@@ -2870,7 +2899,7 @@ STILLS.paywall = () => { S.pwFeature = ''; pwPaint(); stillPush('paywall'); };
 STILLS.trendslocked = () => { setPlan('free'); stillPush('trends'); };
 STILLS.countdown = () => { setPlan('free'); S.splitsToday = 3; syncCtl(); gateCountdown(7); };
 STILLS.block = () => { setPlan('free'); S.splitsToday = 5; syncCtl(); $('#ov-block', phone).hidden = false; S.gate = 'block'; };
-STILLS.settle = () => { S.person = 'rohan'; personPaint(); stillPush('person'); settleOpen('rohan'); };
+STILLS.settle = () => { S.person = 'rohan'; personPaint(); settleOpen('rohan'); stillPush('settle'); };
 function startAs(mode) {
   reset(true); S.start = mode; syncCtl();
   scr('home').classList.add('show');

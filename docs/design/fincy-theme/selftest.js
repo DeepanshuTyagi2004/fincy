@@ -927,6 +927,16 @@
     const b = document.createElement('div'); b.innerHTML = __fincy.rings(120, { center: '' }); document.querySelector('#phone').appendChild(b);
     const a = getComputedStyle(b.querySelector('.rg-ring')).animationName; b.remove(); ok(a === 'none', a);
   });
+  // Task 5: money and splits screens in Rings
+  check('money screens are in Rings', async () => {
+    click('[data-act="search"]'); await wait(100); ok(document.querySelector('[data-s="alltx"] .rg'), 'alltx');
+    window.__fincy.reset(); click('[data-act="inbox"]'); await wait(100); ok(document.querySelector('[data-s="inbox"] .rg'), 'inbox');
+    window.__fincy.reset(); click('[data-go="splits"]'); await wait(100); click('[data-act="open-group"][data-id="flat"]'); await wait(100);
+    ok(document.querySelector('[data-s="group"] .rg .orb'), 'group');
+    click('[data-act="open-person"][data-id="rohan"]'); await wait(100); ok(document.querySelector('[data-s="person"] .rg .orb'), 'person');
+    click('[data-act="settle"]'); await wait(150); ok(document.querySelector('[data-s="settle"].show .rg .orb'), 'settle');
+    window.__fincy.reset();
+  });
   // ---- end of checks ----
 
   (async () => {
