@@ -80,6 +80,33 @@ void main() {
       });
     });
 
+    test('messy payee and UPI id whitespace still match the rule', () async {
+      final t = DateTime.utc(2026, 11, 5);
+      await add(100, t, payee: '  Swiggy   Instamart ');
+      await add(200, t, upi: 'Shop@Icici');
+      await engine.upsertRule('swiggy instamart', 'groceries');
+      await engine.upsertRule(' shop@icici ', 'food');
+      final byAmount = {
+        for (final e in await engine.watchLedger().first)
+          e.amount.value ~/ 100: e.category,
+      };
+      expect(byAmount, {100: 'groceries', 200: 'food'});
+    });
+
+    test('categories are lower-cased', () async {
+      await engine.upsertRule('cafe', ' Food ');
+      expect((await engine.rules()).single.category, 'food');
+      await engine.setBudget(category: 'Food', monthlyPaise: 100);
+      expect((await engine.budgets()).single.category, 'food');
+    });
+
+    test('removing a missing rule or budget is a no-op', () async {
+      await engine.removeRule('nobody');
+      await engine.setBudget(category: 'none', monthlyPaise: 0);
+      expect(await engine.rules(), isEmpty);
+      expect(await engine.budgets(), isEmpty);
+    });
+
     test('ledger stream re-emits when a rule changes', () async {
       await add(100, DateTime.utc(2026, 11, 5), payee: 'Cafe');
       final emissions = engine.watchLedger().map((l) => l.single.category);

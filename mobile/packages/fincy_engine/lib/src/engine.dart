@@ -2,7 +2,6 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 
 import 'budgets/budgets.dart' as budgets_;
-import 'budgets/budgets.dart' show Budget, BudgetUsage;
 import 'domain/money.dart';
 import 'domain/time.dart';
 import 'domain/transaction.dart';
@@ -15,7 +14,6 @@ import 'pipeline/ingest.dart';
 import 'ports.dart';
 import 'recurring/recurring.dart';
 import 'rules/rules.dart' as rules_;
-import 'rules/rules.dart' show CategoryRule, defaultCategory;
 import 'store/database.dart';
 
 /// How many messages of each kind one [FincyEngine.ingest] call handled.
@@ -47,7 +45,7 @@ final class LedgerEntry {
     this.accountLast4,
     this.counterparty,
     this.upiId,
-    this.category = defaultCategory,
+    this.category = rules_.defaultCategory,
   });
 
   final int id;
@@ -178,7 +176,7 @@ final class FincyEngine {
         });
   }
 
-  Future<List<Budget>> budgets() => budgets_.listBudgets(_db);
+  Future<List<budgets_.Budget>> budgets() => budgets_.listBudgets(_db);
 
   /// Sets the overall limit ([category] null) or one category's limit. A
   /// [monthlyPaise] of 0 removes it.
@@ -186,12 +184,12 @@ final class FincyEngine {
       budgets_.setBudget(_db, category: category, monthlyPaise: monthlyPaise);
 
   /// Spend against every budget in the IST month.
-  Future<List<BudgetUsage>> budgetUsage(int year, int month) =>
+  Future<List<budgets_.BudgetUsage>> budgetUsage(int year, int month) =>
       budgets_.budgetUsage(_db, year, month);
 
   Future<List<RecurringPayment>> recurring() => detectRecurring(_db);
 
-  Future<List<CategoryRule>> rules() => rules_.listRules(_db);
+  Future<List<rules_.CategoryRule>> rules() => rules_.listRules(_db);
 
   /// Always map [pattern] (payee name or UPI id) to [category].
   Future<void> upsertRule(String pattern, String category) =>

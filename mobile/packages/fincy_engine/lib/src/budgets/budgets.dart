@@ -52,7 +52,7 @@ Future<void> setBudget(
   if (monthlyPaise < 0) {
     throw ArgumentError.value(monthlyPaise, 'monthlyPaise', 'negative');
   }
-  final key = category?.trim() ?? '';
+  final key = category?.trim().toLowerCase() ?? '';
   if (category != null && key.isEmpty) {
     throw ArgumentError.value(category, 'category', 'empty');
   }

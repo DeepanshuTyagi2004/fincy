@@ -21,8 +21,14 @@ final class CategoryRule {
   final String source;
 }
 
+final _whitespace = RegExp(r'\s+');
+
+/// The one normalisation for stored patterns and lookup keys.
+String _normalize(String raw) =>
+    raw.trim().toLowerCase().replaceAll(_whitespace, ' ');
+
 String normalizeRulePattern(String raw) {
-  final pattern = raw.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  final pattern = _normalize(raw);
   if (pattern.isEmpty) throw ArgumentError.value(raw, 'pattern', 'empty');
   return pattern;
 }
@@ -36,8 +42,8 @@ final class RuleResolver {
   final Map<String, String> _byPattern;
 
   String categoryOf({String? upiId, String? counterparty}) =>
-      _byPattern[upiId?.toLowerCase()] ??
-      _byPattern[counterparty?.toLowerCase()] ??
+      _byPattern[upiId == null ? null : _normalize(upiId)] ??
+      _byPattern[counterparty == null ? null : _normalize(counterparty)] ??
       defaultCategory;
 }
 
@@ -56,7 +62,7 @@ Future<void> upsertRule(
   String pattern,
   String category,
 ) async {
-  final cat = category.trim();
+  final cat = category.trim().toLowerCase();
   if (cat.isEmpty) throw ArgumentError.value(category, 'category', 'empty');
   await db
       .into(db.categoryRules)
