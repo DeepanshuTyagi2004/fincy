@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/api/api_client.dart';
 import '../../app/api/api_exception.dart';
 import '../../app/api/api_providers.dart';
+import '../../app/auth/auth_state.dart';
 import 'splits_models.dart';
 
 /// What `POST /v1/splits` takes. [ticket] and [waited] come after a countdown.
@@ -50,6 +51,16 @@ class SplitsRepository {
     for (final g in await _api.get('/v1/groups') as List<Object?>)
       Group.fromJson(g! as Map<String, Object?>),
   ];
+
+  /// Creates a group of the user and the Fincy users in [memberUserIds].
+  Future<Group> createGroup(String name, List<String> memberUserIds) async =>
+      Group.fromJson(
+        await _api.post(
+              '/v1/groups',
+              body: {'name': name, 'memberUserIds': memberUserIds},
+            )
+            as Map<String, Object?>,
+      );
 
   Future<GroupDetail> group(String id) async => GroupDetail.fromJson(
     await _api.get('/v1/groups/$id') as Map<String, Object?>,
@@ -101,9 +112,11 @@ class SplitsRepository {
   }
 }
 
-final splitsRepositoryProvider = Provider<SplitsRepository>(
-  (ref) => SplitsRepository(ref.watch(apiClientProvider)),
-);
+final splitsRepositoryProvider = Provider<SplitsRepository>((ref) {
+  // A new sign-in is a new user: everything read for the last one is dropped.
+  ref.watch(authStateProvider);
+  return SplitsRepository(ref.watch(apiClientProvider));
+});
 
 final meIdProvider = FutureProvider<String>(
   (ref) => ref.watch(splitsRepositoryProvider).meId(),

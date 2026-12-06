@@ -1141,25 +1141,25 @@ abstract class AppLocalizations {
   /// Splits: Pay with UPI
   ///
   /// In en, this message translates to:
-  /// **'Pay with UPI'**
+  /// **'Pay via UPI'**
   String get splitsPayUpi;
 
   /// Splits: I already paid
   ///
   /// In en, this message translates to:
-  /// **'I already paid'**
+  /// **'Record a payment'**
   String get splitsRecordPaid;
 
   /// Splits: Their UPI ID (optional)
   ///
   /// In en, this message translates to:
-  /// **'Their UPI ID (optional)'**
+  /// **'Their UPI ID'**
   String get splitsUpiId;
 
   /// Splits: No UPI app found. Pay another way, then tap "I already paid"
   ///
   /// In en, this message translates to:
-  /// **'No UPI app found. Pay another way, then tap \"I already paid\".'**
+  /// **'No UPI app found. Pay another way, then tap \"Record a payment\".'**
   String get splitsNoUpiApp;
 
   /// Splits: Enter an amount above zero.
@@ -1395,6 +1395,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More'**
   String get splitsMoreLabel;
+
+  /// Splits: Enter their UPI ID, like name@bank, to pay in your UPI app.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter their UPI ID, like name@bank, to pay in your UPI app.'**
+  String get splitsUpiHint;
+
+  /// Splits: Did you pay {amount} to {name}?
+  ///
+  /// In en, this message translates to:
+  /// **'Did you pay {amount} to {name}?'**
+  String splitsPaidConfirmTitle(String amount, String name);
+
+  /// Splits: Yes, I paid
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I paid'**
+  String get splitsPaidYes;
+
+  /// Splits: No, not yet
+  ///
+  /// In en, this message translates to:
+  /// **'No, not yet'**
+  String get splitsPaidNo;
+
+  /// Splits: New group
+  ///
+  /// In en, this message translates to:
+  /// **'New group'**
+  String get splitsNewGroup;
+
+  /// Splits: Group name
+  ///
+  /// In en, this message translates to:
+  /// **'Group name'**
+  String get splitsGroupName;
+
+  /// Splits: Give the group a name.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the group a name.'**
+  String get splitsGroupNameInvalid;
+
+  /// Splits: Add people
+  ///
+  /// In en, this message translates to:
+  /// **'Add people'**
+  String get splitsGroupMembers;
+
+  /// Splits: Create group
+  ///
+  /// In en, this message translates to:
+  /// **'Create group'**
+  String get splitsGroupCreate;
+
+  /// Splits: Could not create the group. Try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the group. Try again.'**
+  String get splitsGroupFailed;
+
+  /// Splits: Only you for now. People who join Fincy later can be added.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you for now. People who join Fincy later can be added.'**
+  String get splitsGroupOnlyYou;
+
+  /// Splits: Choose a category
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category'**
+  String get splitsCategoryTitle;
+
+  /// Name of the food spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get categoryFood;
+
+  /// Name of the groceries spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries'**
+  String get categoryGroceries;
+
+  /// Name of the transport spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get categoryTransport;
+
+  /// Name of the fuel spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel'**
+  String get categoryFuel;
+
+  /// Name of the shopping spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get categoryShopping;
+
+  /// Name of the rent spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent'**
+  String get categoryRent;
+
+  /// Name of the utilities spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Utilities'**
+  String get categoryUtilities;
+
+  /// Name of the subscriptions spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get categorySubscriptions;
+
+  /// Name of the entertainment spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Entertainment'**
+  String get categoryEntertainment;
+
+  /// Name of the travel spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get categoryTravel;
+
+  /// Name of the personal transfer spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal transfer'**
+  String get categoryPersonalTransfer;
+
+  /// Name of the other spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get categoryOther;
 }
 
 class _AppLocalizationsDelegate

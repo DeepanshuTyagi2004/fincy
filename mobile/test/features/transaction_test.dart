@@ -115,13 +115,31 @@ void main() {
       expect(find.text('₹1,100 · 6 payments'), findsOneWidget);
     });
 
-    shellTest('Change category opens the coming-soon sheet', (tester) async {
+    shellTest('Change category stores a user rule for the payee', (
+      tester,
+    ) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/3');
       await tester.tap(find.text('Change category'));
       await tester.pumpAndSettle();
-      expect(find.byType(ComingSoonSheet), findsOneWidget);
-      expect(find.text('Change category is coming soon'), findsOneWidget);
+      expect(find.text('Choose a category'), findsOneWidget);
+      await tester.tap(find.text('Groceries'));
+      await tester.pumpAndSettle();
+      final rules = (await tester.runAsync(engine.rules))!;
+      expect(rules, hasLength(1));
+      expect(rules.single.category, 'groceries');
+      expect(rules.single.source, 'you');
+      expect(find.text('Choose a category'), findsNothing);
+    });
+
+    shellTest('dismissing the category picker stores nothing', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/3');
+      await tester.tap(find.text('Change category'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect((await tester.runAsync(engine.rules))!, isEmpty);
     });
 
     shellTest('Split this opens the split screen with this payment', (
@@ -142,9 +160,10 @@ void main() {
       expect(find.text('More'), findsOneWidget);
       await tester.tap(find.text('Change category').last);
       await tester.pumpAndSettle();
-      expect(find.byType(ComingSoonSheet), findsOneWidget);
-      await tester.tap(find.text('Close'));
+      expect(find.text('Choose a category'), findsOneWidget);
+      await tester.tap(find.text('Food'));
       await tester.pumpAndSettle();
+      expect((await tester.runAsync(engine.rules))!.single.category, 'food');
 
       await tester.tap(find.byKey(const ValueKey('txn-more')));
       await tester.pumpAndSettle();

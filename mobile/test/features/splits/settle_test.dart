@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:fincy/features/splits/person_page.dart';
+import 'package:fincy/features/splits/settle_page.dart';
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/features/splits/upi.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
@@ -66,7 +68,35 @@ void main() {
       expect((_settlements(api).single! as Map)['groupId'], flatId);
     });
 
-    shellTest('Pay with UPI opens the UPI app, then records', (tester) async {
+    Future<void> enterVpa(WidgetTester tester, String vpa) async {
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Their UPI ID'),
+        vpa,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    FincyButton button(WidgetTester tester, String label) =>
+        tester.widget<FincyButton>(find.widgetWithText(FincyButton, label));
+
+    shellTest('Pay via UPI needs a valid UPI ID', (tester) async {
+      await openSplits(tester, _api(), location: '/settle/$priyaId');
+      expect(find.text('Paying'), findsOneWidget);
+      expect(find.text('You owe Priya Nair ₹350'), findsOneWidget);
+      expect(find.textContaining('name@bank'), findsOneWidget);
+      expect(button(tester, 'Pay via UPI').onPressed, isNull);
+      await enterVpa(tester, 'priya@');
+      expect(button(tester, 'Pay via UPI').onPressed, isNull);
+      await enterVpa(tester, 'priya@okbank');
+      expect(button(tester, 'Pay via UPI').onPressed, isNotNull);
+      expect(find.textContaining('name@bank'), findsNothing);
+      // Recording without UPI is always there.
+      expect(button(tester, 'Record a payment').onPressed, isNotNull);
+    });
+
+    shellTest('Pay via UPI opens the app, asks, then records on yes', (
+      tester,
+    ) async {
       final api = _api();
       final opened = <Uri>[];
       await openSplits(
@@ -80,44 +110,110 @@ void main() {
           }),
         ],
       );
-      expect(find.text('Paying'), findsOneWidget);
-      expect(find.text('You owe Priya Nair ₹350'), findsOneWidget);
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Their UPI ID (optional)'),
-        'priya@upi',
-      );
-      await tester.tap(find.text('Pay with UPI'));
+      await enterVpa(tester, 'priya@okbank');
+      await tester.tap(find.text('Pay via UPI'));
       await tester.pumpAndSettle();
-      expect(opened.single.scheme, 'upi');
-      expect(opened.single.queryParameters['am'], '350.00');
-      expect(opened.single.queryParameters['pa'], 'priya@upi');
-      expect(opened.single.queryParameters['pn'], 'Priya Nair');
+      expect(opened.single.queryParameters, {
+        'pa': 'priya@okbank',
+        'pn': 'Priya Nair',
+        'am': '350.00',
+        'cu': 'INR',
+        'tn': 'Fincy settle up',
+      });
+      // Opening the app records nothing yet.
+      expect(find.text('Did you pay ₹350.00 to Priya Nair?'), findsOneWidget);
+      expect(_settlements(api), isEmpty);
+      await tester.tap(find.text('Yes, I paid'));
+      await tester.pumpAndSettle();
       expect(_settlements(api), [
         {'withUserId': priyaId, 'paise': 35000, 'direction': 'paid'},
       ]);
     });
 
-    shellTest('no UPI app: nothing is recorded and the user is told', (
-      tester,
-    ) async {
+    shellTest('answering no records nothing', (tester) async {
       final api = _api();
       await openSplits(
         tester,
         api,
         location: '/settle/$priyaId',
-        overrides: [urlOpenerProvider.overrideWithValue((_) async => false)],
+        overrides: [urlOpenerProvider.overrideWithValue((_) async => true)],
       );
-      await tester.tap(find.text('Pay with UPI'));
+      await enterVpa(tester, 'priya@okbank');
+      await tester.tap(find.text('Pay via UPI'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('No UPI app found'), findsOneWidget);
+      await tester.tap(find.text('No, not yet'));
+      await tester.pumpAndSettle();
       expect(_settlements(api), isEmpty);
-      // "I already paid" still works, without opening anything.
-      await tester.tap(find.text('I already paid'));
-      await tester.pumpAndSettle();
-      expect((_settlements(api).single! as Map)['direction'], 'paid');
+      expect(find.byType(SettlePage), findsOneWidget);
+      expect(button(tester, 'Pay via UPI').onPressed, isNotNull);
     });
 
-    shellTest('a failed settlement shows an error and can retry', (
+    for (final throws in [false, true]) {
+      shellTest('no UPI app (throws: $throws): nothing is recorded', (
+        tester,
+      ) async {
+        final api = _api();
+        await openSplits(
+          tester,
+          api,
+          location: '/settle/$priyaId',
+          overrides: [
+            urlOpenerProvider.overrideWithValue(
+              (_) async => throws ? throw StateError('no app') : false,
+            ),
+          ],
+        );
+        await enterVpa(tester, 'priya@okbank');
+        await tester.tap(find.text('Pay via UPI'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('No UPI app found'), findsOneWidget);
+        expect(find.textContaining('Did you pay'), findsNothing);
+        expect(_settlements(api), isEmpty);
+      });
+    }
+
+    shellTest('Pay via UPI refuses a zero amount before opening anything', (
+      tester,
+    ) async {
+      var opened = 0;
+      await openSplits(
+        tester,
+        _api(),
+        location: '/settle/$priyaId',
+        overrides: [
+          urlOpenerProvider.overrideWithValue((_) async => ++opened > 0),
+        ],
+      );
+      await enterVpa(tester, 'priya@okbank');
+      await tester.enterText(find.widgetWithText(TextField, '350'), '0');
+      await tester.tap(find.text('Pay via UPI'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter an amount above zero.'), findsOneWidget);
+      expect(opened, 0);
+    });
+
+    shellTest('Record a payment without UPI posts paid and never opens UPI', (
+      tester,
+    ) async {
+      final api = _api();
+      var opened = 0;
+      await openSplits(
+        tester,
+        api,
+        location: '/settle/$priyaId',
+        overrides: [
+          urlOpenerProvider.overrideWithValue((_) async => ++opened > 0),
+        ],
+      );
+      await tester.tap(find.text('Record a payment'));
+      await tester.pumpAndSettle();
+      expect(_settlements(api), [
+        {'withUserId': priyaId, 'paise': 35000, 'direction': 'paid'},
+      ]);
+      expect(opened, 0);
+    });
+
+    shellTest('a failed recording after UPI only offers Try again', (
       tester,
     ) async {
       final api = splitsApi()
@@ -125,14 +221,28 @@ void main() {
           FakeReply(500, {'error': 'x'}),
           FakeReply(201, {}),
         ]);
-      await openSplits(tester, api, location: '/settle/$rohanId');
-      await tester.tap(find.text('Record a payment I received'));
+      var opened = 0;
+      await openSplits(
+        tester,
+        api,
+        location: '/settle/$priyaId',
+        overrides: [
+          urlOpenerProvider.overrideWithValue((_) async => ++opened > 0),
+        ],
+      );
+      await enterVpa(tester, 'priya@okbank');
+      await tester.tap(find.text('Pay via UPI'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yes, I paid'));
       await tester.pumpAndSettle();
       expect(find.text('Could not record this. Try again.'), findsOneWidget);
-      await tester.tap(find.text('Record a payment I received'));
+      // The UPI app cannot be opened again for this payment.
+      expect(find.text('Pay via UPI'), findsNothing);
+      expect(find.text('Record a payment'), findsNothing);
+      await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      expect(find.text('Could not record this. Try again.'), findsNothing);
       expect(api.count('POST', '/v1/settlements'), 2);
+      expect(opened, 1);
     });
 
     shellTest('a pending person is settled on this device only', (
@@ -144,7 +254,9 @@ void main() {
       await tester.tap(find.text('Record a payment I received'));
       await tester.pumpAndSettle();
       expect(api.count('POST', '/v1/settlements'), 0);
-      final saved = jsonDecode(utf8.decode(keys.values['pending_people']!));
+      final saved = jsonDecode(
+        utf8.decode(keys.values['pending_people_$meId']!),
+      );
       final entries = (saved as Map)['entries']! as List;
       expect((entries.last as Map)['paise'], -81000);
     });
@@ -154,9 +266,11 @@ void main() {
     ) async {
       final keys = await keysWithKabir(owes: -20000);
       await openSplits(tester, _api(), location: '/settle/p-kabir', keys: keys);
-      await tester.tap(find.text('I already paid'));
+      await tester.tap(find.text('Record a payment'));
       await tester.pumpAndSettle();
-      final saved = jsonDecode(utf8.decode(keys.values['pending_people']!));
+      final saved = jsonDecode(
+        utf8.decode(keys.values['pending_people_$meId']!),
+      );
       expect(((saved as Map)['entries']! as List).last['paise'], 20000);
     });
 
@@ -200,7 +314,7 @@ void main() {
         size: const Size(320, 568),
       );
       await tester.scrollUntilVisible(
-        find.text('I already paid'),
+        find.text('Record a payment'),
         200,
         scrollable: find.byType(Scrollable).first,
       );

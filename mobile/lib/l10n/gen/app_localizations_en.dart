@@ -646,17 +646,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsRecordReceived => 'Record a payment I received';
 
   @override
-  String get splitsPayUpi => 'Pay with UPI';
+  String get splitsPayUpi => 'Pay via UPI';
 
   @override
-  String get splitsRecordPaid => 'I already paid';
+  String get splitsRecordPaid => 'Record a payment';
 
   @override
-  String get splitsUpiId => 'Their UPI ID (optional)';
+  String get splitsUpiId => 'Their UPI ID';
 
   @override
   String get splitsNoUpiApp =>
-      'No UPI app found. Pay another way, then tap \"I already paid\".';
+      'No UPI app found. Pay another way, then tap \"Record a payment\".';
 
   @override
   String get splitsAmountInvalid => 'Enter an amount above zero.';
@@ -787,4 +787,80 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsMoreLabel => 'More';
+
+  @override
+  String get splitsUpiHint =>
+      'Enter their UPI ID, like name@bank, to pay in your UPI app.';
+
+  @override
+  String splitsPaidConfirmTitle(String amount, String name) {
+    return 'Did you pay $amount to $name?';
+  }
+
+  @override
+  String get splitsPaidYes => 'Yes, I paid';
+
+  @override
+  String get splitsPaidNo => 'No, not yet';
+
+  @override
+  String get splitsNewGroup => 'New group';
+
+  @override
+  String get splitsGroupName => 'Group name';
+
+  @override
+  String get splitsGroupNameInvalid => 'Give the group a name.';
+
+  @override
+  String get splitsGroupMembers => 'Add people';
+
+  @override
+  String get splitsGroupCreate => 'Create group';
+
+  @override
+  String get splitsGroupFailed => 'Could not create the group. Try again.';
+
+  @override
+  String get splitsGroupOnlyYou =>
+      'Only you for now. People who join Fincy later can be added.';
+
+  @override
+  String get splitsCategoryTitle => 'Choose a category';
+
+  @override
+  String get categoryFood => 'Food';
+
+  @override
+  String get categoryGroceries => 'Groceries';
+
+  @override
+  String get categoryTransport => 'Transport';
+
+  @override
+  String get categoryFuel => 'Fuel';
+
+  @override
+  String get categoryShopping => 'Shopping';
+
+  @override
+  String get categoryRent => 'Rent';
+
+  @override
+  String get categoryUtilities => 'Utilities';
+
+  @override
+  String get categorySubscriptions => 'Subscriptions';
+
+  @override
+  String get categoryEntertainment => 'Entertainment';
+
+  @override
+  String get categoryTravel => 'Travel';
+
+  @override
+  String get categoryPersonalTransfer => 'Personal transfer';
+
+  @override
+  String get categoryOther => 'Other';
 }

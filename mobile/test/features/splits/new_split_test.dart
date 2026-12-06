@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:fincy/features/splits/countdown_page.dart';
 import 'package:fincy/features/splits/limit_page.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
+import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/fincy_button.dart';
@@ -164,7 +165,9 @@ void main() {
         jsonEncode(api.requests.map((r) => r.body).toList()),
         isNot(contains('9811111111')),
       );
-      final saved = jsonDecode(utf8.decode(keys.values['pending_people']!));
+      final saved = jsonDecode(
+        utf8.decode(keys.values['pending_people_$meId']!),
+      );
       final entries = (saved as Map)['entries']! as List;
       expect(entries.single['paise'], 27000);
       expect((saved['members']! as List).single['phone'], '+919811111111');
@@ -200,8 +203,109 @@ void main() {
       await tester.pumpAndSettle();
       await _tap(tester, find.text('Save split'));
       expect(_posts(api), isEmpty);
-      final saved = jsonDecode(utf8.decode(keys.values['pending_people']!));
+      final saved = jsonDecode(
+        utf8.decode(keys.values['pending_people_$meId']!),
+      );
       expect(((saved as Map)['entries']! as List).single['paise'], 10000);
+    });
+
+    shellTest('only people not on Fincy: no server call at all', (
+      tester,
+    ) async {
+      final api = _api();
+      final keys = await keysWithKabir(owes: 0);
+      await openSplits(tester, api, location: '/split/new', keys: keys);
+      await _fill(tester, 'Amount (₹)', '100');
+      await _tap(tester, _chip('Kabir Shah'));
+      await _tap(tester, find.text('Save split'));
+      expect(_posts(api), isEmpty);
+      expect(api.count('POST', '/v1/splits/ticket'), 0);
+      final saved = jsonDecode(
+        utf8.decode(keys.values['pending_people_$meId']!),
+      );
+      expect(((saved as Map)['entries']! as List).single['paise'], 5000);
+      expect(find.byType(SplitsPage), findsOneWidget);
+    });
+
+    shellTest('a blocked mixed split saves nothing on the device', (
+      tester,
+    ) async {
+      final api = _api(
+        posts: const [
+          FakeReply(402, {'error': 'split_limit'}),
+        ],
+      );
+      final keys = await keysWithKabir(owes: 0);
+      await openSplits(tester, api, location: '/split/new', keys: keys);
+      await _fill(tester, 'Amount (₹)', '900');
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, _chip('Kabir Shah'));
+      await _tap(tester, find.text('Save split'));
+      expect(find.byType(LimitPage), findsOneWidget);
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+      // The form is intact and nothing was written for Kabir.
+      expect(find.byType(NewSplitPage), findsOneWidget);
+      expect(tester.widget<FilterChip>(_chip('Kabir Shah')).selected, isTrue);
+      final saved = jsonDecode(
+        utf8.decode(keys.values['pending_people_$meId']!),
+      );
+      expect((saved as Map)['entries'], isEmpty);
+    });
+
+    shellTest('people not on Fincy in a group stay in its splits', (
+      tester,
+    ) async {
+      final api = _api();
+      final keys = await keysWithKabir(owes: 0);
+      final store = PendingStore(keys, meId);
+      final state = await store.read();
+      await store.write(
+        PendingState(
+          members: state.members,
+          entries: state.entries,
+          groups: const {
+            flatId: ['p-kabir'],
+          },
+        ),
+      );
+      await openSplits(tester, api, location: '/split/new', keys: keys);
+      await _fill(tester, 'Amount (₹)', '1200');
+      await _tap(tester, _chip('Flat 302'));
+      expect(tester.widget<FilterChip>(_chip('Kabir Shah')).selected, isTrue);
+      // It cannot be switched off.
+      await _tap(tester, _chip('Kabir Shah'));
+      expect(tester.widget<FilterChip>(_chip('Kabir Shah')).selected, isTrue);
+      await _tap(tester, find.text('Save split'));
+      final body = _body(_posts(api).single);
+      expect(body['groupId'], flatId);
+      // Four ways: 300 each; the server gets three of them.
+      expect(body['paise'], 90000);
+      expect((body['shares']! as List), hasLength(3));
+      final saved = jsonDecode(
+        utf8.decode(keys.values['pending_people_$meId']!),
+      );
+      expect(((saved as Map)['entries']! as List).single['paise'], 30000);
+    });
+
+    shellTest('a person picked before choosing a group stays in the split', (
+      tester,
+    ) async {
+      final api = _api();
+      final keys = await keysWithKabir(owes: 0);
+      await openSplits(tester, api, location: '/split/new', keys: keys);
+      await _fill(tester, 'Amount (₹)', '900');
+      await _tap(tester, _chip('Kabir Shah'));
+      await _tap(tester, _chip('Flat 302'));
+      expect(tester.widget<FilterChip>(_chip('Kabir Shah')).selected, isTrue);
+      await _tap(tester, find.text('Save split'));
+      final body = _body(_posts(api).single);
+      expect(body['groupId'], flatId);
+      expect((body['shares']! as List), hasLength(3));
+      final saved = jsonDecode(
+        utf8.decode(keys.values['pending_people_$meId']!),
+      );
+      expect(((saved as Map)['entries']! as List).single['paise'], 22500);
     });
 
     shellTest('a group split sends the group and every member', (tester) async {

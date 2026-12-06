@@ -7,6 +7,7 @@ import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/onboarding/welcome_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
@@ -60,6 +61,27 @@ void main() {
     await run(tester);
     expect(find.byType(WelcomePage), findsOneWidget);
     expect(find.byType(HomePage), findsNothing);
+    await finish(tester);
+  });
+
+  Future<void> seedPending() => PendingStore(keys, 'u1').write(
+    const PendingState(
+      members: [PendingMember(id: 'p-1', name: 'Kabir', phone: '1')],
+    ),
+  );
+
+  testWidgets('a fresh install wipes leftover pending people', (tester) async {
+    await seedPending();
+    await run(tester);
+    expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
+    await finish(tester);
+  });
+
+  testWidgets('a returning user keeps their pending people', (tester) async {
+    await markOnboarded(keys);
+    await seedPending();
+    await run(tester);
+    expect((await PendingStore(keys, 'u1').read()).members, hasLength(1));
     await finish(tester);
   });
 
@@ -196,10 +218,11 @@ void main() {
       await tester.tap(find.widgetWithText(FincyButton, 'Start fresh').last);
       await _untilWelcome(tester);
       expect(find.byType(WelcomePage), findsOneWidget);
-      // Start over writes both keys and reads none of them.
+      // Start over writes both keys and reads none of them (the first-run flag
+      // and the pending-people index are read for the fresh-install wipe).
       expect(store.values['ledger_db_key'], hasLength(32));
       expect(store.values['fingerprint_key'], hasLength(32));
-      expect(store.readNames, ['onboarding_done']);
+      expect(store.readNames, ['onboarding_done', 'pending_people_index']);
       await finish(tester);
     });
 

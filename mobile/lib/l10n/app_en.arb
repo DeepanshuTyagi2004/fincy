@@ -872,19 +872,19 @@
   "@splitsRecordReceived": {
     "description": "Splits: Record a payment I received"
   },
-  "splitsPayUpi": "Pay with UPI",
+  "splitsPayUpi": "Pay via UPI",
   "@splitsPayUpi": {
     "description": "Splits: Pay with UPI"
   },
-  "splitsRecordPaid": "I already paid",
+  "splitsRecordPaid": "Record a payment",
   "@splitsRecordPaid": {
     "description": "Splits: I already paid"
   },
-  "splitsUpiId": "Their UPI ID (optional)",
+  "splitsUpiId": "Their UPI ID",
   "@splitsUpiId": {
     "description": "Splits: Their UPI ID (optional)"
   },
-  "splitsNoUpiApp": "No UPI app found. Pay another way, then tap \"I already paid\".",
+  "splitsNoUpiApp": "No UPI app found. Pay another way, then tap \"Record a payment\".",
   "@splitsNoUpiApp": {
     "description": "Splits: No UPI app found. Pay another way, then tap \"I already paid\""
   },
@@ -1058,5 +1058,109 @@
   "splitsMoreLabel": "More",
   "@splitsMoreLabel": {
     "description": "Splits: More"
+  },
+  "splitsUpiHint": "Enter their UPI ID, like name@bank, to pay in your UPI app.",
+  "@splitsUpiHint": {
+    "description": "Splits: Enter their UPI ID, like name@bank, to pay in your UPI app."
+  },
+  "splitsPaidConfirmTitle": "Did you pay {amount} to {name}?",
+  "@splitsPaidConfirmTitle": {
+    "description": "Splits: Did you pay {amount} to {name}?",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsPaidYes": "Yes, I paid",
+  "@splitsPaidYes": {
+    "description": "Splits: Yes, I paid"
+  },
+  "splitsPaidNo": "No, not yet",
+  "@splitsPaidNo": {
+    "description": "Splits: No, not yet"
+  },
+  "splitsNewGroup": "New group",
+  "@splitsNewGroup": {
+    "description": "Splits: New group"
+  },
+  "splitsGroupName": "Group name",
+  "@splitsGroupName": {
+    "description": "Splits: Group name"
+  },
+  "splitsGroupNameInvalid": "Give the group a name.",
+  "@splitsGroupNameInvalid": {
+    "description": "Splits: Give the group a name."
+  },
+  "splitsGroupMembers": "Add people",
+  "@splitsGroupMembers": {
+    "description": "Splits: Add people"
+  },
+  "splitsGroupCreate": "Create group",
+  "@splitsGroupCreate": {
+    "description": "Splits: Create group"
+  },
+  "splitsGroupFailed": "Could not create the group. Try again.",
+  "@splitsGroupFailed": {
+    "description": "Splits: Could not create the group. Try again."
+  },
+  "splitsGroupOnlyYou": "Only you for now. People who join Fincy later can be added.",
+  "@splitsGroupOnlyYou": {
+    "description": "Splits: Only you for now. People who join Fincy later can be added."
+  },
+  "splitsCategoryTitle": "Choose a category",
+  "@splitsCategoryTitle": {
+    "description": "Splits: Choose a category"
+  },
+  "categoryFood": "Food",
+  "@categoryFood": {
+    "description": "Name of the food spending category."
+  },
+  "categoryGroceries": "Groceries",
+  "@categoryGroceries": {
+    "description": "Name of the groceries spending category."
+  },
+  "categoryTransport": "Transport",
+  "@categoryTransport": {
+    "description": "Name of the transport spending category."
+  },
+  "categoryFuel": "Fuel",
+  "@categoryFuel": {
+    "description": "Name of the fuel spending category."
+  },
+  "categoryShopping": "Shopping",
+  "@categoryShopping": {
+    "description": "Name of the shopping spending category."
+  },
+  "categoryRent": "Rent",
+  "@categoryRent": {
+    "description": "Name of the rent spending category."
+  },
+  "categoryUtilities": "Utilities",
+  "@categoryUtilities": {
+    "description": "Name of the utilities spending category."
+  },
+  "categorySubscriptions": "Subscriptions",
+  "@categorySubscriptions": {
+    "description": "Name of the subscriptions spending category."
+  },
+  "categoryEntertainment": "Entertainment",
+  "@categoryEntertainment": {
+    "description": "Name of the entertainment spending category."
+  },
+  "categoryTravel": "Travel",
+  "@categoryTravel": {
+    "description": "Name of the travel spending category."
+  },
+  "categoryPersonalTransfer": "Personal transfer",
+  "@categoryPersonalTransfer": {
+    "description": "Name of the personal transfer spending category."
+  },
+  "categoryOther": "Other",
+  "@categoryOther": {
+    "description": "Name of the other spending category."
   }
 }

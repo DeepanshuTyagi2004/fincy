@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/splits/pending_people.dart';
+import '../providers.dart';
 import '../routes.dart';
 
 /// The onboarding screens after sign-in, in order.
@@ -46,7 +50,17 @@ class AuthNotifier extends Notifier<AuthState> {
   @override
   AuthState build() => ref.watch(initialAuthStateProvider);
 
-  void signOut() => state = const SignedOut();
+  /// Signing out (and so deleting the account) also erases the people not on
+  /// Fincy that this device keeps for splits.
+  void signOut() {
+    state = const SignedOut();
+    try {
+      unawaited(wipePendingPeople(ref.read(keyStoreProvider)));
+    } on Object {
+      // No key store in this scope (a test); nothing to wipe.
+    }
+  }
+
   void startOnboarding(OnboardingStep step) => state = Onboarding(step);
   void lock() => state = const Locked();
   void ready() => state = const Ready();

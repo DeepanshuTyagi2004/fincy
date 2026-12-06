@@ -86,12 +86,21 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
     Map<String, _Who> directory,
     GroupDetail? group,
     String me,
+    PendingState state,
   ) => [
     if (_groupId != null && group != null)
       for (final m in group.members)
         if (m.userId != me) _Who(m.userId, m.name, m.orbHue),
+    // People not on Fincy that were put in this group stay in its splits.
+    if (_groupId != null)
+      for (final m in state.inGroup(_groupId!))
+        _Who(m.id, m.name, null, pending: true),
     for (final id in _picked)
-      if (directory[id] != null && (directory[id]!.pending || _groupId == null))
+      if (directory[id] != null &&
+          (_groupId == null
+              ? true
+              : directory[id]!.pending &&
+                    !state.inGroup(_groupId!).any((m) => m.id == id)))
         directory[id]!,
   ];
 
@@ -197,7 +206,9 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
     });
     try {
       final repo = ref.read(splitsRepositoryProvider);
-      var outcome = sent < 1
+      // A split with nobody on Fincy besides the user is local only: no
+      // server call, so no free daily split is used for it.
+      var outcome = people.every((p) => p.pending)
           ? const SplitSaved()
           : await repo.createSplit(request());
       if (outcome is SplitNeedsCountdown) {
@@ -273,7 +284,12 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
         for (final m in state.members)
           m.id: _Who(m.id, m.name, null, pending: true),
       };
-      final people = _participants(directory, group?.value, me.requireValue);
+      final people = _participants(
+        directory,
+        group?.value,
+        me.requireValue,
+        state,
+      );
       body = _form(
         context,
         me: me.requireValue,
@@ -310,7 +326,7 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
     final total = _total;
     final shares = _shares(people);
     final everyone = <_Who>[_Who('me', l10n.splitsYou, null), ...people];
-    List<_Who> peopleNow() => _participants(directory, groupDetail, me);
+    List<_Who> peopleNow() => _participants(directory, groupDetail, me, state);
 
     Widget chip(_Who who, bool selected, VoidCallback onTap) => FilterChip(
       avatar: PersonOrb(id: who.id, hue: who.hue, size: SplitsTokens.chipOrb),
@@ -401,11 +417,15 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
                   if (m.userId != me)
                     chip(_Who(m.userId, m.name, m.orbHue), true, () {}),
               for (final m in state.members)
-                chip(
-                  directory[m.id]!,
-                  _picked.contains(m.id),
-                  () => _toggle(m.id, peopleNow),
-                ),
+                if (_groupId != null &&
+                    state.inGroup(_groupId!).any((g) => g.id == m.id))
+                  chip(directory[m.id]!, true, () {})
+                else
+                  chip(
+                    directory[m.id]!,
+                    _picked.contains(m.id),
+                    () => _toggle(m.id, peopleNow),
+                  ),
               ActionChip(
                 avatar: const Icon(Icons.person_add_alt_1_rounded),
                 label: Text(l10n.splitsAddPerson),

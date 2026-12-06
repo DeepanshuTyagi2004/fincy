@@ -148,25 +148,36 @@ class _Content extends StatelessWidget {
                 ),
               ),
             ),
-          if (groups.isNotEmpty) ...[
-            Entrance(index: 1, child: SectionHeader(title: l10n.splitsGroups)),
-            const SizedBox(height: Space.s12),
+          ...[
             Entrance(
-              index: 2,
-              child: GlassPanel(
-                child: Column(
-                  children: separated([
-                    for (final g in groups)
-                      OrbRow(
-                        leading: PersonOrb(id: g.id, size: SplitsTokens.rowOrb),
-                        title: g.name,
-                        subtitle: l10n.splitsMembersCount(g.memberCount),
-                        onTap: () => context.push(Routes.groupOf(g.id)),
-                      ),
-                  ]),
-                ),
+              index: 1,
+              child: SectionHeader(
+                title: l10n.splitsGroups,
+                actionLabel: l10n.splitsNewGroup,
+                onAction: () => context.push(Routes.groupNew),
               ),
             ),
+            const SizedBox(height: Space.s12),
+            if (groups.isNotEmpty)
+              Entrance(
+                index: 2,
+                child: GlassPanel(
+                  child: Column(
+                    children: separated([
+                      for (final g in groups)
+                        OrbRow(
+                          leading: PersonOrb(
+                            id: g.id,
+                            size: SplitsTokens.rowOrb,
+                          ),
+                          title: g.name,
+                          subtitle: l10n.splitsMembersCount(g.memberCount),
+                          onTap: () => context.push(Routes.groupOf(g.id)),
+                        ),
+                    ]),
+                  ),
+                ),
+              ),
             const SizedBox(height: Space.s24),
           ],
           if (balances.isNotEmpty || pending.members.isNotEmpty) ...[

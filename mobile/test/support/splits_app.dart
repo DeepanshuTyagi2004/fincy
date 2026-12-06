@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'fake_api.dart';
 import 'memory_key_store.dart';
 import 'shell_harness.dart';
+import 'splits_harness.dart' show meId;
 
 /// Pumps the real app at [location] with [api] as the backend. Reduced motion
 /// is on: orbs and rings animate for ever and would stop `pumpAndSettle`.
@@ -41,7 +42,7 @@ Future<MemoryKeyStore> openSplits(
 /// A key store that already holds Kabir (not on Fincy) owing 810.
 Future<MemoryKeyStore> keysWithKabir({int owes = 81000}) async {
   final keys = MemoryKeyStore();
-  await PendingStore(keys).write(
+  await PendingStore(keys, meId).write(
     PendingState(
       members: const [
         PendingMember(

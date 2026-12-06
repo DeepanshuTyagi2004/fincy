@@ -13,6 +13,7 @@ import 'import_lifecycle.dart';
 import 'key_store.dart';
 import 'onboarding_flag.dart';
 import 'providers.dart';
+import '../features/splits/pending_people.dart';
 import 'router.dart';
 import 'startup_error_app.dart';
 import 'theme/fincy_theme.dart';
@@ -67,6 +68,9 @@ Future<Widget> _open({
     startOver: startOver,
   );
   final onboarded = await readOnboarded(keys);
+  // The Keychain survives a reinstall: a first run starts without anyone's
+  // leftover pending people.
+  if (!onboarded) await wipePendingPeople(keys);
   return ProviderScope(
     overrides: [
       engineProvider.overrideWithValue(start.engine),

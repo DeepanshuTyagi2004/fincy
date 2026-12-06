@@ -17,6 +17,7 @@ import '../features/shell/shell_page.dart';
 import '../features/splits/countdown_page.dart';
 import '../features/splits/group_page.dart';
 import '../features/splits/limit_page.dart';
+import '../features/splits/new_group_page.dart';
 import '../features/splits/new_split_page.dart';
 import '../features/splits/person_page.dart';
 import '../features/splits/settle_page.dart';
@@ -107,6 +108,7 @@ GoRouter createRouter({
             : const SplitNewArgs(),
       ),
     ),
+    GoRoute(path: Routes.groupNew, builder: (_, _) => const NewGroupPage()),
     GoRoute(path: Routes.splitWait, builder: (_, _) => const CountdownPage()),
     GoRoute(path: Routes.splitLimit, builder: (_, _) => const LimitPage()),
     GoRoute(

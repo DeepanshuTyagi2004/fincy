@@ -17,6 +17,7 @@ import '../../widgets/rings.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'new_split_page.dart';
+import 'pending_people.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
@@ -49,7 +50,11 @@ class GroupPage extends ConsumerWidget {
     } else if (!detail.hasValue || !me.hasValue) {
       body = LoadingState(message: l10n.splitsLoading);
     } else {
-      body = _Content(group: detail.requireValue, me: me.requireValue);
+      body = _Content(
+        group: detail.requireValue,
+        me: me.requireValue,
+        pending: ref.watch(pendingPeopleProvider).value ?? const PendingState(),
+      );
     }
 
     return FincyScaffold(
@@ -64,10 +69,15 @@ class GroupPage extends ConsumerWidget {
 }
 
 class _Content extends StatelessWidget {
-  const _Content({required this.group, required this.me});
+  const _Content({
+    required this.group,
+    required this.me,
+    required this.pending,
+  });
 
   final GroupDetail group;
   final String me;
+  final PendingState pending;
 
   @override
   Widget build(BuildContext context) {
@@ -164,6 +174,14 @@ class _Content extends StatelessWidget {
                     onTap: () => context.push(
                       Routes.personOf(m.userId, groupId: group.id),
                     ),
+                  ),
+                for (final m in pending.inGroup(group.id))
+                  OrbRow(
+                    leading: PersonOrb(id: m.id, size: SplitsTokens.rowOrb),
+                    title: m.name,
+                    subtitle: l10n.splitsNotOnFincy,
+                    trailing: BalanceAmount(pending.net(m.id)),
+                    onTap: () => context.push(Routes.personOf(m.id)),
                   ),
               ]),
             ),

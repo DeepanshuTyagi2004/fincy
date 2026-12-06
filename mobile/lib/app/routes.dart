@@ -45,6 +45,7 @@ abstract final class Routes {
   static const settle = '/settle/:id';
   static String settleOf(String id, {String? groupId}) =>
       groupId == null ? '/settle/$id' : '/settle/$id?group=$groupId';
+  static const groupNew = '/groups/new';
   static const splitNew = '/split/new';
   static const splitWait = '/split/wait';
   static const splitLimit = '/split/limit';

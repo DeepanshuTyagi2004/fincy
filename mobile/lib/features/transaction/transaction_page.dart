@@ -17,9 +17,9 @@ import '../../widgets/glass_panel.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/states.dart';
 import '../../app/routes.dart';
-import '../shell/coming_soon_sheet.dart';
 import '../splits/more_sheet.dart';
 import '../splits/new_split_page.dart';
+import 'category_sheet.dart';
 import 'entry_display.dart';
 
 /// One transaction, pushed above the shell. An id that is not in the ledger
@@ -57,6 +57,7 @@ class TransactionPage extends ConsumerWidget {
           entry: matches.first,
           all: entries,
           now: ref.watch(nowProvider),
+          onChangeCategory: () => _changeCategory(context, ref, matches.first),
         );
       },
     );
@@ -111,7 +112,7 @@ class TransactionPage extends ConsumerWidget {
                       key: const ValueKey('txn-more'),
                       tooltip: l10n.splitsMoreLabel,
                       icon: const Icon(Icons.more_horiz_rounded),
-                      onPressed: () => _more(context, ledger.value),
+                      onPressed: () => _more(context, ref, ledger.value),
                     ),
                   ),
                 ),
@@ -126,20 +127,36 @@ class TransactionPage extends ConsumerWidget {
 }
 
 extension on TransactionPage {
-  Future<void> _more(BuildContext context, List<LedgerEntry>? entries) async {
+  Future<void> _more(
+    BuildContext context,
+    WidgetRef ref,
+    List<LedgerEntry>? entries,
+  ) async {
     final action = await showMoreSheet(context);
     if (!context.mounted) return;
+    final matches = entries?.where((e) => e.id == id);
+    if (action == null || matches == null || matches.isEmpty) return;
     switch (action) {
       case MoreAction.changeCategory:
-        showComingSoonSheet(context, ComingSoonFeature.changeCategory);
+        await _changeCategory(context, ref, matches.first);
       case MoreAction.split:
-        final matches = entries?.where((e) => e.id == id);
-        if (matches == null || matches.isEmpty) return;
         _startSplit(context, matches.first);
-      case null:
-        break;
     }
   }
+}
+
+/// A user correction (#5): every payment to this UPI ID (or payee) takes the
+/// chosen category from now on.
+Future<void> _changeCategory(
+  BuildContext context,
+  WidgetRef ref,
+  LedgerEntry entry,
+) async {
+  final pattern = entry.upiId ?? entry.payee;
+  if (pattern == null) return;
+  final category = await showCategorySheet(context);
+  if (category == null) return;
+  await ref.read(engineProvider).upsertRule(pattern, category);
 }
 
 /// Opens the split screen with this payment's amount and payee.
@@ -152,7 +169,14 @@ void _startSplit(BuildContext context, LedgerEntry entry) => context.push(
 );
 
 class _Detail extends StatelessWidget {
-  const _Detail({required this.entry, required this.all, required this.now});
+  const _Detail({
+    required this.entry,
+    required this.all,
+    required this.now,
+    required this.onChangeCategory,
+  });
+
+  final VoidCallback onChangeCategory;
 
   final LedgerEntry entry;
   final List<LedgerEntry> all;
@@ -286,10 +310,7 @@ class _Detail extends StatelessWidget {
               secondary: FincyButton(
                 label: l10n.txnChangeCategory,
                 kind: FincyButtonKind.secondary,
-                onPressed: () => showComingSoonSheet(
-                  context,
-                  ComingSoonFeature.changeCategory,
-                ),
+                onPressed: onChangeCategory,
               ),
               primary: FincyButton(
                 label: l10n.txnSplitThis,

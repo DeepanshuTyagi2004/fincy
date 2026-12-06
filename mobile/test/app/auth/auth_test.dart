@@ -7,6 +7,7 @@ import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/router.dart';
 import 'package:fincy/app/routes.dart';
+import 'package:fincy/features/splits/pending_people.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -64,6 +65,25 @@ void main() {
       expect(c.read(authStateProvider), isA<Locked>());
       n.ready();
       expect(c.read(authStateProvider), isA<Ready>());
+    });
+
+    test('signing out wipes the pending people kept on the device', () async {
+      final keys = MemoryKeyStore();
+      await PendingStore(keys, 'u1').write(
+        const PendingState(
+          members: [PendingMember(id: 'p-1', name: 'Kabir', phone: '1')],
+        ),
+      );
+      final c = ProviderContainer(
+        overrides: [
+          keyStoreProvider.overrideWithValue(keys),
+          initialAuthStateProvider.overrideWithValue(const Ready()),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.read(authStateProvider.notifier).signOut();
+      await pumpEventQueue();
+      expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
     });
 
     test('default is signed out; every step has its path', () {

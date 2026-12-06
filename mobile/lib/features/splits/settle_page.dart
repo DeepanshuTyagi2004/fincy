@@ -89,6 +89,10 @@ class _FormState extends ConsumerState<_Form> {
   bool _busy = false;
   String? _error;
 
+  /// A recording that failed: only it can be retried, so the UPI app is never
+  /// opened a second time for the same payment.
+  ({int paise, bool paid})? _retry;
+
   @override
   void dispose() {
     _amount.dispose();
@@ -98,72 +102,105 @@ class _FormState extends ConsumerState<_Form> {
 
   bool get _iOwe => widget.person.net < 0;
 
+  bool get _vpaOk => isValidVpa(_upiId.text.trim());
+
   /// Records the settlement, then goes back. [paid]: the user paid them.
   Future<void> _record(int paise, {required bool paid}) async {
     final person = widget.person;
-    if (person.pending) {
-      await ref.read(pendingPeopleProvider.notifier).addEntries([
-        PendingEntry(
-          memberId: person.id,
-          paise: paid ? paise : -paise,
-          note: null,
-          at: ref.read(nowProvider),
-        ),
-      ]);
-    } else {
-      await ref
-          .read(splitsRepositoryProvider)
-          .settle(
-            withUserId: person.id,
-            paise: paise,
-            paid: paid,
-            groupId: widget.groupId,
-          );
-    }
-    refreshSplits(ref);
-    ref.invalidate(personViewProvider(person.id));
-    if (mounted) leave(context);
-  }
-
-  Future<void> _submit({required bool paid, required bool openUpi}) async {
-    final l10n = AppLocalizations.of(context);
-    final paise = parsePaise(_amount.text);
-    if (paise == null) {
-      setState(() => _error = l10n.splitsAmountInvalid);
-      return;
-    }
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      if (openUpi) {
-        final opened = await ref.read(urlOpenerProvider)(
-          upiPayUri(
-            paise: paise,
-            payeeName: widget.person.name,
-            note: l10n.splitsUpiNote,
-            vpa: _upiId.text.trim(),
+      if (person.pending) {
+        await ref.read(pendingPeopleProvider.notifier).addEntries([
+          PendingEntry(
+            memberId: person.id,
+            paise: paid ? paise : -paise,
+            note: null,
+            at: ref.read(nowProvider),
           ),
-        );
-        if (!opened) {
-          if (mounted) {
-            setState(() {
-              _busy = false;
-              _error = l10n.splitsNoUpiApp;
-            });
-          }
-          return;
-        }
+        ]);
+      } else {
+        await ref
+            .read(splitsRepositoryProvider)
+            .settle(
+              withUserId: person.id,
+              paise: paise,
+              paid: paid,
+              groupId: widget.groupId,
+            );
       }
-      await _record(paise, paid: paid);
+      refreshSplits(ref);
+      ref.invalidate(personViewProvider(person.id));
+      if (mounted) leave(context);
     } on Object {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = l10n.splitsSettleFailed;
+          _retry = (paise: paise, paid: paid);
+          _error = AppLocalizations.of(context).splitsSettleFailed;
         });
       }
+    }
+  }
+
+  int? _validAmount() {
+    final paise = parsePaise(_amount.text);
+    if (paise == null) {
+      setState(() => _error = AppLocalizations.of(context).splitsAmountInvalid);
+    }
+    return paise;
+  }
+
+  Future<void> _recordTapped({required bool paid}) async {
+    final paise = _validAmount();
+    if (paise != null) await _record(paise, paid: paid);
+  }
+
+  /// Opens the UPI app, then asks whether the payment went through: opening
+  /// an app proves nothing about the payment.
+  Future<void> _payViaUpi() async {
+    final l10n = AppLocalizations.of(context);
+    final paise = _validAmount();
+    if (paise == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    var opened = false;
+    try {
+      opened = await ref.read(urlOpenerProvider)(
+        upiPayUri(
+          paise: paise,
+          vpa: _upiId.text.trim(),
+          payeeName: widget.person.name,
+          note: l10n.splitsUpiNote,
+        ),
+      );
+    } on Object {
+      // A platform error means no app could take the link.
+    }
+    if (!mounted) return;
+    if (!opened) {
+      setState(() {
+        _busy = false;
+        _error = l10n.splitsNoUpiApp;
+      });
+      return;
+    }
+    final paid = await showDialog<bool>(
+      context: context,
+      builder: (context) => _PaidDialog(
+        amount: formatRupees(Paise(paise), paise: true),
+        name: widget.person.name,
+      ),
+    );
+    if (!mounted) return;
+    if (paid == true) {
+      await _record(paise, paid: true);
+    } else {
+      setState(() => _busy = false);
     }
   }
 
@@ -258,7 +295,12 @@ class _FormState extends ConsumerState<_Form> {
                     controller: _upiId,
                     keyboardType: TextInputType.emailAddress,
                     autocorrect: false,
-                    decoration: InputDecoration(labelText: l10n.splitsUpiId),
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: l10n.splitsUpiId,
+                      helperText: _vpaOk ? null : l10n.splitsUpiHint,
+                      helperMaxLines: 3,
+                    ),
                   ),
                 ],
               ],
@@ -275,30 +317,74 @@ class _FormState extends ConsumerState<_Form> {
             ),
           ],
           const SizedBox(height: Space.s16),
-          if (_iOwe) ...[
+          if (_retry != null)
+            FincyButton(
+              label: l10n.splitsErrorRetry,
+              onPressed: _busy
+                  ? null
+                  : () => _record(_retry!.paise, paid: _retry!.paid),
+            )
+          else if (_iOwe) ...[
             FincyButton(
               label: l10n.splitsPayUpi,
               icon: Icons.open_in_new_rounded,
-              onPressed: _busy
-                  ? null
-                  : () => _submit(paid: true, openUpi: true),
+              onPressed: _busy || !_vpaOk ? null : _payViaUpi,
             ),
             const SizedBox(height: Space.s12),
             FincyButton(
               label: l10n.splitsRecordPaid,
               kind: FincyButtonKind.secondary,
-              onPressed: _busy
-                  ? null
-                  : () => _submit(paid: true, openUpi: false),
+              onPressed: _busy ? null : () => _recordTapped(paid: true),
             ),
           ] else
             FincyButton(
               label: l10n.splitsRecordReceived,
-              onPressed: _busy
-                  ? null
-                  : () => _submit(paid: false, openUpi: false),
+              onPressed: _busy ? null : () => _recordTapped(paid: false),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// "Did you pay X to the person?" once the UPI app has been opened.
+class _PaidDialog extends StatelessWidget {
+  const _PaidDialog({required this.amount, required this.name});
+
+  final String amount;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Dialog(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(Space.s24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.splitsPaidConfirmTitle(amount, name),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            const SizedBox(height: Space.s24),
+            ButtonPair(
+              secondary: FincyButton(
+                label: l10n.splitsPaidNo,
+                kind: FincyButtonKind.secondary,
+                onPressed: () => Navigator.pop(context, false),
+              ),
+              primary: FincyButton(
+                label: l10n.splitsPaidYes,
+                onPressed: () => Navigator.pop(context, true),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

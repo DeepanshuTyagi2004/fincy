@@ -1,5 +1,6 @@
 import 'package:fincy/features/splits/group_page.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
+import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
 import 'package:fincy/widgets/states.dart';
@@ -45,6 +46,34 @@ void main() {
       expect(find.text('Shared expense'), findsOneWidget);
       expect(find.text('Rohan Mehta paid · 5 Dec 2026'), findsOneWidget);
       expect(find.text('Settled up'), findsNWidgets(2));
+    });
+
+    shellTest('lists the people not on Fincy that were put in the group', (
+      tester,
+    ) async {
+      final keys = await keysWithKabir();
+      final store = PendingStore(keys, meId);
+      final state = await store.read();
+      await store.write(
+        PendingState(
+          members: state.members,
+          entries: state.entries,
+          groups: const {
+            flatId: ['p-kabir'],
+          },
+        ),
+      );
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: '/group/$flatId',
+        keys: keys,
+      );
+      expect(find.text('Kabir Shah'), findsOneWidget);
+      expect(find.text('Not on Fincy yet'), findsOneWidget);
+      await tester.tap(find.text('Kabir Shah'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PersonPage), findsOneWidget);
     });
 
     shellTest('shows owing and an empty expense list', (tester) async {
