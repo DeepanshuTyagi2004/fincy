@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { HttpError } from '../../http/errors.js';
 import { UserSchema, ORB_HUES } from '../users/user.entity.js';
 import { toUserDto } from '../users/user.dto.js';
-import type { FirebaseVerifier } from './firebase.js';
+import type { EntityManager } from '@mikro-orm/postgresql';
+import type { FirebaseAdmin } from './firebase.js';
 import { deleteAccount } from './auth.service.js';
 
 const STEP_UP_MS = 5 * 60 * 1000;
@@ -18,10 +19,13 @@ const OptInBody = z.strictObject({ optIn: z.boolean() });
 const DeleteBody = z.strictObject({ recentIdToken: z.string().min(1).max(8192) });
 
 /** Mounted at `/v1/me` behind `requireAuth`. Every query is scoped to `req.userId`. */
-export function meRouter(firebase: FirebaseVerifier): Router {
+export function meRouter(
+  firebase: FirebaseAdmin,
+  onAccountDeleted?: (em: EntityManager, userId: string) => Promise<void>,
+): Router {
   const router = Router();
 
-  const load = async (em: import('@mikro-orm/postgresql').EntityManager, userId: string) => {
+  const load = async (em: EntityManager, userId: string) => {
     const user = (await em.findOne(UserSchema, { id: userId, deletedAt: null } as never)) as any;
     if (user === null) throw new HttpError(401, 'unauthorized');
     return user;
@@ -68,7 +72,14 @@ export function meRouter(firebase: FirebaseVerifier): Router {
       identity.uid === user.firebaseUid || (identity.phoneNumber !== undefined && identity.phoneNumber === user.phoneE164);
     if (!sameAccount) throw new HttpError(403, 'step_up_mismatch');
     if (Date.now() - identity.authTime.getTime() > STEP_UP_MS) throw new HttpError(401, 'recent_login_required');
-    await deleteAccount(req.em, user.id);
+    const firebaseUid: string | null = user.firebaseUid;
+    await deleteAccount(req.em, user.id, onAccountDeleted);
+    // Best effort: our own deletion is done; a Firebase failure must not fail the request (no PII in the log).
+    if (firebaseUid !== null) {
+      await firebase.deleteUser(firebaseUid).catch(() => {
+        console.error('firebase_delete_failed', { correlationId: req.correlationId });
+      });
+    }
     res.status(204).end();
   });
 

@@ -1,10 +1,12 @@
+import { createHash } from 'node:crypto';
 import { Router, type Request, type RequestHandler } from 'express';
 import { z } from 'zod';
+import type { EntityManager } from '@mikro-orm/postgresql';
 import type { Config } from '../../config.js';
 import { requireAuth } from '../../http/auth.js';
 import { HttpError } from '../../http/errors.js';
 import { rateLimit } from '../../http/rate-limit.js';
-import { createFirebaseVerifier, type FirebaseVerifier } from './firebase.js';
+import { createFirebaseVerifier, type FirebaseAdmin } from './firebase.js';
 import { createTruecallerVerifier, type TruecallerVerifier } from './truecaller.js';
 import * as service from './auth.service.js';
 import { meRouter } from './me.routes.js';
@@ -16,10 +18,12 @@ export interface AuthLimits {
 }
 
 export interface AuthDeps {
-  firebase: FirebaseVerifier;
+  firebase: FirebaseAdmin;
   truecaller: TruecallerVerifier;
   /** Called inside the sign-up transaction for a brand-new user (referral redemption lives elsewhere). */
   onNewUser?: service.OnNewUser;
+  /** Called inside the account-deletion transaction, so other modules can purge their rows. */
+  onAccountDeleted?: (em: EntityManager, userId: string) => Promise<void>;
   limits?: AuthLimits;
 }
 
@@ -76,6 +80,8 @@ export function authRouter(config: Config, deps: AuthDeps): Router {
   // Per number (or per provider uid when the account has no number), after the provider verified it.
   const perPhone = (name: string) =>
     rateLimit(`auth-${name}-phone`, limits.phonePerHour, 3600, (req) => res(req).locals.phoneKey);
+  // Numbers are never stored in the limiter table in the clear.
+  const limiterKey = (value: string) => createHash('sha256').update(`fincy-auth:${value}`).digest('hex');
   const res = (req: Request) => req.res!;
 
   const signInRoute = <B extends z.infer<typeof FirebaseBody> | z.infer<typeof TruecallerBody>>(
@@ -118,7 +124,7 @@ export function authRouter(config: Config, deps: AuthDeps): Router {
       firebaseUid: id.uid,
       ...(id.phoneNumber ? { phone: id.phoneNumber } : {}),
       ...(id.email ? { email: id.email } : {}),
-      key: id.phoneNumber ?? id.uid,
+      key: limiterKey(id.phoneNumber ?? id.uid),
     };
   });
 
@@ -126,7 +132,7 @@ export function authRouter(config: Config, deps: AuthDeps): Router {
     const id = await verified(() =>
       deps.truecaller.verifyCode({ authorizationCode: body.authorizationCode, codeVerifier: body.codeVerifier }),
     );
-    return { phone: id.phoneNumber, truecallerId: id.subject, key: id.phoneNumber };
+    return { phone: id.phoneNumber, truecallerId: id.subject, key: limiterKey(id.phoneNumber) };
   });
 
   router.post('/auth/refresh', ip('refresh'), perDevice('refresh'), async (req, response) => {
@@ -140,6 +146,11 @@ export function authRouter(config: Config, deps: AuthDeps): Router {
     response.status(204).end();
   });
 
-  router.use('/me', requireAuth, meRouter(deps.firebase));
+  router.post('/auth/logout-all', requireAuth, async (req, response) => {
+    await service.logoutAll(req.em, req.userId!);
+    response.status(204).end();
+  });
+
+  router.use('/me', requireAuth, meRouter(deps.firebase, deps.onAccountDeleted));
   return router;
 }

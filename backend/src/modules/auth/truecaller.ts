@@ -32,7 +32,18 @@ export function createTruecallerVerifier(
   }
   return {
     async verifyCode({ authorizationCode, codeVerifier }) {
-      const tokenRes = await fetchFn(TOKEN_URL, {
+      // Network failure and 5xx are an outage (503); other non-2xx answers mean a bad code (plain error, 401).
+      const call: typeof fetch = async (url, init) => {
+        let res;
+        try {
+          res = await fetchFn(url, init);
+        } catch {
+          throw new HttpError(503, 'provider_unavailable');
+        }
+        if (res.status >= 500) throw new HttpError(503, 'provider_unavailable');
+        return res;
+      };
+      const tokenRes = await call(TOKEN_URL, {
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
@@ -47,7 +58,7 @@ export function createTruecallerVerifier(
       const { access_token: accessToken } = (await tokenRes.json()) as { access_token?: string };
       if (typeof accessToken !== 'string') throw new Error('no_access_token');
 
-      const infoRes = await fetchFn(USERINFO_URL, {
+      const infoRes = await call(USERINFO_URL, {
         headers: { authorization: `Bearer ${accessToken}` },
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });

@@ -39,6 +39,13 @@ describe('createTruecallerVerifier', () => {
     await expect(createTruecallerVerifier({ TRUECALLER_CLIENT_ID: 'cid' }, f).verifyCode(input)).rejects.toThrow();
   });
 
+  it('maps outages (network error, 5xx) to 503', async () => {
+    const v = (f: typeof fetch) => createTruecallerVerifier({ TRUECALLER_CLIENT_ID: 'cid' }, f).verifyCode(input);
+    await expect(v((async () => Promise.reject(new Error('net'))) as never)).rejects.toMatchObject({ status: 503 });
+    await expect(v(fakeFetch(json(502, {})).f)).rejects.toMatchObject({ status: 503 });
+    await expect(v(fakeFetch(json(200, { access_token: 'AT' }), json(500, {})).f)).rejects.toMatchObject({ status: 503 });
+  });
+
   it('uses global fetch by default and 503s when unconfigured', async () => {
     expect(createTruecallerVerifier({ TRUECALLER_CLIENT_ID: 'cid' })).toBeDefined();
     await expect(createTruecallerVerifier({ TRUECALLER_CLIENT_ID: undefined }).verifyCode(input)).rejects.toMatchObject({

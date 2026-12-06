@@ -11,10 +11,11 @@ import {
 import { DeviceSchema, UserSchema } from '../../../src/modules/users/user.entity.js';
 import { testApp, type TestApp } from '../../support/app.js';
 import { createDevice, createUser } from '../../support/users.js';
-import { fakeDeps, fbToken } from './fakes.js';
+import { deletedUids, fakeDeps, fbToken } from './fakes.js';
 
 let t: TestApp;
 const onNewUser = vi.fn(async () => {});
+const onAccountDeleted = vi.fn(async () => {});
 const em = () => t.db.orm.em.fork();
 let n = 0;
 const phone = () => `+9177${String(++n).padStart(8, '0')}`;
@@ -29,7 +30,7 @@ const refreshReq = (refreshToken: string, deviceId: string) =>
   request(t.app).post('/v1/auth/refresh').send({ refreshToken, deviceId });
 
 beforeAll(async () => {
-  t = await testApp({ auth: fakeDeps({ onNewUser }) });
+  t = await testApp({ auth: fakeDeps({ onNewUser, onAccountDeleted }) });
 });
 afterAll(() => t.close());
 
@@ -106,6 +107,30 @@ describe('POST /v1/auth/firebase', () => {
     expect((await em().findOneOrFail(UserSchema, { id: first.body.user.id } as never)).phoneE164).toBe(ph);
   });
 
+  describe('identity conflicts', () => {
+    it('uid only, phone only, both same: sign in; both different: 409; phone linked to another uid: 409', async () => {
+      const ph1 = phone();
+      const a = (await fb(body({ idToken: fbToken({ uid: 'ic-a', phoneNumber: ph1 }) }))).body.user.id;
+      // uid only (no phone claim)
+      expect((await fb(body({ idToken: fbToken({ uid: 'ic-a' }) }))).body.user.id).toBe(a);
+      // phone only -> user with no uid yet gets linked
+      const u = await createUser(em());
+      expect((await fb(body({ idToken: fbToken({ uid: 'ic-new', phoneNumber: u.phoneE164! }) }))).body.user.id).toBe(u.id);
+      // both same
+      expect((await fb(body({ idToken: fbToken({ uid: 'ic-a', phoneNumber: ph1 }) }))).body.user.id).toBe(a);
+      // both different users
+      const ph2 = phone();
+      await fb(body({ idToken: fbToken({ uid: 'ic-b', phoneNumber: ph2 }) }));
+      const conflict = await fb(body({ idToken: fbToken({ uid: 'ic-a', phoneNumber: ph2 }) }));
+      expect(conflict.status).toBe(409);
+      expect(conflict.body.error).toBe('identity_conflict');
+      // phone belongs to an account linked to another uid, and this uid is unknown
+      const other = await fb(body({ idToken: fbToken({ uid: 'ic-c', phoneNumber: ph2 }) }));
+      expect(other.status).toBe(409);
+      expect(await em().count(UserSchema, { firebaseUid: 'ic-c' } as never)).toBe(0);
+    });
+  });
+
   it('rejects bad tokens, unknown fields and bad shapes', async () => {
     expect((await fb(body({ idToken: 'garbage' }))).body).toMatchObject({ error: 'invalid_credentials' });
     expect((await fb(body({ extra: 1 }))).status).toBe(400);
@@ -115,7 +140,7 @@ describe('POST /v1/auth/firebase', () => {
 
   it('concurrent sign-ups for one number end with one user', async () => {
     const ph = phone();
-    const mk = (d: string) => fb(body({ idToken: fbToken({ uid: `race-${d}`, phoneNumber: ph }), deviceId: d }));
+    const mk = (d: string) => fb(body({ idToken: fbToken({ uid: 'race-uid', phoneNumber: ph }), deviceId: d }));
     const results = await Promise.all([mk('r1'), mk('r2'), mk('r3')]);
     expect(results.map((r) => r.status)).toEqual([200, 200, 200]);
     expect(new Set(results.map((r) => r.body.user.id)).size).toBe(1);
@@ -233,6 +258,23 @@ describe('POST /v1/auth/refresh', () => {
   });
 });
 
+describe('POST /v1/auth/logout-all', () => {
+  it('revokes every device session of the user only', async () => {
+    const ph = phone();
+    const idToken = fbToken({ uid: `la-${++n}`, phoneNumber: ph });
+    const s1 = (await fb(body({ idToken, deviceId: 'la-1' }))).body;
+    const s2 = (await fb(body({ idToken, deviceId: 'la-2' }))).body;
+    const bystander = body();
+    const sb = (await fb(bystander)).body;
+    const res = await request(t.app).post('/v1/auth/logout-all').set('Authorization', `Bearer ${s1.accessToken}`).send({});
+    expect(res.status).toBe(204);
+    expect((await refreshReq(s1.refreshToken, 'la-1')).body.error).toBe('invalid_refresh');
+    expect((await refreshReq(s2.refreshToken, 'la-2')).body.error).toBe('invalid_refresh');
+    expect((await refreshReq(sb.refreshToken, bystander.deviceId as string)).status).toBe(200);
+    expect((await request(t.app).post('/v1/auth/logout-all')).status).toBe(401);
+  });
+});
+
 describe('POST /v1/auth/logout', () => {
   it('revokes the family; is idempotent; ignores other users tokens', async () => {
     const a = body();
@@ -307,9 +349,22 @@ describe('/v1/me', () => {
       expect((await refreshReq(s.refreshToken, b.deviceId as string)).body.error).toBe('invalid_refresh');
       const devs = await em().find(DeviceSchema, { user: s.user.id } as never);
       expect(devs.every((d) => d.revokedAt !== null)).toBe(true);
+      expect(onAccountDeleted).toHaveBeenLastCalledWith(expect.anything(), s.user.id);
+      expect(deletedUids).toContain('del-1');
       const again = await fb(b);
       expect(again.body).toMatchObject({ isNew: true });
       expect(again.body.user.id).not.toBe(s.user.id);
+    });
+
+    it('a failing Firebase deleteUser does not fail the request or log PII; no uid skips it', async () => {
+      const ph = phone();
+      const s = (await fb(body({ idToken: fbToken({ uid: 'fail-1', phoneNumber: ph }) }))).body;
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const res = await del({ Authorization: `Bearer ${s.accessToken}` }, fbToken({ uid: 'fail-1', phoneNumber: ph }));
+      expect(res.status).toBe(204);
+      expect(spy).toHaveBeenCalledWith('firebase_delete_failed', { correlationId: expect.any(String) });
+      expect(JSON.stringify(spy.mock.calls)).not.toContain(ph);
+      spy.mockRestore();
     });
 
     it('matches a Truecaller-only user by phone', async () => {
@@ -321,6 +376,15 @@ describe('/v1/me', () => {
       ).body;
       const auth = { Authorization: `Bearer ${s.accessToken}` };
       expect((await del(auth, fbToken({ uid: 'any', phoneNumber: ph }))).status).toBe(204);
+    });
+
+    it('rolls the deletion back when the hook fails', async () => {
+      const ph = phone();
+      const s = (await fb(body({ idToken: fbToken({ uid: 'hook-fail', phoneNumber: ph }) }))).body;
+      onAccountDeleted.mockRejectedValueOnce(new Error('boom'));
+      const res = await del({ Authorization: `Bearer ${s.accessToken}` }, fbToken({ uid: 'hook-fail', phoneNumber: ph }));
+      expect(res.status).toBe(500);
+      expect((await em().findOneOrFail(UserSchema, { id: s.user.id } as never)).deletedAt).toBeNull();
     });
 
     it('requires a fresh sign-in of the same account', async () => {
@@ -361,5 +425,28 @@ describe('defaults', () => {
   it('createDevice helper still compatible', async () => {
     const u = await createUser(em());
     expect((await createDevice(em(), u.id)).deviceId).toBeTruthy();
+  });
+});
+
+describe('provider outage', () => {
+  it('maps a non-auth verifier failure to 503, not 401', async () => {
+    const { HttpError } = await import('../../../src/http/errors.js');
+    const down = await testApp({
+      auth: fakeDeps({
+        firebase: {
+          verifyIdToken: async () => {
+            throw new HttpError(503, 'provider_unavailable');
+          },
+          deleteUser: async () => {},
+        },
+      }),
+    });
+    try {
+      const res = await request(down.app).post('/v1/auth/firebase').send(body());
+      expect(res.status).toBe(503);
+      expect(res.body.error).toBe('provider_unavailable');
+    } finally {
+      await down.close();
+    }
   });
 });

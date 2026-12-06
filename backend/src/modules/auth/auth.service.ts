@@ -65,12 +65,20 @@ async function findOrCreateUser(
   em: EntityManager,
   identity: VerifiedIdentity,
 ): Promise<{ user: { id: string } & Record<string, any>; isNew: boolean }> {
-  const where = [
-    ...(identity.firebaseUid ? [{ firebaseUid: identity.firebaseUid }] : []),
-    ...(identity.phone ? [{ phoneE164: identity.phone }] : []),
-  ];
-  const existing = (await em.findOne(UserSchema, { $or: where, deletedAt: null } as never)) as any;
+  // Deterministic: uid match first, then phone. Two different users is a conflict (no auto-merge).
+  const byUid = identity.firebaseUid
+    ? ((await em.findOne(UserSchema, { firebaseUid: identity.firebaseUid, deletedAt: null } as never)) as any)
+    : null;
+  const byPhone = identity.phone
+    ? ((await em.findOne(UserSchema, { phoneE164: identity.phone, deletedAt: null } as never)) as any)
+    : null;
+  if (byUid !== null && byPhone !== null && byUid.id !== byPhone.id) throw new HttpError(409, 'identity_conflict');
+  const existing = byUid ?? byPhone;
   if (existing !== null) {
+    // The number belongs to an account already linked to another Firebase identity.
+    if (identity.firebaseUid && existing.firebaseUid && existing.firebaseUid !== identity.firebaseUid) {
+      throw new HttpError(409, 'identity_conflict');
+    }
     if (identity.firebaseUid && !existing.firebaseUid) existing.firebaseUid = identity.firebaseUid;
     if (identity.truecallerId) existing.truecallerId = identity.truecallerId;
     if (identity.email && !existing.email) existing.email = identity.email;
@@ -194,7 +202,11 @@ export async function logout(em: EntityManager, userId: string, presented: strin
 }
 
 /** Soft delete: clears identifiers (so the number can sign up again), revokes every session and device. */
-export async function deleteAccount(em: EntityManager, userId: string): Promise<void> {
+export async function deleteAccount(
+  em: EntityManager,
+  userId: string,
+  onAccountDeleted?: (em: EntityManager, userId: string) => Promise<void>,
+): Promise<void> {
   await em.transactional(async (tem) => {
     const now = new Date();
     await tem.nativeUpdate(
@@ -202,6 +214,16 @@ export async function deleteAccount(em: EntityManager, userId: string): Promise<
       { id: userId, deletedAt: null } as never,
       { deletedAt: now, phoneE164: null, firebaseUid: null, truecallerId: null, email: null, name: '' } as never,
     );
+    await tem.nativeUpdate(RefreshTokenSchema, { user: userId, revokedAt: null } as never, { revokedAt: now } as never);
+    await tem.nativeUpdate(DeviceSchema, { user: userId, revokedAt: null } as never, { revokedAt: now } as never);
+    if (onAccountDeleted !== undefined) await onAccountDeleted(tem, userId);
+  });
+}
+
+/** Sign out of every device: revokes all refresh families and device sessions. */
+export async function logoutAll(em: EntityManager, userId: string): Promise<void> {
+  await em.transactional(async (tem) => {
+    const now = new Date();
     await tem.nativeUpdate(RefreshTokenSchema, { user: userId, revokedAt: null } as never, { revokedAt: now } as never);
     await tem.nativeUpdate(DeviceSchema, { user: userId, revokedAt: null } as never, { revokedAt: now } as never);
   });

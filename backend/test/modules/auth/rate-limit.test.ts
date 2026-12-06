@@ -34,6 +34,13 @@ describe('auth rate limits', () => {
     expect((await post('/v1/auth/firebase', { idToken: 'bad', deviceId: 'p5', devicePlatform: 'ios' })).status).toBe(401);
   });
 
+  it('stores hashed keys, never the number', async () => {
+    const rows = await t.db.orm.em.fork().getConnection().execute('select key from rate_limits');
+    const keys = (rows as { key: string }[]).map((r) => r.key).join(' ');
+    expect(keys).toContain('auth-firebase-phone');
+    expect(keys).not.toContain('919900000001');
+  });
+
   it('limits per uid when the account has no phone', async () => {
     const g = (d: string) => post('/v1/auth/firebase', { idToken: fbToken({ uid: 'g1' }), deviceId: d, devicePlatform: 'ios' });
     expect((await g('g1')).status).toBe(200);

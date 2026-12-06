@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const verifyIdToken = vi.fn();
-vi.mock('firebase-admin/auth', () => ({ getAuth: () => ({ verifyIdToken }) }));
+const deleteUser = vi.fn(async () => {});
+vi.mock('firebase-admin/auth', () => ({ getAuth: () => ({ verifyIdToken, deleteUser }) }));
 const apps: { name: string }[] = [];
 const initializeApp = vi.fn((_o: unknown, name: string) => {
   const a = { name };
@@ -35,8 +36,22 @@ describe('createFirebaseVerifier (firebase-admin mocked)', () => {
     expect(initializeApp).toHaveBeenCalledTimes(1);
   });
 
+  it('bad tokens rethrow, other errors become 503; deleteUser delegates', async () => {
+    const v = createFirebaseVerifier({ FIREBASE_PROJECT_ID: 'p', FIREBASE_AUTH_EMULATOR_HOST: undefined });
+    const bad = Object.assign(new Error('x'), { code: 'auth/id-token-expired' });
+    verifyIdToken.mockRejectedValueOnce(bad);
+    await expect(v.verifyIdToken('t')).rejects.toBe(bad);
+    verifyIdToken.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'auth/internal-error' }));
+    await expect(v.verifyIdToken('t')).rejects.toMatchObject({ status: 503 });
+    verifyIdToken.mockRejectedValueOnce(new Error('network'));
+    await expect(v.verifyIdToken('t')).rejects.toMatchObject({ status: 503 });
+    await v.deleteUser('uid-1');
+    expect(deleteUser).toHaveBeenCalledWith('uid-1');
+  });
+
   it('503s when no project id is configured', async () => {
     const v = createFirebaseVerifier({ FIREBASE_PROJECT_ID: undefined, FIREBASE_AUTH_EMULATOR_HOST: undefined });
     await expect(v.verifyIdToken('t')).rejects.toMatchObject({ status: 503 });
+    await expect(v.deleteUser('u')).rejects.toMatchObject({ status: 503 });
   });
 });

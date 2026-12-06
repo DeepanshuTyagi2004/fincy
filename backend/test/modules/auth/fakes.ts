@@ -5,9 +5,16 @@ import type { FirebaseIdentity } from '../../../src/modules/auth/firebase.js';
 export const fbToken = (id: { uid: string; phoneNumber?: string; email?: string; authAgeSec?: number }) =>
   `fake:${JSON.stringify(id)}`;
 
+/** Uids passed to the fake `deleteUser`; a uid starting with `fail` rejects. */
+export const deletedUids: string[] = [];
+
 export function fakeDeps(over: Partial<AuthDeps> = {}): AuthDeps {
   return {
     firebase: {
+      async deleteUser(uid) {
+        if (uid.startsWith('fail')) throw new Error('firebase down');
+        deletedUids.push(uid);
+      },
       async verifyIdToken(token): Promise<FirebaseIdentity> {
         if (!token.startsWith('fake:')) throw new Error('bad token');
         const j = JSON.parse(token.slice(5));
