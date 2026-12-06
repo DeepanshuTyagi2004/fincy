@@ -7,6 +7,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:sqlite3/common.dart';
 
+import '../platform/contract.g.dart' show FincyHostApi;
 import 'key_store.dart';
 
 const _dbKeyName = 'ledger_db_key';
@@ -46,6 +47,7 @@ Future<AppStart> bootstrap({
   required KeyStore keys,
   required Directory dataDir,
   required String bundleJson,
+  required FincyHostApi host,
   @visibleForTesting Future<void> Function(FincyEngine engine)? closeEngine,
 }) async {
   final dbKey = await _loadOrCreate(keys, _dbKeyName);
@@ -68,6 +70,7 @@ Future<AppStart> bootstrap({
   try {
     // The engine opens lazily: read once so a wrong key fails here.
     await engine.monthSummary(1970, 1);
+    await _excludeFromBackup(host, file);
     return AppStart(engine: engine, startedFresh: false);
   } catch (e) {
     // SQLITE_NOTADB: the file is not a database under this key. Drift wraps
@@ -82,12 +85,30 @@ Future<AppStart> bootstrap({
     final stamp = DateTime.now().toUtc().millisecondsSinceEpoch;
     _setAsideUnreadable(file, stamp);
     engine = await open();
+    await engine.monthSummary(1970, 1);
+    await _excludeFromBackup(host, file);
     return AppStart(engine: engine, startedFresh: true);
   }
 }
 
 /// SQLite's side files go with the database file they belong to.
 const _sideSuffixes = ['', '-journal', '-wal', '-shm'];
+
+/// Keeps the ledger and its side files out of iOS backups (a no-op on
+/// Android). Best effort: the file is encrypted with a key that never leaves
+/// the device, so a failure must not block the launch. Side files that SQLite
+/// has not created yet are skipped; the database file carries the data.
+Future<void> _excludeFromBackup(FincyHostApi host, File file) async {
+  for (final suffix in _sideSuffixes) {
+    final path = '${file.path}$suffix';
+    if (!File(path).existsSync()) continue;
+    try {
+      await host.excludeFromBackup(path);
+    } on Object {
+      // Never logged: the error text may carry the path.
+    }
+  }
+}
 
 final _setAsideName = RegExp(r'\.unreadable-(\d+)(?:-journal|-wal|-shm)?$');
 
@@ -111,8 +132,16 @@ void _setAsideUnreadable(File file, int stamp) {
   }
 }
 
+/// A key that cannot be read or decrypted counts as missing: the caller makes
+/// a new one, and an old database that needed the lost key is set aside.
+/// Never rethrown: the error text could carry key material.
 Future<List<int>> _loadOrCreate(KeyStore keys, String name) async {
-  final existing = await keys.read(name);
+  List<int>? existing;
+  try {
+    existing = await keys.read(name);
+  } on Object {
+    existing = null;
+  }
   if (existing != null && existing.length == _keyBytes) return existing;
   final random = Random.secure();
   final created = List<int>.generate(_keyBytes, (_) => random.nextInt(256));

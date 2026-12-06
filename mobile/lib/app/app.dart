@@ -27,7 +27,7 @@ Future<Widget> startApp({
   required KeyStore keys,
   required Future<Directory> Function() dataDir,
   required Future<String> Function() bundleJson,
-  @visibleForTesting FincyHostApi? host,
+  required FincyHostApi host,
 }) async {
   Future<Widget?> attempt() async {
     try {
@@ -50,19 +50,20 @@ Future<Widget> _open({
   required KeyStore keys,
   required Directory dataDir,
   required String bundleJson,
-  required FincyHostApi? host,
+  required FincyHostApi host,
 }) async {
   final start = await bootstrap(
     keys: keys,
     dataDir: dataDir,
     bundleJson: bundleJson,
+    host: host,
   );
   final onboarded = await readOnboarded(keys);
   return ProviderScope(
     overrides: [
       engineProvider.overrideWithValue(start.engine),
       keyStoreProvider.overrideWithValue(keys),
-      if (host != null) hostApiProvider.overrideWithValue(host),
+      hostApiProvider.overrideWithValue(host),
     ],
     child: ImportLifecycle(
       child: FincyApp(

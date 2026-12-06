@@ -33,6 +33,9 @@ class ContractHost(
 
     override fun openAppSettings() = permissions.openAppSettings()
 
+    // allowBackup is off in the manifest, so there is nothing to exclude.
+    override fun excludeFromBackup(path: String) {}
+
     override fun inboxPageBefore(beforeId: Long?, limit: Long): InboxPageMsg =
         read { reader.pageBefore(beforeId, InboxReader.clampLimit(limit)) }
 

@@ -45,6 +45,12 @@ class FakeHostApi extends FincyHostApi {
   final policies = <GatePolicyWireMsg>[];
   final calls = <String>[];
 
+  /// Paths passed to [excludeFromBackup], in call order.
+  final excluded = <String>[];
+
+  /// Makes [excludeFromBackup] throw (the iOS error code, never a path).
+  bool excludeFails = false;
+
   /// Throws on page calls from this many calls on (1-based), or never.
   /// Page calls wait for this before answering, to pause a run mid-flight.
   Future<void>? hold;
@@ -74,6 +80,14 @@ class FakeHostApi extends FincyHostApi {
 
   @override
   Future<void> openAppSettings() async => settingsOpened++;
+
+  @override
+  Future<void> excludeFromBackup(String path) async {
+    excluded.add(path);
+    if (excludeFails) {
+      throw PlatformException(code: 'exclude-from-backup-failed');
+    }
+  }
 
   @override
   Future<InboxPageMsg> inboxPageBefore(int? beforeId, int limit) async {

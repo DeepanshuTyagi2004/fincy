@@ -415,6 +415,27 @@ class FincyHostApi {
     ;
   }
 
+  /// iOS: excludes the file at [path] from iCloud and iTunes backup. A missing
+  /// file is ignored. Android: no-op (`allowBackup` is off). Errors carry a
+  /// code only, never the path.
+  Future<void> excludeFromBackup(String path) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.excludeFromBackup$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[path]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
   Future<InboxPageMsg> inboxPageBefore(int? beforeId, int limit) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.inboxPageBefore$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(

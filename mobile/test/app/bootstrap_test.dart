@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/common.dart';
 
+import '../support/fake_host_api.dart';
 import '../support/memory_key_store.dart';
 
 class _NoCipherDb implements CommonDatabase {
@@ -28,6 +29,23 @@ class _ThrowingDb implements CommonDatabase {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Reads throw, as a decrypt error from the plugin would; writes go through.
+class _ReadFailsKeyStore implements KeyStore {
+  _ReadFailsKeyStore(this._inner);
+
+  final MemoryKeyStore _inner;
+  int reads = 0;
+
+  @override
+  Future<List<int>?> read(String name) {
+    reads++;
+    throw StateError('decrypt failed key=abcd');
+  }
+
+  @override
+  Future<void> write(String name, List<int> value) => _inner.write(name, value);
 }
 
 List<Map<String, Object?>> _fixtures() =>
@@ -53,15 +71,17 @@ void main() {
   final bundleJson = File('assets/parser/bundle.json').readAsStringSync();
   late Directory dir;
   late MemoryKeyStore keys;
+  late FakeHostApi host;
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync('bootstrap');
     keys = MemoryKeyStore();
+    host = FakeHostApi();
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
   Future<AppStart> start() =>
-      bootstrap(keys: keys, dataDir: dir, bundleJson: bundleJson);
+      bootstrap(keys: keys, dataDir: dir, bundleJson: bundleJson, host: host);
 
   test('database file is encrypted on disk', () async {
     final first = await start();
@@ -167,6 +187,7 @@ void main() {
       keys: keys,
       dataDir: dir,
       bundleJson: bundleJson,
+      host: host,
       closeEngine: (e) async {
         await e.close();
         throw StateError('close failed');
@@ -179,6 +200,59 @@ void main() {
       names.where((n) => n.startsWith('fincy.db.unreadable-')),
       hasLength(1),
     );
+  });
+
+  test('the ledger and its side files are excluded from backup', () async {
+    final first = await start();
+    addTearDown(first.engine.close);
+    final db = '${dir.path}/fincy.db';
+    expect(host.excluded.first, db);
+    expect(
+      host.excluded,
+      everyElement(anyOf(db, '$db-wal', '$db-shm', '$db-journal')),
+    );
+    for (final path in host.excluded) {
+      expect(File(path).existsSync(), isTrue, reason: 'only existing files');
+    }
+  });
+
+  test('a fresh start after a lost key is excluded from backup too', () async {
+    final first = await start();
+    await first.engine.ingest([_sms('hdfc_upi_sent')]);
+    await first.engine.close();
+    keys.values.remove('ledger_db_key');
+    host.excluded.clear();
+    final second = await start();
+    addTearDown(second.engine.close);
+    expect(second.startedFresh, isTrue);
+    expect(host.excluded, contains('${dir.path}/fincy.db'));
+    expect(host.excluded.any((p) => p.contains('unreadable')), isFalse);
+  });
+
+  test('a failing backup exclusion does not block the launch', () async {
+    host.excludeFails = true;
+    final first = await start();
+    addTearDown(first.engine.close);
+    expect(first.startedFresh, isFalse);
+    expect(host.excluded, isNotEmpty);
+  });
+
+  test('an unreadable key store entry counts as a lost key', () async {
+    final first = await start();
+    await first.engine.ingest([_sms('hdfc_upi_sent')]);
+    await first.engine.close();
+    final broken = _ReadFailsKeyStore(keys);
+    final second = await bootstrap(
+      keys: broken,
+      dataDir: dir,
+      bundleJson: bundleJson,
+      host: host,
+    );
+    addTearDown(second.engine.close);
+    expect(second.startedFresh, isTrue);
+    expect(broken.reads, greaterThan(0));
+    // The fresh keys were written; the failure text never surfaced.
+    expect(keys.values['ledger_db_key'], hasLength(32));
   });
 
   test('PRAGMA key failure hides the statement and key', () {

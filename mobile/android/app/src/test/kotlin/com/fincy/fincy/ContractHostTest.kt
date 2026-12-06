@@ -57,4 +57,10 @@ class ContractHostTest {
         val host = ContractHost(gate, InboxReader(source, gate), permissions)
         assertEquals(1, host.inboxPageBefore(null, 10).admitted.size)
     }
+
+    @Test
+    fun `excluding from backup is a no-op on Android`() {
+        val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions)
+        host.excludeFromBackup("/data/does/not/matter")
+    }
 }

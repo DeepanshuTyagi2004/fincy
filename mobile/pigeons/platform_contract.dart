@@ -62,6 +62,11 @@ abstract class FincyHostApi {
 
   void openAppSettings();
 
+  /// iOS: excludes the file at [path] from iCloud and iTunes backup. A missing
+  /// file is ignored. Android: no-op (`allowBackup` is off). Errors carry a
+  /// code only, never the path.
+  void excludeFromBackup(String path);
+
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   InboxPageMsg inboxPageBefore(int? beforeId, int limit);
 

@@ -418,6 +418,12 @@ interface FincyHostApi {
   fun smsPermissionState(): SmsPermissionStateMsg
   fun requestSmsPermission(callback: (Result<SmsPermissionStateMsg>) -> Unit)
   fun openAppSettings()
+  /**
+   * iOS: excludes the file at [path] from iCloud and iTunes backup. A missing
+   * file is ignored. Android: no-op (`allowBackup` is off). Errors carry a
+   * code only, never the path.
+   */
+  fun excludeFromBackup(path: String)
   fun inboxPageBefore(beforeId: Long?, limit: Long): InboxPageMsg
   fun inboxPageAfter(afterId: Long, limit: Long): InboxPageMsg
 
@@ -488,6 +494,24 @@ interface FincyHostApi {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               api.openAppSettings()
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.excludeFromBackup$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pathArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              api.excludeFromBackup(pathArg)
               listOf(null)
             } catch (exception: Throwable) {
               PlatformContractPigeonUtils.wrapError(exception)

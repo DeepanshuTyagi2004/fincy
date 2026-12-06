@@ -13,6 +13,21 @@ final class ContractHost: FincyHostApi {
 
   func openAppSettings() throws {}
 
+  /// Keeps the ledger out of iCloud and iTunes backups. A missing file is fine
+  /// (a -wal or -shm side file exists only while SQLite has it open). The error
+  /// carries a code only: a path can reveal the app container.
+  func excludeFromBackup(path: String) throws {
+    var url = URL(fileURLWithPath: path)
+    guard FileManager.default.fileExists(atPath: path) else { return }
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    do {
+      try url.setResourceValues(values)
+    } catch {
+      throw PigeonError(code: "exclude-from-backup-failed", message: "could not exclude file from backup", details: nil)
+    }
+  }
+
   func inboxPageBefore(beforeId: Int64?, limit: Int64) throws -> InboxPageMsg { emptyPage() }
 
   func inboxPageAfter(afterId: Int64, limit: Int64) throws -> InboxPageMsg { emptyPage() }

@@ -407,6 +407,10 @@ protocol FincyHostApi {
   func smsPermissionState() throws -> SmsPermissionStateMsg
   func requestSmsPermission(completion: @escaping (Result<SmsPermissionStateMsg, Error>) -> Void)
   func openAppSettings() throws
+  /// iOS: excludes the file at [path] from iCloud and iTunes backup. A missing
+  /// file is ignored. Android: no-op (`allowBackup` is off). Errors carry a
+  /// code only, never the path.
+  func excludeFromBackup(path: String) throws
   func inboxPageBefore(beforeId: Int64?, limit: Int64) throws -> InboxPageMsg
   func inboxPageAfter(afterId: Int64, limit: Int64) throws -> InboxPageMsg
 }
@@ -477,6 +481,24 @@ class FincyHostApiSetup {
       }
     } else {
       openAppSettingsChannel.setMessageHandler(nil)
+    }
+    /// iOS: excludes the file at [path] from iCloud and iTunes backup. A missing
+    /// file is ignored. Android: no-op (`allowBackup` is off). Errors carry a
+    /// code only, never the path.
+    let excludeFromBackupChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.excludeFromBackup\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      excludeFromBackupChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let pathArg = args[0] as! String
+        do {
+          try api.excludeFromBackup(path: pathArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      excludeFromBackupChannel.setMessageHandler(nil)
     }
     let inboxPageBeforeChannel = taskQueue == nil
       ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.inboxPageBefore\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
