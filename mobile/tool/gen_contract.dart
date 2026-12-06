@@ -14,7 +14,13 @@ const _input = 'pigeons/platform_contract.dart';
 /// to a scratch directory instead and exits 1 if any committed output differs,
 /// so contract drift fails `flutter test` and CI.
 Future<void> main(List<String> args) async {
-  final check = args.contains('--check');
+  final code = await _run(check: args.contains('--check'));
+  exit(code);
+}
+
+/// Returns the exit code instead of exiting, so the scratch directory is
+/// always removed.
+Future<int> _run({required bool check}) async {
   final tmp = check ? _scratch() : null;
   try {
     final paths = {
@@ -34,9 +40,9 @@ Future<void> main(List<String> args) async {
       stderr
         ..write(result.stdout)
         ..write(result.stderr);
-      exit(result.exitCode);
+      return result.exitCode;
     }
-    if (!check) return;
+    if (!check) return 0;
     final drifted = [
       for (final e in _outputs.entries)
         if (!_same(e.value, paths[e.key]!)) e.value,
@@ -46,8 +52,9 @@ Future<void> main(List<String> args) async {
         'Contract drift in: ${drifted.join(', ')}. '
         'Run `dart run tool/gen_contract.dart`.',
       );
-      exit(1);
+      return 1;
     }
+    return 0;
   } finally {
     tmp?.deleteSync(recursive: true);
   }

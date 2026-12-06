@@ -34,10 +34,10 @@ class ContractHost(
     override fun openAppSettings() = permissions.openAppSettings()
 
     override fun inboxPageBefore(beforeId: Long?, limit: Long): InboxPageMsg =
-        read { reader.pageBefore(beforeId, limit.toInt()) }
+        read { reader.pageBefore(beforeId, InboxReader.clampLimit(limit)) }
 
     override fun inboxPageAfter(afterId: Long, limit: Long): InboxPageMsg =
-        read { reader.pageAfter(afterId, limit.toInt()) }
+        read { reader.pageAfter(afterId, InboxReader.clampLimit(limit)) }
 
     private fun read(page: () -> InboxPage): InboxPageMsg {
         val result = try {

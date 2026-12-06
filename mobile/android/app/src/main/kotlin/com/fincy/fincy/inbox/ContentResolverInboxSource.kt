@@ -11,6 +11,7 @@ import android.provider.Telephony
  */
 class ContentResolverInboxSource(private val resolver: ContentResolver) : InboxSource {
     override fun query(beforeId: Long?, afterId: Long?, ascending: Boolean, limit: Int): InboxRows {
+        // [limit] is enforced by the reader, which stops reading at the cap.
         val clauses = ArrayList<String>()
         val args = ArrayList<String>()
         if (beforeId != null) {
@@ -21,7 +22,7 @@ class ContentResolverInboxSource(private val resolver: ContentResolver) : InboxS
             clauses += "${BaseColumns._ID} > ?"
             args += afterId.toString()
         }
-        val order = "${BaseColumns._ID} ${if (ascending) "ASC" else "DESC"} LIMIT $limit"
+        val order = sortOrder(ascending)
         val cursor = resolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
             arrayOf(
@@ -34,7 +35,21 @@ class ContentResolverInboxSource(private val resolver: ContentResolver) : InboxS
             args.toTypedArray().ifEmpty { null },
             order,
         ) ?: return EmptyRows
-        return CursorRows(cursor)
+        return try {
+            CursorRows(cursor)
+        } catch (e: RuntimeException) {
+            cursor.close()
+            throw e
+        }
+    }
+
+    internal companion object {
+        /**
+         * Only column and direction: providers with strict SQL grammar reject
+         * a `LIMIT` here. The reader stops iterating at its own cap.
+         */
+        fun sortOrder(ascending: Boolean): String =
+            "${BaseColumns._ID} ${if (ascending) "ASC" else "DESC"}"
     }
 
     private object EmptyRows : InboxRows {

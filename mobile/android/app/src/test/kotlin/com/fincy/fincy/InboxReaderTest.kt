@@ -1,6 +1,7 @@
 package com.fincy.fincy
 
 import com.fincy.fincy.gate.IngestGate
+import com.fincy.fincy.inbox.ContentResolverInboxSource
 import com.fincy.fincy.inbox.InboxReader
 import com.fincy.fincy.inbox.InboxRows
 import com.fincy.fincy.inbox.InboxSource
@@ -182,5 +183,37 @@ class InboxReaderTest {
         val source = FakeSource(rows)
         assertEquals(0, InboxReader(source, gate()).pageBefore(null, 0).scanned)
         assertEquals(0, source.opened)
+    }
+
+    @Test
+    fun `iteration stops at the cap without reading the rest of the inbox`() {
+        var moves = 0
+        val endless = object : InboxSource {
+            override fun query(beforeId: Long?, afterId: Long?, ascending: Boolean, limit: Int) =
+                object : InboxRows {
+                    override fun moveToNext(): Boolean { moves++; return true }
+                    override fun id() = moves.toLong()
+                    override fun address(): String? = null
+                    override fun body(): String = ""
+                    override fun date() = 0L
+                    override fun close() = Unit
+                }
+        }
+        assertEquals(3, InboxReader(endless, gate()).pageBefore(null, 3).scanned)
+        assertEquals(3, moves)
+    }
+
+    @Test
+    fun `sort order has direction only and no limit clause`() {
+        assertEquals("_id ASC", ContentResolverInboxSource.sortOrder(true))
+        assertEquals("_id DESC", ContentResolverInboxSource.sortOrder(false))
+    }
+
+    @Test
+    fun `page size is clamped to a sane range`() {
+        assertEquals(1, InboxReader.clampLimit(-5))
+        assertEquals(1, InboxReader.clampLimit(0))
+        assertEquals(25, InboxReader.clampLimit(25))
+        assertEquals(InboxReader.MAX_PAGE_SIZE, InboxReader.clampLimit(Long.MAX_VALUE))
     }
 }

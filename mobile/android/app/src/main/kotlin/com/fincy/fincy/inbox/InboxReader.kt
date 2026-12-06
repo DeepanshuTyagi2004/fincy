@@ -33,6 +33,14 @@ class InboxPage(
  * whose sender passes [gate]; anything else is counted and skipped.
  */
 class InboxReader(private val source: InboxSource, private val gate: IngestGate) {
+    companion object {
+        const val MAX_PAGE_SIZE = 500
+
+        /** Clamps a caller-supplied page size to 1..[MAX_PAGE_SIZE]. */
+        fun clampLimit(requested: Long): Int =
+            requested.coerceIn(1L, MAX_PAGE_SIZE.toLong()).toInt()
+    }
+
     /** Rows with `_id < beforeId` (all when null), newest first. */
     fun pageBefore(beforeId: Long?, limit: Int): InboxPage =
         page(beforeId, null, false, limit)
