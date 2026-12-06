@@ -8,6 +8,7 @@ import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/router.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/splits/pending_people.dart';
+import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -81,9 +82,80 @@ void main() {
         ],
       );
       addTearDown(c.dispose);
-      c.read(authStateProvider.notifier).signOut();
+      c.read(authStateProvider.notifier).signOut(wipeLocal: true);
       await pumpEventQueue();
       expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
+    });
+
+    test('a forced sign-out keeps the pending people', () async {
+      final keys = MemoryKeyStore();
+      await PendingStore(keys, 'u1').write(
+        const PendingState(
+          members: [PendingMember(id: 'p-1', name: 'Kabir', phone: '1')],
+        ),
+      );
+      final c = ProviderContainer(
+        overrides: [
+          keyStoreProvider.overrideWithValue(keys),
+          initialAuthStateProvider.overrideWithValue(const Ready()),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.read(authStateProvider.notifier).signOut();
+      await pumpEventQueue();
+      expect((await PendingStore(keys, 'u1').read()).members, hasLength(1));
+    });
+
+    test('the API client\'s forced sign-out does not wipe', () async {
+      final keys = MemoryKeyStore();
+      await PendingStore(keys, 'u1').write(
+        const PendingState(
+          members: [PendingMember(id: 'p-1', name: 'Kabir', phone: '1')],
+        ),
+      );
+      final api = FakeApi()
+        ..on(
+          'POST',
+          '/v1/auth/refresh',
+          (_) => const FakeReply(401, {'error': 'refresh_reused'}),
+        )
+        ..on('GET', '/v1/me', (_) => const FakeReply(401, {}));
+      final c = ProviderContainer(
+        overrides: [
+          keyStoreProvider.overrideWithValue(keys),
+          initialAuthStateProvider.overrideWithValue(const Ready()),
+          httpClientProvider.overrideWithValue(api.client),
+        ],
+      );
+      addTearDown(c.dispose);
+      await c.read(sessionStoreProvider).write(oldSession);
+      await expectLater(
+        c.read(apiClientProvider).get('/v1/me'),
+        throwsA(isA<ApiException>()),
+      );
+      expect(c.read(authStateProvider), isA<SignedOut>());
+      await pumpEventQueue();
+      expect((await PendingStore(keys, 'u1').read()).members, hasLength(1));
+    });
+
+    test('the splits repository survives lock and unlock, not sign-out', () {
+      final c = ProviderContainer(
+        overrides: [
+          initialAuthStateProvider.overrideWithValue(const Ready()),
+          apiClientProvider.overrideWithValue(
+            ApiHarness(FakeApi(), session: oldSession).client,
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      final repo = c.read(splitsRepositoryProvider);
+      final auth = c.read(authStateProvider.notifier);
+      auth
+        ..lock()
+        ..ready();
+      expect(identical(c.read(splitsRepositoryProvider), repo), isTrue);
+      auth.signOut();
+      expect(identical(c.read(splitsRepositoryProvider), repo), isFalse);
     });
 
     test('default is signed out; every step has its path', () {

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
+import '../../support/memory_key_store.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -135,6 +136,30 @@ void main() {
       expect(find.byType(SplitsPage), findsOneWidget);
     });
 
+    shellTest('a failure after the group was made does not make a second', (
+      tester,
+    ) async {
+      final api = _api();
+      final keys = _FlakyPending(await keysWithKabir(owes: 0));
+      await openSplits(tester, api, location: '/groups/new', keys: keys);
+      await _fill(tester, 'Group name', 'Flat');
+      await _tap(tester, find.widgetWithText(FilterChip, 'Kabir Shah'));
+      keys.fail = true;
+      await _tap(tester, find.text('Create group'));
+      expect(
+        find.text('Could not create the group. Try again.'),
+        findsOneWidget,
+      );
+      keys.fail = false;
+      await _tap(tester, find.text('Create group'));
+      expect(api.count('POST', '/v1/groups'), 1);
+      expect(find.byType(SplitsPage), findsOneWidget);
+      final saved = jsonDecode(
+        utf8.decode(keys.values['pending_people_$meId']!),
+      );
+      expect(((saved as Map)['groups']! as Map)['g-new'], ['p-kabir']);
+    });
+
     shellTest('the load error retries', (tester) async {
       final api = _api()
         ..reply('GET', '/v1/balances', const [
@@ -161,4 +186,19 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+}
+
+/// A key store whose pending-people writes can be made to fail.
+class _FlakyPending extends MemoryKeyStore {
+  _FlakyPending(MemoryKeyStore from) {
+    values.addAll(from.values);
+  }
+
+  bool fail = false;
+
+  @override
+  Future<void> write(String name, List<int> value) async {
+    if (fail && name.startsWith('pending_people_')) throw StateError('disk');
+    return super.write(name, value);
+  }
 }

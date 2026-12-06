@@ -4,6 +4,7 @@ import 'package:fincy/features/shell/coming_soon_sheet.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -130,6 +131,41 @@ void main() {
       expect(rules.single.category, 'groceries');
       expect(rules.single.source, 'you');
       expect(find.text('Choose a category'), findsNothing);
+    });
+
+    shellTest('a payment with no payee or UPI ID cannot be recategorised', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/1',
+        overrides: [
+          ledgerOf([entry(counterparty: null)]),
+        ],
+      );
+      const why =
+          'There is no payee to remember a category for on this '
+          'payment.';
+      expect(find.text(why), findsOneWidget);
+      expect(
+        tester
+            .widget<FincyButton>(
+              find.widgetWithText(FincyButton, 'Change category'),
+            )
+            .onPressed,
+        isNull,
+      );
+      // The More sheet says the same and its row does nothing.
+      await tester.tap(find.byKey(const ValueKey('txn-more')));
+      await tester.pumpAndSettle();
+      expect(find.text(why), findsNWidgets(2));
+      await tester.tap(find.text('Change category').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a category'), findsNothing);
+      expect(find.text('More'), findsOneWidget);
+      expect((await tester.runAsync(engine.rules))!, isEmpty);
     });
 
     shellTest('dismissing the category picker stores nothing', (tester) async {

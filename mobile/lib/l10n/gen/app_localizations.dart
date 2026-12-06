@@ -1539,6 +1539,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other'**
   String get categoryOther;
+
+  /// Why Change category is off: the payment has neither a UPI ID nor a payee.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no payee to remember a category for on this payment.'**
+  String get txnNoCategoryRule;
 }
 
 class _AppLocalizationsDelegate

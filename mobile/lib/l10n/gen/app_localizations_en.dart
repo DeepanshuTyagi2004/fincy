@@ -863,4 +863,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoryOther => 'Other';
+
+  @override
+  String get txnNoCategoryRule =>
+      'There is no payee to remember a category for on this payment.';
 }

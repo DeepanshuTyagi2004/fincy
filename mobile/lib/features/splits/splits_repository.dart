@@ -113,8 +113,9 @@ class SplitsRepository {
 }
 
 final splitsRepositoryProvider = Provider<SplitsRepository>((ref) {
-  // A new sign-in is a new user: everything read for the last one is dropped.
-  ref.watch(authStateProvider);
+  // Signing out drops everything read for that user. Only signed-in or not
+  // counts: locking and unlocking the app must not refetch.
+  ref.watch(authStateProvider.select((s) => s is SignedOut));
   return SplitsRepository(ref.watch(apiClientProvider));
 });
 

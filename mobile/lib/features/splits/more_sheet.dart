@@ -9,7 +9,11 @@ enum MoreAction { changeCategory, split }
 
 /// The transaction "More" action list (a sheet: decision #75 keeps it one).
 /// Resolves with the chosen action, or null when dismissed.
-Future<MoreAction?> showMoreSheet(BuildContext context) {
+/// Change category is off, with the reason, when [canChangeCategory] is false.
+Future<MoreAction?> showMoreSheet(
+  BuildContext context, {
+  required bool canChangeCategory,
+}) {
   final l10n = AppLocalizations.of(context);
   return showFincyBottomSheet<MoreAction>(
     context,
@@ -19,7 +23,10 @@ Future<MoreAction?> showMoreSheet(BuildContext context) {
         ListRow(
           icon: Icons.tag_rounded,
           title: l10n.txnChangeCategory,
-          onTap: () => Navigator.of(sheet).pop(MoreAction.changeCategory),
+          subtitle: canChangeCategory ? null : l10n.txnNoCategoryRule,
+          onTap: canChangeCategory
+              ? () => Navigator.of(sheet).pop(MoreAction.changeCategory)
+              : null,
         ),
         ListRow(
           icon: Icons.call_split_rounded,

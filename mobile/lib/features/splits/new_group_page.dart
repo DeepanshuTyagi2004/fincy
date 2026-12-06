@@ -30,6 +30,10 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _picked = <String>{};
+
+  /// The group once the server made it: a retry after a later failure goes on
+  /// from here instead of creating a second group.
+  String? _createdId;
   bool _adding = false;
   bool _busy = false;
   String? _error;
@@ -77,11 +81,14 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
       _error = null;
     });
     try {
-      final group = await ref.read(splitsRepositoryProvider).createGroup(name, [
-        for (final id in _picked)
-          if (!id.startsWith(pendingIdPrefix)) id,
-      ]);
-      await ref.read(pendingPeopleProvider.notifier).addToGroup(group.id, [
+      _createdId ??= (await ref.read(splitsRepositoryProvider).createGroup(
+        name,
+        [
+          for (final id in _picked)
+            if (!id.startsWith(pendingIdPrefix)) id,
+        ],
+      )).id;
+      await ref.read(pendingPeopleProvider.notifier).addToGroup(_createdId!, [
         for (final id in _picked)
           if (id.startsWith(pendingIdPrefix)) id,
       ]);

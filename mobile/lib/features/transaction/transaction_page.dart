@@ -57,7 +57,9 @@ class TransactionPage extends ConsumerWidget {
           entry: matches.first,
           all: entries,
           now: ref.watch(nowProvider),
-          onChangeCategory: () => _changeCategory(context, ref, matches.first),
+          onChangeCategory: _rulePattern(matches.first) == null
+              ? null
+              : () => _changeCategory(context, ref, matches.first),
         );
       },
     );
@@ -132,18 +134,23 @@ extension on TransactionPage {
     WidgetRef ref,
     List<LedgerEntry>? entries,
   ) async {
-    final action = await showMoreSheet(context);
-    if (!context.mounted) return;
     final matches = entries?.where((e) => e.id == id);
-    if (action == null || matches == null || matches.isEmpty) return;
+    final found = matches == null || matches.isEmpty ? null : matches.first;
+    final action = await showMoreSheet(
+      context,
+      canChangeCategory: found != null && _rulePattern(found) != null,
+    );
+    if (!context.mounted || action == null || found == null) return;
     switch (action) {
       case MoreAction.changeCategory:
-        await _changeCategory(context, ref, matches.first);
+        await _changeCategory(context, ref, found);
       case MoreAction.split:
-        _startSplit(context, matches.first);
+        _startSplit(context, found);
     }
   }
 }
+
+String? _rulePattern(LedgerEntry entry) => entry.upiId ?? entry.payee;
 
 /// A user correction (#5): every payment to this UPI ID (or payee) takes the
 /// chosen category from now on.
@@ -152,8 +159,7 @@ Future<void> _changeCategory(
   WidgetRef ref,
   LedgerEntry entry,
 ) async {
-  final pattern = entry.upiId ?? entry.payee;
-  if (pattern == null) return;
+  final pattern = _rulePattern(entry)!;
   final category = await showCategorySheet(context);
   if (category == null) return;
   await ref.read(engineProvider).upsertRule(pattern, category);
@@ -176,7 +182,7 @@ class _Detail extends StatelessWidget {
     required this.onChangeCategory,
   });
 
-  final VoidCallback onChangeCategory;
+  final VoidCallback? onChangeCategory;
 
   final LedgerEntry entry;
   final List<LedgerEntry> all;
@@ -318,6 +324,14 @@ class _Detail extends StatelessWidget {
               ),
             ),
           ),
+          if (onChangeCategory == null) ...[
+            const SizedBox(height: Space.s8),
+            Text(
+              l10n.txnNoCategoryRule,
+              textAlign: TextAlign.center,
+              style: text.bodySmall!.copyWith(color: colors.text3),
+            ),
+          ],
         ],
       ),
     );

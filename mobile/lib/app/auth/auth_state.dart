@@ -50,10 +50,14 @@ class AuthNotifier extends Notifier<AuthState> {
   @override
   AuthState build() => ref.watch(initialAuthStateProvider);
 
-  /// Signing out (and so deleting the account) also erases the people not on
-  /// Fincy that this device keeps for splits.
-  void signOut() {
+  /// Signs out. With [wipeLocal], also erases the people not on Fincy that
+  /// this device keeps for splits: the user's own sign-out and account delete
+  /// pass it. A forced sign-out (an expired or reused session) does not: the
+  /// same user signs in again and keeps them; per-user keys already keep the
+  /// next account from seeing them.
+  void signOut({bool wipeLocal = false}) {
     state = const SignedOut();
+    if (!wipeLocal) return;
     try {
       unawaited(wipePendingPeople(ref.read(keyStoreProvider)));
     } on Object {

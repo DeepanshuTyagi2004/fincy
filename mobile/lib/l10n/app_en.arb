@@ -1162,5 +1162,9 @@
   "categoryOther": "Other",
   "@categoryOther": {
     "description": "Name of the other spending category."
+  },
+  "txnNoCategoryRule": "There is no payee to remember a category for on this payment.",
+  "@txnNoCategoryRule": {
+    "description": "Why Change category is off: the payment has neither a UPI ID nor a payee."
   }
 }
