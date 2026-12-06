@@ -158,6 +158,23 @@
     ok($$('.contact').length === 5 && text('#spContacts').includes('Not on Fincy yet · invite by SMS'), 'contacts');
     click('.contact'); await wait(50); ok(text('#spSum').startsWith('2 people'), text('#spSum'));
   });
+  check('home avatar is my orb', async () => {
+    const o = $('[data-s="home"] .hdr .av .orb');
+    ok(o && o.dataset.orb === 'me', 'no orb in home avatar');
+  });
+  check('split page people and group stacks are orbs', async () => {
+    ok($$('[data-s="split"] .prow .av .orb').length === 4, 'prow orbs');
+    ok($$('#groups .stack .orb').length >= 3, 'stack orbs');
+  });
+  check('contacts and share rows show orbs with the same hue per person', async () => {
+    await openPay('swiggy'); click('[data-act="sp-allow"]'); await wait(50); click('[data-act="sys-allow"]'); await wait(50);
+    const orbs = $$('#sh-new-split .contact .orb');
+    ok(orbs.length === 5 && $$('#sh-new-split .person .orb').length >= 5, 'no orbs in split sheet');
+    const hue = window.__fincy.orbHue;
+    ok(orbs.every((o) => hue(o.dataset.orb) === hue(o.dataset.orb) && o.classList.contains('css') === !window.__fincy.Orbs.gl), 'orb hue or mount state');
+    ok(new Set(orbs.map((o) => o.dataset.orb)).size === 5, 'contact orb ids not distinct');
+    ok(window.__fincy.Orbs.contexts <= 1, 'more than one WebGL context');
+  });
   check('phone number fallback', async () => {
     await openPay('swiggy'); click('[data-act="sp-allow"]'); await wait(50); click('[data-act="sys-deny"]'); await wait(50);
     const p = $('#spPhone'); p.value = '12345'; click('[data-act="sp-add-phone"]'); await wait(50);
@@ -459,6 +476,439 @@
     ok($('#sugg').style.display === 'none', 'sugg hidden');
     click('#fab'); await wait(50);
     ok(!$('.paychip[data-pay="bescom"]'), 'bescom still offered');
+  });
+  check('orb hue is stable and seeded', async () => {
+    const { orbHue } = window.__fincy;
+    ok(orbHue('rohan') === orbHue('rohan'), 'unstable');
+    ok(orbHue('me') === 'violet', 'me not violet');
+    ok(orbHue('guest') === 'pearl', 'guest not pearl');
+    ok(new Set(['rohan', 'priya', 'kabir', 'meera', 'dev', 'sana', 'tanvi', 'vikram'].map(orbHue)).size >= 4, 'hues not spread');
+  });
+  check('orb markup has canvas and glass skin', async () => {
+    const box = document.createElement('div'); box.innerHTML = window.__fincy.orb('rohan', 40, { label: 'Rohan Mehta' });
+    const o = box.querySelector('.orb');
+    ok(o && o.querySelector('canvas') && o.querySelector('.skin'), 'parts');
+    ok(o.getAttribute('aria-label') === 'Rohan Mehta' && o.style.getPropertyValue('--s') === '40px', 'label/size');
+  });
+  check('one webgl context for many orbs', async () => {
+    const box = document.createElement('div');
+    box.innerHTML = Array.from({ length: 24 }, (_, i) => window.__fincy.orb('p' + i, 32)).join('');
+    document.querySelector('#phone').appendChild(box); window.__fincy.Orbs.mount(box); await wait(50);
+    ok(window.__fincy.Orbs.gl === true, 'webgl unavailable');
+    ok(window.__fincy.Orbs.contexts === 1, 'contexts ' + window.__fincy.Orbs.contexts);
+    box.remove();
+  });
+  check('reduced motion stops the orb loop', async () => {
+    ok(window.__fincy.Orbs.gl === true, 'webgl unavailable');
+    ok(!window.__fincy.Orbs.running, 'loop running under reduced motion');
+  });
+  check('orb state pay pings then settles', async () => {
+    const box = document.createElement('div'); box.innerHTML = window.__fincy.orb('me', 40);
+    document.querySelector('#phone').appendChild(box); window.__fincy.Orbs.mount(box);
+    window.__fincy.Orbs.setState('pay'); ok(box.querySelector('.orb').classList.contains('ping'), 'no ping');
+    await wait(1000); ok(!box.querySelector('.orb').classList.contains('ping'), 'ping stuck');
+    ok(window.__fincy.S.orb === 'calm', 'S.orb ' + window.__fincy.S.orb); box.remove();
+  });
+  check('orb state change during a ping clears it', async () => {
+    const box = document.createElement('div'); box.innerHTML = window.__fincy.orb('me', 40);
+    document.querySelector('#phone').appendChild(box); window.__fincy.Orbs.mount(box);
+    window.__fincy.Orbs.setState('pay'); window.__fincy.Orbs.setState('over');
+    ok(!box.querySelector('.orb').classList.contains('ping'), 'ping not cleared');
+    await wait(1000); ok(!box.querySelector('.orb').classList.contains('ping'), 'ping stuck');
+    ok(window.__fincy.S.orb === 'over', 'S.orb ' + window.__fincy.S.orb);
+    window.__fincy.Orbs.setState('calm'); box.remove();
+  });
+  check('orb falls back to the css sphere without webgl', async () => {
+    const box = document.createElement('div'); box.innerHTML = window.__fincy.orb('priya', 40);
+    document.querySelector('#phone').appendChild(box);
+    window.__fincy.Orbs.fallback = true; window.__fincy.Orbs.mount(box); window.__fincy.Orbs.fallback = false;
+    const o = box.querySelector('.orb');
+    ok(o.classList.contains('css') && o.style.getPropertyValue('--mid'), 'no css fallback'); box.remove();
+  });
+  check('start as new user opens sign-in in the flow', async () => {
+    window.__fincy.startAs('new'); await wait(1200);
+    ok(!$('#flow').hidden && $('[data-f="signin"]').classList.contains('show'), 'no sign-in');
+  });
+  check('flow exit lands on home', async () => {
+    window.__fincy.startAs('new'); await wait(1200); window.__fincy.flowExit(); await wait(200);
+    ok($('#flow').hidden && $('[data-s="home"]').classList.contains('show'), 'not home');
+  });
+  check('reset restores signed-in premium defaults', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.setPlatform('ios'); F.S.splitsToday = 5; F.S.truecaller = false; F.Orbs.setState('over'); F.startAs('new'); await wait(1200);
+    F.reset(); await wait(50);
+    ok(F.S.plan === 'premium' && F.S.platform === 'android' && F.S.splitsToday === 0 && F.S.truecaller === true && F.S.orb === 'calm', 'state');
+    ok($('#flow').hidden && $('[data-s="home"]').classList.contains('show'), 'screen');
+  });
+  check('side panel plan control switches plan', async () => {
+    click('#planSeg [data-plan="free"]'); ok(window.__fincy.S.plan === 'free', 'plan');
+  });
+  // ---- first run: sign-in to Home ----
+  const toSignin = async () => { window.__fincy.startAs('new'); await wait(1200); };
+  const shown = (f) => document.querySelector(`[data-f="${f}"]`).classList.contains('show');
+  const toSms = async () => { await toSignin(); click('[data-act="google"]'); await wait(100); click('[data-act="swipe-skip"]'); await wait(100); };
+  check('truecaller path skips otp and name', async () => {
+    await toSignin(); click('[data-act="tc-start"]'); await wait(50); click('[data-act="tc-ok"]'); await wait(100);
+    ok(shown('swipes'), 'not on swipes');
+    ok(window.__fincy.S.user.via === 'truecaller' && window.__fincy.S.user.name === 'Aarav Sharma', 'user');
+  });
+  check('truecaller hidden when not installed', async () => {
+    window.__fincy.S.truecaller = false; await toSignin();
+    const b = document.querySelector('[data-f="signin"] [data-act="tc-start"]');
+    ok(!b || b.hidden, 'tc shown');
+  });
+  check('phone path: hint, otp autofill, name, swipes', async () => {
+    await toSignin(); click('[data-act="phone-field"]'); await wait(50); click('[data-act="hint-pick"]'); await wait(50);
+    click('[data-act="otp-get"]'); await wait(1500);
+    ok(shown('name'), 'not on name');
+    const inp = document.querySelector('[data-f="name"] input'); inp.value = 'Aarav'; inp.dispatchEvent(new Event('input', { bubbles: true }));
+    click('[data-act="name-next"]'); await wait(100);
+    ok(shown('swipes'), 'not on swipes');
+    ok(window.__fincy.S.user.via === 'phone' && window.__fincy.S.user.name === 'Aarav', 'user');
+  });
+  check('wrong otp shows an error and stays', async () => {
+    window.__fincy.S.failNext = 'otp'; await toSignin(); click('[data-act="phone-field"]'); await wait(50); click('[data-act="hint-pick"]'); await wait(50);
+    click('[data-act="otp-get"]'); await wait(1500);
+    const err = document.querySelector('#otpErr');
+    ok(shown('otp') && !err.hidden && /didn't match/.test(err.textContent), 'no error');
+    ok(window.__fincy.S.failNext === '', 'failNext not consumed');
+  });
+  check('apple only on ios', async () => {
+    await toSignin(); ok(!document.querySelector('[data-f="signin"] [data-act="apple"]:not([hidden])'), 'apple on android');
+    window.__fincy.setPlatform('ios'); ok(document.querySelector('[data-f="signin"] [data-act="apple"]:not([hidden])'), 'no apple on ios');
+  });
+  check('android sms allow then notifications then import to home', async () => {
+    await toSms(); click('[data-act="sms-allow"]'); await wait(100);
+    click('#sysPrompt [data-act="sys-allow"]'); await wait(100);
+    ok(shown('notif'), 'not on notif');
+    click('[data-act="notif-allow"]'); await wait(1300);
+    click('[data-act="import-done"]'); await wait(200);
+    ok(document.querySelector('#flow').hidden && document.querySelector('[data-s="home"]').classList.contains('show'), 'not home');
+  });
+  check('sms denied offers continue without sms', async () => {
+    await toSms(); click('[data-act="sms-deny"]'); await wait(100);
+    ok(shown('smsdenied') && document.querySelector('[data-act="sms-skip"]'), 'no denied screen');
+  });
+  check('system prompt deny also lands on the denied screen', async () => {
+    await toSms(); click('[data-act="sms-allow"]'); await wait(100);
+    ok(/SMS/.test(document.querySelector('#sysPrompt').textContent), 'prompt is not about SMS');
+    click('#sysPrompt [data-act="sys-deny"]'); await wait(100);
+    ok(shown('smsdenied') && document.querySelector('#sysPrompt').hidden, 'state');
+  });
+  check('ios sms step is shortcuts setup', async () => {
+    window.__fincy.setPlatform('ios'); await toSms();
+    ok(shown('shortcuts'), 'no shortcuts');
+  });
+  check('import failure offers retry', async () => {
+    window.__fincy.S.failNext = 'import'; await toSms(); click('[data-act="sms-allow"]'); await wait(100); click('#sysPrompt [data-act="sys-allow"]'); await wait(100); click('[data-act="notif-allow"]'); await wait(1300);
+    ok(shown('importfail') && document.querySelector('[data-act="import-retry"]'), 'no retry');
+  });
+  check('otp resend keeps one countdown and manual entry does not stop it', async () => {
+    window.__fincy.S.failNext = 'otp'; await toSignin(); click('[data-act="phone-field"]'); await wait(50); click('[data-act="hint-pick"]'); await wait(50);
+    click('[data-act="otp-get"]'); await wait(400);
+    const rs = document.querySelector('#otpResend'), otp = document.querySelector('[data-f="otp"]');
+    const resend = () => { const b = document.createElement('button'); b.dataset.act = 'otp-resend'; otp.appendChild(b); b.click(); b.remove(); };
+    window.__fincy.S.failNext = 'otp'; resend(); await wait(200); window.__fincy.S.failNext = 'otp'; resend(); await wait(1100);
+    ok(rs.textContent === 'Resend code in 0:29', 'countdown: ' + rs.textContent);
+    const before = +rs.textContent.slice(-2);
+    const inp = document.querySelector('#otpIn'); inp.value = '1'; inp.dispatchEvent(new Event('input', { bubbles: true })); await wait(1100);
+    ok(/^Resend code in 0:\d\d$/.test(rs.textContent) && +rs.textContent.slice(-2) < before, 'frozen after typing: ' + rs.textContent);
+  });
+  check('flowBack returns from otp to signin', async () => {
+    await toSignin(); click('[data-act="phone-field"]'); await wait(50); click('[data-act="hint-pick"]'); await wait(50);
+    click('[data-act="otp-get"]'); await wait(50); ok(shown('otp'), 'not on otp');
+    click('[data-f="otp"] [data-act="otp-change"]'); await wait(100);
+    ok(shown('signin') && !shown('otp'), 'not back on signin');
+  });
+  check('startAs keeps review toggles', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.truecaller = false; F.setPlatform('ios'); await toSignin();
+    ok(F.S.plan === 'free' && F.S.platform === 'ios' && F.S.truecaller === false, 'toggles reset');
+  });
+  check('returning user unlocks with pin', async () => {
+    window.__fincy.startAs('returning'); await wait(1200);
+    ok(document.querySelector('[data-f="lock"]').classList.contains('show'), 'no lock');
+    click('[data-act="unlock-pin"]'); for (const d of '1234') { click(`[data-pin="${d}"]`); await wait(20); } await wait(300);
+    ok(document.querySelector('#flow').hidden && document.querySelector('[data-s="home"]').classList.contains('show'), 'not home');
+  });
+  check('home avatar opens profile with my orb and mood', async () => {
+    click('[data-act="profile"]'); await wait(100);
+    ok(document.querySelector('[data-s="profile"]').classList.contains('show'), 'no profile');
+    ok(document.querySelector('[data-s="profile"] .orb[data-orb="me"]'), 'no orb');
+    window.__fincy.Orbs.setState('over'); await wait(50);
+    ok(document.querySelector('#moodLine').textContent.includes('over budget'), 'mood');
+  });
+  check('plan badge follows plan', async () => {
+    click('[data-act="profile"]'); await wait(100); ok(document.querySelector('#planBadge').textContent.trim() === 'Premium', 'premium');
+    window.__fincy.setPlan('free'); ok(document.querySelector('#planBadge').textContent.trim() === 'Free', 'free');
+  });
+  check('edit profile changes my orb colour everywhere', async () => {
+    click('[data-act="profile"]'); await wait(100); click('[data-act="edit-profile"]'); await wait(100);
+    click('[data-act="hue-pick"][data-hue="emerald"]'); click('[data-act="save-profile"]'); await wait(200);
+    ok(window.__fincy.orbHue('me') === 'emerald', 'hue not saved');
+  });
+  check('avatar tap with chooser open closes it and opens profile once', async () => {
+    click('#fab'); await wait(50); click('[data-act="profile"]'); await wait(150);
+    ok(!window.__fincy.S.chooser && document.querySelectorAll('[data-s="profile"].show').length === 1 && window.__fincy.S.stack.length === 1, 'overlay or stack wrong');
+  });
+  // ---- settings, sub-pages, statement import, sign out, delete account (Task 6) ----
+  const toSettings = async () => { click('[data-act="profile"]'); await wait(100); click('[data-act="open-settings"]'); await wait(100); };
+  check('settings opens from profile and theme pick applies', async () => {
+    await toSettings(); ok(document.querySelector('[data-s="settings"]').classList.contains('show'), 'no settings');
+    click('[data-act="set-theme"][data-theme-pick="light"]'); ok(document.documentElement.dataset.theme === 'light', 'theme');
+  });
+  check('shared category suggestions are off by default and toggle', async () => {
+    await toSettings(); click('[data-act="open-setprivacy"]'); await wait(100);
+    ok(window.__fincy.S.settings.shareCats === false, 'not opt-in');
+    click('[data-act="toggle"][data-key="share-cats"]'); ok(window.__fincy.S.settings.shareCats === true, 'toggle');
+  });
+  check('sign out returns to sign-in', async () => {
+    await toSettings(); click('[data-act="sign-out"]'); await wait(100); click('[data-act="sign-out-ok"]'); await wait(1300);
+    ok(document.querySelector('[data-f="signin"]').classList.contains('show'), 'not sign-in');
+  });
+  check('delete account needs DELETE typed', async () => {
+    await toSettings(); click('[data-act="open-delete"]'); await wait(100);
+    const btn = document.querySelector('[data-act="delete-ok"]'); ok(btn.disabled, 'enabled before typing');
+    const f = document.querySelector('[data-s="delete"] input'); f.value = 'DELETE'; f.dispatchEvent(new Event('input', { bubbles: true }));
+    ok(!btn.disabled, 'still disabled');
+  });
+  check('statement import shows result counts', async () => {
+    await toSettings(); click('[data-act="open-setprivacy"]'); await wait(100); click('[data-act="open-stmt"]'); await wait(100);
+    click('[data-act="stmt-pick"]'); click('[data-act="stmt-import"]'); await wait(1500);
+    ok(/payments/i.test(document.querySelector('[data-s="stmt"]').textContent), 'no result');
+  });
+  check('wrong PIN message clears when the next attempt starts', async () => {
+    window.__fincy.startAs('returning'); await wait(1200);
+    click('[data-act="unlock-pin"]'); for (const d of '1111') { click(`[data-pin="${d}"]`); await wait(20); }
+    ok(/wrong/i.test(text('#pinMsg')), 'no wrong message'); await wait(400);
+    click('[data-pin="2"]'); ok(!/wrong/i.test(text('#pinMsg')), 'wrong message stays');
+  });
+  check('search opens all transactions and filters', async () => {
+    click('[data-act="search"]'); await wait(100);
+    ok(document.querySelector('[data-s="alltx"]').classList.contains('show'), 'no alltx');
+    const n0 = document.querySelectorAll('[data-s="alltx"] .tx').length;
+    const s = document.querySelector('#txSearch'); s.value = 'swiggy'; s.dispatchEvent(new Event('input', { bubbles: true })); await wait(50);
+    const rows = [...document.querySelectorAll('[data-s="alltx"] .tx')];
+    ok(rows.length > 0 && rows.length < n0 && rows.every((r) => /swiggy/i.test(r.textContent)), 'filter');
+  });
+  check('search with no match shows the empty state', async () => {
+    click('[data-act="search"]'); await wait(100);
+    const s = document.querySelector('#txSearch'); s.value = 'zzzz'; s.dispatchEvent(new Event('input', { bubbles: true })); await wait(50);
+    ok(!document.querySelector('[data-s="alltx"] .tx') && /no payments/i.test(document.querySelector('[data-s="alltx"]').textContent), 'no empty state');
+  });
+  check('free plan hides history older than 3 months behind a lock', async () => {
+    window.__fincy.setPlan('free'); click('[data-act="alltx"]'); await wait(100);
+    ok(!document.querySelector('#txLock').hidden, 'lock hidden on free');
+    ok(!document.querySelector('[data-s="alltx"] [data-month="2026-08"]'), 'old month shown');
+    window.__fincy.setPlan('premium'); click('[data-act="back"]'); await wait(100); click('[data-act="alltx"]'); await wait(100);
+    ok(document.querySelector('#txLock').hidden, 'lock visible on premium');
+  });
+  check('bell opens inbox; categorise item opens the categorise sheet', async () => {
+    click('[data-act="inbox"]'); await wait(100);
+    ok(document.querySelector('[data-s="inbox"]').classList.contains('show'), 'no inbox');
+    click('[data-act="notif-open"][data-kind="categorise"]'); await wait(100);
+    ok(window.__fincy.S.sheet === 'cat', 'no cat sheet');
+  });
+  check('mark all read clears unread', async () => {
+    click('[data-act="inbox"]'); await wait(100); click('[data-act="mark-read"]');
+    ok(!document.querySelector('[data-s="inbox"] .unread'), 'still unread');
+  });
+  check('group row opens group detail with member orbs', async () => {
+    click('[data-go="splits"]'); await wait(100); click('[data-act="open-group"][data-id="flat"]'); await wait(100);
+    ok(document.querySelector('[data-s="group"]').classList.contains('show'), 'no group');
+    ok(document.querySelectorAll('[data-s="group"] .orb').length >= 3, 'no member orbs');
+  });
+  check('person balance and settle by record', async () => {
+    click('[data-go="splits"]'); await wait(100); click('[data-act="open-group"][data-id="flat"]'); await wait(100);
+    click('[data-act="open-person"][data-id="rohan"]'); await wait(100);
+    ok(/Rohan owes you ₹1,240/.test(document.querySelector('[data-s="person"]').textContent), 'balance text');
+    click('[data-act="settle"]'); await wait(100); click('[data-act="settle-record"]'); await wait(300);
+    ok(/settled/i.test(document.querySelector('[data-s="person"]').textContent), 'not settled');
+  });
+  check('transaction more and change category reach the categorise sheet', async () => {
+    click('#tx-swiggy .tx'); await wait(700);
+    click('[data-act="tx-more"]'); await wait(100); ok(window.__fincy.S.sheet === 'more', 'more sheet');
+    click('[data-act="more-cat"]'); await wait(400); ok(window.__fincy.S.sheet === 'cat', 'more to category');
+    click('[data-act="close"]'); await wait(400);
+    click('[data-act="tx-cat"]'); await wait(100); ok(window.__fincy.S.sheet === 'cat', 'change category');
+  });
+  const openRohan = async () => { click('[data-go="splits"]'); await wait(100); click('[data-act="open-group"][data-id="flat"]'); await wait(100); click('[data-act="open-person"][data-id="rohan"]'); await wait(100); };
+  check('partial settle leaves the rest and the toast matches', async () => {
+    await openRohan(); click('[data-act="settle"]'); await wait(100);
+    ok(document.querySelector('#stUpi').hidden, 'UPI offered when they owe you');
+    const a = $('#stAmt'); a.value = '500'; a.dispatchEvent(new Event('input', { bubbles: true }));
+    click('[data-act="settle-record"]'); await wait(300);
+    ok(/Rohan owes you ₹740/.test(document.querySelector('[data-s="person"]').textContent), 'rest: ' + document.querySelector('[data-s="person"]').textContent);
+    ok(!/are settled up/.test(document.querySelector('[data-s="person"]').textContent), 'settled too early');
+    ok(/₹500/.test($('#tb').nextSibling.textContent) , 'toast amount: ' + $('#ts').textContent);
+  });
+  check('settle amount above the balance is clamped', async () => {
+    await openRohan(); click('[data-act="settle"]'); await wait(100);
+    const a = $('#stAmt'); a.value = '99999'; a.dispatchEvent(new Event('input', { bubbles: true }));
+    ok(/₹1,240 to Rohan/.test($('#stAsk').textContent), 'ask: ' + $('#stAsk').textContent);
+    click('[data-act="settle-record"]'); await wait(300);
+    ok(/settled up/i.test(document.querySelector('[data-s="person"]').textContent), 'not settled');
+    ok(/₹1,240/.test($('#ts').textContent), 'toast: ' + $('#ts').textContent);
+  });
+  check('new group without an amount saves only the group', async () => {
+    click('[data-go="splits"]'); await wait(100); click('[aria-label="New group"]'); await wait(300);
+    ok(window.__fincy.S.sheet === 'new-split', 'no split sheet');
+    click('.person[data-person="rohan"]');
+    const g = $('#spGroupName'); g.value = 'Trip'; g.dispatchEvent(new Event('input', { bubbles: true }));
+    click('[data-act="sp-save"]'); await wait(1500);
+    ok($('#groups [data-new]'), 'no group row');
+    ok($('#owed').dataset.pc === '162000', 'totals moved');
+    ok(!/₹0/.test($('#ts').textContent) && /Trip/.test($('#ts').textContent), 'toast: ' + $('#ts').textContent);
+  });
+  // ---- Task 9: paywall, teasers, gating, trends, recurring, new budget ----
+  check('premium: insights view all opens trends', async () => {
+    click('[data-go="insights"]'); await wait(100); click('[data-act="trends"]'); await wait(100);
+    ok(document.querySelector('[data-s="trends"]').classList.contains('show') && !document.querySelector('[data-s="trends"] .locked'), 'trends');
+  });
+  check('free: budgets category row opens the paywall without changing budgets', async () => {
+    window.__fincy.setPlan('free'); click('[data-go="budgets"]'); await wait(100);
+    const before = document.querySelector('[data-s="budgets"]').innerHTML;
+    click('[data-s="budgets"] .brow'); await wait(100);
+    ok(document.querySelector('[data-s="paywall"]').classList.contains('show'), 'no paywall');
+    ok(document.querySelector('[data-s="budgets"]').innerHTML === before, 'budgets changed');
+  });
+  check('free: new budget allows overall, locks category', async () => {
+    window.__fincy.setPlan('free'); click('[data-go="budgets"]'); await wait(100); click('[data-act="budget-new"]'); await wait(100);
+    ok(window.__fincy.S.sheet === 'budget', 'no sheet');
+    click('[data-act="budget-kind"][data-kind="category"]'); await wait(100);
+    ok(document.querySelector('[data-s="paywall"]').classList.contains('show'), 'category not locked');
+  });
+  check('buying unlocks a locked teaser', async () => {
+    window.__fincy.setPlan('free'); click('[data-go="insights"]'); await wait(100); click('[data-act="trends"]'); await wait(100);
+    click('[data-act="paywall"]'); await wait(100);
+    ok(/₹799/.test(document.querySelector('[data-s="paywall"]').textContent) && /₹99/.test(document.querySelector('[data-s="paywall"]').textContent), 'prices');
+    click('[data-act="buy"]'); await wait(400);
+    ok(window.__fincy.S.plan === 'premium' && window.__fincy.S.orb === 'premium', 'not premium');
+    ok(!document.querySelector('[data-s="trends"] .locked:not([hidden])'), 'teaser still locked after buying');
+  });
+  check('buy swells the orb, says Premium is on, then returns to calm', async () => {
+    const F = window.__fincy; F.setPlan('free'); click('[data-act="profile"]'); await wait(100);
+    F.setPlan('premium'); F.Orbs.setState('premium');
+    ok(text('#moodLine') === 'Premium is on.', 'mood ' + text('#moodLine'));
+    await wait(1000);
+    ok(F.S.orb === 'calm' && !/Payday|Premium/.test(text('#moodLine')), 'not calm ' + F.S.orb + ' ' + text('#moodLine'));
+    F.Orbs.setState('payday'); ok(/₹85,000/.test(text('#moodLine')), 'payday ' + text('#moodLine')); F.Orbs.setState('calm');
+  });
+  check('paywall shows both prices without scrolling', async () => {
+    document.querySelector('#phone').scrollTop = 0; // an earlier focus() can scroll the overflow-hidden phone; this check measures the paywall itself
+    window.__fincy.setPlan('free'); click('[data-act="profile"]'); await wait(100); click('[data-act="manage-sub"]'); await wait(900);
+    const pr = document.querySelector('[data-s="paywall"]').getBoundingClientRect(), bar = document.querySelector('.pwbar').getBoundingClientRect();
+    for (const o of document.querySelectorAll('[data-s="paywall"] .opt')) {
+      const r = o.getBoundingClientRect();
+      ok(r.top > pr.top && r.bottom <= bar.top, 'plan card below the fold: ' + [r.top, r.bottom, pr.top, bar.top].map(Math.round));
+    }
+  });
+  check('free: recurring shows locked teaser', async () => {
+    window.__fincy.setPlan('free'); click('[data-act="profile"]'); await wait(100); click('[data-act="open-recurring"]'); await wait(100);
+    ok(document.querySelector('[data-s="recurring"] .locked'), 'no lock');
+  });
+  check('switching to Free drops a month filter that has no rows', async () => {
+    click('[data-act="alltx"]'); await wait(100);
+    click('[data-act="filter"][data-filter="2026-07"]'); await wait(50);
+    ok(document.querySelector('[data-s="alltx"] [data-month="2026-07"]'), 'filter not applied');
+    window.__fincy.setPlan('free'); await wait(50);
+    ok(document.querySelectorAll('[data-s="alltx"] .tx').length > 0 && !/No payments/.test(document.querySelector('#txList').textContent), 'list empty after plan change');
+    ok(!document.querySelector('[data-act="filter"][data-filter="2026-07"]'), 'stale chip');
+  });
+
+  // ---- Task 10: daily split limit ----
+  const saveOneSplit = async () => {
+    click('#fab'); await wait(50); click('[data-act="split-new"]'); await wait(50); click('[data-act="sp-type"]');
+    for (const k of ['1', '0', '0', '0']) click(`[data-spkey="${k}"]`);
+    click('[data-act="sp-amount-next"]'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]'); await wait(50);
+    click('[data-act="sp-save"]');
+  };
+  check('free: splits 1-3 save without waiting', async () => {
+    window.__fincy.setPlan('free');
+    for (let i = 0; i < 3; i++) { await saveOneSplit(); await wait(1500); }
+    ok(window.__fincy.S.splitsToday === 3 && !document.querySelector('#ov-countdown:not([hidden])'), 'count or overlay ' + window.__fincy.S.splitsToday);
+  });
+  check('free: split 4 waits for the countdown, then saves', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.splitsToday = 3; F.S.countdownSecs = 1;
+    await saveOneSplit(); await wait(50);
+    ok(document.querySelector('#ov-countdown:not([hidden])') && document.querySelector('[data-act="save-after"]').disabled, 'no countdown');
+    ok(F.S.splitsToday === 3, 'counted too early');
+    await wait(1200); click('[data-act="save-after"]'); await wait(1500);
+    ok(F.S.splitsToday === 4 && document.querySelector('#ov-countdown').hidden, 'not saved ' + F.S.splitsToday);
+  });
+  check('free: split 6 is blocked and not saved', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.splitsToday = 5;
+    await saveOneSplit(); await wait(50);
+    ok(document.querySelector('#ov-block:not([hidden])') && F.S.splitsToday === 5, 'not blocked');
+  });
+  check('block: not now keeps the draft open', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.splitsToday = 5;
+    await saveOneSplit(); await wait(50); const people = F.S.sp.people.size;
+    click('[data-act="block-not-now"]'); await wait(100);
+    ok(F.S.sheet === 'new-split' && F.S.sp.people.size === people && people > 0 && document.querySelector('#ov-block').hidden, 'draft lost');
+  });
+  check('block: back from paywall returns with the draft', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.splitsToday = 5;
+    await saveOneSplit(); await wait(50); const people = F.S.sp.people.size;
+    click('[data-act="go-unlimited"]'); await wait(100); click('[data-s="paywall"] [data-act="back"]'); await wait(400);
+    ok(F.S.sheet === 'new-split' && F.S.sp.people.size === people && people > 0, 'draft lost after paywall');
+  });
+  check('double tap during countdown saves once', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.splitsToday = 3; F.S.countdownSecs = 1;
+    await saveOneSplit(); click('[data-act="sp-save"]'); await wait(1200);
+    click('[data-act="save-after"]'); click('[data-act="save-after"]'); await wait(1500);
+    ok(F.S.splitsToday === 4, 'count ' + F.S.splitsToday);
+  });
+  check('premium never counts toward the limit gate', async () => {
+    const F = window.__fincy; F.S.splitsToday = 9; await saveOneSplit(); await wait(1500);
+    ok(F.S.splitsToday === 10, 'premium save not counted ' + F.S.splitsToday);
+    ok(!document.querySelector('#ov-block:not([hidden])') && !document.querySelector('#ov-countdown:not([hidden])'), 'gated on premium');
+  });
+  check('group-only save is not a split: no gate, count unchanged', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.splitsToday = 5;
+    click('[data-go="splits"]'); await wait(100); click('[aria-label="New group"]'); await wait(300);
+    click('.person[data-person="rohan"]');
+    const g = $('#spGroupName'); g.value = 'Trip'; g.dispatchEvent(new Event('input', { bubbles: true }));
+    click('[data-act="sp-save"]'); await wait(1500);
+    ok(!document.querySelector('#ov-block:not([hidden])') && !document.querySelector('#ov-countdown:not([hidden])'), 'gated');
+    ok($('#groups [data-new]') && F.S.splitsToday === 5, 'group ' + !!$('#groups [data-new]') + ' count ' + F.S.splitsToday);
+  });
+  check('group detail Add expense opens the split sheet with the group chosen', async () => {
+    const F = window.__fincy;
+    click('[data-go="splits"]'); await wait(100); click('[data-act="open-group"][data-id="goa"]'); await wait(100);
+    click('[data-s="group"] [data-act="group-add"]'); await wait(300);
+    ok(F.S.sheet === 'new-split' && F.S.sp.group === 'goa', 'sheet ' + F.S.sheet + ' group ' + F.S.sp.group);
+    ok(!$('#sh-add').classList.contains('on'), 'cash sheet opened');
+    ok(F.S.sp.people.size === 4, 'members ' + F.S.sp.people.size);
+  });
+  check('settling updates the Splits totals and the group row', async () => {
+    const F = window.__fincy;
+    click('[data-go="splits"]'); await wait(100); click('[data-act="open-group"][data-id="flat"]'); await wait(100);
+    click('[data-act="open-person"][data-id="rohan"]'); await wait(100);
+    click('[data-act="settle"]'); await wait(100); click('[data-act="settle-record"]'); await wait(300);
+    ok($('#owed').dataset.pc === '38000', 'owed ' + $('#owed').dataset.pc);
+    ok(/₹380/.test($('#groups [data-id="flat"] .amt').textContent), 'row ' + $('#groups [data-id="flat"]').textContent);
+    click('[data-act="back"]'); await wait(400); click('[data-act="back"]'); await wait(400);
+    click('[data-act="open-group"][data-id="goa"]'); await wait(100); click('[data-act="open-person"][data-id="meera"]'); await wait(100);
+    click('[data-act="settle"]'); await wait(100); click('[data-act="settle-record"]'); await wait(300);
+    ok($('#owe').dataset.pc === '0', 'owe ' + $('#owe').dataset.pc);
+    ok(/Settled/.test($('#groups [data-id="goa"]').textContent), 'goa row ' + $('#groups [data-id="goa"]').textContent);
+  });
+  check('reset restores the Splits totals and group rows after a settle', async () => {
+    ok($('#owed').dataset.pc === '162000' && $('#owe').dataset.pc === '35000', 'totals ' + $('#owed').dataset.pc + ' ' + $('#owe').dataset.pc);
+    ok(/\+₹1,620/.test($('#groups [data-id="flat"] .amt').textContent) && /−₹350/.test($('#groups [data-id="goa"] .amt').textContent), 'rows');
+  });
+  check('going Premium closes a countdown or block overlay', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.splitsToday = 5;
+    await saveOneSplit(); await wait(50);
+    ok(document.querySelector('#ov-block:not([hidden])'), 'no block');
+    F.setPlan('premium'); await wait(50);
+    ok(document.querySelector('#ov-block').hidden && !F.S.gate, 'overlay stays up on Premium');
+  });
+  check('home avatar orb paints the css orb colour without webgl', async () => {
+    const F = window.__fincy, av = $('[data-s="home"] .hdr .av'), o = av.querySelector('.orb');
+    delete o.dataset.m; F.Orbs.fallback = true; F.Orbs.mount(av); F.Orbs.fallback = false;
+    const bg = getComputedStyle(o).backgroundImage;
+    o.classList.remove('css'); delete o.dataset.m; F.Orbs.mount(av);
+    ok(/gradient/.test(bg), 'background-image: ' + bg);
   });
   // ---- end of checks ----
 

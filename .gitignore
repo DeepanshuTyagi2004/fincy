@@ -16,3 +16,8 @@ coverage/
 
 # Third-party design inspiration (copyrighted, local only)
 docs/design/inspiration/
+
+.superpowers/
+
+# Baseline stills for the orb/avatar comparison
+docs/design/fincy-theme/.baseline/

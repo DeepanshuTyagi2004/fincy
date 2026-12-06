@@ -4,9 +4,10 @@ Fincy's own visual direction, in both themes, for owner review. Created on 2026-
 
 - `prototype.html`: the clickable prototype with every animation. Open it in a browser (it loads `fonts/`). Published copy: https://claude.ai/artifact/PTtc3ncvGziCoCwSh9meGm (private to the owner until shared).
 - `MOTION.md`: the motion tokens, transitions, fluted glass and dot-matrix rules.
-- `fincy-dark.png`, `fincy-light.png`: ten screens per theme on one board.
-- `screens/`: each screen on its own at 2x (`dark-01-home.png` … `light-10-split-who.png`).
-- `board.html`, `render.sh`: re-render the stills and boards with headless Chrome after a change to `prototype.html` (`prototype.html#still-dark-home` shows one still).
+- `fincy-dark.png`, `fincy-light.png`: the first ten screens per theme on one board; `fincy-dark-new.png`, `fincy-light-new.png`: screens 11-27 (`board-new.html`).
+- `screens/`: each screen on its own at 2x (`dark-01-home.png` … `light-27-trends-locked.png`, 54 files).
+- `pixdiff.py`: compares two folders of stills pixel by pixel (needs a Python with a working Pillow; `/usr/bin/python3` here). Used for the legacy-avatar proof below.
+- `board.html`, `board-new.html`, `render.sh`: re-render the stills and boards with headless Chrome after a change to `prototype.html` (`prototype.html#still-dark-home` shows one still).
 - `selftest.js`, `selftest.sh`: DOM self-test of the prototype in headless Chrome (`prototype.html#selftest`). It runs under reduced motion, so it cannot see CSS transitions or stacking (z-index); check those in the stills.
 - `fonts/`: Geist (SIL Open Font License 1.1, `fonts/OFL.txt`).
 
@@ -72,8 +73,47 @@ Contrast (WCAG): every text pair above is at least 4.5:1, checked on 2026-12-05.
 9. **New: chooser** (+ button): one solid card "Split a recent payment" with the next three unsplit payments, and "÷ Split" and "+ Add expense" as equal buttons in its bottom row.
 10. **Split with whom**: step 2 of the split sheet (groups, people, search, contacts), Flat 302 selected.
 
+11. **Sign in**: Truecaller one-tap, phone number, Google (Apple on iOS) (#63, #64). Pearl orb.
+12. **Verify code**: OTP entry.
+13. **Swipe tutorial**: first swipe lesson.
+14. **SMS permission**: disclosure and allow.
+15. **Import**: history import progress.
+16. **App lock**: unlock screen with the user's orb.
+17. **Profile**: orb with halo, mood line, plan badge.
+18. **Settings**: header with orb and the settings list.
+19. **All transactions**: search and filters.
+20. **Notifications**: inbox with person items.
+21. **Group**: group detail.
+22. **Person balance**: what you owe or get back.
+23. **Settle up**: pay in full or part.
+24. **Split limit countdown**: splits 4 and 5 of the day, 10-second countdown (#65).
+25. **Split limit reached**: split 6 onward, block screen.
+26. **Fincy Premium**: paywall. Prices are placeholders: ₹99 a month, ₹799 a year, until the owner sets them.
+27. **Trends, locked**: locked teaser on a premium screen.
+
+Also in `STILLS` but not on a board: `editprofile`, `banks`.
+
+## Living glass orbs (#68, #69)
+
+People are shown as orbs instead of letter avatars: a glass sphere skin (white highlight top left, deep pool low right, rim, coloured shadow) over a flowing two-tone interior drawn by a fragment shader, with a soft halo on large orbs (profile, sign-in, paywall).
+
+- **Hues:** eight (azure, violet, rose, amber, emerald, cyan, fuchsia, pearl). A person's id (phone number) hashes to a hue and a flow seed, so they look the same everywhere. Aarav is violet; before sign-in the orb is pearl; the user can pick a hue in Edit profile.
+- **States:** calm (default), pay (swells to 1.08 for about 0.9 s), over (faster, busier, when a budget is over), payday (brighter, one swell). They ease over about 400 ms. The profile shows a one-line mood. Details in `MOTION.md` §8.
+- **Where:** the new screens above, plus avatar elements only on the existing screens (Home header, split rows, contacts, split chips and shares, group stacks). Size and position of those elements are unchanged (#69).
+- **One WebGL context** draws every orb into its own 2D canvas; only orbs on the visible screen update. Without WebGL the orb is a CSS sphere (static gradients, CSS breathing and swell). `render.sh` runs headless Chrome with SwiftShader (`--use-angle=swiftshader --enable-unsafe-swiftshader`), so the stills show the shader orb; SwiftShader renders pixel-identical across runs. `.baseline` was re-rendered from the original file with the same flags.
+- **Reduced motion and stills:** a fixed frame, no breathing or swell, same pixels each run.
+
+**Legacy-avatar proof.** Opening a still with the suffix `-legacyav` draws the old letter avatars. The 20 existing stills in that mode are compared with `.baseline`, the original file rendered with the same SwiftShader flags. The 10 dark stills are identical (`pixdiff.py` says `identical`). The 10 light stills differ only in one 11 px strip at the bottom edge (the blurred nav shadow, x 70 to 711), by at most 2 of 255 per channel in 4,319 to 6,896 px; nothing else moves, so the layout, components, type and spacing of the existing screens are unchanged. The strip is SwiftShader raster noise, not a design change: rendered with `--disable-gpu` (CPU raster), the legacy stills of this file and of the original (commit 19647e5) are pixel-identical (checked 2026-12-06 on light Home and Splits).
+
+To re-run: `OUT=/tmp/legacy SUFFIX=-legacyav STILLS_ONLY=1 bash render.sh`, then `/usr/bin/python3 pixdiff.py .baseline /tmp/legacy`.
+
+## Review controls (side panel)
+
+Start as (New user / Returning / Signed in, default Signed in), Platform (Android / iOS), Truecaller installed, Plan (Free / Premium, default Premium so existing screens look as today, #70), Splits today (count and Reset), Orb state (Calm / Over / Payday) and a Simulate payment button, which plays the pay swell. Buying Premium plays the same swell with the line "Premium is on." and returns to calm.
+
 ## Still open
 
 - Motion details still open: `MOTION.md` §7.
 - Contacts permission: "Allow contacts" needs `GOOGLE_PLAY_COMPLIANCE.md` and the iOS privacy details to cover it before it ships (`DECISIONS.md` #43).
-- Not designed yet: loading, empty, error and permission-missing states; text scale 200%; small screens (320 dp). `UI_RULES.md` §5 requires all of these before a screen ships.
+- Designed now: wrong-OTP and phone-number errors, contacts and SMS permission prompts and denied states, empty rows in Group and Person, locked Premium teasers, the split-limit countdown and block.
+- Not designed yet: Recurring and Bank accounts empty states, OTP expired, the dot-matrix loading shimmer, a notifications empty state (unreachable in the prototype), text scale 200%, small screens (320 dp). `UI_RULES.md` §5 requires all of these before a screen ships.

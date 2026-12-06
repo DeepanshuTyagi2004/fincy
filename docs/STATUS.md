@@ -15,13 +15,13 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 - `mobile/packages/fincy_engine`: pure-Dart engine foundation (money, IST time, parser for HDFC, SBI, ICICI and Axis, Drift store, event identity, reference reconciliation, `FincyEngine` facade) with a 100% coverage gate.
 - `.github/workflows/ci.yml`: engine, mobile (analyze, contract check, coverage gate, Gradle unit tests) and backend checks.
 - `docs/`: overview, architecture, decision log, coding rules, security rules (`SECURITY.md`: payments HLD/LLD, premium protection, auth, API, app hardening, DPDP/CERT-In), Google Play compliance, checklists, footshots, this file.
-- `docs/design/fincy-theme/`: draft Fincy theme, dark and light: clickable motion prototype (`prototype.html`) with the always-available + chooser and 3-step split sheet (#41-#43), reworked light theme (#44), light Home with the dark Home layout in light colours (#49), Insights dot pies with bold outside rings (#47, #50); motion and surface rules (`MOTION.md`); 10 screens as stills and boards; tokens; Geist font; render script; DOM self-test (`selftest.sh`, 61 checks, headless Chrome).
+- `docs/design/fincy-theme/` (2026-12-06, #63-#70): prototype missing screens and living glass orbs: sign-in, OTP, swipes, SMS, import, lock, profile, settings, all transactions, notifications, group, person, settle, split-limit countdown and block, paywall, locked teasers; orbs replace letter avatars on existing screens with the design unchanged (legacy proof: identical under CPU raster; under SwiftShader light stills differ ≤2/255 in one nav-shadow strip); 27 stills per theme (shader orb, SwiftShader), two boards per theme, self-test 131 checks. Earlier theme work in the same folder: always-available + chooser and 3-step split sheet (#41-#43), light theme (#44, #49), Insights dot pies (#47, #50), `MOTION.md` rules, tokens, Geist font.
 - `docs/design/INSPIRATION.md`: 24 Dribbble reference shots (12 dark, 12 light) with links and patterns. Images are local only in `docs/design/inspiration/` (git-ignored, third-party copyright).
 - Root `package.json` with convenience scripts (`mobile`, `backend`, `analyze`, `typecheck`, `test`).
 
 ## In progress
 
-Nothing is half done. App milestone 1 is merged into `main` (design `docs/superpowers/specs/2026-12-06-app-shell-and-sms-history-design.md`).
+Nothing is half done. Prototype missing screens and orbs: final review done; PR to `main`. App milestone 1 is merged into `main` (design `docs/superpowers/specs/2026-12-06-app-shell-and-sms-history-design.md`).
 
 Known gaps from review (deferred, small): cancelling an import takes up to one page; the debug ARB strings ship in release (harmless labels); a ContentResolver cursor without `LIMIT` may materialise a window of rows on some providers (performance only).
 
@@ -29,6 +29,9 @@ Known gaps from review (deferred, small): cancelling an import takes up to one p
 
 Candidates. The order is not agreed. Confirm with the owner before starting one.
 
+Prototype design gaps left open (also in `docs/design/fincy-theme/README.md` "Still open"): Recurring and Bank accounts empty states, OTP expired, the dot-matrix loading shimmer, a notifications empty state (unreachable in the prototype).
+
+- Build the new prototype screens (sign-in, profile, settings, paywall, split limit and the rest) in the app, as a later milestone.
 - Live SMS: `SmsReceiver`, `PendingQueue`, drain workers and the headless engine host (ARCHITECTURE.md §4).
 - iOS ingestion: Shortcuts automation plus App Intent and statement import (`IOS_INGESTION.md`).
 - Budgets and splits: data model, engine support and real screens (the placeholders are honest today, #54). Splits need the contacts compliance work first.
@@ -41,6 +44,10 @@ Candidates. The order is not agreed. Confirm with the owner before starting one.
 
 Proposals and questions that need an owner decision. Once decided, move the result to `DECISIONS.md` and remove it here.
 
+- **Real prices** for Premium: the prototype shows placeholders ₹99 a month and ₹799 a year.
+- **Truecaller SDK:** Play compliance check and a privacy-policy entry before it ships (#64).
+- **Prototype behaviours chosen during the build, please confirm:** "Open settings" on SMS denied returns as if allowed; skipping SMS skips the import; Free Insights "View all" opens the paywall directly (#70).
+- **Owner review of the new screens** (stills 11-27 and the clickable prototype).
 - **Run the app on the Android emulator** with the "Fincy (Android emulator)" launch config (Run and Debug; start the emulator first). Check the real SMS permission prompt, the history import and the catch-up on resume. None of this is tested on a device yet.
 - **Build iOS once on a Mac with Xcode:** `ContractHost.swift` (`excludeFromBackup`, #60) was written without Xcode and has never been compiled.
 - **Chooser layout refinement:** the final review moved Split and Add expense inside the chooser card as its bottom row (the spec sketch had them under the card). Keep it or move them back.
@@ -55,6 +62,7 @@ Proposals and questions that need an owner decision. Once decided, move the resu
 
 Newest first. One entry per session: date, what changed, what is left open. Keep about the last 10 entries and delete older ones once git history holds them.
 
+- **2026-12-06:** Prototype missing screens and living glass orbs on `feat/prototype-missing-screens` (spec `docs/superpowers/specs/2026-12-06-missing-screens-and-orbs-design.md`, decisions #63-#70): 17 new screens, orbs with calm, pay, over and payday states, flow layer, free-tier split limit with countdown and block, paywall with placeholder prices. Stills 11-27 and a second board per theme rendered; self-test 131 passed after the final review fixes (paywall prices above the fold, group-only save not gated, group Add expense opens the split sheet, settle updates Splits totals); legacy-avatar proof: dark identical, light within 2/255 in one nav-shadow strip under SwiftShader, identical under CPU raster (`--disable-gpu`). Open: PR; owner review; items under Waiting on owner.
 - **2026-12-06:** Fixed the last two milestone 1 follow-ups (#61, #62): a key-store read that throws is retried 3 times, then the startup screen offers Try again and a confirmed Start fresh, so a temporary Keychain or Keystore error no longer resets the ledger; the catch-up overlap is a separate uncounted probe, so import counts and `ingest_stats` cover only new messages. New shared pieces: `ConfirmDialog`, `FincyButtonKind.destructive`, `ButtonPair`, `ErrorState` busy state. Open: emulator run and iOS build (Waiting on owner).
 - **2026-12-06:** Milestone 1 follow-ups (#59, #60): Home banner with Try again when catch-up fails and the ledger has rows; catch-up re-reads the last 50 ids and inbox dedup is (inbox id, received time); `resetOnError` off and a key read error takes the lost-key path; iOS ledger excluded from iCloud backup (`excludeFromBackup`, Swift unbuilt, no Xcode here); CI actions pinned by SHA. Open: check the iOS change on a Mac build.
 - **2026-12-06:** Final whole-branch review fixes for milestone 1: the clock (`nowProvider`) refreshes on resume and at IST midnight; `startApp` returns a `StartupErrorApp` with Try again instead of hanging on the splash; the native gate fails a read with `gate-not-applied` until it has a policy; Java regexes use Unicode classes like Dart; ledger recovery moves SQLite side files and prunes older `unreadable-*` sets; Welcome copy no longer says everything stays on the phone; CI got read-only permissions and a Gradle cache. Open: PR and merge; emulator run; the items added under Next up.
