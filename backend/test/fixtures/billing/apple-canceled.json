@@ -1,0 +1,16 @@
+{
+  "transaction": {
+    "originalTransactionId": "2000000100000001",
+    "transactionId": "2000000100000042",
+    "bundleId": "app.fincy",
+    "productId": "premium_yearly",
+    "purchaseDate": 1796554800000,
+    "originalPurchaseDate": 1796554800000,
+    "expiresDate": 1828090800000,
+    "type": "Auto-Renewable Subscription",
+    "appAccountToken": "__USER__",
+    "environment": "Production"
+  },
+  "renewal": { "autoRenewStatus": 0, "autoRenewProductId": "premium_yearly" },
+  "status": 1
+}
