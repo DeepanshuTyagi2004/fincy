@@ -73,6 +73,9 @@ flutter:
   generate: true
   uses-material-design: true
 
+  shaders:
+    - shaders/orb.frag
+
   assets:
     - assets/parser/bundle.json
     - assets/images/
