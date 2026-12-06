@@ -938,7 +938,7 @@ const pies = (set, sel) => DON[set].map(([n, a, p], ci) => {
   return `<button class="pie${big ? '' : ' sm'}${ci === sel ? ' on' : ''}" data-cat="${ci}" data-cx="${x.toFixed(1)}" data-cy="${y.toFixed(1)}" data-r="${r.toFixed(1)}" style="left:${(x - r).toFixed(1)}px;top:${(y - r).toFixed(1)}px;width:${(2 * r).toFixed(1)}px;height:${(2 * r).toFixed(1)}px;--k:${ci}" aria-label="${esc(n)}, ${p}%, ${rsPlain(a)}">${pieDots(r, p)}${big ? `<span class="pt">${ic(icon)}</span>` : ''}<span class="pn">${esc(big ? n : short).replace(' &amp; ', ' &amp;<br>')}</span><b class="pp">${p}%</b>${big ? `<span class="pa">${rsPlain(a)}</span>` : ''}</button>`;
 }).join('');
 const pieRead = (set, i) => { const [n, a, p, ch] = DON[set][i]; return `<div class="pdet"><span class="ic">${ic(PIE[set][i][0])}</span><span class="m"><b>${esc(n)}</b><span>${p}% of December</span></span><span class="x"><b>${rsPlain(a)}</b><span class="pchg">${ch} vs Nov</span></span></div>`; };
-const pieHead = (set) => `<div class="pdh"><div><div class="cap">${set === 'spent' ? 'Spent' : 'Received'} in December</div><div class="v">${set === 'spent' ? '₹42,380' : '₹85,000'}</div></div><span class="cap">${DON[set].length} categories</span></div>`;
+const pieHead = (set) => `<div class="pdh"><div><div class="cap">${set === 'spent' ? 'Spent' : 'Received'} in December</div><div class="v">${set === 'spent' ? rsPlain(DON.spent.reduce((a, r) => a + r[1], 0)) : '₹85,000'}</div></div><span class="cap">${DON[set].length} categories</span></div>`;
 const pieCard = (set) => `${pieHead(set)}<div class="pies" id="pies" role="group" aria-label="${set === 'spent' ? 'Spending' : 'Income'} by category">${pies(set, 0)}</div><div id="catRead" aria-live="polite">${pieRead(set, 0)}</div>`;
 function selectCat(i) {
   const set = $('#dcard', phone).dataset.set;
@@ -2136,7 +2136,7 @@ function toast(b, s) {
 function swap() {
   const toRecv = S.hero === 'spent'; S.hero = toRecv ? 'received' : 'spent';
   const lbl = $('#heroLbl', phone), pill = $('#heroPill', phone), num = $('#heroNum', phone);
-  const from = +(num.dataset.val || 42380.5), to = toRecv ? 85000 : 42380.5 + (S.added || 0);
+  const from = +(num.dataset.val || 42380.5), to = toRecv ? 85000 : MONEY.monthSpent / 100;
   if (!reduced()) [lbl, pill].forEach((n) => n.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: E.emph }));
   lbl.textContent = toRecv ? 'Received in December' : 'Spent in December';
   pill.innerHTML = toRecv ? `${ic('up')}4% more than November` : `${ic('down')}12% less than November`;
@@ -2225,8 +2225,7 @@ phone.addEventListener('click', (e) => {
       wrap.innerHTML = `<div class="tx flash"><span class="tc">${ic(chip === 'Groceries' ? 'cart' : chip === 'Travel' ? 'car' : chip === 'Shopping' ? 'bag' : chip === 'Bills' ? 'zap' : chip === 'Rent' ? 'rent' : 'food')}</span><span class="m"><span class="n" style="display:block">Cash</span><span class="s" style="display:block">${chip.replace('&', '&amp;')} · just now</span></span><span class="amt">${inr(v, { sign: '-' })}</span></div>`;
       box.prepend(wrap);
       if (!reduced()) wrap.animate([{ height: '0px', opacity: 0 }, { height: wrap.offsetHeight + 'px', opacity: 1 }], { duration: 420, easing: E.emph });
-      S.added = (S.added || 0) + v;
-      if (S.hero === 'spent') { const n = $('#heroNum', phone); countTo(n, 42380.5 + S.added, { from: +n.dataset.val || 42380.5, paise: true, dur: 700 }); }
+      recordPayment({ merchant: 'Cash', paise: Math.round(v * 100), cat: chip }, { home: false, island: false });
       toast('Added ' + inr(v).replace(/<[^>]+>/g, ''), chip + ' · cash');
     }, 320);
     return;
@@ -2616,6 +2615,101 @@ function renderInbox() {
   const dot = $('[data-s="home"] [data-act="inbox"] .dot', phone); if (dot) dot.style.display = unread ? '' : 'none';
 }
 function inboxReset() { NOTIFS = NOTIFS_DEFAULT(); renderInbox(); }
+
+// ---------- money model ----------
+// One shared model feeds the figures a payment touches. Integer paise. Seeded so every figure equals the literal it replaces.
+const DON_SEED = DON.spent.map((r) => r.slice());
+const MONEY_SEED = () => ({
+  monthSpent: 4238050, // Home hero, Spent in December
+  week: [66000, 99000, 82000, 132000, 82000, 115000, 48000], // Mon..Sun, sums to 624000 (Thursday highest)
+  cats: Object.fromEntries(DON_SEED.map(([n, a]) => [n, a * 100])), // Insights spent categories
+  budgets: { Overall: { limit: 4000000, used: 2138000 }, 'Food & dining': { limit: 1000000, used: 842000 }, Shopping: { limit: 600000, used: 696000 }, Travel: { limit: 500000, used: 225000 } },
+  recent: [], simN: 0,
+});
+const MONEY = MONEY_SEED();
+const SIM_PAYMENTS = [{ merchant: 'Swiggy', paise: 48600, cat: 'Food & dining' }, { merchant: 'Uber', paise: 21200, cat: 'Transport' }, { merchant: 'BigBasket', paise: 114000, cat: 'Groceries' }];
+const CAT_ALIAS = { Transport: 'Travel' }; // spec name to the name the rest of the app uses
+const moneyCat = (c) => CAT_ALIAS[c] || c;
+const pieCatOf = (c) => (MONEY.cats[moneyCat(c)] !== undefined ? moneyCat(c) : 'Others');
+const TODAY_IDX = (new Date(TODAY + 'T00:00:00Z').getUTCDay() + 6) % 7; // Monday = 0
+const WEEK_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+let moneyT = [];
+const moneyTop = () => MONEY.week.indexOf(Math.max(...MONEY.week));
+function moneyHero(animate) {
+  const n = $('#heroNum', phone); if (S.hero !== 'spent') return;
+  if (animate) countTo(n, MONEY.monthSpent / 100, { from: +n.dataset.val || 42380.5, paise: true, dur: 700 });
+  else { n.innerHTML = inr(MONEY.monthSpent / 100, { paise: true }); n.dataset.val = MONEY.monthSpent / 100; }
+}
+function moneyWeek() {
+  const mx = Math.max(...MONEY.week), top = moneyTop(), home = $('[data-s="home"]', phone), days = $('.days', home);
+  $('.cap.num', home).textContent = `${rsText(MONEY.week.reduce((a, b) => a + b, 0))} spent · ${WEEK_DAYS[top]} highest`;
+  days.previousElementSibling.innerHTML = dmBars(MONEY.week.map((p) => Math.max(1, Math.round(p / mx * 8))), { rows: 8, cols: 3, step: 12.6, r: 3.6, gap: 8, accent: top });
+  [...days.children].forEach((d, i) => d.classList.toggle('on', i === top));
+}
+function moneyInsights() {
+  const rows = DON.spent, total = rows.reduce((a, r) => a + MONEY.cats[r[0]], 0);
+  let left = 100;
+  rows.forEach((r, i) => { r[1] = Math.round(MONEY.cats[r[0]] / 100); r[2] = i < rows.length - 1 ? Math.round(MONEY.cats[r[0]] / total * 100) : left; left -= r[2]; });
+  const card = $('#dcard', phone), ins = $('[data-s="insights"]', phone), sum = rows.reduce((a, r) => a + r[1], 0);
+  if (card.dataset.set === 'spent') {
+    const sel = Math.max(0, $$('#pies .pie', phone).findIndex((b) => b.classList.contains('on')));
+    $('.pdh .v', card).textContent = rsPlain(sum);
+    $('#pies', phone).innerHTML = pies('spent', sel); $('#catRead', phone).innerHTML = pieRead('spent', sel);
+  }
+  const food = $('.gc.mini', ins), f = rows[0];
+  $('.cap', food.firstElementChild).textContent = f[2] + '%';
+  const amt = $('.amt', food); amt.dataset.count = f[1]; amt.innerHTML = inr(f[1]);
+  const big = $('.row[style*="margin-top:14px"] svg', ins); if (big) big.outerHTML = dmText(sum.toLocaleString('en-IN'), { step: 7.4, r: 2.7, on: 'var(--text)' });
+}
+function moneyBudgets() {
+  const o = MONEY.budgets.Overall, left = (o.limit - o.used) / 100, bs = $('[data-s="budgets"]', phone), g = $('.gauge', bs);
+  g.firstElementChild.outerHTML = dmArc(0.535 + (o.used - 2138000) / o.limit);
+  const b = $('.bigs', g); b.dataset.count = left; b.innerHTML = inr(left);
+  $('.pill.ac', bs).textContent = `About ${rsPlain(Math.round(left / 5))} a day for 5 days`;
+  const rows = $$('.brow', bs);
+  [['food', 'Food &amp; dining', 'Food & dining'], ['bag', 'Shopping', 'Shopping'], ['car', 'Travel', 'Travel']].forEach(([icon, label, key], i) => {
+    const bd = MONEY.budgets[key]; if (rows[i]) rows[i].outerHTML = budRow(icon, label, bd.used / 100, bd.limit / 100);
+  });
+}
+function moneyAddRow(p) {
+  const box = $('#recent', phone), wrap = document.createElement('div');
+  wrap.dataset.sim = '1';
+  wrap.innerHTML = txRow({ icon: TX_ICON[moneyCat(p.cat)] || 'send', name: esc(p.merchant), sub: `${esc(moneyCat(p.cat))} · just now`, amt: inr(p.paise / 100, { paise: p.paise % 100 !== 0, sign: '-' }) });
+  wrap.firstElementChild.firstElementChild.classList.add('flash');
+  box.prepend(wrap);
+  if (!reduced()) wrap.animate([{ height: '0px', opacity: 0 }, { height: wrap.offsetHeight + 'px', opacity: 1 }], { duration: 420, easing: E.emph });
+}
+NOTIF_ICON.payment = 'wallet';
+// opts: home (add the Home row), island (toast); a path that draws its own row or toast passes false
+function recordPayment(p, { home = true, island = true } = {}) {
+  const cat = moneyCat(p.cat), n = ++MONEY.simN, min = String(10 + n % 49).padStart(2, '0');
+  MONEY.monthSpent += p.paise; MONEY.week[TODAY_IDX] += p.paise; MONEY.cats[pieCatOf(p.cat)] += p.paise;
+  MONEY.budgets.Overall.used += p.paise; if (MONEY.budgets[cat]) MONEY.budgets[cat].used += p.paise;
+  MONEY.recent.unshift(p);
+  TX_HISTORY.unshift({ id: `tx-sim-${n}`, at: `${TODAY}T22:${min}:00+05:30`, merchant: p.merchant, paise: p.paise, dir: 'out', cat, bank: 'HDFC Bank' });
+  NOTIFS.unshift({ id: `n-sim-${n}`, kind: 'payment', title: 'Payment detected', body: `${esc(p.merchant)} · ${rsText(p.paise)}`, at: 'Just now', read: false });
+  const steps = [
+    () => { if (island) toast(p.merchant, `−${rsText(p.paise)} · ${cat}`); },
+    () => { if (home) moneyAddRow(p); moneyHero(true); },
+    moneyWeek, moneyInsights, moneyBudgets,
+    renderInbox, renderTx,
+    () => Orbs.setState('pay'),
+  ];
+  if (reduced() || still) steps.forEach((f) => f()); else steps.forEach((f, i) => moneyT.push(setTimeout(f, i * 120)));
+}
+function simulatePayment() {
+  const p = { ...SIM_PAYMENTS[MONEY.simN % SIM_PAYMENTS.length] };
+  recordPayment(p);
+  return p;
+}
+function moneyReset() {
+  moneyT.splice(0).forEach(clearTimeout);
+  Object.assign(MONEY, MONEY_SEED());
+  DON.spent.forEach((r, i) => { r.splice(0, r.length, ...DON_SEED[i]); });
+  for (let i = TX_HISTORY.length - 1; i >= 0; i--) if (TX_HISTORY[i].id.startsWith('tx-sim-')) TX_HISTORY.splice(i, 1);
+  $$('#recent [data-sim]', phone).forEach((n) => n.remove());
+  S.added = 0; moneyHero(false); moneyWeek(); moneyInsights(); moneyBudgets();
+}
 phone.addEventListener('input', (e) => { if (e.target.id === 'txSearch') renderTx(); });
 Object.assign(FACT, {
   alltx: () => { renderTx(); openScreen('alltx'); },
@@ -2823,6 +2917,7 @@ function reset(keep) { // keep: a first-run restart keeps the side-panel review 
   if (!keep) Object.assign(S, { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, otpCode: '482913', failNext: '' });
   Object.assign(S, { pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' } });
   ORB_HUE.me = 'violet'; ORB_HUE.preview = 'violet'; Orbs.recolor('me'); Orbs.recolor('preview'); epInit();
+  moneyReset();
   Object.assign(S, { pwPlan: 'yearly', pwFeature: '' }); settingsReset(); txReset(); inboxReset(); splitsReset(); syncCtl(); pwPaint(); premiumSync();
   closeSheet(); closeChooser();
   for (const id of Object.keys(GROUPS)) if (GROUPS[id].added) delete GROUPS[id];
@@ -2891,7 +2986,7 @@ $('#platformSeg').addEventListener('click', (e) => { const b = e.target.closest(
 $('#planSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setPlan(b.dataset.plan); });
 $('#tcSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { S.truecaller = b.dataset.tc === 'on'; syncCtl(); } });
 $('#orbSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { Orbs.setState(b.dataset.orbState); syncCtl(); } });
-$('#simPay').addEventListener('click', () => Orbs.setState('pay'));
+$('#simPay').addEventListener('click', () => simulatePayment());
 $('#splitsReset').addEventListener('click', () => { S.splitsToday = 0; syncCtl(); });
 function fit() {
   if (still) { scale = 1; } else {
@@ -2938,6 +3033,7 @@ if (still) {
   setMotion('reduce');
   scr('home').classList.add('show'); enter(scr('home'));
   window.__fincy = { S, Orbs, orbHue, orb, rings, dotArc, startAs, flowGo, flowExit, setPlan, setPlatform, flowBack, reset: () => { reset(); setTheme('dark'); } }; // a failing light check must not leak light mode
+  Object.assign(window.__fincy, { simulatePayment, MONEY, moneyReset });
   const st = document.createElement('script'); st.src = 'selftest.js'; document.body.appendChild(st);
 } else {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) setMotion('reduce');
