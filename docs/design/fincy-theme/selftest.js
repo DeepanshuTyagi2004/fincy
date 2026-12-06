@@ -927,6 +927,11 @@
     const b = document.createElement('div'); b.innerHTML = __fincy.rings(120, { center: '' }); document.querySelector('#phone').appendChild(b);
     const a = getComputedStyle(b.querySelector('.rg-ring')).animationName; b.remove(); ok(a === 'none', a);
   });
+  // Task 2: first-run screens in Rings
+  check('first-run screens are in Rings', async () => {
+    for (const f of ['signin','otp','swipes','sms','import','lock']) ok(document.querySelector(`[data-f="${f}"] .rg`), 'no rings on ' + f);
+    ok(document.querySelector('[data-f="otp"] .darc') && document.querySelector('[data-f="import"] .dm'), 'otp arc or import digits');
+  });
   // ---- end of checks ----
 
   (async () => {

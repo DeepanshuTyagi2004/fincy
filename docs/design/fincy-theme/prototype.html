@@ -464,6 +464,65 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .fs .stp{counter-reset:s}.fs .stp .pt::before{counter-increment:s;content:counter(s);flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:600}
 .pin{display:flex;gap:14px;justify-content:center;margin-top:4px}.pin i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--text-3);transition:background var(--d-s),border-color var(--d-s)}.pin i.on{background:var(--accent);border-color:var(--accent)}
 .fs .keys{margin:6px 0 0}.fs .keys button{height:52px}
+/* Task 2: first-run screens in Orbit · Rings */
+.fs .frh{display:grid;place-items:center;flex:none}
+.fs .sat{backdrop-filter:none;-webkit-backdrop-filter:none}
+.sdot{width:8px;height:8px;margin:0 1px;border-radius:50%;background:var(--text-2);flex:none;display:inline-block}.sdot.tl{background:var(--accent)}.sdot.md{background:color-mix(in srgb,var(--accent) 50%,transparent)}
+.fs .sat.tl{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 32%,transparent);color:var(--accent);font-weight:500}
+.fs .sat.off{color:var(--text-3)}.fs .sat.off>span{text-decoration:line-through}
+.fr-ic{display:grid;place-items:center;border-radius:50%;background:var(--glass);border:1px solid var(--glass-line);color:var(--accent);box-shadow:0 0 50px -10px var(--accent)}
+.fr-ic svg{stroke-width:1.6}.fr-ic.mute{color:var(--text-2);box-shadow:none}.fr-ic.warn{color:var(--error);box-shadow:0 0 50px -10px var(--error)}
+.rg.warn .rg-node{background:var(--error);box-shadow:0 0 8px var(--error)}
+.fr-darc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.gr{background:var(--glass);border:1px solid var(--glass-line);border-radius:22px;box-shadow:var(--glass-shadow)}
+.gr.tint{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:none}
+.fs .pt.gr{padding:12px 16px;margin-top:8px;align-items:center;border-radius:20px}.fs .stp .pt.gr::before{width:34px;height:34px}
+.fs .stack-r{margin-top:20px}
+.fr-tag{margin:14px 0 0;font-size:22px;font-weight:600;line-height:1.25;letter-spacing:-.02em}.fr-tag span{color:var(--text-2)}
+.fs .fb .btn.pr+.btn,.fs .fb .btn.pr+.lnk{margin-top:0}
+/* otp */
+.fs .otp{margin-top:22px}.fs .otp .c{width:48px;height:72px}
+.otp .c:empty::after{content:"";width:20px;height:3px;border-radius:2px;background:var(--surface-3);align-self:end;margin-bottom:18px}
+.otp .c.on{background:var(--accent-soft)}.otp .c.on:empty::after{background:var(--accent)}
+.fs .otp-st{align-self:center;display:flex;align-items:center;gap:8px;margin-top:16px;padding:9px 16px;border-radius:999px;background:var(--glass);border:1px solid var(--glass-line)}
+.fs .otp-st:empty{padding:0;border:0;background:none;min-height:34px}
+.fs .otp-st:not(:empty)::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.fr-rs{display:flex;flex-direction:column;align-items:center}.fr-rs .rl{font-size:12px;color:var(--text-2);margin-bottom:2px}.fr-rs .rt{font-size:40px;font-weight:600;letter-spacing:-.04em;font-feature-settings:"tnum" 1}
+.fr-rs .lnk{font-size:16px;color:var(--accent);font-weight:600;text-decoration:none}
+/* swipes */
+.fs .sw>div{height:548px}
+.swa{position:relative;height:262px;display:grid;place-items:center}
+.swt{margin-top:14px;text-align:center;font-size:30px;font-weight:700;letter-spacing:-.03em}
+.swd{margin:8px 12px 0;text-align:center;font-size:15px;line-height:1.5;color:var(--text-2)}
+.chain{display:flex;flex-direction:column;align-items:center}
+.smscard{width:286px;box-sizing:border-box;padding:11px 14px;border-radius:20px;background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);transform:rotate(-2deg);text-align:left}
+.smscard .sh{display:flex;justify-content:space-between;font-size:11px;color:var(--text-3);margin-bottom:4px}.smscard .sb{font-size:13px;line-height:1.4;color:var(--text-2)}
+.fs .arr{display:flex;flex-direction:column;align-items:center;gap:4px;margin:8px 0 6px;color:var(--accent)}.fs .arr .sdot{width:5px;height:5px;margin:0}.fs .arr svg{width:16px;height:16px}
+.parsed{width:286px;box-sizing:border-box;padding:11px 14px;border-radius:20px;display:flex;align-items:center;gap:12px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);text-align:left}
+.parsed .m{flex:1;min-width:0}.parsed b{display:block;font-size:15px;font-weight:600}.parsed .m span{font-size:11.5px;color:var(--text-2)}.parsed .amt{font-size:16px;font-weight:600}
+.alsoh{margin:18px 0 8px;font-size:12px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--text-3)}
+.also{display:flex;flex-direction:column;gap:8px}
+.gr.row2{display:flex;align-items:center;gap:12px;padding:11px 16px;border-radius:20px;font-size:15px}.gr.row2 .n{flex:1;font-weight:500}.gr.row2 .n span{color:var(--text-2);font-weight:400}
+.shp{position:absolute;bottom:-14px;width:96px;height:38px;border-radius:19px;display:grid;place-items:center;background:var(--glass);border:1px solid var(--glass-line);color:var(--accent)}
+/* sms */
+.rn{display:flex;gap:10px;margin-top:14px}.rn .gr{flex:1;padding:13px 14px;border-radius:22px}
+.rn .rh{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-bottom:8px}.rn .tint .rh{color:var(--accent)}.rn p{margin:6px 0 0;font-size:12.5px;line-height:1.4;color:var(--text)}
+.gr.note{display:flex;gap:12px;align-items:flex-start;margin-top:10px;padding:11px 14px;border-radius:20px;font-size:12px;line-height:1.4;color:var(--text-2)}.gr.note .tc{flex:none}
+/* import */
+.im-l{margin-top:-6px;font-size:13px;font-weight:500;color:var(--accent);letter-spacing:.05em;text-transform:uppercase}
+.fr-big{display:flex;flex-direction:column;align-items:center}.fr-big .lbl{margin-top:12px;font-size:14px}.fr-big .cap{margin-top:4px;font-size:12px}
+.fs .tiles2{display:flex;gap:10px;margin-top:10px}.gr.tile{flex:1;padding:12px 16px;display:grid;gap:10px;justify-items:start;border-radius:22px}.gr.tile .dmh{height:28px;display:flex;align-items:center}.gr.tile .lbl{font-size:13px}
+.bk{display:flex;flex-direction:column;gap:8px;margin-top:10px}.bk .gr{padding:12px 16px}
+.bh{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;font-size:14px}.bh b{font-weight:600}.bh b span{font-weight:400;color:var(--text-2)}.bs{font-size:12px;color:var(--text-2);font-feature-settings:"tnum" 1}
+.bar{height:6px;border-radius:3px;background:var(--surface-3)}.bar i{display:block;height:6px;border-radius:3px;background:var(--accent);width:0}
+.gr.ok{display:flex;align-items:center;gap:14px;margin-top:10px;padding:12px 16px;border-radius:24px}.gr.ok b{font-size:15px;font-weight:600}.gr.ok p{margin:2px 0 0;font-size:12.5px;line-height:1.4;color:var(--text-2)}
+.okc{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+/* lock */
+.gr.bio{width:100%;margin-top:20px;display:flex;align-items:center;gap:16px;padding:14px 16px;text-align:left;border-radius:28px}.gr.bio b{display:block;font-size:17px;font-weight:600}.gr.bio .cap{display:block;margin-top:3px;line-height:1.4}
+.bioc{flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;border:1px dashed color-mix(in srgb,var(--accent) 60%,transparent);background:var(--accent-soft);color:var(--accent)}
+.fs[data-f=lock] .lkh{height:272px}
+.fs[data-f=lock]:has(#lkPin:not([hidden])) .lkh{height:136px}.fs[data-f=lock]:has(#lkPin:not([hidden])) .lkh .rg{transform:scale(.5)}
+.fs[data-f=lock]:has(#lkPin:not([hidden])) .ttl{margin-top:4px!important}
 #sh-signout:not(.on):not(.closing),#sh-wipe:not(.on):not(.closing){box-shadow:none} /* resting sheets sit just below the screen; their shadows must not stack on the tab bar */
 .drow.btnrow{width:100%;text-align:left}.drow.btnrow>svg:last-child:not(:first-child){transform:rotate(-90deg);width:16px;height:16px;color:var(--text-3)}.drow .l.t{color:var(--text);font-size:15px}.drow.dng .l,.drow.dng svg{color:var(--error)}
 .nt{width:100%;text-align:left;align-items:flex-start}.nt .ud{flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;background:var(--accent)}.nt:not(.unread) .ud{visibility:hidden}
@@ -1248,13 +1307,22 @@ const dmS = (str, o) => dmText(str, o).replace('class="dm', 'class="dm st'); // 
 const FLOW_PHONE = '+91 98765 43210', TC_NAME = 'Aarav Sharma';
 const gl = (t) => `<span class="gl" aria-hidden="true">${t}</span>`;
 const fpage = (name, inner, art) => `<section class="fs" data-f="${name}">${amb('left:-80px;top:-60px', 'right:-110px;top:300px')}${art || ''}<div class="fp">${inner}</div></section>`;
-const swCard = (art, t, d) => `<div><div class="gc"><div class="sa">${art}</div><div><div class="h2">${t}</div><p class="sub" style="margin-top:6px">${d}</p></div></div></div>`;
-const tile = (id, l) => `<div class="gc"><span class="dmh" id="${id}"></span><span class="lbl">${l}</span></div>`;
+// first-run building blocks (Orbit · Rings): a centre object, rings, glass chips and glass rows
+const sdot = (c = '') => `<i class="sdot${c ? ' ' + c : ''}"></i>`;
+const frIc = (name, size = 120, w = 48, cls = '') => `<span class="fr-ic${cls ? ' ' + cls : ''}" style="width:${size}px;height:${size}px">${ic(name, w)}</span>`;
+const chip = (label, cls = '') => `<span class="sat ${cls}">${sdot(cls === 'tl' ? 'tl' : '')}<span>${label}</span></span>`;
+const tile = (id, l) => `<div class="gr tile"><span class="dmh" id="${id}">${dmS('0', { step: 4, r: 1.6, off: false, on: 'var(--text)' })}</span><span class="lbl">${l}</span></div>`;
+const swPage = (art, t, d, more = '') => `<div><div class="swa">${art}</div><div class="swt">${t}</div><p class="swd">${d}</p>${more}</div>`;
+const alsoRow = (n, c, v) => `<div class="gr row2">${sdot()}<span class="n">${n} <span>· ${c}</span></span><span class="num">${v}</span></div>`;
 const flowHTML = `${statusBar}
 ${fpage('signin', `
-  <div class="hero">${orb('guest', 132, { halo: true })}</div>
   <div class="wm">${dmS('fincy', { step: 7, r: 2.8, off: false, on: 'var(--text)' })}</div>
-  <p class="sub ctr">Know where your money goes. Split it without the maths.</p>
+  <div class="frh" style="margin-top:12px">${rings(248, { rings: 3, center: orb('guest', 108, { halo: true }), sats: [
+    { angle: 300, ring: 2, html: sat(sdot(), 'HDFC ••4821') },
+    { angle: 52, ring: 3, html: sat(sdot(), 'Swiggy', '−₹486') },
+    { angle: 128, ring: 3, html: sat(sdot('tl'), 'Rohan', '+₹1,240') },
+    { angle: 240, ring: 3, html: sat(sdot(), 'Split 3 ways') }] })}</div>
+  <p class="fr-tag ctr">Know where your money goes. <span>Split it without the maths.</span></p>
   <div class="fb">
     <button class="btn pr p" data-act="tc-start">${gl(ic('phone'))}Continue with Truecaller</button>
     <div class="sp-phone"><div class="ph"><span class="pre">+91</span><input class="sp-note" id="fPhone" data-act="phone-field" type="tel" inputmode="numeric" placeholder="Mobile number" maxlength="11" autocomplete="off" aria-label="Mobile number"></div><button class="btn pr p" data-act="otp-get" disabled>Get OTP</button></div>
@@ -1262,7 +1330,7 @@ ${fpage('signin', `
     <button class="btn sc p" data-act="google">${gl('G')}Continue with Google</button>
     <button class="btn sc p" data-act="apple" hidden>${gl(ic('shield'))}Sign in with Apple</button>
     <p class="terms">By continuing you agree to the <span class="lnk" style="padding:0">Terms</span> and <span class="lnk" style="padding:0">Privacy Policy</span>.</p>
-  </div>`, `<div class="art-wrap">${fluted(390, 430, 24)}</div>`)}
+  </div>`)}
 ${fpage('otp', `
   <button class="gb p back" data-act="otp-change" aria-label="Back">${ic('back')}</button>
   <div class="ttl" style="margin-top:34px">Enter the code</div>
@@ -1270,79 +1338,106 @@ ${fpage('otp', `
   <div class="otp" id="otpCells"><i class="c"></i><i class="c"></i><i class="c"></i><i class="c"></i><i class="c"></i><i class="c"></i><input id="otpIn" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="6 digit code"></div>
   <div class="otp-st" id="otpSt" aria-live="polite"></div>
   <div class="sp-err ctr" id="otpErr" role="alert" hidden></div>
+  <div class="frh" style="margin-top:14px">${rings(300, { rings: 3, center: `<span class="fr-darc">${dotArc(40, 40, { radius: 76, teal: 40 })}</span><div class="fr-rs" id="otpResend"></div>`, sats: [
+    { angle: 300, ring: 3, html: sat(sdot('tl'), 'HDFC') },
+    { angle: 118, ring: 3, html: sat(sdot(), 'ICICI') }] })}</div>
   <div class="fb" style="align-items:stretch">
     <button class="pill p" data-act="otp-manual" style="align-self:center">Enter it yourself</button>
-    <div class="cap ctr" id="otpResend"></div>
     <button class="lnk p" data-act="otp-change">Change number</button>
   </div>`)}
 ${fpage('name', `
-  <div class="hero">${orb('guest', 132, { halo: true })}</div>
-  <div class="ttl ctr" style="margin-top:30px">What should we call you?</div>
+  <div class="frh" style="margin-top:6px">${rings(264, { rings: 3, center: orb('guest', 116, { halo: true }), sats: [
+    { angle: 296, ring: 3, html: sat(sdot('tl'), 'Rohan') },
+    { angle: 62, ring: 3, html: sat(sdot(), 'Priya') },
+    { angle: 198, ring: 3, html: sat(sdot(), 'Split 3 ways') }] })}</div>
+  <div class="ttl ctr" style="margin-top:22px">What should we call you?</div>
   <p class="sub ctr">This is how friends see you in splits.</p>
   <input class="sp-note" id="fName" type="text" placeholder="Your name" maxlength="24" autocomplete="off" aria-label="Your name" style="margin-top:26px">
   <div class="fb"><button class="btn pr p" data-act="name-next" disabled>Continue</button></div>`)}
 ${fpage('swipes', `
   <div class="sw" id="swTrack">
-    ${swCard(`<div style="display:grid;gap:22px;width:100%;justify-items:center">${dmS('4,120', { step: 6, r: 2.4, off: false, on: 'var(--text)' })}<div class="tx" style="border:0;padding:0"><span class="tc">${ic('food')}</span><span class="m"><span class="n" style="display:block">Swiggy</span><span class="s" style="display:block">Food &amp; dining · 8:42 PM</span></span><span class="amt">${inr(486, { sign: '-' })}</span></div></div>`, 'Tracks itself', 'Bank messages turn into payments on their own. No typing.')}
-    ${swCard(`<div class="row" style="gap:0">${['rohan', 'priya', 'kabir'].map((id, i) => `<span style="margin-left:${i ? -14 : 0}px">${orb(id, 64)}</span>`).join('')}</div>`, 'Splits without typing', 'Pick a payment and your friends. Fincy does the maths.')}
-    ${swCard(`<div style="position:relative;display:grid;place-items:center">${orb('guest', 96, { halo: true })}<div class="gc" style="position:absolute;inset:auto;width:120px;height:46px;border-radius:23px;display:grid;place-items:center;bottom:-14px">${ic('shield', 22)}</div></div>`, 'Private by design', 'Your messages are read on your phone. Their text never leaves it.')}
+    ${swPage(rings(262, { rings: 2, center: `<div class="chain"><div class="smscard"><div class="sh"><span>HDFCBK · SMS</span><span>8:42 PM</span></div><div class="sb">HDFC: Rs 486 debited from a/c ••4821 to VPA swiggy@icici. Ref 4412…</div></div><div class="arr">${sdot()}${sdot('md')}${sdot('tl')}${ic('chev', 16)}</div><div class="parsed"><span class="tc">${ic('food')}</span><span class="m"><b>Swiggy</b><span>Food · HDFC ••4821</span></span><span class="amt num">${inr(486, { sign: '-' })}</span></div></div>`, sats: [
+      { angle: 330, ring: 2, html: sat(sdot(), 'Fuel') }, { angle: 30, ring: 2, html: sat(sdot(), 'Travel') },
+      { angle: 150, ring: 2, html: sat(sdot(), 'Shopping') }, { angle: 210, ring: 2, html: sat(sdot(), 'Bills') }] }),
+      'Tracks itself', 'Fincy reads your bank SMS on this phone and sorts every payment. No typing, no spreadsheets.',
+      `<div class="alsoh">Also sorted today</div><div class="also">${alsoRow('Uber', 'Transport', inr(212, { sign: '-' }))}${alsoRow('BESCOM', 'Bills', inr(2430, { sign: '-' }))}</div>`)}
+    ${swPage(rings(262, { rings: 2, center: `<div class="row" style="gap:0">${['rohan', 'priya', 'kabir'].map((id, i) => `<span style="margin-left:${i ? -16 : 0}px">${orb(id, 64)}</span>`).join('')}</div>`, sats: [
+      { angle: 0, ring: 2, html: sat(sdot(), 'Split 3 ways') }, { angle: 128, ring: 2, html: sat(sdot('tl'), 'Rohan', '+₹810') }, { angle: 232, ring: 2, html: sat(sdot('tl'), 'Priya', '+₹810') }] }),
+      'Splits without typing', 'Pick a payment and your friends. Fincy does the maths.')}
+    ${swPage(rings(262, { rings: 2, center: `<div style="position:relative;display:grid;place-items:center">${orb('guest', 96, { halo: true })}<span class="shp">${ic('shield', 22)}</span></div>`, sats: [
+      { angle: 0, ring: 2, html: sat(sdot('tl'), 'On this phone') }, { angle: 130, ring: 2, html: sat(sdot(), 'Amounts hidden') }, { angle: 236, ring: 2, html: sat(sdot(), 'Never uploaded') }] }),
+      'Private by design', 'Your messages are read on your phone. Their text never leaves it.')}
   </div>
   <div class="pg" id="swDots"><i class="on"></i><i></i><i></i></div>
   <div class="fb"><button class="btn pr p" data-act="swipe-next" id="swNext">Next</button><button class="btn sc p" data-act="swipe-skip" style="background:none;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--text-2)">Skip</button></div>`)}
 ${fpage('sms', `
-  <div class="ttl" style="margin-top:6px">Read bank messages on this phone</div>
-  <div style="margin-top:14px">
-    <div class="pt"><span class="tc">${ic('msg')}</span><span>Fincy reads bank and payment SMS on this phone to track your spending.</span></div>
-    <div class="pt"><span class="tc">${ic('shield')}</span><span>It ignores personal messages and one-time passwords (OTPs).</span></div>
-    <div class="pt"><span class="tc">${ic('phone')}</span><span>The text of your messages never leaves your phone.</span></div>
-    <div class="pt"><span class="tc">${ic('send')}</span><span>Transaction details, never message text, may later leave your phone for sync and backup. A category for a UPI ID is shared only if you opt in.</span></div>
+  <div class="frh">${rings(184, { rings: 2, center: frIc('msg', 92, 40), sats: [
+    { angle: 318, ring: 2, html: chip('Bank alerts', 'tl') }, { angle: 42, ring: 2, html: chip('OTPs', 'off') },
+    { angle: 218, ring: 2, html: chip('Chats', 'off') }, { angle: 142, ring: 2, html: chip('On this phone', 'tl') }] })}</div>
+  <div class="ttl ctr" style="margin-top:16px;font-size:26px">Read bank messages on this phone</div>
+  <p class="sub ctr">Only transaction messages are read, and they are parsed on your phone.</p>
+  <div class="rn">
+    <div class="gr tint"><div class="rh">${ic('check', 16)}Reads</div><p>Bank debit and credit alerts</p><p>UPI and card payment confirmations</p></div>
+    <div class="gr"><div class="rh">${ic('x', 16)}Never reads</div><p>OTPs and login codes</p><p>Personal messages and chats</p></div>
   </div>
+  <div class="gr note"><span>The text of your messages never leaves your phone. Transaction details, never message text, may later leave it for sync and backup. A category for a UPI ID is shared only if you opt in.</span></div>
   <div class="fb"><button class="btn pr p" data-act="sms-allow">Allow SMS access</button><button class="btn sc p" data-act="sms-deny">Not now</button></div>`)}
 ${fpage('shortcuts', `
-  <div class="ttl" style="margin-top:6px">Set up Shortcuts</div>
+  <div class="frh">${rings(180, { rings: 2, center: frIc('swap', 84, 38), sats: [
+    { angle: 320, ring: 2, html: chip('Bank SMS', 'tl') }, { angle: 140, ring: 2, html: chip('Fincy') }] })}</div>
+  <div class="ttl" style="margin-top:14px">Set up Shortcuts</div>
   <p class="sub">iPhone has no SMS access, so a Shortcut hands each bank message to Fincy. Three steps.</p>
   <div class="stp" style="margin-top:14px">
-    <div class="pt"><span><b>Add the shortcut</b>Tap Add to Shortcuts, then Add Shortcut.</span></div>
-    <div class="pt"><span><b>Turn it on</b>Tap Open Automation and switch the automation on.</span></div>
-    <div class="pt"><span><b>Allow it once</b>Tap Allow the first time it runs.</span></div>
+    <div class="pt gr"><span><b>Add the shortcut</b>Tap Add to Shortcuts, then Add Shortcut.</span></div>
+    <div class="pt gr"><span><b>Turn it on</b>Tap Open Automation and switch the automation on.</span></div>
+    <div class="pt gr"><span><b>Allow it once</b>Tap Allow the first time it runs.</span></div>
   </div>
   <button class="lnk p" data-act="shortcuts-how" style="align-self:flex-start;padding-left:0">How it works</button>
   <div class="fb"><button class="btn pr p" data-act="shortcuts-done">I have set it up</button><button class="btn sc p" data-act="shortcuts-later">Set up later</button></div>`)}
 ${fpage('notif', `
-  <div class="ttl" style="margin-top:6px">Stay in the loop</div>
+  <div class="frh">${rings(220, { rings: 2, center: frIc('bell', 96, 42), sats: [
+    { angle: 320, ring: 2, html: chip('Split prompts', 'tl') }, { angle: 140, ring: 2, html: chip('Unusual spending') }] })}</div>
+  <div class="ttl" style="margin-top:18px">Stay in the loop</div>
   <p class="sub">Fincy can nudge you at the right moment. You choose which, any time in Settings.</p>
-  <div class="gc" style="margin-top:24px;padding:6px 18px">
-    <div class="pt"><span class="tc">${ic('users')}</span><span><b>Split prompts</b>When a payment looks like one you share.</span></div>
-    <div class="pt"><span class="tc">${ic('alert')}</span><span><b>Unusual spending</b>A heads up before a bill surprises you.</span></div>
+  <div class="stack-r">
+    <div class="pt gr"><span class="tc">${ic('users')}</span><span><b>Split prompts</b>When a payment looks like one you share.</span></div>
+    <div class="pt gr"><span class="tc">${ic('alert')}</span><span><b>Unusual spending</b>A heads up before a bill surprises you.</span></div>
   </div>
   <div class="fb"><button class="btn pr p" data-act="notif-allow">Allow notifications</button><button class="btn sc p" data-act="notif-skip">Not now</button></div>`)}
 ${fpage('import', `
-  <div class="hero">${orb('me', 96, { halo: true })}</div>
-  <div class="ttl ctr" id="imTitle" style="margin-top:26px">Reading your messages</div>
-  <p class="sub ctr" id="imSub">You can leave this screen. The import keeps running while Fincy is open.</p>
-  <div class="tiles">${tile('imMsg', 'Messages read')}${tile('imPay', 'Payments found')}${tile('imBank', 'Banks detected')}</div>
+  <div class="cap im-l" id="imTitle">Reading your messages</div>
+  <div class="frh" style="margin-top:10px">${rings(256, { rings: 2, center: `<span class="fr-darc">${dotArc(48, 0, { radius: 98, teal: 48 })}</span><div class="fr-big"><span class="dmh" id="imMsg">${dmS('0', { step: 5, r: 2, off: false, on: 'var(--text)' })}</span><span class="lbl">messages read</span><span class="cap num" id="imPct">0% done</span></div>`, sats: [
+    { angle: 296, ring: 2, html: sat(sdot('tl'), 'HDFC ••4821') }, { angle: 122, ring: 2, html: sat(sdot(), 'ICICI ••0937') }] })}</div>
+  <div class="tiles2">${tile('imPay', 'payments found')}${tile('imBank', 'banks detected')}</div>
+  <div class="bk"><div class="gr"><div class="bh"><b>HDFC <span>••4821</span></b><span class="bs" id="imBt1">Reading</span></div><div class="bar"><i id="imB1"></i></div></div>
+  <div class="gr"><div class="bh"><b>ICICI <span>••0937</span></b><span class="bs" id="imBt2">Reading</span></div><div class="bar"><i id="imB2"></i></div></div></div>
+  <div class="gr tint ok"><span class="okc">${ic('check', 20)}</span><div><b id="imHead">You're set in a moment</b><p id="imSub">You can leave this screen. The import keeps running while Fincy is open.</p></div></div>
   <div class="fb"><button class="btn pr p" data-act="import-done" id="imDone" disabled>Go to Home</button></div>`)}
 ${fpage('smsdenied', `
-  <div class="ttl" style="margin-top:6px">SMS access is off</div>
+  <div class="frh">${rings(200, { rings: 2, center: frIc('msg', 92, 40, 'mute'), sats: [
+    { angle: 320, ring: 2, html: chip('SMS off', 'off') }, { angle: 140, ring: 2, html: chip('Android', '') }] })}</div>
+  <div class="ttl" style="margin-top:14px">SMS access is off</div>
   <p class="sub">SMS access was not granted. Android will not show the prompt again, so open settings to allow it.</p>
-  <div class="cap" style="margin-top:22px">Still works without SMS</div>
-  <div class="gc" style="margin-top:8px;padding:6px 18px">
-    <div class="pt"><span class="tc">${ic('plus')}</span><span><b>Add payments yourself</b>Cash and card, in a few taps.</span></div>
-    <div class="pt"><span class="tc">${ic('users')}</span><span><b>Split with friends</b>Groups and balances as usual.</span></div>
-    <div class="pt"><span class="tc">${ic('target')}</span><span><b>Budgets</b>Set limits and track them.</span></div>
+  <div class="cap" style="margin-top:18px">Still works without SMS</div>
+  <div class="stack-r" style="margin-top:8px">
+    <div class="pt gr"><span class="tc">${ic('plus')}</span><span><b>Add payments yourself</b>Cash and card, in a few taps.</span></div>
+    <div class="pt gr"><span class="tc">${ic('users')}</span><span><b>Split with friends</b>Groups and balances as usual.</span></div>
+    <div class="pt gr"><span class="tc">${ic('target')}</span><span><b>Budgets</b>Set limits and track them.</span></div>
   </div>
   <div class="fb"><button class="btn pr p" data-act="sms-open-settings">Open settings</button><button class="btn sc p" data-act="sms-skip">Continue without SMS</button></div>`)}
 ${fpage('importfail', `
-  <div class="hero"><span class="gb" style="width:96px;height:96px">${ic('alert', 40)}</span></div>
-  <div class="ttl ctr" style="margin-top:26px">Import stopped</div>
+  <div class="frh" style="margin-top:20px">${rings(260, { rings: 3, cls: 'warn', center: frIc('alert', 108, 46, 'warn'), sats: [
+    { angle: 310, ring: 3, html: chip('Saved so far', 'tl') }, { angle: 130, ring: 3, html: chip('Retries on open') }] })}</div>
+  <div class="ttl ctr" style="margin-top:22px">Import stopped</div>
   <p class="sub ctr">Something went wrong while reading your messages. What was saved is kept, and Fincy tries again next time you open it.</p>
   <div class="fb"><button class="btn pr p" data-act="import-retry">Try again</button><button class="btn sc p" data-act="import-skip">Continue to Home</button></div>`)}
 ${fpage('lock', `
-  <div class="hero">${orb('me', 120, { halo: true, label: 'Aarav' })}</div>
-  <div class="ttl ctr" style="margin-top:28px">Unlock Fincy</div>
-  <p class="sub ctr" id="lkSub">Use your fingerprint or face to continue.</p>
-  <div id="lkBio"><button class="gc p" data-act="unlock-bio" style="margin-top:26px;width:100%;display:flex;align-items:center;gap:14px;padding:16px;text-align:left"><span class="tc">${ic('shield')}</span><span><b style="display:block;font-size:15px;font-weight:500">Touch to unlock</b><span class="cap">Biometrics</span></span></button></div>
-  <div class="fb" id="lkBioFb"><button class="lnk p" data-act="unlock-pin">Use PIN instead</button></div>
+  <div class="frh lkh">${rings(272, { rings: 3, center: orb('me', 128, { halo: true, label: 'Aarav' }), sats: [
+    { angle: 322, ring: 3, html: sat(ic('lock', 14), 'Locked') }, { angle: 50, ring: 3, html: sat(sdot(), 'On this phone') }, { angle: 214, ring: 3, html: sat(sdot(), 'Amounts hidden') }] })}</div>
+  <div class="ttl ctr" style="margin-top:20px">Unlock Fincy</div>
+  <p class="sub ctr" id="lkSub">Welcome back, Aarav</p>
+  <div id="lkBio"><button class="gr bio p" data-act="unlock-bio"><span class="bioc">${ic('shield', 38)}</span><span><b>Touch to unlock</b><span class="cap">Use your fingerprint or face to continue.</span></span></button></div>
+  <div class="fb" id="lkBioFb"><button class="btn pr p" data-act="unlock-bio">${gl(ic('shield'))}Fingerprint</button><button class="lnk p" data-act="unlock-pin">Use PIN instead</button></div>
   <div class="fb" id="lkPin" hidden>
     <div class="pin" id="pinDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="cap ctr" id="pinMsg" role="status" style="margin-top:8px">Enter your 4 digit PIN</div>
@@ -2281,6 +2376,11 @@ function otpPaint(v) {
     c.classList.toggle('on', i === Math.min(v.length, 5) && v.length < 6);
   });
 }
+function otpTick(n) { // the countdown: text in the ring centre, the dot arc drains with it
+  $('#otpResend', phone).innerHTML = n > 0 ? `<span class="rl">Resend code in </span><span class="rt">0:${String(n).padStart(2, '0')}</span>` : '<button class="lnk p" data-act="otp-resend">Resend code</button>';
+  const lit = Math.round(n / 30 * 40);
+  $$('[data-f="otp"] .darc i', phone).forEach((d, i) => { d.classList.toggle('on', i < lit); d.classList.toggle('tl', i < lit); });
+}
 function otpStart() {
   fT.splice(0).forEach(clearTimeout); clearInterval(otpTimer); // a resend restarts both the autofill and the countdown
   otpPaint(''); $('#otpIn', phone).value = '';
@@ -2291,8 +2391,8 @@ function otpStart() {
   if (rm) otpPaint(code);
   else [...code].forEach((_, i) => fLater(() => otpPaint(code.slice(0, i + 1)), 500 + i * 120));
   fLater(() => otpVerify(code), rm ? 150 : 500 + 6 * 120 + 300);
-  let n = 30; const rs = $('#otpResend', phone);
-  const tick = () => { rs.innerHTML = n > 0 ? `Resend code in 0:${String(n).padStart(2, '0')}` : '<button class="lnk p" data-act="otp-resend">Resend code</button>'; };
+  let n = 30;
+  const tick = () => otpTick(n);
   tick(); otpTimer = setInterval(() => { n = Math.max(0, n - 1); tick(); if (!n) clearInterval(otpTimer); }, 1000);
 }
 function otpVerify(code) {
@@ -2311,17 +2411,21 @@ function swSet(i) {
 $('#swTrack', phone).addEventListener('scroll', (e) => { const w = e.target.clientWidth; if (w) swSet(Math.max(0, Math.min(2, Math.round(e.target.scrollLeft / w)))); });
 // import
 function importPaint(k) {
-  const e = k >= 1 ? 1 : easeOut(k), put = (id, n) => { $(id, phone).innerHTML = dmS(n.toLocaleString('en-IN'), { step: 4, r: 1.6, off: false, on: 'var(--text)' }); };
-  put('#imMsg', Math.round(4120 * e)); put('#imPay', Math.round(612 * e)); put('#imBank', Math.round(3 * e));
+  const e = k >= 1 ? 1 : easeOut(k), put = (id, n, o = { step: 4, r: 1.6 }) => { $(id, phone).innerHTML = dmS(n.toLocaleString('en-IN'), { ...o, off: false, on: 'var(--text)' }); };
+  const pct = Math.round(e * 100), lit = Math.round(e * 48), b1 = Math.min(1, e * 2);
+  $$('[data-f="import"] .darc i', phone).forEach((d, i) => d.classList.toggle('on', i < lit));
+  $('#imPct', phone).textContent = pct + '% done'; $('#imB1', phone).style.width = b1 * 100 + '%'; $('#imB2', phone).style.width = pct + '%';
+  $('#imBt1', phone).textContent = b1 >= 1 ? 'Done' : 'Reading · ' + Math.round(b1 * 100) + '%'; $('#imBt2', phone).textContent = e >= 1 ? 'Done' : 'Reading · ' + pct + '%';
+  put('#imMsg', Math.round(4120 * e), { step: 5, r: 2 }); put('#imPay', Math.round(612 * e)); put('#imBank', Math.round(3 * e));
 }
 function importDone() {
-  importPaint(1); $('#imTitle', phone).textContent = "You're set"; $('#imSub', phone).textContent = 'Your payments are ready. Welcome to Fincy.';
+  importPaint(1); $('#imTitle', phone).textContent = "You're set"; $('#imSub', phone).textContent = 'Your payments are ready. Welcome to Fincy.'; $('#imHead', phone).textContent = "You're all set";
   $('#imDone', phone).disabled = false;
 }
 function importRun() {
   const fail = S.failNext === 'import';
   $('#imTitle', phone).textContent = 'Reading your messages';
-  $('#imSub', phone).textContent = 'You can leave this screen. The import keeps running while Fincy is open.';
+  $('#imSub', phone).textContent = 'You can leave this screen. The import keeps running while Fincy is open.'; $('#imHead', phone).textContent = "You're set in a moment";
   $('#imDone', phone).disabled = true; importPaint(0);
   const stop = () => { S.failNext = ''; flowGo('importfail'); };
   if (reduced()) return void fLater(fail ? stop : importDone, 300);
@@ -2418,7 +2522,7 @@ function pinPaint() { $$('#pinDots i', phone).forEach((d, k) => d.classList.togg
 function lockReset() {
   S.pinIn = ''; S.unlocking = false; pinPaint();
   $('#lkBio', phone).hidden = false; $('#lkBioFb', phone).hidden = false; $('#lkPin', phone).hidden = true;
-  $('#lkSub', phone).textContent = 'Use your fingerprint or face to continue.'; $('#pinMsg', phone).textContent = 'Enter your 4 digit PIN';
+  $('#lkSub', phone).textContent = 'Welcome back, Aarav'; $('#pinMsg', phone).textContent = 'Enter your 4 digit PIN';
 }
 function unlockOk() { // the orb swells once, then Home enters
   if (S.unlocking) return;
@@ -2849,7 +2953,7 @@ function stillFlow(name, prep) { // a flow screen as a still: home hidden, the s
   flowEl().hidden = false; fs(name).classList.add('show'); if (prep) prep(); Orbs.sync();
 }
 STILLS.signin = () => stillFlow('signin', syncSignin);
-STILLS.otp = () => stillFlow('otp', () => { S.phoneFull = FLOW_PHONE; $('#otpTo', phone).textContent = 'Sent to ' + FLOW_PHONE; $('#otpSt', phone).textContent = 'Reading the code from SMS'; otpPaint('4829'); $('#otpResend', phone).textContent = 'Resend code in 0:24'; });
+STILLS.otp = () => stillFlow('otp', () => { S.phoneFull = FLOW_PHONE; $('#otpTo', phone).textContent = 'Sent to ' + FLOW_PHONE; $('#otpSt', phone).textContent = 'Reading the code from SMS'; otpPaint('4829'); otpTick(24); });
 STILLS.swipes = () => stillFlow('swipes', () => swSet(0));
 STILLS.sms = () => stillFlow('sms');
 STILLS.import = () => stillFlow('import', () => { importDone(); });
@@ -2858,6 +2962,7 @@ function stillPush(name) { // a pushed screen as a still: tabs hidden, the scree
   profileSync(); const s = scr(name); s.classList.add('show'); s.style.zIndex = 2; enter(s);
 }
 STILLS.lock = () => stillFlow('lock', lockReset);
+for (const n of ['name', 'shortcuts', 'notif', 'smsdenied', 'importfail']) STILLS[n] = () => stillFlow(n); // Task 2: the first-run screens without a reference
 STILLS.profile = () => stillPush('profile');
 STILLS.editprofile = () => { epInit(); stillPush('editprofile'); };
 STILLS.banks = () => stillPush('banks');
