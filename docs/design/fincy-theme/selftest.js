@@ -758,8 +758,6 @@
     ok($('#owed').dataset.pc === '162000', 'totals moved');
     ok(!/₹0/.test($('#ts').textContent) && /Trip/.test($('#ts').textContent), 'toast: ' + $('#ts').textContent);
   });
-  // ---- end of checks ----
-
   // ---- Task 9: paywall, teasers, gating, trends, recurring, new budget ----
   check('premium: insights view all opens trends', async () => {
     click('[data-go="insights"]'); await wait(100); click('[data-act="trends"]'); await wait(100);
@@ -797,6 +795,56 @@
     ok(document.querySelectorAll('[data-s="alltx"] .tx').length > 0 && !/No payments/.test(document.querySelector('#txList').textContent), 'list empty after plan change');
     ok(!document.querySelector('[data-act="filter"][data-filter="2026-07"]'), 'stale chip');
   });
+
+  // ---- Task 10: daily split limit ----
+  const saveOneSplit = async () => {
+    click('#fab'); await wait(50); click('[data-act="split-new"]'); await wait(50); click('[data-act="sp-type"]');
+    for (const k of ['1', '0', '0', '0']) click(`[data-spkey="${k}"]`);
+    click('[data-act="sp-amount-next"]'); click('.person[data-person="rohan"]'); click('.person[data-person="priya"]'); await wait(50);
+    click('[data-act="sp-save"]');
+  };
+  check('free: splits 1-3 save without waiting', async () => {
+    window.__fincy.setPlan('free');
+    for (let i = 0; i < 3; i++) { await saveOneSplit(); await wait(1500); }
+    ok(window.__fincy.S.splitsToday === 3 && !document.querySelector('#ov-countdown:not([hidden])'), 'count or overlay ' + window.__fincy.S.splitsToday);
+  });
+  check('free: split 4 waits for the countdown, then saves', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.splitsToday = 3; F.S.countdownSecs = 1;
+    await saveOneSplit(); await wait(50);
+    ok(document.querySelector('#ov-countdown:not([hidden])') && document.querySelector('[data-act="save-after"]').disabled, 'no countdown');
+    ok(F.S.splitsToday === 3, 'counted too early');
+    await wait(1200); click('[data-act="save-after"]'); await wait(1500);
+    ok(F.S.splitsToday === 4 && document.querySelector('#ov-countdown').hidden, 'not saved ' + F.S.splitsToday);
+  });
+  check('free: split 6 is blocked and not saved', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.splitsToday = 5;
+    await saveOneSplit(); await wait(50);
+    ok(document.querySelector('#ov-block:not([hidden])') && F.S.splitsToday === 5, 'not blocked');
+  });
+  check('block: not now keeps the draft open', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.splitsToday = 5;
+    await saveOneSplit(); await wait(50); const people = F.S.sp.people.size;
+    click('[data-act="block-not-now"]'); await wait(100);
+    ok(F.S.sheet === 'new-split' && F.S.sp.people.size === people && people > 0 && document.querySelector('#ov-block').hidden, 'draft lost');
+  });
+  check('block: back from paywall returns with the draft', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.splitsToday = 5;
+    await saveOneSplit(); await wait(50); const people = F.S.sp.people.size;
+    click('[data-act="go-unlimited"]'); await wait(100); click('[data-s="paywall"] [data-act="back"]'); await wait(400);
+    ok(F.S.sheet === 'new-split' && F.S.sp.people.size === people && people > 0, 'draft lost after paywall');
+  });
+  check('double tap during countdown saves once', async () => {
+    const F = window.__fincy; F.setPlan('free'); F.S.splitsToday = 3; F.S.countdownSecs = 1;
+    await saveOneSplit(); click('[data-act="sp-save"]'); await wait(1200);
+    click('[data-act="save-after"]'); click('[data-act="save-after"]'); await wait(1500);
+    ok(F.S.splitsToday === 4, 'count ' + F.S.splitsToday);
+  });
+  check('premium never counts toward the limit gate', async () => {
+    const F = window.__fincy; F.S.splitsToday = 9; await saveOneSplit(); await wait(1500);
+    ok(F.S.splitsToday === 10, 'premium save not counted ' + F.S.splitsToday);
+    ok(!document.querySelector('#ov-block:not([hidden])') && !document.querySelector('#ov-countdown:not([hidden])'), 'gated on premium');
+  });
+  // ---- end of checks ----
 
   (async () => {
     const lines = [];

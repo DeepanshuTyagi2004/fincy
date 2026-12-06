@@ -359,6 +359,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .sp-foot .btn.pr.done .ok path{stroke-dasharray:24;stroke-dashoffset:24;animation:draw 360ms var(--e-std) 220ms forwards}
 .reduce .sp-foot .btn.pr{transition-duration:1ms!important}
 .reduce .sp-foot .btn.pr.done .ok path{animation:none;stroke-dashoffset:0}
+.gate{position:absolute;inset:0;z-index:56;background:var(--scrim);display:grid;place-items:center;padding:24px;animation:gatein 220ms var(--e-std)}
+.gate[hidden]{display:none}
+.gate .gc{width:100%;padding:26px 22px 20px;text-align:center;display:grid;justify-items:center;gap:10px}
+.gate .gt{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.gate .gs{font-size:14px;line-height:1.4;color:var(--text-2);margin:0}
+.gate .gn{height:64px;display:grid;place-items:center;margin:4px 0}
+.gate .btn{margin-top:4px}
+.reduce .gate{animation-duration:120ms}.still .gate{animation:none}
+@keyframes gatein{from{opacity:0}to{opacity:1}}
 .sysp{position:absolute;inset:0;z-index:55;background:rgba(0,0,0,.4);display:grid;place-items:center}
 .sysp[hidden]{display:none}
 .sysp .box{width:270px;border-radius:14px;background:rgba(242,242,247,.97);color:#000;text-align:center;overflow:hidden;font-family:-apple-system,system-ui,sans-serif}
@@ -452,6 +461,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .lk{position:relative;overflow:hidden;padding:0;text-align:center}.lk .bg{padding:18px;min-height:250px;display:flex;justify-content:center;align-items:flex-end;filter:blur(7px);opacity:.85;pointer-events:none}
 .lk .fg{position:absolute;inset:0;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:color-mix(in srgb,var(--glass) 55%,transparent);backdrop-filter:blur(5px) saturate(1.2);-webkit-backdrop-filter:blur(5px) saturate(1.2)}
 .lk .fg .btn{margin-top:12px;width:auto;padding:0 22px;flex:none}.lk .lkic{margin-bottom:8px}
+.pw .scroll{padding-bottom:190px}.pw .pwbar{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:12px 20px 34px;background:var(--sheet);backdrop-filter:blur(30px) saturate(1.3);-webkit-backdrop-filter:blur(30px) saturate(1.3);border-top:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi)}.pw .pwbar .btn{margin:0}.pw .pwbar .row{margin-top:8px;justify-content:center}
 .pw .opt{text-align:left}.pw .opt .m b{display:block;font-size:15px;font-weight:600}.pw .opt .m span{font-size:13px;color:var(--text-2)}
 .pill.lkm{height:26px;font-size:12px;padding:0 10px}
 #sh-budget:not(.on){transform:translateY(calc(100% + 90px));box-shadow:inset 0 1px 0 var(--glass-hi)}
@@ -1176,6 +1186,14 @@ const sysPromptHTML = `<div class="sysp" id="sysPrompt" role="alertdialog" aria-
   <div class="box"><div class="tx2"><b id="sysT">Allow Fincy to access your contacts?</b><span id="sysB">Fincy uses names and numbers to find people to split with. They stay on this phone.</span></div>
     <div class="bt"><button data-act="sys-deny">Don't allow</button><button data-act="sys-allow">Allow</button></div></div>
 </div>`;
+const gateHTML = `<div class="gate" id="ov-countdown" role="alertdialog" aria-label="Free split limit" hidden>
+  <div class="gc">${orb('me', 56, { label: 'Your orb' })}<div class="gt">One moment</div><div class="gn" id="cdNum" aria-live="off"></div><p class="gs">Free plan: 3 splits a day without waiting</p>
+    <button class="btn pr p" data-act="go-unlimited">Go unlimited</button><button class="btn sc p" data-act="save-after" disabled>Save split</button></div>
+</div>
+<div class="gate" id="ov-block" role="alertdialog" aria-label="Daily split limit reached" hidden>
+  <div class="gc">${orb('me', 56, { label: 'Your orb' })}<div class="gt">You've used today's free splits</div><p class="gs">Free plan includes 3 splits a day, and 2 more after a short wait. Come back tomorrow, or go unlimited.</p>
+    <button class="btn pr p" data-act="go-unlimited">Go unlimited</button><button class="btn sc p" data-act="block-not-now">Not now</button></div>
+</div>`;
 const chooserHTML = `<div class="chooser" id="chooser" role="dialog" aria-label="New">
   <div class="gc ch-card"><div class="ch-t">Split a recent payment</div>
     <div id="chChips"></div>
@@ -1480,10 +1498,10 @@ const paywallHTML = `
       <button class="opt p on" data-act="plan-pick" data-plan-pick="yearly" aria-pressed="true"><span class="m"><b>Yearly ₹799 · Save 33%</b><span>Billed once a year</span></span><span class="radio"></span></button>
       <button class="opt p" data-act="plan-pick" data-plan-pick="monthly" aria-pressed="false"><span class="m"><b>Monthly ₹99</b><span>Billed every month</span></span><span class="radio"></span></button>
     </div>
-    <button class="btn pr p" style="margin-top:16px" data-act="buy" data-in>Start 7-day free trial</button>
-    <div class="row g12" style="margin-top:12px;justify-content:center" data-in><button class="link p" data-act="restore">Restore purchases</button><span class="cap">·</span><button class="link p" data-act="terms">Terms</button></div>
+    <div class="row g12" style="margin-top:12px;justify-content:center" data-in><button class="link p" data-act="terms">Terms</button></div>
     <div class="cap" style="margin-top:10px;text-align:center" data-in>Placeholder prices. Cancel anytime.</div>
   </div></div>
+  <div class="pwbar"><button class="btn pr p" data-act="buy">Start 7-day free trial</button><div class="row g12"><button class="link p" data-act="restore">Restore purchases</button></div></div>
 </section>`;
 const trendsHTML = `
 <section class="scr" data-s="trends">
@@ -1554,12 +1572,12 @@ phone.innerHTML = `
     <button class="ni p" data-go="splits">${ic('users')}<span>Splits</span></button>
   </nav>
   <div id="flow" hidden>${flowHTML}</div>
-  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${tcSheet}${hintSheet}${sysPromptHTML}${signoutSheet}${wipeSheet}${settleSheet}${moreSheet}${budgetSheet}
+  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${tcSheet}${hintSheet}${sysPromptHTML}${gateHTML}${signoutSheet}${wipeSheet}${settleSheet}${moreSheet}${budgetSheet}
   <div class="splash gone" id="splash"><div class="lg"><span id="logo"></span><span class="bd"></span></div></div>
   <div class="homebar"></div>`;
 
 // ---------- state ----------
-const S = { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, start: 'signed', flow: [], contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm', user: null, otpCode: '482913', failNext: '', sysKind: 'contacts', smsOk: true, sw: 0, pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' }, settings: SET_DEFAULT(), themePick: 'dark', cats: CAT_DEFAULT.slice() }; // split: payment id to the group it was split in ('' for none)
+const S = { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, gate: null, reopen: '', start: 'signed', flow: [], contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm', user: null, otpCode: '482913', failNext: '', sysKind: 'contacts', smsOk: true, sw: 0, pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' }, settings: SET_DEFAULT(), themePick: 'dark', cats: CAT_DEFAULT.slice() }; // split: payment id to the group it was split in ('' for none)
 const scr = (n) => $(`[data-s="${n}"]`, phone);
 const reduced = () => html.classList.contains('reduce');
 
@@ -1644,6 +1662,7 @@ function push(name) {
 }
 function back() {
   const top = S.stack.pop(); if (!top) return;
+  if (top.name === 'paywall' && S.reopen) { const sh = S.reopen; S.reopen = ''; openSheet(sh); } // the split sheet and its draft come back
   const to = scr(top.name), from = top.from;
   from.classList.add('show');
   if (!S.stack.length) $('#nav', phone).classList.remove('away');
@@ -2002,9 +2021,34 @@ function setTotal(el, pc, sign, animate, fromRs) {
 function bumpTotal(el, addPaise, sign) {
   setTotal(el, +el.dataset.pc + addPaise, sign, S.tab === 'splits' && !S.stack.length, +el.dataset.count);
 }
+// daily split limit (#63): Free saves 3 splits, waits through a countdown for the 4th and 5th, is blocked from the 6th
+let cdT = 0;
+function gateClose() { clearInterval(cdT); $('#ov-countdown', phone).hidden = true; $('#ov-block', phone).hidden = true; S.gate = null; S.gateSave = null; }
+function cdPaint(left) {
+  const still_ = reduced() || still, svg = dmText(String(left), { step: 11, r: 4, on: 'var(--text)', popFrom: still_ ? -1 : 0 });
+  $('#cdNum', phone).innerHTML = still_ ? svg.replace('class="dm"', 'class="dm st"') : svg;
+  $('[data-act="save-after"]', phone).disabled = left > 0;
+}
+function gateCountdown(secs) { // secs given: frozen still at that value
+  const ov = $('#ov-countdown', phone); ov.hidden = false; S.gate = 'countdown';
+  let left = secs == null ? S.countdownSecs : secs; cdPaint(left);
+  if (secs != null || left <= 0) return;
+  cdT = setInterval(() => { left--; cdPaint(left); if (left <= 0) clearInterval(cdT); }, 1000);
+}
+function gateSplit(save) {
+  if (S.gate) return; // an overlay is up: a second tap does nothing
+  const run = () => { S.splitsToday++; syncCtl(); save(); };
+  if (S.plan !== 'free' || S.splitsToday < 3) return run();
+  if (S.splitsToday >= 5) { $('#ov-block', phone).hidden = false; S.gate = 'block'; return; }
+  S.gateSave = run; gateCountdown();
+}
 function spSave() {
   const sp = S.sp, btn = $('[data-act="sp-save"]', phone);
   if (sp.saving || btn.disabled) return;
+  gateSplit(spSaveNow);
+}
+function spSaveNow() {
+  const sp = S.sp, btn = $('[data-act="sp-save"]', phone);
   sp.paidBy = spPayer();
   const ids = spIds(), sh = sharesPaise(), pay = sp.pay;
   const grp = sp.group ? GROUPS[sp.group].name : sp.saveGroup ? sp.groupName.trim() : '';
@@ -2145,6 +2189,10 @@ phone.addEventListener('click', (e) => {
   }
   if (a === 'save-split') {
     const b = t; if (b.classList.contains('done')) return;
+    return gateSplit(() => saveBescomSplit(b));
+  }
+});
+function saveBescomSplit(b) {
     b.classList.add('done');
     setTimeout(() => toast('Split saved', 'Rohan and Priya owe you · Kabir invited'), 520);
     setTimeout(() => {
@@ -2154,8 +2202,7 @@ phone.addEventListener('click', (e) => {
       S.split.set('bescom', 'Flat 302'); markSplit(); renderChooser();
       bumpTotal($('#owed', phone), 243000, '+'); // BESCOM: Rohan and Priya owe ₹810 each, added to the running total
     }, 1100);
-  }
-});
+}
 
 // ---------- first run (spec 5.1) ----------
 const digits = (v) => String(v).replace(/\D/g, '');
@@ -2698,6 +2745,9 @@ Object.assign(FACT, {
     setPlan('premium'); toast('Premium is on', 'Your 7-day free trial has started'); Orbs.setState('payday');
     if (S.stack.length && S.stack[S.stack.length - 1].name === 'paywall') back();
   },
+  'save-after': () => { if (S.gate !== 'countdown' || $('[data-act="save-after"]', phone).disabled) return; const run = S.gateSave; gateClose(); run(); },
+  'block-not-now': () => { if (S.gate === 'block') gateClose(); },
+  'go-unlimited': () => { if (!S.gate) return; const sh = S.sheet; gateClose(); S.reopen = sh === 'new-split' ? sh : ''; openPaywall('splits'); },
   restore: () => toast('Restore purchases', 'No earlier purchase found on this account'),
   terms: () => toast('Terms', 'Opens the terms'),
   'manage-sub': () => { if (S.plan === 'free') openPaywall(''); else toast('Manage subscription', 'Billing opens in the store'); },
@@ -2713,7 +2763,7 @@ Object.assign(FACT, {
 });
 
 function reset(keep) { // keep: a first-run restart keeps the side-panel review toggles and test hooks; the full reset restores every default
-  spTimers.splice(0).forEach(clearTimeout); S.sp.pending = null;
+  spTimers.splice(0).forEach(clearTimeout); S.sp.pending = null; gateClose(); S.reopen = '';
   flowClose(); Orbs.setState('calm'); $('#splash', phone).classList.add('gone');
   Object.assign(S, { countdownSecs: 10, start: 'signed', user: null });
   if (!keep) Object.assign(S, { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, otpCode: '482913', failNext: '' });
@@ -2764,6 +2814,8 @@ STILLS.group = () => { S.group = 'flat'; groupPaint(); stillPush('group'); };
 STILLS.person = () => { S.person = 'rohan'; personPaint(); stillPush('person'); };
 STILLS.paywall = () => { S.pwFeature = ''; pwPaint(); stillPush('paywall'); };
 STILLS.trendslocked = () => { setPlan('free'); stillPush('trends'); };
+STILLS.countdown = () => { setPlan('free'); S.splitsToday = 3; syncCtl(); gateCountdown(7); };
+STILLS.block = () => { setPlan('free'); S.splitsToday = 5; syncCtl(); $('#ov-block', phone).hidden = false; S.gate = 'block'; };
 STILLS.settle = () => { S.person = 'rohan'; personPaint(); stillPush('person'); settleOpen('rohan'); };
 function startAs(mode) {
   reset(true); S.start = mode; syncCtl();
