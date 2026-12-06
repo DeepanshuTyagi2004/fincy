@@ -19,7 +19,7 @@ Map<String, Object?> userJson({
   bool registryOptIn = false,
 }) => {
   'id': 'u1',
-  'phone': '+91 98765 43210',
+  'phone': '+91 ••••• •3210',
   'name': name,
   'email': ?email,
   'orbHue': orbHue,

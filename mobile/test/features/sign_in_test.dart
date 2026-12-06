@@ -10,15 +10,27 @@ import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/lock/app_lock.dart';
 import 'package:fincy/features/onboarding/name_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/splits/pending_people.dart';
+import 'package:fincy_engine/fincy_engine.dart' show FincyEngine;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_api.dart';
 import '../support/flow_harness.dart';
+import '../support/profile_harness.dart' show settleReal;
 import '../support/shell_harness.dart';
 
 final _phone = find.byType(TextField);
 Finder _button(String label) => find.widgetWithText(FincyButton, label);
+
+/// The backend answers this phone's next sign-in as an existing account.
+void _returning(FlowApp f) => f.api.on(
+  'POST',
+  '/v1/auth/firebase',
+  (_) => FakeReply(200, signInReply(isNew: false)),
+);
 
 Future<void> _sendOtp(
   WidgetTester tester, [
@@ -32,6 +44,11 @@ Future<void> _sendOtp(
 Future<void> _type(WidgetTester tester, String code) async {
   await tester.enterText(find.byType(TextField), code);
   await tester.pumpAndSettle();
+}
+
+class _Shown extends DataClearedNotice {
+  @override
+  bool build() => true;
 }
 
 void main() {
@@ -181,6 +198,7 @@ void main() {
         overrides: [initialAppLockProvider.overrideWithValue(true)],
       );
       await markOnboarded(f.keys);
+      _returning(f);
       await tester.tap(_button('Continue with Google'));
       await tester.pumpAndSettle();
       expect(f.auth, isA<Locked>());
@@ -191,10 +209,253 @@ void main() {
     ) async {
       final f = await pumpFlow(tester);
       await markOnboarded(f.keys);
+      _returning(f);
       await tester.tap(_button('Continue with Google'));
       await tester.pumpAndSettle();
       expect(f.auth, isA<Ready>());
       expect(find.byType(HomePage), findsOneWidget);
+    });
+
+    shellTest('a new account gets the first-run steps, flag or not', (
+      tester,
+    ) async {
+      final f = await pumpFlow(tester);
+      // An earlier account on this phone finished its first run.
+      await markOnboarded(f.keys);
+      await tester.tap(_button('Continue with Google'));
+      await tester.pumpAndSettle();
+      expect(f.auth, isA<Onboarding>());
+      expect((f.auth as Onboarding).step, OnboardingStep.name);
+      expect(find.byType(NamePage), findsOneWidget);
+      expect(await readOnboarded(f.keys), isFalse);
+    });
+
+    shellTest('an existing account on a phone with no flag does the steps', (
+      tester,
+    ) async {
+      final f = await pumpFlow(tester);
+      _returning(f);
+      await tester.tap(_button('Continue with Google'));
+      await tester.pumpAndSettle();
+      expect(f.auth, isA<Onboarding>());
+    });
+
+    group('another account on the same phone', () {
+      Map<String, Object?> reply(String id) => {
+        ...signInReply(isNew: false),
+        'user': {'id': id, 'name': ''},
+      };
+
+      /// A signs in, has data, is signed out by force; then [next] signs in.
+      Future<(FlowApp, FincyEngine)> run(
+        WidgetTester tester,
+        String next,
+      ) async {
+        final f = await pumpFlow(tester);
+        final engine = f.container.read(engineProvider);
+        f.api.on(
+          'POST',
+          '/v1/auth/firebase',
+          (_) => FakeReply(200, reply('uA')),
+        );
+        await tester.tap(_button('Continue with Google'));
+        await tester.pumpAndSettle();
+        await markOnboarded(f.keys);
+        await tester.runAsync(() async {
+          await engine.ingest(sampleMessages);
+          await engine.setBudget(monthlyPaise: 100000);
+          await engine.upsertRule('zomato', 'food');
+        });
+        await PendingStore(f.keys, 'uA').write(
+          const PendingState(
+            members: [PendingMember(id: 'p-1', name: 'Kabir', phone: '1')],
+          ),
+        );
+        await f.keys.write('entitlement_token', [1, 2, 3]);
+        await f.keys.write('entitlement_user', 'uA'.codeUnits);
+        // The session expired: a forced sign-out keeps the data.
+        f.container.read(authStateProvider.notifier).signOut();
+        await tester.pumpAndSettle();
+        f.api.on(
+          'POST',
+          '/v1/auth/firebase',
+          (_) => FakeReply(200, reply(next)),
+        );
+        await tester.tap(_button('Continue with Google'));
+        await tester.pumpAndSettle();
+        await settleReal(tester);
+        return (f, engine);
+      }
+
+      shellTest('user B: A\'s data is gone before B enters', (tester) async {
+        final (f, engine) = await run(tester, 'uB');
+        expect(
+          await tester.runAsync(() => engine.watchLedger().first) as List,
+          isEmpty,
+        );
+        expect(await tester.runAsync(engine.budgets), isEmpty);
+        expect(await tester.runAsync(engine.rules), isEmpty);
+        expect((await PendingStore(f.keys, 'uA').read()).members, isEmpty);
+        expect(await f.keys.read('entitlement_token'), isEmpty);
+        expect(await f.keys.read('entitlement_user'), isEmpty);
+        expect(await readOnboarded(f.keys), isFalse);
+        expect(f.container.read(dataClearedNoticeProvider), isTrue);
+        expect(f.auth, isA<Onboarding>());
+        expect(String.fromCharCodes((await f.keys.read('data_owner'))!), 'uB');
+      });
+
+      shellTest('user A again: the data stays', (tester) async {
+        final (f, engine) = await run(tester, 'uA');
+        expect(
+          await tester.runAsync(() => engine.watchLedger().first) as List,
+          isNotEmpty,
+        );
+        expect(await tester.runAsync(engine.budgets), isNotEmpty);
+        expect(await tester.runAsync(engine.rules), isNotEmpty);
+        expect((await PendingStore(f.keys, 'uA').read()).members, isNotEmpty);
+        expect(f.container.read(dataClearedNoticeProvider), isFalse);
+        expect(f.auth, isA<Ready>());
+      });
+
+      shellTest('a wipe that fails keeps B out', (tester) async {
+        final f = await pumpFlow(tester);
+        await f.keys.write('data_owner', 'uA'.codeUnits);
+        final engine = f.container.read(engineProvider);
+        await tester.runAsync(() => engine.ingest(sampleMessages));
+        await tester.runAsync(engine.close);
+        f.api.on(
+          'POST',
+          '/v1/auth/firebase',
+          (_) => FakeReply(200, reply('uB')),
+        );
+        await tester.tap(_button('Continue with Google'));
+        await tester.pumpAndSettle();
+        await settleReal(tester);
+        expect(f.auth, isA<SignedOut>());
+        expect(find.textContaining('Sign-in did not work'), findsOneWidget);
+      });
+
+      shellTest('no owner yet: B is recorded and nothing is wiped', (
+        tester,
+      ) async {
+        final f = await pumpFlow(tester);
+        f.api.on(
+          'POST',
+          '/v1/auth/firebase',
+          (_) => FakeReply(200, reply('uB')),
+        );
+        await tester.tap(_button('Continue with Google'));
+        await tester.pumpAndSettle();
+        expect(String.fromCharCodes((await f.keys.read('data_owner'))!), 'uB');
+        expect(f.container.read(dataClearedNoticeProvider), isFalse);
+      });
+
+      shellTest('Home says it once', (tester) async {
+        final engine = await openEngine(tester);
+        await pumpApp(
+          tester,
+          engine,
+          overrides: [dataClearedNoticeProvider.overrideWith(_Shown.new)],
+        );
+        expect(find.textContaining('last account'), findsOneWidget);
+        expect(
+          ProviderScope.containerOf(
+            tester.element(find.byType(HomePage)),
+          ).read(dataClearedNoticeProvider),
+          isFalse,
+        );
+      });
+    });
+
+    group('invite code', () {
+      Map<String, Object?> body(FlowApp f, String path) =>
+          f.api.requests.firstWhere((r) => r.path == path).body!
+              as Map<String, Object?>;
+
+      shellTest('is sent, upper-cased, when typed', (tester) async {
+        final f = await pumpFlow(tester);
+        await tester.tap(find.text('Have an invite code?'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Invite code'),
+          ' ab12cd ',
+        );
+        await tester.tap(_button('Continue with Google'));
+        await tester.pumpAndSettle();
+        expect(body(f, '/v1/auth/firebase')['referralCode'], 'AB12CD');
+      });
+
+      shellTest('goes with a Truecaller sign-in too', (tester) async {
+        final fake = FakeSignIn()..truecallerOk = true;
+        final f = await pumpFlow(tester, signIn: fake);
+        await tester.tap(find.text('Have an invite code?'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Invite code'),
+          'AB12CD',
+        );
+        await tester.tap(_button('Continue with Truecaller'));
+        await tester.pumpAndSettle();
+        expect(body(f, '/v1/auth/truecaller')['referralCode'], 'AB12CD');
+      });
+
+      shellTest('is left out when empty', (tester) async {
+        final f = await pumpFlow(tester);
+        await tester.tap(_button('Continue with Google'));
+        await tester.pumpAndSettle();
+        expect(
+          body(f, '/v1/auth/firebase').containsKey('referralCode'),
+          isFalse,
+        );
+      });
+
+      shellTest('a code that is not shaped like one stops the sign-in', (
+        tester,
+      ) async {
+        final f = await pumpFlow(tester);
+        await tester.tap(find.text('Have an invite code?'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Invite code'),
+          'AB',
+        );
+        await tester.tap(_button('Continue with Google'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('invite code does not look right'),
+          findsOneWidget,
+        );
+        expect(f.api.count('POST', '/v1/auth/firebase'), 0);
+        expect(f.signIn.calls, 0);
+        // The phone path checks it too.
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Mobile number'),
+          '9876543210',
+        );
+        await tester.tap(_button('Get OTP'));
+        await tester.pumpAndSettle();
+        expect(f.signIn.sent, isEmpty);
+      });
+
+      shellTest('the phone path carries it through the code screen', (
+        tester,
+      ) async {
+        final f = await pumpFlow(tester);
+        await tester.tap(find.text('Have an invite code?'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Invite code'),
+          'AB12CD',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Mobile number'),
+          '9876543210',
+        );
+        await tester.tap(_button('Get OTP'));
+        await tester.pumpAndSettle();
+        await _type(tester, '123456');
+        expect(body(f, '/v1/auth/firebase')['referralCode'], 'AB12CD');
+      });
     });
 
     for (final (reply, text) in [

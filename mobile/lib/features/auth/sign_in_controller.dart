@@ -7,10 +7,10 @@ import '../../app/api/api_exception.dart';
 import '../../app/api/api_providers.dart';
 import '../../app/auth/auth_state.dart';
 import '../../app/import_controller.dart';
+import '../../app/local_data.dart';
 import '../../app/onboarding_flag.dart';
 import '../../app/providers.dart';
 import '../lock/app_lock.dart';
-import '../profile/profile_providers.dart';
 import '../onboarding/onboarding_flow.dart';
 import 'sign_in_service.dart';
 
@@ -55,6 +55,36 @@ class SignedInName extends Notifier<String?> {
 
 final signedInNameProvider = NotifierProvider<SignedInName, String?>(
   SignedInName.new,
+);
+
+/// Set when a sign-in erased another account's data from this phone; Home
+/// says so once.
+class DataClearedNotice extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void show() => state = true;
+  void dismiss() => state = false;
+}
+
+final dataClearedNoticeProvider = NotifierProvider<DataClearedNotice, bool>(
+  DataClearedNotice.new,
+);
+
+/// An invite code is 4 to 16 letters and digits (the server's are 6).
+final _referralShape = RegExp(r'^[A-Za-z0-9]{4,16}$');
+
+/// The invite code typed on the sign-in screen, as typed. Sent with a
+/// sign-in; the server uses it only when that sign-in creates the account.
+class ReferralInput extends Notifier<String> {
+  @override
+  String build() => '';
+
+  void set(String value) => state = value.trim();
+}
+
+final referralInputProvider = NotifierProvider<ReferralInput, String>(
+  ReferralInput.new,
 );
 
 final signInControllerProvider =
@@ -108,34 +138,27 @@ class SignInController extends Notifier<SignInState> {
     }
   }
 
+  /// A typed invite code that is not shaped like one stops the sign-in before
+  /// it starts. Re-verify has no invite code.
+  bool _referralOk() {
+    final code = ref.read(referralInputProvider);
+    if (reverify || code.isEmpty || _referralShape.hasMatch(code)) return true;
+    state = const SignInState(error: SignInFailureKind.invalidReferral);
+    return false;
+  }
+
   Future<void> truecaller() => _run(_service.truecaller);
   Future<void> google() => _run(_service.google);
   Future<void> apple() => _run(_service.apple);
 
   /// Sends the code to the 10 digits in [number].
   Future<void> sendOtp(String number) async {
+    if (!_referralOk()) return;
     if (!RegExp('^[6-9][0-9]{${phoneDigits - 1}}\$').hasMatch(number)) {
       state = const SignInState(error: SignInFailureKind.invalidPhone);
       return;
     }
     await _sendTo('+91$number');
-  }
-
-  /// Re-verify mode: sends the code to the number on the user's profile and
-  /// nowhere else.
-  Future<void> startReverify() async {
-    final String? phone;
-    try {
-      phone = _e164((await ref.read(profileProvider.future)).phone);
-    } on Object {
-      _fail(SignInFailureKind.failed);
-      return;
-    }
-    if (phone == null) {
-      _fail(SignInFailureKind.failed);
-      return;
-    }
-    await _sendTo(phone);
   }
 
   Future<void> _sendTo(String phone) async {
@@ -189,7 +212,7 @@ class SignInController extends Notifier<SignInState> {
   }
 
   Future<void> _run(Future<SignInResult> Function() method) async {
-    if (state.busy) return;
+    if (state.busy || !_referralOk()) return;
     state = const SignInState(phase: SignInPhase.busy);
     final SignInResult result;
     try {
@@ -227,18 +250,25 @@ class SignInController extends Notifier<SignInState> {
     final platform = ref.read(platformProvider) == TargetPlatform.iOS
         ? 'ios'
         : 'android';
+    final referral = ref.read(referralInputProvider).toUpperCase();
+    final bool isNew;
+    final String? userId;
     try {
       final res = await api.authenticate(
         result.isTruecaller ? '/v1/auth/truecaller' : '/v1/auth/firebase',
-        result.isTruecaller
-            ? {
-                'authorizationCode': result.authorizationCode,
-                'codeVerifier': result.codeVerifier,
-              }
-            : {'idToken': result.idToken},
+        {
+          if (result.isTruecaller) ...{
+            'authorizationCode': result.authorizationCode,
+            'codeVerifier': result.codeVerifier,
+          } else
+            'idToken': result.idToken,
+          if (referral.isNotEmpty) 'referralCode': referral,
+        },
         devicePlatform: platform,
       );
+      isNew = res['isNew'] == true;
       final user = res['user'] as Map<String, Object?>?;
+      userId = user?['id'] as String?;
       final known = user?['name'] as String?;
       ref
           .read(signedInNameProvider.notifier)
@@ -264,20 +294,35 @@ class SignInController extends Notifier<SignInState> {
     }
     _phone = null;
     state = const SignInState();
+    ref.read(referralInputProvider.notifier).set('');
     final keys = ref.read(keyStoreProvider);
     final auth = ref.read(authStateProvider.notifier);
-    if (await readOnboarded(keys)) {
+    if (userId != null) {
+      // Another person's data on this phone (a forced sign-out kept it) goes
+      // before this one enters the app; the same person keeps theirs.
+      final owner = await readDataOwner(ref);
+      if (owner != null && owner != userId) {
+        try {
+          await wipeLocalData(ref);
+        } on LocalWipeFailed {
+          await api.signOut();
+          _fail(SignInFailureKind.failed);
+          return;
+        }
+        ref.read(dataClearedNoticeProvider.notifier).show();
+      }
+      await writeDataOwner(ref, userId);
+    }
+    if (isNew) {
+      // A new account always gets the first-run steps, whatever an earlier
+      // account left on this phone.
+      await clearOnboarded(keys);
+      auth.startOnboarding(OnboardingStep.name);
+    } else if (await readOnboarded(keys)) {
       // The lock covers a sign-in too: a signed-out cold start must not skip it.
       ref.read(appLockProvider) ? auth.lock() : auth.ready();
     } else {
       auth.startOnboarding(await readOnboardingStep(keys));
     }
   }
-}
-
-/// The profile's number as `+<digits>`. A bare 10-digit number is Indian.
-String? _e164(String? phone) {
-  final digits = (phone ?? '').replaceAll(RegExp(r'\D'), '');
-  if (digits.length == phoneDigits) return '+91$digits';
-  return digits.length > phoneDigits ? '+$digits' : null;
 }

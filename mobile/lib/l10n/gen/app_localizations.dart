@@ -1759,7 +1759,7 @@ abstract class AppLocalizations {
   /// No description provided for @signOutMessage.
   ///
   /// In en, this message translates to:
-  /// **'Your payments stay on this phone. You sign in again to use Fincy.'**
+  /// **'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings your payments back.'**
   String get signOutMessage;
 
   /// No description provided for @signOutConfirm.
@@ -2557,7 +2557,7 @@ abstract class AppLocalizations {
   /// Premium benefit.
   ///
   /// In en, this message translates to:
-  /// **'Per-category budgets and savings goals'**
+  /// **'Per-category budgets'**
   String get paywallFeatureBudgets;
 
   /// Premium benefit.
@@ -2569,26 +2569,8 @@ abstract class AppLocalizations {
   /// Premium benefit.
   ///
   /// In en, this message translates to:
-  /// **'Unusual-spend alerts'**
-  String get paywallFeatureAlerts;
-
-  /// Premium benefit.
-  ///
-  /// In en, this message translates to:
   /// **'Unlimited splits'**
   String get paywallFeatureSplits;
-
-  /// Premium benefit.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom categories'**
-  String get paywallFeatureCategories;
-
-  /// Premium benefit.
-  ///
-  /// In en, this message translates to:
-  /// **'CSV and PDF export'**
-  String get paywallFeatureExport;
 
   /// Main button of the paywall.
   ///
@@ -3519,6 +3501,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This group is full, so no one else can join.'**
   String get splitsJoinFull;
+
+  /// Re-verify screen: asks for the phone number.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the mobile number on your Fincy account. We send it a code to confirm it is you.'**
+  String get reverifyBody;
+
+  /// Re-verify screen: the masked number on the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account number is {phone}.'**
+  String reverifyHint(String phone);
+
+  /// Re-verify screen: sends the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get reverifySend;
+
+  /// Home: shown once after another account's data was erased at sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'A different account signed in, so the last account\'s data on this phone was cleared.'**
+  String get signInDataCleared;
+
+  /// Sign-in: reveals the invite code field.
+  ///
+  /// In en, this message translates to:
+  /// **'Have an invite code?'**
+  String get signInReferralToggle;
+
+  /// Sign-in: invite code field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get signInReferralField;
+
+  /// Sign-in: the invite code is not shaped like one.
+  ///
+  /// In en, this message translates to:
+  /// **'That invite code does not look right. Check it, or clear the field.'**
+  String get signInErrorReferral;
+
+  /// Main button of the paywall when no free trial is on offer.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe'**
+  String get paywallSubscribe;
+
+  /// Delete account: Android subscription note.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a Premium subscription. Deleting your account cancels its renewal on Google Play.'**
+  String get deleteSubscriptionAndroid;
+
+  /// Delete account: iPhone subscription note.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a Premium subscription, and deleting your account does not cancel it. Cancel it in your App Store subscriptions first, or Apple keeps charging you.'**
+  String get deleteSubscriptionIos;
+
+  /// Delete account: opens the App Store subscriptions page.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get deleteManageSubscription;
+
+  /// Splits: the server refused because the person shares no group with the user.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add people you share a group with. Invite others with a code.'**
+  String get splitsNotConnected;
+
+  /// Splits: opens the invite-code flow after not_connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite with a code'**
+  String get splitsNotConnectedAction;
 }
 
 class _AppLocalizationsDelegate

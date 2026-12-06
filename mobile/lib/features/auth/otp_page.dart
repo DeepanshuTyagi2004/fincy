@@ -9,6 +9,7 @@ import '../../app/import_controller.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../profile/profile_providers.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/pill.dart';
@@ -20,9 +21,10 @@ import 'sign_in_service.dart';
 /// SMS; the system fills the field on iPhone); typing it also works. A new
 /// code can be asked for after [otpResendSeconds].
 ///
-/// In [reverify] mode the signed-in user confirms their own number again: the
-/// code goes to the number on their profile (no field to change it), and the
-/// page pops with the fresh Firebase ID token.
+/// In [reverify] mode the signed-in user confirms their own number again: they
+/// type it (the server only ever sends it masked, so nothing is pre-filled),
+/// the code goes there, and the page pops with the fresh Firebase ID token.
+/// The server checks that the number is the account's.
 class OtpPage extends ConsumerStatefulWidget {
   const OtpPage({super.key, this.reverify = false});
 
@@ -34,6 +36,7 @@ class OtpPage extends ConsumerStatefulWidget {
 
 class _OtpPageState extends ConsumerState<OtpPage> {
   final _code = TextEditingController();
+  final _phone = TextEditingController();
   Timer? _timer;
   int _left = otpResendSeconds;
 
@@ -44,12 +47,19 @@ class _OtpPageState extends ConsumerState<OtpPage> {
   void initState() {
     super.initState();
     _startTimer();
-    // Not inside the build phase: starting changes provider state.
+    // Not inside the build phase: resetting changes provider state. The
+    // re-verify controller outlives the page, so it starts from the number
+    // field every time.
     if (widget.reverify) {
       Future.microtask(() {
-        if (mounted) unawaited(ref.read(_provider.notifier).startReverify());
+        if (mounted) ref.read(_provider.notifier).changeNumber();
       });
     }
+  }
+
+  Future<void> _sendReverify() async {
+    await ref.read(_provider.notifier).sendOtp(_phone.text);
+    if (mounted) _startTimer();
   }
 
   void _startTimer() {
@@ -65,6 +75,7 @@ class _OtpPageState extends ConsumerState<OtpPage> {
   void dispose() {
     _timer?.cancel();
     _code.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
@@ -95,6 +106,9 @@ class _OtpPageState extends ConsumerState<OtpPage> {
       if (token != null) context.pop(token);
     });
     final android = ref.watch(platformProvider) == TargetPlatform.android;
+    if (widget.reverify && state.phone == null) {
+      return _reverifyEntry(context, state, error);
+    }
     return FincyScaffold(
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(Space.screen),
@@ -177,15 +191,93 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                   ? null
                   : () => unawaited(controller.confirm(_code.text)),
             ),
-            if (!widget.reverify)
-              FincyButton(
-                label: l10n.otpChangeNumber,
-                kind: FincyButtonKind.text,
-                onPressed: () {
-                  controller.changeNumber();
+            FincyButton(
+              label: l10n.otpChangeNumber,
+              kind: FincyButtonKind.text,
+              onPressed: () {
+                controller.changeNumber();
+                if (widget.reverify) {
+                  _code.clear();
+                } else {
                   context.pop();
-                },
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Re-verify before a code was sent: the field for the account's number.
+  Widget _reverifyEntry(
+    BuildContext context,
+    SignInState state,
+    String? error,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final colors = context.fincyColors;
+    final masked = ref.watch(profileProvider).value?.phone;
+    return FincyScaffold(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(Space.screen),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                icon: const Icon(Icons.arrow_back),
+                onPressed: context.pop,
               ),
+            ),
+            const SizedBox(height: Space.s16),
+            Semantics(
+              header: true,
+              child: Text(l10n.reverifyTitle, style: text.headlineLarge),
+            ),
+            const SizedBox(height: Space.s8),
+            Text(
+              l10n.reverifyBody,
+              style: text.bodyLarge!.copyWith(color: colors.text2),
+            ),
+            if (masked != null) ...[
+              const SizedBox(height: Space.s8),
+              Text(
+                l10n.reverifyHint(masked),
+                style: text.bodyMedium!.copyWith(color: colors.text3),
+              ),
+            ],
+            const SizedBox(height: Space.s24),
+            AuthField(
+              controller: _phone,
+              hint: l10n.signInPhoneHint,
+              label: l10n.signInPhoneLabel,
+              prefix: '+91  ',
+              maxLength: phoneDigits,
+              keyboardType: TextInputType.phone,
+              formatters: [FilteringTextInputFormatter.digitsOnly],
+            ),
+            if (state.busy)
+              Semantics(
+                liveRegion: true,
+                label: l10n.signInBusy,
+                child: const Padding(
+                  padding: EdgeInsets.only(top: Space.s16),
+                  child: LinearProgressIndicator(),
+                ),
+              ),
+            if (error != null) ...[
+              const SizedBox(height: Space.s16),
+              AuthError(error),
+            ],
+            const SizedBox(height: Space.s24),
+            FincyButton(
+              label: l10n.reverifySend,
+              onPressed: state.busy ? null : () => unawaited(_sendReverify()),
+            ),
           ],
         ),
       ),

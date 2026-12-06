@@ -14,6 +14,8 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
+import '../lock/app_lock.dart';
+import 'pending_settle.dart';
 import 'pending_people.dart';
 import 'person_view.dart';
 import 'split_math.dart';
@@ -88,6 +90,24 @@ class _FormState extends ConsumerState<_Form> {
   final _upiId = TextEditingController();
   bool _busy = false;
   String? _error;
+  bool _notConnected = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Back from a lock or a restart while the UPI app was open: the question
+    // that was pending for this person is asked again.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _resumeQuestion());
+  }
+
+  Future<void> _resumeQuestion() async {
+    final pending = await PendingSettleStore(ref.read(keyStoreProvider)).read();
+    if (!mounted || pending == null || pending.personId != widget.person.id) {
+      return;
+    }
+    setState(() => _busy = true);
+    await _askPaid(pending.paise);
+  }
 
   /// A recording that failed: only it can be retried, so the UPI app is never
   /// opened a second time for the same payment.
@@ -110,6 +130,7 @@ class _FormState extends ConsumerState<_Form> {
     setState(() {
       _busy = true;
       _error = null;
+      _notConnected = false;
     });
     try {
       if (person.pending) {
@@ -134,12 +155,16 @@ class _FormState extends ConsumerState<_Form> {
       refreshSplits(ref);
       ref.invalidate(personViewProvider(person.id));
       if (mounted) leave(context);
-    } on Object {
+    } on Object catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _retry = (paise: paise, paid: paid);
-          _error = AppLocalizations.of(context).splitsSettleFailed;
+          _notConnected = isNotConnected(e);
+          // Not retried: the server will refuse this person again.
+          _retry = _notConnected ? null : (paise: paise, paid: paid);
+          _error = _notConnected
+              ? null
+              : AppLocalizations.of(context).splitsSettleFailed;
         });
       }
     }
@@ -168,6 +193,19 @@ class _FormState extends ConsumerState<_Form> {
       _busy = true;
       _error = null;
     });
+    // The app lock stays off while the UPI app is open, and the question is
+    // kept on the phone until it is answered.
+    final lock = ref.read(lockSuspendedProvider.notifier);
+    final store = PendingSettleStore(ref.read(keyStoreProvider));
+    await store.write(
+      PendingSettle(
+        personId: widget.person.id,
+        name: widget.person.name,
+        paise: paise,
+        groupId: widget.groupId,
+      ),
+    );
+    lock.suspend(true);
     var opened = false;
     try {
       opened = await ref.read(urlOpenerProvider)(
@@ -181,21 +219,39 @@ class _FormState extends ConsumerState<_Form> {
     } on Object {
       // A platform error means no app could take the link.
     }
-    if (!mounted) return;
     if (!opened) {
+      lock.suspend(false);
+      await store.clear();
+      if (!mounted) return;
       setState(() {
         _busy = false;
         _error = l10n.splitsNoUpiApp;
       });
       return;
     }
+    if (!mounted) {
+      // The question stays stored; Home asks it when the app is next opened.
+      lock.suspend(false);
+      return;
+    }
+    await _askPaid(paise);
+  }
+
+  /// Asks whether the payment went through; the answer ends the pending
+  /// question and the lock suspension.
+  Future<void> _askPaid(int paise) async {
+    final lock = ref.read(lockSuspendedProvider.notifier);
+    final store = PendingSettleStore(ref.read(keyStoreProvider));
     final paid = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (context) => _PaidDialog(
         amount: formatRupees(Paise(paise), paise: true),
         name: widget.person.name,
       ),
     );
+    lock.suspend(false);
+    await store.clear();
     if (!mounted) return;
     if (paid == true) {
       await _record(paise, paid: true);
@@ -315,6 +371,10 @@ class _FormState extends ConsumerState<_Form> {
                 style: text.bodyMedium!.copyWith(color: colors.error),
               ),
             ),
+          ],
+          if (_notConnected) ...[
+            const SizedBox(height: Space.s12),
+            const NotConnectedNotice(),
           ],
           const SizedBox(height: Space.s16),
           if (_retry != null)

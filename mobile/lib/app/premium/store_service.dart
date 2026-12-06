@@ -1,10 +1,20 @@
 /// A subscription the store sells; [price] is the store's own text
 /// (`₹99.00`), never built by the app.
 class StoreProduct {
-  const StoreProduct({required this.id, required this.price});
+  const StoreProduct({
+    required this.id,
+    required this.price,
+    this.trial = true,
+  });
 
   final String id;
+
+  /// The recurring price of the plan, never a trial price.
   final String price;
+
+  /// Whether buying starts a free trial. Play lists a trial offer only for a
+  /// user who is eligible; StoreKit applies its introductory offer by itself.
+  final bool trial;
 }
 
 enum StorePurchaseStatus { pending, purchased, restored, cancelled, error }
@@ -42,8 +52,13 @@ abstract interface class StoreService {
 
   /// Starts a purchase of [productId] linked to [accountId], the Fincy user
   /// id (a UUID): Play's obfuscated account id, StoreKit's appAccountToken.
-  /// The backend refuses a purchase without the link.
-  Future<void> buy(String productId, {required String accountId});
+  /// The backend refuses a purchase without the link. With [trial], the
+  /// store's free-trial offer is bought when it has one, else the plan itself.
+  Future<void> buy(
+    String productId, {
+    required String accountId,
+    bool trial = false,
+  });
 
   Future<void> restore();
 

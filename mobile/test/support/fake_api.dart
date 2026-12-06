@@ -49,6 +49,8 @@ class FakeApi {
       return http.Response(
         reply.json == null ? '' : jsonEncode(reply.json),
         reply.status,
+        // Like Express: JSON is UTF-8 (the masked phone has bullets).
+        headers: {'content-type': 'application/json; charset=utf-8'},
       );
     });
   }

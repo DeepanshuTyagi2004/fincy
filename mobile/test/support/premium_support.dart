@@ -76,6 +76,7 @@ class FakeStore implements StoreService {
   ];
   final bought = <String>[];
   final accounts = <String>[];
+  final trials = <bool>[];
   final completed = <StorePurchase>[];
   int restores = 0;
   final _updates = StreamController<StorePurchase>.broadcast();
@@ -95,9 +96,14 @@ class FakeStore implements StoreService {
   Stream<StorePurchase> get purchases => _updates.stream;
 
   @override
-  Future<void> buy(String productId, {required String accountId}) async {
+  Future<void> buy(
+    String productId, {
+    required String accountId,
+    bool trial = false,
+  }) async {
     if (buyThrows) throw StateError('no');
     bought.add(productId);
+    trials.add(trial);
     accounts.add(accountId);
   }
 

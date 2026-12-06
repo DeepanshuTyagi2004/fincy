@@ -27,7 +27,9 @@ class SignInPage extends ConsumerStatefulWidget {
 
 class _SignInPageState extends ConsumerState<SignInPage> {
   final _phone = TextEditingController();
+  final _referral = TextEditingController();
   bool _truecaller = false;
+  bool _referralShown = false;
 
   @override
   void initState() {
@@ -47,6 +49,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
   @override
   void dispose() {
     _phone.dispose();
+    _referral.dispose();
     super.dispose();
   }
 
@@ -153,6 +156,26 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                 onPressed: enabled ? controller.apple : null,
               ),
             ],
+            const SizedBox(height: Space.s8),
+            if (_referralShown)
+              AuthField(
+                controller: _referral,
+                hint: l10n.signInReferralField,
+                label: l10n.signInReferralField,
+                maxLength: 16,
+                formatters: [
+                  FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+                ],
+                textStyle: text.bodyLarge,
+                onChanged: ref.read(referralInputProvider.notifier).set,
+              )
+            else
+              FincyButton(
+                key: const ValueKey('signin-referral-toggle'),
+                label: l10n.signInReferralToggle,
+                kind: FincyButtonKind.text,
+                onPressed: () => setState(() => _referralShown = true),
+              ),
             if (state.busy)
               Semantics(
                 liveRegion: true,

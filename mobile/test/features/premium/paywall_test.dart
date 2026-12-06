@@ -59,6 +59,56 @@ void main() {
       );
     });
 
+    shellTest('lists only features that are built', (tester) async {
+      await _open(tester);
+      for (final built in [
+        'History beyond 3 months',
+        'Trends, cash flow and year view',
+        'Per-category budgets',
+        'Recurring and subscription detection',
+        'Unlimited splits',
+      ]) {
+        expect(find.text(built), findsOneWidget);
+      }
+      for (final notBuilt in [
+        'Unusual-spend alerts',
+        'Custom categories',
+        'CSV and PDF export',
+      ]) {
+        expect(find.text(notBuilt), findsNothing);
+      }
+      expect(find.textContaining('savings goals'), findsNothing);
+    });
+
+    shellTest('without an eligible trial the button says Subscribe', (
+      tester,
+    ) async {
+      final rig = await PremiumRig.create();
+      rig.store.catalogue = [
+        const StoreProduct(
+          id: 'premium_yearly',
+          price: '₹749.00',
+          trial: false,
+        ),
+        const StoreProduct(
+          id: 'premium_monthly',
+          price: '₹95.00',
+          trial: false,
+        ),
+      ];
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/paywall',
+        reducedMotion: true,
+        keys: rig.keys,
+        overrides: rig.screenOverrides(),
+      );
+      expect(find.text('Subscribe'), findsOneWidget);
+      expect(find.text('Start 7-day free trial'), findsNothing);
+    });
+
     shellTest('falls back to 799 and 99 without the store', (tester) async {
       await _open(tester, storeUp: false);
       expect(find.text('Yearly ₹799 · Save 33%'), findsOneWidget);

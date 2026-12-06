@@ -4,6 +4,7 @@ import 'package:fincy/features/splits/countdown_page.dart';
 import 'package:fincy/features/splits/limit_page.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/splits/pending_people.dart';
+import 'package:fincy/features/splits/new_group_page.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/fincy_button.dart';
@@ -77,6 +78,29 @@ void main() {
       });
       // Back on the Splits tab (opened directly, so it went there).
       expect(find.byType(SplitsPage), findsOneWidget);
+    });
+
+    shellTest('not_connected says why and offers the invite-code route', (
+      tester,
+    ) async {
+      final api = _api(
+        posts: [
+          const FakeReply(403, {'error': 'not_connected'}),
+        ],
+      );
+      await openSplits(tester, api, location: '/split/new');
+      await _fill(tester, 'Amount (₹)', '1000');
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _tap(tester, find.text('Save split'));
+      expect(
+        find.text(
+          'You can add people you share a group with. Invite others with a code.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Could not save the split. Try again.'), findsNothing);
+      await _tap(tester, find.byKey(const ValueKey('not-connected-invite')));
+      expect(find.byType(NewGroupPage), findsOneWidget);
     });
 
     shellTest('asks for an amount and a person first', (tester) async {

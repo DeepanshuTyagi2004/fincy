@@ -70,6 +70,7 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
   bool _adding = false;
   bool _busy = false;
   String? _error;
+  bool _notConnected = false;
 
   @override
   void dispose() {
@@ -203,6 +204,7 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
     setState(() {
       _busy = true;
       _error = null;
+      _notConnected = false;
     });
     try {
       final repo = ref.read(splitsRepositoryProvider);
@@ -236,11 +238,12 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
             });
           }
       }
-    } on Object {
+    } on Object catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = l10n.splitsSaveFailed;
+          _notConnected = isNotConnected(e);
+          _error = _notConnected ? null : l10n.splitsSaveFailed;
         });
       }
     }
@@ -556,6 +559,10 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
                 style: text.bodyMedium!.copyWith(color: colors.error),
               ),
             ),
+          ],
+          if (_notConnected) ...[
+            const SizedBox(height: Space.s12),
+            const NotConnectedNotice(),
           ],
           const SizedBox(height: Space.s16),
           FincyButton(

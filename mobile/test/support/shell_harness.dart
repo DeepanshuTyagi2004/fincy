@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:fincy/app/api/api_providers.dart';
+import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/api/api_client.dart';
 import 'package:fincy/app/app.dart';
 import 'package:fincy/app/clock.dart';
@@ -145,6 +146,9 @@ Future<void> pumpApp(
     ProviderScope(
       overrides: [
         engineProvider.overrideWithValue(engine),
+        // Imports run only for a signed-in, ready user.
+        if (!overrides.any((o) => o.origin == initialAuthStateProvider))
+          initialAuthStateProvider.overrideWithValue(const Ready()),
         if (clock != null)
           nowProvider.overrideWith((ref) => clock())
         else

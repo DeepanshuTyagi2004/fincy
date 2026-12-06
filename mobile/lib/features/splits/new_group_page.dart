@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
@@ -37,6 +39,7 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   bool _adding = false;
   bool _busy = false;
   String? _error;
+  bool _notConnected = false;
 
   @override
   void dispose() {
@@ -69,7 +72,17 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
     });
   }
 
-  Future<void> _create() async {
+  /// The server refused the people picked (no group in common): make the
+  /// group with only the people on this phone, then go to its invite code.
+  Future<void> _inviteInstead() {
+    setState(() {
+      _picked.removeWhere((id) => !id.startsWith(pendingIdPrefix));
+      _notConnected = false;
+    });
+    return _create(thenInvite: true);
+  }
+
+  Future<void> _create({bool thenInvite = false}) async {
     final l10n = AppLocalizations.of(context);
     final name = _group.text.trim();
     if (name.isEmpty) {
@@ -79,6 +92,7 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
     setState(() {
       _busy = true;
       _error = null;
+      _notConnected = false;
     });
     try {
       _createdId ??= (await ref.read(splitsRepositoryProvider).createGroup(
@@ -93,12 +107,18 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
           if (id.startsWith(pendingIdPrefix)) id,
       ]);
       refreshSplits(ref);
-      if (mounted) leave(context);
-    } on Object {
+      if (!mounted) return;
+      if (thenInvite) {
+        context.pushReplacement(Routes.groupInviteOf(_createdId!));
+      } else {
+        leave(context);
+      }
+    } on Object catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = l10n.splitsGroupFailed;
+          _notConnected = isNotConnected(e);
+          _error = _notConnected ? null : l10n.splitsGroupFailed;
         });
       }
     }
@@ -214,6 +234,10 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
                   style: text.bodyMedium!.copyWith(color: colors.error),
                 ),
               ),
+            ],
+            if (_notConnected) ...[
+              const SizedBox(height: Space.s12),
+              NotConnectedNotice(onInvite: _busy ? null : _inviteInstead),
             ],
             const SizedBox(height: Space.s16),
             FincyButton(

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../profile/profile_providers.dart' show overallBudgetProvider;
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
 import '../../app/routes.dart';
@@ -79,7 +80,9 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
       }
       return;
     }
-    ref.invalidate(budgetUsageProvider);
+    ref
+      ..invalidate(budgetUsageProvider)
+      ..invalidate(overallBudgetProvider);
     if (!mounted) return;
     _leave();
   }

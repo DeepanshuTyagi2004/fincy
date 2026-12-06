@@ -58,6 +58,8 @@ class EntitlementController extends Notifier<Entitlement> {
     try {
       final api = ref.read(apiClientProvider);
       final me = (await api.get('/v1/me') as Map<String, Object?>)['id'];
+      // Signed out meanwhile: no one owns the cache any more.
+      if (epoch != _epoch) return;
       // Whoever is signed in now owns the cache from here on.
       await _store(_userKey, '$me');
       final server = await api.get('/v1/entitlements') as Map<String, Object?>;

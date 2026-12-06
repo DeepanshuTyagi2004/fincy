@@ -39,6 +39,9 @@ class FakeSignIn implements SignInService {
   /// Waits before answering `confirm` and `google`, to hold a request.
   Completer<void>? hold;
 
+  /// Waits before answering `sendCode`.
+  Completer<void>? holdSend;
+
   void Function(SignInResult)? autoVerify;
   final sent = <String>[];
   final confirmed = <String>[];
@@ -80,6 +83,7 @@ class FakeSignIn implements SignInService {
   }) async {
     sent.add(e164Phone);
     autoVerify = onAutoVerified;
+    await holdSend?.future;
     final f = fail['send'];
     if (f != null) throw f;
   }
@@ -106,6 +110,11 @@ class FakeSignIn implements SignInService {
 
   @override
   Future<String?> recentIdToken() async => recentToken;
+
+  int signOuts = 0;
+
+  @override
+  Future<void> signOut() async => signOuts++;
 }
 
 class FakeAuthenticator implements Authenticator {

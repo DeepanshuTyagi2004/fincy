@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'auth/auth_state.dart';
 import 'format.dart';
 import 'import_controller.dart';
 import 'providers.dart';
@@ -67,5 +68,12 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
       unawaited(ref.read(importControllerProvider.notifier).start());
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    // A start while signed out does nothing, so the first moment the user is
+    // ready (sign-in, unlock, end of setup) starts the import.
+    ref.listen(authStateProvider, (prev, next) {
+      if (next is Ready && prev is! Ready) _start();
+    });
+    return widget.child;
+  }
 }

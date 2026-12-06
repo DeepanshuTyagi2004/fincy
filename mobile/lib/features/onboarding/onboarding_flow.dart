@@ -10,13 +10,11 @@ import '../../app/providers.dart';
 /// Longest display name.
 const nameMaxLength = 24;
 
-const _stepKeyName = 'onboarding_step';
-
 /// The step to resume at: the stored one, or the first. A read that fails
 /// starts over at the first step, which is harmless.
 Future<OnboardingStep> readOnboardingStep(KeyStore keys) async {
   try {
-    final raw = await keys.read(_stepKeyName);
+    final raw = await keys.read(onboardingStepKeyName);
     if (raw != null &&
         raw.length == 1 &&
         raw[0] < OnboardingStep.values.length) {
@@ -30,7 +28,7 @@ Future<OnboardingStep> readOnboardingStep(KeyStore keys) async {
 
 Future<void> _writeStep(KeyStore keys, OnboardingStep step) async {
   try {
-    await keys.write(_stepKeyName, [step.index]);
+    await keys.write(onboardingStepKeyName, [step.index]);
   } on Object {
     // Best effort: the next start resumes one step earlier.
   }

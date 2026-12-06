@@ -68,6 +68,43 @@ void main() {
       expect(find.text('2 people'), findsOneWidget);
     });
 
+    shellTest('not_connected says why, and Invite with a code goes on', (
+      tester,
+    ) async {
+      final api = _api(
+        posts: [
+          const FakeReply(403, {'error': 'not_connected'}),
+        ],
+      );
+      api.on(
+        'POST',
+        '/v1/groups/g-new/invites',
+        (_) => const FakeReply(201, {
+          'code': 'K7M2QX9P',
+          'expiresAt': '2026-12-13T10:00:00.000Z',
+        }),
+      );
+      await openSplits(tester, api, location: '/groups/new');
+      await _fill(tester, 'Group name', 'Goa trip');
+      await _tap(tester, find.widgetWithText(FilterChip, 'Rohan Mehta'));
+      await _tap(tester, find.text('Create group'));
+      expect(
+        find.text(
+          'You can add people you share a group with. Invite others with a code.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Could not create the group. Try again.'), findsNothing);
+      await _tap(tester, find.byKey(const ValueKey('not-connected-invite')));
+      // Made again without the person the server refused, then the invite.
+      final posts = api.requests.where(
+        (r) => r.method == 'POST' && r.path == '/v1/groups',
+      );
+      expect(posts.length, 2);
+      expect((posts.last.body! as Map)['memberUserIds'], isEmpty);
+      expect(find.text('K7M2 QX9P'), findsAny);
+    });
+
     shellTest('a group of only the user is allowed', (tester) async {
       final api = _api();
       await openSplits(tester, api, location: '/groups/new');

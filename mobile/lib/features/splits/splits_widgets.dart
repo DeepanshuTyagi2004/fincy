@@ -2,6 +2,7 @@ import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/api/api_exception.dart';
 import '../../app/format.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -9,9 +10,50 @@ import '../../app/theme/orb_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/orb.dart';
 
 /// Goes back, or to the Splits tab when this screen was opened directly.
+/// The server refused a split, settlement or group because the person shares
+/// no group with the user (403 `not_connected`).
+bool isNotConnected(Object e) =>
+    e is ApiException && e.status == 403 && e.code == 'not_connected';
+
+/// The message for [isNotConnected], with a way on: a group of one's own,
+/// from which others are invited with a code.
+class NotConnectedNotice extends StatelessWidget {
+  const NotConnectedNotice({super.key, this.onInvite});
+
+  /// Where the action goes; null opens the New group screen.
+  final VoidCallback? onInvite;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            l10n.splitsNotConnected,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.error),
+          ),
+        ),
+        const SizedBox(height: Space.s8),
+        FincyButton(
+          key: const ValueKey('not-connected-invite'),
+          label: l10n.splitsNotConnectedAction,
+          kind: FincyButtonKind.secondary,
+          onPressed: onInvite ?? () => context.push(Routes.groupNew),
+        ),
+      ],
+    );
+  }
+}
+
 void leave(BuildContext context) =>
     context.canPop() ? context.pop() : context.go(Routes.splits);
 

@@ -4,10 +4,12 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart' show ThemeMode;
 
+import '../../app/local_data.dart';
 import '../../app/api/api_exception.dart';
 import '../../app/api/api_providers.dart';
 import '../../app/auth/auth_state.dart';
 import '../../app/clock.dart';
+import '../../app/onboarding_flag.dart';
 import '../../app/providers.dart';
 import '../../app/theme/orb_tokens.dart';
 import '../auth/sign_in_service.dart';
@@ -261,9 +263,31 @@ class AccountActions {
   AccountActions(this._ref);
   final Ref _ref;
 
+  /// The user's own sign-out: erases this phone's ledger, budgets, rules,
+  /// pending people and first-run flag (the sign-out screen warns first),
+  /// then signs out. A wipe that fails leaves the user signed in.
   Future<void> signOut() async {
+    await _wipeLocal();
+    await leave();
+  }
+
+  /// Signs out without touching the ledger (the account was just deleted and
+  /// the wipe is done, or the user chose to go on without it).
+  Future<void> leave() async {
     await _ref.read(apiClientProvider).signOut();
+    // Also here, not only in the client's sign-out hook: the Firebase and
+    // Google identity must be gone before the next person signs in.
+    await _ref.read(signInServiceProvider).signOut();
+    await clearOnboarded(_ref.read(keyStoreProvider));
     _ref.read(authStateProvider.notifier).signOut(wipeLocal: true);
+  }
+
+  Future<void> _wipeLocal() async {
+    try {
+      await wipeLocalData(_ref);
+    } on LocalWipeFailed {
+      throw const DataNotCleared();
+    }
   }
 
   /// Revokes every session of the user on the server, then signs this device
@@ -276,22 +300,27 @@ class AccountActions {
   /// Deletes the account on the server with a fresh ID token, and only then
   /// wipes the local ledger. Any failure before the server's answer leaves
   /// everything as it was. If the wipe fails the user stays signed in, so the
-  /// screen can tell them ([DataNotCleared]) before [signOut].
+  /// screen can tell them ([DataNotCleared]) before [leave].
   ///
   /// [verifiedToken] is the token of an in-app phone re-verify, for users the
   /// reauth service could not give one (phone and Truecaller sign-ins).
   Future<void> deleteAccount({String? verifiedToken}) async {
-    final token =
-        verifiedToken ?? await _ref.read(reauthServiceProvider).freshIdToken();
-    await _ref
-        .read(apiClientProvider)
-        .delete('/v1/me', body: {'recentIdToken': token});
     try {
-      await _ref.read(engineProvider).wipe();
+      final token =
+          verifiedToken ??
+          await _ref.read(reauthServiceProvider).freshIdToken();
+      await _ref
+          .read(apiClientProvider)
+          .delete('/v1/me', body: {'recentIdToken': token});
     } on Object {
-      throw const DataNotCleared();
+      // The re-verify made a Firebase sign-in only for this delete.
+      if (verifiedToken != null) {
+        await _ref.read(signInServiceProvider).signOut();
+      }
+      rethrow;
     }
-    await signOut();
+    await _wipeLocal();
+    await leave();
   }
 }
 

@@ -18,6 +18,9 @@ enum SignInFailureKind {
 
   /// The backend says the provider is not configured or down (503).
   providerUnavailable,
+
+  /// The invite code typed on the sign-in screen is not shaped like one.
+  invalidReferral,
   failed,
 }
 
@@ -83,6 +86,10 @@ abstract interface class SignInService {
   /// The current user's ID token when they signed in within the last few
   /// minutes (what account deletion needs); null otherwise.
   Future<String?> recentIdToken();
+
+  /// Signs the Firebase and Google SDKs out, so the next person on this phone
+  /// starts with no identity left behind. Never throws.
+  Future<void> signOut();
 }
 
 /// Stands in until the platform service is provided (tests, builds without
@@ -113,6 +120,8 @@ class UnavailableSignInService implements SignInService {
   Future<SignInProvider?> currentProvider() async => null;
   @override
   Future<String?> recentIdToken() async => null;
+  @override
+  Future<void> signOut() async {}
 }
 
 final signInServiceProvider = Provider<SignInService>(

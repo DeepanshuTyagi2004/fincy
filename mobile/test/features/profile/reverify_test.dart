@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy/app/api/api_providers.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/key_store.dart';
@@ -58,12 +60,29 @@ Future<_Rig> _open(
   return _Rig(rig, fake, engine, keys);
 }
 
-Future<void> _startDelete(WidgetTester tester) async {
+/// Opens the re-verify screen: it asks for the number and sends nothing yet.
+Future<void> _openReverify(WidgetTester tester) async {
   await tester.tap(find.text('Verify and delete'));
   await tester.pumpAndSettle();
-  // The profile (for the number) is read for real.
   await settleReal(tester);
   await tester.pumpAndSettle();
+}
+
+/// Types the account's number and asks for the code.
+Future<void> _sendCode(
+  WidgetTester tester, [
+  String number = '9876543210',
+]) async {
+  await tester.enterText(find.byType(TextField), number);
+  await tester.tap(find.text('Send code'));
+  await tester.pumpAndSettle();
+  await settleReal(tester);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _startDelete(WidgetTester tester) async {
+  await _openReverify(tester);
+  await _sendCode(tester);
 }
 
 Future<void> _type(WidgetTester tester, String code) async {
@@ -75,15 +94,65 @@ Future<void> _type(WidgetTester tester, String code) async {
 
 void main() {
   group('delete account: in-app phone re-verify', () {
-    shellTest('code to the profile number, then the delete goes through', (
+    shellTest(
+      'asks for the number (masked hint, nothing prefilled), then code',
+      (tester) async {
+        final r = await _open(tester);
+        await _openReverify(tester);
+        expect(find.byType(OtpPage), findsOneWidget);
+        expect(find.text('Confirm it is you'), findsOneWidget);
+        // The server's masked number is a hint only; the field starts empty.
+        expect(
+          find.text('Your account number is +91 ••••• •3210.'),
+          findsOneWidget,
+        );
+        expect(
+          tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          '',
+        );
+        expect(r.signIn.sent, isEmpty);
+        await _sendCode(tester);
+        expect(r.signIn.sent, ['+919876543210']);
+        expect(find.text('Sent to +919876543210'), findsOneWidget);
+        expect(find.text('Change number'), findsOneWidget);
+        await tester.tap(find.text('Change number'));
+        await tester.pumpAndSettle();
+        expect(find.text('Send code'), findsOneWidget);
+        expect(r.rig.api.count('DELETE', '/v1/me'), 0);
+      },
+    );
+
+    shellTest('shows progress while the code is being sent', (tester) async {
+      final signIn = FakeSignIn()..holdSend = Completer<void>();
+      final r = await _open(tester, signIn: signIn);
+      await _openReverify(tester);
+      await tester.enterText(find.byType(TextField), '9876543210');
+      await tester.tap(find.text('Send code'));
+      await tester.pump();
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      signIn.holdSend!.complete();
+      await tester.pumpAndSettle();
+      expect(r.signIn.sent, ['+919876543210']);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    });
+
+    shellTest('a number that is not 10 digits is refused before sending', (
+      tester,
+    ) async {
+      final r = await _open(tester);
+      await _openReverify(tester);
+      await _sendCode(tester, '12345');
+      expect(r.signIn.sent, isEmpty);
+      expect(find.text('Send code'), findsOneWidget);
+      expect(find.text('Enter a 10-digit mobile number.'), findsOneWidget);
+    });
+
+    shellTest('code to the typed number, then the delete goes through', (
       tester,
     ) async {
       final r = await _open(tester);
       await _startDelete(tester);
-      expect(find.byType(OtpPage), findsOneWidget);
-      expect(find.text('Confirm it is you'), findsOneWidget);
       expect(r.signIn.sent, ['+919876543210']);
-      expect(find.text('Change number'), findsNothing);
       // Nothing signed out yet: pending people are still on the phone.
       expect(r.rig.api.count('POST', '/v1/auth/logout'), 0);
       expect((await PendingStore(r.keys, 'u1').read()).members, isNotEmpty);
@@ -96,6 +165,8 @@ void main() {
       expect(delete.body, {'recentIdToken': 'id-token'});
       await settleReal(tester);
       expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
+      // The Firebase user the re-verify made does not stay signed in.
+      expect(r.signIn.signOuts, greaterThan(0));
     });
 
     shellTest('a code read from the SMS verifies by itself', (tester) async {
@@ -153,10 +224,10 @@ void main() {
       expect(containerOf(tester).read(authStateProvider), isA<Ready>());
       expect((await PendingStore(r.keys, 'u1').read()).members, isNotEmpty);
       // The button works again.
-      await tester.tap(find.text('Verify and delete'));
-      await tester.pumpAndSettle();
-      await settleReal(tester);
+      await _openReverify(tester);
       expect(find.byType(OtpPage), findsOneWidget);
+      // A second visit starts at the number field again.
+      expect(find.text('Send code'), findsOneWidget);
     });
 
     shellTest('the server refusing the fresh token keeps everything', (
@@ -167,6 +238,8 @@ void main() {
       await _startDelete(tester);
       await _type(tester, '123456');
       expect(find.text('That did not work. Try again.'), findsOneWidget);
+      // The verify-only Firebase sign-in is ended even though delete failed.
+      expect(r.signIn.signOuts, greaterThan(0));
       expect(containerOf(tester).read(authStateProvider), isA<Ready>());
       expect((await PendingStore(r.keys, 'u1').read()).members, isNotEmpty);
     });
@@ -182,73 +255,28 @@ void main() {
       expect(find.textContaining('connection'), findsOneWidget);
     });
 
-    shellTest('a profile without a number fails instead of guessing', (
-      tester,
-    ) async {
-      final r = await _open(tester, user: {...userJson(), 'phone': null});
-      await _startDelete(tester);
-      expect(r.signIn.sent, isEmpty);
-      expect(find.text('Sign-in did not work. Try again.'), findsOneWidget);
-    });
-
-    shellTest('a profile that will not load fails the same way', (
+    shellTest('a profile that will not load still lets the user type', (
       tester,
     ) async {
       final r = await _open(tester, profileFails: true);
-      await _startDelete(tester);
-      expect(r.signIn.sent, isEmpty);
-      expect(find.byType(OtpPage), findsOneWidget);
-      expect(find.text('Sign-in did not work. Try again.'), findsOneWidget);
+      await _openReverify(tester);
+      expect(find.textContaining('Your account number is'), findsNothing);
+      await _sendCode(tester);
+      expect(r.signIn.sent, ['+919876543210']);
     });
 
     shellTest('fits at 320 px, 2.0 text scale', (tester) async {
       await _open(tester);
       tester.view.physicalSize = const Size(320, 640);
       tester.platformDispatcher.textScaleFactorTestValue = 2;
-      await _startDelete(tester);
+      await _openReverify(tester);
       expect(find.byType(OtpPage), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
 
-  group('re-verify number format', () {
-    Future<List<String>> sentFor(String? phone) async {
-      final signIn = FakeSignIn();
-      final api = FakeApi()
-        ..on(
-          'GET',
-          '/v1/me',
-          (_) => FakeReply(200, {...userJson(), 'phone': phone}),
-        );
-      final c = ProviderContainer(
-        overrides: [
-          signInServiceProvider.overrideWithValue(signIn),
-          apiClientProvider.overrideWithValue(
-            ApiHarness(api, session: oldSession).client,
-          ),
-          initialAuthStateProvider.overrideWithValue(const Ready()),
-        ],
-      );
-      addTearDown(c.dispose);
-      await c.read(reverifyControllerProvider.notifier).startReverify();
-      return signIn.sent;
-    }
-
-    test('+ and spaces are dropped, the country code kept', () async {
-      expect(await sentFor('+91 98765 43210'), ['+919876543210']);
-      expect(await sentFor('+14155550123'), ['+14155550123']);
-    });
-
-    test('a bare Indian number gets +91', () async {
-      expect(await sentFor('9876543210'), ['+919876543210']);
-    });
-
-    test('a result without an ID token fails instead of verifying', () async {
-      final signIn = FakeSignIn()
-        ..result = const SignInResult.truecaller(
-          authorizationCode: 'c',
-          codeVerifier: 'v',
-        );
+  group('re-verify controller', () {
+    ProviderContainer open(FakeSignIn signIn) {
       final api = FakeApi()
         ..on('GET', '/v1/me', (_) => FakeReply(200, userJson()));
       final c = ProviderContainer(
@@ -261,17 +289,43 @@ void main() {
         ],
       );
       addTearDown(c.dispose);
+      return c;
+    }
+
+    test('sends to the typed number with +91, never to the profile', () async {
+      final signIn = FakeSignIn();
+      await open(
+        signIn,
+      ).read(reverifyControllerProvider.notifier).sendOtp('9876543210');
+      expect(signIn.sent, ['+919876543210']);
+    });
+
+    test('a short or non-Indian-mobile number sends nothing', () async {
+      final signIn = FakeSignIn();
+      final c = open(signIn);
       final controller = c.read(reverifyControllerProvider.notifier);
-      await controller.startReverify();
+      await controller.sendOtp('12345');
+      await controller.sendOtp('1234567890');
+      expect(signIn.sent, isEmpty);
+      expect(
+        c.read(reverifyControllerProvider).error,
+        SignInFailureKind.invalidPhone,
+      );
+    });
+
+    test('a result without an ID token fails instead of verifying', () async {
+      final signIn = FakeSignIn()
+        ..result = const SignInResult.truecaller(
+          authorizationCode: 'c',
+          codeVerifier: 'v',
+        );
+      final c = open(signIn);
+      final controller = c.read(reverifyControllerProvider.notifier);
+      await controller.sendOtp('9876543210');
       await controller.confirm('123456');
       final state = c.read(reverifyControllerProvider);
       expect(state.verifiedToken, isNull);
       expect(state.error, SignInFailureKind.failed);
-    });
-
-    test('too short or missing sends nothing', () async {
-      expect(await sentFor('12345'), isEmpty);
-      expect(await sentFor(null), isEmpty);
     });
   });
 }

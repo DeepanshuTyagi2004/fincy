@@ -1,6 +1,10 @@
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/key_store.dart';
+import 'package:fincy/app/onboarding_flag.dart';
+import 'package:fincy/features/auth/sign_in_service.dart';
+import 'package:fincy/features/splits/upi.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/features/splits/pending_people.dart';
@@ -10,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
+import '../../support/flow_harness.dart' show FakeSignIn;
 import '../../support/memory_key_store.dart';
 import '../../support/profile_harness.dart';
 import '../../support/shell_harness.dart';
@@ -214,6 +219,59 @@ void main() {
       expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
     });
 
+    shellTest('warns that the data leaves this phone, then wipes it all', (
+      tester,
+    ) async {
+      final keys = MemoryKeyStore();
+      await markOnboarded(keys);
+      await _seedPending(keys);
+      final signIn = FakeSignIn();
+      final rig = ProfileRig(FakeApi());
+      rig.api.on('POST', '/v1/auth/logout', (_) => const FakeReply(204));
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await rig.pump(
+        tester,
+        engine,
+        location: '/settings',
+        keys: keys,
+        overrides: [signInServiceProvider.overrideWithValue(signIn)],
+      );
+      await tapText(tester, 'Sign out');
+      expect(
+        find.textContaining('removes your Fincy data from this phone'),
+        findsOneWidget,
+      );
+      expect(
+        (await tester.runAsync(() => engine.watchLedger().first) as List),
+        isNotEmpty,
+      );
+      await tester.tap(find.widgetWithText(InkWell, 'Sign out'));
+      await tester.pumpAndSettle();
+      await settleReal(tester);
+      expect(
+        (await tester.runAsync(() => engine.watchLedger().first) as List),
+        isEmpty,
+      );
+      expect(await readOnboarded(keys), isFalse);
+      expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
+      expect(signIn.signOuts, greaterThan(0));
+      expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
+    });
+
+    shellTest('a wipe that fails leaves the user signed in', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      rig.api.on('POST', '/v1/auth/logout', (_) => const FakeReply(204));
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await rig.pump(tester, engine, location: '/settings');
+      await tapText(tester, 'Sign out');
+      await tester.runAsync(() => engine.close());
+      await tester.tap(find.widgetWithText(InkWell, 'Sign out'));
+      await settleReal(tester);
+      expect(find.text(_failed), findsOneWidget);
+      expect(rig.api.count('POST', '/v1/auth/logout'), 0);
+      expect(containerOf(tester).read(authStateProvider), isA<Ready>());
+    });
+
     shellTest('an explicit sign-out wipes pending people', (tester) async {
       final keys = MemoryKeyStore();
       await _seedPending(keys);
@@ -303,6 +361,64 @@ void main() {
       await tester.pumpAndSettle();
       await settleReal(tester);
       expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
+    });
+
+    for (final ios in [false, true]) {
+      shellTest('a store subscription is warned about (iOS: $ios)', (
+        tester,
+      ) async {
+        final opened = <Uri>[];
+        final rig = ProfileRig(FakeApi());
+        final engine = await openEngine(tester);
+        await rig.pump(
+          tester,
+          engine,
+          location: '/settings/delete',
+          overrides: [
+            platformProvider.overrideWithValue(
+              ios ? TargetPlatform.iOS : TargetPlatform.android,
+            ),
+            entitlementProvider.overrideWithValue(
+              const Entitlement(premium: true, source: 'store'),
+            ),
+            urlOpenerProvider.overrideWithValue((uri) async {
+              opened.add(uri);
+              return true;
+            }),
+          ],
+        );
+        expect(
+          find.textContaining(
+            ios ? 'does not cancel it' : 'cancels its renewal on Google Play',
+          ),
+          findsOneWidget,
+        );
+        final manage = find.text('Manage subscription');
+        expect(manage, ios ? findsOneWidget : findsNothing);
+        if (ios) {
+          await tester.ensureVisible(manage);
+          await tester.tap(manage);
+          await tester.pumpAndSettle();
+          expect(opened.single.host, 'apps.apple.com');
+        }
+      });
+    }
+
+    shellTest('no warning for Free or a referral Premium', (tester) async {
+      for (final e in [
+        Entitlement.free,
+        const Entitlement(premium: true, source: 'referral'),
+      ]) {
+        final rig = ProfileRig(FakeApi());
+        final engine = await openEngine(tester);
+        await rig.pump(
+          tester,
+          engine,
+          location: '/settings/delete',
+          overrides: [entitlementProvider.overrideWithValue(e)],
+        );
+        expect(find.textContaining('Premium subscription'), findsNothing);
+      }
     });
 
     shellTest('no fresh sign-in: nothing is deleted', (tester) async {
