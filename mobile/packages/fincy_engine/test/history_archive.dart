@@ -13,6 +13,9 @@ final class FakeArchive implements SmsArchive {
   /// Re-serves the previous page's last admitted message once.
   bool overlap = false;
 
+  /// Every `pageAfter` request as (afterId, limit), in order.
+  final afterCalls = <(int, int)>[];
+
   int _pages = 0;
   IncomingSms? _lastAdmitted;
   bool _overlapped = false;
@@ -54,6 +57,7 @@ final class FakeArchive implements SmsArchive {
 
   @override
   Future<SmsPage> pageAfter(int afterId, int limit) {
+    afterCalls.add((afterId, limit));
     final sorted = rows.where((r) => r.id > afterId).toList()
       ..sort((a, b) => a.id.compareTo(b.id));
     return _serve(sorted.take(limit).toList());

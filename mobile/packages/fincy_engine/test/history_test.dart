@@ -125,6 +125,8 @@ void main() {
   test('catchUp rejects a page that does not go higher', () async {
     await engine.backfill(parsedInbox(2), pageLimit: 5).drain<void>();
     final archive = _ScriptedArchive([
+      // The overlap probe's page: nothing in it.
+      const SmsPage(admitted: [], scanned: 0, lowestId: null, highestId: null),
       SmsPage(admitted: [_msg(base, 9)], scanned: 1, lowestId: 5, highestId: 5),
       SmsPage(admitted: [_msg(base, 8)], scanned: 1, lowestId: 5, highestId: 5),
     ]);
@@ -264,18 +266,21 @@ void main() {
 
     final last = await lastOf(engine.catchUp(archive, pageLimit: 2));
     expect(last.done, isTrue);
-    // The 4 stored messages are inside the overlap window and read again.
-    expect(last.scanned, 9);
+    // The 4 stored messages are re-read by the probe and add nothing.
+    expect(last.scanned, 5);
+    expect(last.admitted, 5);
     expect(last.parsed, 5);
-    expect(last.duplicates, 4);
+    expect(last.duplicates, 0);
     expect(await countRows('transactions'), 9);
     expect((await engine.importState()).highestId, 9);
 
-    // Nothing new: only the overlap window is read, and all of it is known.
+    // Nothing new: the probe re-reads known messages and counts none.
     final again = await lastOf(engine.catchUp(archive, pageLimit: 2));
     expect(again.done, isTrue);
+    expect(again.scanned, 0);
+    expect(again.admitted, 0);
     expect(again.parsed, 0);
-    expect(again.duplicates, again.admitted);
+    expect(again.duplicates, 0);
     expect(await countRows('transactions'), 9);
     expect((await engine.importState()).highestId, 9);
   });
@@ -308,15 +313,110 @@ void main() {
       },
     );
 
-    test('the overlap re-read does not duplicate stored rows', () async {
+    test('the overlap probe does not duplicate or count stored rows', () async {
       final archive = parsedInbox(120);
       await engine.backfill(archive, pageLimit: 50).drain<void>();
       final last = await lastOf(engine.catchUp(archive, pageLimit: 7));
-      expect(last.scanned, catchUpOverlap);
+      expect(last.scanned, 0);
       expect(last.parsed, 0);
-      expect(last.duplicates, catchUpOverlap);
+      expect(last.duplicates, 0);
       expect(await countRows('source_events'), 120);
       expect((await engine.importState()).highestId, 120);
+    });
+
+    test('the probe asks for the overlap window below the cursor', () async {
+      final archive = parsedInbox(120);
+      await engine.backfill(archive, pageLimit: 50).drain<void>();
+      archive.afterCalls.clear();
+      await engine.catchUp(archive, pageLimit: 7).drain<void>();
+      expect(archive.afterCalls, [
+        (120 - catchUpOverlap, catchUpOverlap),
+        (120, 7),
+      ]);
+    });
+
+    test('the probe starts at zero for a small cursor', () async {
+      final archive = parsedInbox(3);
+      await engine.backfill(archive, pageLimit: 10).drain<void>();
+      archive.afterCalls.clear();
+      await engine.catchUp(archive, pageLimit: 10).drain<void>();
+      expect(archive.afterCalls.first, (0, catchUpOverlap));
+    });
+
+    test('there is no probe without a high cursor', () async {
+      final archive = FakeArchive([]);
+      await engine.catchUp(archive, pageLimit: 10).drain<void>();
+      expect(archive.afterCalls, [(0, 10)]);
+    });
+
+    test('a new message above the cursor is processed once', () async {
+      final archive = parsedInbox(5);
+      await engine.backfill(archive, pageLimit: 10).drain<void>();
+      archive.rows.add(row(6, 6));
+      final last = await lastOf(engine.catchUp(archive, pageLimit: 10));
+      // The probe page also holds id 6, which is left to the main pass.
+      expect(last.parsed, 1);
+      expect(last.scanned, 1);
+      expect(last.admitted, 1);
+      expect(last.duplicates, 0);
+      expect(await countRows('source_events'), 6);
+    });
+
+    test('a reused id is ingested and counted once', () async {
+      final archive = FakeArchive([row(1, 1), row(2, 2), row(3, 3)]);
+      await engine.backfill(archive, pageLimit: 10).drain<void>();
+      archive.rows.removeWhere((r) => r.id == 3);
+      archive.rows.add(row(3, 4));
+      final last = await lastOf(engine.catchUp(archive, pageLimit: 10));
+      expect(last.parsed, 1);
+      expect(last.admitted, 1);
+      expect(last.scanned, 1);
+      expect(last.duplicates, 0);
+    });
+
+    Future<Map<String, int>> stats() async {
+      final rows = await engine.database
+          .customSelect('SELECT kind, count FROM ingest_stats')
+          .get();
+      return {
+        for (final r in rows) r.read<String>('kind'): r.read<int>('count'),
+      };
+    }
+
+    test(
+      'catch-ups with only old messages change no counts or stats',
+      () async {
+        final archive = FakeArchive([
+          row(1, 1),
+          (id: 2, sms: _otp(otp, 2)),
+          row(3, 3),
+          (id: 4, sms: _otp(otp, 4)),
+        ]);
+        await engine.backfill(archive, pageLimit: 10).drain<void>();
+        final before = await stats();
+        expect(before, isNotEmpty);
+        for (var i = 0; i < 2; i++) {
+          final last = await lastOf(engine.catchUp(archive, pageLimit: 10));
+          expect(last.scanned, 0);
+          expect(last.admitted, 0);
+          expect(last.parsed, 0);
+          expect(last.duplicates, 0);
+          expect(last.nonFinancial, 0);
+          expect(await stats(), before);
+        }
+      },
+    );
+
+    test('a reused id with a non-financial message changes no stats', () async {
+      final archive = FakeArchive([row(1, 1), row(2, 2)]);
+      await engine.backfill(archive, pageLimit: 10).drain<void>();
+      archive.rows
+        ..removeWhere((r) => r.id == 2)
+        ..add((id: 2, sms: _otp(otp, 9)));
+      final last = await lastOf(engine.catchUp(archive, pageLimit: 10));
+      expect(last.nonFinancial, 0);
+      expect(last.scanned, 0);
+      expect(await stats(), isEmpty);
     });
 
     test('new messages beyond a small page limit are all read', () async {
@@ -405,3 +505,11 @@ final class _ScriptedArchive implements SmsArchive {
   @override
   Future<SmsPage> pageAfter(int afterId, int limit) async => _take();
 }
+
+/// A non-financial message with an inbox id and its own date.
+IncomingSms _otp(Map<String, Object?> fixture, int n) => IncomingSms(
+  sender: fixture['sender'] as String,
+  body: RawText(fixture['body'] as String),
+  receivedAt: DateTime.utc(2026, 2, 1).add(Duration(minutes: n)),
+  inboxId: n,
+);
