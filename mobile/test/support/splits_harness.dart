@@ -1,0 +1,97 @@
+import 'package:fincy/app/api/api_providers.dart';
+import 'package:fincy/app/key_store.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+
+import 'fake_api.dart';
+import 'memory_key_store.dart';
+
+const meId = '00000000-0000-4000-8000-000000000001';
+const rohanId = '00000000-0000-4000-8000-000000000002';
+const priyaId = '00000000-0000-4000-8000-000000000003';
+const flatId = '00000000-0000-4000-8000-0000000000a1';
+
+Map<String, Object?> balance(String id, String name, int net, [String? hue]) =>
+    {'userId': id, 'name': name, 'orbHue': hue ?? 'cyan', 'netPaise': net};
+
+Map<String, Object?> expense({
+  String id = 'e1',
+  int paise = 324000,
+  String? note = 'BESCOM electricity',
+  String payer = meId,
+}) => {
+  'id': id,
+  'groupId': flatId,
+  'paise': paise,
+  'note': note,
+  'payerUserId': payer,
+  'createdBy': payer,
+  'shares': [
+    {'userId': meId, 'paise': paise ~/ 2},
+    {'userId': rohanId, 'paise': paise - paise ~/ 2},
+  ],
+  'createdAt': '2026-12-05T10:35:00.000Z',
+};
+
+Map<String, Object?> groupDetail({List<Object?>? expenses}) => {
+  'id': flatId,
+  'name': 'Flat 302',
+  'createdAt': '2026-12-01T00:00:00.000Z',
+  'members': [
+    {'userId': meId, 'name': 'Aarav', 'orbHue': 'violet'},
+    {'userId': rohanId, 'name': 'Rohan Mehta', 'orbHue': 'cyan'},
+    {'userId': priyaId, 'name': 'Priya Nair', 'orbHue': 'azure'},
+  ],
+  'expenses': expenses ?? [expense()],
+  'balances': [
+    balance(rohanId, 'Rohan Mehta', 124000),
+    balance(priyaId, 'Priya Nair', 38000),
+  ],
+};
+
+/// A backend with the user, one group, two balances.
+FakeApi splitsApi({
+  List<Object?>? balances,
+  List<Object?>? groups,
+  Object? detail,
+}) => FakeApi()
+  ..on('GET', '/v1/me', (_) => const FakeReply(200, {'id': meId}))
+  ..on(
+    'GET',
+    '/v1/groups',
+    (_) => FakeReply(
+      200,
+      groups ??
+          [
+            {
+              'id': flatId,
+              'name': 'Flat 302',
+              'createdAt': '2026-12-01T00:00:00.000Z',
+              'memberCount': 3,
+            },
+          ],
+    ),
+  )
+  ..on(
+    'GET',
+    '/v1/groups/$flatId',
+    (_) => FakeReply(200, detail ?? groupDetail()),
+  )
+  ..on(
+    'GET',
+    '/v1/balances',
+    (_) => FakeReply(
+      200,
+      balances ??
+          [
+            balance(rohanId, 'Rohan Mehta', 124000),
+            balance(priyaId, 'Priya Nair', -35000, 'azure'),
+          ],
+    ),
+  );
+
+/// Provider overrides that point the app at [api].
+List<Override> apiOverrides(FakeApi api, {KeyStore? keys}) => [
+  apiClientProvider.overrideWithValue(
+    ApiHarness(api, session: oldSession, keys: keys ?? MemoryKeyStore()).client,
+  ),
+];

@@ -263,7 +263,7 @@ class AccountActions {
 
   Future<void> signOut() async {
     await _ref.read(apiClientProvider).signOut();
-    _ref.read(authStateProvider.notifier).signOut();
+    _ref.read(authStateProvider.notifier).signOut(wipeLocal: true);
   }
 
   /// Revokes every session of the user on the server, then signs this device

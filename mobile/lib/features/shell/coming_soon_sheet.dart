@@ -5,7 +5,7 @@ import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../app/theme/tokens.dart';
 
-enum ComingSoonFeature { split, addExpense, changeCategory }
+enum ComingSoonFeature { split, addExpense }
 
 /// Opens [ComingSoonSheet] for a feature that is not built yet.
 Future<void> showComingSoonSheet(
@@ -24,7 +24,6 @@ extension on ComingSoonFeature {
   String label(AppLocalizations l10n) => switch (this) {
     ComingSoonFeature.split => l10n.chooserSplit,
     ComingSoonFeature.addExpense => l10n.chooserAddExpense,
-    ComingSoonFeature.changeCategory => l10n.txnChangeCategory,
   };
 }
 

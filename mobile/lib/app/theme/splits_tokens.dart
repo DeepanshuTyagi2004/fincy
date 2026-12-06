@@ -1,0 +1,36 @@
+/// Sizes of the Splits screens, each defined once.
+abstract final class SplitsTokens {
+  /// Orb sizes: a row avatar, the overlapped stack on a group row, a member
+  /// chip and the hero orb of a person.
+  static const double rowOrb = 40;
+  static const double stackOrb = 36;
+  static const double stackStep = 24;
+  static const double chipOrb = 24;
+  static const double personOrb = 72;
+
+  /// Group screen rings and the orbs that sit on them.
+  static const double groupRings = 260;
+  static const double settleRings = 220;
+  static const double countdownRings = 220;
+  static const double blockRings = 240;
+  static const double ringOrb = 44;
+  static const double centreOrb = 64;
+
+  /// Countdown: dot arc radius and the seconds to wait (decision #65).
+  static const double arcRadius = 100;
+  static const int waitSeconds = 10;
+
+  /// Angles (degrees, 0 = top) of the member orbs on the group rings.
+  static const List<double> orbAngles = [0, 70, 160, 250, 310];
+
+  /// The user's own orb on the settle rings, and the block screen satellites.
+  static const double settleMeAngle = 180;
+  static const double blockAngleA = 70;
+  static const double blockAngleB = 250;
+
+  /// Members shown on the group rings before the rest are left out.
+  static const int maxRingOrbs = 5;
+
+  /// Orbs overlapped in a group row stack.
+  static const int maxStack = 3;
+}

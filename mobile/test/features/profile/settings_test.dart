@@ -3,6 +3,7 @@ import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy/features/profile/profile_providers.dart';
+import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/widgets/list_row.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +13,12 @@ import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
 import '../../support/profile_harness.dart';
 import '../../support/shell_harness.dart';
+
+Future<void> _seedPending(KeyStore keys) => PendingStore(keys, 'u1').write(
+  const PendingState(
+    members: [PendingMember(id: 'p-1', name: 'Kabir', phone: '1')],
+  ),
+);
 
 const _failed = 'That did not work. Try again.';
 
@@ -188,12 +195,12 @@ void main() {
   });
 
   group('sign out', () {
-    Future<ProfileRig> open(WidgetTester tester) async {
+    Future<ProfileRig> open(WidgetTester tester, {KeyStore? keys}) async {
       final rig = ProfileRig(FakeApi());
       rig.api.on('POST', '/v1/auth/logout', (_) => const FakeReply(204));
       rig.api.on('POST', '/v1/auth/logout-all', (_) => const FakeReply(204));
       final engine = await openEngine(tester);
-      await rig.pump(tester, engine, location: '/settings');
+      await rig.pump(tester, engine, location: '/settings', keys: keys);
       await tapText(tester, 'Sign out');
       return rig;
     }
@@ -205,6 +212,16 @@ void main() {
       expect(rig.api.count('POST', '/v1/auth/logout'), 1);
       expect(rig.api.count('POST', '/v1/auth/logout-all'), 0);
       expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
+    });
+
+    shellTest('an explicit sign-out wipes pending people', (tester) async {
+      final keys = MemoryKeyStore();
+      await _seedPending(keys);
+      await open(tester, keys: keys);
+      await tester.tap(find.widgetWithText(InkWell, 'Sign out'));
+      await tester.pumpAndSettle();
+      await settleReal(tester);
+      expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
     });
 
     shellTest('signs out of all devices, then this one', (tester) async {
@@ -246,6 +263,7 @@ void main() {
       bool reauthFails = false,
       bool reauthNeedsPhone = false,
       bool closeEngine = false,
+      KeyStore? keys,
     }) async {
       final rig = ProfileRig(FakeApi());
       rig.api.on('DELETE', '/v1/me', (_) => const FakeReply(204));
@@ -260,6 +278,7 @@ void main() {
         engine,
         location: '/settings/delete',
         reauth: reauth,
+        keys: keys,
       );
       return (rig, reauth, engine);
     }
@@ -278,6 +297,16 @@ void main() {
       expect(delete.body, {'recentIdToken': 'fresh-token'});
       expect(await ledgerSize(tester, engine), 0);
       expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
+    });
+
+    shellTest('deleting the account wipes pending people too', (tester) async {
+      final keys = MemoryKeyStore();
+      await _seedPending(keys);
+      await open(tester, keys: keys);
+      await tester.tap(find.text('Verify and delete'));
+      await tester.pumpAndSettle();
+      await settleReal(tester);
+      expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
     });
 
     shellTest('no fresh sign-in: nothing is deleted', (tester) async {

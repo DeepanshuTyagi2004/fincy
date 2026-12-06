@@ -12,6 +12,7 @@ import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/lock/app_lock.dart';
 import 'package:fincy/features/lock/lock_page.dart';
 import 'package:fincy/features/onboarding/name_page.dart';
+import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
 import 'package:flutter/material.dart';
@@ -82,6 +83,27 @@ void main() {
     await _signIn(keys);
     await run(tester);
     expect(find.byType(NamePage), findsOneWidget);
+    await finish(tester);
+  });
+
+  Future<void> seedPending() => PendingStore(keys, 'u1').write(
+    const PendingState(
+      members: [PendingMember(id: 'p-1', name: 'Kabir', phone: '1')],
+    ),
+  );
+
+  testWidgets('a fresh install wipes leftover pending people', (tester) async {
+    await seedPending();
+    await run(tester);
+    expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
+    await finish(tester);
+  });
+
+  testWidgets('a returning user keeps their pending people', (tester) async {
+    await markOnboarded(keys);
+    await seedPending();
+    await run(tester);
+    expect((await PendingStore(keys, 'u1').read()).members, hasLength(1));
     await finish(tester);
   });
 
@@ -245,7 +267,15 @@ void main() {
       // Start over writes both keys and reads none of them.
       expect(store.values['ledger_db_key'], hasLength(32));
       expect(store.values['fingerprint_key'], hasLength(32));
-      expect(store.readNames, ['session', 'app_lock', 'theme_choice']);
+      // The first-run flag and the pending-people index are read for the
+      // fresh-install wipe.
+      expect(store.readNames, [
+        'onboarding_done',
+        'pending_people_index',
+        'session',
+        'app_lock',
+        'theme_choice',
+      ]);
       await finish(tester);
     });
 

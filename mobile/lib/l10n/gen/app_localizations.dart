@@ -631,13 +631,13 @@ abstract class AppLocalizations {
   /// Title of the Splits empty state.
   ///
   /// In en, this message translates to:
-  /// **'Splits are coming'**
+  /// **'No splits yet'**
   String get splitsEmptyTitle;
 
   /// Message of the Splits empty state.
   ///
   /// In en, this message translates to:
-  /// **'Soon you will share an expense with friends and see who owes what. This arrives with the next update.'**
+  /// **'Split a bill with friends and see who owes what here.'**
   String get splitsEmptyMessage;
 
   /// Title of the debug-only menu sheet (debug builds only).
@@ -2811,6 +2811,576 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The store did not link this purchase to your Fincy account. You have not lost it: contact support and we will sort it out.'**
   String get paywallAccountLinkMissing;
+
+  /// Splits: New split
+  ///
+  /// In en, this message translates to:
+  /// **'New split'**
+  String get splitsAdd;
+
+  /// Splits: Back
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get splitsBack;
+
+  /// Splits: Loading your splits
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your splits'**
+  String get splitsLoading;
+
+  /// Splits: Could not load your splits
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your splits'**
+  String get splitsErrorTitle;
+
+  /// Splits: Check your connection and try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get splitsErrorMessage;
+
+  /// Splits: Try again
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get splitsErrorRetry;
+
+  /// Splits: Split a bill
+  ///
+  /// In en, this message translates to:
+  /// **'Split a bill'**
+  String get splitsEmptyAction;
+
+  /// Splits: You get back
+  ///
+  /// In en, this message translates to:
+  /// **'You get back'**
+  String get splitsGetBack;
+
+  /// Splits: You owe
+  ///
+  /// In en, this message translates to:
+  /// **'You owe'**
+  String get splitsYouOwe;
+
+  /// Splits: Groups
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get splitsGroups;
+
+  /// Splits: People
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get splitsPeople;
+
+  /// Splits: {count, plural, =1{1 person} other{{count} people}}
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String splitsMembersCount(int count);
+
+  /// Splits: Settled
+  ///
+  /// In en, this message translates to:
+  /// **'Settled'**
+  String get splitsSettled;
+
+  /// Splits: Owes you
+  ///
+  /// In en, this message translates to:
+  /// **'Owes you'**
+  String get splitsOwesYou;
+
+  /// Splits: You owe
+  ///
+  /// In en, this message translates to:
+  /// **'You owe'**
+  String get splitsYouOweThem;
+
+  /// Splits: Not on Fincy yet
+  ///
+  /// In en, this message translates to:
+  /// **'Not on Fincy yet'**
+  String get splitsNotOnFincy;
+
+  /// Splits: Members
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get splitsMembers;
+
+  /// Splits: Expenses
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get splitsExpenses;
+
+  /// Splits: Settled up
+  ///
+  /// In en, this message translates to:
+  /// **'Settled up'**
+  String get splitsSettledUp;
+
+  /// Splits: All settled
+  ///
+  /// In en, this message translates to:
+  /// **'All settled'**
+  String get splitsAllSettled;
+
+  /// Splits: You paid · {date}
+  ///
+  /// In en, this message translates to:
+  /// **'You paid · {date}'**
+  String splitsYouPaid(String date);
+
+  /// Splits: {name} paid · {date}
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid · {date}'**
+  String splitsPaidBy(String name, String date);
+
+  /// Splits: Shared expense
+  ///
+  /// In en, this message translates to:
+  /// **'Shared expense'**
+  String get splitsExpenseFallback;
+
+  /// Splits: No expenses in this group yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No expenses in this group yet.'**
+  String get splitsNoExpenses;
+
+  /// Splits: Split a bill
+  ///
+  /// In en, this message translates to:
+  /// **'Split a bill'**
+  String get splitsGroupSplit;
+
+  /// Splits: Not found
+  ///
+  /// In en, this message translates to:
+  /// **'Not found'**
+  String get splitsNotFoundTitle;
+
+  /// Splits: This group or person is not available any more.
+  ///
+  /// In en, this message translates to:
+  /// **'This group or person is not available any more.'**
+  String get splitsNotFoundMessage;
+
+  /// Splits: Balance
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get splitsBalanceTitle;
+
+  /// Splits: {name} owes you {amount}
+  ///
+  /// In en, this message translates to:
+  /// **'{name} owes you {amount}'**
+  String splitsOwesYouAmount(String name, String amount);
+
+  /// Splits: You owe {name} {amount}
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {name} {amount}'**
+  String splitsYouOweAmount(String name, String amount);
+
+  /// Splits: Settle up
+  ///
+  /// In en, this message translates to:
+  /// **'Settle up'**
+  String get splitsSettleUp;
+
+  /// Splits: History
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get splitsHistory;
+
+  /// Splits: Not on Fincy yet · {phone}
+  ///
+  /// In en, this message translates to:
+  /// **'Not on Fincy yet · {phone}'**
+  String splitsPendingPhone(String phone);
+
+  /// Splits: You are settled up with {name}.
+  ///
+  /// In en, this message translates to:
+  /// **'You are settled up with {name}.'**
+  String splitsSettledWith(String name);
+
+  /// Splits: Settle up with {name}
+  ///
+  /// In en, this message translates to:
+  /// **'Settle up with {name}'**
+  String splitsSettleTitle(String name);
+
+  /// Splits: Receiving
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving'**
+  String get splitsReceiving;
+
+  /// Splits: Paying
+  ///
+  /// In en, this message translates to:
+  /// **'Paying'**
+  String get splitsPaying;
+
+  /// Splits: Amount
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get splitsAmount;
+
+  /// Splits: Record a payment I received
+  ///
+  /// In en, this message translates to:
+  /// **'Record a payment I received'**
+  String get splitsRecordReceived;
+
+  /// Splits: Pay with UPI
+  ///
+  /// In en, this message translates to:
+  /// **'Pay via UPI'**
+  String get splitsPayUpi;
+
+  /// Splits: I already paid
+  ///
+  /// In en, this message translates to:
+  /// **'Record a payment'**
+  String get splitsRecordPaid;
+
+  /// Splits: Their UPI ID (optional)
+  ///
+  /// In en, this message translates to:
+  /// **'Their UPI ID'**
+  String get splitsUpiId;
+
+  /// Splits: No UPI app found. Pay another way, then tap "I already paid"
+  ///
+  /// In en, this message translates to:
+  /// **'No UPI app found. Pay another way, then tap \"Record a payment\".'**
+  String get splitsNoUpiApp;
+
+  /// Splits: Enter an amount above zero.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount above zero.'**
+  String get splitsAmountInvalid;
+
+  /// Splits: Could not record this. Try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not record this. Try again.'**
+  String get splitsSettleFailed;
+
+  /// Splits: Fincy settle up
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy settle up'**
+  String get splitsUpiNote;
+
+  /// Splits: Split the bill
+  ///
+  /// In en, this message translates to:
+  /// **'Split the bill'**
+  String get splitsNewTitle;
+
+  /// Splits: Amount (₹)
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (₹)'**
+  String get splitsAmountLabel;
+
+  /// Splits: What was it for?
+  ///
+  /// In en, this message translates to:
+  /// **'What was it for?'**
+  String get splitsNoteLabel;
+
+  /// Splits: Groups
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get splitsPickGroup;
+
+  /// Splits: People
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get splitsPickPeople;
+
+  /// Splits: Add someone not on Fincy
+  ///
+  /// In en, this message translates to:
+  /// **'Add someone not on Fincy'**
+  String get splitsAddPerson;
+
+  /// Splits: Name
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get splitsNameLabel;
+
+  /// Splits: Phone number
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get splitsPhoneLabel;
+
+  /// Splits: Add
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get splitsPersonSave;
+
+  /// Splits: Enter a name and a phone number.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name and a phone number.'**
+  String get splitsPersonInvalid;
+
+  /// Splits: Their number stays on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Their number stays on this phone.'**
+  String get splitsPhoneLocal;
+
+  /// Splits: Equally
+  ///
+  /// In en, this message translates to:
+  /// **'Equally'**
+  String get splitsEqually;
+
+  /// Splits: Custom
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get splitsCustom;
+
+  /// Splits: You
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get splitsYou;
+
+  /// Splits: Paid the bill
+  ///
+  /// In en, this message translates to:
+  /// **'Paid the bill'**
+  String get splitsPaidTheBill;
+
+  /// Splits: Will owe you
+  ///
+  /// In en, this message translates to:
+  /// **'Will owe you'**
+  String get splitsWillOweYou;
+
+  /// Splits: Save split
+  ///
+  /// In en, this message translates to:
+  /// **'Save split'**
+  String get splitsSave;
+
+  /// Splits: The shares must add up to {total}.
+  ///
+  /// In en, this message translates to:
+  /// **'The shares must add up to {total}.'**
+  String splitsCustomMismatch(String total);
+
+  /// Splits: Could not save the split. Try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the split. Try again.'**
+  String get splitsSaveFailed;
+
+  /// Splits: Pick at least one person to split with.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one person to split with.'**
+  String get splitsNeedPeople;
+
+  /// Splits: Enter the bill amount first.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the bill amount first.'**
+  String get splitsNeedAmount;
+
+  /// Splits: Share of {name}
+  ///
+  /// In en, this message translates to:
+  /// **'Share of {name}'**
+  String splitsShareLabel(String name);
+
+  /// Splits: One moment
+  ///
+  /// In en, this message translates to:
+  /// **'One moment'**
+  String get splitsWaitTitle;
+
+  /// Splits: Free plan: 3 splits a day without waiting
+  ///
+  /// In en, this message translates to:
+  /// **'Free plan: 3 splits a day without waiting'**
+  String get splitsWaitBody;
+
+  /// Splits: seconds to go
+  ///
+  /// In en, this message translates to:
+  /// **'seconds to go'**
+  String get splitsWaitSeconds;
+
+  /// Splits: {seconds, plural, =1{1 second to go} other{{seconds} seconds
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =1{1 second to go} other{{seconds} seconds to go}}'**
+  String splitsWaitSemantics(int seconds);
+
+  /// Splits: Getting your place in the queue
+  ///
+  /// In en, this message translates to:
+  /// **'Getting your place in the queue'**
+  String get splitsWaitLoading;
+
+  /// Splits: Could not start the countdown
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the countdown'**
+  String get splitsWaitErrorTitle;
+
+  /// Splits: Go unlimited
+  ///
+  /// In en, this message translates to:
+  /// **'Go unlimited'**
+  String get splitsGoUnlimited;
+
+  /// Splits: You've used today's free splits
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used today\'s free splits'**
+  String get splitsLimitTitle;
+
+  /// Splits: Free plan includes 3 splits a day, and 2 more after a short
+  ///
+  /// In en, this message translates to:
+  /// **'Free plan includes 3 splits a day, and 2 more after a short wait. Come back tomorrow, or go unlimited.'**
+  String get splitsLimitBody;
+
+  /// Splits: 3 free
+  ///
+  /// In en, this message translates to:
+  /// **'3 free'**
+  String get splitsLimitFree;
+
+  /// Splits: 2 after a wait
+  ///
+  /// In en, this message translates to:
+  /// **'2 after a wait'**
+  String get splitsLimitWait;
+
+  /// Splits: Not now
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get splitsNotNow;
+
+  /// Splits: More
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get splitsMoreTitle;
+
+  /// Splits: More
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get splitsMoreLabel;
+
+  /// Splits: Enter their UPI ID, like name@bank, to pay in your UPI app.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter their UPI ID, like name@bank, to pay in your UPI app.'**
+  String get splitsUpiHint;
+
+  /// Splits: Did you pay {amount} to {name}?
+  ///
+  /// In en, this message translates to:
+  /// **'Did you pay {amount} to {name}?'**
+  String splitsPaidConfirmTitle(String amount, String name);
+
+  /// Splits: Yes, I paid
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I paid'**
+  String get splitsPaidYes;
+
+  /// Splits: No, not yet
+  ///
+  /// In en, this message translates to:
+  /// **'No, not yet'**
+  String get splitsPaidNo;
+
+  /// Splits: New group
+  ///
+  /// In en, this message translates to:
+  /// **'New group'**
+  String get splitsNewGroup;
+
+  /// Splits: Group name
+  ///
+  /// In en, this message translates to:
+  /// **'Group name'**
+  String get splitsGroupName;
+
+  /// Splits: Give the group a name.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the group a name.'**
+  String get splitsGroupNameInvalid;
+
+  /// Splits: Add people
+  ///
+  /// In en, this message translates to:
+  /// **'Add people'**
+  String get splitsGroupMembers;
+
+  /// Splits: Create group
+  ///
+  /// In en, this message translates to:
+  /// **'Create group'**
+  String get splitsGroupCreate;
+
+  /// Splits: Could not create the group. Try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the group. Try again.'**
+  String get splitsGroupFailed;
+
+  /// Splits: Only you for now. People who join Fincy later can be added.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you for now. People who join Fincy later can be added.'**
+  String get splitsGroupOnlyYou;
+
+  /// Splits: Choose a category
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category'**
+  String get splitsCategoryTitle;
+
+  /// Why Change category is off: the payment has neither a UPI ID nor a payee.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no payee to remember a category for on this payment.'**
+  String get txnNoCategoryRule;
 }
 
 class _AppLocalizationsDelegate

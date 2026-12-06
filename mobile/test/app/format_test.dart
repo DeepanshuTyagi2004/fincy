@@ -112,13 +112,16 @@ void main() {
       );
     });
 
-    test('a UTC evening already in the next IST month counts as that month', () {
-      // 2026-11-30 19:00 UTC is 00:30 IST on 1 Dec.
-      expect(
-        istMonthStartUtc(DateTime.utc(2026, 11, 30, 19)),
-        DateTime.utc(2026, 11, 30, 18, 30),
-      );
-    });
+    test(
+      'a UTC evening already in the next IST month counts as that month',
+      () {
+        // 2026-11-30 19:00 UTC is 00:30 IST on 1 Dec.
+        expect(
+          istMonthStartUtc(DateTime.utc(2026, 11, 30, 19)),
+          DateTime.utc(2026, 11, 30, 18, 30),
+        );
+      },
+    );
 
     test('monthsBack crosses a year', () {
       expect(
