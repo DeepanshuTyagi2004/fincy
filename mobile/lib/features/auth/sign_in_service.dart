@@ -21,6 +21,7 @@ enum SignInFailureKind {
 
   /// The invite code typed on the sign-in screen is not shaped like one.
   invalidReferral,
+  ownerUnreadable,
   failed,
 }
 

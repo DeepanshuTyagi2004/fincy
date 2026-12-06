@@ -18,6 +18,7 @@ String? signInErrorText(AppLocalizations l10n, SignInFailureKind? kind) =>
       SignInFailureKind.identityConflict => l10n.signInErrorConflict,
       SignInFailureKind.providerUnavailable => l10n.signInErrorProvider,
       SignInFailureKind.invalidReferral => l10n.signInErrorReferral,
+      SignInFailureKind.ownerUnreadable => l10n.signInErrorOwnerUnreadable,
       SignInFailureKind.failed => l10n.signInErrorFailed,
     };
 

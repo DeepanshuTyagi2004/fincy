@@ -2295,6 +2295,10 @@
   "@reverifySend": {
     "description": "Re-verify screen: sends the code."
   },
+  "signInErrorOwnerUnreadable": "Couldn't check this phone's data. Try again.",
+  "@signInErrorOwnerUnreadable": {
+    "description": "Sign-in error: the phone's secure storage could not be read, so the app is not entered."
+  },
   "signInDataCleared": "A different account signed in, so the last account's data on this phone was cleared.",
   "@signInDataCleared": {
     "description": "Home: shown once after another account's data was erased at sign-in."

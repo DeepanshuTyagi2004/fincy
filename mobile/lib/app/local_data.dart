@@ -33,19 +33,13 @@ Future<void> wipeLocalData(Ref ref) async {
   await PendingSettleStore(keys).clear();
 }
 
-/// Stands for an owner that could not be read; never a real user id.
-const unreadableOwner = '\u0000unreadable';
-
-/// Whose data is on this phone; null when no one's (a fresh install).
+/// Whose data is on this phone; null when no one's (a fresh install). Throws
+/// when the key store cannot be read: that is not "no owner", and the caller
+/// must neither wipe nor enter the app on it.
 Future<String?> readDataOwner(Ref ref) async {
-  try {
-    final bytes = await ref.read(keyStoreProvider).read(dataOwnerKeyName);
-    if (bytes == null || bytes.isEmpty) return null;
-    return String.fromCharCodes(bytes);
-  } on Object {
-    // Unreadable: fail safe. A value no user id equals makes the sign-in wipe.
-    return unreadableOwner;
-  }
+  final bytes = await ref.read(keyStoreProvider).read(dataOwnerKeyName);
+  if (bytes == null || bytes.isEmpty) return null;
+  return String.fromCharCodes(bytes);
 }
 
 /// Records [userId] as the owner of the data on this phone. Best effort.

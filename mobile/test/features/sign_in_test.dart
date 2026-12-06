@@ -49,9 +49,12 @@ Future<void> _type(WidgetTester tester, String code) async {
 }
 
 class _OwnerUnreadable extends MemoryKeyStore {
+  bool broken = true;
+
   @override
-  Future<List<int>?> read(String name) =>
-      name == 'data_owner' ? throw StateError('keystore') : super.read(name);
+  Future<List<int>?> read(String name) => broken && name == 'data_owner'
+      ? throw StateError('keystore')
+      : super.read(name);
 }
 
 class _Shown extends DataClearedNotice {
@@ -348,26 +351,40 @@ void main() {
         expect(find.textContaining('Sign-in did not work'), findsOneWidget);
       });
 
-      shellTest('an unreadable owner counts as a different one: wipe', (
-        tester,
-      ) async {
-        final keys = _OwnerUnreadable();
-        final f = await pumpFlow(tester, keys: keys);
-        final engine = f.container.read(engineProvider);
-        await tester.runAsync(() => engine.ingest(sampleMessages));
-        f.api.on(
-          'POST',
-          '/v1/auth/firebase',
-          (_) => FakeReply(200, reply('uB')),
-        );
-        await tester.tap(_button('Continue with Google'));
-        await tester.pumpAndSettle();
-        await settleReal(tester);
-        expect(
-          await tester.runAsync(() => engine.watchLedger().first) as List,
-          isEmpty,
-        );
-      });
+      for (final (next, kept) in [('uA', true), ('uB', false)]) {
+        shellTest('an unreadable owner: no wipe, error, retry ($next)', (
+          tester,
+        ) async {
+          final keys = _OwnerUnreadable();
+          await keys.write('data_owner', 'uA'.codeUnits);
+          final f = await pumpFlow(tester, keys: keys);
+          final engine = f.container.read(engineProvider);
+          await tester.runAsync(() => engine.ingest(sampleMessages));
+          f.api.on(
+            'POST',
+            '/v1/auth/firebase',
+            (_) => FakeReply(200, reply(next)),
+          );
+          await tester.tap(_button('Continue with Google'));
+          await tester.pumpAndSettle();
+          await settleReal(tester);
+          expect(f.auth, isA<SignedOut>());
+          expect(
+            find.text("Couldn't check this phone's data. Try again."),
+            findsOneWidget,
+          );
+          Future<bool> hasLedger() async =>
+              (await tester.runAsync(() => engine.watchLedger().first) as List)
+                  .isNotEmpty;
+          expect(await hasLedger(), isTrue);
+          keys.broken = false;
+          await tester.tap(_button('Continue with Google'));
+          await tester.pumpAndSettle();
+          await settleReal(tester);
+          expect(f.auth, isNot(isA<SignedOut>()));
+          expect(await hasLedger(), kept);
+        });
+      }
 
       shellTest('no owner yet: B is recorded and nothing is wiped', (
         tester,
