@@ -24,6 +24,21 @@ export const GroupMemberSchema = defineEntity({
   },
 });
 
+/** Reusable until `expiresAt` or `revokedAt`; at most MAX_INVITE_JOINS first-time joins. */
+export const GroupInviteSchema = defineEntity({
+  name: 'GroupInvite',
+  tableName: 'group_invites',
+  extends: BaseSchema,
+  properties: {
+    group: () => p.manyToOne(GroupSchema).deleteRule('cascade').updateRule('cascade'),
+    createdBy: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
+    code: p.string().length(8).unique(),
+    expiresAt: p.datetime(),
+    revokedAt: p.datetime().nullable(),
+    joinCount: p.integer().default(0),
+  },
+});
+
 export const SplitSchema = defineEntity({
   name: 'Split',
   tableName: 'splits',

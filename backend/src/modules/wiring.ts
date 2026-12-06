@@ -32,7 +32,7 @@ export function referralOnNewUser(entitlements: EntitlementPort = billingEntitle
  * soft-deleted and anonymised by auth first, so FK cascades do not run).
  *
  * Removed: registry votes (k drops at once), group memberships, groups where
- * the user was the only member (their splits go with them), split counters and tickets,
+ * the user was the only member (their splits go with them), invite codes the user created, split counters and tickets,
  * referral rows where the user was the referrer, the user's referral code,
  * every entitlement row, devices (ids and attestation keys), refresh tokens and
  * security events, the personal data on store purchases (account link and raw
@@ -59,6 +59,7 @@ export async function cleanupDeletedAccount(em: EntityManager, userId: string): 
         and not exists (select 1 from group_members m where m.group_id = g.id and m.user_id <> ?)`,
     [userId, userId] as never[],
   );
+  await run('delete from group_invites where created_by_id = ?');
   await run('delete from group_members where user_id = ?');
   await run('delete from referral_redemptions where referrer_id = ?');
   await run('update users set referral_code = null, updated_at = now() where id = ?');
