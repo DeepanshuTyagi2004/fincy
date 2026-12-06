@@ -2,12 +2,15 @@ import { Router } from 'express';
 import { HttpError } from '../../http/errors.js';
 import '../../http/request-context.js';
 
-export const healthRouter = Router();
-
-/** Liveness: the process is up. */
-healthRouter.get('/', (_req, res) => {
+/** Liveness: the process is up. No database, so it works at the top level. */
+export const livenessRouter = Router();
+livenessRouter.get('/', (_req, res) => {
   res.json({ status: 'ok' });
 });
+
+/** Under `/v1`: liveness plus readiness. */
+export const healthRouter = Router();
+healthRouter.use(livenessRouter);
 
 /** Readiness: the database answers. Mounted only where `req.em` exists. */
 healthRouter.get('/ready', async (req, res) => {

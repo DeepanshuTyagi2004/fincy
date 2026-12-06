@@ -5,6 +5,7 @@ import { splitsRouter, type SplitsDeps } from '../modules/splits/splits.routes.j
 import { authRouter, defaultAuthDeps, type AuthDeps } from '../modules/auth/auth.routes.js';
 import { billingRouter, type BillingDeps } from '../modules/billing/billing.routes.js';
 import { createStoreVerifiers } from '../modules/billing/adapters/index.js';
+import { cancelPlayRenewals } from '../modules/billing/account-deletion.js';
 import { healthRouter } from '../modules/health/health.routes.js';
 import { cleanupDeletedAccount, referralOnNewUser } from '../modules/wiring.js';
 import { registryRouter } from '../modules/registry/registry.routes.js';
@@ -22,6 +23,7 @@ export interface V1Deps {
 
 export function v1Router(orm: Orm, config: Config, extraRoutes?: Router, deps: V1Deps = {}): Router {
   const router = Router();
+  const verifiers = deps.billing?.verifiers ?? createStoreVerifiers(config);
   router.use((req, _res, next) => {
     req.em = orm.em.fork();
     next();
@@ -30,14 +32,15 @@ export function v1Router(orm: Orm, config: Config, extraRoutes?: Router, deps: V
   router.use(
     authRouter(config, {
       ...defaultAuthDeps(config),
-      onNewUser: referralOnNewUser(),
+      onNewUser: referralOnNewUser(config),
       onAccountDeleted: cleanupDeletedAccount,
+      afterAccountDeleted: (em, userId) => cancelPlayRenewals(verifiers.play, em, userId),
       ...deps.auth,
     }),
   );
   router.use('/registry', registryRouter());
   router.use(splitsRouter(deps.splits));
-  router.use(billingRouter(config, { ...deps.billing, verifiers: deps.billing?.verifiers ?? createStoreVerifiers(config) }));
+  router.use(billingRouter(config, { ...deps.billing, verifiers }));
   if (extraRoutes !== undefined) router.use(extraRoutes);
   return router;
 }

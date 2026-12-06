@@ -10,7 +10,7 @@ import { RefreshTokenSchema, SecurityEventSchema } from './auth.entity.js';
 
 export const REFRESH_TTL_MS = 30 * 24 * 3600 * 1000;
 
-export type OnNewUser = (em: EntityManager, userId: string, referralCode?: string) => Promise<void>;
+export type OnNewUser = (em: EntityManager, userId: string, referralCode: string | undefined, identity: VerifiedIdentity) => Promise<void>;
 
 /** A provider-verified identity. Firebase sets `firebaseUid`; Truecaller sets `truecallerId`. */
 export interface VerifiedIdentity {
@@ -124,7 +124,7 @@ export async function signIn(
         known.lastSeen = new Date();
         known.revokedAt = null;
       }
-      if (isNew && onNewUser !== undefined) await onNewUser(tem, userId, referralCode);
+      if (isNew && onNewUser !== undefined) await onNewUser(tem, userId, referralCode, identity);
       const refresh = await issueRefreshToken(tem, userId, device.deviceId, crypto.randomUUID(), null);
       return {
         accessToken: await signAccessToken(config, userId),

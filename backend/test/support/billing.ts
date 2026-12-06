@@ -45,6 +45,8 @@ export class FakePlay implements PlayVerifier {
   failures = new Map<string, Error>();
   acked: string[] = [];
   ackFails = false;
+  cancelled: string[] = [];
+  cancelFails = false;
   calls = 0;
 
   async getSubscription(token: string): Promise<StoreSnapshot> {
@@ -61,6 +63,11 @@ export class FakePlay implements PlayVerifier {
     this.acked.push(token);
     const raw = this.subs.get(token);
     if (raw !== undefined) raw.acknowledgementState = 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED';
+  }
+
+  async cancelSubscription(token: string): Promise<void> {
+    if (this.cancelFails) throw new Error('cancel failed');
+    this.cancelled.push(token);
   }
 }
 

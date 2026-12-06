@@ -33,6 +33,8 @@ export interface PlayVerifier {
   getSubscription(purchaseToken: string): Promise<StoreSnapshot>;
   /** `purchases.subscriptions.acknowledge`. */
   acknowledge(productId: string, purchaseToken: string): Promise<void>;
+  /** `purchases.subscriptionsv2.cancel` (user-requested stop of renewals): access runs to the end of the paid period. */
+  cancelSubscription(purchaseToken: string): Promise<void>;
 }
 
 export interface AppleNotification {

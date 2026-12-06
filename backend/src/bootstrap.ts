@@ -28,6 +28,9 @@ export async function startServer(config: Config): Promise<RunningServer> {
     const app = createApp({ orm, config });
     undo.push(() => app.locals.close());
     const server = app.listen(config.PORT);
+    // Longer than an AWS ALB's 60 s idle timeout (Node's 5 s default causes intermittent 502s); headers above that.
+    server.keepAliveTimeout = 65_000;
+    server.headersTimeout = 66_000;
     await new Promise<void>((resolve, reject) => {
       server.once('listening', resolve);
       server.once('error', reject);

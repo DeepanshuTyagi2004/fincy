@@ -100,6 +100,12 @@ export function createBillingService({ config, verifiers, now = () => new Date()
   const reinstates = (purchase: { revokedAt?: Date | null | undefined }, snap: StoreSnapshot): boolean =>
     ACCESS_STATE_LIST.includes(snap.state) && snap.eventTime !== null && snap.eventTime > (purchase.revokedAt as Date);
 
+  /** SECURITY section 4: a purchase tied to another account is refused and logged (possible sharing or fraud). Code word only: no ids. */
+  const ownedElsewhere = (): HttpError => {
+    console.warn('purchase_owned');
+    return new HttpError(409, 'purchase_owned');
+  };
+
   /** Verified purchase for `userId`. Idempotent: the same store id always maps to one row. */
   async function record(
     em: EntityManager,
@@ -113,12 +119,12 @@ export function createBillingService({ config, verifiers, now = () => new Date()
     if (snap.state === 'pending') throw new HttpError(409, 'purchase_pending');
     // The app sets our user id as the account link when it starts the purchase.
     if (snap.accountLink === null) throw new HttpError(400, 'account_link_missing');
-    if (snap.accountLink.toLowerCase() !== userId) throw new HttpError(409, 'purchase_owned');
+    if (snap.accountLink.toLowerCase() !== userId) throw ownedElsewhere();
 
     await em.transactional(async (tem) => {
       await lockPurchase(tem, platform, storeId);
       let purchase = await tem.findOne(StorePurchaseSchema, { platform, storePurchaseId: storeId });
-      if (purchase !== null && purchase.user.id !== userId) throw new HttpError(409, 'purchase_owned');
+      if (purchase !== null && purchase.user.id !== userId) throw ownedElsewhere();
       const wasRevoked = purchase?.state === 'revoked';
       purchase ??= tem.create(StorePurchaseSchema, {
         user: userId,

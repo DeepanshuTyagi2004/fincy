@@ -41,7 +41,7 @@ describe('POST /v1/auth/firebase', () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ isNew: true, expiresIn: 900, user: { language: 'en', orbHue: 'violet' } });
     expect(res.body.user.phone).toMatch(/•/);
-    expect(onNewUser).toHaveBeenLastCalledWith(expect.anything(), res.body.user.id, 'FRIEND1');
+    expect(onNewUser).toHaveBeenLastCalledWith(expect.anything(), res.body.user.id, 'FRIEND1', expect.objectContaining({ firebaseUid: 'uid-1', phone: expect.any(String) }));
     const me = await request(t.app).get('/v1/me').set('Authorization', `Bearer ${res.body.accessToken}`);
     expect(me.body.id).toBe(res.body.user.id);
     const dev = await em().findOneOrFail(DeviceSchema, { user: res.body.user.id, deviceId: b.deviceId } as never);
@@ -317,7 +317,14 @@ describe('/v1/me', () => {
       .send({ name: ' Asha ', email: 'asha@x.co', orbHue: 'rose', language: 'hi' });
     expect(patched.body).toMatchObject({ name: 'Asha', email: 'asha@x.co', orbHue: 'rose', language: 'hi' });
     const cleared = await request(t.app).patch('/v1/me').set(a.auth).send({ email: null });
+    expect(cleared.status).toBe(200);
     expect(cleared.body.email).toBeUndefined();
+    expect((await request(t.app).get('/v1/me').set(a.auth)).body.email).toBeUndefined();
+    // Clearing is `null`; an empty string is still a bad request and leaves the stored value alone.
+    await request(t.app).patch('/v1/me').set(a.auth).send({ email: 'again@x.co' });
+    expect((await request(t.app).patch('/v1/me').set(a.auth).send({ email: '' })).status).toBe(400);
+    expect((await request(t.app).get('/v1/me').set(a.auth)).body.email).toBe('again@x.co');
+    expect((await request(t.app).patch('/v1/me').set(a.auth).send({ email: null, name: 'Kept' })).body).toMatchObject({ name: 'Kept' });
     expect((await request(t.app).patch('/v1/me').set(a.auth).send({ name: 'Only name' })).body.name).toBe('Only name');
     expect((await request(t.app).get('/v1/me').set(other.auth)).body.name).toBe('');
     expect((await request(t.app).patch('/v1/me').set(a.auth).send({ id: 'x' })).status).toBe(400);

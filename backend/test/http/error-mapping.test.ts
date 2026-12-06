@@ -39,6 +39,15 @@ describe('errorHandler', () => {
     expect(JSON.stringify(log.mock.calls)).toContain(res.headers['x-correlation-id']);
   });
 
+  it('logs the database error code (SQLSTATE) when there is one, never the message', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const err = Object.assign(new Error('deadlock detected for user abc'), { code: '40P01' });
+    const res = await request(appThrowing(err)).get('/x');
+    expect(res.status).toBe(500);
+    expect(log).toHaveBeenCalledWith('unhandled_error', expect.objectContaining({ code: '40P01' }));
+    expect(JSON.stringify(log.mock.calls)).not.toContain('abc');
+  });
+
   it('survives a thrown non-error value', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const res = await request(appThrowing('boom')).get('/x');

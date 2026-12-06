@@ -99,6 +99,7 @@ describe('POST /v1/purchases/google', () => {
     const a = (await createUser(h.db.orm.em.fork())).id;
     const b = (await createUser(h.db.orm.em.fork())).id;
     const t = token();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     h.play.subs.set(t, googleFixture('active', a));
     const [ra, rb] = await Promise.all([
       postGoogle(a, { productId: 'premium_monthly', purchaseToken: t }),
@@ -107,6 +108,10 @@ describe('POST /v1/purchases/google', () => {
     expect(ra.status).toBe(200);
     expect(rb.status).toBe(409);
     expect(rb.body.error).toBe('purchase_owned');
+    // Logged as a code word only: no user id, no purchase token (SECURITY section 4).
+    expect(warn).toHaveBeenCalledWith('purchase_owned');
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(t);
+    warn.mockRestore();
     expect((await sql('select count(*)::int as c from store_purchases where store_purchase_id = ?', [t]))[0].c).toBe(1);
     expect((await sql('select user_id from store_purchases where store_purchase_id = ?', [t]))[0].user_id).toBe(a);
     const later = await postGoogle(b, { productId: 'premium_monthly', purchaseToken: t });

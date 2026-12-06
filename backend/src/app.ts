@@ -6,7 +6,7 @@ import type { Orm } from './db/orm.js';
 import { correlationId } from './http/correlation.js';
 import { errorHandler, notFound } from './http/errors.js';
 import { v1Router, type V1Deps } from './http/v1.js';
-import { healthRouter } from './modules/health/health.routes.js';
+import { livenessRouter } from './modules/health/health.routes.js';
 
 export interface AppDeps {
   orm: Orm;
@@ -33,7 +33,7 @@ export function createApp({ orm, config, extraRoutes, deps }: AppDeps) {
   app.use(express.json({ limit: '100kb' }));
 
   // Load balancer liveness, no database.
-  app.use('/health', healthRouter);
+  app.use('/health', livenessRouter);
   app.use('/v1', v1Router(orm, config, extraRoutes, deps));
 
   app.use(notFound);

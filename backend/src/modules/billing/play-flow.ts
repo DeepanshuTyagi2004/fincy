@@ -9,6 +9,7 @@ const INVALID = new Set([400, 404, 410]);
 export interface PlayApi {
   get(token: string): Promise<androidpublisher_v3.Schema$SubscriptionPurchaseV2>;
   acknowledge(productId: string, token: string): Promise<void>;
+  cancel(token: string): Promise<void>;
 }
 
 /** Google errors: a rejected token or product is `invalid`; anything else is `unavailable`. */
@@ -31,5 +32,6 @@ export function createPlayVerifierFrom(api: () => PlayApi): PlayVerifier {
   return {
     getSubscription: (token) => wrap(async () => mapGoogleSubscription(await api().get(token))),
     acknowledge: (productId, token) => wrap(() => api().acknowledge(productId, token)),
+    cancelSubscription: (token) => wrap(() => api().cancel(token)),
   };
 }
