@@ -80,9 +80,34 @@ Future<AppStart> bootstrap({
       // The file is unreadable anyway; rename it regardless.
     }
     final stamp = DateTime.now().toUtc().millisecondsSinceEpoch;
-    file.renameSync('${file.path}.unreadable-$stamp');
+    _setAsideUnreadable(file, stamp);
     engine = await open();
     return AppStart(engine: engine, startedFresh: true);
+  }
+}
+
+/// SQLite's side files go with the database file they belong to.
+const _sideSuffixes = ['', '-journal', '-wal', '-shm'];
+
+final _setAsideName = RegExp(r'\.unreadable-(\d+)(?:-journal|-wal|-shm)?$');
+
+/// Moves the unreadable database and its side files out of the way, and
+/// deletes every older set: without the lost key they can never be opened,
+/// so only the newest is kept.
+void _setAsideUnreadable(File file, int stamp) {
+  for (final suffix in _sideSuffixes) {
+    final side = File('${file.path}$suffix');
+    if (side.existsSync()) {
+      side.renameSync('${file.path}.unreadable-$stamp$suffix');
+    }
+  }
+  final prefix = file.uri.pathSegments.last;
+  for (final entity in file.parent.listSync()) {
+    final name = entity.uri.pathSegments.last;
+    final match = name.startsWith(prefix)
+        ? _setAsideName.firstMatch(name)
+        : null;
+    if (match != null && match.group(1) != '$stamp') entity.deleteSync();
   }
 }
 

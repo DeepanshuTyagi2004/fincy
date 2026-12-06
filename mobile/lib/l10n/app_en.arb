@@ -517,7 +517,7 @@
   "@welcomeTitle": {
     "description": "Title of the first onboarding screen."
   },
-  "welcomeBody": "Fincy turns your bank messages into a clear picture of your money. Everything stays on your phone.",
+  "welcomeBody": "Fincy turns your bank messages into a clear picture of your money. Your messages stay on your phone.",
   "@welcomeBody": {
     "description": "Body of the first onboarding screen."
   },
@@ -618,5 +618,17 @@
   "importPermissionMessage": "Fincy cannot read your bank messages without SMS access. What was already imported is kept.",
   "@importPermissionMessage": {
     "description": "Message of the import screen when the permission is missing."
+  },
+  "startupErrorTitle": "Fincy could not start",
+  "@startupErrorTitle": {
+    "description": "Title of the screen shown when the app fails to open its data at launch."
+  },
+  "startupErrorMessage": "Something went wrong while opening your data. Your saved data is not deleted.",
+  "@startupErrorMessage": {
+    "description": "Message of the launch failure screen. Never shows the error text."
+  },
+  "startupErrorRetry": "Try again",
+  "@startupErrorRetry": {
+    "description": "Button on the launch failure screen that starts the app again."
   }
 }

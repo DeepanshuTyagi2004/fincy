@@ -95,6 +95,7 @@ Future<void> pumpApp(
   bool reducedMotion = false,
   String initialLocation = '/home',
   DateTime? now,
+  DateTime Function()? clock,
   bool? smsGranted = true,
   KeyStore? keys,
   FincyHostApi? host,
@@ -122,7 +123,10 @@ Future<void> pumpApp(
     ProviderScope(
       overrides: [
         engineProvider.overrideWithValue(engine),
-        nowProvider.overrideWithValue(now),
+        if (clock != null)
+          nowProvider.overrideWith((ref) => clock())
+        else
+          nowProvider.overrideWithValue(now),
         ambientMotionProvider.overrideWithValue(false),
         if (smsGranted != null)
           smsPermissionGrantedProvider.overrideWithValue(smsGranted),

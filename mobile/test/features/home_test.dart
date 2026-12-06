@@ -4,6 +4,7 @@ import 'package:fincy/app/format.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
+import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/widgets/fluted_hero.dart';
 import 'package:fincy/features/home/recent_list.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/entries.dart';
+import '../support/fake_host_api.dart';
 import '../support/pump_fincy.dart' show smallPhone;
 import '../support/shell_harness.dart';
 
@@ -41,6 +43,47 @@ Override _months(Map<int, MonthSummary> byMonth) =>
     monthSummaryProvider.overrideWith((ref, m) => byMonth[m.month] ?? _month());
 
 void main() {
+  group('clock', () {
+    // 23:30 IST on 30 Nov 2026.
+    final nov30 = DateTime.utc(2026, 11, 30, 18);
+    var clock = nov30;
+    Future<void> openOn(WidgetTester tester, FincyEngine engine) => pumpApp(
+      tester,
+      engine,
+      smsGranted: null,
+      importOnOpen: true,
+      host: FakeHostApi(permission: SmsPermissionStateMsg.denied),
+      clock: () => clock,
+    );
+
+    shellTest('a resume on a later month refreshes the month label', (
+      tester,
+    ) async {
+      clock = nov30;
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await openOn(tester, engine);
+      expect(find.text('Spent in November'), findsOneWidget);
+
+      clock = DateTime.utc(2026, 12, 1, 4);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Spent in December'), findsOneWidget);
+    });
+
+    shellTest('the month label turns over at IST midnight', (tester) async {
+      clock = nov30;
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await openOn(tester, engine);
+      expect(find.text('Spent in November'), findsOneWidget);
+
+      // The timer was set for 00:00 IST, half an hour away.
+      clock = DateTime.utc(2026, 11, 30, 18, 31);
+      await tester.pump(const Duration(minutes: 31));
+      await tester.pumpAndSettle();
+      expect(find.text('Spent in December'), findsOneWidget);
+    });
+  });
+
   group('hero', () {
     shellTest('shows the month spent exactly, then received on swap', (
       tester,

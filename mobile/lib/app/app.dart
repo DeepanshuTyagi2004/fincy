@@ -14,16 +14,43 @@ import 'key_store.dart';
 import 'onboarding_flag.dart';
 import 'providers.dart';
 import 'router.dart';
+import 'startup_error_app.dart';
 import 'theme/fincy_theme.dart';
 
 /// Opens the encrypted ledger and returns the running app, ready for
 /// `runApp`. The platform lookups (key store, data directory, bundle asset)
-/// are arguments so tests can fake them.
+/// are arguments so tests can fake them; the directory and the asset are
+/// functions so a retry looks them up again. A failure at any step returns a
+/// [StartupErrorApp] instead of throwing, so the launch never hangs on the
+/// native splash.
 Future<Widget> startApp({
+  required KeyStore keys,
+  required Future<Directory> Function() dataDir,
+  required Future<String> Function() bundleJson,
+  @visibleForTesting FincyHostApi? host,
+}) async {
+  Future<Widget?> attempt() async {
+    try {
+      return await _open(
+        keys: keys,
+        dataDir: await dataDir(),
+        bundleJson: await bundleJson(),
+        host: host,
+      );
+    } on Object {
+      // Never shown or logged: the text may carry paths or key material.
+      return null;
+    }
+  }
+
+  return await attempt() ?? StartupErrorApp(retry: attempt);
+}
+
+Future<Widget> _open({
   required KeyStore keys,
   required Directory dataDir,
   required String bundleJson,
-  @visibleForTesting FincyHostApi? host,
+  required FincyHostApi? host,
 }) async {
   final start = await bootstrap(
     keys: keys,

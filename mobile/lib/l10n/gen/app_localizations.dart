@@ -697,7 +697,7 @@ abstract class AppLocalizations {
   /// Body of the first onboarding screen.
   ///
   /// In en, this message translates to:
-  /// **'Fincy turns your bank messages into a clear picture of your money. Everything stays on your phone.'**
+  /// **'Fincy turns your bank messages into a clear picture of your money. Your messages stay on your phone.'**
   String get welcomeBody;
 
   /// Button on the welcome screen.
@@ -831,6 +831,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fincy cannot read your bank messages without SMS access. What was already imported is kept.'**
   String get importPermissionMessage;
+
+  /// Title of the screen shown when the app fails to open its data at launch.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy could not start'**
+  String get startupErrorTitle;
+
+  /// Message of the launch failure screen. Never shows the error text.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while opening your data. Your saved data is not deleted.'**
+  String get startupErrorMessage;
+
+  /// Button on the launch failure screen that starts the app again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get startupErrorRetry;
 }
 
 class _AppLocalizationsDelegate

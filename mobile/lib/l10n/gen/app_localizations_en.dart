@@ -368,7 +368,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeBody =>
-      'Fincy turns your bank messages into a clear picture of your money. Everything stays on your phone.';
+      'Fincy turns your bank messages into a clear picture of your money. Your messages stay on your phone.';
 
   @override
   String get welcomeContinue => 'Continue';
@@ -465,4 +465,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get importPermissionMessage =>
       'Fincy cannot read your bank messages without SMS access. What was already imported is kept.';
+
+  @override
+  String get startupErrorTitle => 'Fincy could not start';
+
+  @override
+  String get startupErrorMessage =>
+      'Something went wrong while opening your data. Your saved data is not deleted.';
+
+  @override
+  String get startupErrorRetry => 'Try again';
 }

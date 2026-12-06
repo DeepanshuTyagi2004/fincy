@@ -109,6 +109,40 @@ void main() {
     expect(names, contains('fincy.db'));
   });
 
+  test('recovery moves side files too and keeps only the newest set', () async {
+    final first = await start();
+    await first.engine.close();
+    for (final stale in ['', '-wal']) {
+      File('${dir.path}/fincy.db.unreadable-1$stale').writeAsStringSync('x');
+    }
+    for (final side in ['-journal', '-wal', '-shm']) {
+      File('${dir.path}/fincy.db$side').writeAsStringSync('');
+    }
+    File('${dir.path}/notes.txt').writeAsStringSync('keep');
+
+    keys.values.remove('ledger_db_key');
+    final second = await start();
+    addTearDown(second.engine.close);
+
+    final names = dir.listSync().map((e) => e.uri.pathSegments.last).toList();
+    final stamp = RegExp(r'unreadable-(\d+)$')
+        .firstMatch(
+          names.firstWhere((n) => RegExp(r'unreadable-\d+$').hasMatch(n)),
+        )!
+        .group(1);
+    expect(stamp, isNot('1'));
+    expect(
+      names.where((n) => n.contains('unreadable')),
+      unorderedEquals([
+        'fincy.db.unreadable-$stamp',
+        'fincy.db.unreadable-$stamp-journal',
+        'fincy.db.unreadable-$stamp-wal',
+        'fincy.db.unreadable-$stamp-shm',
+      ]),
+    );
+    expect(names, contains('notes.txt'));
+  });
+
   test('a wrong key is treated like a lost key', () async {
     final first = await start();
     await first.engine.close();

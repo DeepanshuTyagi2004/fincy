@@ -63,6 +63,12 @@ String _indianGrouping(String digits) {
 DateTime istNow([DateTime? nowUtc]) =>
     (nowUtc ?? DateTime.now()).toUtc().add(_istOffset);
 
+/// The next IST midnight after [nowUtc], as a UTC instant.
+DateTime nextIstMidnightUtc(DateTime nowUtc) {
+  final ist = istNow(nowUtc);
+  return DateTime.utc(ist.year, ist.month, ist.day + 1).subtract(_istOffset);
+}
+
 /// `6 Dec 2026`, in IST.
 String formatIstDate(DateTime utc) {
   final ist = istNow(utc);

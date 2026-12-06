@@ -11,8 +11,8 @@ Future<void> main() async {
   runApp(
     await startApp(
       keys: const SecureKeyStore(),
-      dataDir: await getApplicationSupportDirectory(),
-      bundleJson: await rootBundle.loadString('assets/parser/bundle.json'),
+      dataDir: getApplicationSupportDirectory,
+      bundleJson: () => rootBundle.loadString('assets/parser/bundle.json'),
     ),
   );
 }
