@@ -927,6 +927,13 @@
     const b = document.createElement('div'); b.innerHTML = __fincy.rings(120, { center: '' }); document.querySelector('#phone').appendChild(b);
     const a = getComputedStyle(b.querySelector('.rg-ring')).animationName; b.remove(); ok(a === 'none', a);
   });
+  // ---- Task 6: premium screens in Rings ----
+  check('premium screens are in Rings', async () => {
+    window.__fincy.setPlan('free'); window.__fincy.S.splitsToday = 3;
+    ok(document.querySelector('#ov-countdown .darc') && document.querySelector('#ov-block .rg'), 'gates');
+    click('[data-act="profile"]'); await wait(100); click('[data-act="paywall"]'); await wait(100);
+    ok(document.querySelector('[data-s="paywall"] .rg'), 'paywall');
+  });
   // ---- end of checks ----
 
   (async () => {
