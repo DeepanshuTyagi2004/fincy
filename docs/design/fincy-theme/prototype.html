@@ -2226,6 +2226,7 @@ function openSheet(name) {
 function closeSheet(fromSave) {
   if (!S.sheet) return;
   if (S.sheet === 'new-split' && !fromSave) spCancelSave(); // closing mid-save commits the tapped save at once
+  if (S.sheet === 'cat') S.ruleEdit = null; // a rule edit that is dismissed leaves nothing pending
   const sh = $('#sh-' + S.sheet, phone);
   sh.classList.add('closing'); sh.classList.remove('on'); $('#scrim', phone).classList.remove('on');
   $('#fab', phone).classList.remove('open'); S.sheet = null; syncFab();
@@ -2645,7 +2646,7 @@ phone.addEventListener('click', (e) => {
   if (a === 'back') return back();
   if (a === 'save-cat') {
     const name = $$('#sh-cat .opt', phone)[S.cat].dataset.name, icon = ['cart', 'food', 'rent'][S.cat];
-    if (S.ruleEdit != null && S.stack.length && S.stack[S.stack.length - 1].name === 'rules') { closeSheet(); return ruleApply(name); }
+    if (S.ruleEdit != null && S.stack.length && S.stack[S.stack.length - 1].name === 'rules') { const rid = S.ruleEdit; closeSheet(); return ruleApply(name, rid); }
     closeSheet();
     setTimeout(() => {
       const row = $('#tx-rajesh', phone);
@@ -3382,10 +3383,11 @@ function rulesPaint() {
   $('#rulesCount', phone).textContent = total; $('#rulesYou', phone).textContent = you + ' from you'; $('#rulesShared', phone).textContent = (total - you) + ' shared';
   $('#rulesMore', phone).firstElementChild.textContent = RULES_HIDDEN + ' more rules';
   const row = $('[data-act="open-rules"] .v', phone); if (row) row.textContent = total + ' learned';
+  Orbs.mount(list);
 }
 function rulesReset() { RULES.splice(0, RULES.length, ...RULES_SEED.map((r) => ({ ...r }))); S.ruleEdit = null; rulesPaint(); }
-function ruleApply(cat) { // the Categorise sheet's Save, while the rules page is open
-  const r = RULES.find((x) => x.id === S.ruleEdit); S.ruleEdit = null;
+function ruleApply(cat, id) { // the Categorise sheet's Save, while the rules page is open
+  const r = RULES.find((x) => x.id === id);
   if (!r) return;
   r.cat = cat; r.you = true; rulesPaint();
   toast('Rule updated', r.p + ' goes to ' + cat);
@@ -3393,6 +3395,7 @@ function ruleApply(cat) { // the Categorise sheet's Save, while the rules page i
 function upiPaint() {
   const prim = UPIS.find((u) => u.id === S.upiPrimary) || UPIS[0];
   $('#upiRing', phone).innerHTML = rings(230, { rings: 2, center: orb('me', 60, { label: 'Your orb' }), sats: UPIS.map((u, i) => ({ angle: [320, 40, 150][i], ring: 2, html: sat('', u.chip + (u === prim ? ' · primary' : '')) })) });
+  Orbs.mount($('#upiRing', phone));
   $('#upiList', phone).innerHTML = UPIS.map((u) => `<div class="up-k"><span class="ic">${u.ic}</span><div class="m"><div class="p">${u.id}</div><div class="s">${u.sub}</div></div>${u === prim ? '<span class="pill ac">Primary</span>' : `<button class="mk p" data-act="upi-primary" data-upi="${u.id}">Make primary</button>`}</div>`).join('');
 }
 function langPaint() {

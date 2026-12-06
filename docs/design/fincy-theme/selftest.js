@@ -1169,6 +1169,19 @@
       ok(!document.querySelector('.flylayer *') && document.querySelector('[data-s="paywall"] .rg .rg-c .orb').style.visibility !== 'hidden', 'paywall flight');
     } finally { restore(); }
   });
+  check('repainted orbs on rules and UPI pages are mounted', async () => {
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-upi"]'); await wait(100);
+    click('[data-act="upi-primary"]'); await wait(50);
+    const un = (sel) => $$(sel + ' .orb').filter((o) => !o.dataset.m).length;
+    ok($$('[data-s="upi"] .orb').length > 0 && un('[data-s="upi"]') === 0, 'upi orb unmounted');
+    window.__fincy.reset(); await toProfile(); click('[data-act="open-rules"]'); await wait(100);
+    click('[data-s="rules"] [data-act="rule-remove"]'); await wait(50);
+    ok($$('[data-s="rules"] .orb').length > 0 && un('[data-s="rules"]') === 0, 'rules orb unmounted');
+    click('[data-s="rules"] [data-act="rule-edit"]'); await wait(100);
+    ok(window.__fincy.S.ruleEdit != null, 'edit not set');
+    click('#sh-cat [data-act="close"]'); await wait(50);
+    ok(window.__fincy.S.ruleEdit == null, 'ruleEdit not cleared on dismiss');
+  });
   // ---- end of checks ----
 
   (async () => {
