@@ -4,8 +4,8 @@ Fincy's own visual direction, in both themes, for owner review. Created on 2026-
 
 - `prototype.html`: the clickable prototype with every animation. Open it in a browser (it loads `fonts/`). Published copy: https://claude.ai/artifact/PTtc3ncvGziCoCwSh9meGm (private to the owner until shared).
 - `MOTION.md`: the motion tokens, transitions, fluted glass and dot-matrix rules.
-- `fincy-dark.png`, `fincy-light.png`: the first ten screens per theme on one board; `fincy-dark-new.png`, `fincy-light-new.png`: screens 11-27 (`board-new.html`).
-- `screens/`: each screen on its own at 2x (`dark-01-home.png` … `light-27-trends-locked.png`, 54 files).
+- `fincy-dark.png`, `fincy-light.png`: the first ten screens per theme on one board; `fincy-dark-new.png`, `fincy-light-new.png`: screens 11-34 (`board-new.html`).
+- `screens/`: each screen on its own at 2x (`dark-01-home.png` … `light-34-help.png`, 68 files).
 - `pixdiff.py`: compares two folders of stills pixel by pixel (needs a Python with a working Pillow; `/usr/bin/python3` here). Used for the legacy-avatar proof below.
 - `board.html`, `board-new.html`, `render.sh`: re-render the stills and boards with headless Chrome after a change to `prototype.html` (`prototype.html#still-dark-home` shows one still).
 - `selftest.js`, `selftest.sh`: DOM self-test of the prototype in headless Chrome (`prototype.html#selftest`). It runs under reduced motion, so it cannot see CSS transitions or stacking (z-index); check those in the stills.
@@ -91,7 +91,44 @@ Contrast (WCAG): every text pair above is at least 4.5:1, checked on 2026-12-05.
 26. **Fincy Premium**: paywall. Prices are placeholders: ₹99 a month, ₹799 a year, until the owner sets them.
 27. **Trends, locked**: locked teaser on a premium screen.
 
-Also in `STILLS` but not on a board: `editprofile`, `banks`.
+28. **Year in review**: the year as one big figure inside rings.
+29. **Milestones**: achievements as dot arcs.
+30. **Category rules**: learned and shared rules, edit and remove.
+31. **Invite friends**: "Invite friends, you both get 1 month of Premium" (#72).
+32. **UPI IDs**: the user's UPI IDs, one primary.
+33. **Language**: language picker.
+34. **Help**: FAQ with one answer open.
+
+Screens 11-34 and the 7 profile pages use the Orbit · Rings design (#74): a glowing centre object inside slowly turning dashed rings with a travelling teal node, glass chips and orbs on the rings, arcs of dots and 5x7 dot digits. Task flows are full screens, not sheets (#75): split-limit countdown and block, settle up, new budget. Sheets and popups stay only for confirmations (sign out, delete data, delete account), the transaction "More" list and system prompts (SMS, contacts, Truecaller consent, phone hint); the 10 existing screens keep their sheets.
+
+Also in `STILLS` but not on a board: `editprofile`, `banks`, `newbudget`.
+
+## Rings primitives
+
+- `rings`: the turning dashed rings with the travelling teal node around a centre object.
+- `sat`: a satellite (glass chip or orb) placed on a ring.
+- `dotArc`: progress or count drawn as an arc of dots; `dotDigits`: 5x7 dot-matrix digits.
+- `--rgline`: the CSS variable for the ring and arc line colour, a light-theme-safe token in both themes.
+
+## Orbit profile
+
+The profile is the full Orbit scroll: orb with halo and rings, name, "Steady saver" personality pill (#73), "Premium · renews 6 Jan" pill, invite card (#72) and the seven pages it opens (stills 28-34: Year in review, Milestones, Category rules, Invite friends, UPI IDs, Language, Help), plus Edit profile and Bank accounts. Every page works in dark and light and in reduced motion.
+
+## Living layer (#71)
+
+One shared money state drives the whole app. Details and timings in `MOTION.md` §9.
+
+- **Pulse to ambient:** a payment pulse settles into an ambient glow on the screens; the tint alpha is capped at .30 in dark and .15 in light.
+- **Ripple:** one event (a payment) ripples across screens in a fixed order, 120 ms apart: island toast, Home hero and new row, week chart, Insights, Budgets, notifications, All transactions, orb pay swell.
+- **Flights:** shared elements fly between screens (480 ms emphasized); reduced motion cross-fades in 150 ms. An interrupted flight leaves no clone.
+- **Auto theme and greeting:** Auto is light 06:00-18:00, dark otherwise (IST). A hand-picked theme is never overridden. Greeting: 05-11 morning, 12-16 afternoon, else evening.
+- **Dawn and dusk tint** from the orb hue and teal, inside the alpha cap; **twinkle** on dots; **parallax** of the sculpture, 12 px at most.
+- **Living switch** (On/Off) turns all of it off: no ambient animation, twinkle timer or parallax listener runs. Stills use `-static`.
+
+## Review controls (side panel)
+
+Start as (New user / Returning / Signed in, default Signed in), Platform (Android / iOS), Truecaller installed, Plan (Free / Premium, default Premium so existing screens look as today, #70), Splits today (count and Reset), Orb state (Calm / Over / Payday), **Time** (Morning / Afternoon / Evening / Night / Live; sets the clock for Auto theme and the greeting), **Living** (On / Off) and **Simulate payment**, which cycles Swiggy −₹486 (Food & dining), Uber −₹212 (Transport) and BigBasket −₹1,140 (Groceries), updating every figure and rippling the event; with no simulated payment every figure is today's literal. Buying Premium plays the pay swell with the line "Premium is on." and returns to calm.
+
 
 ## Living glass orbs (#68, #69)
 
@@ -100,16 +137,12 @@ People are shown as orbs instead of letter avatars: a glass sphere skin (white h
 - **Hues:** eight (azure, violet, rose, amber, emerald, cyan, fuchsia, pearl). A person's id (phone number) hashes to a hue and a flow seed, so they look the same everywhere. Aarav is violet; before sign-in the orb is pearl; the user can pick a hue in Edit profile.
 - **States:** calm (default), pay (swells to 1.08 for about 0.9 s), over (faster, busier, when a budget is over), payday (brighter, one swell). They ease over about 400 ms. The profile shows a one-line mood. Details in `MOTION.md` §8.
 - **Where:** the new screens above, plus avatar elements only on the existing screens (Home header, split rows, contacts, split chips and shares, group stacks). Size and position of those elements are unchanged (#69).
-- **One WebGL context** draws every orb into its own 2D canvas; only orbs on the visible screen update. Without WebGL the orb is a CSS sphere (static gradients, CSS breathing and swell). `render.sh` runs headless Chrome with SwiftShader (`--use-angle=swiftshader --enable-unsafe-swiftshader`), so the stills show the shader orb; SwiftShader renders pixel-identical across runs. `.baseline` was re-rendered from the original file with the same flags.
+- **One WebGL context** draws every orb into its own 2D canvas; only orbs on the visible screen update. Without WebGL the orb is a CSS sphere (static gradients, CSS breathing and swell). `render.sh` runs headless Chrome with SwiftShader (`--use-angle=swiftshader --enable-unsafe-swiftshader`) by default, so the stills show the shader orb; SwiftShader renders pixel-identical across runs. `.baseline` is the original file rendered with CPU raster (`GPU=cpu`, `--disable-gpu`), not SwiftShader.
 - **Reduced motion and stills:** a fixed frame, no breathing or swell, same pixels each run.
 
 **Legacy-avatar proof.** Opening a still with the suffix `-legacyav` draws the old letter avatars. The 20 existing stills in that mode are compared with `.baseline`, the original file rendered with the same SwiftShader flags. The 10 dark stills are identical (`pixdiff.py` says `identical`). The 10 light stills differ only in one 11 px strip at the bottom edge (the blurred nav shadow, x 70 to 711), by at most 2 of 255 per channel in 4,319 to 6,896 px; nothing else moves, so the layout, components, type and spacing of the existing screens are unchanged. The strip is SwiftShader raster noise, not a design change: rendered with `--disable-gpu` (CPU raster), the legacy stills of this file and of the original (commit 19647e5) are pixel-identical (checked 2026-12-06 on light Home and Splits).
 
-To re-run: `GPU=cpu OUT=/tmp/legacy SUFFIX=-legacyav-static STILLS_ONLY=1 bash render.sh`, then `/usr/bin/python3 pixdiff.py .baseline /tmp/legacy`. `GPU=cpu` renders with `--disable-gpu` (CPU raster); `.baseline` is the original file (commit 19647e5) rendered the same way, so the first 20 files must all say `identical`. The suffix `-static` turns the living layer off.
-
-## Review controls (side panel)
-
-Start as (New user / Returning / Signed in, default Signed in), Platform (Android / iOS), Truecaller installed, Plan (Free / Premium, default Premium so existing screens look as today, #70), Splits today (count and Reset), Orb state (Calm / Over / Payday) and a Simulate payment button, which plays the pay swell. Buying Premium plays the same swell with the line "Premium is on." and returns to calm.
+To re-run: `GPU=cpu OUT=/tmp/legacy SUFFIX=-legacyav-static STILLS_ONLY=1 bash render.sh`, then `/usr/bin/python3 pixdiff.py .baseline /tmp/legacy`. `GPU=cpu` renders with `--disable-gpu` (CPU raster); `.baseline` is the original file (commit 19647e5) rendered the same way, so the first 20 files must all say `identical`. The suffix `-static` turns the living layer off. `GPU=cpu` is only for this layout proof; normal renders use SwiftShader. Verified 2026-12-06: the 20 existing stills are identical.
 
 ## Still open
 
