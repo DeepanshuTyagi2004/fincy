@@ -26,17 +26,20 @@ class OrbFlow {
 }
 
 enum OrbState {
-  calm(OrbFlow(.55, .9, 4), swells: false),
-  pay(OrbFlow(1.9, 1.35, 4), swells: true),
-  over(OrbFlow(1.3, 1.2, 6), swells: false),
-  payday(OrbFlow(1.1, 1.4, 5), swells: true),
-  premium(OrbFlow(1.1, 1.4, 5), swells: true);
+  calm(OrbFlow(.55, .9, 4), swells: false, reverts: false),
+  pay(OrbFlow(1.9, 1.35, 4), swells: true, reverts: true),
+  over(OrbFlow(1.3, 1.2, 6), swells: false, reverts: false),
+  payday(OrbFlow(1.1, 1.4, 5), swells: true, reverts: false),
+  premium(OrbFlow(1.1, 1.4, 5), swells: true, reverts: true);
 
-  const OrbState(this.flow, {required this.swells});
+  const OrbState(this.flow, {required this.swells, required this.reverts});
   final OrbFlow flow;
 
   /// Swells once on entry.
   final bool swells;
+
+  /// Returns to calm once the swell ends (the prototype keeps only payday).
+  final bool reverts;
 }
 
 /// Orb values (prototype `.orb .skin`, MOTION.md §8).

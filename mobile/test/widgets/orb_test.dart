@@ -41,8 +41,11 @@ void main() {
     expect(orbHueFor('guest'), OrbHue.pearl);
     final hues = {for (var i = 0; i < 200; i++) orbHueFor('id$i')};
     expect(hues, hasLength(OrbHue.values.length));
-    final seed = orbSeedFor('rohan');
-    expect(seed, inInclusiveRange(0, 99.99));
+    // Values computed with the prototype's idHash, orbHue and orbSeed.
+    expect(orbHueFor('rohan'), OrbHue.cyan);
+    expect(orbSeedFor('rohan'), closeTo(21.16, 1e-9));
+    expect(orbHueFor('+919800000001'), OrbHue.fuchsia);
+    expect(orbSeedFor('+919800000001'), closeTo(75.45, 1e-9));
   });
 
   testWidgets('draws with the shader and uses the hue override', (t) async {
@@ -116,6 +119,47 @@ void main() {
     expect(f.scale, 1);
     expect(f.energy, closeTo(OrbState.calm.flow.energy, .02));
     expect(f.petals, closeTo(OrbState.calm.flow.petals, .02));
+  });
+
+  testWidgets('premium swells then returns to calm', (t) async {
+    OrbShader.loader = () => Future.error(StateError('no shader'));
+    OrbShader.reset();
+    await _pumpOrb(t, const Orb(id: 'a', size: 48));
+    await _pumpOrb(t, const Orb(id: 'a', size: 48, state: OrbState.premium));
+    await t.pump(const Duration(milliseconds: 1));
+    await t.pump(const Duration(milliseconds: 450));
+    expect(_painter(t).frame.scale, closeTo(OrbTokens.swellScale, .01));
+    for (var i = 0; i < 60; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(_painter(t).frame.scale, 1);
+    expect(_painter(t).frame.energy, closeTo(OrbState.calm.flow.energy, .02));
+  });
+
+  testWidgets('flow clock advances after reduced motion turns off', (t) async {
+    OrbShader.loader = () => Future.error(StateError('no shader'));
+    OrbShader.reset();
+    const orb = Orb(id: 'rohan', size: 48);
+    await _pumpOrb(t, orb);
+    for (var i = 0; i < 20; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    await _pumpOrb(t, orb, reduced: true);
+    expect(t.binding.transientCallbackCount, 0);
+    await _pumpOrb(t, orb);
+    await t.pump(const Duration(milliseconds: 50));
+    final before = _painter(t).frame.clock;
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(_painter(t).frame.clock, greaterThan(before));
+  });
+
+  testWidgets('a throwing loader falls back', (t) async {
+    OrbShader.loader = () => throw StateError('sync');
+    OrbShader.reset();
+    await _pumpOrb(t, const Orb(id: 'a', size: 48));
+    expect(_painter(t).shader, isNull);
   });
 
   testWidgets('over stays over; payday keeps its flow after the swell', (

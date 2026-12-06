@@ -19,9 +19,10 @@ abstract final class OrbShader {
   static Future<ui.FragmentProgram> assetLoader() =>
       ui.FragmentProgram.fromAsset('shaders/orb.frag');
 
-  static Future<ui.FragmentProgram?> program() => _program ??= loader()
-      .then<ui.FragmentProgram?>((program) => program)
-      .catchError((Object _) => null);
+  static Future<ui.FragmentProgram?> program() =>
+      _program ??= Future.sync(loader)
+          .then<ui.FragmentProgram?>((program) => program)
+          .catchError((Object _) => null);
 
   /// Forgets the cached load (tests swap [loader]).
   @visibleForTesting
@@ -118,7 +119,7 @@ class Orb extends StatefulWidget {
   State<Orb> createState() => _OrbState();
 }
 
-class _OrbState extends State<Orb> with SingleTickerProviderStateMixin {
+class _OrbState extends State<Orb> with TickerProviderStateMixin {
   late final OrbFrame _frame = OrbFrame(
     widget.state.flow,
     seed: orbSeedFor(widget.id),
@@ -148,7 +149,13 @@ class _OrbState extends State<Orb> with SingleTickerProviderStateMixin {
       _swelling = false;
       _frame.snapTo(widget.state.flow);
     } else {
-      _ticker ??= createTicker(_tick)..start();
+      if (_ticker == null) {
+        // A new ticker counts from zero: drop the old one's bookkeeping.
+        _last = Duration.zero;
+        _swellEnd = Duration.zero;
+        _swelling = false;
+        _ticker = createTicker(_tick)..start();
+      }
     }
   }
 
@@ -164,7 +171,7 @@ class _OrbState extends State<Orb> with SingleTickerProviderStateMixin {
     }
   }
 
-  OrbFlow _target() => widget.state == OrbState.pay && !_swelling
+  OrbFlow _target() => widget.state.reverts && !_swelling
       ? OrbState.calm.flow
       : widget.state.flow;
 
