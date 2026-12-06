@@ -65,10 +65,17 @@ class IngestGate {
 
     fun admits(sender: String?, body: String): Boolean = admitsSender(sender) && admitsBody(body)
 
-    private fun compile(pattern: String): Pattern =
-        // UNICODE_CHARACTER_CLASS: Dart's `\s` and `\d` are Unicode, Java's are ASCII by default.
-        Pattern.compile(
-            pattern,
-            Pattern.CASE_INSENSITIVE or Pattern.DOTALL or Pattern.UNICODE_CHARACTER_CLASS,
-        )
+    private fun compile(pattern: String): Pattern {
+        val flags = Pattern.CASE_INSENSITIVE or Pattern.DOTALL
+        // UNICODE_CHARACTER_CLASS: Dart's `\s` and `\d` are Unicode, the JVM's are ASCII by
+        // default. Android's regex (ICU) is already Unicode and rejects the flag with an
+        // IllegalArgumentException, so on a device the pattern compiles without it.
+        return try {
+            Pattern.compile(pattern, flags or Pattern.UNICODE_CHARACTER_CLASS)
+        } catch (e: PatternSyntaxException) {
+            throw e
+        } catch (e: IllegalArgumentException) {
+            Pattern.compile(pattern, flags)
+        }
+    }
 }
