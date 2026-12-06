@@ -507,8 +507,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 /* Task 2: first-run screens in Orbit · Rings */
 .fs .frh{display:grid;place-items:center;flex:none}
 .fs .sat{backdrop-filter:none;-webkit-backdrop-filter:none}
+/* Final fix G4: satellites over spinning rings are never live blur layers; opaque token background keeps them legible */
+.rg .sat{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface-2)}
 .sdot{width:8px;height:8px;margin:0 1px;border-radius:50%;background:var(--text-2);flex:none;display:inline-block}.sdot.tl{background:var(--accent)}.sdot.md{background:color-mix(in srgb,var(--accent) 50%,transparent)}
-.fs .sat.tl{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 32%,transparent);color:var(--accent);font-weight:500}
+.fs .sat.tl{background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--surface-2);border-color:color-mix(in srgb,var(--accent) 32%,transparent);color:var(--accent);font-weight:500}
 .fs .sat.off{color:var(--text-3)}.fs .sat.off>span{text-decoration:line-through}
 .fr-ic{display:grid;place-items:center;border-radius:50%;background:var(--glass);border:1px solid var(--glass-line);color:var(--accent);box-shadow:0 0 50px -10px var(--accent)}
 .fr-ic svg{stroke-width:1.6}.fr-ic.mute{color:var(--text-2);box-shadow:none}.fr-ic.warn{color:var(--error);box-shadow:0 0 50px -10px var(--error)}
@@ -1405,11 +1407,11 @@ const sysPromptHTML = `<div class="sysp" id="sysPrompt" role="alertdialog" aria-
     <div class="bt"><button data-act="sys-deny">Don't allow</button><button data-act="sys-allow">Allow</button></div></div>
 </div>`;
 const gateHTML = `<div class="gate" id="ov-countdown" role="alertdialog" aria-label="Free split limit" hidden>
-  <div class="gc"><div class="gring" id="cdRing"><div id="cdArc">${dotArc(60, 42, { radius: 100, teal: 42 })}</div>${rings(220, { rings: 2, center: '<span class="gn" id="cdNum" aria-live="off"></span><span class="gcap">seconds to go</span>', sats: [{ angle: 0, ring: 2, html: orb('me', 44, { label: 'Your orb' }) }] })}</div><div class="gt">One moment</div><p class="gs">Free plan: 3 splits a day without waiting</p>
+  ${statusBar}<div class="gc"><div class="gring" id="cdRing"><div id="cdArc">${dotArc(60, 42, { radius: 100, teal: 42 })}</div>${rings(220, { rings: 2, center: '<span class="gn" id="cdNum" aria-live="off"></span><span class="gcap">seconds to go</span>', sats: [{ angle: 0, ring: 2, html: orb('me', 44, { label: 'Your orb' }) }] })}</div><div class="gt">One moment</div><p class="gs">Free plan: 3 splits a day without waiting</p>
     <button class="btn pr p" data-act="go-unlimited">Go unlimited</button><button class="btn sc p" data-act="save-after" disabled>Save split</button></div>
 </div>
 <div class="gate" id="ov-block" role="alertdialog" aria-label="Daily split limit reached" hidden>
-  <div class="gc">${rings(240, { rings: 3, center: orb('me', 64, { label: 'Your orb' }), sats: [{ angle: 70, ring: 2, html: sat(ic('check', 14), '3 free') }, { angle: 250, ring: 2, html: sat(ic('lock', 14), '2 after a wait') }] })}<div class="gt">You've used today's free splits</div><p class="gs">Free plan includes 3 splits a day, and 2 more after a short wait. Come back tomorrow, or go unlimited.</p>
+  ${statusBar}<div class="gc">${rings(240, { rings: 3, center: orb('me', 64, { label: 'Your orb' }), sats: [{ angle: 70, ring: 2, html: sat(ic('check', 14), '3 free') }, { angle: 250, ring: 2, html: sat(ic('lock', 14), '2 after a wait') }] })}<div class="gt">You've used today's free splits</div><p class="gs">Free plan includes 3 splits a day, and 2 more after a short wait. Come back tomorrow, or go unlimited.</p>
     <button class="btn pr p" data-act="go-unlimited">Go unlimited</button><button class="btn sc p" data-act="block-not-now">Not now</button></div>
 </div>`;
 const chooserHTML = `<div class="chooser" id="chooser" role="dialog" aria-label="New">
@@ -1523,7 +1525,7 @@ ${fpage('notif', `
 ${fpage('import', `
   <div class="cap im-l" id="imTitle">Reading your messages</div>
   <div class="frh" style="margin-top:10px">${rings(256, { rings: 2, center: `<span class="fr-darc">${dotArc(48, 0, { radius: 98, teal: 48 })}</span><div class="fr-big"><span class="dmh" id="imMsg">${dmS('0', { step: 5, r: 2, off: false, on: 'var(--text)' })}</span><span class="lbl">messages read</span><span class="cap num" id="imPct">0% done</span></div>`, sats: [
-    { angle: 296, ring: 2, html: sat(sdot('tl'), 'HDFC ••4821') }, { angle: 122, ring: 2, html: sat(sdot(), 'ICICI ••0937') }] })}</div>
+    { angle: 340, ring: 2, html: sat(sdot('tl'), 'HDFC ••4821') }, { angle: 160, ring: 2, html: sat(sdot(), 'ICICI ••0937') }] })}</div>
   <div class="tiles2">${tile('imPay', 'payments found')}${tile('imBank', 'banks detected')}</div>
   <div class="bk"><div class="gr"><div class="bh"><b>HDFC <span>••4821</span></b><span class="bs" id="imBt1">Reading</span></div><div class="bar"><i id="imB1"></i></div></div>
   <div class="gr"><div class="bh"><b>ICICI <span>••0937</span></b><span class="bs" id="imBt2">Reading</span></div><div class="bar"><i id="imB2"></i></div></div></div>

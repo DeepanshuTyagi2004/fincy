@@ -1162,6 +1162,12 @@
     ok(z('paywall') > z('newbudget'), 'paywall under newbudget');
     ok(F.S.stack[F.S.stack.length - 1].name === 'paywall', 'paywall not top of stack');
   });
+  // Final fix G4
+  check('G4: gates show the status bar; satellites are not blur layers', async () => {
+    ok(document.querySelectorAll('#ov-countdown .status, #ov-block .status').length === 2, 'gate status bars');
+    const bad = [...document.querySelectorAll('.rg .sat')].filter((e) => { const b = getComputedStyle(e).backdropFilter; return b && b !== 'none'; });
+    ok(bad.length === 0, bad.length + ' satellites still blur');
+  });
   // ---- end of checks ----
 
   (async () => {
