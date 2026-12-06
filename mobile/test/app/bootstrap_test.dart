@@ -60,6 +60,17 @@ class _NoReadKeyStore extends MemoryKeyStore {
   Future<List<int>?> read(String name) => throw StateError('read $name');
 }
 
+/// The second write throws, once: a start over cut off between its two keys.
+class _SecondWriteFails extends MemoryKeyStore {
+  int _writes = 0;
+
+  @override
+  Future<void> write(String name, List<int> value) {
+    if (++_writes == 2) throw StateError('write failed');
+    return super.write(name, value);
+  }
+}
+
 Map<String, List<int>> _snapshot(Directory dir) => {
   for (final f in dir.listSync().whereType<File>())
     f.uri.pathSegments.last: f.readAsBytesSync(),
@@ -354,6 +365,28 @@ void main() {
       expect(keys.values['ledger_db_key'], hasLength(32));
     });
   }
+
+  test(
+    'a start over cut off between the key writes does not get stuck',
+    () async {
+      await seedLedger();
+      final store = _SecondWriteFails()..values.addAll(keys.values);
+      await expectLater(
+        startWith(store, startOver: true),
+        throwsA(isA<StateError>()),
+      );
+      // The database was not touched; only the first key changed.
+      expect(File('${dir.path}/fincy.db').existsSync(), isTrue);
+      final next = await startWith(store);
+      addTearDown(next.engine.close);
+      expect(next.startedFresh, isTrue);
+      final names = dir.listSync().map((e) => e.uri.pathSegments.last);
+      expect(
+        names.where((n) => n.startsWith('fincy.db.unreadable-')),
+        hasLength(1),
+      );
+    },
+  );
 
   test('start over replaces both keys without reading them', () async {
     await seedLedger();

@@ -203,6 +203,66 @@ void main() {
       await finish(tester);
     });
 
+    testWidgets('while Try again runs the buttons are off and progress shows', (
+      tester,
+    ) async {
+      final store = _ReadDown()..down = true;
+      final app = (await tester.runAsync(() => startWith(store)))!;
+      setUpView(tester);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures();
+      await tester.pumpWidget(app);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      bool enabled(String label) =>
+          tester
+              .widget<FincyButton>(find.widgetWithText(FincyButton, label))
+              .onPressed !=
+          null;
+      expect(enabled('Try again'), isTrue);
+      expect(enabled('Start fresh'), isTrue);
+
+      final hold = store.hold = Completer<void>();
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(enabled('Try again'), isFalse);
+      expect(enabled('Start fresh'), isFalse);
+      // A tap on a disabled Start fresh opens nothing.
+      await tester.tap(find.text('Start fresh'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Start fresh?'), findsNothing);
+
+      hold.complete();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 600)),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      // Still down: a new error screen, idle again.
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(enabled('Try again'), isTrue);
+    });
+
+    testWidgets('a fast double tap on Start fresh opens one dialog', (
+      tester,
+    ) async {
+      final store = _ReadDown()..down = true;
+      final app = (await tester.runAsync(() => startWith(store)))!;
+      setUpView(tester);
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start fresh'));
+      await tester.tap(find.text('Start fresh'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('Start fresh?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      // Cancel frees the guard: the dialog opens again.
+      await tester.tap(find.text('Start fresh'));
+      await tester.pumpAndSettle();
+      expect(find.text('Start fresh?'), findsOneWidget);
+    });
+
     testWidgets('a generic failure has no Start fresh', (tester) async {
       final store = _FlakyKeys()..failWrites = true;
       final app = (await tester.runAsync(() => startWith(store)))!;
@@ -326,9 +386,11 @@ class _ReadDown extends MemoryKeyStore {
   bool failWrites = false;
   final readNames = <String>[];
   int writes = 0;
+  Completer<void>? hold;
 
   @override
-  Future<List<int>?> read(String name) {
+  Future<List<int>?> read(String name) async {
+    await hold?.future;
     readNames.add(name);
     if (down) throw StateError('secret-detail');
     return super.read(name);

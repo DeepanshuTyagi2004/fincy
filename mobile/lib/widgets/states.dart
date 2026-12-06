@@ -71,6 +71,7 @@ class ErrorState extends StatelessWidget {
     required this.onAction,
     this.secondaryLabel,
     this.onSecondary,
+    this.busy = false,
   }) : assert((secondaryLabel == null) == (onSecondary == null));
 
   final String title;
@@ -80,6 +81,9 @@ class ErrorState extends StatelessWidget {
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
 
+  /// An action is running: both buttons are disabled and a spinner shows.
+  final bool busy;
+
   @override
   Widget build(BuildContext context) => _StateLayout(
     icon: Icons.error_outline,
@@ -87,9 +91,10 @@ class ErrorState extends StatelessWidget {
     title: title,
     message: message,
     actionLabel: actionLabel,
-    onAction: onAction,
+    onAction: busy ? null : onAction,
     secondaryLabel: secondaryLabel,
-    onSecondary: onSecondary,
+    onSecondary: busy ? null : onSecondary,
+    busy: busy,
     liveRegion: true,
   );
 }
@@ -159,6 +164,7 @@ class _StateLayout extends StatelessWidget {
     this.onAction,
     this.secondaryLabel,
     this.onSecondary,
+    this.busy = false,
     this.liveRegion = false,
   });
 
@@ -171,6 +177,7 @@ class _StateLayout extends StatelessWidget {
   final VoidCallback? onAction;
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
+  final bool busy;
   final bool liveRegion;
 
   @override
@@ -212,6 +219,18 @@ class _StateLayout extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: text.bodyMedium!.copyWith(color: colors.text2),
                   ),
+                  if (busy && !MediaQuery.disableAnimationsOf(context)) ...[
+                    const SizedBox(height: Space.s16),
+                    ExcludeSemantics(
+                      child: SizedBox.square(
+                        dimension: Sizes.spinner,
+                        child: CircularProgressIndicator(
+                          strokeWidth: Sizes.spinnerStroke,
+                          color: colors.accent,
+                        ),
+                      ),
+                    ),
+                  ],
                   if (actionLabel != null) ...[
                     const SizedBox(height: Space.s24),
                     if (secondaryLabel == null)

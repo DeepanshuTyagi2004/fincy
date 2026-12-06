@@ -33,16 +33,23 @@ class StartupErrorApp extends StatefulWidget {
 class _StartupErrorAppState extends State<StartupErrorApp> {
   Widget? _started;
   bool _busy = false;
+  bool _confirming = false;
 
   Future<void> _run(Future<Widget> Function() open) async {
     if (_busy) return;
-    _busy = true;
+    setState(() => _busy = true);
     final next = await open();
-    _busy = false;
-    if (mounted) setState(() => _started = next);
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _started = next;
+      });
+    }
   }
 
   Future<void> _startFresh(BuildContext context) async {
+    if (_busy || _confirming) return;
+    _confirming = true;
     final l10n = AppLocalizations.of(context);
     final confirmed = await confirmDestructive(
       context,
@@ -51,7 +58,8 @@ class _StartupErrorAppState extends State<StartupErrorApp> {
       confirmLabel: l10n.startupStartFresh,
       cancelLabel: l10n.cancel,
     );
-    if (confirmed) await _run(widget.startFresh);
+    _confirming = false;
+    if (confirmed && mounted) await _run(widget.startFresh);
   }
 
   @override
@@ -79,6 +87,7 @@ class _StartupErrorAppState extends State<StartupErrorApp> {
                 message: widget.keyStoreFailed
                     ? l10n.startupKeyErrorMessage
                     : l10n.startupErrorMessage,
+                busy: _busy,
                 actionLabel: l10n.startupErrorRetry,
                 onAction: () => _run(widget.retry),
                 secondaryLabel: widget.keyStoreFailed
