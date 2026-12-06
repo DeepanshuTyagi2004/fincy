@@ -1,0 +1,274 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/auth/entitlement.dart';
+import '../../app/routes.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_scaffold.dart';
+import 'budget_amount.dart';
+import 'budget_categories.dart';
+import 'budget_providers.dart';
+
+/// The new-budget screen: a monthly limit in rupees and what it applies to.
+/// Free users can set the overall budget only; a category choice opens the
+/// paywall.
+class BudgetNewPage extends ConsumerStatefulWidget {
+  const BudgetNewPage({super.key});
+
+  @override
+  ConsumerState<BudgetNewPage> createState() => _BudgetNewPageState();
+}
+
+class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
+  final _amount = TextEditingController();
+  String? _category;
+  bool _invalid = false;
+  bool _failed = false;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  void _pick(String? category) {
+    if (category != null && !ref.read(entitlementProvider).premium) {
+      context.push(Routes.paywall);
+      return;
+    }
+    setState(() => _category = category);
+  }
+
+  Future<void> _save() async {
+    final paise = parseBudgetPaise(_amount.text);
+    if (paise == null) {
+      setState(() {
+        _invalid = true;
+        _failed = false;
+      });
+      return;
+    }
+    setState(() {
+      _invalid = false;
+      _failed = false;
+      _saving = true;
+    });
+    try {
+      await ref.read(saveBudgetProvider)(
+        category: _category,
+        monthlyPaise: paise,
+      );
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _saving = false;
+        });
+      }
+      return;
+    }
+    ref.invalidate(budgetUsageProvider);
+    if (!mounted) return;
+    _leave();
+  }
+
+  void _leave() => context.canPop() ? context.pop() : context.go(Routes.budgets);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final colors = context.fincyColors;
+    final premium = ref.watch(entitlementProvider).premium;
+    final error = _invalid
+        ? l10n.budgetNewAmountInvalid
+        : _failed
+        ? l10n.budgetNewFailed
+        : null;
+
+    return FincyScaffold(
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.screen,
+              vertical: Space.s8,
+            ),
+            child: Row(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.glass,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: colors.glassLine),
+                  ),
+                  child: SizedBox.square(
+                    dimension: Space.minTarget,
+                    child: BackButton(onPressed: _leave),
+                  ),
+                ),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.budgetNewTitle,
+                      textAlign: TextAlign.center,
+                      style: text.titleLarge,
+                    ),
+                  ),
+                ),
+                const SizedBox.square(dimension: Space.minTarget),
+              ],
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s16,
+                Space.screen,
+                Space.s16,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: _amount,
+                    autofocus: true,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                    ],
+                    style: text.headlineMedium,
+                    decoration: InputDecoration(
+                      labelText: l10n.budgetNewAmountLabel,
+                      prefixText: '₹ ',
+                      errorText: error,
+                    ),
+                    onChanged: (_) => setState(() {
+                      _invalid = false;
+                      _failed = false;
+                    }),
+                  ),
+                  const SizedBox(height: Space.s24),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.budgetNewCategoryTitle,
+                      style: text.titleMedium,
+                    ),
+                  ),
+                  const SizedBox(height: Space.s12),
+                  Wrap(
+                    spacing: Space.s8,
+                    runSpacing: Space.s8,
+                    children: [
+                      _Choice(
+                        label: l10n.budgetNewOverall,
+                        selected: _category == null,
+                        onTap: () => _pick(null),
+                      ),
+                      for (final c in budgetCategories)
+                        _Choice(
+                          label: budgetCategoryLabel(l10n, c),
+                          selected: _category == c,
+                          locked: !premium,
+                          onTap: () => _pick(c),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.screen,
+              Space.s8,
+              Space.screen,
+              Space.s24,
+            ),
+            child: FincyButton(
+              label: l10n.budgetNewSave,
+              onPressed: _saving ? null : _save,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Choice extends StatelessWidget {
+  const _Choice({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.locked = false,
+  });
+
+  final String label;
+  final bool selected;
+  final bool locked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      hint: locked ? l10n.budgetNewLockedHint : null,
+      excludeSemantics: true,
+      label: label,
+      onTap: onTap,
+      child: Material(
+        color: selected ? colors.accent : colors.glass,
+        shape: StadiumBorder(
+          side: BorderSide(color: selected ? colors.accent : colors.glassLine),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.minTarget),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.s16),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (locked) ...[
+                    Icon(
+                      Icons.lock_outline,
+                      size: Sizes.pillIcon,
+                      color: colors.text3,
+                    ),
+                    const SizedBox(width: Space.s8),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: text.labelLarge!.copyWith(
+                        color: selected ? colors.onAccent : colors.text,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

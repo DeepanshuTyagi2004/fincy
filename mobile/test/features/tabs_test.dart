@@ -172,7 +172,6 @@ void main() {
 
   group('budgets and splits', () {
     for (final (path, title, empty) in [
-      ('/budgets', 'Budgets', 'Budgets are coming'),
       ('/splits', 'Splits', 'Splits are coming'),
     ]) {
       shellTest('$title shows its empty state and no numbers', (tester) async {
