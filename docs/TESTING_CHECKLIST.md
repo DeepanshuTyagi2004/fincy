@@ -9,7 +9,8 @@ Features are tested with unit and integration tests only. Nobody launches an emu
 - [ ] `flutter test` and `dart test` (engine) pass, including both architecture tests and the lifecycle registry test.
 - [ ] Backend `npm run typecheck` and `npm test` pass (in `backend/`).
 - [ ] Engine coverage gate passes: `dart run coverage:test_with_coverage` then `dart run tool/check_coverage.dart` (in `packages/fincy_engine`). Generated Drift code is current: `dart run build_runner build --delete-conflicting-outputs` leaves no `git diff`.
-- [ ] Coverage is 100% for the app, the engine and the backend (generated and native code excluded, `CODING_RULES.md` §4).
+- [ ] Coverage is 100% for the app, the engine and the backend (generated and native code excluded, `CODING_RULES.md` §4). App: `flutter test --coverage` then `dart run tool/check_coverage.dart` (in `mobile/`); exclusions and reasons are listed in `_excluded` there.
+- [ ] `dart run tool/gen_contract.dart --check` passes (in `mobile/`) and the Gradle unit tests pass: `./gradlew :app:testDebugUnitTest` (in `mobile/android/`, Java 17).
 
 ## Parsing (unit tests, pure Dart)
 For each supported bank or provider template:
@@ -56,9 +57,17 @@ For each supported bank or provider template:
 - [ ] Data export contains the user's data. Delete removes it locally and on the backend.
 - [ ] Consent revocation stops ingestion immediately.
 
+## History import, encryption and disclosure
+- [ ] Backfill imports newest first, stops at the first failure and resumes from the saved cursor; catch-up picks up only newer messages; re-import creates no duplicates.
+- [ ] A permission-denied or revoked state shows the permission-missing UI; any other platform error is recoverable and retried.
+- [ ] The SMS disclosure screen shows before the system permission prompt, and declining leaves the app usable with no SMS read.
+- [ ] A wrong, lost or corrupt DB key does not crash: the DB is renamed to `fincy.db.unreadable-<ts>` and the app starts fresh. No exception text, log or message contains the key.
+- [ ] The ledger file is not readable as plain SQLite.
+- [ ] Release builds contain no debug sample loader (`release_isolation_test.dart`).
+
 ## UI (widget tests)
 - [ ] Each screen and shared component: safe-area padding, text scale 2.0, 320 × 568 dp, dark theme, keyboard open, every data state, long text and a very large amount — no overflow (`UI_RULES.md` §6).
-- [ ] Token test: no raw colours, font sizes or numeric `EdgeInsets` outside `lib/app/theme/`.
+- [ ] Token test (`test/app/no_raw_style_test.dart`): no raw colours, font sizes, durations or numbers other than 0, 1 and infinity outside `lib/app/theme/`.
 - [ ] Onboarding flow, including the permission-denied path.
 - [ ] Dashboard with no data, little data, and lots of data.
 - [ ] Correction flow updates the category and future suggestions.

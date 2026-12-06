@@ -77,6 +77,16 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **A bottom sheet opened from a tab sits under the floating nav.** The tab's navigator is nested inside the shell. `showFincyBottomSheet` uses the root navigator.
 - **Text-scale 2.0 and side-by-side buttons.** A long word ("category") cannot wrap inside half the width and overflows. Use `stackButtons(context)` to stack them. In tests the font is wide (Ahem), so this shows up there first.
 - **Drift row classes shadow domain names.** Generated `Transaction` and `Category` collide with domain types. Use `@DataClassName`.
+- **`drift_dev make-migrations` does not keep `database.steps.dart`.** It keeps the schema dumps and `test/drift/**/generated`, but not `database.steps.dart` or the template test. Keep the steps file in sync by hand or regenerate it after each schema change.
+- **The encrypted engine opens lazily.** The key is checked only on the first query. A wrong key shows up as `SQLITE_NOTADB` (26) wrapped in `DriftRemoteException`: unwrap it. `bootstrap.dart` probes with a first query; a lost or corrupt key renames the DB to `fincy.db.unreadable-<ts>` and starts fresh.
+- **The DB key must never appear in exception text.** The original SQLite error can carry the `PRAGMA key` hex. Catch it and rethrow a sanitized error (`StateError` with no SQL); the bootstrap test asserts the hex is absent.
+- **A Riverpod `.family` keeps its cached error.** Invalidating only the outer provider (`currentMonthSummaryProvider`) leaves the inner `monthSummaryProvider` family entry in error, so retry never recovers. Invalidate the family.
+- **Flutter does not apply weights from a variable font file reliably.** Ship static TTFs per weight (Geist 400, 500, 600, 700).
+- **Never `dart format` `lib/platform/contract.g.dart`.** It is generated and fingerprinted; formatting breaks `gen_contract --check`. Format hand-written paths only.
+
+## Android native
+- **The Pigeon `InboxSmsMsg` is a Kotlin `data class`.** Its `toString` includes the SMS body. Never log it. It is built only in `ContractHost` and converted at once.
+- **No `LIMIT` in a ContentResolver `sortOrder`.** Providers with strict SQL grammar throw `IllegalArgumentException`. Use `_id ASC|DESC` and cap the page in `InboxReader`.
 
 ## Process
 - **Building features before Phase 0 approval.** The architecture must be reviewed first.

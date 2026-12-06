@@ -42,7 +42,7 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] Non-financial messages leave no row (counter only).
 
 ## Android and platform
-- [ ] Platform channel contracts are typed and versioned, and both the Kotlin and Dart sides are updated. The contract changes only in `pigeons/platform_contract.dart`, and the generated output is regenerated (`gen_contract --check`).
+- [ ] Platform channel contracts are typed and versioned, and both the Kotlin and Dart sides are updated. The contract changes only in `pigeons/platform_contract.dart`, and the generated output is regenerated (`dart run tool/gen_contract.dart --check` passes). `lib/platform/contract.g.dart` is never hand-edited or `dart format`ted.
 - [ ] The BroadcastReceiver does minimal work and hands off to WorkManager.
 - [ ] The app behaves correctly when permissions are denied, revoked or never granted.
 - [ ] No Accessibility Service misuse, hidden APIs, or permission workarounds.
@@ -61,7 +61,7 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] Each table keeps one writer (ARCHITECTURE §9). The UI mutates only through `engine.apply`.
 - [ ] No unnecessary abstraction, and no premature microservices or layers.
 - [ ] Merchant and category logic lives in one place, not duplicated across files.
-- [ ] DB schema changes include a Drift or backend migration.
+- [ ] DB schema changes include a Drift or backend migration, a new schema dump and migration test (`drift_dev make-migrations`), and regenerated `database.steps.dart`.
 - [ ] Names, types and API contracts are explicit, with no `dynamic` where a type is known.
 
 ## UI
