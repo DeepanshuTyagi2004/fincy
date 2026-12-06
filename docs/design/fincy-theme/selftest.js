@@ -986,6 +986,23 @@
     click('[data-act="profile"]'); await wait(100); click('[data-act="paywall"]'); await wait(100);
     ok(document.querySelector('[data-s="paywall"] .rg'), 'paywall');
   });
+  // ---- Task 9: clock, Auto theme, greeting ----
+  check('auto theme follows the clock', async () => {
+    const F = window.__fincy; F.setThemePick('auto'); F.setNow(9); ok(document.documentElement.dataset.theme === 'light', '9h'); F.setNow(21); ok(document.documentElement.dataset.theme === 'dark', '21h');
+  });
+  check('greeting follows the hour', async () => {
+    const F = window.__fincy; F.setNow(9); ok(document.querySelector('#greet').textContent === 'Good morning', 'am'); F.setNow(14); ok(document.querySelector('#greet').textContent === 'Good afternoon', 'pm'); F.setNow(19); ok(document.querySelector('#greet').textContent === 'Good evening', 'eve');
+    F.setNow(3); ok(document.querySelector('#greet').textContent === 'Good evening', 'night');
+  });
+  check('manual theme ignores the clock', async () => {
+    const F = window.__fincy; F.setThemePick('dark'); F.setNow(9); ok(document.documentElement.dataset.theme === 'dark', 'changed');
+    ok(document.querySelector('#greet').textContent === 'Good morning', 'greeting still follows');
+  });
+  check('dawn and dusk tint the ambient layer; reset restores the clock', async () => {
+    const F = window.__fincy, amb = document.querySelector('#amb');
+    F.setNow(6); ok(amb.classList.contains('dawn') && !amb.classList.contains('dusk'), 'dawn'); F.setNow(18); ok(amb.classList.contains('dusk') && !amb.classList.contains('dawn'), 'dusk'); F.setNow(12); ok(!amb.classList.contains('dawn') && !amb.classList.contains('dusk'), 'noon');
+    F.setNow(null); ok(F.nowHour() >= 0 && F.nowHour() <= 23, 'live hour'); F.setNow(9); F.reset(); ok(F.S.now === null, 'now reset'); ok(F.S.themePick === 'dark', 'pick reset');
+  });
   // ---- end of checks ----
 
   (async () => {
