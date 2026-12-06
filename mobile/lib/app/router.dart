@@ -33,6 +33,8 @@ import '../features/shell/not_found_page.dart';
 import '../features/shell/shell_page.dart';
 import '../features/splits/countdown_page.dart';
 import '../features/splits/group_page.dart';
+import '../features/splits/invite_page.dart';
+import '../features/splits/join_group_page.dart';
 import '../features/splits/limit_page.dart';
 import '../features/splits/new_group_page.dart';
 import '../features/splits/new_split_page.dart';
@@ -63,6 +65,10 @@ GoRouter createRouter({
   routes: [
     GoRoute(path: Routes.signIn, builder: (_, _) => const SignInPage()),
     GoRoute(path: Routes.otp, builder: (_, _) => const OtpPage()),
+    GoRoute(
+      path: Routes.reverify,
+      builder: (_, _) => const OtpPage(reverify: true),
+    ),
     GoRoute(path: Routes.name, builder: (_, _) => const NamePage()),
     GoRoute(path: Routes.swipes, builder: (_, _) => const SwipesPage()),
     GoRoute(
@@ -164,6 +170,12 @@ GoRouter createRouter({
       ),
     ),
     GoRoute(path: Routes.groupNew, builder: (_, _) => const NewGroupPage()),
+    GoRoute(path: Routes.groupJoin, builder: (_, _) => const JoinGroupPage()),
+    GoRoute(
+      path: Routes.groupInvite,
+      builder: (_, state) =>
+          GroupInvitePage(groupId: state.pathParameters['id']!),
+    ),
     GoRoute(path: Routes.splitWait, builder: (_, _) => const CountdownPage()),
     GoRoute(path: Routes.splitLimit, builder: (_, _) => const LimitPage()),
     GoRoute(

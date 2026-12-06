@@ -89,6 +89,9 @@ Future<Widget> _open({
   // The Keychain survives a reinstall: a first run starts without anyone's
   // leftover pending people.
   if (!onboarded) await wipePendingPeople(keys);
+  // Made by hand (not a ProviderScope) so the router's AuthRouting can listen
+  // to it. It lives for the whole process on purpose: nothing outlives the
+  // app, and the OS ends the process, so it is never disposed.
   final container = ProviderContainer(
     overrides: [
       engineProvider.overrideWithValue(start.engine),

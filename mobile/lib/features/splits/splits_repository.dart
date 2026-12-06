@@ -38,24 +38,24 @@ class SplitRequest {
 
 /// Groups, balances, splits and settlements, all decided by the server.
 class SplitsRepository {
-  const SplitsRepository(this._api);
+  const SplitsRepository(this.api);
 
-  final ApiClient _api;
+  final ApiClient api;
 
   Future<String> meId() async {
-    final json = await _api.get('/v1/me') as Map<String, Object?>;
+    final json = await api.get('/v1/me') as Map<String, Object?>;
     return json['id']! as String;
   }
 
   Future<List<Group>> groups() async => [
-    for (final g in await _api.get('/v1/groups') as List<Object?>)
+    for (final g in await api.get('/v1/groups') as List<Object?>)
       Group.fromJson(g! as Map<String, Object?>),
   ];
 
   /// Creates a group of the user and the Fincy users in [memberUserIds].
   Future<Group> createGroup(String name, List<String> memberUserIds) async =>
       Group.fromJson(
-        await _api.post(
+        await api.post(
               '/v1/groups',
               body: {'name': name, 'memberUserIds': memberUserIds},
             )
@@ -63,23 +63,23 @@ class SplitsRepository {
       );
 
   Future<GroupDetail> group(String id) async => GroupDetail.fromJson(
-    await _api.get('/v1/groups/$id') as Map<String, Object?>,
+    await api.get('/v1/groups/$id') as Map<String, Object?>,
   );
 
   Future<List<Balance>> balances() async => [
-    for (final b in await _api.get('/v1/balances') as List<Object?>)
+    for (final b in await api.get('/v1/balances') as List<Object?>)
       Balance.fromJson(b! as Map<String, Object?>),
   ];
 
   /// A countdown ticket; the server checks its age when the split is saved.
   Future<String> ticket() async {
-    final json = await _api.post('/v1/splits/ticket') as Map<String, Object?>;
+    final json = await api.post('/v1/splits/ticket') as Map<String, Object?>;
     return json['ticket']! as String;
   }
 
   Future<SplitOutcome> createSplit(SplitRequest request) async {
     try {
-      await _api.post('/v1/splits', body: request.toJson());
+      await api.post('/v1/splits', body: request.toJson());
       return const SplitSaved();
     } on ApiException catch (e) {
       if (e.status == 409 && e.code == 'countdown_required') {
@@ -100,7 +100,7 @@ class SplitsRepository {
     required bool paid,
     String? groupId,
   }) async {
-    await _api.post(
+    await api.post(
       '/v1/settlements',
       body: {
         'withUserId': withUserId,

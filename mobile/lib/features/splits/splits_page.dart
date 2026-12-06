@@ -10,6 +10,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/entrance.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/section_header.dart';
@@ -178,6 +179,16 @@ class _Content extends StatelessWidget {
                   ),
                 ),
               ),
+            const SizedBox(height: Space.s8),
+            Entrance(
+              index: 2,
+              child: FincyButton(
+                label: l10n.splitsJoinGroup,
+                icon: Icons.login_rounded,
+                kind: FincyButtonKind.text,
+                onPressed: () => context.push(Routes.groupJoin),
+              ),
+            ),
             const SizedBox(height: Space.s24),
           ],
           if (balances.isNotEmpty || pending.members.isNotEmpty) ...[

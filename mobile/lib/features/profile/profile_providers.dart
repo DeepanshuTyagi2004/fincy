@@ -277,8 +277,12 @@ class AccountActions {
   /// wipes the local ledger. Any failure before the server's answer leaves
   /// everything as it was. If the wipe fails the user stays signed in, so the
   /// screen can tell them ([DataNotCleared]) before [signOut].
-  Future<void> deleteAccount() async {
-    final token = await _ref.read(reauthServiceProvider).freshIdToken();
+  ///
+  /// [verifiedToken] is the token of an in-app phone re-verify, for users the
+  /// reauth service could not give one (phone and Truecaller sign-ins).
+  Future<void> deleteAccount({String? verifiedToken}) async {
+    final token =
+        verifiedToken ?? await _ref.read(reauthServiceProvider).freshIdToken();
     await _ref
         .read(apiClientProvider)
         .delete('/v1/me', body: {'recentIdToken': token});

@@ -1135,7 +1135,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileReauthPhone.
   ///
   /// In en, this message translates to:
-  /// **'Verify with your phone number first. Sign out, sign in with your number, then delete the account.'**
+  /// **'Confirm your phone number to delete the account.'**
   String get profileReauthPhone;
 
   /// No description provided for @profileEditAction.
@@ -3381,6 +3381,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'There is no payee to remember a category for on this payment.'**
   String get txnNoCategoryRule;
+
+  /// Re-verify screen title (account deletion step-up).
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it is you'**
+  String get reverifyTitle;
+
+  /// Group screen: button that makes an invite code.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite with a code'**
+  String get splitsInviteWithCode;
+
+  /// Invite screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite to your group'**
+  String get splitsInviteTitle;
+
+  /// Invite screen explanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this code. Anyone who has it can join this group on Fincy.'**
+  String get splitsInviteBody;
+
+  /// Invite screen: when the code stops working.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {date}'**
+  String splitsInviteExpires(String date);
+
+  /// Invite screen: screen reader label of the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code {code}'**
+  String splitsInviteCodeLabel(String code);
+
+  /// Invite screen: copy button.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get splitsInviteCopy;
+
+  /// Invite screen: copied message.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get splitsInviteCopied;
+
+  /// Invite screen: share button.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get splitsInviteShare;
+
+  /// Text shared with the invite code.
+  ///
+  /// In en, this message translates to:
+  /// **'Join my group on Fincy. Open Fincy, go to Splits, tap Join a group and enter the code {code}.'**
+  String splitsInviteShareText(String code);
+
+  /// Invite screen: stops the code working.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke code'**
+  String get splitsInviteRevoke;
+
+  /// Invite screen: loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Making your code'**
+  String get splitsInviteLoading;
+
+  /// Invite and join: error title.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work'**
+  String get splitsInviteErrorTitle;
+
+  /// Invite and join: offline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet and try again.'**
+  String get splitsInviteErrorOffline;
+
+  /// Invite and join: rate limited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Wait a minute and try again.'**
+  String get splitsInviteErrorRate;
+
+  /// Invite and join: other failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get splitsInviteErrorFailed;
+
+  /// Splits tab: join with a code.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a group'**
+  String get splitsJoinGroup;
+
+  /// Join screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code'**
+  String get splitsJoinTitle;
+
+  /// Join screen explanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a group member for their 8-character code.'**
+  String get splitsJoinBody;
+
+  /// Join screen: field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get splitsJoinField;
+
+  /// Join screen: submit.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get splitsJoinAction;
+
+  /// Join screen: invite_invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not valid, or it has expired. Ask for a new one.'**
+  String get splitsJoinInvalid;
+
+  /// Join screen: group_full.
+  ///
+  /// In en, this message translates to:
+  /// **'This group is full, so no one else can join.'**
+  String get splitsJoinFull;
 }
 
 class _AppLocalizationsDelegate

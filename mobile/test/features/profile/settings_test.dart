@@ -261,7 +261,6 @@ void main() {
     Future<(ProfileRig, FakeReauth, FincyEngine)> open(
       WidgetTester tester, {
       bool reauthFails = false,
-      bool reauthNeedsPhone = false,
       bool closeEngine = false,
       KeyStore? keys,
     }) async {
@@ -269,10 +268,7 @@ void main() {
       rig.api.on('DELETE', '/v1/me', (_) => const FakeReply(204));
       rig.api.on('POST', '/v1/auth/logout', (_) => const FakeReply(204));
       final engine = await openEngine(tester, messages: sampleMessages);
-      final reauth = FakeReauth(
-        fail: reauthFails,
-        needsPhone: reauthNeedsPhone,
-      );
+      final reauth = FakeReauth(fail: reauthFails);
       await rig.pump(
         tester,
         engine,
@@ -318,21 +314,6 @@ void main() {
       expect(rig.api.count('DELETE', '/v1/me'), 0);
       expect(await ledgerSize(tester, engine), before);
       expect(containerOf(tester).read(authStateProvider), isA<Ready>());
-    });
-
-    shellTest('phone or Truecaller user: told to verify with the phone', (
-      tester,
-    ) async {
-      final (rig, _, engine) = await open(tester, reauthNeedsPhone: true);
-      final before = await ledgerSize(tester, engine);
-      await tester.tap(find.text('Verify and delete'));
-      await tester.pumpAndSettle();
-      expect(
-        find.textContaining('Verify with your phone number'),
-        findsOneWidget,
-      );
-      expect(rig.api.count('DELETE', '/v1/me'), 0);
-      expect(await ledgerSize(tester, engine), before);
     });
 
     shellTest('server refuses: the ledger stays', (tester) async {

@@ -10,6 +10,7 @@ import '../../app/import_controller.dart';
 import '../../app/onboarding_flag.dart';
 import '../../app/providers.dart';
 import '../lock/app_lock.dart';
+import '../profile/profile_providers.dart';
 import '../onboarding/onboarding_flow.dart';
 import 'sign_in_service.dart';
 
@@ -23,14 +24,21 @@ const otpResendSeconds = 30;
 enum SignInPhase { idle, busy, otp }
 
 /// The sign-in screens' state. [error] is the last failure to show (null for
-/// none or a cancel); [phone] is the number the code went to.
+/// none or a cancel); [phone] is the number the code went to. [verifiedToken]
+/// is set only in re-verify mode, once the code was accepted.
 @immutable
 class SignInState {
-  const SignInState({this.phase = SignInPhase.idle, this.error, this.phone});
+  const SignInState({
+    this.phase = SignInPhase.idle,
+    this.error,
+    this.phone,
+    this.verifiedToken,
+  });
 
   final SignInPhase phase;
   final SignInFailureKind? error;
   final String? phone;
+  final String? verifiedToken;
 
   bool get busy => phase == SignInPhase.busy;
 }
@@ -52,7 +60,20 @@ final signedInNameProvider = NotifierProvider<SignedInName, String?>(
 final signInControllerProvider =
     NotifierProvider<SignInController, SignInState>(SignInController.new);
 
+/// The same code screen in re-verify mode: the signed-in user confirms their
+/// own number again (account deletion needs a fresh sign-in). No session is
+/// made; the fresh Firebase ID token ends up in [SignInState.verifiedToken].
+final reverifyControllerProvider =
+    NotifierProvider<SignInController, SignInState>(
+      () => SignInController(reverify: true),
+    );
+
 class SignInController extends Notifier<SignInState> {
+  SignInController({this.reverify = false});
+
+  /// Re-verify mode: only the user's own number, and no sign-in exchange.
+  final bool reverify;
+
   SignInService get _service => ref.read(signInServiceProvider);
 
   /// Where to go back to after a failed confirm: stays on the OTP screen.
@@ -97,7 +118,27 @@ class SignInController extends Notifier<SignInState> {
       state = const SignInState(error: SignInFailureKind.invalidPhone);
       return;
     }
-    final phone = '+91$number';
+    await _sendTo('+91$number');
+  }
+
+  /// Re-verify mode: sends the code to the number on the user's profile and
+  /// nowhere else.
+  Future<void> startReverify() async {
+    final String? phone;
+    try {
+      phone = _e164((await ref.read(profileProvider.future)).phone);
+    } on Object {
+      _fail(SignInFailureKind.failed);
+      return;
+    }
+    if (phone == null) {
+      _fail(SignInFailureKind.failed);
+      return;
+    }
+    await _sendTo(phone);
+  }
+
+  Future<void> _sendTo(String phone) async {
     // A resend keeps the number on screen while it waits.
     state = SignInState(phase: SignInPhase.busy, phone: _phone);
     try {
@@ -116,7 +157,7 @@ class SignInController extends Notifier<SignInState> {
   Future<void> resend() async {
     final phone = _phone;
     if (phone == null) return;
-    await sendOtp(phone.substring('+91'.length));
+    await _sendTo(phone);
   }
 
   /// Back to the phone field.
@@ -166,7 +207,16 @@ class SignInController extends Notifier<SignInState> {
     if (_finishing) return;
     _finishing = true;
     try {
-      await _exchange(result);
+      if (reverify) {
+        final token = result.idToken;
+        if (token == null) {
+          _fail(SignInFailureKind.failed);
+        } else {
+          state = SignInState(phone: _phone, verifiedToken: token);
+        }
+      } else {
+        await _exchange(result);
+      }
     } finally {
       _finishing = false;
     }
@@ -223,4 +273,11 @@ class SignInController extends Notifier<SignInState> {
       auth.startOnboarding(await readOnboardingStep(keys));
     }
   }
+}
+
+/// The profile's number as `+<digits>`. A bare 10-digit number is Indian.
+String? _e164(String? phone) {
+  final digits = (phone ?? '').replaceAll(RegExp(r'\D'), '');
+  if (digits.length == phoneDigits) return '+91$digits';
+  return digits.length > phoneDigits ? '+$digits' : null;
 }

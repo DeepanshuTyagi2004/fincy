@@ -819,7 +819,7 @@
   "profileLoadErrorMessage": "Check your connection and try again.",
   "profileRetry": "Try again",
   "profileActionFailed": "That did not work. Try again.",
-  "profileReauthPhone": "Verify with your phone number first. Sign out, sign in with your number, then delete the account.",
+  "profileReauthPhone": "Confirm your phone number to delete the account.",
   "profileEditAction": "Edit profile",
   "profileOrbLabel": "Your orb",
   "profilePersonalityStarting": "Getting started",
@@ -2182,5 +2182,112 @@
   "txnNoCategoryRule": "There is no payee to remember a category for on this payment.",
   "@txnNoCategoryRule": {
     "description": "Why Change category is off: the payment has neither a UPI ID nor a payee."
+  },
+  "reverifyTitle": "Confirm it is you",
+  "@reverifyTitle": {
+    "description": "Re-verify screen title (account deletion step-up)."
+  },
+  "splitsInviteWithCode": "Invite with a code",
+  "@splitsInviteWithCode": {
+    "description": "Group screen: button that makes an invite code."
+  },
+  "splitsInviteTitle": "Invite to your group",
+  "@splitsInviteTitle": {
+    "description": "Invite screen title."
+  },
+  "splitsInviteBody": "Share this code. Anyone who has it can join this group on Fincy.",
+  "@splitsInviteBody": {
+    "description": "Invite screen explanation."
+  },
+  "splitsInviteExpires": "Expires {date}",
+  "@splitsInviteExpires": {
+    "description": "Invite screen: when the code stops working.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsInviteCodeLabel": "Invite code {code}",
+  "@splitsInviteCodeLabel": {
+    "description": "Invite screen: screen reader label of the code.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsInviteCopy": "Copy code",
+  "@splitsInviteCopy": {
+    "description": "Invite screen: copy button."
+  },
+  "splitsInviteCopied": "Code copied",
+  "@splitsInviteCopied": {
+    "description": "Invite screen: copied message."
+  },
+  "splitsInviteShare": "Share",
+  "@splitsInviteShare": {
+    "description": "Invite screen: share button."
+  },
+  "splitsInviteShareText": "Join my group on Fincy. Open Fincy, go to Splits, tap Join a group and enter the code {code}.",
+  "@splitsInviteShareText": {
+    "description": "Text shared with the invite code.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "splitsInviteRevoke": "Revoke code",
+  "@splitsInviteRevoke": {
+    "description": "Invite screen: stops the code working."
+  },
+  "splitsInviteLoading": "Making your code",
+  "@splitsInviteLoading": {
+    "description": "Invite screen: loading."
+  },
+  "splitsInviteErrorTitle": "That did not work",
+  "@splitsInviteErrorTitle": {
+    "description": "Invite and join: error title."
+  },
+  "splitsInviteErrorOffline": "No connection. Check your internet and try again.",
+  "@splitsInviteErrorOffline": {
+    "description": "Invite and join: offline."
+  },
+  "splitsInviteErrorRate": "Too many tries. Wait a minute and try again.",
+  "@splitsInviteErrorRate": {
+    "description": "Invite and join: rate limited."
+  },
+  "splitsInviteErrorFailed": "Something went wrong. Try again.",
+  "@splitsInviteErrorFailed": {
+    "description": "Invite and join: other failure."
+  },
+  "splitsJoinGroup": "Join a group",
+  "@splitsJoinGroup": {
+    "description": "Splits tab: join with a code."
+  },
+  "splitsJoinTitle": "Enter the code",
+  "@splitsJoinTitle": {
+    "description": "Join screen title."
+  },
+  "splitsJoinBody": "Ask a group member for their 8-character code.",
+  "@splitsJoinBody": {
+    "description": "Join screen explanation."
+  },
+  "splitsJoinField": "Invite code",
+  "@splitsJoinField": {
+    "description": "Join screen: field label."
+  },
+  "splitsJoinAction": "Join",
+  "@splitsJoinAction": {
+    "description": "Join screen: submit."
+  },
+  "splitsJoinInvalid": "That code is not valid, or it has expired. Ask for a new one.",
+  "@splitsJoinInvalid": {
+    "description": "Join screen: invite_invalid."
+  },
+  "splitsJoinFull": "This group is full, so no one else can join.",
+  "@splitsJoinFull": {
+    "description": "Join screen: group_full."
   }
 }
