@@ -623,6 +623,32 @@
     const F = window.__fincy; F.setPlan('free'); F.S.truecaller = false; F.setPlatform('ios'); await toSignin();
     ok(F.S.plan === 'free' && F.S.platform === 'ios' && F.S.truecaller === false, 'toggles reset');
   });
+  check('returning user unlocks with pin', async () => {
+    window.__fincy.startAs('returning'); await wait(1200);
+    ok(document.querySelector('[data-f="lock"]').classList.contains('show'), 'no lock');
+    click('[data-act="unlock-pin"]'); for (const d of '1234') { click(`[data-pin="${d}"]`); await wait(20); } await wait(300);
+    ok(document.querySelector('#flow').hidden && document.querySelector('[data-s="home"]').classList.contains('show'), 'not home');
+  });
+  check('home avatar opens profile with my orb and mood', async () => {
+    click('[data-act="profile"]'); await wait(100);
+    ok(document.querySelector('[data-s="profile"]').classList.contains('show'), 'no profile');
+    ok(document.querySelector('[data-s="profile"] .orb[data-orb="me"]'), 'no orb');
+    window.__fincy.Orbs.setState('over'); await wait(50);
+    ok(document.querySelector('#moodLine').textContent.includes('over budget'), 'mood');
+  });
+  check('plan badge follows plan', async () => {
+    click('[data-act="profile"]'); await wait(100); ok(document.querySelector('#planBadge').textContent.trim() === 'Premium', 'premium');
+    window.__fincy.setPlan('free'); ok(document.querySelector('#planBadge').textContent.trim() === 'Free', 'free');
+  });
+  check('edit profile changes my orb colour everywhere', async () => {
+    click('[data-act="profile"]'); await wait(100); click('[data-act="edit-profile"]'); await wait(100);
+    click('[data-act="hue-pick"][data-hue="emerald"]'); click('[data-act="save-profile"]'); await wait(200);
+    ok(window.__fincy.orbHue('me') === 'emerald', 'hue not saved');
+  });
+  check('avatar tap with chooser open closes it and opens profile once', async () => {
+    click('#fab'); await wait(50); click('[data-act="profile"]'); await wait(150);
+    ok(!window.__fincy.S.chooser && document.querySelectorAll('[data-s="profile"].show').length === 1 && window.__fincy.S.stack.length === 1, 'overlay or stack wrong');
+  });
   // ---- end of checks ----
 
   (async () => {

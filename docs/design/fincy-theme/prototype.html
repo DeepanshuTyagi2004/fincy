@@ -439,7 +439,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .fs .tiles{display:grid;grid-template-columns:1.5fr 1.2fr .8fr;gap:8px;margin-top:22px}.fs .tiles .gc{padding:14px 8px;display:grid;justify-items:center;gap:10px;border-radius:22px}.fs .tiles .lbl{font-size:12px;text-align:center}
 .fs .tiles .dmh{height:28px;display:flex;align-items:center}
 .fs .stp{counter-reset:s}.fs .stp .pt::before{counter-increment:s;content:counter(s);flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:600}
-.reduce .otp .c,.reduce .fs .pg i{transition-duration:1ms!important}
+.pin{display:flex;gap:14px;justify-content:center;margin-top:4px}.pin i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--text-3);transition:background var(--d-s),border-color var(--d-s)}.pin i.on{background:var(--accent);border-color:var(--accent)}
+.fs .keys{margin:6px 0 0}.fs .keys button{height:52px}
+.hue{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:10px}.hue button{justify-self:center;border-radius:50%;padding:4px;box-shadow:0 0 0 2px transparent;transition:box-shadow var(--d-s)}.hue button[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
+.hdr .av{cursor:pointer}
+.reduce .otp .c,.reduce .fs .pg i,.reduce .pin i,.reduce .hue button{transition-duration:1ms!important}
 .side h2.rv{margin-top:6px}.side .ctl .num{font-size:14px;margin-left:8px;color:var(--text)}
 </style>
 </head>
@@ -627,7 +631,8 @@ const HUES = {
   fuchsia: ['#F5C6FF', '#D946EF', '#8E1FA3'], pearl: ['#FFFFFF', '#D9D6D0', '#8E8A83'],
 };
 const HUE_KEYS = Object.keys(HUES);
-const ORB_HUE = { me: 'violet', guest: 'pearl' }; // overrides; a person's own pick lands here too
+const ORB_HUE = { me: 'violet', guest: 'pearl', preview: 'violet' }; // overrides; a person's own pick lands here too; preview is the Edit profile orb
+HUE_KEYS.forEach((k) => { ORB_HUE['sw-' + k] = k; }); // the Edit profile swatches
 const idHash = (id) => { let h = 2166136261; for (const c of String(id)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
 const orbHue = (id) => ORB_HUE[id] || HUE_KEYS[idHash(id) % HUE_KEYS.length];
 const orbSeed = (id) => (idHash(id) >>> 3) % 10000 / 100;
@@ -747,12 +752,12 @@ void main(){
   function endPing() { $$('.orb', phone).forEach((o) => o.classList.remove('ping')); }
   O.setState = (name) => {
     if (!STATES[name]) return;
-    clearTimeout(pingT); endPing(); S.orb = name; tgt = STATES[name];
+    clearTimeout(pingT); endPing(); S.orb = name; tgt = STATES[name]; moodSync();
     if (name === 'pay' || name === 'payday') {
       $$('.orb', phone).forEach((o) => o.classList.add('ping'));
       pingT = setTimeout(() => {
         endPing();
-        if (name === 'pay') { S.orb = 'calm'; tgt = STATES.calm; }
+        if (name === 'pay') { S.orb = 'calm'; tgt = STATES.calm; moodSync(); }
       }, 900);
     }
   };
@@ -787,7 +792,7 @@ const homeHTML = `
     <div class="art-wrap">${fluted(390, 448, 24)}</div>
     <div style="position:relative" class="top">
       <div class="pad row between hdr" data-in>
-        <div class="row g12">${legacyAv ? '<span class="av"><span>A</span></span>' : `<span class="av o">${orb('me', 46, { label: 'Aarav' })}</span>`}<div><div style="font-size:13px;color:var(--text-2)">Good evening</div><div style="font-size:18px;font-weight:600;letter-spacing:-.01em">Aarav</div></div></div>
+        <div class="row g12">${legacyAv ? '<span class="av" data-act="profile"><span>A</span></span>' : `<span class="av o" data-act="profile">${orb('me', 46, { label: 'Aarav' })}</span>`}<div><div style="font-size:13px;color:var(--text-2)">Good evening</div><div style="font-size:18px;font-weight:600;letter-spacing:-.01em">Aarav</div></div></div>
         <div class="row g8"><button class="gb p" aria-label="Search">${ic('search')}</button><button class="gb p" aria-label="Notifications">${ic('bell')}<span class="dot"></span></button></div>
       </div>
       <div class="pad"><div class="hero-wrap" data-in><div class="hero">
@@ -968,6 +973,7 @@ const detailHTML = `
     <div class="row g12" style="margin-top:16px" data-in><button class="btn sc p" style="flex:1">Change category</button><button class="btn pr p" style="flex:1" data-act="split">Split this</button></div>
   </div></div>
 </section>`;
+
 
 const splitHTML = `
 <section class="scr" data-s="split">
@@ -1194,7 +1200,18 @@ ${fpage('importfail', `
   <div class="ttl ctr" style="margin-top:26px">Import stopped</div>
   <p class="sub ctr">Something went wrong while reading your messages. What was saved is kept, and Fincy tries again next time you open it.</p>
   <div class="fb"><button class="btn pr p" data-act="import-retry">Try again</button><button class="btn sc p" data-act="import-skip">Continue to Home</button></div>`)}
-<section class="fs" data-f="lock"><div class="h2">Welcome back</div></section>`;
+${fpage('lock', `
+  <div class="hero">${orb('me', 120, { halo: true, label: 'Aarav' })}</div>
+  <div class="ttl ctr" style="margin-top:28px">Unlock Fincy</div>
+  <p class="sub ctr" id="lkSub">Use your fingerprint or face to continue.</p>
+  <div id="lkBio"><button class="gc p" data-act="unlock-bio" style="margin-top:26px;width:100%;display:flex;align-items:center;gap:14px;padding:16px;text-align:left"><span class="tc">${ic('shield')}</span><span><b style="display:block;font-size:15px;font-weight:500">Touch to unlock</b><span class="cap">Biometrics</span></span></button></div>
+  <div class="fb" id="lkBioFb"><button class="lnk p" data-act="unlock-pin">Use PIN instead</button></div>
+  <div class="fb" id="lkPin" hidden>
+    <div class="pin" id="pinDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="cap ctr" id="pinMsg" role="status" style="margin-top:8px">Enter your 4 digit PIN</div>
+    <div class="keys"><button class="p" data-pin="1">1</button><button class="p" data-pin="2">2</button><button class="p" data-pin="3">3</button><button class="p" data-pin="4">4</button><button class="p" data-pin="5">5</button><button class="p" data-pin="6">6</button><button class="p" data-pin="7">7</button><button class="p" data-pin="8">8</button><button class="p" data-pin="9">9</button><span></span><button class="p" data-pin="0">0</button><button class="p" data-pin="del" aria-label="Delete">${ic('del')}</button></div>
+    <button class="lnk p" data-act="pin-back">Use biometrics instead</button>
+  </div>`)}`;
 const tcSheet = `
 <div class="sheet" id="sh-tc" role="dialog" aria-label="Share with Fincy">
   <div class="handle"></div>
@@ -1215,8 +1232,62 @@ const hintSheet = `
   <div class="row g12" style="margin-top:18px"><button class="btn sc p" data-act="close">None of the above</button></div>
 </div>`;
 
+const spacer = '<span class="gb" style="visibility:hidden" aria-hidden="true"></span>';
+const BANKS = [{ bank: 'HDFC Bank', mask: '••4821', n: 28 }, { bank: 'ICICI Bank', mask: '••0937', n: 9 }];
+const STATS = [['7', 'Months tracked'], ['412', 'Payments'], ['23', 'Splits']];
+const MOOD = { calm: "Calm month. You're ₹6,120 under budget.", pay: 'Swiggy −₹486 just came in.', over: 'Food is ₹1,240 over budget.', payday: 'Payday. ₹82,000 received.' };
+const profileHTML = `
+<section class="scr" data-s="profile">
+  ${amb('left:-60px;top:40px', 'right:-80px;top:420px')}
+  <div class="scroll"><div class="pad top">
+    <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Profile</div>${spacer}</div>
+    <div style="text-align:center;margin-top:20px" data-in>
+      ${orb('me', 132, { halo: true, label: 'Your orb' })}
+      <div class="sub" id="moodLine" style="margin:18px 0 0;font-size:14.5px;color:var(--text-2)" aria-live="polite"></div>
+      <div style="font-size:22px;font-weight:600;letter-spacing:-.02em;margin-top:14px" id="profName">Aarav</div>
+      <div class="cap" style="margin-top:2px">${FLOW_PHONE}</div><div class="cap" id="profMail" style="display:none"></div>
+      <span class="pill ac" id="planBadge" style="margin-top:12px">Premium</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:22px" data-in>${STATS.map(([n, l]) => `<div class="gc" style="padding:14px 8px;display:grid;justify-items:center;gap:10px;border-radius:22px"><span class="dmh" style="height:28px;display:flex;align-items:center">${dmS(n, { step: 4, r: 1.6, off: false, on: 'var(--text)' })}</span><span class="lbl" style="font-size:12px;text-align:center">${l}</span></div>`).join('')}</div>
+    <div class="gc" style="margin-top:14px" data-in>
+      <button class="drow p" style="width:100%;text-align:left" data-act="open-banks">${ic('bank')}<span class="l">Bank accounts</span><span class="v num">${BANKS.length}</span></button>
+      <button class="drow p" style="width:100%;text-align:left" data-act="open-settings">${ic('shield')}<span class="l">Settings</span></button>
+    </div>
+    <div class="gc" id="profUp" style="padding:16px;margin-top:12px;display:none" data-in>
+      <div class="h2" style="font-size:16px">Fincy Premium</div><p class="sub" style="margin:6px 0 12px;font-size:13.5px;color:var(--text-2)">Unlimited splits, custom categories and data export.</p>
+      <button class="btn pr p" data-act="paywall">Go Premium</button>
+    </div>
+    <div class="row g12" style="margin-top:16px" data-in><button class="btn sc p" style="flex:1" data-act="edit-profile">Edit profile</button></div>
+  </div></div>
+</section>`;
+const editProfileHTML = `
+<section class="scr" data-s="editprofile">
+  ${amb('right:-60px;top:60px', 'left:-90px;top:500px')}
+  <div class="scroll"><div class="pad top">
+    <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Edit profile</div>${spacer}</div>
+    <div style="text-align:center;margin-top:18px" data-in>${orb('preview', 96, { halo: true, label: 'Orb preview' })}</div>
+    <div class="cap" style="margin-top:22px" data-in>Name</div>
+    <input class="sp-note" id="epName" type="text" maxlength="24" autocomplete="off" aria-label="Name" style="margin-top:6px" data-in>
+    <div class="cap" style="margin-top:14px" data-in>Email (optional)</div>
+    <input class="sp-note" id="epMail" type="email" placeholder="you@example.com" autocomplete="off" aria-label="Email" style="margin-top:6px" data-in>
+    <div class="cap" style="margin-top:18px" data-in>Orb colour</div>
+    <div class="hue" id="epHue" data-in>${HUE_KEYS.map((k) => `<button class="p" data-act="hue-pick" data-hue="${k}" aria-pressed="false" aria-label="${k}">${orb('sw-' + k, 40)}</button>`).join('')}</div>
+    <div class="row g12" style="margin-top:22px" data-in><button class="btn pr p" style="flex:1" data-act="save-profile">Save</button></div>
+  </div></div>
+</section>`;
+const banksHTML = `
+<section class="scr" data-s="banks">
+  ${amb('left:-60px;top:40px', 'right:-80px;top:420px')}
+  <div class="scroll"><div class="pad top">
+    <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Bank accounts</div>${spacer}</div>
+    <div class="cap" style="margin-top:18px" data-in>Detected from bank SMS on this phone</div>
+    <div class="gc" style="margin-top:8px" data-in>${BANKS.map((b) => `<div class="drow">${ic('bank')}<span class="l"><span style="display:block;font-size:15px;font-weight:500;color:var(--text)">${b.bank}</span><span class="cap num" style="display:block">${b.mask}</span></span><span class="v num">${b.n} payments</span></div>`).join('')}</div>
+    <div class="cap" style="margin-top:10px" data-in>Payments this month. Fincy never sees your bank login.</div>
+  </div></div>
+</section>`;
+
 phone.innerHTML = `
-  ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}
+  ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}${profileHTML}${editProfileHTML}${banksHTML}
   ${statusBar}
   <div class="isl" id="isl"><span class="ck">${ic('check')}</span><span class="msg"><b id="tb"></b><span id="ts"></span></span></div>
   <nav class="nav" id="nav"><span class="ind" id="ind"></span>
@@ -1232,7 +1303,7 @@ phone.innerHTML = `
   <div class="homebar"></div>`;
 
 // ---------- state ----------
-const S = { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, start: 'signed', flow: [], contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm', user: null, otpCode: '482913', failNext: '', sysKind: 'contacts', smsOk: true, sw: 0 }; // split: payment id to the group it was split in ('' for none)
+const S = { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, countdownSecs: 10, start: 'signed', flow: [], contacts: 'ask', tab: 'home', stack: [], hero: 'spent', sheet: null, chooser: false, amount: '', chip: 'Food & dining', cat: 0, split: new Map(), orb: 'calm', user: null, otpCode: '482913', failNext: '', sysKind: 'contacts', smsOk: true, sw: 0, pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' } }; // split: payment id to the group it was split in ('' for none)
 const scr = (n) => $(`[data-s="${n}"]`, phone);
 const reduced = () => html.classList.contains('reduce');
 
@@ -1739,11 +1810,12 @@ function itab(btn) {
 $('#spSearch', phone).addEventListener('input', spWho);
 $('#spGroupName', phone).addEventListener('input', (e) => { S.sp.groupName = e.target.value; spFoot(); });
 phone.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-act],[data-go],[data-open],[data-opt],[data-key],[data-spkey],[data-chip],[data-tab],[data-cat],[data-seg],[data-pay],[data-grp],[data-person],[data-contact],[data-spmode],[data-paid],#scrim');
+  const t = e.target.closest('[data-act],[data-go],[data-open],[data-opt],[data-key],[data-spkey],[data-chip],[data-tab],[data-cat],[data-seg],[data-pay],[data-grp],[data-person],[data-contact],[data-spmode],[data-paid],[data-pin],#scrim');
   if (!t) return;
   if (t.id === 'scrim') return S.chooser ? closeChooser() : closeSheet();
   if (t.dataset.pay) return openSplit(t.dataset.pay);
   if (t.dataset.spkey) return spKey(t.dataset.spkey);
+  if (t.dataset.pin) return pinKey(t.dataset.pin);
   const a = t.dataset.act;
   if (FACT[a]) return FACT[a](t, e);
   if (t.dataset.go) { closeChooser(); return tab(t.dataset.go); }
@@ -1971,6 +2043,69 @@ const FACT = {
   'import-done': () => { flowExit(); Orbs.setState('pay'); },
 };
 
+// ---------- lock, profile, edit profile, bank accounts (spec 5.2, 5.3) ----------
+// wiring rule for every pushed screen: close an open chooser or sheet first, ignore a tap on the screen already on top, then push
+function openScreen(name) {
+  closeChooser(); closeSheet();
+  if (S.stack.length && S.stack[S.stack.length - 1].name === name) return;
+  push(name);
+}
+function moodSync() { const m = $('#moodLine', phone); if (m) m.textContent = MOOD[S.orb]; }
+function profileSync() {
+  const free = S.plan === 'free', b = $('#planBadge', phone);
+  if (!b) return;
+  b.textContent = free ? 'Free' : 'Premium'; b.classList.toggle('ac', !free);
+  $('#profUp', phone).style.display = free ? '' : 'none';
+  $('#profName', phone).textContent = S.profile.name;
+  const m = $('#profMail', phone); m.textContent = S.profile.email; m.style.display = S.profile.email ? '' : 'none';
+  moodSync();
+}
+function huePaint() {
+  $$('#epHue button', phone).forEach((b) => b.setAttribute('aria-pressed', b.dataset.hue === S.hue));
+  ORB_HUE.preview = S.hue; Orbs.recolor('preview');
+}
+function epInit() { S.hue = orbHue('me'); $('#epName', phone).value = S.profile.name; $('#epMail', phone).value = S.profile.email; huePaint(); }
+function pinPaint() { $$('#pinDots i', phone).forEach((d, k) => d.classList.toggle('on', k < S.pinIn.length)); }
+function lockReset() {
+  S.pinIn = ''; S.unlocking = false; pinPaint();
+  $('#lkBio', phone).hidden = false; $('#lkBioFb', phone).hidden = false; $('#lkPin', phone).hidden = true;
+  $('#lkSub', phone).textContent = 'Use your fingerprint or face to continue.'; $('#pinMsg', phone).textContent = 'Enter your 4 digit PIN';
+}
+function unlockOk() { // the orb swells once, then Home enters
+  if (S.unlocking) return;
+  S.unlocking = true;
+  const o = $('[data-f="lock"] .orb', phone);
+  if (!reduced()) o.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 260, easing: E.emph });
+  fLater(flowExit, reduced() ? 0 : 200);
+}
+function pinKey(k) {
+  if (S.unlocking) return;
+  if (k === 'del') S.pinIn = S.pinIn.slice(0, -1);
+  else if (S.pinIn.length < 4) S.pinIn += k;
+  pinPaint();
+  if (S.pinIn.length < 4) return;
+  if (S.pinIn === S.pin) return unlockOk();
+  $('#pinMsg', phone).textContent = 'Wrong PIN. Try again.';
+  fLater(() => { S.pinIn = ''; pinPaint(); }, 300);
+}
+FENTER.lock = lockReset;
+Object.assign(FACT, {
+  profile: () => openScreen('profile'),
+  'edit-profile': () => { epInit(); openScreen('editprofile'); },
+  'open-banks': () => openScreen('banks'),
+  'open-settings': () => { if (scr('settings')) openScreen('settings'); }, // the Settings screen arrives in a later task
+  'hue-pick': (t) => { S.hue = t.dataset.hue; huePaint(); },
+  'save-profile': () => {
+    S.profile.name = $('#epName', phone).value.trim() || S.profile.name; S.profile.email = $('#epMail', phone).value.trim();
+    ORB_HUE.me = S.hue; Orbs.recolor('me'); profileSync();
+    toast('Profile saved', 'Orb colour ' + S.hue);
+    back();
+  },
+  'unlock-bio': () => { $('#lkSub', phone).textContent = 'Verifying…'; fLater(unlockOk, reduced() ? 0 : 450); },
+  'unlock-pin': () => { $('#lkBio', phone).hidden = true; $('#lkBioFb', phone).hidden = true; $('#lkPin', phone).hidden = false; $('#lkSub', phone).textContent = 'Enter your PIN to continue.'; },
+  'pin-back': () => lockReset(),
+});
+
 // ---------- splash ----------
 function splash(next) { // next: flow screen to open after the splash; none lands on Home
   const sp = $('#splash', phone);
@@ -1987,6 +2122,8 @@ function reset(keep) { // keep: a first-run restart keeps the side-panel review 
   flowClose(); Orbs.setState('calm'); $('#splash', phone).classList.add('gone');
   Object.assign(S, { countdownSecs: 10, start: 'signed', user: null });
   if (!keep) Object.assign(S, { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, otpCode: '482913', failNext: '' });
+  Object.assign(S, { pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' } });
+  ORB_HUE.me = 'violet'; ORB_HUE.preview = 'violet'; Orbs.recolor('me'); Orbs.recolor('preview'); epInit();
   syncCtl();
   closeSheet(); closeChooser();
   for (const id of Object.keys(GROUPS)) if (GROUPS[id].added) delete GROUPS[id];
@@ -2017,6 +2154,14 @@ STILLS.otp = () => stillFlow('otp', () => { S.phoneFull = FLOW_PHONE; $('#otpTo'
 STILLS.swipes = () => stillFlow('swipes', () => swSet(0));
 STILLS.sms = () => stillFlow('sms');
 STILLS.import = () => stillFlow('import', () => { importDone(); });
+function stillPush(name) { // a pushed screen as a still: tabs hidden, the screen shown without motion
+  $$('.scr', phone).forEach((x) => x.classList.remove('show')); $('#nav', phone).classList.add('away');
+  profileSync(); const s = scr(name); s.classList.add('show'); s.style.zIndex = 2; enter(s);
+}
+STILLS.lock = () => stillFlow('lock', lockReset);
+STILLS.profile = () => stillPush('profile');
+STILLS.editprofile = () => { epInit(); stillPush('editprofile'); };
+STILLS.banks = () => stillPush('banks');
 function startAs(mode) {
   reset(true); S.start = mode; syncCtl();
   scr('home').classList.add('show');
@@ -2030,6 +2175,7 @@ function syncCtl() {
   press('#startSeg', 'start', S.start); press('#platformSeg', 'platform', S.platform); press('#planSeg', 'plan', S.plan);
   press('#tcSeg', 'tc', S.truecaller ? 'on' : 'off'); press('#orbSeg', 'orbState', S.orb);
   $('#splitsToday').textContent = S.splitsToday;
+  profileSync();
 }
 $('#startSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) startAs(b.dataset.start); });
 $('#platformSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setPlatform(b.dataset.platform); });
