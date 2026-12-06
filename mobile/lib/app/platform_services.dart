@@ -239,6 +239,23 @@ class PlatformSignInService implements SignInService {
     }
   }
 
+  @override
+  Future<void> signOut() async {
+    try {
+      await (await _auth()).signOut();
+    } on Object {
+      // Nothing signed in, or Firebase is not set up in this build.
+    }
+    try {
+      await (_googleInit ??= GoogleSignIn.instance.initialize());
+      await GoogleSignIn.instance.signOut();
+    } on Object {
+      // No Google session to end.
+    }
+    _verificationId = null;
+    _resendToken = null;
+  }
+
   List<int> _randomBytes(int n) {
     final random = Random.secure();
     return List<int>.generate(n, (_) => random.nextInt(256));

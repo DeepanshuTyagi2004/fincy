@@ -60,7 +60,9 @@ class _EditFormState extends ConsumerState<_EditForm> {
       context,
       () => ref.read(profileProvider.notifier).save({
         'name': name,
-        'email': email,
+        // Unchanged: left out. Emptied: null, which clears it. Never ''.
+        if (email != (widget.user.email ?? ''))
+          'email': email.isEmpty ? null : email,
         'orbHue': _hue.name,
       }),
     );

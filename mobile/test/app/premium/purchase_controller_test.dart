@@ -53,6 +53,45 @@ Future<_Rig> _make({
 }
 
 void main() {
+  group('free trial', () {
+    test('is offered unless the store says this user has none', () async {
+      final r = await _make();
+      expect(r.state.trialOffered, isTrue);
+      r.store.catalogue = [
+        const StoreProduct(
+          id: 'premium_yearly',
+          price: '₹749.00',
+          trial: false,
+        ),
+        const StoreProduct(id: 'premium_monthly', price: '₹95.00'),
+      ];
+      await r.ctl.load();
+      expect(r.state.trialOffered, isFalse);
+      r.ctl.select(PremiumPlan.monthly);
+      expect(r.state.trialOffered, isTrue);
+    });
+
+    test('buy asks the store for the trial only when it is offered', () async {
+      final r = await _make();
+      r.store.catalogue = [
+        const StoreProduct(
+          id: 'premium_yearly',
+          price: '₹749.00',
+          trial: false,
+        ),
+        const StoreProduct(id: 'premium_monthly', price: '₹95.00'),
+      ];
+      await r.ctl.load();
+      await r.ctl.buy();
+      // The first sheet was dismissed.
+      r.store.emit(_bought(StorePurchaseStatus.cancelled));
+      await pumpEventQueue();
+      r.ctl.select(PremiumPlan.monthly);
+      await r.ctl.buy();
+      expect(r.store.trials, [false, true]);
+    });
+  });
+
   group('prices', () {
     test('come from the store', () async {
       final r = await _make();

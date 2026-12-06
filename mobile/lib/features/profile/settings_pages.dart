@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
+import '../../app/import_controller.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/profile_tokens.dart';
@@ -15,6 +16,7 @@ import '../../widgets/orb.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/states.dart';
 import '../shell/not_found_page.dart';
+import '../splits/upi.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';
 
@@ -382,6 +384,7 @@ class _ConfirmScreen extends StatefulWidget {
     required this.confirmLabel,
     required this.destructive,
     required this.action,
+    this.extra = const [],
     this.secondLabel,
     this.secondAction,
   });
@@ -391,6 +394,9 @@ class _ConfirmScreen extends StatefulWidget {
   final String confirmLabel;
   final bool destructive;
   final Future<void> Function() action;
+
+  /// Further notes under the message.
+  final List<Widget> extra;
   final String? secondLabel;
   final Future<void> Function()? secondAction;
 
@@ -420,6 +426,7 @@ class _ConfirmScreenState extends State<_ConfirmScreen> {
           widget.message,
           style: text.bodyMedium!.copyWith(color: context.fincyColors.text2),
         ),
+        ...widget.extra,
         const SizedBox(height: Space.s24),
         FincyButton(
           label: widget.confirmLabel,
@@ -446,6 +453,9 @@ class _ConfirmScreenState extends State<_ConfirmScreen> {
     );
   }
 }
+
+/// Apple's page for cancelling a subscription.
+const _manageSubscriptionsUrl = 'https://apps.apple.com/account/subscriptions';
 
 class _SignOutSection extends ConsumerWidget {
   const _SignOutSection();
@@ -515,17 +525,42 @@ class _DeleteSectionState extends ConsumerState<_DeleteSection> {
           const SizedBox(height: Space.s24),
           FincyButton(
             label: l10n.deleteDataRemainsContinue,
-            onPressed: ref.read(accountActionsProvider).signOut,
+            onPressed: ref.read(accountActionsProvider).leave,
           ),
         ],
       );
     }
+    final entitlement = ref.watch(entitlementProvider);
+    final subscribed = entitlement.premium && entitlement.source != 'referral';
+    final ios = ref.watch(platformProvider) == TargetPlatform.iOS;
+    final text = Theme.of(context).textTheme;
     return _ConfirmScreen(
       title: l10n.deleteTitle,
       message: l10n.deleteMessage,
       confirmLabel: l10n.deleteConfirm,
       destructive: true,
       action: _delete,
+      extra: [
+        if (subscribed) ...[
+          const SizedBox(height: Space.s16),
+          Text(
+            ios ? l10n.deleteSubscriptionIos : l10n.deleteSubscriptionAndroid,
+            key: const ValueKey('delete-subscription'),
+            style: text.bodyMedium!.copyWith(color: context.fincyColors.text2),
+          ),
+          if (ios) ...[
+            const SizedBox(height: Space.s12),
+            FincyButton(
+              key: const ValueKey('delete-manage-subscription'),
+              label: l10n.deleteManageSubscription,
+              kind: FincyButtonKind.secondary,
+              onPressed: () => ref.read(urlOpenerProvider)(
+                Uri.parse(_manageSubscriptionsUrl),
+              ),
+            ),
+          ],
+        ],
+      ],
     );
   }
 }

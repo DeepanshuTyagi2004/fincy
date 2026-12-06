@@ -44,6 +44,7 @@ class PurchaseState {
   const PurchaseState({
     this.plan = PremiumPlan.yearly,
     this.storePrices = const {},
+    this.trials = const {},
     this.progress = PurchaseProgress.idle,
   });
 
@@ -51,7 +52,14 @@ class PurchaseState {
 
   /// Prices the store reported, by plan. Missing plans show the fallback.
   final Map<PremiumPlan, String> storePrices;
+
+  /// Plans the store says start with a free trial for this user.
+  final Map<PremiumPlan, bool> trials;
   final PurchaseProgress progress;
+
+  /// Whether buying the chosen plan starts a trial. Unknown (no store answer)
+  /// counts as yes, as before.
+  bool get trialOffered => trials[plan] ?? true;
 
   String priceOf(PremiumPlan p) => storePrices[p] ?? p.fallbackPrice;
 
@@ -62,10 +70,12 @@ class PurchaseState {
   PurchaseState copyWith({
     PremiumPlan? plan,
     Map<PremiumPlan, String>? storePrices,
+    Map<PremiumPlan, bool>? trials,
     PurchaseProgress? progress,
   }) => PurchaseState(
     plan: plan ?? this.plan,
     storePrices: storePrices ?? this.storePrices,
+    trials: trials ?? this.trials,
     progress: progress ?? this.progress,
   );
 }
@@ -107,6 +117,11 @@ class PurchaseController extends Notifier<PurchaseState> {
             for (final f in found)
               if (f.id == p.productId) p: f.price,
         },
+        trials: {
+          for (final p in PremiumPlan.values)
+            for (final f in found)
+              if (f.id == p.productId) p: f.trial,
+        },
       );
     } on Object {
       // The fallback prices stay.
@@ -119,7 +134,11 @@ class PurchaseController extends Notifier<PurchaseState> {
     try {
       final me = await ref.read(apiClientProvider).get('/v1/me');
       final id = (me as Map<String, Object?>)['id'] as String;
-      await _store.buy(state.plan.productId, accountId: id);
+      await _store.buy(
+        state.plan.productId,
+        accountId: id,
+        trial: state.trialOffered,
+      );
     } on Object {
       // Includes /v1/me failing, so no purchase starts unlinked.
       state = state.copyWith(progress: PurchaseProgress.error);

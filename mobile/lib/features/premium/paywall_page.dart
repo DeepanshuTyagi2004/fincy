@@ -52,10 +52,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
       l10n.paywallFeatureTrends,
       l10n.paywallFeatureBudgets,
       l10n.paywallFeatureRecurring,
-      l10n.paywallFeatureAlerts,
       l10n.paywallFeatureSplits,
-      l10n.paywallFeatureCategories,
-      l10n.paywallFeatureExport,
     ];
     final message = switch (state.progress) {
       PurchaseProgress.idle => null,
@@ -229,7 +226,9 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                 else ...[
                   FincyButton(
                     key: const ValueKey('paywall-buy'),
-                    label: l10n.paywallStartTrial,
+                    label: state.trialOffered
+                        ? l10n.paywallStartTrial
+                        : l10n.paywallSubscribe,
                     onPressed: state.busy ? null : controller.buy,
                   ),
                   FincyButton(

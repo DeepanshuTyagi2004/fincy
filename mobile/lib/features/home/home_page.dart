@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/clock.dart';
 import '../../app/format.dart';
 import '../../app/import_controller.dart';
+import '../../app/key_store.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_motion.dart';
@@ -22,6 +25,7 @@ import '../../widgets/glass_panel.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../shell/coming_soon_sheet.dart';
+import '../splits/pending_settle.dart';
 import 'hero_card.dart';
 import 'home_header.dart';
 import 'home_backdrop.dart';
@@ -50,6 +54,28 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   /// Drives the hero art, which scrolls with the page.
   final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _resumeSettle());
+  }
+
+  /// A "Did you pay?" question left open (the app was locked or restarted
+  /// while the UPI app was in front) is asked again on the settle screen.
+  Future<void> _resumeSettle() async {
+    final KeyStore keys;
+    try {
+      keys = ref.read(keyStoreProvider);
+    } on Object {
+      return;
+    }
+    final pending = await PendingSettleStore(keys).read();
+    if (!mounted || pending == null) return;
+    unawaited(
+      context.push(Routes.settleOf(pending.personId, groupId: pending.groupId)),
+    );
+  }
 
   @override
   void dispose() {

@@ -957,7 +957,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutMessage =>
-      'Your payments stay on this phone. You sign in again to use Fincy.';
+      'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings your payments back.';
 
   @override
   String get signOutConfirm => 'Sign out';
@@ -1444,22 +1444,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paywallFeatureTrends => 'Trends, cash flow and year view';
 
   @override
-  String get paywallFeatureBudgets => 'Per-category budgets and savings goals';
+  String get paywallFeatureBudgets => 'Per-category budgets';
 
   @override
   String get paywallFeatureRecurring => 'Recurring and subscription detection';
 
   @override
-  String get paywallFeatureAlerts => 'Unusual-spend alerts';
-
-  @override
   String get paywallFeatureSplits => 'Unlimited splits';
-
-  @override
-  String get paywallFeatureCategories => 'Custom categories';
-
-  @override
-  String get paywallFeatureExport => 'CSV and PDF export';
 
   @override
   String get paywallStartTrial => 'Start 7-day free trial';
@@ -1997,4 +1988,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsJoinFull => 'This group is full, so no one else can join.';
+
+  @override
+  String get reverifyBody =>
+      'Type the mobile number on your Fincy account. We send it a code to confirm it is you.';
+
+  @override
+  String reverifyHint(String phone) {
+    return 'Your account number is $phone.';
+  }
+
+  @override
+  String get reverifySend => 'Send code';
+
+  @override
+  String get signInReferralToggle => 'Have an invite code?';
+
+  @override
+  String get signInReferralField => 'Invite code';
+
+  @override
+  String get signInErrorReferral =>
+      'That invite code does not look right. Check it, or clear the field.';
+
+  @override
+  String get paywallSubscribe => 'Subscribe';
+
+  @override
+  String get deleteSubscriptionAndroid =>
+      'You have a Premium subscription. Deleting your account cancels its renewal on Google Play.';
+
+  @override
+  String get deleteSubscriptionIos =>
+      'You have a Premium subscription, and deleting your account does not cancel it. Cancel it in your App Store subscriptions first, or Apple keeps charging you.';
+
+  @override
+  String get deleteManageSubscription => 'Manage subscription';
+
+  @override
+  String get splitsNotConnected =>
+      'You can add people you share a group with. Invite others with a code.';
+
+  @override
+  String get splitsNotConnectedAction => 'Invite with a code';
 }

@@ -48,7 +48,7 @@ void main() {
         ],
       );
       expect(find.text('Aarav Sharma'), findsOneWidget);
-      expect(find.text('+91 98765 43210'), findsOneWidget);
+      expect(find.text('+91 ••••• •3210'), findsOneWidget);
       expect(find.text('Steady saver'), findsOneWidget);
       expect(find.text('Premium'), findsOneWidget);
       expect(find.text('50%'), findsOneWidget);
@@ -129,8 +129,9 @@ void main() {
   });
 
   group('edit profile', () {
-    Future<ProfileRig> open(WidgetTester tester) async {
+    Future<ProfileRig> open(WidgetTester tester, {String? email}) async {
       final rig = await _rig();
+      rig.user = userJson(email: email);
       final engine = await openEngine(tester);
       await rig.pump(tester, engine);
       await tester.tap(find.byTooltip('Edit profile'));
@@ -158,6 +159,30 @@ void main() {
         'orbHue': 'rose',
       });
       expect(find.text('Orb colour'), findsNothing);
+    });
+
+    shellTest('no email: saving sends no email at all, never an empty one', (
+      tester,
+    ) async {
+      final rig = await open(tester);
+      rig.api.on('PATCH', '/v1/me', (_) => FakeReply(200, rig.user));
+      await tester.enterText(find.byType(TextField).first, 'Aarav S');
+      await tapText(tester, 'Save');
+      final patch = rig.api.requests.firstWhere((r) => r.method == 'PATCH');
+      expect(patch.body, {'name': 'Aarav S', 'orbHue': 'azure'});
+    });
+
+    shellTest('emptying the email sends null to clear it', (tester) async {
+      final rig = await open(tester, email: 'a@b.in');
+      rig.api.on('PATCH', '/v1/me', (_) => FakeReply(200, rig.user));
+      await tester.enterText(find.byType(TextField).last, '');
+      await tapText(tester, 'Save');
+      final patch = rig.api.requests.firstWhere((r) => r.method == 'PATCH');
+      expect(patch.body, {
+        'name': 'Aarav Sharma',
+        'email': null,
+        'orbHue': 'azure',
+      });
     });
 
     shellTest('empty name and a bad email are refused before sending', (

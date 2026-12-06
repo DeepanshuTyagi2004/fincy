@@ -923,7 +923,7 @@
   "planFreeBody": "You are on the Free plan.",
   "planUpgrade": "Upgrade to Premium",
   "signOutTitle": "Sign out?",
-  "signOutMessage": "Your payments stay on this phone. You sign in again to use Fincy.",
+  "signOutMessage": "This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings your payments back.",
   "signOutConfirm": "Sign out",
   "signOutAll": "Sign out of all devices",
   "deleteTitle": "Delete your account?",
@@ -1544,7 +1544,7 @@
   "@paywallFeatureTrends": {
     "description": "Premium benefit."
   },
-  "paywallFeatureBudgets": "Per-category budgets and savings goals",
+  "paywallFeatureBudgets": "Per-category budgets",
   "@paywallFeatureBudgets": {
     "description": "Premium benefit."
   },
@@ -1552,20 +1552,8 @@
   "@paywallFeatureRecurring": {
     "description": "Premium benefit."
   },
-  "paywallFeatureAlerts": "Unusual-spend alerts",
-  "@paywallFeatureAlerts": {
-    "description": "Premium benefit."
-  },
   "paywallFeatureSplits": "Unlimited splits",
   "@paywallFeatureSplits": {
-    "description": "Premium benefit."
-  },
-  "paywallFeatureCategories": "Custom categories",
-  "@paywallFeatureCategories": {
-    "description": "Premium benefit."
-  },
-  "paywallFeatureExport": "CSV and PDF export",
-  "@paywallFeatureExport": {
     "description": "Premium benefit."
   },
   "paywallStartTrial": "Start 7-day free trial",
@@ -2289,5 +2277,58 @@
   "splitsJoinFull": "This group is full, so no one else can join.",
   "@splitsJoinFull": {
     "description": "Join screen: group_full."
+  },
+  "reverifyBody": "Type the mobile number on your Fincy account. We send it a code to confirm it is you.",
+  "@reverifyBody": {
+    "description": "Re-verify screen: asks for the phone number."
+  },
+  "reverifyHint": "Your account number is {phone}.",
+  "@reverifyHint": {
+    "description": "Re-verify screen: the masked number on the account.",
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "reverifySend": "Send code",
+  "@reverifySend": {
+    "description": "Re-verify screen: sends the code."
+  },
+  "signInReferralToggle": "Have an invite code?",
+  "@signInReferralToggle": {
+    "description": "Sign-in: reveals the invite code field."
+  },
+  "signInReferralField": "Invite code",
+  "@signInReferralField": {
+    "description": "Sign-in: invite code field label."
+  },
+  "signInErrorReferral": "That invite code does not look right. Check it, or clear the field.",
+  "@signInErrorReferral": {
+    "description": "Sign-in: the invite code is not shaped like one."
+  },
+  "paywallSubscribe": "Subscribe",
+  "@paywallSubscribe": {
+    "description": "Main button of the paywall when no free trial is on offer."
+  },
+  "deleteSubscriptionAndroid": "You have a Premium subscription. Deleting your account cancels its renewal on Google Play.",
+  "@deleteSubscriptionAndroid": {
+    "description": "Delete account: Android subscription note."
+  },
+  "deleteSubscriptionIos": "You have a Premium subscription, and deleting your account does not cancel it. Cancel it in your App Store subscriptions first, or Apple keeps charging you.",
+  "@deleteSubscriptionIos": {
+    "description": "Delete account: iPhone subscription note."
+  },
+  "deleteManageSubscription": "Manage subscription",
+  "@deleteManageSubscription": {
+    "description": "Delete account: opens the App Store subscriptions page."
+  },
+  "splitsNotConnected": "You can add people you share a group with. Invite others with a code.",
+  "@splitsNotConnected": {
+    "description": "Splits: the server refused because the person shares no group with the user."
+  },
+  "splitsNotConnectedAction": "Invite with a code",
+  "@splitsNotConnectedAction": {
+    "description": "Splits: opens the invite-code flow after not_connected."
   }
 }

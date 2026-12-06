@@ -1,14 +1,21 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:fincy/app/routes.dart';
+import 'package:fincy/features/lock/app_lock.dart';
+import 'package:fincy/features/splits/pending_settle.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/features/splits/upi.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
+import '../../support/memory_key_store.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -42,6 +49,31 @@ void main() {
       // Back on the person, and the balances were asked for again.
       expect(find.byType(PersonPage), findsOneWidget);
       expect(api.count('GET', '/v1/balances'), 2);
+    });
+
+    shellTest('not_connected says why, with no pointless retry', (
+      tester,
+    ) async {
+      final api = splitsApi()
+        ..on(
+          'POST',
+          '/v1/settlements',
+          (_) => const FakeReply(403, {'error': 'not_connected'}),
+        );
+      await openSplits(tester, api, location: '/settle/$rohanId');
+      await tester.tap(find.text('Record a payment I received'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'You can add people you share a group with. Invite others with a code.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Try again'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('not-connected-invite')),
+        findsOneWidget,
+      );
     });
 
     shellTest('a partial amount is sent, a bad one is refused', (tester) async {
@@ -128,6 +160,122 @@ void main() {
       expect(_settlements(api), [
         {'withUserId': priyaId, 'paise': 35000, 'direction': 'paid'},
       ]);
+    });
+
+    shellTest('the lock is off while the UPI app is open, and back after', (
+      tester,
+    ) async {
+      final api = _api();
+      final keys = await openSplits(
+        tester,
+        api,
+        location: '/settle/$priyaId',
+        overrides: [urlOpenerProvider.overrideWithValue((_) async => true)],
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SettlePage)),
+      );
+      expect(container.read(lockSuspendedProvider), isFalse);
+      await enterVpa(tester, 'priya@okbank');
+      await tester.tap(find.text('Pay via UPI'));
+      await tester.pumpAndSettle();
+      expect(container.read(lockSuspendedProvider), isTrue);
+      final stored = await PendingSettleStore(keys).read();
+      expect((stored?.personId, stored?.paise), (priyaId, 35000));
+      await tester.tap(find.text('No, not yet'));
+      await tester.pumpAndSettle();
+      expect(container.read(lockSuspendedProvider), isFalse);
+      expect(await PendingSettleStore(keys).read(), isNull);
+    });
+
+    shellTest('a question left open is asked again when Home opens', (
+      tester,
+    ) async {
+      final api = _api();
+      final keys = MemoryKeyStore();
+      await PendingSettleStore(keys).write(
+        const PendingSettle(
+          personId: priyaId,
+          name: 'Priya Nair',
+          paise: 35000,
+        ),
+      );
+      await openSplits(tester, api, location: '/home', keys: keys);
+      await tester.pumpAndSettle();
+      expect(find.text('Did you pay ₹350.00 to Priya Nair?'), findsOneWidget);
+      await tester.tap(find.text('Yes, I paid'));
+      await tester.pumpAndSettle();
+      expect(_settlements(api), [
+        {'withUserId': priyaId, 'paise': 35000, 'direction': 'paid'},
+      ]);
+      expect(await PendingSettleStore(keys).read(), isNull);
+    });
+
+    shellTest('a stored question for someone else is left alone', (
+      tester,
+    ) async {
+      final keys = MemoryKeyStore();
+      await PendingSettleStore(keys).write(
+        const PendingSettle(
+          personId: priyaId,
+          name: 'Priya Nair',
+          paise: 35000,
+        ),
+      );
+      await openSplits(
+        tester,
+        _api(),
+        location: '/settle/$rohanId',
+        keys: keys,
+      );
+      expect(find.textContaining('Did you pay'), findsNothing);
+      expect((await PendingSettleStore(keys).read())?.personId, priyaId);
+    });
+
+    shellTest('no UPI app releases the lock and clears the question', (
+      tester,
+    ) async {
+      final keys = await openSplits(
+        tester,
+        _api(),
+        location: '/settle/$priyaId',
+        overrides: [urlOpenerProvider.overrideWithValue((_) async => false)],
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SettlePage)),
+      );
+      await enterVpa(tester, 'priya@okbank');
+      await tester.tap(find.text('Pay via UPI'));
+      await tester.pumpAndSettle();
+      expect(container.read(lockSuspendedProvider), isFalse);
+      expect(await PendingSettleStore(keys).read(), isNull);
+    });
+
+    shellTest('leaving while the UPI app is open frees the lock', (
+      tester,
+    ) async {
+      final api = _api();
+      final gate = Completer<bool>();
+      final keys = await openSplits(
+        tester,
+        api,
+        location: '/settle/$priyaId',
+        overrides: [urlOpenerProvider.overrideWithValue((_) => gate.future)],
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SettlePage)),
+      );
+      await enterVpa(tester, 'priya@okbank');
+      await tester.tap(find.text('Pay via UPI'));
+      await tester.pump();
+      expect(container.read(lockSuspendedProvider), isTrue);
+      // The page goes away (a restart would do the same) before the answer.
+      GoRouter.of(tester.element(find.byType(SettlePage))).go(Routes.splits);
+      await tester.pumpAndSettle();
+      gate.complete(true);
+      await tester.pumpAndSettle();
+      expect(container.read(lockSuspendedProvider), isFalse);
+      expect(await PendingSettleStore(keys).read(), isNotNull);
     });
 
     shellTest('answering no records nothing', (tester) async {
