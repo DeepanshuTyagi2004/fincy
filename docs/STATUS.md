@@ -29,6 +29,11 @@ Known gaps from review (deferred, small): cancelling an import takes up to one p
 
 Candidates. The order is not agreed. Confirm with the owner before starting one.
 
+Follow-ups from the milestone 1 follow-up review:
+
+- Before iOS ingestion: a transient Keychain read error makes `bootstrap` create a new key and set the old ledger aside (#60). On Android the ledger is rebuilt from SMS; on iOS it is not, so revisit (retry or distinguish "missing" from "unreadable") before iOS holds data that cannot be rebuilt.
+- Each catch-up re-reads up to 50 stored messages (#59), so `ingest_stats` and `ImportDone` counts include them as duplicates. Nothing user-facing shows these counts today; fix before showing them.
+
 Candidates:
 
 - Live SMS: `SmsReceiver`, `PendingQueue`, drain workers and the headless engine host (ARCHITECTURE.md §4).
@@ -44,6 +49,7 @@ Candidates:
 Proposals and questions that need an owner decision. Once decided, move the result to `DECISIONS.md` and remove it here.
 
 - **Run the app on the Android emulator** with the "Fincy (Android emulator)" launch config (Run and Debug; start the emulator first). Check the real SMS permission prompt, the history import and the catch-up on resume. None of this is tested on a device yet.
+- **Build iOS once on a Mac with Xcode:** `ContractHost.swift` (`excludeFromBackup`, #60) was written without Xcode and has never been compiled.
 - **Chooser layout refinement:** the final review moved Split and Add expense inside the chooser card as its bottom row (the spec sketch had them under the card). Keep it or move them back.
 - **Before splits ship:** the contacts permission must be covered in `GOOGLE_PLAY_COMPLIANCE.md` and the iOS privacy details (#43).
 - The order of the "Next up" items.
