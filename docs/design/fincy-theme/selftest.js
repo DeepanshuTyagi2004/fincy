@@ -681,6 +681,34 @@
     ok(/wrong/i.test(text('#pinMsg')), 'no wrong message'); await wait(400);
     click('[data-pin="2"]'); ok(!/wrong/i.test(text('#pinMsg')), 'wrong message stays');
   });
+  check('search opens all transactions and filters', async () => {
+    click('[data-act="search"]'); await wait(100);
+    ok(document.querySelector('[data-s="alltx"]').classList.contains('show'), 'no alltx');
+    const n0 = document.querySelectorAll('[data-s="alltx"] .tx').length;
+    const s = document.querySelector('#txSearch'); s.value = 'swiggy'; s.dispatchEvent(new Event('input', { bubbles: true })); await wait(50);
+    const rows = [...document.querySelectorAll('[data-s="alltx"] .tx')];
+    ok(rows.length > 0 && rows.length < n0 && rows.every((r) => /swiggy/i.test(r.textContent)), 'filter');
+  });
+  check('search with no match shows the empty state', async () => {
+    click('[data-act="search"]'); await wait(100);
+    const s = document.querySelector('#txSearch'); s.value = 'zzzz'; s.dispatchEvent(new Event('input', { bubbles: true })); await wait(50);
+    ok(!document.querySelector('[data-s="alltx"] .tx') && /no payments/i.test(document.querySelector('[data-s="alltx"]').textContent), 'no empty state');
+  });
+  check('free plan hides history older than 3 months behind a lock', async () => {
+    window.__fincy.setPlan('free'); click('[data-act="alltx"]'); await wait(100);
+    ok(document.querySelector('[data-s="alltx"] .locked'), 'no lock');
+    ok(!document.querySelector('[data-s="alltx"] [data-month="2026-08"]'), 'old month shown');
+  });
+  check('bell opens inbox; categorise item opens the categorise sheet', async () => {
+    click('[data-act="inbox"]'); await wait(100);
+    ok(document.querySelector('[data-s="inbox"]').classList.contains('show'), 'no inbox');
+    click('[data-act="notif-open"][data-kind="categorise"]'); await wait(100);
+    ok(window.__fincy.S.sheet === 'cat', 'no cat sheet');
+  });
+  check('mark all read clears unread', async () => {
+    click('[data-act="inbox"]'); await wait(100); click('[data-act="mark-read"]');
+    ok(!document.querySelector('[data-s="inbox"] .unread'), 'still unread');
+  });
   // ---- end of checks ----
 
   (async () => {

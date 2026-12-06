@@ -29,12 +29,12 @@
   --ring:conic-gradient(#5CC8B2,#1E1E21,#8E8E96,#0E3A33,#5CC8B2);
   --amb1:rgba(92,200,178,.2);--amb2:rgba(150,150,160,.12);
   --nav-shadow:0 16px 40px rgba(0,0,0,.25);--scrim:rgba(0,0,0,.5);--board:#050506;--frame:#26262A;--selected:#F4F4F5;--on-selected:#0B0B0C;
-  --cat-a:#DADADE;--cat-b:#7A7A82;
+  --cat-a:#DADADE;--cat-b:#7A7A82;--error:#FF8A80;
 }
 :root[data-theme=light]{
   color-scheme:light;
   --bg:#EFEFEC;--surface:#FFFFFF;--surface-2:#EDEDEA;--surface-3:#E0E0DC;--line:rgba(0,0,0,.06);
-  --text:#111113;--text-2:#5C5C64;--text-3:#6A6A72;--accent:#0A7363;--on-accent:#FFFFFF;--accent-soft:#DDF0EB;
+  --error:#B3261E;--text:#111113;--text-2:#5C5C64;--text-3:#6A6A72;--accent:#0A7363;--on-accent:#FFFFFF;--accent-soft:#DDF0EB;
   --glass:rgba(255,255,255,.82);--glass-2:rgba(255,255,255,.8);--glass-line:rgba(0,0,0,.06);--glass-hi:rgba(255,255,255,1);
   --glass-shadow:0 1px 2px rgba(17,17,19,.05),0 10px 28px rgba(17,17,19,.07);--ink:#121214;--nav-shadow:0 2px 6px rgba(17,17,19,.06),0 16px 40px rgba(17,17,19,.12);--hero-glass:rgba(255,255,255,.66);--nav-glass:rgba(255,255,255,.66);--sheet:rgba(255,255,255,.92);
   --dm-off:rgba(0,0,0,.05);--dm-on:#A3A3AA;--wedge:rgba(0,0,0,.07);
@@ -442,7 +442,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .pin{display:flex;gap:14px;justify-content:center;margin-top:4px}.pin i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--text-3);transition:background var(--d-s),border-color var(--d-s)}.pin i.on{background:var(--accent);border-color:var(--accent)}
 .fs .keys{margin:6px 0 0}.fs .keys button{height:52px}
 #sh-signout:not(.on):not(.closing),#sh-wipe:not(.on):not(.closing){box-shadow:none} /* resting sheets sit just below the screen; their shadows must not stack on the tab bar */
-.drow.btnrow{width:100%;text-align:left}.drow.btnrow>svg:last-child:not(:first-child){transform:rotate(-90deg);width:16px;height:16px;color:var(--text-3)}.drow .l.t{color:var(--text);font-size:15px}.drow.dng .l,.drow.dng svg{color:var(--neg,#E5604D)}
+.drow.btnrow{width:100%;text-align:left}.drow.btnrow>svg:last-child:not(:first-child){transform:rotate(-90deg);width:16px;height:16px;color:var(--text-3)}.drow .l.t{color:var(--text);font-size:15px}.drow.dng .l,.drow.dng svg{color:var(--error)}
+.nt{width:100%;text-align:left;align-items:flex-start}.nt .ud{flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;background:var(--accent)}.nt:not(.unread) .ud{visibility:hidden}
+.nt .l{flex:1;min-width:0}.nt .ti{display:block;font-size:15px;font-weight:500;color:var(--text)}.nt.unread .ti{font-weight:600}.nt .bd{display:block;font-size:13px;color:var(--text-2);margin-top:2px}.nt .at{display:block;font-size:12px;color:var(--text-3);margin-top:4px}
+.dayh{margin:16px 0 0;font-size:12.5px;color:var(--text-3)}
+.txe{text-align:center;padding:48px 0;color:var(--text-2);font-size:14px}.txe b{display:block;font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px}
+.locked{margin-top:18px;padding:18px;text-align:center}.locked .btn{margin-top:12px}
 .stbar{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden;margin-top:14px}.stbar i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width 900ms var(--e-std)}
 .reduce .drow .tg,.reduce .drow .tg::after,.reduce .stbar i{transition-duration:1ms!important}
 .hue{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:10px}.hue button{justify-self:center;border-radius:50%;padding:4px;box-shadow:0 0 0 2px transparent;transition:box-shadow var(--d-s)}.hue button[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
@@ -797,7 +802,7 @@ const homeHTML = `
     <div style="position:relative" class="top">
       <div class="pad row between hdr" data-in>
         <div class="row g12">${legacyAv ? '<span class="av" data-act="profile"><span>A</span></span>' : `<span class="av o" data-act="profile">${orb('me', 46, { label: 'Aarav' })}</span>`}<div><div style="font-size:13px;color:var(--text-2)">Good evening</div><div style="font-size:18px;font-weight:600;letter-spacing:-.01em">Aarav</div></div></div>
-        <div class="row g8"><button class="gb p" aria-label="Search">${ic('search')}</button><button class="gb p" aria-label="Notifications">${ic('bell')}<span class="dot"></span></button></div>
+        <div class="row g8"><button class="gb p" data-act="search" aria-label="Search">${ic('search')}</button><button class="gb p" data-act="inbox" aria-label="Notifications">${ic('bell')}<span class="dot"></span></button></div>
       </div>
       <div class="pad"><div class="hero-wrap" data-in><div class="hero">
         <div class="lbl" id="heroLbl">Spent in December</div>
@@ -816,7 +821,7 @@ const homeHTML = `
         <div style="margin-top:18px;display:flex;justify-content:center">${dmBars([4, 6, 5, 8, 5, 7, 3], { rows: 8, cols: 3, step: 12.6, r: 3.6, gap: 8, accent: 3 })}</div>
         <div class="days"><span>Mon</span><span>Tue</span><span>Wed</span><span class="on">Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
       </div>
-      <div class="row between" style="margin:24px 0 2px" data-in><div class="h2">Recent</div><span class="link">See all</span></div>
+      <div class="row between" style="margin:24px 0 2px" data-in><div class="h2">Recent</div><span class="link" data-act="alltx" role="button" tabindex="0">See all</span></div>
       <div id="recent">
       ${txRow({ id: 'tx-swiggy', icon: 'food', name: 'Swiggy', sub: 'Food &amp; dining · 9:42 PM', amt: inr(486, { sign: '-' }) })}
       ${txRow({ id: 'tx-rajesh', icon: 'send', name: 'rajesh.k@okhdfcbank', sub: 'UPI · 1:15 PM', amt: inr(1200, { sign: '-' }), chip: 'Pick category' })}
@@ -1383,6 +1388,26 @@ const deleteHTML = `
     <div id="delDone" hidden style="text-align:center;margin-top:60px"><div class="h2">Account deleted</div><p class="sub" style="margin:10px 0 0;font-size:14px;color:var(--text-2)">Taking you back to sign in.</p></div>
   </div></div>
 </section>`;
+const allTxHTML = `
+<section class="scr" data-s="alltx">
+  ${amb('right:-60px;top:60px', 'left:-90px;top:500px')}
+  <div class="scroll"><div class="pad top">
+    ${hdr('All transactions')}
+    <div class="sp-search" data-in>${ic('search')}<input class="sp-note" id="txSearch" type="search" placeholder="Search payments" autocomplete="off" aria-label="Search payments"></div>
+    <div class="chips" id="txChips" style="margin-top:12px" data-in></div>
+    <div id="txList"></div>
+    <div class="gc locked" id="txLock" hidden><div class="h2" style="font-size:16px">Older payments are on Premium</div><p class="sub" style="margin:6px 0 0;font-size:13.5px;color:var(--text-2)">Free shows the last 3 months. Premium keeps your full history.</p><button class="btn pr p" data-act="paywall">Unlock with Premium</button></div>
+  </div></div>
+</section>`;
+const inboxHTML = `
+<section class="scr" data-s="inbox">
+  ${amb('left:-60px;top:40px', 'right:-80px;top:460px')}
+  <div class="scroll"><div class="pad top">
+    <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Notifications</div><button class="pill p" data-act="mark-read">Mark all read</button></div>
+    <div class="gc" id="ntList" style="margin-top:18px" data-in></div>
+    <div class="txe" id="ntEmpty" hidden><b>You are all caught up</b>New alerts show up here.</div>
+  </div></div>
+</section>`;
 const signoutSheet = `
 <div class="sheet" id="sh-signout" role="dialog" aria-label="Sign out">
   <div class="handle"></div>
@@ -1399,7 +1424,7 @@ const wipeSheet = `
 </div>`;
 
 phone.innerHTML = `
-  ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}${profileHTML}${editProfileHTML}${banksHTML}${settingsHTML}${setNotifHTML}${setPrivacyHTML}${setCatsHTML}${stmtHTML}${deleteHTML}
+  ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}${profileHTML}${editProfileHTML}${banksHTML}${settingsHTML}${setNotifHTML}${setPrivacyHTML}${setCatsHTML}${stmtHTML}${deleteHTML}${allTxHTML}${inboxHTML}
   ${statusBar}
   <div class="isl" id="isl"><span class="ck">${ic('check')}</span><span class="msg"><b id="tb"></b><span id="ts"></span></span></div>
   <nav class="nav" id="nav"><span class="ind" id="ind"></span>
@@ -2305,6 +2330,93 @@ function splash(next) { // next: flow screen to open after the splash; none land
   spLater(handoff, 1800);
   spLater(() => sp.classList.add('gone'), 2300);
 }
+// ---------- all transactions and notifications (spec 5.4) ----------
+const TODAY = '2026-12-06', FREE_FROM = '2026-09-06'; // Free lists the last 3 months; today in the prototype is 2026-12-06 (IST)
+const TX_ICON = { 'Food & dining': 'food', Groceries: 'cart', Rent: 'rent', Shopping: 'bag', Travel: 'car', Bills: 'zap', Income: 'wallet', Transfers: 'send' };
+const TX_MONTHLY = [ // day, time, merchant, base paise, dir, category, bank
+  [1, '09:00', 'Salary · Acme Labs', 8500000, 'in', 'Income', 'HDFC Bank'], [1, '10:30', 'Airtel postpaid', 59900, 'out', 'Bills', 'HDFC Bank'],
+  [3, '11:00', 'Rent · Landlord', 1800000, 'out', 'Rent', 'ICICI Bank'], [8, '21:10', 'Swiggy', 42000, 'out', 'Food & dining', 'HDFC Bank'],
+  [11, '19:00', 'BESCOM electricity', 300000, 'out', 'Bills', 'HDFC Bank'], [14, '08:30', 'Uber', 38000, 'out', 'Travel', 'ICICI Bank'],
+  [17, '20:40', 'Swiggy', 51000, 'out', 'Food & dining', 'HDFC Bank'], [19, '18:40', 'DMart', 215600, 'out', 'Groceries', 'HDFC Bank'],
+  [22, '10:20', 'Blue Tokai Coffee', 64000, 'out', 'Food & dining', 'ICICI Bank'], [24, '15:00', 'Amazon', 129900, 'out', 'Shopping', 'ICICI Bank'],
+  [26, '13:05', 'Swiggy', 36500, 'out', 'Food & dining', 'HDFC Bank'],
+];
+const TX_DEC = [ // December to date: the first four rows match Home's recent list and the chooser
+  [6, '21:42', 'Swiggy', 48600, 'out', 'Food & dining', 'HDFC Bank'], [6, '16:05', 'BESCOM electricity', 324000, 'out', 'Bills', 'HDFC Bank'],
+  [6, '13:15', 'rajesh.k@okhdfcbank', 120000, 'out', 'Uncategorised', 'HDFC Bank'], [5, '10:20', 'Blue Tokai Coffee', 64000, 'out', 'Food & dining', 'ICICI Bank'],
+  [3, '20:05', 'Uber', 38000, 'out', 'Travel', 'ICICI Bank'], [2, '18:40', 'DMart', 215600, 'out', 'Groceries', 'HDFC Bank'],
+  [1, '09:00', 'Salary · Acme Labs', 8500000, 'in', 'Income', 'HDFC Bank'], [1, '10:30', 'Airtel postpaid', 59900, 'out', 'Bills', 'HDFC Bank'],
+  [3, '11:00', 'Rent · Landlord', 1800000, 'out', 'Rent', 'ICICI Bank'], [4, '21:30', 'Swiggy', 39500, 'out', 'Food & dining', 'HDFC Bank'],
+];
+const TX_HISTORY = (() => {
+  const rows = [];
+  for (let m = 6; m <= 11; m++) TX_MONTHLY.forEach(([d, t, merchant, base, dir, cat, bank]) => {
+    const paise = dir === 'in' || cat === 'Rent' ? base : base + ((m * 7 + d * 3) % 9) * 1000; // fixed, small variation
+    rows.push({ id: `tx-${m}-${d}-${merchant}`, at: `2026-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}T${t}:00+05:30`, merchant, paise, dir, cat, bank });
+  });
+  TX_DEC.forEach(([d, t, merchant, paise, dir, cat, bank]) => rows.push({ id: `tx-12-${d}-${merchant}`, at: `2026-12-${String(d).padStart(2, '0')}T${t}:00+05:30`, merchant, paise, dir, cat, bank }));
+  return rows.sort((a, b) => (a.at < b.at ? 1 : -1));
+})();
+const NOTIFS_DEFAULT = () => [
+  { id: 'n1', kind: 'categorise', title: 'Categorise this payment', body: 'rajesh.k@okhdfcbank · ₹1,200', at: 'Today, 1:15 PM', read: false },
+  { id: 'n2', kind: 'split', title: 'Split this?', body: 'BESCOM electricity · ₹3,240. Usually with Flat 302.', at: 'Today, 4:05 PM', read: false, payId: 'bescom' },
+  { id: 'n3', kind: 'unusual', title: 'Unusual spending', body: 'Food is 40% higher than usual this week.', at: 'Yesterday', read: false },
+  { id: 'n4', kind: 'budget', title: 'Budget alert', body: 'Food & dining has used 90% of this month.', at: '4 Dec', read: false },
+  { id: 'n5', kind: 'payday', title: 'Payday', body: '₹85,000 received from Acme Labs.', at: '1 Dec', read: true },
+  { id: 'n6', kind: 'split', title: 'Split this?', body: 'DMart · ₹2,156. Usually with Flat 302.', at: '2 Dec', read: true, payId: 'dmart' },
+];
+let NOTIFS = NOTIFS_DEFAULT();
+const NOTIF_ICON = { categorise: 'hash', split: 'divide', unusual: 'alert', budget: 'target', payday: 'wallet' };
+const TX_FILTERS = { dir: '', cat: '', bank: '', month: '' }; // one value per group; tapping the active chip clears it
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const txDayLabel = (at) => { const [y, m, d] = at.slice(0, 10).split('-').map(Number); return `${DAY_NAMES[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} ${MONTH_NAMES[m - 1]}`; };
+const txTime = (at) => { const h = +at.slice(11, 13); return `${h % 12 || 12}:${at.slice(14, 16)} ${h < 12 ? 'AM' : 'PM'}`; };
+const txVisible = () => TX_HISTORY.filter((t) => S.plan !== 'free' || t.at.slice(0, 10) >= FREE_FROM); // Free: the last 3 months only; older rows are never rendered
+const txFilterOf = (v) => (v === 'spent' || v === 'received' ? 'dir' : /^\d{4}-\d{2}$/.test(v) ? 'month' : /bank/i.test(v) ? 'bank' : 'cat');
+function txChips() {
+  const vis = txVisible(), months = [...new Set(vis.map((t) => t.at.slice(0, 7)))], cats = [...new Set(vis.map((t) => t.cat))], banks = [...new Set(vis.map((t) => t.bank))];
+  const all = [['spent', 'Spent'], ['received', 'Received'], ...months.map((m) => [m, `${MONTH_NAMES[+m.slice(5) - 1]} ${m.slice(0, 4)}`]), ...cats.map((c) => [c, c]), ...banks.map((b) => [b, b])];
+  $('#txChips', phone).innerHTML = all.map(([v, l]) => `<button class="p ${TX_FILTERS[txFilterOf(v)] === v ? 'on' : ''}" data-act="filter" data-filter="${v}" aria-pressed="${TX_FILTERS[txFilterOf(v)] === v}">${esc(l)}</button>`).join('');
+}
+function renderTx() {
+  const q = $('#txSearch', phone).value.trim().toLowerCase(), F = TX_FILTERS;
+  txChips();
+  const rows = txVisible().filter((t) => (!q || t.merchant.toLowerCase().includes(q)) && (!F.dir || (F.dir === 'spent') === (t.dir === 'out')) && (!F.cat || t.cat === F.cat) && (!F.bank || t.bank === F.bank) && (!F.month || t.at.startsWith(F.month)));
+  let out = '', mo = '', day = '';
+  rows.forEach((t) => {
+    if (t.at.slice(0, 7) !== mo) { if (mo) out += '</div>'; mo = t.at.slice(0, 7); day = ''; out += `<div data-month="${mo}">`; }
+    if (t.at.slice(0, 10) !== day) { day = t.at.slice(0, 10); out += `<div class="dayh">${t.at.slice(0, 10) === TODAY ? 'Today' : txDayLabel(t.at)}</div>`; }
+    out += txRow({ icon: TX_ICON[t.cat] || 'send', name: esc(t.merchant), sub: `${esc(t.cat)} · ${txTime(t.at)}`, amt: inr(t.paise / 100, { paise: t.paise % 100 !== 0, sign: t.dir === 'out' ? '-' : '+' }), inc: t.dir === 'in', chip: t.cat === 'Uncategorised' ? 'Pick category' : '' });
+  });
+  if (mo) out += '</div>';
+  if (!rows.length) out = '<div class="txe"><b>No payments found</b>Try a different name or clear a filter.</div>';
+  $('#txList', phone).innerHTML = out;
+  $('#txLock', phone).hidden = S.plan !== 'free';
+}
+function txReset() { Object.assign(TX_FILTERS, { dir: '', cat: '', bank: '', month: '' }); $('#txSearch', phone).value = ''; renderTx(); }
+function renderInbox() {
+  const unread = NOTIFS.filter((n) => !n.read).length;
+  $('#ntList', phone).innerHTML = NOTIFS.map((n) => `<button class="drow nt p ${n.read ? '' : 'unread'}" data-act="notif-open" data-kind="${n.kind}" data-id="${n.id}"><span class="ud"></span>${ic(NOTIF_ICON[n.kind])}<span class="l"><span class="ti">${n.title}</span><span class="bd">${n.body}</span><span class="at">${n.at}</span></span></button>`).join('');
+  $('#ntList', phone).hidden = !NOTIFS.length; $('#ntEmpty', phone).hidden = !!NOTIFS.length;
+  $('[data-act="mark-read"]', phone).hidden = !unread;
+  const dot = $('[data-s="home"] [data-act="inbox"] .dot', phone); if (dot) dot.style.display = unread ? '' : 'none';
+}
+function inboxReset() { NOTIFS = NOTIFS_DEFAULT(); renderInbox(); }
+phone.addEventListener('input', (e) => { if (e.target.id === 'txSearch') renderTx(); });
+Object.assign(FACT, {
+  alltx: () => { renderTx(); openScreen('alltx'); },
+  search: () => { renderTx(); openScreen('alltx'); $('#txSearch', phone).focus({ preventScroll: true }); },
+  inbox: () => { renderInbox(); openScreen('inbox'); },
+  filter: (t) => { const v = t.dataset.filter, g = txFilterOf(v); TX_FILTERS[g] = TX_FILTERS[g] === v ? '' : v; renderTx(); },
+  'mark-read': () => { NOTIFS.forEach((n) => { n.read = true; }); renderInbox(); },
+  'notif-open': (t) => {
+    const n = NOTIFS.find((x) => x.id === t.dataset.id); if (!n) return;
+    n.read = true; renderInbox();
+    if (n.kind === 'categorise') openSheet('cat'); else if (n.kind === 'split') openSplit(n.payId);
+  },
+});
+
 function reset(keep) { // keep: a first-run restart keeps the side-panel review toggles and test hooks; the full reset restores every default
   spTimers.splice(0).forEach(clearTimeout); S.sp.pending = null;
   flowClose(); Orbs.setState('calm'); $('#splash', phone).classList.add('gone');
@@ -2312,7 +2424,7 @@ function reset(keep) { // keep: a first-run restart keeps the side-panel review 
   if (!keep) Object.assign(S, { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, otpCode: '482913', failNext: '' });
   Object.assign(S, { pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' } });
   ORB_HUE.me = 'violet'; ORB_HUE.preview = 'violet'; Orbs.recolor('me'); Orbs.recolor('preview'); epInit();
-  settingsReset(); syncCtl();
+  settingsReset(); txReset(); inboxReset(); syncCtl();
   closeSheet(); closeChooser();
   for (const id of Object.keys(GROUPS)) if (GROUPS[id].added) delete GROUPS[id];
   $$('#groups [data-new]', phone).forEach((n) => n.remove());
@@ -2350,6 +2462,8 @@ STILLS.lock = () => stillFlow('lock', lockReset);
 STILLS.profile = () => stillPush('profile');
 STILLS.editprofile = () => { epInit(); stillPush('editprofile'); };
 STILLS.banks = () => stillPush('banks');
+STILLS.alltx = () => { txReset(); stillPush('alltx'); };
+STILLS.inbox = () => { inboxReset(); stillPush('inbox'); };
 STILLS.settings = () => { settingsPaint(); stillPush('settings'); themePaint(); };
 function startAs(mode) {
   reset(true); S.start = mode; syncCtl();
