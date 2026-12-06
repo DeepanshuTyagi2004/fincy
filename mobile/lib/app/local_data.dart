@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/splits/pending_people.dart';
+import '../features/splits/pending_settle.dart';
 import 'import_controller.dart';
 import 'onboarding_flag.dart';
 import 'premium/entitlement_controller.dart';
@@ -29,7 +30,11 @@ Future<void> wipeLocalData(Ref ref) async {
   await wipePendingPeople(keys);
   await ref.read(entitlementControllerProvider.notifier).clear();
   await clearOnboarded(keys);
+  await PendingSettleStore(keys).clear();
 }
+
+/// Stands for an owner that could not be read; never a real user id.
+const unreadableOwner = '\u0000unreadable';
 
 /// Whose data is on this phone; null when no one's (a fresh install).
 Future<String?> readDataOwner(Ref ref) async {
@@ -38,7 +43,8 @@ Future<String?> readDataOwner(Ref ref) async {
     if (bytes == null || bytes.isEmpty) return null;
     return String.fromCharCodes(bytes);
   } on Object {
-    return null;
+    // Unreadable: fail safe. A value no user id equals makes the sign-in wipe.
+    return unreadableOwner;
   }
 }
 

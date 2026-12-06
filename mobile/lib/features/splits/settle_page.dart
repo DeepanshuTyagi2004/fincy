@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,10 +53,13 @@ class SettlePage extends ConsumerWidget {
         },
       ),
       data: (view) => view == null
-          ? EmptyState(
-              icon: Icons.check_circle_outline,
-              title: l10n.splitsNotFoundTitle,
-              message: l10n.splitsNotFoundMessage,
+          ? _Gone(
+              id: id,
+              child: EmptyState(
+                icon: Icons.check_circle_outline,
+                title: l10n.splitsNotFoundTitle,
+                message: l10n.splitsNotFoundMessage,
+              ),
             )
           : _Form(person: view, groupId: groupId),
     );
@@ -71,6 +76,36 @@ class SettlePage extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The person is gone (settled to zero, or never there): a "Did you pay?"
+/// kept for them can never be asked, so it is dropped instead of reopening
+/// this page at every start.
+class _Gone extends ConsumerStatefulWidget {
+  const _Gone({required this.id, required this.child});
+
+  final String id;
+  final Widget child;
+
+  @override
+  ConsumerState<_Gone> createState() => _GoneState();
+}
+
+class _GoneState extends ConsumerState<_Gone> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_drop());
+  }
+
+  Future<void> _drop() async {
+    final store = PendingSettleStore(ref.read(keyStoreProvider));
+    final pending = await store.read();
+    if (pending?.personId == widget.id) await store.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _Form extends ConsumerStatefulWidget {
