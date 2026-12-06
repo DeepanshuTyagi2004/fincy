@@ -979,6 +979,33 @@
     } finally { restore(); }
   });
   check('reduced motion stops ambient', async () => { ok(!window.__fincy.Living.running, 'running under reduce'); });
+  check('ambient peak alpha stays under the text-safe cap', async () => {
+    const F = window.__fincy, h = document.documentElement, restore = setMotionFull();
+    try {
+      for (const [theme, cap] of [['dark', .30], ['light', .15]]) {
+        h.dataset.theme = theme; F.Orbs.setState('payday'); await wait(500);
+        const cs = getComputedStyle($('#amb')), ts = +cs.getPropertyValue('--ts'), peak = Math.max(+cs.opacity, +cs.getPropertyValue('--apk') * ts);
+        for (const i of $$('#amb i')) {
+          const m = getComputedStyle(i).backgroundImage.match(/rgba?\(([^)]*)\)/), parts = m ? m[1].split(',') : [], al = parts.length > 3 ? +parts[3] : 1;
+          ok(al * peak <= cap + 1e-6, theme + ' effective alpha ' + (al * peak).toFixed(3) + ' over ' + cap);
+        }
+      }
+    } finally { h.dataset.theme = 'dark'; restore(); }
+  });
+  check('living off drops the dot transition scope', async () => {
+    const F = window.__fincy, restore = setMotionFull();
+    try {
+      await wait(50); ok($('#phone').classList.contains('living-on'), 'living-on missing while running');
+      F.setLiving(false); await wait(50); ok(!$('#phone').classList.contains('living-on'), 'living-on left behind');
+    } finally { restore(); }
+  });
+  check('a screen change clears the parallax shift', async () => {
+    const F = window.__fincy, restore = setMotionFull();
+    try {
+      await wait(50); const art = $('[data-s="home"] .art-wrap'); art.style.transform = 'translateY(9px)';
+      click('[data-go="insights"]'); await wait(100); ok(art.style.transform === '', 'transform left: ' + art.style.transform);
+    } finally { restore(); }
+  });
   // ---- end of checks ----
 
   (async () => {

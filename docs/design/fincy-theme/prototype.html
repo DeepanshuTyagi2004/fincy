@@ -507,23 +507,23 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .reduce .otp .c,.reduce .fs .pg i,.reduce .pin i,.reduce .hue button{transition-duration:1ms!important}
 .side h2.rv{margin-top:6px}.side .ctl .num{font-size:14px;margin-left:8px;color:var(--text)}
 /* Task 8: ambient light, twinkle, parallax (living layer; off under .reduce, .still and Living off) */
-#amb{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 400ms linear;--astr:.34;--adur:26s}
+#amb{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 400ms linear;--astr:.2;--adur:26s;--apk:.6;--ts:1}
+:root[data-theme=light] #amb{--ts:.5}
 #amb i{position:absolute;width:440px;height:440px;border-radius:50%}
-#amb .a1{left:-150px;top:110px;background:radial-gradient(circle,var(--ah,rgba(154,107,255,.8)) 0,transparent 66%)}
-#amb .a2{right:-190px;top:430px;background:radial-gradient(circle,rgba(92,200,178,.8) 0,transparent 66%)}
-#amb.on{opacity:var(--astr)}
-:root[data-theme=light] #amb.on{opacity:calc(var(--astr)*.5)}
+#amb .a1{left:-150px;top:110px;background:radial-gradient(circle,var(--ah,rgba(154,107,255,.5)) 0,transparent 66%)}
+#amb .a2{right:-190px;top:430px;background:radial-gradient(circle,rgba(92,200,178,.5) 0,transparent 66%)}
+#amb.on{opacity:calc(var(--astr)*var(--ts))}
 #amb.on i{animation:ambd var(--adur) ease-in-out infinite alternate}
 #amb.on .a2{animation-direction:alternate-reverse}
-#amb[data-pulse=over]{--astr:.55;--adur:13s}
-#amb[data-pulse=pay]{--astr:.6;--adur:8s}
-#amb[data-pulse=payday],#amb[data-pulse=premium]{--astr:.8;--adur:11s}
+#amb[data-pulse=over]{--astr:.3;--adur:13s}
+#amb[data-pulse=pay]{--astr:.4;--adur:8s}
+#amb[data-pulse=payday],#amb[data-pulse=premium]{--astr:.55;--adur:11s}
 #amb.swell{animation:ambs 1400ms ease-in-out}
 @keyframes ambd{to{transform:translate(70px,-50px) scale(1.12)}}
-@keyframes ambs{35%{opacity:1}}
+@keyframes ambs{35%{opacity:calc(var(--apk)*var(--ts))}}
 .art .o1{animation-duration:calc(16s*var(--fdm,1))}.art .o2{animation-duration:calc(19s*var(--fdm,1))}.art .o3{animation-duration:calc(12s*var(--fdm,1))}
-.dm circle.tw,.pie .dots circle.tw{fill:var(--dm-on)!important}.dm circle{transition:fill 200ms var(--e-std)}
-.darc i.tw{background:var(--dm-on)}.darc i{transition:background 200ms var(--e-std)}
+.dm circle.tw,.pie .dots circle.tw{fill:var(--dm-on)!important}.living-on .dm circle{transition:fill 200ms var(--e-std)}
+.darc i.tw{background:var(--dm-on)}.living-on .darc i{transition:background 200ms var(--e-std)}
 .reduce #amb,.still #amb{display:none}
 </style>
 </head>
@@ -3001,7 +3001,7 @@ const PULSE_FLUTE = { calm: 1, over: .75, pay: .55, payday: .65, premium: .65 };
 const Living = { running: false, timer: 0 };
 const ambEl = $('#amb', phone);
 function ambSync() { // pulse and hue to the ambient layer and the sculpture drift
-  ambEl.dataset.pulse = S.orb; ambEl.style.setProperty('--ah', HUES[orbHue('me')][1] + 'cc');
+  ambEl.dataset.pulse = S.orb; ambEl.style.setProperty('--ah', HUES[orbHue('me')][1] + '80');
   if (Living.running) phone.style.setProperty('--fdm', PULSE_FLUTE[S.orb] || 1); else phone.style.removeProperty('--fdm');
 }
 function twinkle() { // light one or two unlit dots on visible dot charts for 600 ms
@@ -3020,13 +3020,14 @@ function parallax(e) { // the sculpture shifts up to 12 px against the scroll
 Living.sync = () => {
   const want = !!S.living && !reduced() && !still;
   if (want && !Living.running) {
-    Living.running = true; ambEl.classList.add('on'); twinkleLoop(); phone.addEventListener('scroll', parallax, { capture: true, passive: true });
+    Living.running = true; phone.classList.add('living-on'); ambEl.classList.add('on'); twinkleLoop(); phone.addEventListener('scroll', parallax, { capture: true, passive: true });
   } else if (!want && Living.running) {
-    Living.running = false; ambEl.classList.remove('on', 'swell'); clearTimeout(Living.timer); phone.removeEventListener('scroll', parallax, { capture: true });
+    Living.running = false; phone.classList.remove('living-on'); ambEl.classList.remove('on', 'swell'); clearTimeout(Living.timer); phone.removeEventListener('scroll', parallax, { capture: true });
     $$('.art-wrap', phone).forEach((a) => { a.style.transform = ''; }); $$('.tw', phone).forEach((c) => c.classList.remove('tw'));
   }
   ambSync();
 };
+new MutationObserver((recs) => { if (recs.some((r) => r.target.classList.contains('scr'))) $$('.art-wrap', phone).forEach((a) => { a.style.transform = ''; }); }).observe(phone, { attributes: true, attributeFilter: ['class'], subtree: true }); // a screen change clears the parallax shift
 ambEl.addEventListener('animationend', () => ambEl.classList.remove('swell'));
 { const setState = Orbs.setState, recolor = Orbs.recolor; // the ambient layer swells on payments, and follows the user's hue
   Orbs.setState = (name) => { setState(name); if (Living.running && ['pay', 'payday', 'premium'].includes(name)) { ambEl.classList.remove('swell'); void ambEl.offsetWidth; ambEl.classList.add('swell'); } };
