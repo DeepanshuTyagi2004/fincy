@@ -12,6 +12,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:sms_autofill/sms_autofill.dart';
 import 'package:truecaller_sdk/truecaller_sdk.dart';
 
+import '../features/auth/firebase_user.dart';
 import '../features/auth/sign_in_errors.dart';
 import '../features/auth/sign_in_service.dart';
 import '../features/onboarding/notification_permission.dart';
@@ -210,36 +211,29 @@ class PlatformSignInService implements SignInService {
     }
   }
 
+  Future<FirebaseUserFacts?> _currentUser() async {
+    final user = (await _auth()).currentUser;
+    if (user == null) return null;
+    return FirebaseUserFacts(
+      providerIds: [for (final info in user.providerData) info.providerId],
+      lastSignInTime: user.metadata.lastSignInTime,
+      freshToken: () async => (await user.getIdToken(true))!,
+    );
+  }
+
   @override
   Future<SignInProvider?> currentProvider() async {
     try {
-      final user = (await _auth()).currentUser;
-      for (final info in user?.providerData ?? const <UserInfo>[]) {
-        switch (info.providerId) {
-          case 'google.com':
-            return SignInProvider.google;
-          case 'apple.com':
-            return SignInProvider.apple;
-          case 'phone':
-            return SignInProvider.phone;
-        }
-      }
+      return providerOf((await _currentUser())?.providerIds ?? const []);
     } on Object {
       return null;
     }
-    return null;
   }
 
   @override
   Future<String?> recentIdToken() async {
     try {
-      final user = (await _auth()).currentUser;
-      final at = user?.metadata.lastSignInTime;
-      // Inside the server's 5 minute step-up window, with a minute to spare.
-      if (at == null || DateTime.now().difference(at).inMinutes >= 4) {
-        return null;
-      }
-      return await user!.getIdToken(true);
+      return await recentToken(await _currentUser(), DateTime.now());
     } on Object {
       return null;
     }

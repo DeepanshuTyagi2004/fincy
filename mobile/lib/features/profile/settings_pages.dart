@@ -477,8 +477,18 @@ class _DeleteSectionState extends ConsumerState<_DeleteSection> {
   bool _dataRemains = false;
 
   Future<void> _delete() async {
+    final actions = ref.read(accountActionsProvider);
     try {
-      await ref.read(accountActionsProvider).deleteAccount();
+      try {
+        await actions.deleteAccount();
+      } on ReauthNeedsPhone {
+        // Phone and Truecaller users confirm their number here, without
+        // signing out (which would also wipe people kept only on this phone).
+        if (!mounted) rethrow;
+        final token = await context.push<String>(Routes.reverify);
+        if (token == null || !mounted) throw const ReauthNeedsPhone();
+        await actions.deleteAccount(verifiedToken: token);
+      }
     } on DataNotCleared {
       setState(() => _dataRemains = true);
     }

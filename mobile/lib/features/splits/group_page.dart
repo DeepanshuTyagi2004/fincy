@@ -237,6 +237,13 @@ class _Content extends StatelessWidget {
               extra: SplitNewArgs(groupId: group.id),
             ),
           ),
+          const SizedBox(height: Space.s12),
+          FincyButton(
+            label: l10n.splitsInviteWithCode,
+            icon: Icons.group_add_outlined,
+            kind: FincyButtonKind.secondary,
+            onPressed: () => context.push(Routes.groupInviteOf(group.id)),
+          ),
         ],
       ),
     );

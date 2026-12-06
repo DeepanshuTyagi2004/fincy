@@ -19,8 +19,14 @@ import 'sign_in_service.dart';
 /// The six-digit code screen. The code can arrive by itself (Android reads the
 /// SMS; the system fills the field on iPhone); typing it also works. A new
 /// code can be asked for after [otpResendSeconds].
+///
+/// In [reverify] mode the signed-in user confirms their own number again: the
+/// code goes to the number on their profile (no field to change it), and the
+/// page pops with the fresh Firebase ID token.
 class OtpPage extends ConsumerStatefulWidget {
-  const OtpPage({super.key});
+  const OtpPage({super.key, this.reverify = false});
+
+  final bool reverify;
 
   @override
   ConsumerState<OtpPage> createState() => _OtpPageState();
@@ -31,10 +37,19 @@ class _OtpPageState extends ConsumerState<OtpPage> {
   Timer? _timer;
   int _left = otpResendSeconds;
 
+  NotifierProvider<SignInController, SignInState> get _provider =>
+      widget.reverify ? reverifyControllerProvider : signInControllerProvider;
+
   @override
   void initState() {
     super.initState();
     _startTimer();
+    // Not inside the build phase: starting changes provider state.
+    if (widget.reverify) {
+      Future.microtask(() {
+        if (mounted) unawaited(ref.read(_provider.notifier).startReverify());
+      });
+    }
   }
 
   void _startTimer() {
@@ -59,12 +74,12 @@ class _OtpPageState extends ConsumerState<OtpPage> {
   Future<void> _resend() async {
     _code.clear();
     _startTimer();
-    await ref.read(signInControllerProvider.notifier).resend();
+    await ref.read(_provider.notifier).resend();
   }
 
   void _changed(String value) {
     if (value.length == otpDigits) {
-      unawaited(ref.read(signInControllerProvider.notifier).confirm(value));
+      unawaited(ref.read(_provider.notifier).confirm(value));
     }
   }
 
@@ -73,9 +88,12 @@ class _OtpPageState extends ConsumerState<OtpPage> {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
-    final state = ref.watch(signInControllerProvider);
-    final controller = ref.read(signInControllerProvider.notifier);
+    final state = ref.watch(_provider);
+    final controller = ref.read(_provider.notifier);
     final error = signInErrorText(l10n, state.error);
+    ref.listen(_provider.select((s) => s.verifiedToken), (_, token) {
+      if (token != null) context.pop(token);
+    });
     final android = ref.watch(platformProvider) == TargetPlatform.android;
     return FincyScaffold(
       body: SingleChildScrollView(
@@ -97,7 +115,10 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             const SizedBox(height: Space.s16),
             Semantics(
               header: true,
-              child: Text(l10n.otpTitle, style: text.headlineLarge),
+              child: Text(
+                widget.reverify ? l10n.reverifyTitle : l10n.otpTitle,
+                style: text.headlineLarge,
+              ),
             ),
             const SizedBox(height: Space.s8),
             Text(
@@ -156,14 +177,15 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                   ? null
                   : () => unawaited(controller.confirm(_code.text)),
             ),
-            FincyButton(
-              label: l10n.otpChangeNumber,
-              kind: FincyButtonKind.text,
-              onPressed: () {
-                controller.changeNumber();
-                context.pop();
-              },
-            ),
+            if (!widget.reverify)
+              FincyButton(
+                label: l10n.otpChangeNumber,
+                kind: FincyButtonKind.text,
+                onPressed: () {
+                  controller.changeNumber();
+                  context.pop();
+                },
+              ),
           ],
         ),
       ),

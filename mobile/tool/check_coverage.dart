@@ -20,6 +20,9 @@ const _excluded = {
   'lib/features/splits/url_opener.dart':
       'one call into the url_launcher plugin, which needs a device; the opener '
       'is faked at the platform boundary in tests',
+  'lib/features/splits/share_text.dart':
+      'one call into the share_plus plugin, which needs a device; the sharer '
+      'is faked at the platform boundary in tests',
   // Only `static const` fields (abstract final classes): nothing to execute.
   'lib/app/theme/splits_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',

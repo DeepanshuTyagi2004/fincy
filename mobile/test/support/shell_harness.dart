@@ -86,14 +86,19 @@ void shellTest(
   Future<void> Function(WidgetTester tester) body,
 ) {
   testWidgets(description, (tester) async {
-    await body(tester);
-    await tester.pumpWidget(const SizedBox());
-    // A container the test owns outlives the widgets; its minute clock timer
-    // must be gone before the framework checks for pending timers.
-    for (final c in ownedContainers) {
-      c.dispose();
+    try {
+      await body(tester);
+      await tester.pumpWidget(const SizedBox());
+    } finally {
+      // A container the test owns outlives the widgets; its minute clock
+      // timer must be gone before the framework checks for pending timers.
+      // Also when the body threw, so a failure does not leak into the next
+      // test.
+      for (final c in ownedContainers) {
+        c.dispose();
+      }
+      ownedContainers.clear();
     }
-    ownedContainers.clear();
     await tester.pump(const Duration(seconds: 1));
   });
 }
