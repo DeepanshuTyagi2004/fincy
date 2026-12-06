@@ -1,0 +1,257 @@
+import 'dart:convert';
+
+import 'package:fincy/app/api/api_exception.dart';
+import 'package:fincy/features/splits/pending_people.dart';
+import 'package:fincy/features/splits/split_math.dart';
+import 'package:fincy/features/splits/splits_models.dart';
+import 'package:fincy/features/splits/splits_repository.dart';
+import 'package:fincy/features/splits/upi.dart';
+import 'package:fincy/app/key_store.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/fake_api.dart';
+import '../../support/memory_key_store.dart';
+import '../../support/splits_harness.dart';
+
+SplitsRepository _repo(FakeApi api) =>
+    SplitsRepository(ApiHarness(api, session: oldSession).client);
+
+SplitRequest _request({String? ticket, String? note = 'Dinner'}) =>
+    SplitRequest(
+      groupId: null,
+      paise: 1000,
+      note: note,
+      payerUserId: meId,
+      shares: const [Share(userId: meId, paise: 1000)],
+      ticket: ticket,
+    );
+
+void main() {
+  group('split math', () {
+    test('equal shares sum exactly and give the remainder to the first', () {
+      expect(equalShares(1000, 3), [334, 333, 333]);
+      expect(equalShares(324000, 4), [81000, 81000, 81000, 81000]);
+      expect(equalShares(1, 3), [1, 0, 0]);
+      for (final total in [1, 7, 99, 100001]) {
+        for (var n = 1; n < 9; n++) {
+          expect(equalShares(total, n).fold(0, (a, b) => a + b), total);
+        }
+      }
+    });
+
+    test('parsePaise reads rupees', () {
+      expect(parsePaise('1240'), 124000);
+      expect(parsePaise(' 1240.5 '), 124050);
+      expect(parsePaise('1240.05'), 124005);
+      expect(parsePaise('0'), isNull);
+      expect(parsePaise(''), isNull);
+      expect(parsePaise('12.345'), isNull);
+      expect(parsePaise('abc'), isNull);
+      expect(parsePaise('-5'), isNull);
+    });
+
+    test('paiseToInput round-trips', () {
+      expect(paiseToInput(124000), '1240');
+      expect(paiseToInput(124005), '1240.05');
+      expect(paiseToInput(124050), '1240.50');
+      expect(parsePaise(paiseToInput(124050)), 124050);
+    });
+  });
+
+  group('UPI link', () {
+    test('has amount, currency, payee and optional UPI ID', () {
+      final uri = upiPayUri(
+        paise: 124050,
+        payeeName: 'Rohan Mehta',
+        note: 'Fincy settle up',
+        vpa: 'rohan@upi',
+      );
+      expect(uri.scheme, 'upi');
+      expect(uri.host, 'pay');
+      expect(uri.queryParameters, {
+        'pa': 'rohan@upi',
+        'pn': 'Rohan Mehta',
+        'am': '1240.50',
+        'cu': 'INR',
+        'tn': 'Fincy settle up',
+      });
+    });
+
+    test('leaves out an empty or missing UPI ID', () {
+      for (final vpa in [null, '']) {
+        final uri = upiPayUri(paise: 500, payeeName: 'A', note: 'n', vpa: vpa);
+        expect(uri.queryParameters.containsKey('pa'), isFalse);
+        expect(uri.queryParameters['am'], '5.00');
+      }
+    });
+  });
+
+  group('pending people store', () {
+    test('round-trips members and entries', () async {
+      final keys = MemoryKeyStore();
+      final store = PendingStore(keys);
+      expect((await store.read()).members, isEmpty);
+      final at = DateTime.utc(2026, 12, 5);
+      await store.write(
+        PendingState(
+          members: const [
+            PendingMember(id: 'p-1', name: 'Kabir', phone: '+919800000001'),
+          ],
+          entries: [
+            PendingEntry(memberId: 'p-1', paise: 500, note: null, at: at),
+            PendingEntry(memberId: 'p-1', paise: -200, note: 'x', at: at),
+          ],
+        ),
+      );
+      final read = await store.read();
+      expect(read.members.single.phone, '+919800000001');
+      expect(read.member('p-1')!.name, 'Kabir');
+      expect(read.member('nope'), isNull);
+      expect(read.net('p-1'), 300);
+      expect(read.entries.last.note, 'x');
+    });
+
+    test('corrupt or unreadable storage reads as empty', () async {
+      final keys = MemoryKeyStore()..values['pending_people'] = [1, 2, 3];
+      expect((await PendingStore(keys).read()).members, isEmpty);
+      expect((await PendingStore(_ThrowingKeys()).read()).members, isEmpty);
+    });
+
+    test('notifier adds a member and entries, and persists them', () async {
+      final keys = MemoryKeyStore();
+      final container = ProviderContainer(
+        overrides: [pendingStoreProvider.overrideWithValue(PendingStore(keys))],
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(pendingPeopleProvider.notifier);
+      final member = await notifier.add(' Kabir ', ' 98000 ');
+      expect(member.id, startsWith(pendingIdPrefix));
+      expect(member.name, 'Kabir');
+      expect(member.phone, '98000');
+      await notifier.addEntries(const []);
+      await notifier.addEntries([
+        PendingEntry(
+          memberId: member.id,
+          paise: 810,
+          note: null,
+          at: DateTime.utc(2026, 12, 5),
+        ),
+      ]);
+      final saved = jsonDecode(utf8.decode(keys.values['pending_people']!));
+      expect((saved as Map)['entries'], hasLength(1));
+      expect(container.read(pendingPeopleProvider).value!.net(member.id), 810);
+    });
+  });
+
+  group('repository', () {
+    test('parses groups, group detail, balances and the user', () async {
+      final repo = _repo(splitsApi());
+      expect(await repo.meId(), meId);
+      final groups = await repo.groups();
+      expect(groups.single.name, 'Flat 302');
+      expect(groups.single.memberCount, 3);
+      final detail = await repo.group(flatId);
+      expect(detail.members, hasLength(3));
+      expect(detail.expenses.single.shares, hasLength(2));
+      expect(detail.expenses.single.note, 'BESCOM electricity');
+      expect(detail.net, 162000);
+      final balances = await repo.balances();
+      expect(balances.map((b) => b.netPaise), [124000, -35000]);
+    });
+
+    test(
+      'createSplit sends the body, with ticket and waited when given',
+      () async {
+        final api = splitsApi()
+          ..on('POST', '/v1/splits', (_) => const FakeReply(201, {}));
+        final repo = _repo(api);
+        expect(await repo.createSplit(_request()), isA<SplitSaved>());
+        expect(
+          await repo.createSplit(_request(ticket: 't1', note: '')),
+          isA<SplitSaved>(),
+        );
+        expect(api.requests.where((r) => r.path == '/v1/splits').first.body, {
+          'paise': 1000,
+          'note': 'Dinner',
+          'payerUserId': meId,
+          'shares': [
+            {'userId': meId, 'paise': 1000},
+          ],
+        });
+        expect(api.requests.last.body, {
+          'paise': 1000,
+          'payerUserId': meId,
+          'shares': [
+            {'userId': meId, 'paise': 1000},
+          ],
+          'ticket': 't1',
+          'waited': true,
+        });
+      },
+    );
+
+    test('createSplit maps 409 and 402, and rethrows the rest', () async {
+      final api = FakeApi()
+        ..reply('POST', '/v1/splits', const [
+          FakeReply(409, {'error': 'countdown_required'}),
+          FakeReply(402, {'error': 'split_limit'}),
+          FakeReply(409, {'error': 'other'}),
+          FakeReply(500, {'error': 'boom'}),
+        ]);
+      final repo = _repo(api);
+      expect(await repo.createSplit(_request()), isA<SplitNeedsCountdown>());
+      expect(await repo.createSplit(_request()), isA<SplitLimitReached>());
+      await expectLater(
+        repo.createSplit(_request()),
+        throwsA(isA<ApiException>()),
+      );
+      await expectLater(
+        repo.createSplit(_request()),
+        throwsA(isA<ApiException>()),
+      );
+    });
+
+    test('ticket and settle', () async {
+      final api = FakeApi()
+        ..on(
+          'POST',
+          '/v1/splits/ticket',
+          (_) => const FakeReply(200, {'ticket': 'abc'}),
+        )
+        ..on('POST', '/v1/settlements', (_) => const FakeReply(201, {}));
+      final repo = _repo(api);
+      expect(await repo.ticket(), 'abc');
+      await repo.settle(withUserId: rohanId, paise: 500, paid: true);
+      await repo.settle(
+        withUserId: rohanId,
+        paise: 700,
+        paid: false,
+        groupId: flatId,
+      );
+      final bodies = api.requests
+          .where((r) => r.path == '/v1/settlements')
+          .map((r) => r.body)
+          .toList();
+      expect(bodies[0], {
+        'withUserId': rohanId,
+        'paise': 500,
+        'direction': 'paid',
+      });
+      expect(bodies[1], {
+        'withUserId': rohanId,
+        'paise': 700,
+        'direction': 'received',
+        'groupId': flatId,
+      });
+    });
+  });
+}
+
+class _ThrowingKeys implements KeyStore {
+  @override
+  Future<List<int>?> read(String name) => throw StateError('keystore');
+
+  @override
+  Future<void> write(String name, List<int> value) => throw StateError('x');
+}

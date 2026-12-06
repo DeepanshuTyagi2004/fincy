@@ -14,6 +14,12 @@ import '../features/shell/fade_through_branches.dart';
 import '../features/shell/not_found_page.dart';
 import '../features/shell/placeholder_page.dart';
 import '../features/shell/shell_page.dart';
+import '../features/splits/countdown_page.dart';
+import '../features/splits/group_page.dart';
+import '../features/splits/limit_page.dart';
+import '../features/splits/new_split_page.dart';
+import '../features/splits/person_page.dart';
+import '../features/splits/settle_page.dart';
 import '../features/splits/splits_page.dart';
 import '../features/transaction/container_transform.dart';
 import '../features/transaction/transaction_page.dart';
@@ -75,6 +81,34 @@ GoRouter createRouter({
         GoRoute(path: 'import', builder: (_, _) => const ImportPage()),
       ],
     ),
+    GoRoute(
+      path: Routes.group,
+      builder: (_, state) => GroupPage(id: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: Routes.person,
+      builder: (_, state) => PersonPage(
+        id: state.pathParameters['id']!,
+        groupId: state.uri.queryParameters['group'],
+      ),
+    ),
+    GoRoute(
+      path: Routes.settle,
+      builder: (_, state) => SettlePage(
+        id: state.pathParameters['id']!,
+        groupId: state.uri.queryParameters['group'],
+      ),
+    ),
+    GoRoute(
+      path: Routes.splitNew,
+      builder: (_, state) => NewSplitPage(
+        args: state.extra is SplitNewArgs
+            ? state.extra! as SplitNewArgs
+            : const SplitNewArgs(),
+      ),
+    ),
+    GoRoute(path: Routes.splitWait, builder: (_, _) => const CountdownPage()),
+    GoRoute(path: Routes.splitLimit, builder: (_, _) => const LimitPage()),
     GoRoute(
       path: '/txn/:id',
       redirect: (context, state) =>

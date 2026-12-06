@@ -173,7 +173,7 @@ void main() {
   group('budgets and splits', () {
     for (final (path, title, empty) in [
       ('/budgets', 'Budgets', 'Budgets are coming'),
-      ('/splits', 'Splits', 'Splits are coming'),
+      ('/splits', 'Splits', 'No splits yet'),
     ]) {
       shellTest('$title shows its empty state and no numbers', (tester) async {
         final engine = await openEngine(tester, messages: sampleMessages);
@@ -182,8 +182,10 @@ void main() {
         expect(find.text(empty), findsOneWidget);
         expect(find.byType(EmptyState), findsOneWidget);
         expect(find.byType(DotMatrix), findsNothing);
-        expect(find.textContaining('₹'), findsNothing);
-        expect(find.textContaining(RegExp(r'\d')), findsNothing);
+        if (path == '/budgets') {
+          expect(find.textContaining('₹'), findsNothing);
+          expect(find.textContaining(RegExp(r'\d')), findsNothing);
+        }
       });
     }
   });

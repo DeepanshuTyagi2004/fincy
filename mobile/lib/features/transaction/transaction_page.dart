@@ -16,7 +16,10 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/states.dart';
+import '../../app/routes.dart';
 import '../shell/coming_soon_sheet.dart';
+import '../splits/more_sheet.dart';
+import '../splits/new_split_page.dart';
 import 'entry_display.dart';
 
 /// One transaction, pushed above the shell. An id that is not in the ledger
@@ -96,8 +99,22 @@ class TransactionPage extends ConsumerWidget {
                     ),
                   ),
                 ),
-                // Balances the back button so the title stays centred.
-                const SizedBox.square(dimension: Space.minTarget),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.glass,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: colors.glassLine),
+                  ),
+                  child: SizedBox.square(
+                    dimension: Space.minTarget,
+                    child: IconButton(
+                      key: const ValueKey('txn-more'),
+                      tooltip: l10n.splitsMoreLabel,
+                      icon: const Icon(Icons.more_horiz_rounded),
+                      onPressed: () => _more(context, ledger.value),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -107,6 +124,32 @@ class TransactionPage extends ConsumerWidget {
     );
   }
 }
+
+extension on TransactionPage {
+  Future<void> _more(BuildContext context, List<LedgerEntry>? entries) async {
+    final action = await showMoreSheet(context);
+    if (!context.mounted) return;
+    switch (action) {
+      case MoreAction.changeCategory:
+        showComingSoonSheet(context, ComingSoonFeature.changeCategory);
+      case MoreAction.split:
+        final matches = entries?.where((e) => e.id == id);
+        if (matches == null || matches.isEmpty) return;
+        _startSplit(context, matches.first);
+      case null:
+        break;
+    }
+  }
+}
+
+/// Opens the split screen with this payment's amount and payee.
+void _startSplit(BuildContext context, LedgerEntry entry) => context.push(
+  Routes.splitNew,
+  extra: SplitNewArgs(
+    paise: entry.amount.value,
+    note: entry.payeeName(AppLocalizations.of(context)),
+  ),
+);
 
 class _Detail extends StatelessWidget {
   const _Detail({required this.entry, required this.all, required this.now});
@@ -250,8 +293,7 @@ class _Detail extends StatelessWidget {
               ),
               primary: FincyButton(
                 label: l10n.txnSplitThis,
-                onPressed: () =>
-                    showComingSoonSheet(context, ComingSoonFeature.split),
+                onPressed: () => _startSplit(context, entry),
               ),
             ),
           ),

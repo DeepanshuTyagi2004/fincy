@@ -1,0 +1,141 @@
+import 'dart:async';
+
+import 'package:fincy/features/splits/countdown_page.dart';
+import 'package:fincy/features/splits/group_page.dart';
+import 'package:fincy/features/splits/new_split_page.dart';
+import 'package:fincy/features/splits/person_page.dart';
+import 'package:fincy/features/splits/splits_page.dart';
+import 'package:fincy/widgets/states.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/fake_api.dart';
+import '../../support/shell_harness.dart';
+import '../../support/splits_app.dart';
+import '../../support/splits_harness.dart';
+
+void main() {
+  group('Splits tab', () {
+    shellTest('shows the summary, groups and people from the server', (
+      tester,
+    ) async {
+      await openSplits(tester, splitsApi());
+      expect(find.byType(SplitsPage), findsOneWidget);
+      expect(find.text('You get back'), findsOneWidget);
+      expect(find.text('You owe'), findsNWidgets(2));
+      expect(find.text('+₹1,240', findRichText: true), findsWidgets);
+      expect(find.text('Flat 302'), findsOneWidget);
+      expect(find.text('3 people'), findsOneWidget);
+      expect(find.text('Rohan Mehta'), findsOneWidget);
+      expect(find.text('Priya Nair'), findsOneWidget);
+      expect(find.text('Owes you'), findsOneWidget);
+    });
+
+    shellTest('a person not on Fincy shows as pending and counts', (
+      tester,
+    ) async {
+      final api = splitsApi();
+      await openSplits(tester, api, keys: await keysWithKabir());
+      expect(find.text('Kabir Shah'), findsOneWidget);
+      expect(find.text('Not on Fincy yet'), findsOneWidget);
+      expect(find.text('+₹2,050', findRichText: true), findsOneWidget);
+      // Nothing about them was sent to the server.
+      expect(api.requests.where((r) => r.method != 'GET'), isEmpty);
+      expect(
+        api.requests.any(
+          (r) => r.path.contains('Kabir') || '${r.body}'.contains('9811111111'),
+        ),
+        isFalse,
+      );
+    });
+
+    shellTest('opens a pending person', (tester) async {
+      await openSplits(tester, splitsApi(), keys: await keysWithKabir());
+      await tester.tap(find.text('Kabir Shah'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PersonPage), findsOneWidget);
+    });
+
+    shellTest('back from a screen opened directly goes to the tab', (
+      tester,
+    ) async {
+      await openSplits(tester, splitsApi(), location: '/person/$rohanId');
+      await tester.tap(find.byKey(const ValueKey('splits-back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitsPage), findsOneWidget);
+    });
+
+    shellTest('shows the empty state with a way to start', (tester) async {
+      await openSplits(tester, splitsApi(groups: [], balances: []));
+      expect(find.text('No splits yet'), findsOneWidget);
+      await tester.tap(find.text('Split a bill'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NewSplitPage), findsOneWidget);
+    });
+
+    shellTest('shows the error state and retries', (tester) async {
+      final api = splitsApi()
+        ..reply('GET', '/v1/balances', const [
+          FakeReply(500, {'error': 'x'}),
+          FakeReply(200, []),
+        ]);
+      await openSplits(tester, api);
+      expect(find.byType(ErrorState), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ErrorState), findsNothing);
+      expect(find.text('Flat 302'), findsOneWidget);
+    });
+
+    shellTest('shows loading while the server answers', (tester) async {
+      final api = splitsApi();
+      final release = Completer<void>();
+      api.gate = release.future;
+      await openSplits(tester, api);
+      expect(find.byType(LoadingState), findsOneWidget);
+      release.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Flat 302'), findsOneWidget);
+    });
+
+    shellTest('opens a group, a person, and the new-split screen', (
+      tester,
+    ) async {
+      await openSplits(tester, splitsApi());
+      await tester.tap(find.text('Flat 302'));
+      await tester.pumpAndSettle();
+      expect(find.byType(GroupPage), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('splits-back')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rohan Mehta'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PersonPage), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('splits-back')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('New split'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NewSplitPage), findsOneWidget);
+      expect(find.byType(CountdownPage), findsNothing);
+    });
+
+    for (final (dark, scale, size) in [
+      (false, 1.0, const Size(390, 844)),
+      (true, 2.0, const Size(320, 568)),
+    ]) {
+      shellTest('fits at scale $scale on ${size.width} wide (dark: $dark)', (
+        tester,
+      ) async {
+        await openSplits(
+          tester,
+          splitsApi(),
+          keys: await keysWithKabir(),
+          dark: dark,
+          textScale: scale,
+          size: size,
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.text('Flat 302'), findsOneWidget);
+      });
+    }
+  });
+}

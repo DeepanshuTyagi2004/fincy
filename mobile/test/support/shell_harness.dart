@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:fincy/app/api/api_providers.dart';
+import 'package:fincy/app/api/api_client.dart';
 import 'package:fincy/app/app.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/import_lifecycle.dart';
@@ -16,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fake_api.dart';
 import 'memory_key_store.dart';
 
 List<Map<String, Object?>> _fixtures() =>
@@ -101,6 +104,7 @@ Future<void> pumpApp(
   FincyHostApi? host,
   TargetPlatform? platform,
   bool importOnOpen = false,
+  ApiClient? api,
   List<Override> overrides = const [],
 }) async {
   tester.view
@@ -131,6 +135,9 @@ Future<void> pumpApp(
         if (smsGranted != null)
           smsPermissionGrantedProvider.overrideWithValue(smsGranted),
         keyStoreProvider.overrideWithValue(keys ?? MemoryKeyStore()),
+        // Screens that read the server (the Splits tab) get an empty one;
+        // tests that care pass their own in [overrides].
+        apiClientProvider.overrideWithValue(api ?? _emptyApi()),
         if (host != null) hostApiProvider.overrideWithValue(host),
         if (platform != null) platformProvider.overrideWithValue(platform),
         ...overrides,
@@ -146,3 +153,11 @@ Future<void> pumpApp(
 
 Widget _lifecycle(bool on, Widget child) =>
     on ? ImportLifecycle(child: child) : child;
+
+/// A backend with no groups and no balances.
+ApiClient _emptyApi() {
+  final api = FakeApi()
+    ..on('GET', '/v1/groups', (_) => const FakeReply(200, []))
+    ..on('GET', '/v1/balances', (_) => const FakeReply(200, []));
+  return ApiHarness(api, session: oldSession).client;
+}

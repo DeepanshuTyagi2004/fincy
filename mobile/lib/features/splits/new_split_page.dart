@@ -1,0 +1,549 @@
+import 'package:fincy_engine/fincy_engine.dart' show Paise;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/providers.dart';
+import '../../app/routes.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/splits_tokens.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/amount_text.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/glass_panel.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/states.dart';
+import '../../app/format.dart';
+import 'pending_people.dart';
+import 'split_math.dart';
+import 'splits_models.dart';
+import 'splits_repository.dart';
+import 'splits_widgets.dart';
+
+/// What the new-split screen starts with: a payment to split, or a group.
+class SplitNewArgs {
+  const SplitNewArgs({this.paise, this.note, this.groupId});
+
+  final int? paise;
+  final String? note;
+  final String? groupId;
+}
+
+class _Who {
+  const _Who(this.id, this.name, this.hue, {this.pending = false});
+
+  final String id;
+  final String name;
+  final String? hue;
+  final bool pending;
+}
+
+/// Splits a bill: amount, who shares it, equally or by custom amounts. The
+/// user always paid. Fincy users go to `POST /v1/splits`; a person not on
+/// Fincy yet is kept on this device only, never sent to the server. The
+/// server answers with the countdown (409) or the block (402); the screen
+/// follows it and never counts splits itself.
+class NewSplitPage extends ConsumerStatefulWidget {
+  const NewSplitPage({super.key, this.args = const SplitNewArgs()});
+
+  final SplitNewArgs args;
+
+  @override
+  ConsumerState<NewSplitPage> createState() => _NewSplitPageState();
+}
+
+class _NewSplitPageState extends ConsumerState<NewSplitPage> {
+  late final TextEditingController _amount = TextEditingController(
+    text: widget.args.paise == null ? '' : paiseToInput(widget.args.paise!),
+  );
+  late final TextEditingController _note = TextEditingController(
+    text: widget.args.note ?? '',
+  );
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _custom = <String, TextEditingController>{};
+  final _picked = <String>[];
+  late String? _groupId = widget.args.groupId;
+  bool _isCustom = false;
+  bool _adding = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    for (final c in [_amount, _note, _name, _phone, ..._custom.values]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  int? get _total => parsePaise(_amount.text);
+
+  /// The people sharing the bill besides the user, in display order.
+  List<_Who> _participants(
+    Map<String, _Who> directory,
+    GroupDetail? group,
+    String me,
+  ) => [
+    if (_groupId != null && group != null)
+      for (final m in group.members)
+        if (m.userId != me) _Who(m.userId, m.name, m.orbHue),
+    for (final id in _picked)
+      if (directory[id] != null && (directory[id]!.pending || _groupId == null))
+        directory[id]!,
+  ];
+
+  List<int>? _shares(List<_Who> people) {
+    final total = _total;
+    if (total == null) return null;
+    final count = people.length + 1;
+    if (!_isCustom) return equalShares(total, count);
+    final shares = [
+      for (final id in ['me', for (final p in people) p.id])
+        parsePaise(_custom[id]?.text ?? '') ?? 0,
+    ];
+    return shares.fold(0, (a, b) => a + b) == total ? shares : null;
+  }
+
+  void _resetCustom(List<_Who> people) {
+    final total = _total;
+    final ids = ['me', for (final p in people) p.id];
+    final equal = total == null ? null : equalShares(total, ids.length);
+    for (var i = 0; i < ids.length; i++) {
+      (_custom[ids[i]] ??= TextEditingController()).text = equal == null
+          ? ''
+          : paiseToInput(equal[i]);
+    }
+  }
+
+  void _toggle(String id, List<_Who> Function() people) {
+    setState(() {
+      _picked.contains(id) ? _picked.remove(id) : _picked.add(id);
+      if (_isCustom) _resetCustom(people());
+    });
+  }
+
+  Future<void> _addPerson() async {
+    final l10n = AppLocalizations.of(context);
+    if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
+      setState(() => _error = l10n.splitsPersonInvalid);
+      return;
+    }
+    final member = await ref
+        .read(pendingPeopleProvider.notifier)
+        .add(_name.text, _phone.text);
+    _name.clear();
+    _phone.clear();
+    if (!mounted) return;
+    setState(() {
+      _error = null;
+      _adding = false;
+      _picked.add(member.id);
+    });
+  }
+
+  Future<void> _save(List<_Who> people, String me) async {
+    final l10n = AppLocalizations.of(context);
+    final total = _total;
+    if (total == null) return setState(() => _error = l10n.splitsNeedAmount);
+    if (people.isEmpty) return setState(() => _error = l10n.splitsNeedPeople);
+    final shares = _shares(people);
+    if (shares == null) {
+      return setState(
+        () => _error = l10n.splitsCustomMismatch(
+          formatRupees(Paise(total), paise: true),
+        ),
+      );
+    }
+    final everyone = ['me', for (final p in people) p.id];
+    final server = <Share>[];
+    final local = <PendingEntry>[];
+    final note = _note.text.trim();
+    for (var i = 0; i < everyone.length; i++) {
+      final who = i == 0 ? null : people[i - 1];
+      if (who != null && who.pending) {
+        if (shares[i] > 0) {
+          local.add(
+            PendingEntry(
+              memberId: who.id,
+              paise: shares[i],
+              note: note.isEmpty ? null : note,
+              at: ref.read(nowProvider),
+            ),
+          );
+        }
+      } else {
+        server.add(Share(userId: who?.id ?? me, paise: shares[i]));
+      }
+    }
+    // The server never sees a person not on Fincy: it gets the bill without
+    // their share.
+    final sent = server.fold(0, (a, s) => a + s.paise);
+
+    SplitRequest request([String? ticket]) => SplitRequest(
+      groupId: _groupId,
+      paise: sent,
+      note: note,
+      payerUserId: me,
+      shares: server,
+      ticket: ticket,
+    );
+
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final repo = ref.read(splitsRepositoryProvider);
+      var outcome = sent < 1
+          ? const SplitSaved()
+          : await repo.createSplit(request());
+      if (outcome is SplitNeedsCountdown) {
+        if (!mounted) return;
+        final ticket = await context.push<String>(Routes.splitWait);
+        if (!mounted) return;
+        if (ticket == null) return setState(() => _busy = false);
+        outcome = await repo.createSplit(request(ticket));
+      }
+      switch (outcome) {
+        case SplitSaved():
+          await ref.read(pendingPeopleProvider.notifier).addEntries(local);
+          refreshSplits(ref);
+          if (mounted) leave(context);
+        case SplitLimitReached():
+          if (!mounted) return;
+          setState(() => _busy = false);
+          await context.push<void>(Routes.splitLimit);
+        case SplitNeedsCountdown():
+          // The ticket was refused: the server wants another wait.
+          if (mounted) {
+            setState(() {
+              _busy = false;
+              _error = l10n.splitsSaveFailed;
+            });
+          }
+      }
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = l10n.splitsSaveFailed;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final me = ref.watch(meIdProvider);
+    final groups = ref.watch(groupsProvider);
+    final balances = ref.watch(balancesProvider);
+    final pending = ref.watch(pendingPeopleProvider);
+    final group = _groupId == null
+        ? null
+        : ref.watch(groupDetailProvider(_groupId!));
+
+    final Widget body;
+    if (me.hasError ||
+        groups.hasError ||
+        balances.hasError ||
+        (group?.hasError ?? false)) {
+      body = ErrorState(
+        title: l10n.splitsErrorTitle,
+        message: l10n.splitsErrorMessage,
+        actionLabel: l10n.splitsErrorRetry,
+        onAction: () {
+          ref.invalidate(meIdProvider);
+          refreshSplits(ref);
+        },
+      );
+    } else if (!me.hasValue ||
+        !groups.hasValue ||
+        !balances.hasValue ||
+        (group != null && !group.hasValue)) {
+      body = LoadingState(message: l10n.splitsLoading);
+    } else {
+      final state = pending.value ?? const PendingState();
+      final directory = <String, _Who>{
+        for (final b in balances.requireValue)
+          b.userId: _Who(b.userId, b.name, b.orbHue),
+        for (final m in state.members)
+          m.id: _Who(m.id, m.name, null, pending: true),
+      };
+      final people = _participants(directory, group?.value, me.requireValue);
+      body = _form(
+        context,
+        me: me.requireValue,
+        groups: groups.requireValue,
+        directory: directory,
+        state: state,
+        people: people,
+        groupDetail: group?.value,
+      );
+    }
+
+    return FincyScaffold(
+      body: Column(
+        children: [
+          SplitsHeader(title: l10n.splitsNewTitle),
+          Expanded(child: body),
+        ],
+      ),
+    );
+  }
+
+  Widget _form(
+    BuildContext context, {
+    required String me,
+    required List<Group> groups,
+    required Map<String, _Who> directory,
+    required PendingState state,
+    required List<_Who> people,
+    required GroupDetail? groupDetail,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final total = _total;
+    final shares = _shares(people);
+    final everyone = <_Who>[_Who('me', l10n.splitsYou, null), ...people];
+    List<_Who> peopleNow() => _participants(directory, groupDetail, me);
+
+    Widget chip(_Who who, bool selected, VoidCallback onTap) => FilterChip(
+      avatar: PersonOrb(id: who.id, hue: who.hue, size: SplitsTokens.chipOrb),
+      label: Text(who.name),
+      selected: selected,
+      onSelected: (_) => onTap(),
+    );
+
+    final Iterable<_Who> fincyPeople = directory.values.where(
+      (w) => !w.pending,
+    );
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        Space.screen,
+        Space.s8,
+        Space.screen,
+        FincyContentInset.of(context) + Space.s16,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GlassPanel(
+            padding: const EdgeInsets.all(Space.s16),
+            child: Column(
+              children: [
+                TextField(
+                  controller: _amount,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: l10n.splitsAmountLabel,
+                    prefixText: '₹ ',
+                  ),
+                  onChanged: (_) => setState(() {
+                    if (_isCustom) _resetCustom(people);
+                  }),
+                ),
+                const SizedBox(height: Space.s12),
+                TextField(
+                  controller: _note,
+                  decoration: InputDecoration(labelText: l10n.splitsNoteLabel),
+                ),
+              ],
+            ),
+          ),
+          if (groups.isNotEmpty) ...[
+            const SizedBox(height: Space.s24),
+            SectionHeader(title: l10n.splitsPickGroup),
+            const SizedBox(height: Space.s12),
+            Wrap(
+              spacing: Space.s8,
+              runSpacing: Space.s8,
+              children: [
+                for (final g in groups)
+                  FilterChip(
+                    label: Text(g.name),
+                    selected: _groupId == g.id,
+                    onSelected: (on) => setState(() {
+                      _groupId = on ? g.id : null;
+                      _picked.removeWhere(
+                        (id) => !id.startsWith(pendingIdPrefix),
+                      );
+                      _custom.clear();
+                      _isCustom = false;
+                    }),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: Space.s24),
+          SectionHeader(title: l10n.splitsPickPeople),
+          const SizedBox(height: Space.s12),
+          Wrap(
+            spacing: Space.s8,
+            runSpacing: Space.s8,
+            children: [
+              if (_groupId == null)
+                for (final w in fincyPeople)
+                  chip(
+                    w,
+                    _picked.contains(w.id),
+                    () => _toggle(w.id, peopleNow),
+                  )
+              else if (groupDetail != null)
+                for (final m in groupDetail.members)
+                  if (m.userId != me)
+                    chip(_Who(m.userId, m.name, m.orbHue), true, () {}),
+              for (final m in state.members)
+                chip(
+                  directory[m.id]!,
+                  _picked.contains(m.id),
+                  () => _toggle(m.id, peopleNow),
+                ),
+              ActionChip(
+                avatar: const Icon(Icons.person_add_alt_1_rounded),
+                label: Text(l10n.splitsAddPerson),
+                onPressed: () => setState(() => _adding = !_adding),
+              ),
+            ],
+          ),
+          if (_adding) ...[
+            const SizedBox(height: Space.s12),
+            GlassPanel(
+              padding: const EdgeInsets.all(Space.s16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: _name,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(
+                      labelText: l10n.splitsNameLabel,
+                    ),
+                  ),
+                  const SizedBox(height: Space.s12),
+                  TextField(
+                    controller: _phone,
+                    keyboardType: TextInputType.phone,
+                    decoration: InputDecoration(
+                      labelText: l10n.splitsPhoneLabel,
+                      helperText: l10n.splitsPhoneLocal,
+                    ),
+                  ),
+                  const SizedBox(height: Space.s12),
+                  FincyButton(
+                    label: l10n.splitsPersonSave,
+                    kind: FincyButtonKind.secondary,
+                    onPressed: _addPerson,
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: Space.s24),
+          SegmentedButton<bool>(
+            segments: [
+              ButtonSegment(value: false, label: Text(l10n.splitsEqually)),
+              ButtonSegment(value: true, label: Text(l10n.splitsCustom)),
+            ],
+            selected: {_isCustom},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => setState(() {
+              _isCustom = s.first;
+              if (_isCustom) _resetCustom(people);
+            }),
+          ),
+          const SizedBox(height: Space.s12),
+          GlassPanel(
+            child: Column(
+              children: separated([
+                for (var i = 0; i < everyone.length; i++)
+                  OrbRow(
+                    leading: PersonOrb(
+                      id: i == 0 ? 'me' : everyone[i].id,
+                      hue: everyone[i].hue,
+                      size: SplitsTokens.rowOrb,
+                    ),
+                    title: everyone[i].name,
+                    subtitle: i == 0
+                        ? l10n.splitsPaidTheBill
+                        : everyone[i].pending
+                        ? l10n.splitsNotOnFincy
+                        : l10n.splitsWillOweYou,
+                    trailing: _isCustom
+                        ? Semantics(
+                            label: l10n.splitsShareLabel(everyone[i].name),
+                            child: TextField(
+                              controller: _custom[everyone[i].id] ??=
+                                  TextEditingController(),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              textAlign: TextAlign.end,
+                              onChanged: (_) => setState(() {}),
+                              decoration: const InputDecoration(
+                                prefixText: '₹ ',
+                              ),
+                            ),
+                          )
+                        : (total == null || shares == null)
+                        ? null
+                        : AmountText(Paise(shares[i])),
+                  ),
+              ]),
+            ),
+          ),
+          if (total != null && shares != null && people.isNotEmpty) ...[
+            const SizedBox(height: Space.s12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.splitsGetBack,
+                    style: text.bodyLarge!.copyWith(color: colors.text2),
+                  ),
+                ),
+                AmountText(
+                  Paise(total - shares[0]),
+                  sign: AmountSign.income,
+                  size: AmountSize.large,
+                ),
+              ],
+            ),
+          ],
+          if (_isCustom && total != null && shares == null) ...[
+            const SizedBox(height: Space.s12),
+            Text(
+              l10n.splitsCustomMismatch(
+                formatRupees(Paise(total), paise: true),
+              ),
+              style: text.bodyMedium!.copyWith(color: colors.error),
+            ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: Space.s12),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _error!,
+                style: text.bodyMedium!.copyWith(color: colors.error),
+              ),
+            ),
+          ],
+          const SizedBox(height: Space.s16),
+          FincyButton(
+            label: l10n.splitsSave,
+            onPressed: _busy ? null : () => _save(people, me),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,214 @@
+import 'package:fincy/features/splits/group_page.dart';
+import 'package:fincy/features/splits/new_split_page.dart';
+import 'package:fincy/features/splits/person_page.dart';
+import 'package:fincy/features/splits/settle_page.dart';
+import 'package:fincy/widgets/states.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/fake_api.dart';
+import '../../support/shell_harness.dart';
+import '../../support/splits_app.dart';
+import '../../support/splits_harness.dart';
+
+void main() {
+  group('group screen', () {
+    shellTest('shows net, members with balances and expenses', (tester) async {
+      await openSplits(tester, splitsApi(), location: '/group/$flatId');
+      expect(find.byType(GroupPage), findsOneWidget);
+      expect(find.text('Flat 302'), findsWidgets);
+      expect(find.text('You get back'), findsOneWidget);
+      expect(find.text('+₹1,620', findRichText: true), findsOneWidget);
+      expect(find.text('Rohan Mehta'), findsOneWidget);
+      expect(find.text('+₹1,240', findRichText: true), findsOneWidget);
+      expect(find.text('BESCOM electricity'), findsOneWidget);
+      expect(find.text('You paid · 5 Dec 2026'), findsOneWidget);
+      expect(find.text('Flat 302 · 3 people'), findsOneWidget);
+    });
+
+    shellTest('names the payer, a fallback title, owe and settled states', (
+      tester,
+    ) async {
+      final detail = groupDetail(
+        expenses: [
+          expense(payer: rohanId, note: null),
+          expense(id: 'e2', payer: '00000000-0000-4000-8000-0000000000ff'),
+        ],
+      );
+      (detail['balances']! as List).clear();
+      await openSplits(
+        tester,
+        splitsApi(detail: detail),
+        location: '/group/$flatId',
+      );
+      expect(find.text('All settled'), findsOneWidget);
+      expect(find.text('Shared expense'), findsOneWidget);
+      expect(find.text('Rohan Mehta paid · 5 Dec 2026'), findsOneWidget);
+      expect(find.text('Settled up'), findsNWidgets(2));
+    });
+
+    shellTest('shows owing and an empty expense list', (tester) async {
+      final detail = groupDetail(expenses: []);
+      (detail['balances']! as List)
+        ..clear()
+        ..add(balance(rohanId, 'Rohan Mehta', -5000));
+      await openSplits(
+        tester,
+        splitsApi(detail: detail),
+        location: '/group/$flatId',
+      );
+      expect(find.text('You owe'), findsWidgets);
+      expect(find.text('No expenses in this group yet.'), findsOneWidget);
+    });
+
+    shellTest('opens a member with the group, and starts a group split', (
+      tester,
+    ) async {
+      await openSplits(tester, splitsApi(), location: '/group/$flatId');
+      await tester.tap(find.text('Rohan Mehta'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PersonPage), findsOneWidget);
+      await tester.tap(find.text('Settle up'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettlePage), findsOneWidget);
+      expect(
+        tester.widget<SettlePage>(find.byType(SettlePage)).groupId,
+        flatId,
+      );
+    });
+
+    shellTest('Split a bill opens the new split with this group', (
+      tester,
+    ) async {
+      await openSplits(tester, splitsApi(), location: '/group/$flatId');
+      await tester.scrollUntilVisible(
+        find.text('Split a bill'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Split a bill'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NewSplitPage), findsOneWidget);
+      expect(find.text('Rohan Mehta'), findsWidgets);
+    });
+
+    shellTest('shows the error state and retries', (tester) async {
+      final api = splitsApi()
+        ..reply('GET', '/v1/groups/$flatId', [
+          const FakeReply(500, {'error': 'x'}),
+          FakeReply(200, groupDetail()),
+        ]);
+      await openSplits(tester, api, location: '/group/$flatId');
+      expect(find.byType(ErrorState), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rohan Mehta'), findsOneWidget);
+    });
+
+    shellTest('fits at 2.0 scale on a 320 phone, light', (tester) async {
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: '/group/$flatId',
+        dark: false,
+        textScale: 2,
+        size: const Size(320, 568),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('person screen', () {
+    shellTest('shows who owes what and opens settle', (tester) async {
+      await openSplits(tester, splitsApi(), location: '/person/$rohanId');
+      expect(find.text('Rohan Mehta'), findsOneWidget);
+      expect(find.text('Rohan Mehta owes you ₹1,240'), findsOneWidget);
+      expect(find.text('+₹1,240', findRichText: true), findsOneWidget);
+      await tester.tap(find.text('Settle up'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettlePage), findsOneWidget);
+    });
+
+    shellTest('shows what the user owes', (tester) async {
+      await openSplits(tester, splitsApi(), location: '/person/$priyaId');
+      expect(find.text('You owe Priya Nair ₹350'), findsOneWidget);
+      expect(find.text('−₹350', findRichText: true), findsOneWidget);
+    });
+
+    shellTest('a person with no balance is not found', (tester) async {
+      await openSplits(
+        tester,
+        splitsApi(balances: []),
+        location: '/person/$rohanId',
+      );
+      expect(find.text('Not found'), findsOneWidget);
+    });
+
+    shellTest('a pending person shows phone and local history', (tester) async {
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: '/person/p-kabir',
+        keys: await keysWithKabir(),
+      );
+      expect(find.text('Kabir Shah'), findsOneWidget);
+      expect(find.text('Not on Fincy yet · +919811111111'), findsOneWidget);
+      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      expect(find.text('History'), findsOneWidget);
+      expect(find.text('BESCOM electricity'), findsOneWidget);
+    });
+
+    shellTest('settled pending person has no history and says so', (
+      tester,
+    ) async {
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: '/person/p-kabir',
+        keys: await keysWithKabir(owes: 0),
+      );
+      expect(find.text('You are settled up with Kabir Shah.'), findsOneWidget);
+      expect(find.text('History'), findsNothing);
+      expect(find.text('Settled'), findsOneWidget);
+    });
+
+    shellTest('an unknown pending person is not found', (tester) async {
+      await openSplits(tester, splitsApi(), location: '/person/p-nobody');
+      expect(find.text('Not found'), findsOneWidget);
+    });
+
+    shellTest('shows the error state and retries', (tester) async {
+      final api = splitsApi()
+        ..reply('GET', '/v1/balances', const [
+          FakeReply(500, {'error': 'x'}),
+          FakeReply(200, [
+            {
+              'userId': rohanId,
+              'name': 'Rohan Mehta',
+              'orbHue': 'cyan',
+              'netPaise': 100,
+            },
+          ]),
+        ]);
+      await openSplits(tester, api, location: '/person/$rohanId');
+      expect(find.byType(ErrorState), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rohan Mehta'), findsOneWidget);
+    });
+
+    shellTest('fits at 2.0 scale on a 320 phone, light', (tester) async {
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: '/person/p-kabir',
+        keys: await keysWithKabir(),
+        dark: false,
+        textScale: 2,
+        size: const Size(320, 568),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ErrorState), findsNothing);
+    });
+  });
+}

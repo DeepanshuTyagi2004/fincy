@@ -12,7 +12,12 @@ const _excluded = {
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/fincy_motion.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/features/splits/url_opener.dart':
+      'one call into the url_launcher plugin, which needs a device; the opener '
+      'is faked at the platform boundary in tests',
   // Only `static const` fields (abstract final classes): nothing to execute.
+  'lib/app/theme/splits_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/rings_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
 };

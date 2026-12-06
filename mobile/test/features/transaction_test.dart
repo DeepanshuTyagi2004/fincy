@@ -1,6 +1,7 @@
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/shell/coming_soon_sheet.dart';
+import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -114,20 +115,65 @@ void main() {
       expect(find.text('₹1,100 · 6 payments'), findsOneWidget);
     });
 
-    shellTest('Change category and Split this open the coming-soon sheet', (
-      tester,
-    ) async {
+    shellTest('Change category opens the coming-soon sheet', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/3');
       await tester.tap(find.text('Change category'));
       await tester.pumpAndSettle();
       expect(find.byType(ComingSoonSheet), findsOneWidget);
       expect(find.text('Change category is coming soon'), findsOneWidget);
-      await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
+    });
+
+    shellTest('Split this opens the split screen with this payment', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/3');
       await tester.tap(find.text('Split this'));
       await tester.pumpAndSettle();
-      expect(find.text('Split is coming soon'), findsOneWidget);
+      expect(find.byType(NewSplitPage), findsOneWidget);
+    });
+
+    shellTest('the More sheet lists the actions and runs them', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/3');
+      await tester.tap(find.byKey(const ValueKey('txn-more')));
+      await tester.pumpAndSettle();
+      expect(find.text('More'), findsOneWidget);
+      await tester.tap(find.text('Change category').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(ComingSoonSheet), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('txn-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Split this').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(NewSplitPage), findsOneWidget);
+    });
+
+    shellTest('dismissing the More sheet does nothing', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/3');
+      await tester.tap(find.byKey(const ValueKey('txn-more')));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.byType(ComingSoonSheet), findsNothing);
+      expect(find.byType(NewSplitPage), findsNothing);
+    });
+
+    shellTest('Split this from More does nothing for a missing payment', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/999');
+      await tester.tap(find.byKey(const ValueKey('txn-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Split this').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(NewSplitPage), findsNothing);
     });
 
     shellTest('details read in order for screen readers', (tester) async {

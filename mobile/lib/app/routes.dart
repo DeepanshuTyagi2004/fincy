@@ -40,9 +40,14 @@ abstract final class Routes {
   static const group = '/group/:id';
   static String groupOf(String id) => '/group/$id';
   static const person = '/person/:id';
-  static String personOf(String id) => '/person/$id';
+  static String personOf(String id, {String? groupId}) =>
+      groupId == null ? '/person/$id' : '/person/$id?group=$groupId';
   static const settle = '/settle/:id';
-  static String settleOf(String id) => '/settle/$id';
+  static String settleOf(String id, {String? groupId}) =>
+      groupId == null ? '/settle/$id' : '/settle/$id?group=$groupId';
+  static const splitNew = '/split/new';
+  static const splitWait = '/split/wait';
+  static const splitLimit = '/split/limit';
   static const paywall = '/paywall';
   static const trends = '/trends';
   static const recurring = '/recurring';
@@ -73,9 +78,6 @@ abstract final class Routes {
     help,
     transactions,
     inbox,
-    group,
-    person,
-    settle,
     paywall,
     trends,
     recurring,

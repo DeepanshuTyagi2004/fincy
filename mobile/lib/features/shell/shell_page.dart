@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/tokens.dart';
@@ -136,7 +137,10 @@ class _ShellPageState extends ConsumerState<ShellPage>
                               _setOpen(false);
                               context.push('/txn/${entry.id}');
                             },
-                            onSplit: () => _comingSoon(ComingSoonFeature.split),
+                            onSplit: () {
+                              _setOpen(false);
+                              context.push(Routes.splitNew);
+                            },
                             onAddExpense: () =>
                                 _comingSoon(ComingSoonFeature.addExpense),
                           ),
