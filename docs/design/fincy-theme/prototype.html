@@ -108,7 +108,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .gb svg{width:20px;height:20px}
 .gb .dot{position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
 .pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:16px;font-size:13px;font-weight:500;background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);white-space:nowrap}
-.pill svg{width:14px;height:14px}
+.pill svg{width:14px;height:14px}.pill[hidden]{display:none}
 .pill.ac{background:var(--accent-soft);color:var(--accent);border-color:transparent}
 .p{transition:transform var(--d-xs) var(--e-std)}.p:active{transform:scale(.96)}
 
@@ -282,6 +282,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .chips button.on,.sp-row button.on{background:var(--selected);color:var(--on-selected);border-color:transparent}
 /* split sheet */
 .sheet [hidden]{display:none!important}
+#sh-settle:not(.on),#sh-more:not(.on){transform:translateY(calc(100% + 90px))} /* short sheets: park fully below the screen so the upward shadow does not show */
 .btn:disabled{opacity:.4;pointer-events:none}
 .sheet.sp{max-height:790px;display:flex;flex-direction:column}
 .sp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
@@ -938,7 +939,7 @@ const splitsHTML = `
 <section class="scr" data-s="splits">
   ${amb('right:-80px;top:80px', 'left:-100px;top:460px')}
   <div class="scroll"><div class="pad top">
-    <div class="row between" data-in><div class="ttl">Splits</div><button class="gb p" aria-label="New group">${ic('plus')}</button></div>
+    <div class="row between" data-in><div class="ttl">Splits</div><button class="gb p" data-act="group-new" aria-label="New group">${ic('plus')}</button></div>
     <div class="gc" style="padding:18px;margin-top:16px;display:grid;grid-template-columns:1fr 1fr" data-in>
       <div><div class="lbl">You get back</div><div class="bigs" style="font-size:26px;color:var(--accent)" id="owed" data-count="1620" data-pc="162000" data-sign="+">₹0</div></div>
       <div style="border-left:1px solid var(--line);padding-left:16px"><div class="lbl">You owe</div><div class="bigs" style="font-size:26px" id="owe" data-count="350" data-pc="35000" data-sign="-">₹0</div></div>
@@ -950,9 +951,9 @@ const splitsHTML = `
     </div>
     <div class="h2" style="margin:24px 0 6px" data-in>Groups</div>
     <div class="gc" style="padding:2px 16px" data-in id="groups">
-      <div class="prow"><div class="stack">${stk('rohan', 'priya', 'kabir')}</div><div style="flex:1"><div style="font-size:15px;font-weight:500">Flat 302</div><div class="cap">4 people · rent, bills, groceries</div></div><div class="amt in" style="font-size:14px">+₹1,620</div></div>
-      <div class="prow"><div class="stack">${stk('meera', 'sana', 'tanvi')}</div><div style="flex:1"><div style="font-size:15px;font-weight:500">Goa trip</div><div class="cap">5 people · March 2027</div></div><div class="amt" style="font-size:14px">−₹350</div></div>
-      <div class="prow"><div class="stack">${stk('dev', 'vikram')}</div><div style="flex:1"><div style="font-size:15px;font-weight:500">Office lunch</div><div class="cap">3 people</div></div><div class="cap">Settled</div></div>
+      <div class="prow p" role="button" tabindex="0" data-act="open-group" data-id="flat"><div class="stack">${stk('rohan', 'priya', 'kabir')}</div><div style="flex:1"><div style="font-size:15px;font-weight:500">Flat 302</div><div class="cap">4 people · rent, bills, groceries</div></div><div class="amt in" style="font-size:14px">+₹1,620</div></div>
+      <div class="prow p" role="button" tabindex="0" data-act="open-group" data-id="goa"><div class="stack">${stk('meera', 'sana', 'tanvi')}</div><div style="flex:1"><div style="font-size:15px;font-weight:500">Goa trip</div><div class="cap">5 people · March 2027</div></div><div class="amt" style="font-size:14px">−₹350</div></div>
+      <div class="prow p" role="button" tabindex="0" data-act="open-group" data-id="office"><div class="stack">${stk('dev', 'vikram')}</div><div style="flex:1"><div style="font-size:15px;font-weight:500">Office lunch</div><div class="cap">3 people</div></div><div class="cap">Settled</div></div>
     </div>
   </div></div>
 </section>`;
@@ -961,7 +962,7 @@ const detailHTML = `
 <section class="scr" data-s="detail">
   ${amb('left:-60px;top:40px', 'right:-80px;top:420px')}
   <div class="scroll"><div class="pad top">
-    <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Transaction</div><button class="gb p" aria-label="More">${ic('more')}</button></div>
+    <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Transaction</div><button class="gb p" data-act="tx-more" aria-label="More">${ic('more')}</button></div>
     <div style="text-align:center;margin-top:18px" data-in>
       <span class="tc" style="width:72px;height:72px;margin:0 auto">${ic('food', 30)}</span>
       <div style="font-size:18px;font-weight:600;margin-top:12px">Swiggy</div>
@@ -979,10 +980,69 @@ const detailHTML = `
       <div class="row between"><div class="h2" style="font-size:16px">Swiggy this month</div><span class="cap num">₹2,914 · 6 orders</span></div>
       <div style="margin-top:14px">${dmBars([3, 1, 4, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], { rows: 4, step: 10.1, r: 3, accent: 4 })}</div>
     </div>
-    <div class="row g12" style="margin-top:16px" data-in><button class="btn sc p" style="flex:1">Change category</button><button class="btn pr p" style="flex:1" data-act="split">Split this</button></div>
+    <div class="row g12" style="margin-top:16px" data-in><button class="btn sc p" style="flex:1" data-act="tx-cat">Change category</button><button class="btn pr p" style="flex:1" data-act="split">Split this</button></div>
   </div></div>
 </section>`;
 
+
+const groupHTML = `
+<section class="scr" data-s="group">
+  ${amb('left:-60px;top:40px', 'right:-80px;top:460px')}
+  <div class="scroll"><div class="pad top">
+    <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2" id="grName"></div><button class="gb" style="visibility:hidden" tabindex="-1" aria-hidden="true">${ic('more')}</button></div>
+    <div class="gc" style="padding:18px;margin-top:18px" id="grHead" data-in></div>
+    <div class="h2" style="margin:22px 0 6px" data-in>Members</div>
+    <div class="gc" style="padding:2px 16px" id="grMembers" data-in></div>
+    <div class="h2" style="margin:22px 0 6px" data-in>Expenses</div>
+    <div class="gc" style="padding:2px 16px" id="grExp" data-in></div>
+    <div class="row g12" style="margin-top:16px" data-in><button class="btn sc p" style="flex:1" data-act="add">Add expense</button><button class="btn pr p" style="flex:1" data-act="group-settle">Settle up</button></div>
+  </div></div>
+</section>`;
+const personHTML = `
+<section class="scr" data-s="person">
+  ${amb('right:-60px;top:60px', 'left:-90px;top:480px')}
+  <div class="scroll"><div class="pad top">
+    <div class="row between" data-in><button class="gb p" data-act="back" aria-label="Back">${ic('back')}</button><div class="h2">Balance</div><button class="gb" style="visibility:hidden" tabindex="-1" aria-hidden="true">${ic('more')}</button></div>
+    <div style="text-align:center;margin-top:18px" id="pbHead" data-in></div>
+    <div class="h2" style="margin:24px 0 6px" data-in>Shared history</div>
+    <div class="gc" style="padding:2px 16px" id="pbHist" data-in></div>
+    <div style="margin-top:16px" id="pbAct" data-in></div>
+  </div></div>
+</section>`;
+const settleSheet = `
+<div class="sheet" id="sh-settle" role="dialog" aria-label="Settle up">
+  <div class="handle"></div>
+  <div data-stp="1">
+    <div class="h2" id="stTitle" style="margin-top:6px"></div>
+    <div class="cap" id="stSub" style="margin-top:2px"></div>
+    <div class="gc" style="padding:14px 16px;margin-top:16px"><div class="lbl">Amount</div><div class="row g8" style="margin-top:4px"><span class="bigs" style="font-size:28px">₹</span><input class="sp-note" id="stAmt" type="text" inputmode="numeric" maxlength="7" autocomplete="off" aria-label="Amount in rupees" style="font-size:22px;font-weight:600"></div></div>
+    <button class="btn pr p" style="margin-top:18px" data-act="settle-upi" id="stUpi">Pay with UPI app</button>
+    <button class="btn sc p" style="margin-top:10px" data-act="settle-record" id="stRec">Record a payment I already made</button>
+  </div>
+  <div data-stp="2" hidden>
+    <div class="h2" style="margin-top:6px">Open with</div>
+    <div class="cap" style="margin-top:2px">Pick the app you pay with.</div>
+    <div class="gc" style="margin-top:14px">
+      ${['UPI app 1', 'UPI app 2', 'Your UPI app'].map((n) => `<button class="drow btnrow p" data-act="settle-app"><span class="tc" style="width:36px;height:36px">${ic('send')}</span><span class="l t">${n}</span></button>`).join('')}
+    </div>
+    <button class="btn sc p" style="margin-top:14px" data-act="settle-notyet">Cancel</button>
+  </div>
+  <div data-stp="3" hidden>
+    <div class="h2" style="margin-top:6px">Did the payment go through?</div>
+    <div class="cap" style="margin-top:2px" id="stAsk"></div>
+    <div class="row g12" style="margin-top:18px"><button class="btn sc p" style="flex:1" data-act="settle-notyet">Not yet</button><button class="btn pr p" style="flex:1.4" data-act="settle-done">Yes, it did</button></div>
+  </div>
+</div>`;
+const moreSheet = `
+<div class="sheet" id="sh-more" role="dialog" aria-label="More">
+  <div class="handle"></div>
+  <div class="gc" style="margin-top:8px">
+    <button class="drow btnrow p" data-act="more-cat">${ic('hash')}<span class="l t">Change category</span></button>
+    <button class="drow btnrow p" data-act="more-split">${ic('divide')}<span class="l t">Split this</span></button>
+    <button class="drow btnrow p" data-act="more-hide">${ic('shield')}<span class="l t">Hide this payment</span></button>
+  </div>
+  <button class="btn sc p" style="margin-top:14px" data-act="close">Cancel</button>
+</div>`;
 
 const splitHTML = `
 <section class="scr" data-s="split">
@@ -1424,7 +1484,7 @@ const wipeSheet = `
 </div>`;
 
 phone.innerHTML = `
-  ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}${profileHTML}${editProfileHTML}${banksHTML}${settingsHTML}${setNotifHTML}${setPrivacyHTML}${setCatsHTML}${stmtHTML}${deleteHTML}${allTxHTML}${inboxHTML}
+  ${homeHTML}${insightsHTML}${budgetsHTML}${splitsHTML}${detailHTML}${splitHTML}${profileHTML}${editProfileHTML}${banksHTML}${settingsHTML}${setNotifHTML}${setPrivacyHTML}${setCatsHTML}${stmtHTML}${deleteHTML}${allTxHTML}${inboxHTML}${groupHTML}${personHTML}
   ${statusBar}
   <div class="isl" id="isl"><span class="ck">${ic('check')}</span><span class="msg"><b id="tb"></b><span id="ts"></span></span></div>
   <nav class="nav" id="nav"><span class="ind" id="ind"></span>
@@ -1435,7 +1495,7 @@ phone.innerHTML = `
     <button class="ni p" data-go="splits">${ic('users')}<span>Splits</span></button>
   </nav>
   <div id="flow" hidden>${flowHTML}</div>
-  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${tcSheet}${hintSheet}${sysPromptHTML}${signoutSheet}${wipeSheet}
+  <div class="scrim" id="scrim"></div>${chooserHTML}${catSheet}${addSheet}${splitSheet}${tcSheet}${hintSheet}${sysPromptHTML}${signoutSheet}${wipeSheet}${settleSheet}${moreSheet}
   <div class="splash gone" id="splash"><div class="lg"><span id="logo"></span><span class="bd"></span></div></div>
   <div class="homebar"></div>`;
 
@@ -1703,6 +1763,7 @@ function spPreselect(pay) {
 }
 function spTitle() {
   const sp = S.sp, p = sp.pay && PAY.find((x) => x.id === sp.pay);
+  if (!sp.pay && !sp.paise && !sp.note) return 'New group'; // opened from Splits "New group"
   return `Split ${rsText(sp.paise)} · ${p ? p.name : (sp.note || 'Cash')}`;
 }
 // sync pane visibility, dots, back button and title to S.sp (no animation)
@@ -1902,8 +1963,8 @@ function spSave() {
     if (pay) { S.split.set(pay, grp); markSplit(); renderChooser(); }
     if (pay === 'bescom') $('#sugg', phone).style.display = 'none';
     if (newGroup) {
-      GROUPS['g' + Date.now()] = { name: grp, members, added: true };
-      const row = document.createElement('div'); row.className = 'prow flash'; row.dataset.new = '';
+      const gid = 'g' + Date.now(); GROUPS[gid] = { name: grp, members, added: true };
+      const row = document.createElement('div'); row.className = 'prow p flash'; row.dataset.new = ''; row.dataset.act = 'open-group'; row.dataset.id = gid; row.setAttribute('role', 'button'); row.tabIndex = 0;
       row.innerHTML = `<div class="stack">${stk(...members.slice(0, 3))}</div><div style="flex:1"><div style="font-size:15px;font-weight:500"></div><div class="cap">${members.length + 1} people</div></div>`;
       row.querySelector('div[style]').textContent = grp;
       $('#groups', phone).appendChild(row); Orbs.mount(row);
@@ -2417,6 +2478,101 @@ Object.assign(FACT, {
   },
 });
 
+// ---------- group detail, person balance, settle up, transaction more (spec 5.5, 6.1) ----------
+// BALANCES: integer paise per person, positive = they owe you. Group balance = sum over its members.
+const BAL_DEFAULT = () => ({ rohan: 124000, priya: 38000, kabir: 0, meera: -35000, sana: 0, tanvi: 0, dev: 0, vikram: 0 });
+let BALANCES = BAL_DEFAULT(), SETTLED = {}; // SETTLED: person id to the payment just recorded
+const HISTORY = {
+  rohan: [['zap', 'BESCOM electricity', '5 Dec', 81000], ['cart', 'DMart', '2 Dec', 43000]],
+  priya: [['cart', 'Groceries', '28 Nov', 38000]],
+  meera: [['rent', 'Beach villa', '20 Nov', -35000]],
+};
+const EXPENSES = {
+  flat: [['zap', 'BESCOM electricity', 'You paid · 5 Dec', 324000], ['cart', 'DMart', 'Rohan paid · 2 Dec', 215600], ['rent', 'December rent', 'Priya paid · 1 Dec', 4500000]],
+  goa: [['rent', 'Beach villa', 'Meera paid · 20 Nov', 3600000], ['car', 'Scooter rental', 'Sana paid · 21 Nov', 420000]],
+  office: [['food', 'Team lunch', 'Dev paid · 28 Nov', 185000], ['food', 'Coffee run', 'Vikram paid · 21 Nov', 64000]],
+};
+const firstName = (id) => (PEOPLE[id].name || '').split(' ')[0];
+const balOf = (id) => BALANCES[id] || 0;
+const money = (paise, signed) => { const t = rsText(Math.abs(paise)); return signed ? (paise > 0 ? '+' : '−') + t : t; };
+const escH = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function groupPaint() {
+  const g = GROUPS[S.group]; if (!g) return;
+  const net = g.members.reduce((a, id) => a + balOf(id), 0);
+  $('#grName', phone).textContent = g.name;
+  $('#grHead', phone).innerHTML = `<div class="row g12"><div class="stack">${stk('me', ...g.members.slice(0, 4))}</div><div><div style="font-size:15px;font-weight:600">${escH(g.name)}</div><div class="cap">${g.members.length + 1} people</div></div></div>
+    <div style="margin-top:16px"><div class="lbl">${net > 0 ? 'You get back' : net < 0 ? 'You owe' : 'Group balance'}</div>${net ? `<div class="bigs" style="font-size:30px;${net > 0 ? 'color:var(--accent)' : ''}">${money(net, true)}</div>` : '<div class="bigs" style="font-size:30px">All settled up</div>'}</div>`;
+  $('#grMembers', phone).innerHTML = g.members.map((id) => { const b = balOf(id); return `<div class="prow p" role="button" tabindex="0" data-act="open-person" data-id="${id}">${av('span.av', id, 40, initial(PEOPLE[id].name), PEOPLE[id].name)}<div style="flex:1"><div style="font-size:15px;font-weight:500">${escH(PEOPLE[id].name)}</div><div class="cap">${b > 0 ? 'Owes you' : b < 0 ? 'You owe' : 'Settled up'}</div></div>${b ? `<div class="amt ${b > 0 ? 'in' : ''}">${money(b, true)}</div>` : ''}</div>`; }).join('');
+  const ex = EXPENSES[S.group] || [];
+  $('#grExp', phone).innerHTML = ex.length ? ex.map(([icon, name, sub, paise]) => txRow({ icon, name, sub, amt: rsText(paise) })).join('') : '<div class="txe">No expenses yet<br>Add the first one below.</div>';
+  Orbs.mount($('[data-s="group"]', phone));
+}
+function personPaint() {
+  const id = S.person; if (!id || !PEOPLE[id]) return;
+  const b = balOf(id), n = firstName(id), done = SETTLED[id];
+  const line = b > 0 ? `${n} owes you ${rsText(b)}` : b < 0 ? `You owe ${n} ${rsText(-b)}` : `You and ${n} are settled up`;
+  $('#pbHead', phone).innerHTML = `<span style="display:inline-block">${orb(id, 72, { label: PEOPLE[id].name })}</span>
+    <div style="font-size:18px;font-weight:600;margin-top:12px">${escH(PEOPLE[id].name)}</div>
+    <div style="font-size:15px;color:var(--text-2);margin-top:4px">${line}</div>
+    ${b ? `<div class="big" style="font-size:44px;margin:6px 0 0;${b > 0 ? 'color:var(--accent)' : ''}">${money(b, true)}</div>` : `<span class="pill ac" style="margin-top:12px">${ic('check')}Settled</span>`}`;
+  const rows = (done ? [['check', 'Payment recorded', '6 Dec', done.dir * done.paise]] : []).concat(b ? (HISTORY[id] || []) : []);
+  $('#pbHist', phone).innerHTML = rows.length ? rows.map(([icon, name, when, paise]) => `<div class="prow"><span class="tc">${ic(icon)}</span><div style="flex:1"><div style="font-size:15px;font-weight:500">${name}</div><div class="cap">${when}</div></div><div class="amt ${paise > 0 ? 'in' : ''}">${money(paise, true)}</div></div>`).join('') : '<div class="txe">Nothing shared right now</div>';
+  $('#pbAct', phone).innerHTML = b ? `<button class="btn pr p" data-act="settle" data-id="${id}">Settle up</button>` : '';
+  Orbs.mount($('[data-s="person"]', phone));
+}
+function settleStep(n) { $$('#sh-settle [data-stp]', phone).forEach((d) => { d.hidden = +d.dataset.stp !== n; }); }
+function settleAmt() { return Math.round((parseFloat($('#stAmt', phone).value.replace(/[^\d.]/g, '')) || 0) * 100); }
+function settleSync() {
+  const bad = settleAmt() <= 0; $('#stUpi', phone).disabled = bad; $('#stRec', phone).disabled = bad;
+  $('#stAsk', phone).textContent = S.settleWho ? `${rsText(settleAmt())} to ${firstName(S.settleWho)}` : '';
+}
+function settleOpen(id) {
+  const b = balOf(id); if (!b) return;
+  S.settleWho = id; settleStep(1);
+  $('#stTitle', phone).textContent = 'Settle up with ' + firstName(id);
+  $('#stSub', phone).textContent = b > 0 ? `${firstName(id)} owes you ${rsText(b)}` : `You owe ${firstName(id)} ${rsText(-b)}`;
+  $('#stAmt', phone).value = String(Math.abs(b) / 100);
+  settleSync(); openSheet('settle');
+}
+function settleFinish() {
+  const id = S.settleWho; if (!id || !balOf(id)) return;
+  const b = balOf(id);
+  SETTLED[id] = { paise: Math.abs(b), dir: b > 0 ? 1 : -1 }; BALANCES[id] = 0;
+  closeSheet(); personPaint(); groupPaint();
+  toast('Settled with ' + firstName(id), `${rsText(SETTLED[id].paise)} recorded`);
+}
+$('#stAmt', phone).addEventListener('input', settleSync);
+function splitsReset() {
+  BALANCES = BAL_DEFAULT(); SETTLED = {}; S.group = null; S.person = null; S.settleWho = null; settleStep(1);
+  $('#tx-swiggy', phone).style.display = '';
+}
+function openOverlay(name) { closeChooser(); closeSheet(); openSheet(name); }
+Object.assign(FACT, {
+  'open-group': (t) => { S.group = t.dataset.id; groupPaint(); openScreen('group'); },
+  'open-person': (t) => { S.person = t.dataset.id; personPaint(); openScreen('person'); },
+  'group-new': () => {
+    closeChooser(); closeSheet(); openSplit();
+    Object.assign(S.sp, { step: 2, group: null, saveGroup: true }); spRender();
+  },
+  settle: (t) => settleOpen(t.dataset.id || S.person),
+  'group-settle': () => {
+    const g = GROUPS[S.group]; if (!g) return;
+    const id = [...g.members].sort((a, b) => Math.abs(balOf(b)) - Math.abs(balOf(a)))[0];
+    if (!id || !balOf(id)) return toast('All settled up', g.name);
+    settleOpen(id);
+  },
+  'settle-upi': () => { settleSync(); settleStep(2); },
+  'settle-app': () => settleStep(3),
+  'settle-notyet': () => settleStep(1),
+  'settle-done': settleFinish,
+  'settle-record': settleFinish,
+  'tx-more': () => openOverlay('more'),
+  'tx-cat': () => openSheet('cat'),
+  'more-cat': () => { closeSheet(); openSheet('cat'); },
+  'more-split': () => { closeSheet(); push('split'); },
+  'more-hide': () => { closeSheet(); $('#tx-swiggy', phone).style.display = 'none'; back(); toast('Payment hidden', 'It no longer shows in your lists'); },
+});
+
 function reset(keep) { // keep: a first-run restart keeps the side-panel review toggles and test hooks; the full reset restores every default
   spTimers.splice(0).forEach(clearTimeout); S.sp.pending = null;
   flowClose(); Orbs.setState('calm'); $('#splash', phone).classList.add('gone');
@@ -2424,7 +2580,7 @@ function reset(keep) { // keep: a first-run restart keeps the side-panel review 
   if (!keep) Object.assign(S, { plan: 'premium', platform: 'android', truecaller: true, splitsToday: 0, otpCode: '482913', failNext: '' });
   Object.assign(S, { pin: '1234', pinIn: '', unlocking: false, hue: 'violet', profile: { name: 'Aarav', email: '' } });
   ORB_HUE.me = 'violet'; ORB_HUE.preview = 'violet'; Orbs.recolor('me'); Orbs.recolor('preview'); epInit();
-  settingsReset(); txReset(); inboxReset(); syncCtl();
+  settingsReset(); txReset(); inboxReset(); splitsReset(); syncCtl();
   closeSheet(); closeChooser();
   for (const id of Object.keys(GROUPS)) if (GROUPS[id].added) delete GROUPS[id];
   $$('#groups [data-new]', phone).forEach((n) => n.remove());
@@ -2465,6 +2621,9 @@ STILLS.banks = () => stillPush('banks');
 STILLS.alltx = () => { txReset(); stillPush('alltx'); };
 STILLS.inbox = () => { inboxReset(); stillPush('inbox'); };
 STILLS.settings = () => { settingsPaint(); stillPush('settings'); themePaint(); };
+STILLS.group = () => { S.group = 'flat'; groupPaint(); stillPush('group'); };
+STILLS.person = () => { S.person = 'rohan'; personPaint(); stillPush('person'); };
+STILLS.settle = () => { S.person = 'rohan'; personPaint(); stillPush('person'); settleOpen('rohan'); };
 function startAs(mode) {
   reset(true); S.start = mode; syncCtl();
   scr('home').classList.add('show');

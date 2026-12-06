@@ -696,8 +696,10 @@
   });
   check('free plan hides history older than 3 months behind a lock', async () => {
     window.__fincy.setPlan('free'); click('[data-act="alltx"]'); await wait(100);
-    ok(document.querySelector('[data-s="alltx"] .locked'), 'no lock');
+    ok(!document.querySelector('#txLock').hidden, 'lock hidden on free');
     ok(!document.querySelector('[data-s="alltx"] [data-month="2026-08"]'), 'old month shown');
+    window.__fincy.setPlan('premium'); click('[data-act="back"]'); await wait(100); click('[data-act="alltx"]'); await wait(100);
+    ok(document.querySelector('#txLock').hidden, 'lock visible on premium');
   });
   check('bell opens inbox; categorise item opens the categorise sheet', async () => {
     click('[data-act="inbox"]'); await wait(100);
@@ -708,6 +710,25 @@
   check('mark all read clears unread', async () => {
     click('[data-act="inbox"]'); await wait(100); click('[data-act="mark-read"]');
     ok(!document.querySelector('[data-s="inbox"] .unread'), 'still unread');
+  });
+  check('group row opens group detail with member orbs', async () => {
+    click('[data-go="splits"]'); await wait(100); click('[data-act="open-group"][data-id="flat"]'); await wait(100);
+    ok(document.querySelector('[data-s="group"]').classList.contains('show'), 'no group');
+    ok(document.querySelectorAll('[data-s="group"] .orb').length >= 3, 'no member orbs');
+  });
+  check('person balance and settle by record', async () => {
+    click('[data-go="splits"]'); await wait(100); click('[data-act="open-group"][data-id="flat"]'); await wait(100);
+    click('[data-act="open-person"][data-id="rohan"]'); await wait(100);
+    ok(/Rohan owes you ₹1,240/.test(document.querySelector('[data-s="person"]').textContent), 'balance text');
+    click('[data-act="settle"]'); await wait(100); click('[data-act="settle-record"]'); await wait(300);
+    ok(/settled/i.test(document.querySelector('[data-s="person"]').textContent), 'not settled');
+  });
+  check('transaction more and change category reach the categorise sheet', async () => {
+    click('#tx-swiggy .tx'); await wait(700);
+    click('[data-act="tx-more"]'); await wait(100); ok(window.__fincy.S.sheet === 'more', 'more sheet');
+    click('[data-act="more-cat"]'); await wait(400); ok(window.__fincy.S.sheet === 'cat', 'more to category');
+    click('[data-act="close"]'); await wait(400);
+    click('[data-act="tx-cat"]'); await wait(100); ok(window.__fincy.S.sheet === 'cat', 'change category');
   });
   // ---- end of checks ----
 
