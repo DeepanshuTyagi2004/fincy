@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -15,7 +16,6 @@ import '../../widgets/glass_panel.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
-import 'budget_categories.dart';
 import 'budget_providers.dart';
 
 /// Dots in the overall gauge.
@@ -121,9 +121,7 @@ class _BudgetList extends StatelessWidget {
               child: GlassPanel(
                 padding: const EdgeInsets.symmetric(horizontal: Space.s16),
                 child: Column(
-                  children: [
-                    for (final u in categories) _CategoryRow(u),
-                  ],
+                  children: [for (final u in categories) _CategoryRow(u)],
                 ),
               ),
             ),
@@ -196,7 +194,7 @@ class _CategoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final name = budgetCategoryLabel(l10n, usage.category!);
+    final name = categoryLabel(l10n, usage.category!);
     final remaining = _remaining(l10n, usage);
     return ListRow(
       title: name,

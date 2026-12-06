@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/auth/entitlement.dart';
+import '../../app/categories.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
@@ -11,7 +12,6 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import 'budget_amount.dart';
-import 'budget_categories.dart';
 import 'budget_providers.dart';
 
 /// The new-budget screen: a monthly limit in rupees and what it applies to.
@@ -78,7 +78,8 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
     _leave();
   }
 
-  void _leave() => context.canPop() ? context.pop() : context.go(Routes.budgets);
+  void _leave() =>
+      context.canPop() ? context.pop() : context.go(Routes.budgets);
 
   @override
   Widget build(BuildContext context) {
@@ -176,9 +177,9 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
                         selected: _category == null,
                         onTap: () => _pick(null),
                       ),
-                      for (final c in budgetCategories)
+                      for (final c in kCategories)
                         _Choice(
-                          label: budgetCategoryLabel(l10n, c),
+                          label: categoryLabel(l10n, c),
                           selected: _category == c,
                           locked: !premium,
                           onTap: () => _pick(c),

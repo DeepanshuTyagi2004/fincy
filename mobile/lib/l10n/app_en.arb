@@ -765,36 +765,52 @@
   "@budgetNewBack": {
     "description": "Back button of the new-budget screen."
   },
-  "budgetCategoryFood": "Food",
-  "@budgetCategoryFood": {
-    "description": "Name of the food budget category."
+  "categoryFood": "Food",
+  "@categoryFood": {
+    "description": "Name of the food spending category."
   },
-  "budgetCategoryGroceries": "Groceries",
-  "@budgetCategoryGroceries": {
-    "description": "Name of the groceries budget category."
+  "categoryGroceries": "Groceries",
+  "@categoryGroceries": {
+    "description": "Name of the groceries spending category."
   },
-  "budgetCategoryTransport": "Transport",
-  "@budgetCategoryTransport": {
-    "description": "Name of the transport budget category."
+  "categoryTransport": "Transport",
+  "@categoryTransport": {
+    "description": "Name of the transport spending category."
   },
-  "budgetCategoryShopping": "Shopping",
-  "@budgetCategoryShopping": {
-    "description": "Name of the shopping budget category."
+  "categoryFuel": "Fuel",
+  "@categoryFuel": {
+    "description": "Name of the fuel spending category."
   },
-  "budgetCategoryBills": "Bills",
-  "@budgetCategoryBills": {
-    "description": "Name of the bills budget category."
+  "categoryShopping": "Shopping",
+  "@categoryShopping": {
+    "description": "Name of the shopping spending category."
   },
-  "budgetCategoryEntertainment": "Entertainment",
-  "@budgetCategoryEntertainment": {
-    "description": "Name of the entertainment budget category."
+  "categoryRent": "Rent",
+  "@categoryRent": {
+    "description": "Name of the rent spending category."
   },
-  "budgetCategoryHealth": "Health",
-  "@budgetCategoryHealth": {
-    "description": "Name of the health budget category."
+  "categoryUtilities": "Utilities",
+  "@categoryUtilities": {
+    "description": "Name of the utilities spending category."
   },
-  "budgetCategoryOther": "Other",
-  "@budgetCategoryOther": {
-    "description": "Name of the other budget category."
+  "categorySubscriptions": "Subscriptions",
+  "@categorySubscriptions": {
+    "description": "Name of the subscriptions spending category."
+  },
+  "categoryEntertainment": "Entertainment",
+  "@categoryEntertainment": {
+    "description": "Name of the entertainment spending category."
+  },
+  "categoryTravel": "Travel",
+  "@categoryTravel": {
+    "description": "Name of the travel spending category."
+  },
+  "categoryPersonalTransfer": "Personal transfer",
+  "@categoryPersonalTransfer": {
+    "description": "Name of the personal transfer spending category."
+  },
+  "categoryOther": "Other",
+  "@categoryOther": {
+    "description": "Name of the other spending category."
   }
 }

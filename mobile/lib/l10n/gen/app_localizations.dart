@@ -1024,53 +1024,77 @@ abstract class AppLocalizations {
   /// **'Back'**
   String get budgetNewBack;
 
-  /// Name of the food budget category.
+  /// Name of the food spending category.
   ///
   /// In en, this message translates to:
   /// **'Food'**
-  String get budgetCategoryFood;
+  String get categoryFood;
 
-  /// Name of the groceries budget category.
+  /// Name of the groceries spending category.
   ///
   /// In en, this message translates to:
   /// **'Groceries'**
-  String get budgetCategoryGroceries;
+  String get categoryGroceries;
 
-  /// Name of the transport budget category.
+  /// Name of the transport spending category.
   ///
   /// In en, this message translates to:
   /// **'Transport'**
-  String get budgetCategoryTransport;
+  String get categoryTransport;
 
-  /// Name of the shopping budget category.
+  /// Name of the fuel spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel'**
+  String get categoryFuel;
+
+  /// Name of the shopping spending category.
   ///
   /// In en, this message translates to:
   /// **'Shopping'**
-  String get budgetCategoryShopping;
+  String get categoryShopping;
 
-  /// Name of the bills budget category.
+  /// Name of the rent spending category.
   ///
   /// In en, this message translates to:
-  /// **'Bills'**
-  String get budgetCategoryBills;
+  /// **'Rent'**
+  String get categoryRent;
 
-  /// Name of the entertainment budget category.
+  /// Name of the utilities spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Utilities'**
+  String get categoryUtilities;
+
+  /// Name of the subscriptions spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get categorySubscriptions;
+
+  /// Name of the entertainment spending category.
   ///
   /// In en, this message translates to:
   /// **'Entertainment'**
-  String get budgetCategoryEntertainment;
+  String get categoryEntertainment;
 
-  /// Name of the health budget category.
+  /// Name of the travel spending category.
   ///
   /// In en, this message translates to:
-  /// **'Health'**
-  String get budgetCategoryHealth;
+  /// **'Travel'**
+  String get categoryTravel;
 
-  /// Name of the other budget category.
+  /// Name of the personal transfer spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal transfer'**
+  String get categoryPersonalTransfer;
+
+  /// Name of the other spending category.
   ///
   /// In en, this message translates to:
   /// **'Other'**
-  String get budgetCategoryOther;
+  String get categoryOther;
 }
 
 class _AppLocalizationsDelegate

@@ -574,26 +574,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetNewBack => 'Back';
 
   @override
-  String get budgetCategoryFood => 'Food';
+  String get categoryFood => 'Food';
 
   @override
-  String get budgetCategoryGroceries => 'Groceries';
+  String get categoryGroceries => 'Groceries';
 
   @override
-  String get budgetCategoryTransport => 'Transport';
+  String get categoryTransport => 'Transport';
 
   @override
-  String get budgetCategoryShopping => 'Shopping';
+  String get categoryFuel => 'Fuel';
 
   @override
-  String get budgetCategoryBills => 'Bills';
+  String get categoryShopping => 'Shopping';
 
   @override
-  String get budgetCategoryEntertainment => 'Entertainment';
+  String get categoryRent => 'Rent';
 
   @override
-  String get budgetCategoryHealth => 'Health';
+  String get categoryUtilities => 'Utilities';
 
   @override
-  String get budgetCategoryOther => 'Other';
+  String get categorySubscriptions => 'Subscriptions';
+
+  @override
+  String get categoryEntertainment => 'Entertainment';
+
+  @override
+  String get categoryTravel => 'Travel';
+
+  @override
+  String get categoryPersonalTransfer => 'Personal transfer';
+
+  @override
+  String get categoryOther => 'Other';
 }
