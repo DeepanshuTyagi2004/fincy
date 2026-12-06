@@ -1,0 +1,169 @@
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/auth/entitlement.dart';
+import '../../app/format.dart';
+import '../../app/routes.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/premium_tokens.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/amount_text.dart';
+import '../../widgets/entrance.dart';
+import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/glass_panel.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/locked_card.dart';
+import '../../widgets/rings.dart';
+import '../../widgets/states.dart';
+import 'premium_header.dart';
+import 'trends_data.dart';
+
+/// Recurring payments (Premium, decision #66): what Fincy found that repeats
+/// every month, what it adds up to and what renews next. From the on-phone
+/// engine; a Free user sees a locked card that opens the paywall.
+class RecurringPage extends ConsumerWidget {
+  const RecurringPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final premium = ref.watch(entitlementProvider).premium;
+    return FincyScaffold(
+      body: Column(
+        children: [
+          PremiumHeader(title: l10n.recurringTitle),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s16,
+                Space.screen,
+                FincyContentInset.of(context) + Space.s16,
+              ),
+              child: premium
+                  ? const _RecurringBody()
+                  : LockedCard(
+                      title: l10n.recurringLockedTitle,
+                      benefit: l10n.recurringLockedBenefit,
+                      onUnlock: () => context.push(Routes.paywall),
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RecurringBody extends ConsumerWidget {
+  const _RecurringBody();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return ref
+        .watch(recurringProvider)
+        .when(
+          loading: () => SizedBox(
+            height: Sizes.emptyCardHeight,
+            child: LoadingState(message: l10n.recurringLoading),
+          ),
+          error: (_, _) => SizedBox(
+            height: Sizes.emptyCardHeight + Space.s48,
+            child: ErrorState(
+              title: l10n.recurringErrorTitle,
+              message: l10n.recurringErrorMessage,
+              actionLabel: l10n.homeErrorRetry,
+              onAction: () => ref.invalidate(recurringProvider),
+            ),
+          ),
+          data: (items) => items.isEmpty
+              ? GlassPanel(
+                  child: SizedBox(
+                    height: Sizes.emptyCardHeight,
+                    child: EmptyState(
+                      icon: Icons.autorenew_rounded,
+                      title: l10n.recurringEmptyTitle,
+                      message: l10n.recurringEmptyMessage,
+                    ),
+                  ),
+                )
+              : _RecurringData(items: items),
+        );
+  }
+}
+
+class _RecurringData extends StatelessWidget {
+  const _RecurringData({required this.items});
+
+  final List<RecurringPayment> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final colors = context.fincyColors;
+    final total = items.fold(const Paise(0), (sum, r) => sum + r.amount);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Entrance(
+          index: 0,
+          child: Center(
+            child: Rings(
+              size: PremiumTokens.recurringRings,
+              center: Padding(
+                padding: const EdgeInsets.all(Space.s16),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        l10n.recurringEveryMonth,
+                        textAlign: TextAlign.center,
+                        style: text.bodySmall!.copyWith(color: colors.text2),
+                      ),
+                      AmountText(
+                        total,
+                        sign: AmountSign.spend,
+                        size: AmountSize.large,
+                        alignment: Alignment.center,
+                      ),
+                      Text(
+                        l10n.recurringFound(items.length),
+                        textAlign: TextAlign.center,
+                        style: text.bodySmall!.copyWith(color: colors.text2),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: Space.s16),
+        Entrance(
+          index: 1,
+          child: GlassPanel(
+            padding: const EdgeInsets.symmetric(horizontal: Space.s16),
+            child: Column(
+              children: [
+                for (final r in items)
+                  ListRow(
+                    icon: Icons.autorenew_rounded,
+                    title: r.payee,
+                    subtitle: l10n.recurringNext(formatIstDate(r.nextExpected)),
+                    trailing: AmountText(r.amount, sign: AmountSign.spend),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

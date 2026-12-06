@@ -10,6 +10,7 @@ import '../platform/contract.g.dart' show FincyHostApi;
 import '../features/auth/sign_in_service.dart';
 import '../features/lock/app_lock.dart';
 import '../features/onboarding/notification_permission.dart';
+import '../features/premium/premium_lifecycle.dart';
 import 'auth/auth_redirect.dart';
 import 'auth/auth_state.dart';
 import 'auth/initial_auth.dart';
@@ -142,8 +143,10 @@ class _FincyAppState extends State<FincyApp> {
       GlobalCupertinoLocalizations.delegate,
     ],
     supportedLocales: AppLocalizations.supportedLocales,
-    builder: (context, child) =>
-        _FreshStartNotice(show: widget.startedFresh, child: child!),
+    builder: (context, child) => _FreshStartNotice(
+      show: widget.startedFresh,
+      child: PremiumLifecycle(child: child!),
+    ),
   );
 }
 

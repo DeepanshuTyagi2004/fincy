@@ -1500,5 +1500,234 @@
   "lockUnavailable": "This phone has no screen lock or biometric set up. Set one in your phone settings, then try again.",
   "@lockUnavailable": {
     "description": "Lock screen: the phone cannot check the owner."
+  },
+  "paywallTitle": "Fincy Premium",
+  "@paywallTitle": {
+    "description": "Title of the Premium paywall screen."
+  },
+  "paywallBack": "Back",
+  "@paywallBack": {
+    "description": "Spoken label of the back button on the Premium, Trends and Recurring screens."
+  },
+  "paywallYearly": "Yearly {price} · Save 33%",
+  "@paywallYearly": {
+    "description": "Yearly plan name with its price and saving.",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallYearlyNote": "Billed once a year",
+  "@paywallYearlyNote": {
+    "description": "Yearly plan billing note."
+  },
+  "paywallMonthly": "Monthly {price}",
+  "@paywallMonthly": {
+    "description": "Monthly plan name with its price.",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallMonthlyNote": "Billed every month",
+  "@paywallMonthlyNote": {
+    "description": "Monthly plan billing note."
+  },
+  "paywallFeatureHistory": "History beyond 3 months",
+  "@paywallFeatureHistory": {
+    "description": "Premium benefit."
+  },
+  "paywallFeatureTrends": "Trends, cash flow and year view",
+  "@paywallFeatureTrends": {
+    "description": "Premium benefit."
+  },
+  "paywallFeatureBudgets": "Per-category budgets and savings goals",
+  "@paywallFeatureBudgets": {
+    "description": "Premium benefit."
+  },
+  "paywallFeatureRecurring": "Recurring and subscription detection",
+  "@paywallFeatureRecurring": {
+    "description": "Premium benefit."
+  },
+  "paywallFeatureAlerts": "Unusual-spend alerts",
+  "@paywallFeatureAlerts": {
+    "description": "Premium benefit."
+  },
+  "paywallFeatureSplits": "Unlimited splits",
+  "@paywallFeatureSplits": {
+    "description": "Premium benefit."
+  },
+  "paywallFeatureCategories": "Custom categories",
+  "@paywallFeatureCategories": {
+    "description": "Premium benefit."
+  },
+  "paywallFeatureExport": "CSV and PDF export",
+  "@paywallFeatureExport": {
+    "description": "Premium benefit."
+  },
+  "paywallStartTrial": "Start 7-day free trial",
+  "@paywallStartTrial": {
+    "description": "Main button of the paywall."
+  },
+  "paywallRestore": "Restore purchases",
+  "@paywallRestore": {
+    "description": "Text button that asks the store for earlier purchases."
+  },
+  "paywallFootnote": "Cancel anytime in your store account.",
+  "@paywallFootnote": {
+    "description": "Small print under the plans."
+  },
+  "paywallFallbackNote": "The store did not give prices. Standard prices are shown.",
+  "@paywallFallbackNote": {
+    "description": "Shown when the store is unavailable."
+  },
+  "paywallPending": "Waiting for the store.",
+  "@paywallPending": {
+    "description": "Status while a purchase is pending."
+  },
+  "paywallVerifying": "Confirming your purchase.",
+  "@paywallVerifying": {
+    "description": "Status while the backend checks a purchase."
+  },
+  "paywallSuccess": "Premium is on.",
+  "@paywallSuccess": {
+    "description": "Status after a purchase was accepted."
+  },
+  "paywallCancelled": "Purchase cancelled. You were not charged.",
+  "@paywallCancelled": {
+    "description": "Status after the user cancelled."
+  },
+  "paywallError": "The purchase did not go through. Try again, or restore purchases.",
+  "@paywallError": {
+    "description": "Status after a purchase failed."
+  },
+  "paywallOwned": "This purchase belongs to another Fincy account.",
+  "@paywallOwned": {
+    "description": "Status when the backend refuses a purchase held by another user."
+  },
+  "paywallDone": "Done",
+  "@paywallDone": {
+    "description": "Button that closes the paywall after a successful purchase."
+  },
+  "insightsViewAll": "View all",
+  "@insightsViewAll": {
+    "description": "Text action on Insights that opens Trends (Premium)."
+  },
+  "trendsTitle": "Trends",
+  "@trendsTitle": {
+    "description": "Title of the Trends screen."
+  },
+  "trendsLockedTitle": "Trends are on Premium",
+  "@trendsLockedTitle": {
+    "description": "Locked card title."
+  },
+  "trendsLockedBenefit": "See a year of spending and your cash flow month by month.",
+  "@trendsLockedBenefit": {
+    "description": "Locked card benefit on Trends."
+  },
+  "trendsSpentInYear": "Spent in the last 12 months",
+  "@trendsSpentInYear": {
+    "description": "Caption in the middle of the Trends rings."
+  },
+  "trendsEachMonth": "Spent each month",
+  "@trendsEachMonth": {
+    "description": "Title of the monthly bar card."
+  },
+  "trendsBarsLabel": "Spent each month for the last 12 months",
+  "@trendsBarsLabel": {
+    "description": "Spoken label of the monthly dot chart."
+  },
+  "trendsCashFlow": "Cash flow in {month}",
+  "@trendsCashFlow": {
+    "description": "Title of the cash flow card.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "trendsMoneyIn": "Money in",
+  "@trendsMoneyIn": {
+    "description": "Cash flow row."
+  },
+  "trendsMoneyOut": "Money out",
+  "@trendsMoneyOut": {
+    "description": "Cash flow row."
+  },
+  "trendsLeftOver": "Left over",
+  "@trendsLeftOver": {
+    "description": "Cash flow row."
+  },
+  "trendsLoading": "Loading your trends",
+  "@trendsLoading": {
+    "description": "Loading message on Trends."
+  },
+  "trendsErrorTitle": "Could not load trends",
+  "@trendsErrorTitle": {
+    "description": "Error title on Trends."
+  },
+  "trendsErrorMessage": "Your payments are safe. Try again in a moment.",
+  "@trendsErrorMessage": {
+    "description": "Error message on Trends."
+  },
+  "recurringTitle": "Recurring",
+  "@recurringTitle": {
+    "description": "Title of the Recurring screen."
+  },
+  "recurringLockedTitle": "Recurring payments are on Premium",
+  "@recurringLockedTitle": {
+    "description": "Locked card title."
+  },
+  "recurringLockedBenefit": "Fincy spots subscriptions and tells you what renews next.",
+  "@recurringLockedBenefit": {
+    "description": "Locked card benefit on Recurring."
+  },
+  "recurringEveryMonth": "Every month",
+  "@recurringEveryMonth": {
+    "description": "Caption above the monthly total on Recurring."
+  },
+  "recurringFound": "{count, plural, =1{1 subscription found} other{{count} subscriptions found}}",
+  "@recurringFound": {
+    "description": "Count under the monthly total.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recurringNext": "Next {date}",
+  "@recurringNext": {
+    "description": "Row subtitle: when the payment is expected.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringEmptyTitle": "No recurring payments yet",
+  "@recurringEmptyTitle": {
+    "description": "Empty state title on Recurring."
+  },
+  "recurringEmptyMessage": "Fincy needs the same payment in 3 different months to spot it.",
+  "@recurringEmptyMessage": {
+    "description": "Empty state message on Recurring."
+  },
+  "recurringLoading": "Looking for recurring payments",
+  "@recurringLoading": {
+    "description": "Loading message on Recurring."
+  },
+  "recurringErrorTitle": "Could not load recurring payments",
+  "@recurringErrorTitle": {
+    "description": "Error title on Recurring."
+  },
+  "recurringErrorMessage": "Your payments are safe. Try again in a moment.",
+  "@recurringErrorMessage": {
+    "description": "Error message on Recurring."
+  },
+  "paywallAccountLinkMissing": "The store did not link this purchase to your Fincy account. You have not lost it: contact support and we will sort it out.",
+  "@paywallAccountLinkMissing": {
+    "description": "Status when the backend says the purchase carries no Fincy user id."
   }
 }
