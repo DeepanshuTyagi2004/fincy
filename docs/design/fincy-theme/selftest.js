@@ -777,7 +777,7 @@
   });
   check('free: new budget allows overall, locks category', async () => {
     window.__fincy.setPlan('free'); click('[data-go="budgets"]'); await wait(100); click('[data-act="budget-new"]'); await wait(100);
-    ok(window.__fincy.S.sheet === 'budget', 'no sheet');
+    ok(document.querySelector('[data-s="newbudget"]').classList.contains('show'), 'no full-screen new budget page');
     click('[data-act="budget-kind"][data-kind="category"]'); await wait(100);
     ok(document.querySelector('[data-s="paywall"]').classList.contains('show'), 'category not locked');
   });
@@ -979,6 +979,13 @@
     } finally { restore(); }
   });
   check('reduced motion stops ambient', async () => { ok(!window.__fincy.Living.running, 'running under reduce'); });
+  // ---- Task 6: premium screens in Rings ----
+  check('premium screens are in Rings', async () => {
+    window.__fincy.setPlan('free'); window.__fincy.S.splitsToday = 3;
+    ok(document.querySelector('#ov-countdown .darc') && document.querySelector('#ov-block .rg'), 'gates');
+    click('[data-act="profile"]'); await wait(100); click('[data-act="paywall"]'); await wait(100);
+    ok(document.querySelector('[data-s="paywall"] .rg'), 'paywall');
+  });
   // ---- end of checks ----
 
   (async () => {
