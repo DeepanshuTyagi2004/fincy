@@ -172,7 +172,8 @@ describe('POST /v1/entitlements/token', () => {
     expect(res.status).toBe(200);
     expect(res.body.expiresAt).toBe(new Date(NOW.getTime() + ENTITLEMENT_TOKEN_TTL_SEC * 1000).toISOString());
     const claims = await verifyEntitlementToken(h.config, res.body.token, NOW);
-    expect(claims).toMatchObject({ sub: u, deviceId: device.deviceId, premium: true, source: 'store' });
+    expect(claims).toMatchObject({ sub: u, dev: device.deviceId, premium: true, source: 'store' });
+    expect(claims).not.toHaveProperty('deviceId');
   });
 
   it('expires with the entitlement: a short referral gives a short token', async () => {

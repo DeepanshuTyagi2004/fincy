@@ -11,6 +11,7 @@ describe('billing config', () => {
       JWT_PUBLIC_KEY: 'b',
       REGISTRY_SALT: 's',
       REGISTRY_PEPPER: 'p'.repeat(32),
+      TRUST_PROXY_HOPS: '1',
     };
     expect(loadConfig(prod).STORE_ALLOW_SANDBOX).toBe(false);
     expect(loadConfig({ ...prod, STORE_ALLOW_SANDBOX: 'false' }).STORE_ALLOW_SANDBOX).toBe(false);
@@ -43,6 +44,7 @@ describe('billing config', () => {
         JWT_PUBLIC_KEY: 'b',
         REGISTRY_SALT: 's',
         REGISTRY_PEPPER: 'p'.repeat(32),
+      TRUST_PROXY_HOPS: '1',
         STORE_ALLOW_SANDBOX: 'true',
       }),
     ).toThrow(/^Invalid environment variables: STORE_ALLOW_SANDBOX$/);

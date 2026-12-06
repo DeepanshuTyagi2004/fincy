@@ -63,7 +63,7 @@ export function billingRouter(config: Config, { verifiers, now = () => new Date(
     if (!view.premium) throw new HttpError(403, 'not_premium');
     const { token, expiresAt } = await signEntitlementToken(
       config,
-      { sub: userId, deviceId, premium: true, source: view.source },
+      { sub: userId, dev: deviceId, premium: true, source: view.source },
       now(),
       new Date(view.expiresAt as string),
     );

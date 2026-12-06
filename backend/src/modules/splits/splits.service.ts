@@ -64,6 +64,24 @@ async function memberIds(em: EntityManager, groupId: string): Promise<Set<string
   return new Set(members.map((m) => m.user.id));
 }
 
+/**
+ * Outside a group, a split or settlement needs the caller and every other person to share at
+ * least one group (403 `not_connected`). Ids are only ever learned through groups, so honest use
+ * is unaffected; a stranger holding a leaked UUID cannot write into someone's balances.
+ */
+async function requireConnected(em: EntityManager, userId: string, others: string[]): Promise<void> {
+  const wanted = [...new Set(others.filter((id) => id !== userId))];
+  if (wanted.length === 0) return;
+  const found = await rows(
+    em,
+    `select distinct other.user_id from group_members me
+       join group_members other on other.group_id = me.group_id
+      where me.user_id = ? and other.user_id in (${wanted.map(() => '?').join(', ')})`,
+    [userId, ...wanted],
+  );
+  if (found.length !== wanted.length) throw new HttpError(403, 'not_connected');
+}
+
 /** Throws 404 unless `userId` is a member of the group (object-level authz). */
 export async function requireMember(em: EntityManager, groupId: string, userId: string): Promise<void> {
   if ((await em.count(GroupMemberSchema, { group: groupId, user: userId })) === 0) {
@@ -188,6 +206,7 @@ async function validateParticipants(em: EntityManager, userId: string, input: Sp
   if (!participants.includes(userId)) throw new HttpError(400, 'not_a_participant');
   if (input.groupId === undefined) {
     if ((await existingUserIds(em, participants)).size !== participants.length) throw new HttpError(400, 'invalid_members');
+    await requireConnected(em, userId, participants);
     return;
   }
   await requireMember(em, input.groupId, userId);
@@ -273,6 +292,7 @@ export async function createSettlement(
   if (withUserId === userId || !(await existingUserIds(em, [withUserId])).has(withUserId)) {
     throw new HttpError(400, 'invalid_members');
   }
+  if (groupId === undefined) await requireConnected(em, userId, [withUserId]);
   const s = em.create(SettlementSchema, { user: userId, withUser: withUserId, group: groupId ?? null, paise, direction } as never);
   await em.flush();
   return { id: s.id, withUserId, groupId: groupId ?? null, paise, direction, createdAt: s.createdAt.toISOString() };

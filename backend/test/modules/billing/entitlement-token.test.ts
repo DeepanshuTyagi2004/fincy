@@ -16,14 +16,14 @@ describe('entitlement token', () => {
     const k = await generateTestKeys();
     const { token, expiresAt } = await signEntitlementToken(
       { ENTITLEMENT_PRIVATE_KEY: k.privateKey },
-      { sub: 'u1', deviceId: 'd1', premium: true, source: 'store' },
+      { sub: 'u1', dev: 'd1', premium: true, source: 'store' },
       NOW,
       FAR,
     );
     expect(expiresAt.getTime() - NOW.getTime()).toBe(ENTITLEMENT_TOKEN_TTL_SEC * 1000);
     expect(ENTITLEMENT_TOKEN_TTL_SEC).toBe(86_400);
     const claims = await verifyEntitlementToken({ ENTITLEMENT_PUBLIC_KEY: k.publicKey }, token, NOW);
-    expect(claims).toMatchObject({ sub: 'u1', deviceId: 'd1', premium: true, source: 'store' });
+    expect(claims).toMatchObject({ sub: 'u1', dev: 'd1', premium: true, source: 'store' });
     expect(JSON.parse(Buffer.from(token.split('.')[0] as string, 'base64url').toString())).toEqual({
       alg: 'EdDSA',
       typ: 'fincy-ent+jwt',
@@ -35,7 +35,7 @@ describe('entitlement token', () => {
     const end = new Date(NOW.getTime() + 2 * 3600_000);
     const { token, expiresAt } = await signEntitlementToken(
       { ENTITLEMENT_PRIVATE_KEY: k.privateKey },
-      { sub: 'u1', deviceId: 'd1', premium: true, source: 'referral' },
+      { sub: 'u1', dev: 'd1', premium: true, source: 'referral' },
       NOW,
       end,
     );
@@ -48,7 +48,7 @@ describe('entitlement token', () => {
     const k = await generateTestKeys();
     const { token } = await signEntitlementToken(
       { ENTITLEMENT_PRIVATE_KEY: k.privateKey },
-      { sub: 'u1', deviceId: 'd1', premium: true, source: null },
+      { sub: 'u1', dev: 'd1', premium: true, source: null },
       NOW,
       FAR,
     );
@@ -63,7 +63,7 @@ describe('entitlement token', () => {
     await expect(verifyEntitlementToken({ ENTITLEMENT_PUBLIC_KEY: k.publicKey }, access)).rejects.toThrow();
     const { token } = await signEntitlementToken(
       { ENTITLEMENT_PRIVATE_KEY: k.privateKey },
-      { sub: 'u1', deviceId: 'd1', premium: true, source: 'referral' },
+      { sub: 'u1', dev: 'd1', premium: true, source: 'referral' },
       new Date(),
       FAR,
     );
@@ -75,7 +75,7 @@ describe('entitlement token', () => {
 
   it('fails without configured keys', async () => {
     await expect(
-      signEntitlementToken({ ENTITLEMENT_PRIVATE_KEY: undefined }, { sub: 'u', deviceId: 'd', premium: true, source: null }, NOW, FAR),
+      signEntitlementToken({ ENTITLEMENT_PRIVATE_KEY: undefined }, { sub: 'u', dev: 'd', premium: true, source: null }, NOW, FAR),
     ).rejects.toThrow('not configured');
     await expect(verifyEntitlementToken({ ENTITLEMENT_PUBLIC_KEY: undefined }, 'x')).rejects.toThrow('not configured');
   });

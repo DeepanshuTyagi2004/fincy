@@ -27,6 +27,11 @@ describe('app', () => {
     expect(res.body).toEqual({ status: 'ok' });
   });
 
+  it('GET /health/ready is not served at the top level (it needs the database context)', async () => {
+    expect((await request(t.app).get('/health')).status).toBe(200);
+    expect((await request(t.app).get('/health/ready')).status).toBe(404);
+  });
+
   it('echoes a well-formed incoming correlation id', async () => {
     const res = await request(t.app).get('/v1/health').set('X-Correlation-Id', 'abc-12345678');
     expect(res.headers['x-correlation-id']).toBe('abc-12345678');

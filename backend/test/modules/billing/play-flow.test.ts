@@ -31,6 +31,7 @@ describe('play verifier flow', () => {
   const api = (over: Partial<PlayApi> = {}): PlayApi => ({
     get: async () => googleFixture('active', U),
     acknowledge: async () => undefined,
+    cancel: async () => undefined,
     ...over,
   });
 
@@ -40,6 +41,17 @@ describe('play verifier flow', () => {
     expect((await v.getSubscription('t')).state).toBe('active');
     await v.acknowledge('premium_monthly', 't');
     expect(acked).toEqual([['premium_monthly', 't']]);
+  });
+
+  it('cancels a subscription through the API and classifies its errors', async () => {
+    const cancelled: string[] = [];
+    const v = createPlayVerifierFrom(() => api({ cancel: async (t) => void cancelled.push(t) }));
+    await v.cancelSubscription('tok');
+    expect(cancelled).toEqual(['tok']);
+    const gone = createPlayVerifierFrom(() => api({ cancel: async () => Promise.reject({ status: 410 }) }));
+    await expect(gone.cancelSubscription('tok')).rejects.toMatchObject({ kind: 'invalid' });
+    const down = createPlayVerifierFrom(() => api({ cancel: async () => Promise.reject({ status: 503 }) }));
+    await expect(down.cancelSubscription('tok')).rejects.toMatchObject({ kind: 'unavailable' });
   });
 
   it('turns SDK errors into store errors, including a missing configuration', async () => {

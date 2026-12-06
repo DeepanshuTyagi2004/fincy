@@ -24,6 +24,8 @@ export interface AuthDeps {
   onNewUser?: service.OnNewUser;
   /** Called inside the account-deletion transaction, so other modules can purge their rows. */
   onAccountDeleted?: (em: EntityManager, userId: string) => Promise<void>;
+  /** Called after the deletion commits (best effort, a failure is logged and ignored): store calls go here. */
+  afterAccountDeleted?: (em: EntityManager, userId: string) => Promise<void>;
   limits?: AuthLimits;
 }
 
@@ -151,6 +153,6 @@ export function authRouter(config: Config, deps: AuthDeps): Router {
     response.status(204).end();
   });
 
-  router.use('/me', requireAuth, meRouter(deps.firebase, deps.onAccountDeleted));
+  router.use('/me', requireAuth, meRouter(deps.firebase, deps.onAccountDeleted, deps.afterAccountDeleted));
   return router;
 }

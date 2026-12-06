@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { HttpError } from "../../http/errors.js";
 import type { EntitlementPort } from "../ports.js";
@@ -76,7 +77,21 @@ export type RedeemResult =
   "redeemed" | "invalid_code" | "self" | "already_redeemed";
 
 /**
- * Once per new account, never your own code. Both users get a 30-day referral
+ * Keyed hash of the identity that signs up: the verified phone number, else the Firebase
+ * uid (Google/Apple), else the Truecaller id. The same person re-creating an account gets
+ * the same value, so a referral can be redeemed once per person, not once per account.
+ */
+export function refereeHash(
+  pepper: string,
+  identity: { phone?: string | undefined; firebaseUid?: string | undefined; truecallerId?: string | undefined },
+): string {
+  const subject =
+    identity.phone !== undefined ? `phone:${identity.phone}` : `uid:${identity.firebaseUid ?? identity.truecallerId}`;
+  return createHmac("sha256", pepper).update(`referee:${subject}`).digest("hex");
+}
+
+/**
+ * Once per person (the hash outlives account deletion), never your own code. Both users get a 30-day referral
  * entitlement. Safe to call twice: the second call changes nothing. The
  * redemption row and both grants commit together.
  */
@@ -85,6 +100,7 @@ export async function redeemReferral(
   newUserId: string,
   code: string,
   entitlements: EntitlementPort,
+  hash: string,
 ): Promise<RedeemResult> {
   const referrer = await em.findOne(UserSchema, {
     referralCode: code.trim().toUpperCase(),
@@ -94,9 +110,9 @@ export async function redeemReferral(
   if (referrer.id === newUserId) return "self";
   return em.transactional(async (tem) => {
     const inserted = (await tem.execute(
-      `insert into referral_redemptions (id, created_at, updated_at, new_user_id, referrer_id)
-       values (?, now(), now(), ?, ?) on conflict (new_user_id) do nothing returning id`,
-      [crypto.randomUUID(), newUserId, referrer.id] as never[],
+      `insert into referral_redemptions (id, created_at, updated_at, new_user_id, referrer_id, referee_hash)
+       values (?, now(), now(), ?, ?, ?) on conflict do nothing returning id`,
+      [crypto.randomUUID(), newUserId, referrer.id, hash] as never[],
     )) as unknown as unknown[];
     if (inserted.length === 0) return "already_redeemed" as const;
     await entitlements.grantReferral(tem, newUserId, REFERRAL_DAYS);

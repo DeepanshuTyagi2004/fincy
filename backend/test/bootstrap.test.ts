@@ -17,6 +17,9 @@ describe('startServer', () => {
     try {
       const res = await request(running.server).get('/v1/health/ready');
       expect(res.status).toBe(200);
+      // Above a load balancer's 60 s idle timeout.
+      expect(running.server.keepAliveTimeout).toBeGreaterThan(60_000);
+      expect(running.server.headersTimeout).toBeGreaterThan(running.server.keepAliveTimeout);
       expect(await running.orm.migrator.getPending()).toHaveLength(0);
       // Daily billing reconcile is scheduled by bootstrap.
       const schedules = await running.orm.em.fork().execute('select name, cron from pgboss.schedule');

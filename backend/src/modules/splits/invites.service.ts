@@ -76,10 +76,10 @@ export async function joinByCode(em: EntityManager, userId: string, rawCode: str
     // the invite (or its group) was deleted since the first read.
     const current = await tx.findOne(GroupInviteSchema, { id: invite.id }, { refresh: true });
     if (current === null) throw invalid();
-    if (invite.revokedAt !== null || invite.joinCount >= MAX_INVITE_JOINS) throw invalid();
+    if (current.revokedAt !== null || current.joinCount >= MAX_INVITE_JOINS) throw invalid();
     if ((await tx.count(GroupMemberSchema, { group: gid })) >= MAX_GROUP_MEMBERS) throw new HttpError(409, 'group_full');
     tx.create(GroupMemberSchema, { group: gid, user: userId } as never);
-    invite.joinCount += 1;
+    current.joinCount += 1;
     return gid;
   });
   return getGroup(em, userId, groupId);

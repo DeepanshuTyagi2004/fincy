@@ -9,7 +9,8 @@ export const ENTITLEMENT_TOKEN_TTL_SEC = 24 * 3600;
 
 export interface EntitlementClaims {
   sub: string;
-  deviceId: string;
+  /** The device the token is bound to (SECURITY section 5 claim `dev`). */
+  dev: string;
   premium: boolean;
   source: EntitlementSource | null;
 }
@@ -36,7 +37,7 @@ export async function signEntitlementToken(
   if (pem === undefined) throw new Error('ENTITLEMENT_PRIVATE_KEY is not configured');
   const key = await cached(pem, () => importPKCS8(pem, 'EdDSA'));
   const exp = Math.min(Math.floor(now.getTime() / 1000) + ENTITLEMENT_TOKEN_TTL_SEC, Math.floor(validUntil.getTime() / 1000));
-  const token = await new SignJWT({ deviceId: claims.deviceId, premium: claims.premium, source: claims.source })
+  const token = await new SignJWT({ dev: claims.dev, premium: claims.premium, source: claims.source })
     .setProtectedHeader({ alg: 'EdDSA', typ: ENTITLEMENT_TOKEN_TYP })
     .setSubject(claims.sub)
     .setIssuer(ENTITLEMENT_TOKEN_ISSUER)

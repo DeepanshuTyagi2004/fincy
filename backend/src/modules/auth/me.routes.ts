@@ -22,6 +22,7 @@ const DeleteBody = z.strictObject({ recentIdToken: z.string().min(1).max(8192) }
 export function meRouter(
   firebase: FirebaseAdmin,
   onAccountDeleted?: (em: EntityManager, userId: string) => Promise<void>,
+  afterAccountDeleted?: (em: EntityManager, userId: string) => Promise<void>,
 ): Router {
   const router = Router();
 
@@ -72,14 +73,20 @@ export function meRouter(
       identity.uid === user.firebaseUid || (identity.phoneNumber !== undefined && identity.phoneNumber === user.phoneE164);
     if (!sameAccount) throw new HttpError(403, 'step_up_mismatch');
     if (Date.now() - identity.authTime.getTime() > STEP_UP_MS) throw new HttpError(401, 'recent_login_required');
-    const firebaseUid: string | null = user.firebaseUid;
+    // The stored uid and the step-up uid can differ: a Truecaller-only user has no stored uid, and the
+    // in-app re-verify creates a Firebase user holding the number. Both go (the step-up uid was just
+    // verified for this account's own number).
+    const firebaseUids = [...new Set([user.firebaseUid, identity.uid].filter((uid): uid is string => uid !== null))];
     await deleteAccount(req.em, user.id, onAccountDeleted);
-    // Best effort: our own deletion is done; a Firebase failure must not fail the request (no PII in the log).
-    if (firebaseUid !== null) {
-      await firebase.deleteUser(firebaseUid).catch(() => {
+    // Best effort: our own deletion is done; a failure here must not fail the request (no PII in the log).
+    for (const uid of firebaseUids) {
+      await firebase.deleteUser(uid).catch(() => {
         console.error('firebase_delete_failed', { correlationId: req.correlationId });
       });
     }
+    await afterAccountDeleted?.(req.em, user.id).catch(() => {
+      console.error('after_delete_failed', { correlationId: req.correlationId });
+    });
     res.status(204).end();
   });
 

@@ -36,6 +36,12 @@ async function post(path: string, id: string, body: unknown) {
 async function get(path: string, id: string) {
   return request(app).get(path).set('Authorization', await auth(id));
 }
+/** One shared group, so the users may split and settle outside it. */
+async function connect(...users: { id: string }[]) {
+  const [first, ...rest] = users;
+  const res = await post('/v1/groups', first!.id, { name: 'Link', memberUserIds: rest.map((u) => u.id) });
+  expect(res.status).toBe(201);
+}
 const split = (me: string, other: string, extra: Record<string, unknown> = {}) => ({
   paise: 10000,
   payerUserId: me,
@@ -57,6 +63,7 @@ describe('defaults', () => {
     const plain = createApp({ orm: db.orm, config: db.config });
     const a = await user();
     const b = await user();
+    await connect(a, b);
     const res = await request(plain).post('/v1/splits').set('Authorization', await auth(a.id)).send(split(a.id, b.id));
     expect(res.status).toBe(201);
     await plain.locals.close();
@@ -155,6 +162,7 @@ describe('split validation', () => {
   it('saves a split without a group and returns the Split', async () => {
     const a = await user();
     const b = await user();
+    await connect(a, b);
     const res = await post('/v1/splits', a.id, split(a.id, b.id, { note: 'lunch' }));
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ groupId: null, paise: 10000, note: 'lunch', payerUserId: a.id, createdBy: a.id });
@@ -168,6 +176,7 @@ describe('balances and settlements', () => {
     const a = await user('Asha');
     const b = await user('Bina');
     const c = await user('Chet');
+    await connect(a, b, c);
     await post('/v1/splits', a.id, split(a.id, b.id)); // b owes a 5000
     await post('/v1/splits', b.id, { paise: 2000, payerUserId: b.id, shares: [{ userId: a.id, paise: 2000 }] }); // a owes b 2000
     await post('/v1/splits', a.id, { paise: 900, payerUserId: a.id, shares: [{ userId: c.id, paise: 900 }] });
@@ -197,6 +206,59 @@ describe('balances and settlements', () => {
       expect((await post('/v1/settlements', a.id, body)).status).toBe(400);
     }
     expect((await post('/v1/settlements', a.id, { withUserId: a.id, paise: 0, direction: 'paid' })).status).toBe(400);
+  });
+});
+
+describe('strangers cannot write into other users balances (not_connected)', () => {
+  it('a non-group split with someone who shares no group is 403, and nothing is saved', async () => {
+    const a = await user();
+    const stranger = await user();
+    const res = await post('/v1/splits', a.id, split(a.id, stranger.id));
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('not_connected');
+    expect((await get('/v1/balances', stranger.id)).body).toEqual([]);
+    expect((await get('/v1/balances', a.id)).body).toEqual([]);
+  });
+
+  it('every other participant must be connected, not just one', async () => {
+    const a = await user();
+    const b = await user();
+    const stranger = await user();
+    await connect(a, b);
+    const three = {
+      paise: 9000,
+      payerUserId: a.id,
+      shares: [a, b, stranger].map((u) => ({ userId: u.id, paise: 3000 })),
+    };
+    expect((await post('/v1/splits', a.id, three)).body.error).toBe('not_connected');
+  });
+
+  it('a split only between the caller and a group mate, and a solo split, still work', async () => {
+    const a = await user();
+    const b = await user();
+    await connect(a, b);
+    expect((await post('/v1/splits', a.id, split(a.id, b.id))).status).toBe(201);
+    const solo = { paise: 100, payerUserId: a.id, shares: [{ userId: a.id, paise: 100 }] };
+    expect((await post('/v1/splits', a.id, solo)).status).toBe(201);
+  });
+
+  it('a non-group settlement with a stranger is 403; with a group mate it works', async () => {
+    const a = await user();
+    const b = await user();
+    const stranger = await user();
+    await connect(a, b);
+    const refused = await post('/v1/settlements', a.id, { withUserId: stranger.id, paise: 500, direction: 'paid' });
+    expect(refused.status).toBe(403);
+    expect(refused.body.error).toBe('not_connected');
+    expect((await get('/v1/balances', stranger.id)).body).toEqual([]);
+    expect((await post('/v1/settlements', a.id, { withUserId: b.id, paise: 500, direction: 'paid' })).status).toBe(201);
+  });
+
+  it('the connection is symmetric: the group mate can settle back', async () => {
+    const a = await user();
+    const b = await user();
+    await connect(a, b);
+    expect((await post('/v1/settlements', b.id, { withUserId: a.id, paise: 1, direction: 'received' })).status).toBe(201);
   });
 });
 
@@ -241,6 +303,7 @@ describe('daily split limit (#65)', () => {
     clock = new Date('2026-12-06T06:00:00Z');
     const a = await user();
     const b = await user();
+    await connect(a, b);
     for (let i = 0; i < 3; i++) expect((await post('/v1/splits', a.id, split(a.id, b.id))).status).toBe(201);
 
     const none = await post('/v1/splits', a.id, split(a.id, b.id));
@@ -276,6 +339,7 @@ describe('daily split limit (#65)', () => {
     clock = new Date('2026-12-06T06:00:00Z');
     const a = await user();
     const b = await user();
+    await connect(a, b);
     for (let i = 0; i < 3; i++) await post('/v1/splits', a.id, split(a.id, b.id));
     const theirs = await backdatedTicket(b.id, new Date(clock.getTime() - 60000));
     const res = await post('/v1/splits', a.id, split(a.id, b.id, { ticket: theirs, waited: true }));
@@ -287,6 +351,7 @@ describe('daily split limit (#65)', () => {
     clock = new Date('2026-12-06T06:00:00Z');
     const a = await user();
     const b = await user();
+    await connect(a, b);
     for (let i = 0; i < 3; i++) await post('/v1/splits', a.id, split(a.id, b.id));
     const old = await backdatedTicket(a.id, new Date('2026-12-05T06:00:00Z'));
     expect((await post('/v1/splits', a.id, split(a.id, b.id, { ticket: old, waited: true }))).status).toBe(409);
@@ -296,6 +361,7 @@ describe('daily split limit (#65)', () => {
     clock = new Date('2026-12-06T06:00:00Z');
     const a = await user();
     const b = await user();
+    await connect(a, b);
     premium.add(a.id);
     for (let i = 0; i < 7; i++) expect((await post('/v1/splits', a.id, split(a.id, b.id))).status).toBe(201);
     expect((await post('/v1/splits/ticket', a.id, {})).body.splitsToday).toBe(7);
@@ -304,6 +370,7 @@ describe('daily split limit (#65)', () => {
   it('resets at IST midnight (18:30 UTC)', async () => {
     const a = await user();
     const b = await user();
+    await connect(a, b);
     clock = new Date('2026-12-06T18:29:59Z');
     for (let i = 0; i < 3; i++) expect((await post('/v1/splits', a.id, split(a.id, b.id))).status).toBe(201);
     expect((await post('/v1/splits', a.id, split(a.id, b.id))).status).toBe(409);
@@ -318,6 +385,7 @@ describe('daily split limit (#65)', () => {
     clock = new Date('2026-12-06T06:00:00Z');
     const a = await user();
     const b = await user();
+    await connect(a, b);
     const results = await Promise.all(Array.from({ length: 6 }, () => post('/v1/splits', a.id, split(a.id, b.id))));
     const statuses = results.map((r) => r.status);
     expect(statuses.filter((s) => s === 201)).toHaveLength(3);
@@ -329,6 +397,7 @@ describe('daily split limit (#65)', () => {
     clock = new Date('2026-12-06T06:00:00Z');
     const a = await user();
     const b = await user();
+    await connect(a, b);
     premium.add(a.id);
     for (let i = 0; i < 5; i++) await post('/v1/splits', a.id, split(a.id, b.id));
     premium.delete(a.id);

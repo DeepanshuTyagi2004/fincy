@@ -31,7 +31,9 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   }
   const status = typeof err.status === 'number' && err.status >= 400 && err.status < 600 ? err.status : 500;
   if (status >= 500) {
-    console.error('unhandled_error', { name: err.name ?? 'unknown', correlationId });
+    // The database error code (SQLSTATE) is safe to log and makes 500s diagnosable; it holds no data.
+    const code = typeof err.code === 'string' ? err.code : undefined;
+    console.error('unhandled_error', { name: err.name ?? 'unknown', ...(code === undefined ? {} : { code }), correlationId });
     res.status(500).json({ error: 'internal_error', correlationId });
     return;
   }

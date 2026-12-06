@@ -1,7 +1,8 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import type { OnNewUser } from './auth/auth.service.js';
 import { billingEntitlements } from './billing/entitlements.js';
-import { redeemReferral } from './referrals/referrals.service.js';
+import type { Config } from '../config.js';
+import { redeemReferral, refereeHash } from './referrals/referrals.service.js';
 import type { EntitlementPort } from './ports.js';
 
 /**
@@ -14,11 +15,14 @@ import type { EntitlementPort } from './ports.js';
  * transaction. An invalid, own or already-used code, or a thrown error, never fails sign-up; only
  * the outcome (a code word, no user id, no referral code) is logged.
  */
-export function referralOnNewUser(entitlements: EntitlementPort = billingEntitlements): OnNewUser {
-  return async (em, userId, referralCode) => {
+export function referralOnNewUser(
+  config: Pick<Config, 'REGISTRY_PEPPER'>,
+  entitlements: EntitlementPort = billingEntitlements,
+): OnNewUser {
+  return async (em, userId, referralCode, identity) => {
     if (referralCode === undefined) return;
     try {
-      const result = await redeemReferral(em, userId, referralCode, entitlements);
+      const result = await redeemReferral(em, userId, referralCode, entitlements, refereeHash(config.REGISTRY_PEPPER, identity));
       console.info('referral_redeem', { result });
     } catch {
       // The redemption row and both grants share one savepoint, so nothing partial survives.

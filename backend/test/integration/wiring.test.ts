@@ -39,6 +39,9 @@ describe('splits premium check', () => {
     const a = await signUp('Free');
     const p = await signUp('Prem');
     const b = await signUp('Other');
+    for (const u of [a, p]) {
+      await request(t.app).post('/v1/groups').set(u.auth).send({ name: 'Link', memberUserIds: [b.id] }).expect(201);
+    }
     await createBillingEntitlements().grantReferral(em(), p.id, 30);
     for (const u of [a, p]) {
       // Tickets: splits 4-5 need an old ticket, so seed the counter directly.
@@ -194,7 +197,7 @@ describe('referral failure and device erasure', () => {
     const code = (await request(t.app).get('/v1/referrals/me').set(a.auth)).body.code as string;
     const failing = { isPremium: async () => false, grantReferral: async () => { throw new Error('boom'); } };
     const b = await createUser(em());
-    await referralOnNewUser(failing)(em(), b.id, code);
+    await referralOnNewUser(t.db.config, failing)(em(), b.id, code, { phone: '+910000000001' });
     expect(info).toHaveBeenCalledWith('referral_redeem', { result: 'error' });
     expect(await sql('select 1 from referral_redemptions where new_user_id = ?', [b.id])).toHaveLength(0);
     expect(await sql('select 1 from entitlements where user_id in (?, ?)', [a.id, b.id])).toHaveLength(0);

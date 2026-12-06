@@ -14,14 +14,19 @@ const DEV_DATABASE_URL = 'postgres://fincy:fincy@localhost:5433/fincy';
 /** Dev and test only; production must set REGISTRY_PEPPER. */
 const DEV_REGISTRY_PEPPER = 'dev-only-registry-pepper-not-secret-0000';
 
-const REQUIRED_IN_PRODUCTION = ['DATABASE_URL', 'JWT_PRIVATE_KEY', 'JWT_PUBLIC_KEY', 'REGISTRY_SALT', 'REGISTRY_PEPPER'] as const;
+const REQUIRED_IN_PRODUCTION = ['DATABASE_URL', 'JWT_PRIVATE_KEY', 'JWT_PUBLIC_KEY', 'REGISTRY_SALT', 'REGISTRY_PEPPER', 'TRUST_PROXY_HOPS'] as const;
 
 const EnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().min(0).max(65535).default(3000),
-    /** Number of reverse proxies in front of the app (for `req.ip`). */
-    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+    /**
+     * Number of reverse proxies in front of the app (for `req.ip`). Required in production:
+     * a wrong 0 behind a load balancer makes every per-IP limit global. Default 0 elsewhere.
+     */
+    TRUST_PROXY_HOPS: optional
+      .transform((v) => (v === undefined ? undefined : Number(v)))
+      .pipe(z.number().int().min(0).max(10).optional()),
     /** Defaults to the docker-compose Postgres outside production. */
     DATABASE_URL: optional,
 
@@ -77,6 +82,7 @@ const EnvSchema = z
   })
   .transform((env) => ({
     ...env,
+    TRUST_PROXY_HOPS: env.TRUST_PROXY_HOPS ?? 0,
     DATABASE_URL: env.DATABASE_URL ?? DEV_DATABASE_URL,
     REGISTRY_PEPPER: env.REGISTRY_PEPPER ?? DEV_REGISTRY_PEPPER,
     STORE_ALLOW_SANDBOX: env.STORE_ALLOW_SANDBOX === undefined ? env.NODE_ENV !== 'production' : env.STORE_ALLOW_SANDBOX === 'true',
