@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Only READ_SMS: asked for from the disclosure screen (GOOGLE_PLAY_COMPLIANCE.md). -->
+    <!-- READ_SMS is asked for only from the disclosure screen (GOOGLE_PLAY_COMPLIANCE.md). -->
     <uses-permission android:name="android.permission.READ_SMS"/>
     <!-- Notifications prompt (Android 13+) and the biometric unlock. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>

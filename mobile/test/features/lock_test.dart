@@ -35,12 +35,23 @@ void main() {
       expect(find.byType(HomePage), findsOneWidget);
     });
 
-    shellTest('a phone with no screen lock opens the app', (tester) async {
+    shellTest('a phone that lost its screen lock stays locked, with a note', (
+      tester,
+    ) async {
       final f = await pumpFlow(
         tester,
         initial: const Locked(),
         authenticator: FakeAuthenticator(UnlockResult.unavailable),
       );
+      expect(f.auth, isA<Locked>());
+      expect(find.byType(LockPage), findsOneWidget);
+      expect(
+        find.textContaining('no screen lock or biometric'),
+        findsOneWidget,
+      );
+      f.lock.result = UnlockResult.success;
+      await tester.tap(_button('Unlock'));
+      await tester.pumpAndSettle();
       expect(f.auth, isA<Ready>());
     });
 
@@ -206,6 +217,16 @@ void main() {
       f.lock.result = UnlockResult.failed;
       _background(tester);
       now = now.add(const Duration(seconds: 60));
+      _foreground(tester);
+      await tester.pump();
+      expect(f.auth, isA<Locked>());
+    });
+
+    shellTest('a clock set back while away locks', (tester) async {
+      final f = await pumpWithLifecycle(tester);
+      f.lock.result = UnlockResult.failed;
+      _background(tester);
+      now = now.subtract(const Duration(hours: 3));
       _foreground(tester);
       await tester.pump();
       expect(f.auth, isA<Locked>());

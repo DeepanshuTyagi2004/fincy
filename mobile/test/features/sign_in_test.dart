@@ -7,6 +7,7 @@ import 'package:fincy/features/auth/sign_in_controller.dart';
 import 'package:fincy/features/auth/sign_in_page.dart';
 import 'package:fincy/features/auth/sign_in_service.dart';
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/features/lock/app_lock.dart';
 import 'package:fincy/features/onboarding/name_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:flutter/material.dart';
@@ -169,6 +170,20 @@ void main() {
       await tester.tap(_button('Continue with Google'));
       await tester.pumpAndSettle();
       expect(find.text('Asha K'), findsOneWidget);
+    });
+
+    shellTest('with the lock on, a sign-in lands on the lock, not Home', (
+      tester,
+    ) async {
+      final f = await pumpFlow(
+        tester,
+        authenticator: FakeAuthenticator(UnlockResult.failed),
+        overrides: [initialAppLockProvider.overrideWithValue(true)],
+      );
+      await markOnboarded(f.keys);
+      await tester.tap(_button('Continue with Google'));
+      await tester.pumpAndSettle();
+      expect(f.auth, isA<Locked>());
     });
 
     shellTest('a returning user with a finished first run goes to Home', (
@@ -390,6 +405,50 @@ void main() {
       final f = await pumpFlow(tester);
       await f.container.read(signInControllerProvider.notifier).resend();
       expect(f.signIn.sent, isEmpty);
+    });
+  });
+
+  group('one code screen only', () {
+    int depth(WidgetTester tester) =>
+        find.byType(OtpPage, skipOffstage: false).evaluate().length;
+
+    shellTest('a wrong code and a resend never stack another code screen', (
+      tester,
+    ) async {
+      final f = await pumpFlow(tester);
+      await _sendOtp(tester);
+      expect(depth(tester), 1);
+      f.signIn.fail['confirm'] = const SignInFailure(
+        SignInFailureKind.invalidCode,
+      );
+      await tester.enterText(find.byType(TextField), '1111');
+      await tester.pump();
+      await _type(tester, '111111');
+      expect(depth(tester), 1);
+      // The screen stayed in place: the timer and the typed digits survive.
+      expect(find.text('111111'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 30));
+      await tester.tap(_button('Resend code'));
+      await tester.pumpAndSettle();
+      expect(depth(tester), 1);
+      expect(find.text('Sent to +919876543210'), findsOneWidget);
+      await tester.tap(_button('Change number'));
+      await tester.pumpAndSettle();
+      expect(depth(tester), 0);
+      expect(find.byType(SignInPage), findsOneWidget);
+    });
+
+    shellTest('two codes read at once sign in once', (tester) async {
+      final f = await pumpFlow(tester);
+      await _sendOtp(tester);
+      f.api.gate = Future<void>.delayed(const Duration(milliseconds: 50));
+      f.signIn.autoVerify!(const SignInResult.firebase('a'));
+      f.signIn.autoVerify!(const SignInResult.firebase('b'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pumpAndSettle();
+      expect(f.api.count('POST', '/v1/auth/firebase'), 1);
     });
   });
 

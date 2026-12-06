@@ -9,6 +9,7 @@ import '../../app/auth/auth_state.dart';
 import '../../app/import_controller.dart';
 import '../../app/onboarding_flag.dart';
 import '../../app/providers.dart';
+import '../lock/app_lock.dart';
 import '../onboarding/onboarding_flow.dart';
 import 'sign_in_service.dart';
 
@@ -57,6 +58,9 @@ class SignInController extends Notifier<SignInState> {
   /// Where to go back to after a failed confirm: stays on the OTP screen.
   String? _phone;
 
+  /// A sign-in request is in flight (typed code, or one read from the SMS).
+  bool _finishing = false;
+
   @override
   SignInState build() => const SignInState();
 
@@ -94,7 +98,8 @@ class SignInController extends Notifier<SignInState> {
       return;
     }
     final phone = '+91$number';
-    state = const SignInState(phase: SignInPhase.busy);
+    // A resend keeps the number on screen while it waits.
+    state = SignInState(phase: SignInPhase.busy, phone: _phone);
     try {
       await _service.sendCode(
         phone,
@@ -158,6 +163,16 @@ class SignInController extends Notifier<SignInState> {
   /// Trades the provider's proof for a session, then moves on. A failure
   /// becomes the error state.
   Future<void> _finish(SignInResult result) async {
+    if (_finishing) return;
+    _finishing = true;
+    try {
+      await _exchange(result);
+    } finally {
+      _finishing = false;
+    }
+  }
+
+  Future<void> _exchange(SignInResult result) async {
     final api = ref.read(apiClientProvider);
     final platform = ref.read(platformProvider) == TargetPlatform.iOS
         ? 'ios'
@@ -202,7 +217,8 @@ class SignInController extends Notifier<SignInState> {
     final keys = ref.read(keyStoreProvider);
     final auth = ref.read(authStateProvider.notifier);
     if (await readOnboarded(keys)) {
-      auth.ready();
+      // The lock covers a sign-in too: a signed-out cold start must not skip it.
+      ref.read(appLockProvider) ? auth.lock() : auth.ready();
     } else {
       auth.startOnboarding(await readOnboardingStep(keys));
     }

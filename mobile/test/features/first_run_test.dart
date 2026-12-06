@@ -194,6 +194,7 @@ void main() {
     ) async {
       await pumpFlow(tester, initial: const Onboarding(OnboardingStep.import));
       expect(find.byType(ImportPage), findsOneWidget);
+      expect(_button('Allow SMS access'), findsNothing);
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );

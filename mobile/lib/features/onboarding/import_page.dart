@@ -77,12 +77,13 @@ class ImportPage extends ConsumerWidget {
             kind: FincyButtonKind.secondary,
             onPressed: () => unawaited(controller.start()),
           ),
-        if (status is ImportPermissionMissing)
+        // In the sign-up flow the SMS step is behind us; the redirect would
+        // send this button straight back.
+        if (status is ImportPermissionMissing && step == null)
           FincyButton(
             label: l10n.disclosureAllow,
             kind: FincyButtonKind.secondary,
-            onPressed: () =>
-                context.go(step == null ? '/onboarding/sms' : '/sms'),
+            onPressed: () => context.go('/onboarding/sms'),
           ),
         FincyButton(
           label: l10n.importContinue,

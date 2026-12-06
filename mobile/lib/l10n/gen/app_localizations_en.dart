@@ -737,4 +737,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get signInErrorProvider =>
       'This sign-in method is not working right now. Try again later or use another method.';
+
+  @override
+  String get lockUnavailable =>
+      'This phone has no screen lock or biometric set up. Set one in your phone settings, then try again.';
 }

@@ -131,8 +131,10 @@ class _LockLifecycleState extends ConsumerState<LockLifecycle>
       case AppLifecycleState.resumed:
         final since = _since;
         _since = null;
+        // A clock set back while away counts as away too long.
         if (since != null &&
-            now.difference(since) >= lockAfterBackground &&
+            (now.isBefore(since) ||
+                now.difference(since) >= lockAfterBackground) &&
             ref.read(appLockProvider) &&
             !ref.read(lockSuspendedProvider) &&
             ref.read(authStateProvider) is Ready) {

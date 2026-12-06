@@ -108,6 +108,20 @@ Every app on Play must complete Play Console > App content > Financial features,
 | Background drain | WorkManager | No special permission. Avoid foreground services unless needed; foreground service types have their own Play declarations. |
 | Accessibility services | Not used | Never use them to read other apps' screens. That is a policy violation (REVIEW_CHECKLIST.md). |
 
+### 3.1 Sign-in SDKs and permissions (milestone 2, added 2026-12-06)
+
+| SDK | Use | Data it sees | Permissions it adds |
+|---|---|---|---|
+| Firebase Auth (`firebase_auth`) | Phone OTP, and the credential for Google and Apple sign-in | Phone number, name and email from the provider, the ID token | None |
+| Google Sign-In (`google_sign_in`) | Google sign-in | Google account id, name, email, ID token | None |
+| Sign in with Apple (`sign_in_with_apple`, iPhone only) | Apple sign-in | Apple user id, name, email, identity token | None |
+| Truecaller (`truecaller_sdk`, `OPTION_VERIFY_ONLY_TC_USERS`) | One-tap sign-in for Truecaller users | Phone number and name, through an authorization code the backend exchanges (`DECISIONS.md` #64) | None. The optional `READ_PHONE_STATE`, `READ_CALL_LOG` and `CALL_PHONE` apply only to `OPTION_VERIFY_ALL_USERS`, which Fincy does not use and does not declare |
+| `local_auth` | Optional app lock (biometric, device PIN fallback) | Nothing leaves the device | `USE_BIOMETRIC` |
+| `sms_autofill` | The SIM phone-number hint only | The user picks a number in the system sheet | None. It is not used to read SMS, so no `READ_SMS` or `RECEIVE_SMS` is added for OTP: Firebase reads its own code through the system SMS Retriever |
+| `permission_handler` | The notifications prompt only | None | `POST_NOTIFICATIONS` (Android 13+) |
+
+None of these SDKs receives SMS-derived data. Before the first release: add the sign-in data (phone number, name, email, ID tokens, device id) to the privacy policy and the Data safety form (collected; used for account management; encrypted in transit), and re-check the Truecaller and Firebase terms (#64).
+
 ## 4. Submission checklist
 
 Before the first submission, and again before any release that changes how SMS data is used:
@@ -120,6 +134,7 @@ Before the first submission, and again before any release that changes how SMS d
 - [ ] Data safety form matches the privacy policy and the actual network traffic.
 - [ ] Financial features declaration completed.
 - [ ] Permissions Declaration Form completed for `READ_SMS` and `RECEIVE_SMS`, with a demo video using synthetic SMS only.
+- [ ] Sign-in SDKs (section 3.1) listed in the privacy policy and the Data safety form; merged manifest read once (`./gradlew :app:processReleaseManifest`) to confirm only `READ_SMS`, `RECEIVE_SMS`, `POST_NOTIFICATIONS` and `USE_BIOMETRIC` come from our config and no unexpected phone or call-log permission is merged in.
 - [ ] Every SDK in the build checked: no SMS-derived data reaches analytics, crash reporting or ads SDKs, and no SDK resells data.
 - [ ] Notification listener allowlist contains no SMS apps.
 - [ ] No `QUERY_ALL_PACKAGES`; UPI apps found through `<queries>`.

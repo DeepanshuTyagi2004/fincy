@@ -27,6 +27,7 @@ class LockPage extends ConsumerStatefulWidget {
 class _LockPageState extends ConsumerState<LockPage> {
   bool _busy = false;
   bool _failed = false;
+  bool _noLock = false;
 
   @override
   void initState() {
@@ -39,14 +40,18 @@ class _LockPageState extends ConsumerState<LockPage> {
     setState(() {
       _busy = true;
       _failed = false;
+      _noLock = false;
     });
     final reason = AppLocalizations.of(context).lockReason;
     final result = await ref.read(authenticatorProvider).authenticate(reason);
     if (!mounted) return;
-    if (result == UnlockResult.failed) {
+    if (result != UnlockResult.success) {
+      // The owner turned the lock on, so a phone that can no longer check
+      // (screen lock removed) keeps Fincy locked instead of opening it.
       setState(() {
         _busy = false;
-        _failed = true;
+        _failed = result == UnlockResult.failed;
+        _noLock = result == UnlockResult.unavailable;
       });
       return;
     }
@@ -94,6 +99,10 @@ class _LockPageState extends ConsumerState<LockPage> {
               textAlign: TextAlign.center,
               style: text.bodyLarge!.copyWith(color: colors.text2),
             ),
+            if (_noLock) ...[
+              const SizedBox(height: Space.s16),
+              AuthError(l10n.lockUnavailable),
+            ],
             if (_failed) ...[
               const SizedBox(height: Space.s16),
               AuthError(l10n.lockFailed),

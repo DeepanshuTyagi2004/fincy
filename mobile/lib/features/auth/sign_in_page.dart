@@ -53,7 +53,12 @@ class _SignInPageState extends ConsumerState<SignInPage> {
   @override
   Widget build(BuildContext context) {
     ref.listen(signInControllerProvider, (prev, next) {
-      if (prev?.phase != SignInPhase.otp && next.phase == SignInPhase.otp) {
+      // Only this screen, while it is on top, opens the code screen. A wrong
+      // code or a resend goes otp -> busy -> otp underneath the code screen
+      // and must not push another one.
+      if (prev?.phase != SignInPhase.otp &&
+          next.phase == SignInPhase.otp &&
+          (ModalRoute.of(context)?.isCurrent ?? false)) {
         unawaited(context.push(Routes.otp));
       }
     });

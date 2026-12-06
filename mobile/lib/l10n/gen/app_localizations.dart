@@ -1329,6 +1329,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This sign-in method is not working right now. Try again later or use another method.'**
   String get signInErrorProvider;
+
+  /// Lock screen: the phone cannot check the owner.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no screen lock or biometric set up. Set one in your phone settings, then try again.'**
+  String get lockUnavailable;
 }
 
 class _AppLocalizationsDelegate

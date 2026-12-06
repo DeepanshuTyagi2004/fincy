@@ -7,14 +7,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:local_auth/local_auth.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:sms_autofill/sms_autofill.dart';
 import 'package:truecaller_sdk/truecaller_sdk.dart';
 
+import '../features/auth/sign_in_errors.dart';
 import '../features/auth/sign_in_service.dart';
-import '../features/lock/app_lock.dart';
 import '../features/onboarding/notification_permission.dart';
 
 /// The real sign-in providers. Platform glue only: every call needs a device
@@ -42,22 +41,6 @@ class PlatformSignInService implements SignInService {
       _firebase = null;
       throw const SignInFailure(SignInFailureKind.unavailable);
     }
-  }
-
-  SignInFailure _map(Object e) {
-    if (e is SignInFailure) return e;
-    if (e is FirebaseAuthException) {
-      return SignInFailure(switch (e.code) {
-        'invalid-verification-code' ||
-        'invalid-credential' => SignInFailureKind.invalidCode,
-        'too-many-requests' ||
-        'quota-exceeded' => SignInFailureKind.tooManyAttempts,
-        'network-request-failed' => SignInFailureKind.network,
-        'invalid-phone-number' => SignInFailureKind.invalidPhone,
-        _ => SignInFailureKind.failed,
-      });
-    }
-    return const SignInFailure(SignInFailureKind.failed);
   }
 
   Future<SignInResult> _firebaseResult(UserCredential credential) async {
@@ -97,15 +80,17 @@ class PlatformSignInService implements SignInService {
       await TcSdk.setOAuthState(base64Url.encode(_randomBytes(16)));
       await TcSdk.setOAuthScopes(['phone', 'openid']);
       await TcSdk.setCodeChallenge(challenge);
-      final first = TcSdk.streamCallbackData.first;
+      // No answer from the SDK must not leave the screen busy for ever.
+      final first = TcSdk.streamCallbackData.first.timeout(
+        const Duration(minutes: 2),
+      );
       unawaited(TcSdk.getAuthorizationCode);
       final callback = await first;
       final data = callback.tcOAuthData;
       if (callback.result != TcSdkCallbackResult.success || data == null) {
-        throw SignInFailure(
-          callback.result == TcSdkCallbackResult.failure
-              ? SignInFailureKind.cancelled
-              : SignInFailureKind.unavailable,
+        throw truecallerFailure(
+          failure: callback.result == TcSdkCallbackResult.failure,
+          code: callback.error?.code,
         );
       }
       return SignInResult.truecaller(
@@ -113,7 +98,7 @@ class PlatformSignInService implements SignInService {
         codeVerifier: _verifier!,
       );
     } on Object catch (e) {
-      throw _map(e);
+      throw mapSignInError(e);
     }
   }
 
@@ -150,7 +135,7 @@ class PlatformSignInService implements SignInService {
           }
         },
         verificationFailed: (e) {
-          if (!sent.isCompleted) sent.completeError(_map(e));
+          if (!sent.isCompleted) sent.completeError(mapSignInError(e));
         },
         codeSent: (id, token) {
           _verificationId = id;
@@ -161,7 +146,7 @@ class PlatformSignInService implements SignInService {
       );
       await sent.future;
     } on Object catch (e) {
-      throw _map(e);
+      throw mapSignInError(e);
     }
   }
 
@@ -177,7 +162,7 @@ class PlatformSignInService implements SignInService {
         ),
       );
     } on Object catch (e) {
-      throw _map(e);
+      throw mapSignInError(e);
     }
   }
 
@@ -193,14 +178,8 @@ class PlatformSignInService implements SignInService {
           GoogleAuthProvider.credential(idToken: idToken),
         ),
       );
-    } on GoogleSignInException catch (e) {
-      throw SignInFailure(
-        e.code == GoogleSignInExceptionCode.canceled
-            ? SignInFailureKind.cancelled
-            : SignInFailureKind.failed,
-      );
     } on Object catch (e) {
-      throw _map(e);
+      throw mapSignInError(e);
     }
   }
 
@@ -226,47 +205,14 @@ class PlatformSignInService implements SignInService {
         result.idToken!,
         displayName: apple.givenName ?? result.displayName,
       );
-    } on SignInWithAppleAuthorizationException catch (e) {
-      throw SignInFailure(
-        e.code == AuthorizationErrorCode.canceled
-            ? SignInFailureKind.cancelled
-            : SignInFailureKind.failed,
-      );
     } on Object catch (e) {
-      throw _map(e);
+      throw mapSignInError(e);
     }
   }
 
   List<int> _randomBytes(int n) {
     final random = Random.secure();
     return List<int>.generate(n, (_) => random.nextInt(256));
-  }
-}
-
-/// Biometric with the device PIN, pattern or password as the fallback.
-class PlatformAuthenticator implements Authenticator {
-  PlatformAuthenticator([LocalAuthentication? auth])
-    : _auth = auth ?? LocalAuthentication();
-
-  final LocalAuthentication _auth;
-
-  @override
-  Future<UnlockResult> authenticate(String reason) async {
-    try {
-      if (!await _auth.isDeviceSupported()) return UnlockResult.unavailable;
-      return await _auth.authenticate(localizedReason: reason)
-          ? UnlockResult.success
-          : UnlockResult.failed;
-    } on LocalAuthException catch (e) {
-      return switch (e.code) {
-        LocalAuthExceptionCode.noCredentialsSet ||
-        LocalAuthExceptionCode.noBiometricHardware ||
-        LocalAuthExceptionCode.noBiometricsEnrolled => UnlockResult.unavailable,
-        _ => UnlockResult.failed,
-      };
-    } on Object {
-      return UnlockResult.failed;
-    }
   }
 }
 

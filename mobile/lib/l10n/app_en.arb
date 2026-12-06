@@ -968,5 +968,9 @@
   "signInErrorProvider": "This sign-in method is not working right now. Try again later or use another method.",
   "@signInErrorProvider": {
     "description": "Sign-in error: provider unavailable (503)."
+  },
+  "lockUnavailable": "This phone has no screen lock or biometric set up. Set one in your phone settings, then try again.",
+  "@lockUnavailable": {
+    "description": "Lock screen: the phone cannot check the owner."
   }
 }

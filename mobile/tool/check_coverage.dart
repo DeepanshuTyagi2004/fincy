@@ -9,9 +9,10 @@ const _excluded = {
       'SecureKeyStore wraps the flutter_secure_storage plugin, which needs a '
       'device; KeyStore is faked at the platform boundary in tests',
   'lib/app/platform_services.dart':
-      'wraps the Firebase, Truecaller, Google, Apple, local_auth and '
-      'permission_handler plugins, which need a device and the owner\'s config; '
-      'the controllers and screens are tested against fakes of the interfaces',
+      'only the raw Firebase, Truecaller, Google, Apple, sms_autofill and '
+      'permission_handler calls, which need a device and the owner\'s '
+      'config; error mapping and unlock decisions live in covered files '
+      '(sign_in_errors.dart, device_authenticator.dart)',
   'lib/app/theme/tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/fincy_motion.dart':
