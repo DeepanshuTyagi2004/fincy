@@ -390,6 +390,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .splash.gone{display:none}
 @keyframes gather{from{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}to{opacity:1;transform:none}}
 
+/* Task 10: shared-element flights */
+.flylayer{position:absolute;inset:0;z-index:60;pointer-events:none;overflow:hidden}
+.flylayer .orb{position:absolute;margin:0;transform-origin:0 0}
 /* reduced motion and stills */
 .reduce .art i,.reduce .splash *,.reduce .pulse,.reduce .cur{animation:none!important}
 .reduce [data-in]{transform:none!important;transition:opacity 150ms linear!important}
@@ -1688,7 +1691,9 @@ const CAT_DEFAULT = ['Food & dining', 'Groceries', 'Rent', 'Shopping', 'Travel',
 const lockedCard = (title, benefit, { id = '', hidden = false, preview = '', feature = '', compare = null } = {}) => `<div class="gc locked lk" ${id ? `id="${id}"` : ''} ${hidden ? 'hidden' : ''}><div class="bg" aria-hidden="true">${preview || dmBars([3, 5, 4, 6, 5, 7, 4, 6, 8, 5], { rows: 8, step: 14, r: 3.4 })}</div><div class="fg">${rings(104, { rings: 2, center: `<span class="tc lkic">${ic('lock')}</span>`, cls: 'lkrg' })}<div class="h2" style="font-size:16px">${title}</div><p class="sub" style="margin:6px 0 0;font-size:13.5px;color:var(--text-2)">${benefit}</p><button class="btn pr p" data-act="paywall" ${feature ? `data-feature="${feature}"` : ''}>Unlock with Premium</button>${compare ? `<div class="lkcmp"><span><i>Free shows</i>${compare[0]}</span><span class="pr"><i>Premium shows</i>${compare[1]}</span></div>` : ''}</div></div>`;
 const PW_LABEL = { budgets: 'per-category budgets and goals', trends: 'Trends', recurring: 'recurring payments', export: 'data export', customcats: 'custom categories', history: 'your full history', splits: 'unlimited splits' };
 function openPaywall(feature) {
-  S.pwFeature = feature || ''; pwPaint(); openScreen('paywall');
+  S.pwFeature = feature || ''; pwPaint();
+  const top = S.stack[S.stack.length - 1], hero = top && top.name === 'profile' ? $('[data-s="profile"] .rg .rg-c .orb', phone) : null;
+  openScreen('paywall', hero ? { flyFrom: hero, flyTo: '.rg .rg-c .orb' } : undefined);
 }
 function requirePremium(feature) { // true on Premium; on Free opens the paywall and returns false
   if (S.plan !== 'free') return true;
@@ -2079,6 +2084,7 @@ function moveInd(name) {
 // tab change: fade-through
 function tab(name) {
   if (name === S.tab || S.stack.length) return;
+  flyClear();
   const from = scr(S.tab), to = scr(name);
   S.tab = name; moveInd(name);
   to.classList.add('show');
@@ -2090,11 +2096,14 @@ function tab(name) {
 }
 
 // push / pop
-function push(name) {
+function push(name, opts = {}) { // opts.flyFrom: element that flies into opts.flyTo (selector inside the new screen); back() flies it home
   const from = S.stack.length ? scr(S.stack[S.stack.length - 1].name) : scr(S.tab), to = scr(name);
-  S.stack.push({ type: 'push', name, from });
+  const entry = { type: 'push', name, from };
+  S.stack.push(entry);
   $('#nav', phone).classList.add('away');
   to.classList.add('show'); to.style.zIndex = 2;
+  const target = opts.flyFrom && opts.flyTo ? $(opts.flyTo, to) : null;
+  if (target) { entry.fly = { from: opts.flyFrom, to: target }; fly(opts.flyFrom, target); } // measured before the slide starts, so the target rect is its final place
   if (name === 'split') requestAnimationFrame(() => slide(null, $('#sseg .si', phone), $('#sseg .on', phone)));
   enter(to);
   if (reduced()) { to.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 }); from.classList.remove('show'); return; }
@@ -2103,11 +2112,14 @@ function push(name) {
 }
 function back() {
   const top = S.stack.pop(); if (!top) return;
+  flyClear();
   if (top.name === 'paywall' && S.reopen) { const sh = S.reopen; S.reopen = ''; openSheet(sh); } // the split sheet and its draft come back
   const to = scr(top.name), from = top.from;
   from.classList.add('show');
   if (!S.stack.length) $('#nav', phone).classList.remove('away');
   const done = () => { to.classList.remove('show'); to.style.zIndex = ''; };
+  const fl = top.fly && document.contains(top.fly.from) && document.contains(top.fly.to) ? top.fly : null;
+  if (fl) fly(fl.to, fl.from, { dur: 320 }); // measured before the slide starts
   if (reduced()) { done(); return; }
   if (top.type === 'container') return closeMorph(top, done);
   from.animate([{ transform: 'translateX(-28%)', filter: 'brightness(.55)' }, { transform: 'translateX(0)', filter: 'brightness(1)' }], { duration: 300, easing: E.std });
@@ -2118,6 +2130,32 @@ function back() {
 function rectOf(el) {
   const a = el.getBoundingClientRect(), p = phone.getBoundingClientRect();
   return { l: (a.left - p.left) / scale, t: (a.top - p.top) / scale, w: a.width / scale, h: a.height / scale };
+}
+// shared-element flight (FLIP): a clone of fromEl travels to toEl inside .flylayer; toEl stays hidden until it lands.
+// Every exit path (landing, a new flight, back, reset) ends through finish(), so no clone or hidden target is left behind.
+const flights = new Set();
+function flyClear() { [...flights].forEach((f) => f.finish()); }
+function fly(fromEl, toEl, opts = {}) {
+  flyClear();
+  if (!fromEl || !toEl) return Promise.resolve();
+  if (reduced()) { toEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 }); return Promise.resolve(); }
+  const a = rectOf(fromEl), b = rectOf(toEl);
+  if (!b.w || !a.w) return Promise.resolve();
+  let layer = $('.flylayer', phone);
+  if (!layer) { layer = document.createElement('div'); layer.className = 'flylayer'; phone.appendChild(layer); }
+  const g = fromEl.cloneNode(true);
+  g.classList.add('css'); g.classList.remove('ping'); g.removeAttribute('data-m'); g.style.setProperty('--s', b.w + 'px');
+  g.style.left = b.l + 'px'; g.style.top = b.t + 'px'; g.style.visibility = '';
+  layer.appendChild(g);
+  const prev = toEl.style.visibility;
+  toEl.style.visibility = 'hidden';
+  return new Promise((resolve) => {
+    const an = g.animate([{ transform: `translate(${a.l - b.l}px,${a.t - b.t}px) scale(${a.w / b.w})` }, { transform: 'translate(0,0) scale(1)' }], { duration: opts.dur || 480, easing: E.emph });
+    const f = { finish() { if (!flights.delete(f)) return; an.cancel(); g.remove(); toEl.style.visibility = prev; resolve(); } };
+    flights.add(f);
+    an.onfinish = f.finish;
+    setTimeout(f.finish, (opts.dur || 480) + 80); // backstop when the animation never reports finish (hidden tab, throttled timeline)
+  });
 }
 function openDetail(row) {
   const from = scr(S.tab), to = scr('detail'), r = rectOf(row);
@@ -2802,10 +2840,10 @@ const FACT = {
 
 // ---------- lock, profile, edit profile, bank accounts (spec 5.2, 5.3) ----------
 // wiring rule for every pushed screen: close an open chooser or sheet first, ignore a tap on the screen already on top, then push
-function openScreen(name) {
+function openScreen(name, opts) {
   closeChooser(); closeSheet();
   if (S.stack.length && S.stack[S.stack.length - 1].name === name) return;
-  push(name);
+  push(name, opts);
 }
 const openLater = (n) => { if (scr(n)) openScreen(n); }; // Task 4 builds these screens; until then the row does nothing
 function moodSync() { ambSync(); const m = $('#moodLine', phone); if (m) m.textContent = MOOD[S.orb]; }
@@ -2849,7 +2887,7 @@ function pinKey(k) {
 }
 FENTER.lock = lockReset;
 Object.assign(FACT, {
-  profile: () => openScreen('profile'),
+  profile: (t) => openScreen('profile', { flyFrom: $('.orb', t), flyTo: '.rg .orb[data-orb="me"]' }),
   'edit-profile': () => { epInit(); openScreen('editprofile'); },
   'open-banks': () => openScreen('banks'),
   'open-year': () => openLater('year'),
@@ -3234,7 +3272,7 @@ function splitsReset() {
 function openOverlay(name) { closeChooser(); closeSheet(); openSheet(name); }
 Object.assign(FACT, {
   'open-group': (t) => { S.group = t.dataset.id; groupPaint(); openScreen('group'); },
-  'open-person': (t) => { S.person = t.dataset.id; personPaint(); openScreen('person'); },
+  'open-person': (t) => { S.person = t.dataset.id; personPaint(); openScreen('person', { flyFrom: $('.orb', t), flyTo: '.rg .rg-c .orb' }); },
   'group-new': () => {
     closeChooser(); closeSheet(); openSplit();
     Object.assign(S.sp, { step: 2, group: null, saveGroup: true }); spRender();
@@ -3383,6 +3421,7 @@ Object.assign(FACT, {
 pagesPaint();
 
 function reset(keep) { // keep: a first-run restart keeps the side-panel review toggles and test hooks; the full reset restores every default
+  flyClear();
   spTimers.splice(0).forEach(clearTimeout); S.sp.pending = null; gateClose(); S.reopen = '';
   flowClose(); Orbs.setState('calm'); $('#splash', phone).classList.add('gone');
   S.living = true; Living.sync(); S.now = null; clockPaint();
