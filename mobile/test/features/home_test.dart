@@ -208,8 +208,8 @@ void main() {
         tester,
         engine,
         overrides: [
-          currentMonthSummaryProvider.overrideWith(
-            (ref) => Completer<MonthSummary>().future,
+          monthSummaryProvider.overrideWith(
+            (ref, _) => Completer<MonthSummary>().future,
           ),
         ],
       );
@@ -228,8 +228,8 @@ void main() {
         tester,
         engine,
         overrides: [
-          currentMonthSummaryProvider.overrideWith(
-            (ref) => Completer<MonthSummary>().future,
+          monthSummaryProvider.overrideWith(
+            (ref, _) => Completer<MonthSummary>().future,
           ),
         ],
       );
@@ -243,8 +243,8 @@ void main() {
         tester,
         engine,
         overrides: [
-          currentMonthSummaryProvider.overrideWith(
-            (ref) => Future<MonthSummary>.error(StateError('read failed')),
+          monthSummaryProvider.overrideWith(
+            (ref, _) => Future<MonthSummary>.error(StateError('read failed')),
           ),
         ],
       );
@@ -930,8 +930,8 @@ void main() {
               size: smallPhone,
               overrides: [
                 ledgerOf([huge, entry(id: 2, counterparty: 'Q' * 60)]),
-                currentMonthSummaryProvider.overrideWith(
-                  (ref) => _month(spend: 99999999999, income: 99999999999),
+                monthSummaryProvider.overrideWith(
+                  (ref, _) => _month(spend: 99999999999, income: 99999999999),
                 ),
               ],
             );

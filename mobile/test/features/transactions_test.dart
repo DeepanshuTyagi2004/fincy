@@ -62,8 +62,8 @@ void main() {
       size: _tall,
       overrides: [
         ledgerOf([entry(id: 1, at: DateTime.utc(2026, 12, 9, 5))]),
-        currentMonthSummaryProvider.overrideWith(
-          (ref) async => const MonthSummary(
+        monthSummaryProvider.overrideWith(
+          (ref, _) async => const MonthSummary(
             spend: Paise(48600),
             income: Paise(8500000),
             needsReview: 0,
