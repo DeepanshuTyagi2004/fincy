@@ -149,14 +149,8 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
         selected: _picked.contains(id),
         onSelected: (_) => _toggle(id),
       );
-      body = SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          Space.screen,
-          Space.s8,
-          Space.screen,
-          FincyContentInset.of(context) + Space.s16,
-        ),
-        child: Column(
+      body = PinnedBody(
+        body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             GlassPanel(
@@ -225,8 +219,13 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
                 ),
               ),
             ],
+          ],
+        ),
+        actions: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
             if (_error != null) ...[
-              const SizedBox(height: Space.s12),
               Semantics(
                 liveRegion: true,
                 child: Text(
@@ -234,12 +233,12 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
                   style: text.bodyMedium!.copyWith(color: colors.error),
                 ),
               ),
+              const SizedBox(height: Space.s12),
             ],
             if (_notConnected) ...[
-              const SizedBox(height: Space.s12),
               NotConnectedNotice(onInvite: _busy ? null : _inviteInstead),
+              const SizedBox(height: Space.s12),
             ],
-            const SizedBox(height: Space.s16),
             FincyButton(
               label: l10n.splitsGroupCreate,
               onPressed: _busy ? null : _create,

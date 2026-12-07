@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -11,9 +13,9 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/orb.dart';
 
-/// Goes back, or to the Splits tab when this screen was opened directly.
 /// The server refused a split, settlement or group because the person shares
 /// no group with the user (403 `not_connected`).
 bool isNotConnected(Object e) =>
@@ -54,6 +56,7 @@ class NotConnectedNotice extends StatelessWidget {
   }
 }
 
+/// Goes back, or to the Splits tab when this screen was opened directly.
 void leave(BuildContext context) =>
     context.canPop() ? context.pop() : context.go(Routes.splits);
 
@@ -271,3 +274,142 @@ List<Widget> separated(List<Widget> rows) => [
     rows[i],
   ],
 ];
+
+/// The first word of a name, for titles that must fit beside the back button.
+String firstName(String name) => name.trim().split(RegExp(r'\s+')).first;
+
+/// The most of the screen the pinned actions may take.
+const double _actionsShare = .5;
+
+/// A full-screen body: [body] scrolls, [actions] stay pinned at the bottom
+/// above the gesture bar and the keyboard (inputs and actions at the bottom,
+/// the hero on top). Bottom padding keeps the actions off the edge.
+class PinnedBody extends StatelessWidget {
+  const PinnedBody({
+    super.key,
+    required this.body,
+    required this.actions,
+    this.centre = false,
+  });
+
+  final Widget body;
+  final Widget actions;
+
+  /// Centres a short [body] between the header and the actions instead of
+  /// leaving a gap under it.
+  final bool centre;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s8,
+                Space.screen,
+                Space.s16,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: centre
+                      ? math.max(0, box.maxHeight - Space.s8 - Space.s16)
+                      : 0,
+                ),
+                child: centre ? Center(child: body) : body,
+              ),
+            ),
+          ),
+        ),
+        // Capped, so large text on a small phone scrolls the actions
+        // instead of overflowing.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * _actionsShare,
+          ),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              Space.screen,
+              Space.s8,
+              Space.screen,
+              FincyContentInset.of(context) + Space.s16,
+            ),
+            child: actions,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Gate content (countdown, block) centred on the screen, scrolling when it
+/// outgrows it (large text, small phones).
+Widget centredGate(List<Widget> children) => LayoutBuilder(
+  builder: (context, box) => SingleChildScrollView(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: box.maxHeight),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    ),
+  ),
+);
+
+/// A section title with a text action pinned to the right edge. (The shared
+/// `SectionHeader` gives the action half the row, which floats it mid-row.)
+class SplitsSectionHeader extends StatelessWidget {
+  const SplitsSectionHeader({
+    super.key,
+    required this.title,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final String title;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(
+          child: Semantics(
+            header: true,
+            child: Text(title, style: text.titleLarge),
+          ),
+        ),
+        const SizedBox(width: Space.s12),
+        Flexible(
+          child: InkWell(
+          onTap: onAction,
+          borderRadius: BorderRadius.circular(Radii.small),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: Space.minTarget,
+              minWidth: Space.minTarget,
+            ),
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                actionLabel,
+                style: text.bodyMedium!.copyWith(
+                  color: context.fincyColors.text2,
+                ),
+              ),
+            ),
+          ),
+        ),
+        ),
+      ],
+    );
+  }
+}
