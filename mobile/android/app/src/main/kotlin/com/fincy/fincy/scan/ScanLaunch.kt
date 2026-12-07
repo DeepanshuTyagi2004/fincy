@@ -12,6 +12,9 @@ object ScanLaunch {
     const val ALIAS_CLASS = "com.fincy.fincy.ScanAlias"
     const val SCAN_URI = "fincy://scan"
 
+    /** A recreation or restore (saved state present) must not reopen the scanner. */
+    fun captureOnCreate(savedInstanceState: Any?): Boolean = savedInstanceState == null
+
     fun routeFor(componentClass: String?, dataString: String?, extraFlag: Boolean): String? =
         if (componentClass == ALIAS_CLASS || dataString == SCAN_URI || extraFlag) ROUTE else null
 }

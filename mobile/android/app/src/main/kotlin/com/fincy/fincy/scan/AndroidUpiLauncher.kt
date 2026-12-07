@@ -1,5 +1,6 @@
 package com.fincy.fincy.scan
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -17,9 +18,16 @@ class AndroidUpiLauncher(private val context: Context) : UpiLauncher {
         return if (info.packageName == "android") UpiResolution.SYSTEM_RESOLVER else UpiResolution.APP
     }
 
-    override fun start(uri: String, chooser: Boolean) {
+    // [context] is the Activity, so no NEW_TASK flag: the UPI app opens on top of Fincy.
+    override fun start(uri: String, chooser: Boolean): Boolean {
         val intent = viewIntent(uri)
-        val launch = if (chooser) Intent.createChooser(intent, null) else intent
-        context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        return try {
+            context.startActivity(if (chooser) Intent.createChooser(intent, null) else intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        } catch (e: SecurityException) {
+            false
+        }
     }
 }

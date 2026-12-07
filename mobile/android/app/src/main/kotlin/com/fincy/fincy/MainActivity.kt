@@ -22,7 +22,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        captureLaunch(intent)
+        if (ScanLaunch.captureOnCreate(savedInstanceState)) captureLaunch(intent)
     }
 
     override fun onNewIntent(intent: Intent) {

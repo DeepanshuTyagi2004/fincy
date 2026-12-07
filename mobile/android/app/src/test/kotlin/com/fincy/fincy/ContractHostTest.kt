@@ -40,7 +40,7 @@ class ContractHostTest {
 
     private val upi = UpiHandoff(object : UpiLauncher {
         override fun resolve(uri: String) = UpiResolution.NONE
-        override fun start(uri: String, chooser: Boolean) {}
+        override fun start(uri: String, chooser: Boolean) = false
     })
     private val route = LaunchRouteStore()
 
@@ -82,7 +82,7 @@ class ContractHostTest {
         val started = mutableListOf<String>()
         val app = UpiHandoff(object : UpiLauncher {
             override fun resolve(uri: String) = UpiResolution.APP
-            override fun start(uri: String, chooser: Boolean) { started += uri }
+            override fun start(uri: String, chooser: Boolean): Boolean { started += uri; return true }
         })
         val h = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, app, route)
         assertEquals(OpenUpiResultMsg.OPENED, h.openUpiPayment("upi://pay?pa=a@b"))

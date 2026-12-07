@@ -2,6 +2,7 @@ package com.fincy.fincy
 
 import com.fincy.fincy.scan.LaunchRouteStore
 import com.fincy.fincy.scan.ScanLaunch
+import com.fincy.fincy.scan.TileLaunch
 import com.fincy.fincy.scan.UpiHandoff
 import com.fincy.fincy.scan.UpiLauncher
 import com.fincy.fincy.scan.UpiResolution
@@ -12,10 +13,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ScanLaunchTest {
-    private class FakeLauncher(private val resolution: UpiResolution) : UpiLauncher {
+    private class FakeLauncher(private val resolution: UpiResolution, private val startResult: Boolean = true) : UpiLauncher {
         val started = mutableListOf<Pair<String, Boolean>>()
         override fun resolve(uri: String) = resolution
-        override fun start(uri: String, chooser: Boolean) { started += uri to chooser }
+        override fun start(uri: String, chooser: Boolean): Boolean {
+            started += uri to chooser
+            return startResult
+        }
     }
 
     private val uri = "upi://pay?pa=shop@okbank&pn=Shop%20One&am=10.00&tn=a%20b"
@@ -58,5 +62,38 @@ class ScanLaunchTest {
         s.capture("com.fincy.fincy.MainActivity", null, false)
         assertEquals("/scan", s.consume())
         assertNull(s.consume())
+    }
+
+    @Test
+    fun `a refused start reports false`() {
+        assertFalse(UpiHandoff(FakeLauncher(UpiResolution.APP, startResult = false)).open(uri))
+    }
+
+    @Test
+    fun `only the upi scheme is handed over, in any case`() {
+        for (bad in listOf("https://x", "file:///x", "content://x", "tel:1", "", "pay?pa=a@b", ":x", "upix://pay")) {
+            val l = FakeLauncher(UpiResolution.APP)
+            assertFalse(bad, UpiHandoff(l).open(bad))
+            assertTrue(bad, l.started.isEmpty())
+        }
+        val l = FakeLauncher(UpiResolution.APP)
+        assertTrue(UpiHandoff(l).open("UPI://pay?pa=a@b"))
+        assertEquals(listOf("UPI://pay?pa=a@b" to false), l.started)
+    }
+
+    @Test
+    fun `a recreated activity does not capture the launch`() {
+        assertTrue(ScanLaunch.captureOnCreate(null))
+        assertFalse(ScanLaunch.captureOnCreate(Any()))
+    }
+
+    @Test
+    fun `the tile starts MainActivity with the scan extra, by PendingIntent from API 34`() {
+        val old = TileLaunch.forSdk(33)
+        assertEquals("com.fincy.fincy.MainActivity", old.componentClass)
+        assertEquals(ScanLaunch.EXTRA, old.extra)
+        assertFalse(old.usePendingIntent)
+        assertTrue(TileLaunch.forSdk(34).usePendingIntent)
+        assertTrue(TileLaunch.forSdk(35).usePendingIntent)
     }
 }

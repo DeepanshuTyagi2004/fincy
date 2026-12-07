@@ -46,7 +46,7 @@
             android:targetActivity=".MainActivity"
             android:exported="true"
             android:label="@string/scan_label"
-            android:icon="@drawable/ic_scan">
+            android:icon="@mipmap/ic_scan_launcher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

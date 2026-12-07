@@ -30,9 +30,9 @@ final class ContractHost: FincyHostApi {
   }
 
   /// `canOpenURL` needs `upi` in LSApplicationQueriesSchemes (Info.plist). The
-  /// URI goes through unchanged.
+  /// URI goes through unchanged. Any scheme other than `upi` is refused.
   func openUpiPayment(uri: String) throws -> OpenUpiResultMsg {
-    guard let url = URL(string: uri), UIApplication.shared.canOpenURL(url) else { return .noUpiApp }
+    guard let url = URL(string: uri), url.scheme?.lowercased() == "upi", UIApplication.shared.canOpenURL(url) else { return .noUpiApp }
     UIApplication.shared.open(url, options: [:], completionHandler: nil)
     return .opened
   }
