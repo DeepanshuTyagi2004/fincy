@@ -72,7 +72,8 @@ class PlatformSignInService implements SignInService {
       if (kDebugMode) debugPrint('truecaller: isOAuthFlowUsable=$usable');
       return usable;
     } on Object catch (e) {
-      if (kDebugMode) debugPrint('truecaller: init failed ${e.runtimeType}: $e');
+      if (kDebugMode)
+        debugPrint('truecaller: init failed ${e.runtimeType}: $e');
       return false;
     }
   }
@@ -97,6 +98,12 @@ class PlatformSignInService implements SignInService {
       unawaited(TcSdk.getAuthorizationCode);
       final callback = await first;
       final data = callback.tcOAuthData;
+      if (kDebugMode) {
+        debugPrint(
+          'truecaller: result=${callback.result} '
+          'error=${callback.error?.code} ${callback.error?.message}',
+        );
+      }
       if (callback.result != TcSdkCallbackResult.success || data == null) {
         throw truecallerFailure(
           failure: callback.result == TcSdkCallbackResult.failure,
@@ -108,6 +115,7 @@ class PlatformSignInService implements SignInService {
         codeVerifier: _verifier!,
       );
     } on Object catch (e) {
+      if (kDebugMode) debugPrint('truecaller: failed ${e.runtimeType}: $e');
       throw mapSignInError(e);
     }
   }

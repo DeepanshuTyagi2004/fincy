@@ -7,11 +7,11 @@ abstract final class FincyConfig {
   /// dependency).
   static const appVersion = String.fromEnvironment('FINCY_APP_VERSION');
 
-  /// `--dart-define=FINCY_PRIVACY_URL=...`. The default is a placeholder
-  /// address until the real pages are published.
+  /// `--dart-define=FINCY_PRIVACY_URL=...`. The default is the draft policy
+  /// published from `site/` on GitHub Pages.
   static const privacyUrl = String.fromEnvironment(
     'FINCY_PRIVACY_URL',
-    defaultValue: 'https://fincy.app/privacy',
+    defaultValue: 'https://deepanshutyagi2004.github.io/fincy/privacy.html',
   );
 }
 
