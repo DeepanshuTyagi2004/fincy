@@ -2662,6 +2662,30 @@ abstract class AppLocalizations {
   /// **'Trends are on Premium'**
   String get trendsLockedTitle;
 
+  /// Small label on the Free side of the locked-card comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Free shows'**
+  String get premiumFreeShows;
+
+  /// Small label on the Premium side of the locked-card comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium shows'**
+  String get premiumPremiumShows;
+
+  /// How much history Free shows on Trends.
+  ///
+  /// In en, this message translates to:
+  /// **'3 months'**
+  String get trendsCompareFree;
+
+  /// How much history Premium shows on Trends.
+  ///
+  /// In en, this message translates to:
+  /// **'12 months'**
+  String get trendsComparePremium;
+
   /// Locked card benefit on Trends.
   ///
   /// In en, this message translates to:

@@ -1500,6 +1500,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trendsLockedTitle => 'Trends are on Premium';
 
   @override
+  String get premiumFreeShows => 'Free shows';
+
+  @override
+  String get premiumPremiumShows => 'Premium shows';
+
+  @override
+  String get trendsCompareFree => '3 months';
+
+  @override
+  String get trendsComparePremium => '12 months';
+
+  @override
   String get trendsLockedBenefit =>
       'See a year of spending and your cash flow month by month.';
 
