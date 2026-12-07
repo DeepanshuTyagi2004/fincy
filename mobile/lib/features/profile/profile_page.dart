@@ -19,6 +19,7 @@ import '../../widgets/satellite.dart';
 import 'ledger_insights.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';
+import 'profile_strips.dart';
 
 String personalityLabel(AppLocalizations l10n, MoneyPersonality p) =>
     switch (p) {
@@ -52,6 +53,15 @@ class ProfilePage extends ConsumerWidget {
         final percent = savingsPercent(entries, now);
         final personality = moneyPersonality(entries, now);
         final premium = ref.watch(entitlementProvider).premium;
+        final budget = ref.watch(overallBudgetProvider).value ?? 0;
+        final rules = ref.watch(rulesProvider).value?.length ?? 0;
+        final joined = ref.watch(referralProvider).value?.joined ?? 0;
+        final marks = milestones(
+          entries: entries,
+          ruleCount: rules,
+          joined: joined,
+          now: now,
+        );
         final tiles = [
           (
             value: percent == null ? '–' : '$percent%',
@@ -115,6 +125,19 @@ class ProfilePage extends ConsumerWidget {
                 textAlign: TextAlign.center,
                 style: text.bodyMedium!.copyWith(color: colors.text3),
               ),
+            const SizedBox(height: Space.s8),
+            Text(
+              moodLine(
+                l10n,
+                entries: entries,
+                budget: budget,
+                now: now,
+                personality: personality,
+              ),
+              key: const ValueKey('profile-mood'),
+              textAlign: TextAlign.center,
+              style: text.bodyLarge!.copyWith(color: colors.text2),
+            ),
             const SizedBox(height: Space.s16),
             Wrap(
               alignment: WrapAlignment.center,
@@ -164,6 +187,27 @@ class ProfilePage extends ConsumerWidget {
                   ],
                 );
               },
+            ),
+            if (budget > 0) ...[
+              StripHead(
+                title: l10n.profileYearHead,
+                hint: l10n.profileYearHint,
+              ),
+              YearStrip(
+                data: yearData(entries, budget, now),
+                onTap: () => context.push(Routes.year),
+              ),
+            ],
+            StripHead(
+              title: l10n.profileMilestonesHead,
+              hint: l10n.profileMilestonesCount(
+                marks.where((m) => m.done).length,
+                marks.length,
+              ),
+            ),
+            MilestoneStrip(
+              states: marks,
+              onTap: () => context.push(Routes.milestones),
             ),
             RowGroup(
               title: l10n.profileGroupYou,

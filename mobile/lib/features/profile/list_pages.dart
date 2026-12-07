@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/profile_tokens.dart';
@@ -13,6 +15,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/satellite.dart';
 import '../../widgets/states.dart';
+import '../splits/invites.dart' show inviteSharerProvider;
 import 'ledger_insights.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';
@@ -71,8 +74,9 @@ class BanksPage extends ConsumerWidget {
   }
 }
 
-/// The user's own UPI IDs. Fincy cannot tell them from payees yet, so this
-/// says so instead of listing anything.
+/// The user's own UPI IDs. Fincy cannot tell them from payees yet, so the
+/// list card says so instead of listing anything; the layout is the
+/// prototype's (hero, list card, self-transfer note).
 class UpiPage extends StatelessWidget {
   const UpiPage({super.key});
 
@@ -80,23 +84,57 @@ class UpiPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
+    final colors = context.fincyColors;
     return ProfileFrame(
       title: l10n.upiTitle,
       children: [
-        const PageHero(),
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.upiEmptyTitle,
-            textAlign: TextAlign.center,
-            style: text.headlineMedium,
+        PageHero(
+          center: Icon(
+            Icons.phone_android_outlined,
+            size: ProfileTokens.heroIcon,
+            color: colors.text,
           ),
         ),
-        const SizedBox(height: Space.s8),
-        Text(
-          l10n.upiEmptyMessage,
-          textAlign: TextAlign.center,
-          style: text.bodyMedium!.copyWith(color: context.fincyColors.text2),
+        GlassPanel(
+          padding: const EdgeInsets.all(Space.s24),
+          child: Column(
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.upiEmptyTitle,
+                  textAlign: TextAlign.center,
+                  style: text.titleLarge,
+                ),
+              ),
+              const SizedBox(height: Space.s8),
+              Text(
+                l10n.upiEmptyMessage,
+                textAlign: TextAlign.center,
+                style: text.bodyMedium!.copyWith(color: colors.text2),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Space.s16),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ExcludeSemantics(
+              child: Icon(
+                Icons.shield_outlined,
+                size: Sizes.tileIcon,
+                color: colors.accent,
+              ),
+            ),
+            const SizedBox(width: Space.s12),
+            Expanded(
+              child: Text(
+                l10n.upiSelfNote,
+                style: text.bodySmall!.copyWith(color: colors.text2),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -104,14 +142,65 @@ class UpiPage extends StatelessWidget {
 }
 
 /// The languages the profile can be set to. The interface is English for now.
+/// [tagline], [food] and [salary] are the sample shown on the preview card,
+/// written in the language itself.
 const appLanguages = [
-  (code: 'en', native: 'English', english: 'English'),
-  (code: 'hi', native: 'हिन्दी', english: 'Hindi'),
-  (code: 'ta', native: 'தமிழ்', english: 'Tamil'),
-  (code: 'te', native: 'తెలుగు', english: 'Telugu'),
-  (code: 'bn', native: 'বাংলা', english: 'Bengali'),
-  (code: 'mr', native: 'मराठी', english: 'Marathi'),
-  (code: 'kn', native: 'ಕನ್ನಡ', english: 'Kannada'),
+  (
+    code: 'en',
+    native: 'English',
+    english: 'English',
+    tagline: 'Know where your money goes.',
+    food: 'Food',
+    salary: 'Salary',
+  ),
+  (
+    code: 'hi',
+    native: 'हिन्दी',
+    english: 'Hindi',
+    tagline: 'जानिए आपका पैसा कहाँ जाता है।',
+    food: 'खाना',
+    salary: 'वेतन',
+  ),
+  (
+    code: 'ta',
+    native: 'தமிழ்',
+    english: 'Tamil',
+    tagline: 'உங்கள் பணம் எங்கே செல்கிறது என்று அறியுங்கள்.',
+    food: 'உணவு',
+    salary: 'சம்பளம்',
+  ),
+  (
+    code: 'te',
+    native: 'తెలుగు',
+    english: 'Telugu',
+    tagline: 'మీ డబ్బు ఎక్కడికి వెళ్తుందో తెలుసుకోండి.',
+    food: 'ఆహారం',
+    salary: 'జీతం',
+  ),
+  (
+    code: 'bn',
+    native: 'বাংলা',
+    english: 'Bengali',
+    tagline: 'আপনার টাকা কোথায় যায় জানুন।',
+    food: 'খাবার',
+    salary: 'বেতন',
+  ),
+  (
+    code: 'mr',
+    native: 'मराठी',
+    english: 'Marathi',
+    tagline: 'तुमचा पैसा कुठे जातो ते जाणून घ्या.',
+    food: 'जेवण',
+    salary: 'पगार',
+  ),
+  (
+    code: 'kn',
+    native: 'ಕನ್ನಡ',
+    english: 'Kannada',
+    tagline: 'ನಿಮ್ಮ ಹಣ ಎಲ್ಲಿಗೆ ಹೋಗುತ್ತದೆ ಎಂದು ತಿಳಿಯಿರಿ.',
+    food: 'ಆಹಾರ',
+    salary: 'ಸಂಬಳ',
+  ),
 ];
 
 class LanguagePage extends ConsumerWidget {
@@ -151,6 +240,13 @@ class LanguagePage extends ConsumerWidget {
                 ),
             ],
           ),
+          const SizedBox(height: Space.s12),
+          _LanguagePreview(
+            language: appLanguages.firstWhere(
+              (l) => l.code == user.language,
+              orElse: () => appLanguages.first,
+            ),
+          ),
           const SizedBox(height: Space.s16),
           Text(
             l10n.languageNote,
@@ -159,6 +255,68 @@ class LanguagePage extends ConsumerWidget {
             ).textTheme.bodySmall!.copyWith(color: colors.text3),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The sample card under the language list: a tagline and a spend and income
+/// line in the saved language, so the choice shows before it is in the app.
+class _LanguagePreview extends StatelessWidget {
+  const _LanguagePreview({required this.language});
+
+  final ({
+    String code,
+    String native,
+    String english,
+    String tagline,
+    String food,
+    String salary,
+  })
+  language;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      child: GlassPanel(
+        padding: const EdgeInsets.all(Space.s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.languagePreview.toUpperCase(),
+              style: text.labelSmall!.copyWith(color: colors.text3),
+            ),
+            const SizedBox(height: Space.s8),
+            Text(language.tagline, style: text.titleLarge),
+            const SizedBox(height: Space.s8),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text:
+                        '${language.food} ${formatRupees(const Paise(48600), sign: AmountSign.spend)} · ${language.salary} ',
+                  ),
+                  TextSpan(
+                    text: formatRupees(
+                      const Paise(8500000),
+                      sign: AmountSign.income,
+                    ),
+                    style: TextStyle(
+                      color: colors.income,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              style: text.bodyMedium!.copyWith(color: colors.text2),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -180,33 +338,70 @@ class InvitePage extends ConsumerWidget {
       provider: referralProvider,
       builder: (referral) => ProfileFrame(
         title: l10n.inviteTitle,
+        bottom: FincyButton(
+          key: const ValueKey('invite-share'),
+          label: l10n.inviteShare,
+          icon: Icons.ios_share,
+          onPressed: () => ref.read(inviteSharerProvider)(
+            l10n.inviteShareText(referral.code),
+          ),
+        ),
         children: [
-          const PageHero(),
+          PageHero(
+            size: ProfileTokens.inviteRings,
+            satellites: [
+              RingSatellite(
+                angle: ProfileTokens.inviteAngle,
+                child: Satellite(
+                  leading: Icon(
+                    Icons.star_outline,
+                    size: Sizes.pillIcon,
+                    color: colors.text,
+                  ),
+                  label: l10n.inviteOneMonth,
+                ),
+              ),
+            ],
+          ),
           Text(
             l10n.inviteBody,
             textAlign: TextAlign.center,
             style: text.bodyMedium!.copyWith(color: colors.text2),
           ),
-          const SizedBox(height: Space.s24),
+          const SizedBox(height: Space.s16),
           GlassPanel(
             padding: const EdgeInsets.all(Space.s16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  l10n.inviteYourCode,
-                  style: text.bodySmall!.copyWith(color: colors.text3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.inviteYourCode,
+                        style: text.bodySmall!.copyWith(color: colors.text3),
+                      ),
+                      Semantics(
+                        label: l10n.inviteCodeLabel(referral.code),
+                        excludeSemantics: true,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            referral.code,
+                            style: text.headlineMedium,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                Semantics(
-                  label: l10n.inviteCodeLabel(referral.code),
-                  excludeSemantics: true,
-                  child: Text(referral.code, style: text.headlineMedium),
-                ),
-                const SizedBox(height: Space.s12),
+                const SizedBox(width: Space.s12),
                 FincyButton(
                   label: l10n.inviteCopy,
                   kind: FincyButtonKind.secondary,
                   icon: Icons.copy_outlined,
+                  expand: false,
                   onPressed: () async {
                     final messenger = ScaffoldMessenger.of(context);
                     final copied = l10n.inviteCopied;
@@ -217,19 +412,33 @@ class InvitePage extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: Space.s16),
+          const SizedBox(height: Space.s12),
           GlassPanel(
             padding: const EdgeInsets.all(Space.s16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  l10n.inviteJoined(referral.joined),
-                  style: text.titleMedium,
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.group_outlined,
+                    size: Sizes.heroTileIcon,
+                    color: colors.accent,
+                  ),
                 ),
-                Text(
-                  l10n.inviteMonthsEarned(referral.freeMonthsEarned),
-                  style: text.bodySmall!.copyWith(color: colors.text3),
+                const SizedBox(width: Space.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.inviteJoined(referral.joined),
+                        style: text.titleMedium,
+                      ),
+                      Text(
+                        l10n.inviteMonthsEarned(referral.freeMonthsEarned),
+                        style: text.bodySmall!.copyWith(color: colors.text3),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

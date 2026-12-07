@@ -2716,6 +2716,30 @@ abstract class AppLocalizations {
   /// **'Cancel anytime in your store account.'**
   String get paywallFootnote;
 
+  /// Text link under the plans that opens the terms page.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get paywallTerms;
+
+  /// Title of the terms page.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get termsTitle;
+
+  /// Banner on the terms page while the legal text is not final.
+  ///
+  /// In en, this message translates to:
+  /// **'Placeholder text. The final terms replace this page before release.'**
+  String get termsPlaceholder;
+
+  /// Placeholder body of the terms page.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy keeps your payments, categories and splits on this phone. Premium is billed by your store account and renews until you cancel it there. You can restore a purchase on any phone signed in to the same store account.'**
+  String get termsBody;
+
   /// Shown when the store is unavailable.
   ///
   /// In en, this message translates to:
@@ -4035,6 +4059,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set limits and track them.'**
   String get importWorksBudgetsBody;
+
+  /// No description provided for @profileMoodUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm month. You\'re {amount} under budget.'**
+  String profileMoodUnder(String amount);
+
+  /// No description provided for @profileMoodOver.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re {amount} over budget this month.'**
+  String profileMoodOver(String amount);
+
+  /// No description provided for @profileMoodStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a few payments and Fincy will read your month.'**
+  String get profileMoodStarting;
+
+  /// No description provided for @profileMoodSaver.
+  ///
+  /// In en, this message translates to:
+  /// **'You are keeping a good share of what comes in.'**
+  String get profileMoodSaver;
+
+  /// No description provided for @profileMoodBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Money in and money out are close this month.'**
+  String get profileMoodBalanced;
+
+  /// No description provided for @profileMoodTight.
+  ///
+  /// In en, this message translates to:
+  /// **'A tight month: most of what came in went out.'**
+  String get profileMoodTight;
+
+  /// No description provided for @profileMoodOver2.
+  ///
+  /// In en, this message translates to:
+  /// **'You spent more than came in this month.'**
+  String get profileMoodOver2;
+
+  /// No description provided for @profileYearHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Your year in dots'**
+  String get profileYearHead;
+
+  /// No description provided for @profileYearHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Spend vs budget'**
+  String get profileYearHint;
+
+  /// No description provided for @profileYearStripLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your year in dots: days under budget in each month.'**
+  String get profileYearStripLabel;
+
+  /// No description provided for @profileMilestonesHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestones'**
+  String get profileMilestonesHead;
+
+  /// No description provided for @profileMilestonesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String profileMilestonesCount(int done, int total);
+
+  /// No description provided for @rulesHead.
+  ///
+  /// In en, this message translates to:
+  /// **'What Fincy learned'**
+  String get rulesHead;
+
+  /// No description provided for @rulesFromYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} from you'**
+  String rulesFromYou(int count);
+
+  /// No description provided for @rulesSharedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} shared'**
+  String rulesSharedCount(int count);
+
+  /// No description provided for @rulesLearnedYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Learned from you'**
+  String get rulesLearnedYou;
+
+  /// No description provided for @rulesLearnedShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared by other Fincy users'**
+  String get rulesLearnedShared;
+
+  /// No description provided for @rulesEditTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Change category for {pattern}'**
+  String rulesEditTooltip(String pattern);
+
+  /// No description provided for @rulesRemoveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get rulesRemoveLabel;
+
+  /// No description provided for @rulesEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {pattern} to'**
+  String rulesEditTitle(String pattern);
+
+  /// No description provided for @inviteShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share invite'**
+  String get inviteShare;
+
+  /// No description provided for @inviteShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Join me on Fincy and we both get 30 days of Premium. Use my code {code}.'**
+  String inviteShareText(String code);
+
+  /// No description provided for @upiSelfNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments between your own IDs are self-transfers, not spending.'**
+  String get upiSelfNote;
+
+  /// No description provided for @languagePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get languagePreview;
+
+  /// No description provided for @inviteOneMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'1 month'**
+  String get inviteOneMonth;
 }
 
 class _AppLocalizationsDelegate

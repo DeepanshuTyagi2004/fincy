@@ -5,7 +5,9 @@ import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/premium/recurring_page.dart';
 import 'package:fincy/features/premium/trends_data.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
-import 'package:fincy/features/premium/premium_locked_card.dart';
+import 'package:fincy/widgets/glass_panel.dart';
+import 'package:fincy/widgets/locked_card.dart';
+import 'package:fincy/widgets/rings.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -76,7 +78,7 @@ void main() {
   group('trends', () {
     shellTest('Free sees a locked card that opens the paywall', (tester) async {
       await _open(tester, '/trends', premium: false);
-      expect(find.byType(PremiumLockedCard), findsOneWidget);
+      expect(find.byType(LockedCard), findsOneWidget);
       expect(find.text('Trends are on Premium'), findsOneWidget);
       expect(find.byType(DotMatrix), findsOneWidget); // the sample preview
       await tester.tap(find.text('Unlock with Premium'));
@@ -99,7 +101,7 @@ void main() {
 
     shellTest('Premium: real months from the engine', (tester) async {
       await _open(tester, '/trends', realEngine: true);
-      expect(find.byType(PremiumLockedCard), findsNothing);
+      expect(find.byType(LockedCard), findsNothing);
       expect(find.text('Spent each month'), findsOneWidget);
       expect(find.text('Cash flow in December'), findsOneWidget);
       // December spend 3,869 is the only spend: total and month row agree.
@@ -127,6 +129,23 @@ void main() {
         months: _months(lastSpend: 900000, lastIncome: 400000),
       );
       expect(find.text('−₹5,000'), findsOneWidget);
+    });
+
+    shellTest('Premium: cash flow has icons and a dot row sized to the larger',
+        (tester) async {
+      await _open(tester, '/trends', months: _months());
+      expect(find.byIcon(Icons.south_west_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.north_east_rounded), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((w) => w is DotMatrix && w.step == 13),
+        findsNWidgets(2),
+      );
+      // In 9,000 is the larger: all 24 dots; out 4,000 lights 11.
+      expect(flowLitDots(900000, 900000, 24), 24);
+      expect(flowLitDots(400000, 900000, 24), 11);
+      expect(flowLitDots(1, 900000, 24), 1);
+      expect(flowLitDots(0, 900000, 24), 0);
+      expect(flowLitDots(5, 0, 24), 0);
     });
 
     shellTest('Premium: an empty year draws no bars and does not divide', (
@@ -233,6 +252,9 @@ void main() {
     shellTest('Premium: nothing found yet', (tester) async {
       await _open(tester, '/recurring');
       expect(find.text('No recurring payments yet'), findsOneWidget);
+      // The rings hero keeps its place; the message is not a boxed card.
+      expect(find.byType(Rings), findsOneWidget);
+      expect(find.byType(GlassPanel), findsNothing);
     });
 
     shellTest('loading and error with retry', (tester) async {
