@@ -57,16 +57,18 @@ class StripHead extends StatelessWidget {
         right: Space.s8,
       ),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
-          Expanded(
+          Flexible(
             child: Semantics(
               header: true,
               child: Text(title, style: text.titleMedium),
             ),
           ),
-          if (hint != null)
+          if (hint != null) ...[
+            const SizedBox(width: Space.s12),
             Flexible(
               child: Text(
                 hint!,
@@ -74,6 +76,7 @@ class StripHead extends StatelessWidget {
                 style: text.bodySmall!.copyWith(color: colors.text3),
               ),
             ),
+          ],
         ],
       ),
     );
@@ -114,44 +117,68 @@ class YearStrip extends StatelessWidget {
       child: _TapPanel(
         onTap: onTap,
         padding: const EdgeInsets.all(Space.s16),
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DotMatrix.bars(
-                  lit,
-                  semanticsLabel: '',
-                  rows: rows,
-                  accentIndex: last,
-                  step: ProfileTokens.stripStep,
-                  radius: ProfileTokens.stripRadius,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            // Each month is [stripCols] dot columns wide, spread to fill the
+            // card (no dead band either side), never wider than stripStep.
+            const r = ProfileTokens.stripRadius;
+            final cols = data.months.length * ProfileTokens.stripCols;
+            final step = ((box.maxWidth - 2 * r) / (cols - 1)).clamp(
+              0.0,
+              ProfileTokens.stripStep,
+            );
+            // A month's label sits under the middle of its dot columns.
+            final labelWidth = (ProfileTokens.stripCols - 1) * step + 2 * r;
+            Widget label(int i, int month, int year) => SizedBox(
+              width: i == last
+                  ? labelWidth
+                  : ProfileTokens.stripCols * step,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: SizedBox(
+                  width: labelWidth,
+                  child: Text(
+                    DateFormat.MMM(
+                      locale,
+                    ).format(DateTime.utc(year, month)).characters.first,
+                    textAlign: TextAlign.center,
+                    style: text.labelSmall!.copyWith(
+                      color: i == last ? colors.accent : colors.text3,
+                      fontWeight: i == last ? FontWeight.w600 : null,
+                    ),
+                  ),
                 ),
-                const SizedBox(height: Space.s8),
-                Row(
+              ),
+            );
+            return Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final (i, m) in data.months.indexed)
-                      SizedBox(
-                        width: ProfileTokens.stripStep,
-                        child: Text(
-                          DateFormat.MMM(locale)
-                              .format(DateTime.utc(m.year, m.month))
-                              .characters
-                              .first,
-                          textAlign: TextAlign.center,
-                          style: text.labelSmall!.copyWith(
-                            color: i == last ? colors.accent : colors.text3,
-                            fontWeight: i == last ? FontWeight.w600 : null,
-                          ),
-                        ),
-                      ),
+                    DotMatrix.bars(
+                      lit,
+                      semanticsLabel: '',
+                      rows: rows,
+                      cols: ProfileTokens.stripCols,
+                      accentIndex: last,
+                      step: step,
+                      radius: r,
+                    ),
+                    const SizedBox(height: Space.s8),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final (i, m) in data.months.indexed)
+                          label(i, m.month, m.year),
+                      ],
+                    ),
                   ],
                 ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -192,49 +219,62 @@ class MilestoneStrip extends StatelessWidget {
           final fourAcross =
               (box.maxWidth - Space.s8 * 3) / 4 >= minWidth;
           final columns = fourAcross ? 4 : 2;
-          final width = (box.maxWidth - Space.s8 * (columns - 1)) / columns;
-          return Wrap(
-            spacing: Space.s8,
-            runSpacing: Space.s8,
-            children: [
-              for (final m in sorted)
-                SizedBox(
-                  width: width,
-                  child: _TapPanel(
-                    onTap: onTap,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Space.s8,
-                      vertical: Space.s12,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: m.done ? colors.accent : colors.surface2,
-                          ),
-                          child: SizedBox.square(
-                            dimension: ProfileTokens.milestoneBadge,
-                            child: Icon(
-                              m.done ? Icons.check_rounded : Icons.lock_outline,
-                              size: Sizes.tileIcon,
-                              color: m.done ? colors.onAccent : colors.text3,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: Space.s8),
-                        Text(
-                          milestoneTitle(l10n, m.milestone),
-                          textAlign: TextAlign.center,
-                          style: text.labelSmall!.copyWith(
-                            color: m.done ? colors.text : colors.text3,
-                          ),
-                        ),
-                      ],
+          Widget tile(MilestoneState m) => _TapPanel(
+            onTap: onTap,
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.s8,
+              vertical: Space.s12,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: m.done ? colors.accent : colors.surface2,
+                  ),
+                  child: SizedBox.square(
+                    dimension: ProfileTokens.milestoneBadge,
+                    child: Icon(
+                      m.done ? Icons.check_rounded : Icons.lock_outline,
+                      size: Sizes.tileIcon,
+                      color: m.done ? colors.onAccent : colors.text3,
                     ),
                   ),
                 ),
+                const SizedBox(height: Space.s8),
+                Text(
+                  milestoneTitle(l10n, m.milestone),
+                  textAlign: TextAlign.center,
+                  style: text.labelSmall!.copyWith(
+                    color: m.done ? colors.text : colors.text3,
+                  ),
+                ),
+              ],
+            ),
+          );
+          // Tiles in a row share the tallest one's height, so a title that
+          // wraps to three lines does not leave its neighbours short.
+          return Column(
+            children: [
+              for (var start = 0; start < sorted.length; start += columns) ...[
+                if (start > 0) const SizedBox(height: Space.s8),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = start; i < start + columns; i++) ...[
+                        if (i > start) const SizedBox(width: Space.s8),
+                        Expanded(
+                          child: i < sorted.length
+                              ? tile(sorted[i])
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ],
           );
         },

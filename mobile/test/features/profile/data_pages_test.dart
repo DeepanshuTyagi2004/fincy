@@ -100,8 +100,10 @@ void main() {
         ],
       );
       expect(find.text('7 of 8 days under budget'), findsOneWidget);
-      expect(find.text('Best month: December, 7 days'), findsOneWidget);
-      expect(find.text('Longest streak: 6 days'), findsOneWidget);
+      expect(find.text('Best month'), findsOneWidget);
+      expect(find.text('December · 7 days'), findsOneWidget);
+      expect(find.text('Longest streak'), findsOneWidget);
+      expect(find.text('6 days'), findsOneWidget);
     });
 
     shellTest('fits 320 dp at 200% text', (tester) async {

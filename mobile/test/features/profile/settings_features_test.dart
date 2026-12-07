@@ -10,10 +10,10 @@ import 'package:fincy/features/inbox/inbox_store.dart';
 import 'package:fincy/features/premium/terms_page.dart';
 import 'package:fincy/features/inbox/notice_prefs.dart';
 import 'package:fincy/features/profile/ledger_csv.dart';
+import 'package:fincy/features/profile/profile_frame.dart';
 import 'package:fincy/features/profile/settings_pages.dart';
 import 'package:fincy/features/splits/upi.dart';
 import 'package:fincy/widgets/fincy_button.dart';
-import 'package:fincy/widgets/list_row.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,7 +89,7 @@ void main() {
     shellTest('the switch is saved and read back', (tester) async {
       final keys = MemoryKeyStore();
       await _open(tester, '/settings', keys: keys);
-      final row = find.widgetWithText(ListRow, 'Hide amounts on Home');
+      final row = find.widgetWithText(SwitchRow, 'Hide amounts on Home');
       final toggle = find.descendant(of: row, matching: find.byType(Switch));
       expect(tester.widget<Switch>(toggle).value, isFalse);
       await tester.tap(toggle);
@@ -361,10 +361,9 @@ void main() {
       final keys = MemoryKeyStore();
       await _open(tester, '/settings/notifications', keys: keys);
       expect(find.byType(Switch), findsNWidgets(4));
-      await tester.tap(find.widgetWithText(ListRow, 'Budget alerts'));
       await tester.tap(
         find.descendant(
-          of: find.widgetWithText(ListRow, 'Budget alerts'),
+          of: find.widgetWithText(SwitchRow, 'Budget alerts'),
           matching: find.byType(Switch),
         ),
       );
@@ -379,7 +378,7 @@ void main() {
       // Turning it back on lets it in again.
       await tester.tap(
         find.descendant(
-          of: find.widgetWithText(ListRow, 'Budget alerts'),
+          of: find.widgetWithText(SwitchRow, 'Budget alerts'),
           matching: find.byType(Switch),
         ),
       );

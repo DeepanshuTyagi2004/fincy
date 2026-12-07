@@ -45,6 +45,9 @@ abstract final class ProfileTokens {
   /// The year-in-dots strip and the milestone tiles on the Orbit profile.
   static const int stripRows = 4;
   static const double stripStep = 22;
+
+  /// Dot columns per month in the strip (two, so seven months fill the card).
+  static const int stripCols = 2;
   static const double stripRadius = 3.6;
   static const double milestoneBadge = 40;
   static const double milestoneMinWidth = 72;

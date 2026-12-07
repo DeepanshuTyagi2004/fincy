@@ -1,3 +1,4 @@
+import 'package:fincy/features/profile/profile_frame.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/fincy_config.dart';
@@ -27,7 +28,7 @@ Future<void> _seedPending(KeyStore keys) => PendingStore(keys, 'u1').write(
 );
 
 final _lockSwitch = find.descendant(
-  of: find.widgetWithText(ListRow, 'App lock'),
+  of: find.widgetWithText(SwitchRow, 'App lock'),
   matching: find.byType(Switch),
 );
 

@@ -2092,17 +2092,29 @@ abstract class AppLocalizations {
   /// **'{under} of {tracked} days under budget'**
   String yearUnder(int under, int tracked);
 
-  /// No description provided for @yearBestMonth.
+  /// No description provided for @yearBestMonthLabel.
   ///
   /// In en, this message translates to:
-  /// **'Best month: {month}, {days} days'**
-  String yearBestMonth(String month, int days);
+  /// **'Best month'**
+  String get yearBestMonthLabel;
 
-  /// No description provided for @yearLongestStreak.
+  /// No description provided for @yearBestMonthValue.
   ///
   /// In en, this message translates to:
-  /// **'Longest streak: {days} days'**
-  String yearLongestStreak(int days);
+  /// **'{month} · {days, plural, =1{1 day} other{{days} days}}'**
+  String yearBestMonthValue(String month, int days);
+
+  /// No description provided for @yearLongestStreakLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest streak'**
+  String get yearLongestStreakLabel;
+
+  /// No description provided for @yearStreakValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day} other{{days} days}}'**
+  String yearStreakValue(int days);
 
   /// No description provided for @milestoneProgress.
   ///

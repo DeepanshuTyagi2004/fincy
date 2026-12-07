@@ -1096,8 +1096,9 @@
       }
     }
   },
-  "yearBestMonth": "Best month: {month}, {days} days",
-  "@yearBestMonth": {
+  "yearBestMonthLabel": "Best month",
+  "yearBestMonthValue": "{month} · {days, plural, =1{1 day} other{{days} days}}",
+  "@yearBestMonthValue": {
     "placeholders": {
       "month": {
         "type": "String"
@@ -1107,8 +1108,9 @@
       }
     }
   },
-  "yearLongestStreak": "Longest streak: {days} days",
-  "@yearLongestStreak": {
+  "yearLongestStreakLabel": "Longest streak",
+  "yearStreakValue": "{days, plural, =1{1 day} other{{days} days}}",
+  "@yearStreakValue": {
     "placeholders": {
       "days": {
         "type": "int"

@@ -136,15 +136,21 @@ class _EditFormState extends ConsumerState<_EditForm> {
         ],
       ),
       children: [
-        PageHero(
-          size: ProfileTokens.editRings,
-          center: Orb(
-            id: 'me',
-            hue: _hue,
-            size: ProfileTokens.editOrb,
-            label: l10n.profileOrbLabel,
+        // With the keyboard up the hero gives its room to the fields, so the
+        // one being typed in is not squeezed under the pinned Save. The slot
+        // stays (an empty box), so the fields keep their place and focus.
+        if (MediaQuery.viewInsetsOf(context).bottom > 0)
+          const SizedBox.shrink()
+        else
+          PageHero(
+            size: ProfileTokens.editRings,
+            center: Orb(
+              id: 'me',
+              hue: _hue,
+              size: ProfileTokens.editOrb,
+              label: l10n.profileOrbLabel,
+            ),
           ),
-        ),
         TextField(
           controller: _name,
           maxLength: ProfileTokens.nameMaxLength,

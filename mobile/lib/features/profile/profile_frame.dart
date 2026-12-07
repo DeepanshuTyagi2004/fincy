@@ -256,6 +256,7 @@ class RowGroup extends StatelessWidget {
           GlassPanel(
             padding: const EdgeInsets.symmetric(horizontal: Space.s16),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < rows.length; i++) ...[
                   if (i > 0) Divider(height: 1, color: colors.line),
@@ -268,6 +269,93 @@ class RowGroup extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A setting with a switch: round icon tile, title, a subtitle that wraps
+/// (never cut off), and the switch. Tapping anywhere on the row flips it.
+class SwitchRow extends StatelessWidget {
+  const SwitchRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final bool value;
+
+  /// Null while the value is still loading: the switch shows disabled.
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onChanged == null ? null : () => onChanged!(!value),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.minTarget),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.s12),
+              child: Row(
+                children: [
+                  ExcludeSemantics(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.surface2,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: colors.line),
+                      ),
+                      child: SizedBox.square(
+                        dimension: Sizes.tile,
+                        child: Icon(
+                          icon,
+                          color: colors.text,
+                          size: Sizes.tileIcon,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Space.s12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: text.titleMedium),
+                        if (subtitle != null)
+                          Text(
+                            subtitle!,
+                            style: text.bodySmall!.copyWith(
+                              color: colors.text3,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: Space.s12),
+                  Switch(value: value, onChanged: onChanged),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A phone number as people write it: `+91 98765 43210` for an Indian
+/// number, anything else unchanged.
+String displayPhone(String phone) {
+  final m = RegExp(r'^\+91(\d{5})(\d{5})$').firstMatch(phone);
+  return m == null ? phone : '+91 ${m[1]} ${m[2]}';
 }
 
 /// A row that opens another screen.
