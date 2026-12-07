@@ -14,6 +14,7 @@ import 'package:fincy/widgets/fluted_hero.dart';
 import 'package:fincy/features/home/recent_list.dart';
 import 'package:fincy/features/shell/coming_soon_sheet.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
+import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/list_row.dart';
 import 'package:fincy/widgets/pill.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -389,6 +390,44 @@ void main() {
       for (final day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
         expect(find.text(day), findsOneWidget);
       }
+    });
+
+    shellTest('each day column is centred over its own label', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      final columns = find.descendant(
+        of: find.byType(WeekCard),
+        matching: find.byType(DotMatrix),
+      );
+      expect(columns, findsNWidgets(7));
+      for (var i = 0; i < 7; i++) {
+        final label = tester.getCenter(find.byKey(ValueKey('week-day-$i')));
+        expect(
+          tester.getCenter(columns.at(i)).dx,
+          closeTo(label.dx, 0.5),
+          reason: 'day $i',
+        );
+      }
+    });
+
+    shellTest('a Sunday-night IST spend belongs to the week that ends', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      // 23:30 IST Sun 6 Dec (18:00 UTC) is last week; 00:30 IST Mon 7 Dec
+      // (19:00 UTC Sun) is this one.
+      await pumpApp(
+        tester,
+        engine,
+        now: DateTime.utc(2026, 12, 7, 6),
+        overrides: [
+          ledgerOf([
+            entry(id: 1, paise: 10000, at: DateTime.utc(2026, 12, 6, 18)),
+            entry(id: 2, paise: 20000, at: DateTime.utc(2026, 12, 6, 19)),
+          ]),
+        ],
+      );
+      expect(find.text('₹200 spent · Monday highest'), findsOneWidget);
     });
 
     shellTest('says so when nothing was spent this week', (tester) async {
