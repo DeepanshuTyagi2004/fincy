@@ -1476,6 +1476,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paywallFootnote => 'Cancel anytime in your store account.';
 
   @override
+  String get paywallTerms => 'Terms';
+
+  @override
+  String get termsTitle => 'Terms';
+
+  @override
+  String get termsPlaceholder =>
+      'Placeholder text. The final terms replace this page before release.';
+
+  @override
+  String get termsBody =>
+      'Fincy keeps your payments, categories and splits on this phone. Premium is billed by your store account and renews until you cancel it there. You can restore a purchase on any phone signed in to the same store account.';
+
+  @override
   String get paywallFallbackNote =>
       'The store did not give prices. Standard prices are shown.';
 
@@ -2218,4 +2232,101 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importWorksBudgetsBody => 'Set limits and track them.';
+
+  @override
+  String profileMoodUnder(String amount) {
+    return 'Calm month. You\'re $amount under budget.';
+  }
+
+  @override
+  String profileMoodOver(String amount) {
+    return 'You\'re $amount over budget this month.';
+  }
+
+  @override
+  String get profileMoodStarting =>
+      'Add a few payments and Fincy will read your month.';
+
+  @override
+  String get profileMoodSaver =>
+      'You are keeping a good share of what comes in.';
+
+  @override
+  String get profileMoodBalanced =>
+      'Money in and money out are close this month.';
+
+  @override
+  String get profileMoodTight =>
+      'A tight month: most of what came in went out.';
+
+  @override
+  String get profileMoodOver2 => 'You spent more than came in this month.';
+
+  @override
+  String get profileYearHead => 'Your year in dots';
+
+  @override
+  String get profileYearHint => 'Spend vs budget';
+
+  @override
+  String get profileYearStripLabel =>
+      'Your year in dots: days under budget in each month.';
+
+  @override
+  String get profileMilestonesHead => 'Milestones';
+
+  @override
+  String profileMilestonesCount(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get rulesHead => 'What Fincy learned';
+
+  @override
+  String rulesFromYou(int count) {
+    return '$count from you';
+  }
+
+  @override
+  String rulesSharedCount(int count) {
+    return '$count shared';
+  }
+
+  @override
+  String get rulesLearnedYou => 'Learned from you';
+
+  @override
+  String get rulesLearnedShared => 'Shared by other Fincy users';
+
+  @override
+  String rulesEditTooltip(String pattern) {
+    return 'Change category for $pattern';
+  }
+
+  @override
+  String get rulesRemoveLabel => 'Remove';
+
+  @override
+  String rulesEditTitle(String pattern) {
+    return 'Move $pattern to';
+  }
+
+  @override
+  String get inviteShare => 'Share invite';
+
+  @override
+  String inviteShareText(String code) {
+    return 'Join me on Fincy and we both get 30 days of Premium. Use my code $code.';
+  }
+
+  @override
+  String get upiSelfNote =>
+      'Payments between your own IDs are self-transfers, not spending.';
+
+  @override
+  String get languagePreview => 'Preview';
+
+  @override
+  String get inviteOneMonth => '1 month';
 }

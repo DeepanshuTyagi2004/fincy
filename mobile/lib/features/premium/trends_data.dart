@@ -37,3 +37,8 @@ final recurringProvider = FutureProvider<List<RecurringPayment>>((ref) {
   ref.watch(ledgerProvider);
   return ref.watch(engineProvider).recurring();
 });
+
+/// Dots lit of [dots] for [amount] against the larger flow [max] (prototype
+/// `dmRow`): any amount lights at least one, none lights none.
+int flowLitDots(int amount, int max, int dots) =>
+    max <= 0 || amount <= 0 ? 0 : (amount * dots / max).ceil().clamp(1, dots);

@@ -103,4 +103,38 @@ void main() {
     );
     handle.dispose();
   });
+
+  for (final dark in [true, false]) {
+    testWidgets('veil scales the glass alpha (dark: $dark)', (tester) async {
+      await pumpFincy(tester, _card(), dark: dark, disableAnimations: true);
+      final glass = (dark ? FincyColors.dark : FincyColors.light).glass;
+      final veil = tester
+          .widgetList<ColoredBox>(find.byType(ColoredBox))
+          .map((b) => b.color)
+          .where((c) => c.a == glass.a * .55 && c.r == glass.r);
+      expect(veil, isNotEmpty);
+    });
+  }
+
+  testWidgets('compare chips show Free and Premium values', (tester) async {
+    await pumpFincy(
+      tester,
+      const Scaffold(
+        body: SingleChildScrollView(
+          child: LockedCard(
+            title: 't',
+            benefit: 'b',
+            onUnlock: _noop,
+            compare: ('3 months', '12 months'),
+          ),
+        ),
+      ),
+      disableAnimations: true,
+    );
+    expect(find.text('Free shows'), findsOneWidget);
+    expect(find.text('3 months'), findsOneWidget);
+    expect(find.text('12 months'), findsOneWidget);
+  });
 }
+
+void _noop() {}

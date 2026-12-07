@@ -858,7 +858,13 @@
   "editProfileSave": "Save",
   "editProfileSaving": "Saving…",
   "profileRingOf": "of {total}",
-  "@profileRingOf": {"placeholders": {"total": {"type": "int"}}},
+  "@profileRingOf": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "profileRulesRing": "rules",
   "banksEmptyTitle": "No accounts yet",
   "banksEmptyMessage": "Accounts show up here as Fincy reads your bank messages.",
@@ -1575,6 +1581,22 @@
   "paywallFootnote": "Cancel anytime in your store account.",
   "@paywallFootnote": {
     "description": "Small print under the plans."
+  },
+  "paywallTerms": "Terms",
+  "@paywallTerms": {
+    "description": "Text link under the plans that opens the terms page."
+  },
+  "termsTitle": "Terms",
+  "@termsTitle": {
+    "description": "Title of the terms page."
+  },
+  "termsPlaceholder": "Placeholder text. The final terms replace this page before release.",
+  "@termsPlaceholder": {
+    "description": "Banner on the terms page while the legal text is not final."
+  },
+  "termsBody": "Fincy keeps your payments, categories and splits on this phone. Premium is billed by your store account and renews until you cancel it there. You can restore a purchase on any phone signed in to the same store account.",
+  "@termsBody": {
+    "description": "Placeholder body of the terms page."
   },
   "paywallFallbackNote": "The store did not give prices. Standard prices are shown.",
   "@paywallFallbackNote": {
@@ -2570,5 +2592,89 @@
   "importWorksBudgetsBody": "Set limits and track them.",
   "@importWorksBudgetsBody": {
     "description": "SMS access off: what still works."
-  }
+  },
+  "profileMoodUnder": "Calm month. You're {amount} under budget.",
+  "@profileMoodUnder": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "profileMoodOver": "You're {amount} over budget this month.",
+  "@profileMoodOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "profileMoodStarting": "Add a few payments and Fincy will read your month.",
+  "profileMoodSaver": "You are keeping a good share of what comes in.",
+  "profileMoodBalanced": "Money in and money out are close this month.",
+  "profileMoodTight": "A tight month: most of what came in went out.",
+  "profileMoodOver2": "You spent more than came in this month.",
+  "profileYearHead": "Your year in dots",
+  "profileYearHint": "Spend vs budget",
+  "profileYearStripLabel": "Your year in dots: days under budget in each month.",
+  "profileMilestonesHead": "Milestones",
+  "profileMilestonesCount": "{done} of {total}",
+  "@profileMilestonesCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "rulesHead": "What Fincy learned",
+  "rulesFromYou": "{count} from you",
+  "@rulesFromYou": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rulesSharedCount": "{count} shared",
+  "@rulesSharedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rulesLearnedYou": "Learned from you",
+  "rulesLearnedShared": "Shared by other Fincy users",
+  "rulesEditTooltip": "Change category for {pattern}",
+  "@rulesEditTooltip": {
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "rulesRemoveLabel": "Remove",
+  "rulesEditTitle": "Move {pattern} to",
+  "@rulesEditTitle": {
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteShare": "Share invite",
+  "inviteShareText": "Join me on Fincy and we both get 30 days of Premium. Use my code {code}.",
+  "@inviteShareText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "upiSelfNote": "Payments between your own IDs are self-transfers, not spending.",
+  "languagePreview": "Preview",
+  "inviteOneMonth": "1 month"
 }

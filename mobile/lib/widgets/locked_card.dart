@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../app/theme/fincy_colors.dart';
+import '../app/theme/premium_tokens.dart';
 import '../app/theme/rings_tokens.dart';
 import '../app/theme/tokens.dart';
 import '../l10n/gen/app_localizations.dart';
@@ -22,6 +23,7 @@ class LockedCard extends StatelessWidget {
     required this.benefit,
     required this.onUnlock,
     this.preview,
+    this.compare,
   });
 
   final String title;
@@ -29,10 +31,20 @@ class LockedCard extends StatelessWidget {
   final VoidCallback onUnlock;
   final Widget? preview;
 
+  /// Free and Premium values for the comparison chips, or null for none.
+  final (String, String)? compare;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final theme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
+    final compare = this.compare;
+    // Scale the glass alpha (prototype color-mix 55%); replacing it washes
+    // dark cards grey and hides the benefit text.
+    final veil = colors.glass.withValues(
+      alpha: colors.glass.a * LockTokens.veilAlpha,
+    );
     return GlassPanel(
       child: Stack(
         children: [
@@ -68,15 +80,13 @@ class LockedCard extends StatelessWidget {
             ),
           ),
           Positioned.fill(
-            child: ColoredBox(
-              color: colors.glass.withValues(alpha: LockTokens.veilAlpha),
-            ),
+            child: ColoredBox(color: veil),
           ),
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: LockTokens.minHeight),
             child: Center(
               child: Padding(
-                padding: const EdgeInsets.all(Space.s16),
+                padding: const EdgeInsets.all(Space.s24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -104,20 +114,93 @@ class LockedCard extends StatelessWidget {
                     Text(
                       benefit,
                       textAlign: TextAlign.center,
-                      style: theme.bodySmall!.copyWith(color: colors.text2),
+                      style: theme.bodyMedium!.copyWith(color: colors.text2),
                     ),
-                    const SizedBox(height: Space.s12),
+                    const SizedBox(height: Space.s16),
                     FincyButton(
-                      label: AppLocalizations.of(context).lockedUnlock,
+                      label: l10n.lockedUnlock,
                       onPressed: onUnlock,
                       expand: false,
                     ),
+                    if (compare != null) ...[
+                      const SizedBox(height: Space.s16),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: _CompareChip(
+                              label: l10n.premiumFreeShows,
+                              value: compare.$1,
+                            ),
+                          ),
+                          const SizedBox(width: Space.s8),
+                          Flexible(
+                            child: _CompareChip(
+                              label: l10n.premiumPremiumShows,
+                              value: compare.$2,
+                              premium: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CompareChip extends StatelessWidget {
+  const _CompareChip({
+    required this.label,
+    required this.value,
+    this.premium = false,
+  });
+
+  final String label;
+  final String value;
+  final bool premium;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final theme = Theme.of(context).textTheme;
+    final tint = premium ? colors.accent : colors.text;
+    return Semantics(
+      label: '$label $value',
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.glass,
+          borderRadius: BorderRadius.circular(PremiumLockTokens.chipRadius),
+          border: Border.all(color: premium ? colors.accent : colors.glassLine),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.s12,
+            vertical: Space.s8,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: theme.labelSmall!.copyWith(color: colors.text2),
+              ),
+              Text(
+                value,
+                textAlign: TextAlign.center,
+                style: theme.titleMedium!.copyWith(color: tint),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/premium/store_service.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
+import 'package:fincy/features/premium/terms_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,6 +45,20 @@ Future<PremiumRig> _open(
 
 void main() {
   group('paywall', () {
+    shellTest('Terms opens the in-app terms page, labelled as a placeholder', (
+      tester,
+    ) async {
+      await _open(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey('paywall-terms')));
+      await tester.tap(find.byKey(const ValueKey('paywall-terms')));
+      await tester.pumpAndSettle();
+      expect(find.byType(TermsPage), findsOneWidget);
+      expect(find.textContaining('Placeholder text'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('premium-back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallPage), findsOneWidget);
+    });
+
     shellTest('shows store prices, features and the trial button', (
       tester,
     ) async {

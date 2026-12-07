@@ -21,6 +21,7 @@ import '../features/onboarding/swipes_page.dart';
 import '../features/onboarding/sms_disclosure_page.dart';
 import '../features/onboarding/welcome_page.dart';
 import '../features/premium/paywall_page.dart';
+import '../features/premium/terms_page.dart';
 import '../features/premium/recurring_page.dart';
 import '../features/premium/trends_page.dart';
 import '../features/profile/data_pages.dart';
@@ -109,6 +110,7 @@ GoRouter createRouter({
     GoRoute(path: Routes.paywall, builder: (_, _) => const PaywallPage()),
     GoRoute(path: Routes.trends, builder: (_, _) => const TrendsPage()),
     GoRoute(path: Routes.recurring, builder: (_, _) => const RecurringPage()),
+    GoRoute(path: Routes.terms, builder: (_, _) => const TermsPage()),
     StatefulShellRoute(
       builder: (context, state, shell) => ShellPage(navigationShell: shell),
       navigatorContainerBuilder: (context, shell, children) =>

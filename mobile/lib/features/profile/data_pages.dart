@@ -15,6 +15,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/pill.dart';
 import '../../widgets/states.dart';
 import 'ledger_insights.dart';
 import 'profile_frame.dart';
@@ -51,6 +52,58 @@ class _RulesPageState extends ConsumerState<RulesPage> {
     ref.invalidate(rulesProvider);
   }
 
+  /// Asks for a new category and saves the rule under it.
+  Future<void> _edit(CategoryRule rule) async {
+    final l10n = AppLocalizations.of(context);
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            Space.screen,
+            Space.s8,
+            Space.screen,
+            Space.s16,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.rulesEditTitle(rule.pattern),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              const SizedBox(height: Space.s12),
+              Wrap(
+                spacing: Space.s8,
+                runSpacing: Space.s8,
+                children: [
+                  for (final key in kCategories)
+                    ChoiceChip(
+                      label: Text(categoryLabel(l10n, key)),
+                      selected: key == rule.category,
+                      onSelected: (_) => Navigator.of(context).pop(key),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || picked == rule.category || !mounted) return;
+    final ok = await runGuarded(
+      context,
+      () => ref.read(engineProvider).upsertRule(rule.pattern, picked),
+    );
+    if (ok) ref.invalidate(rulesProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -61,7 +114,9 @@ class _RulesPageState extends ConsumerState<RulesPage> {
       ref,
       title: l10n.rulesTitle,
       provider: rulesProvider,
-      builder: (rules) => ProfileFrame(
+      builder: (rules) {
+        final fromYou = rules.where((r) => r.source == 'you').length;
+        return ProfileFrame(
         title: l10n.rulesTitle,
         children: [
           DotRingHero(
@@ -70,15 +125,29 @@ class _RulesPageState extends ConsumerState<RulesPage> {
             value: '${rules.length}',
             caption: l10n.profileRulesRing,
           ),
-          Text(
-            l10n.rulesCount(rules.length),
-            textAlign: TextAlign.center,
-            style: text.headlineMedium,
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.rulesHead,
+              textAlign: TextAlign.center,
+              style: text.headlineMedium,
+            ),
           ),
           Text(
             l10n.rulesIntro,
             textAlign: TextAlign.center,
             style: text.bodyMedium!.copyWith(color: colors.text2),
+          ),
+          const SizedBox(height: Space.s12),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: Space.s8,
+            runSpacing: Space.s8,
+            children: [
+              FincyPill(label: l10n.rulesCount(rules.length)),
+              FincyPill(label: l10n.rulesFromYou(fromYou)),
+              FincyPill(label: l10n.rulesSharedCount(rules.length - fromYou)),
+            ],
           ),
           const SizedBox(height: Space.s16),
           if (rules.isEmpty)
@@ -87,29 +156,20 @@ class _RulesPageState extends ConsumerState<RulesPage> {
               child: Text(l10n.rulesEmpty, style: text.bodyMedium),
             )
           else
-            RowGroup(
-              rows: [
-                for (final r in rules)
-                  ListRow(
-                    title: r.pattern,
-                    subtitle: categoryLabel(
-                      AppLocalizations.of(context),
-                      r.category,
-                    ),
-                    trailing: IconButton(
-                      tooltip: l10n.rulesRemove(r.pattern),
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () async {
-                        final ok = await runGuarded(
-                          context,
-                          () => ref.read(engineProvider).removeRule(r.pattern),
-                        );
-                        if (ok) ref.invalidate(rulesProvider);
-                      },
-                    ),
-                  ),
-              ],
-            ),
+            for (final r in rules) ...[
+              _RuleCard(
+                rule: r,
+                onEdit: () => _edit(r),
+                onRemove: () async {
+                  final ok = await runGuarded(
+                    context,
+                    () => ref.read(engineProvider).removeRule(r.pattern),
+                  );
+                  if (ok) ref.invalidate(rulesProvider);
+                },
+              ),
+              const SizedBox(height: Space.s12),
+            ],
           const SizedBox(height: Space.s24),
           Semantics(
             header: true,
@@ -135,6 +195,87 @@ class _RulesPageState extends ConsumerState<RulesPage> {
           ),
           const SizedBox(height: Space.s16),
           FincyButton(label: l10n.rulesAdd, onPressed: _add),
+        ],
+      );
+      },
+    );
+  }
+}
+
+/// One rule: the payee or UPI ID, its category, where it was learned from,
+/// and the way to change or remove it (prototype `.ru-list`).
+class _RuleCard extends StatelessWidget {
+  const _RuleCard({
+    required this.rule,
+    required this.onEdit,
+    required this.onRemove,
+  });
+
+  final CategoryRule rule;
+  final VoidCallback onEdit;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final mine = rule.source == 'you';
+    return GlassPanel(
+      padding: const EdgeInsets.all(Space.s16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(rule.pattern, style: text.titleMedium),
+                const SizedBox(height: Space.s8),
+                FincyPill(label: categoryLabel(l10n, rule.category)),
+                const SizedBox(height: Space.s8),
+                Row(
+                  children: [
+                    ExcludeSemantics(
+                      child: Icon(
+                        mine ? Icons.person_outline : Icons.group_outlined,
+                        size: Sizes.pillIcon,
+                        color: colors.text3,
+                      ),
+                    ),
+                    const SizedBox(width: Space.s8),
+                    Flexible(
+                      child: Text(
+                        mine ? l10n.rulesLearnedYou : l10n.rulesLearnedShared,
+                        style: text.bodySmall!.copyWith(color: colors.text3),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: Space.s8),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: l10n.rulesEditTooltip(rule.pattern),
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: onEdit,
+              ),
+              Tooltip(
+                message: l10n.rulesRemove(rule.pattern),
+                child: TextButton(
+                  onPressed: onRemove,
+                  child: Text(
+                    l10n.rulesRemoveLabel,
+                    style: TextStyle(color: colors.error),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -282,7 +423,7 @@ class YearPage extends ConsumerWidget {
   }
 }
 
-String _milestoneTitle(AppLocalizations l10n, Milestone m) => switch (m) {
+String milestoneTitle(AppLocalizations l10n, Milestone m) => switch (m) {
   Milestone.tracked30 => l10n.milestoneTracked30,
   Milestone.tracked90 => l10n.milestoneTracked90,
   Milestone.payments100 => l10n.milestonePayments100,
@@ -319,7 +460,7 @@ class MilestonesPage extends ConsumerWidget {
               for (final m in list)
                 ListRow(
                   icon: icon,
-                  title: _milestoneTitle(l10n, m.milestone),
+                  title: milestoneTitle(l10n, m.milestone),
                   subtitle: m.done
                       ? null
                       : l10n.milestoneProgress(m.value, m.target),

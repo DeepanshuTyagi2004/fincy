@@ -196,6 +196,15 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                     textAlign: TextAlign.center,
                     style: text.bodySmall!.copyWith(color: colors.text2),
                   ),
+                  Center(
+                    child: FincyButton(
+                      key: const ValueKey('paywall-terms'),
+                      label: l10n.paywallTerms,
+                      kind: FincyButtonKind.text,
+                      expand: false,
+                      onPressed: () => context.push(Routes.terms),
+                    ),
+                  ),
                 ],
               ),
             ),

@@ -36,4 +36,15 @@ abstract final class ProfileTokens {
   /// Longest name and email the edit page accepts.
   static const int nameMaxLength = 60;
   static const int emailMaxLength = 120;
+
+  /// The year-in-dots strip and the milestone tiles on the Orbit profile.
+  static const int stripRows = 4;
+  static const double stripStep = 22;
+  static const double stripRadius = 3.6;
+  static const double milestoneBadge = 40;
+  static const double milestoneMinWidth = 72;
+
+  /// The Invite hero (bigger than other pages) and its reward satellite.
+  static const double inviteRings = 240;
+  static const double inviteAngle = 40;
 }

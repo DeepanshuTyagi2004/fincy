@@ -23,6 +23,11 @@ abstract final class PremiumTokens {
   static const double barStep = 24;
   static const double barRadius = 3.4;
   static const int months = 12;
+
+  /// Cash-flow proportion dots (prototype `dmRow`).
+  static const int flowDots = 24;
+  static const double flowStep = 13;
+  static const double flowRadius = 3.6;
 }
 
 /// Compare chips under the locked card ("Free shows 3 months").
