@@ -16,6 +16,7 @@ import '../../widgets/full_screen_gate.dart';
 import '../../widgets/orb.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
+import '../profile/profile_providers.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
 
@@ -68,6 +69,45 @@ class _CountdownPageState extends ConsumerState<CountdownPage> {
     }
   }
 
+  /// The rings with the draining dot arc and the seconds left.
+  Widget _countdown(
+    AppLocalizations l10n,
+    FincyColors colors,
+    TextTheme text,
+  ) => Semantics(
+    liveRegion: true,
+    label: l10n.splitsWaitSemantics(_remaining),
+    child: ExcludeSemantics(
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          DotArc(
+            total: SplitsTokens.arcDots,
+            lit: (SplitsTokens.arcDots * _remaining / SplitsTokens.waitSeconds)
+                .round(),
+            teal: SplitsTokens.arcDots,
+            radius: SplitsTokens.arcRadius,
+          ),
+          Rings(
+            size: SplitsTokens.countdownRings,
+            ringCount: 2,
+            center: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DotDigits('$_remaining'),
+                const SizedBox(height: Space.s8),
+                Text(
+                  l10n.splitsWaitSeconds,
+                  style: text.bodyMedium!.copyWith(color: colors.text2),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -88,78 +128,82 @@ class _CountdownPageState extends ConsumerState<CountdownPage> {
     } else if (ticket == null) {
       content = LoadingState(message: l10n.splitsWaitLoading);
     } else {
-      content = centredGate([
-        Center(
-          child: Semantics(
-            liveRegion: true,
-            label: l10n.splitsWaitSemantics(_remaining),
-            child: ExcludeSemantics(
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  DotArc(
-                    total: SplitsTokens.arcDots,
-                    lit:
-                        (SplitsTokens.arcDots *
-                                _remaining /
-                                SplitsTokens.waitSeconds)
-                            .round(),
-                    teal: SplitsTokens.arcDots,
-                    radius: SplitsTokens.arcRadius,
-                  ),
-                  Rings(
-                    size: SplitsTokens.countdownRings,
-                    ringCount: 2,
-                    center: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        DotDigits('$_remaining'),
-                        const SizedBox(height: Space.s8),
-                        Text(
-                          l10n.splitsWaitSeconds,
-                          style: text.bodyMedium!.copyWith(color: colors.text2),
+      content = Column(
+        children: [
+          // The user's orb on top, the timer centred in the space below it;
+          // scrolls when large text outgrows a small phone.
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: Space.s24),
+                        child: Orb(
+                          id: 'me',
+                          hue: ref.watch(profileProvider).value?.orbHue,
+                          size: SplitsTokens.personOrb,
                         ),
-                      ],
-                    ),
-                    satellites: [
-                      RingSatellite(
-                        angle: 0,
-                        child: Orb(id: 'me', size: SplitsTokens.ringOrb),
                       ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: Space.s24,
+                        ),
+                        child: _countdown(l10n, colors, text),
+                      ),
+                      const SizedBox.shrink(),
                     ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Capped, so large text on a small phone scrolls the actions
+          // instead of overflowing.
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * actionsShare,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.splitsWaitTitle,
+                      textAlign: TextAlign.center,
+                      style: text.titleLarge,
+                    ),
+                  ),
+                  const SizedBox(height: Space.s8),
+                  Text(
+                    l10n.splitsWaitBody,
+                    textAlign: TextAlign.center,
+                    style: text.bodyLarge!.copyWith(color: colors.text2),
+                  ),
+                  const SizedBox(height: Space.s24),
+                  FincyButton(
+                    label: l10n.splitsGoUnlimited,
+                    onPressed: () => context.push(Routes.paywall),
+                  ),
+                  const SizedBox(height: Space.s12),
+                  FincyButton(
+                    label: l10n.splitsSave,
+                    kind: FincyButtonKind.secondary,
+                    onPressed: _remaining > 0
+                        ? null
+                        : () => context.pop(ticket),
                   ),
                 ],
               ),
             ),
           ),
-        ),
-        const SizedBox(height: Space.s24),
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.splitsWaitTitle,
-            textAlign: TextAlign.center,
-            style: text.titleLarge,
-          ),
-        ),
-        const SizedBox(height: Space.s8),
-        Text(
-          l10n.splitsWaitBody,
-          textAlign: TextAlign.center,
-          style: text.bodyLarge!.copyWith(color: colors.text2),
-        ),
-        const SizedBox(height: Space.s24),
-        FincyButton(
-          label: l10n.splitsGoUnlimited,
-          onPressed: () => context.push(Routes.paywall),
-        ),
-        const SizedBox(height: Space.s12),
-        FincyButton(
-          label: l10n.splitsSave,
-          kind: FincyButtonKind.secondary,
-          onPressed: _remaining > 0 ? null : () => context.pop(ticket),
-        ),
-      ]);
+        ],
+      );
     }
 
     return Scaffold(
