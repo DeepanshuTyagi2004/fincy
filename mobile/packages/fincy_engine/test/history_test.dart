@@ -16,6 +16,7 @@ void main() {
     engine = await FincyEngine.open(
       executor: NativeDatabase.memory(),
       parserBundleJson: bundleJson(),
+      merchantsJson: merchantsJson(),
       fingerprintKey: key,
     );
   });

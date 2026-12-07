@@ -59,6 +59,7 @@ void main() {
     final engine = await FincyEngine.open(
       executor: NativeDatabase.memory(),
       parserBundleJson: bundleJson(),
+      merchantsJson: merchantsJson(),
       fingerprintKey: List.filled(32, 1),
     );
     expect(

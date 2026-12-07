@@ -35,6 +35,7 @@ void main() {
     engine = await FincyEngine.open(
       executor: NativeDatabase.memory(),
       parserBundleJson: bundleJson(),
+      merchantsJson: merchantsJson(),
       fingerprintKey: key,
     );
   });
@@ -283,9 +284,26 @@ void main() {
       FincyEngine.open(
         executor: NativeDatabase.memory(),
         parserBundleJson: bundleJson(),
+        merchantsJson: merchantsJson(),
         fingerprintKey: List<int>.filled(16, 1),
       ),
       throwsArgumentError,
+    );
+  });
+
+  test('open exposes the merchant directory and rejects a bad one', () async {
+    expect(
+      engine.merchants.match(counterparty: 'ZOMATO LIMITED')?.id,
+      'zomato',
+    );
+    await expectLater(
+      FincyEngine.open(
+        executor: NativeDatabase.memory(),
+        parserBundleJson: bundleJson(),
+        merchantsJson: 'not json',
+        fingerprintKey: key,
+      ),
+      throwsFormatException,
     );
   });
 
@@ -299,6 +317,7 @@ void main() {
       FincyEngine.open(
         executor: NativeDatabase.memory(),
         parserBundleJson: 'not json',
+        merchantsJson: merchantsJson(),
         fingerprintKey: key,
       ),
       throwsFormatException,

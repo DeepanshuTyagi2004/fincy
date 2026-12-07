@@ -101,6 +101,7 @@ flutter:
 
   assets:
     - assets/parser/bundle.json
+    - assets/parser/merchants.json
     - assets/images/
 
   # Geist ships as one static instance per weight, cut from the variable

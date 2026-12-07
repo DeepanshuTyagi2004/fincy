@@ -30,6 +30,7 @@ const oldSessionForTests = Session(accessToken: 'a', refreshToken: 'r');
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final bundleJson = File('assets/parser/bundle.json').readAsStringSync();
+  final merchantsJson = File('assets/parser/merchants.json').readAsStringSync();
   late Directory dir;
   late MemoryKeyStore keys;
 
@@ -45,6 +46,7 @@ void main() {
         keys: keys,
         dataDir: () async => dir,
         bundleJson: () async => bundleJson,
+        merchantsJson: () async => merchantsJson,
         host: FakeHostApi(permission: SmsPermissionStateMsg.denied),
         authenticator: lock ?? const UnavailableAuthenticator(),
       ),
@@ -172,6 +174,7 @@ void main() {
       keys: store,
       dataDir: () async => dir,
       bundleJson: () async => bundleJson,
+      merchantsJson: () async => merchantsJson,
       host: FakeHostApi(permission: SmsPermissionStateMsg.denied),
     );
 

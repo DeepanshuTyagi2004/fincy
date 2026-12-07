@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 
 import 'budgets/budgets.dart' as budgets_;
+import 'classify/merchants.dart';
 import 'domain/money.dart';
 import 'domain/time.dart';
 import 'domain/transaction.dart';
@@ -87,6 +88,7 @@ final class FincyEngine {
     this._parser,
     this._gatePolicy,
     this._banks,
+    this._merchants,
     this._key,
   );
 
@@ -94,11 +96,13 @@ final class FincyEngine {
   final Parser _parser;
   final GatePolicy _gatePolicy;
   final List<BankInfo> _banks;
+  final MerchantDirectory _merchants;
   final List<int> _key;
 
   static Future<FincyEngine> open({
     required QueryExecutor executor,
     required String parserBundleJson,
+    required String merchantsJson,
     required List<int> fingerprintKey,
   }) async {
     if (fingerprintKey.length != 32) {
@@ -108,13 +112,15 @@ final class FincyEngine {
         'must be 32 bytes',
       );
     }
-    // Parse first: a bad bundle must throw before the executor is used.
+    // Parse first: bad data must throw before the executor is used.
     final bundle = ParserBundle.fromJson(parserBundleJson);
+    final merchants = MerchantDirectory.fromJson(merchantsJson);
     return FincyEngine._(
       FincyDatabase(executor),
       Parser(bundle),
       GatePolicy.fromBundle(bundle),
       List.unmodifiable(bundle.banks),
+      merchants,
       List.unmodifiable(fingerprintKey),
     );
   }
@@ -124,6 +130,10 @@ final class FincyEngine {
 
   /// Which messages are worth reading at all; see [GatePolicy].
   GatePolicy get gatePolicy => _gatePolicy;
+
+  /// The brand directory; later classification steps read it.
+  @internal
+  MerchantDirectory get merchants => _merchants;
 
   @visibleForTesting
   FincyDatabase get database => _db;

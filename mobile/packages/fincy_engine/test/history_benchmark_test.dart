@@ -18,6 +18,7 @@ void main() {
       final engine = await FincyEngine.open(
         executor: NativeDatabase.memory(),
         parserBundleJson: bundleJson(),
+        merchantsJson: merchantsJson(),
         fingerprintKey: List<int>.generate(32, (i) => i),
       );
       addTearDown(engine.close);

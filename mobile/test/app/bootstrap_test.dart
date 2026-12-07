@@ -97,6 +97,7 @@ IncomingSms _sms(String name, {DateTime? receivedAt}) {
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final bundleJson = File('assets/parser/bundle.json').readAsStringSync();
+  final merchantsJson = File('assets/parser/merchants.json').readAsStringSync();
   late Directory dir;
   late MemoryKeyStore keys;
   late FakeHostApi host;
@@ -108,8 +109,13 @@ void main() {
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
-  Future<AppStart> start() =>
-      bootstrap(keys: keys, dataDir: dir, bundleJson: bundleJson, host: host);
+  Future<AppStart> start() => bootstrap(
+    keys: keys,
+    dataDir: dir,
+    bundleJson: bundleJson,
+    merchantsJson: merchantsJson,
+    host: host,
+  );
 
   test('database file is encrypted on disk', () async {
     final first = await start();
@@ -215,6 +221,7 @@ void main() {
       keys: keys,
       dataDir: dir,
       bundleJson: bundleJson,
+      merchantsJson: merchantsJson,
       host: host,
       closeEngine: (e) async {
         await e.close();
@@ -273,6 +280,7 @@ void main() {
     keys: store,
     dataDir: dir,
     bundleJson: bundleJson,
+    merchantsJson: merchantsJson,
     host: host,
     startOver: startOver,
     wait: (d) async => waits?.add(d),
@@ -346,6 +354,7 @@ void main() {
       keys: flaky,
       dataDir: dir,
       bundleJson: bundleJson,
+      merchantsJson: merchantsJson,
       host: host,
     );
     addTearDown(second.engine.close);

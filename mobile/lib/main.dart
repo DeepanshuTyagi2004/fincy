@@ -20,6 +20,8 @@ Future<void> main() async {
       notifications: const PlatformNotificationPermission(),
       dataDir: getApplicationSupportDirectory,
       bundleJson: () => rootBundle.loadString('assets/parser/bundle.json'),
+      merchantsJson: () =>
+          rootBundle.loadString('assets/parser/merchants.json'),
     ),
   );
 }
