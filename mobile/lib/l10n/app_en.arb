@@ -1815,7 +1815,7 @@
   "@trendsLockedBenefit": {
     "description": "Locked card benefit on Trends."
   },
-  "trendsSpentInYear": "Spent in the last 12 months",
+  "trendsSpentInYear": "Last 12 months",
   "@trendsSpentInYear": {
     "description": "Caption in the middle of the Trends rings."
   },
@@ -1859,6 +1859,14 @@
   "trendsErrorMessage": "Your payments are safe. Try again in a moment.",
   "@trendsErrorMessage": {
     "description": "Error message on Trends."
+  },
+  "trendsEmptyTitle": "No spending to chart yet",
+  "@trendsEmptyTitle": {
+    "description": "Trends title when the last 12 months have no payments."
+  },
+  "trendsEmptyMessage": "Your months fill in here as Fincy finds your payments.",
+  "@trendsEmptyMessage": {
+    "description": "Trends message when the last 12 months have no payments."
   },
   "recurringTitle": "Recurring",
   "@recurringTitle": {

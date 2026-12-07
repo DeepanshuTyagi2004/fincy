@@ -1726,7 +1726,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'See a year of spending and your cash flow month by month.';
 
   @override
-  String get trendsSpentInYear => 'Spent in the last 12 months';
+  String get trendsSpentInYear => 'Last 12 months';
 
   @override
   String get trendsEachMonth => 'Spent each month';
@@ -1757,6 +1757,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get trendsErrorMessage =>
       'Your payments are safe. Try again in a moment.';
+
+  @override
+  String get trendsEmptyTitle => 'No spending to chart yet';
+
+  @override
+  String get trendsEmptyMessage =>
+      'Your months fill in here as Fincy finds your payments.';
 
   @override
   String get recurringTitle => 'Recurring';

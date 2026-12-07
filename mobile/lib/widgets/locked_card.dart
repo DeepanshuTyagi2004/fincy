@@ -93,11 +93,23 @@ class LockedCard extends StatelessWidget {
                     Rings(
                       size: LockTokens.ringSize,
                       ringCount: RingTokens.minCount,
+                      // The lock on its own dark tile (prototype `.tc`), so
+                      // it reads over the rings and the blurred preview.
                       center: ExcludeSemantics(
-                        child: Icon(
-                          Icons.lock_outline_rounded,
-                          size: Sizes.tileIcon,
-                          color: colors.accent,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.surface2,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: colors.line),
+                          ),
+                          child: SizedBox.square(
+                            dimension: Sizes.tile,
+                            child: Icon(
+                              Icons.lock_outline_rounded,
+                              size: Sizes.tileIcon,
+                              color: colors.text,
+                            ),
+                          ),
                         ),
                       ),
                     ),

@@ -229,6 +229,38 @@ void main() {
       expect(_row(1), findsNothing);
     });
 
+    shellTest('a typed search hides the month card so results lead', (
+      tester,
+    ) async {
+      await open(tester);
+      final card = find.byKey(const ValueKey('transactions-month-card'));
+      expect(card, findsOneWidget);
+      await tester.enterText(_search, 'swig');
+      await tester.pumpAndSettle();
+      expect(card, findsNothing);
+      // The first result sits right under the filters, above a keyboard.
+      expect(tester.getTopLeft(_row(1)).dy, lessThan(400));
+      await tester.enterText(_search, '  ');
+      await tester.pumpAndSettle();
+      expect(card, findsOneWidget);
+    });
+
+    shellTest('the search is a glass box and the header scrolls away', (
+      tester,
+    ) async {
+      await open(tester);
+      final field = tester.widget<TextField>(_search);
+      expect(field.decoration!.filled, isTrue);
+      expect(field.decoration!.enabledBorder, isA<OutlineInputBorder>());
+      expect(
+        find.ancestor(
+          of: find.byType(BackButton),
+          matching: find.byType(CustomScrollView),
+        ),
+        findsOneWidget,
+      );
+    });
+
     shellTest('no match shows an empty state that clears the filters', (
       tester,
     ) async {

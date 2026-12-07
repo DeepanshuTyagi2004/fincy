@@ -105,49 +105,48 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
     return FincyScaffold(
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Space.screen,
-              vertical: Space.s8,
-            ),
-            child: Row(
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.glass,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.glassLine),
-                  ),
-                  child: SizedBox.square(
-                    dimension: Space.minTarget,
-                    child: BackButton(onPressed: _leave),
-                  ),
-                ),
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      l10n.budgetNewTitle,
-                      textAlign: TextAlign.center,
-                      style: text.titleLarge,
-                    ),
-                  ),
-                ),
-                const SizedBox.square(dimension: Space.minTarget),
-              ],
-            ),
-          ),
           Expanded(
+            // The header scrolls with the choices, so with the keyboard up
+            // the chips never slide under a fixed bar and get cut off.
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s16,
-                Space.screen,
-                Space.s16,
+              padding: const EdgeInsets.only(
+                left: Space.screen,
+                right: Space.screen,
+                bottom: Space.s16,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Space.s8),
+                    child: Row(
+                      children: [
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.glass,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: colors.glassLine),
+                          ),
+                          child: SizedBox.square(
+                            dimension: Space.minTarget,
+                            child: BackButton(onPressed: _leave),
+                          ),
+                        ),
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              l10n.budgetNewTitle,
+                              textAlign: TextAlign.center,
+                              style: text.titleLarge,
+                            ),
+                          ),
+                        ),
+                        const SizedBox.square(dimension: Space.minTarget),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: Space.s16),
                   Semantics(
                     header: true,
                     child: Text(
@@ -186,44 +185,52 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
             ),
           ),
           // The amount and the action sit together at the bottom, so they
-          // end up right above the keyboard.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.screen,
-              Space.s8,
-              Space.screen,
-              Space.s24,
+          // end up right above the keyboard. The line on top marks where the
+          // choices scroll under, so a half-shown chip reads as scrolled,
+          // not clipped.
+          DecoratedBox(
+            key: const ValueKey('budget-new-bar'),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: colors.glassLine)),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: _amount,
-                  autofocus: true,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s12,
+                Space.screen,
+                Space.s24,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: _amount,
+                    autofocus: true,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                    ],
+                    style: text.headlineMedium,
+                    decoration: InputDecoration(
+                      labelText: l10n.budgetNewAmountLabel,
+                      prefixText: '₹ ',
+                      errorText: error,
+                    ),
+                    onChanged: (_) => setState(() {
+                      _invalid = false;
+                      _failed = false;
+                    }),
                   ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                  ],
-                  style: text.headlineMedium,
-                  decoration: InputDecoration(
-                    labelText: l10n.budgetNewAmountLabel,
-                    prefixText: '₹ ',
-                    errorText: error,
+                  const SizedBox(height: Space.s16),
+                  FincyButton(
+                    label: l10n.budgetNewSave,
+                    onPressed: _save,
+                    loading: _saving,
                   ),
-                  onChanged: (_) => setState(() {
-                    _invalid = false;
-                    _failed = false;
-                  }),
-                ),
-                const SizedBox(height: Space.s16),
-                FincyButton(
-                  label: l10n.budgetNewSave,
-                  onPressed: _save,
-                  loading: _saving,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

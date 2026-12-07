@@ -72,21 +72,29 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final ledger = ref.watch(ledgerProvider);
+    Widget fill(Widget state) =>
+        SliverFillRemaining(hasScrollBody: true, child: state);
+    // The header is the first sliver in every state and scrolls with the
+    // list (prototype), so rows never slide under a fixed bar and get cut.
     return FincyScaffold(
-      body: Column(
-        children: [
-          FincyScreenHeader(title: l10n.transactionsTitle),
-          Expanded(
-            child: ledger.when(
-              loading: () => LoadingState(message: l10n.homeLoading),
-              error: (_, _) => ErrorState(
-                title: l10n.homeErrorTitle,
-                message: l10n.homeErrorMessage,
-                actionLabel: l10n.homeErrorRetry,
-                onAction: () => ref.invalidate(ledgerProvider),
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: FincyScreenHeader(title: l10n.transactionsTitle),
+          ),
+          ...ledger.when(
+            loading: () => [fill(LoadingState(message: l10n.homeLoading))],
+            error: (_, _) => [
+              fill(
+                ErrorState(
+                  title: l10n.homeErrorTitle,
+                  message: l10n.homeErrorMessage,
+                  actionLabel: l10n.homeErrorRetry,
+                  onAction: () => ref.invalidate(ledgerProvider),
+                ),
               ),
-              data: _content,
-            ),
+            ],
+            data: _content,
           ),
         ],
       ),
@@ -116,13 +124,19 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     return out;
   }
 
-  Widget _content(List<LedgerEntry> entries) {
+  /// The slivers under the header.
+  List<Widget> _content(List<LedgerEntry> entries) {
     final l10n = AppLocalizations.of(context);
     if (entries.isEmpty) {
-      return EmptyState(
-        title: l10n.transactionsEmptyTitle,
-        message: l10n.transactionsEmptyMessage,
-      );
+      return [
+        SliverFillRemaining(
+          hasScrollBody: true,
+          child: EmptyState(
+            title: l10n.transactionsEmptyTitle,
+            message: l10n.transactionsEmptyMessage,
+          ),
+        ),
+      ];
     }
     final now = ref.watch(nowProvider);
     final premium = ref.watch(entitlementProvider).premium;
@@ -180,19 +194,21 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     }
 
     // The filters scroll with the list, so large text never squeezes the rows.
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: _Filters(
-            search: _search,
-            autofocus: widget.focusSearch,
-            filter: _filter,
-            onQuery: (q) => _set(query: q),
-            onCategory: (c) => _set(category: () => c),
-            onDirection: (d) => _set(direction: () => d),
-            onDate: (d) => _set(date: d),
-          ),
+    // While a search is typed the month card steps aside, so the results
+    // (or "no match") show above the keyboard instead of under it.
+    return [
+      SliverToBoxAdapter(
+        child: _Filters(
+          search: _search,
+          autofocus: widget.focusSearch,
+          filter: _filter,
+          onQuery: (q) => _set(query: q),
+          onCategory: (c) => _set(category: () => c),
+          onDirection: (d) => _set(direction: () => d),
+          onDate: (d) => _set(date: d),
         ),
+      ),
+      if (_filter.query.trim().isEmpty)
         SliverToBoxAdapter(
           child: _MonthCard(
             now: now,
@@ -205,10 +221,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
             ].length,
           ),
         ),
-        results,
-        SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),
-      ],
-    );
+      results,
+      SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),
+    ];
   }
 }
 
@@ -235,6 +250,10 @@ class _Filters extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
+    final field = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(TxInboxTokens.searchRadius),
+      borderSide: BorderSide(color: colors.glassLine),
+    );
 
     Widget pills(List<Widget> children) => SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -260,10 +279,21 @@ class _Filters extends StatelessWidget {
             decoration: InputDecoration(
               hintText: l10n.transactionsSearchHint,
               prefixIcon: Icon(Icons.search_rounded, color: colors.text3),
+              // A glass box (prototype `.sp-search`), not an underline.
+              filled: true,
+              fillColor: colors.glass,
+              border: field,
+              enabledBorder: field,
+              focusedBorder: field.copyWith(
+                borderSide: BorderSide(color: colors.accent),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                vertical: Space.s12,
+              ),
             ),
           ),
         ),
-        const SizedBox(height: Space.s4),
+        const SizedBox(height: Space.s12),
         pills([
           FilterPill(
             label: l10n.transactionsDirectionAll,

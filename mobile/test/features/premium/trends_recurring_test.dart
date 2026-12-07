@@ -131,24 +131,26 @@ void main() {
       expect(find.text('−₹5,000'), findsOneWidget);
     });
 
-    shellTest('Premium: cash flow has icons and a dot row sized to the larger',
-        (tester) async {
-      await _open(tester, '/trends', months: _months());
-      expect(find.byIcon(Icons.south_west_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.north_east_rounded), findsOneWidget);
-      expect(
-        find.byWidgetPredicate((w) => w is DotMatrix && w.step == 13),
-        findsNWidgets(2),
-      );
-      // In 9,000 is the larger: all 24 dots; out 4,000 lights 11.
-      expect(flowLitDots(900000, 900000, 24), 24);
-      expect(flowLitDots(400000, 900000, 24), 11);
-      expect(flowLitDots(1, 900000, 24), 1);
-      expect(flowLitDots(0, 900000, 24), 0);
-      expect(flowLitDots(5, 0, 24), 0);
-    });
+    shellTest(
+      'Premium: cash flow has icons and a dot row sized to the larger',
+      (tester) async {
+        await _open(tester, '/trends', months: _months());
+        expect(find.byIcon(Icons.south_west_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.north_east_rounded), findsOneWidget);
+        expect(
+          find.byWidgetPredicate((w) => w is DotMatrix && w.step == 13),
+          findsNWidgets(2),
+        );
+        // In 9,000 is the larger: all 24 dots; out 4,000 lights 11.
+        expect(flowLitDots(900000, 900000, 24), 24);
+        expect(flowLitDots(400000, 900000, 24), 11);
+        expect(flowLitDots(1, 900000, 24), 1);
+        expect(flowLitDots(0, 900000, 24), 0);
+        expect(flowLitDots(5, 0, 24), 0);
+      },
+    );
 
-    shellTest('Premium: an empty year draws no bars and does not divide', (
+    shellTest('Premium: an empty year shows the empty state, not charts', (
       tester,
     ) async {
       await _open(
@@ -164,7 +166,42 @@ void main() {
             ),
         ],
       );
+      expect(find.text('No spending to chart yet'), findsOneWidget);
+      expect(find.byType(Rings), findsOneWidget);
+      expect(find.text('Cash flow in December'), findsNothing);
+      expect(find.textContaining('−₹0'), findsNothing);
+    });
+
+    shellTest('a month with nothing spent shows ₹0 without a sign', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        '/trends',
+        size: const Size(390, 1400),
+        months: _months(lastSpend: 0, lastIncome: 0),
+      );
       expect(find.text('Cash flow in December'), findsOneWidget);
+      expect(find.text('₹0'), findsWidgets);
+      expect(find.textContaining('−₹0'), findsNothing);
+      expect(find.textContaining('+₹0'), findsNothing);
+    });
+
+    shellTest('the header scrolls away with the content', (tester) async {
+      await _open(tester, '/trends', months: _months());
+      final back = find.byKey(const ValueKey('premium-back'));
+      final top = tester.getTopLeft(back).dy;
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(back).dy, lessThan(top));
+    });
+
+    shellTest('the caption stays inside the inner ring', (tester) async {
+      await _open(tester, '/trends', months: _months());
+      final caption = tester.getRect(find.text('Last 12 months'));
+      final rings = tester.getRect(find.byType(Rings));
+      // Ring 1 of 2 has a diameter of 0.7 of the box.
+      expect(caption.width, lessThanOrEqualTo(rings.width * .7));
     });
 
     shellTest('loading and error with retry', (tester) async {
@@ -212,6 +249,26 @@ void main() {
       _rec('Netflix', 199, DateTime.utc(2026, 12, 15, 6)),
       _rec('Gym', 1500, DateTime.utc(2026, 12, 28, 6)),
     ];
+
+    shellTest('the header scrolls away with the content', (tester) async {
+      await _open(
+        tester,
+        '/recurring',
+        extra: [
+          recurringProvider.overrideWith(
+            (ref) async => [
+              for (var i = 0; i < 9; i++)
+                _rec('Payee $i', 100 + i, DateTime.utc(2026, 12, 10 + i, 6)),
+            ],
+          ),
+        ],
+      );
+      final back = find.byKey(const ValueKey('premium-back'));
+      final top = tester.getTopLeft(back).dy;
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(back).dy, lessThan(top));
+    });
 
     shellTest('Free sees a locked card that opens the paywall', (tester) async {
       await _open(tester, '/recurring', premium: false);

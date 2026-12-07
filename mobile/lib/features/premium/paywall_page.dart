@@ -72,18 +72,19 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
     return FincyScaffold(
       body: Column(
         children: [
-          const PremiumHeader(),
           Expanded(
+            // The back button scrolls with the hero (prototype), so the orb
+            // never slides under a fixed bar and gets cut off.
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s8,
-                Space.screen,
-                Space.s16,
+              padding: const EdgeInsets.only(
+                left: Space.screen,
+                right: Space.screen,
+                bottom: Space.s16,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const PremiumHeader(padding: PremiumHeader.scrollPadding),
                   Entrance(
                     index: 0,
                     child: Column(
@@ -100,14 +101,20 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                             RingSatellite(
                               angle: PremiumTokens.satelliteAngle,
                               child: Satellite(
-                                leading: const Icon(Icons.bar_chart_rounded),
+                                leading: const Icon(
+                                  Icons.bar_chart_rounded,
+                                  size: Sizes.pillIcon,
+                                ),
                                 label: l10n.trendsTitle,
                               ),
                             ),
                             RingSatellite(
                               angle: PremiumTokens.splitsSatelliteAngle,
                               child: Satellite(
-                                leading: const Icon(Icons.safety_divider),
+                                leading: const Icon(
+                                  Icons.safety_divider,
+                                  size: Sizes.pillIcon,
+                                ),
                                 label: l10n.paywallFeatureSplits,
                               ),
                             ),
@@ -342,7 +349,12 @@ class _PlanOption extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: text.titleMedium),
+                    Text(
+                      title,
+                      style: text.titleMedium!.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(height: Space.s4),
                     Text(
                       note,

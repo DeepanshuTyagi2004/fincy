@@ -102,6 +102,32 @@ void main() {
       );
       expect(find.text('All caught up'), findsOneWidget);
       expect(find.byKey(const ValueKey('inbox-menu')), findsNothing);
+      // One bell (the hero), no "0 new" chip, and the message sits right
+      // under the hero instead of far below it.
+      expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
+      expect(find.text('0 new'), findsNothing);
+      final bell = tester.getRect(
+        find.byIcon(Icons.notifications_none_rounded),
+      );
+      final title = tester.getRect(find.text('All caught up'));
+      expect(title.top - bell.bottom, lessThan(150));
+    });
+
+    shellTest('the header scrolls with the list', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/inbox',
+      );
+      expect(
+        find.ancestor(
+          of: find.byType(BackButton),
+          matching: find.byType(ListView),
+        ),
+        findsOneWidget,
+      );
     });
 
     shellTest('lists notices, marks them read and clears', (tester) async {

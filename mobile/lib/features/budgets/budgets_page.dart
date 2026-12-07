@@ -42,83 +42,94 @@ class BudgetsPage extends ConsumerWidget {
     final daysInMonth = DateUtils.getDaysInMonth(ist.year, ist.month);
     void add() => context.push(Routes.budgetNew);
 
-    final Widget body = usage.when(
-      loading: () => LoadingState(message: l10n.budgetsLoading),
-      error: (_, _) => ErrorState(
-        title: l10n.budgetsErrorTitle,
-        message: l10n.budgetsErrorMessage,
-        actionLabel: l10n.budgetsErrorRetry,
-        onAction: () => ref.invalidate(budgetUsageProvider),
+    final header = Padding(
+      padding: const EdgeInsetsDirectional.only(
+        start: Space.screen,
+        top: Space.s16,
+        end: Space.screen,
       ),
-      data: (list) => list.isEmpty
-          ? EmptyState(
-              icon: Icons.track_changes_rounded,
-              title: l10n.budgetsEmptyTitle,
-              message: l10n.budgetsEmptyMessage,
-              actionLabel: l10n.budgetsEmptyAction,
-              onAction: add,
-            )
-          : _BudgetList(
-              list,
-              daysLeft: daysInMonth - ist.day,
-              premium: ref.watch(entitlementProvider).premium,
+      child: Entrance(
+        index: 0,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(l10n.tabBudgets, style: text.headlineLarge),
+                  ),
+                  Text(
+                    l10n.budgetsMonthProgress(
+                      DateFormat.MMMM().format(ist),
+                      ist.day,
+                      daysInMonth,
+                    ),
+                    style: text.bodySmall!.copyWith(color: colors.text2),
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(width: Space.s12),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.glass,
+                shape: BoxShape.circle,
+                border: Border.all(color: colors.glassLine),
+              ),
+              child: IconButton(
+                tooltip: l10n.budgetsAdd,
+                constraints: const BoxConstraints(
+                  minWidth: Space.minTarget,
+                  minHeight: Space.minTarget,
+                ),
+                onPressed: add,
+                icon: const Icon(Icons.add_rounded),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsetsDirectional.only(
-            start: Space.screen,
-            top: Space.s16,
-            end: Space.screen,
-          ),
-          child: Entrance(
-            index: 0,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(l10n.tabBudgets, style: text.headlineLarge),
-                      ),
-                      Text(
-                        l10n.budgetsMonthProgress(
-                          DateFormat.MMMM().format(ist),
-                          ist.day,
-                          daysInMonth,
-                        ),
-                        style: text.bodySmall!.copyWith(color: colors.text2),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: Space.s12),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.glass,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.glassLine),
-                  ),
-                  child: IconButton(
-                    tooltip: l10n.budgetsAdd,
-                    constraints: const BoxConstraints(
-                      minWidth: Space.minTarget,
-                      minHeight: Space.minTarget,
-                    ),
-                    onPressed: add,
-                    icon: const Icon(Icons.add_rounded),
-                  ),
-                ),
-              ],
+    // The header scrolls with the content (prototype), so the gauge card
+    // never slides under a fixed title and gets cut off. It stays the first
+    // sliver in every state, so it does not replay its entrance on load.
+    Widget fill(Widget state) =>
+        SliverFillRemaining(hasScrollBody: true, child: state);
+
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(child: header),
+        usage.when(
+          loading: () => fill(LoadingState(message: l10n.budgetsLoading)),
+          error: (_, _) => fill(
+            ErrorState(
+              title: l10n.budgetsErrorTitle,
+              message: l10n.budgetsErrorMessage,
+              actionLabel: l10n.budgetsErrorRetry,
+              onAction: () => ref.invalidate(budgetUsageProvider),
             ),
           ),
+          data: (list) => list.isEmpty
+              ? fill(
+                  EmptyState(
+                    icon: Icons.track_changes_rounded,
+                    title: l10n.budgetsEmptyTitle,
+                    message: l10n.budgetsEmptyMessage,
+                    actionLabel: l10n.budgetsEmptyAction,
+                    onAction: add,
+                  ),
+                )
+              : SliverToBoxAdapter(
+                  child: _BudgetList(
+                    list,
+                    daysLeft: daysInMonth - ist.day,
+                    premium: ref.watch(entitlementProvider).premium,
+                  ),
+                ),
         ),
-        Expanded(child: body),
       ],
     );
   }
@@ -141,7 +152,7 @@ class _BudgetList extends StatelessWidget {
     final overall = usage.where((u) => u.category == null).firstOrNull;
     final categories = usage.where((u) => u.category != null).toList();
     final colors = context.fincyColors;
-    return SingleChildScrollView(
+    return Padding(
       padding: EdgeInsets.fromLTRB(
         Space.screen,
         Space.s16,
@@ -465,67 +476,76 @@ class _CategoryRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.surface2,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.line),
-                  ),
-                  child: SizedBox.square(
-                    dimension: Sizes.tile,
-                    child: Icon(
-                      _categoryIcon(usage.category!),
-                      color: colors.text,
-                      size: Sizes.tileIcon,
+            LayoutBuilder(
+              builder: (context, box) => Row(
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.surface2,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: colors.line),
+                    ),
+                    child: SizedBox.square(
+                      dimension: Sizes.tile,
+                      child: Icon(
+                        _categoryIcon(usage.category!),
+                        color: colors.text,
+                        size: Sizes.tileIcon,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: Space.s12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        maxLines: Sizes.payeeMaxLines,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.titleMedium,
-                      ),
-                      Text(
-                        _spentOfLimit(l10n, usage),
-                        style: text.bodySmall!.copyWith(color: colors.text3),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: Space.s12),
-                Flexible(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (over) ...[
-                        Icon(
-                          Icons.error_outline_rounded,
-                          size: Sizes.pillIcon,
-                          color: colors.error,
+                  const SizedBox(width: Space.s12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: Sizes.payeeMaxLines,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.titleMedium,
                         ),
-                        const SizedBox(width: Space.s4),
+                        Text(
+                          _spentOfLimit(l10n, usage),
+                          style: text.bodySmall!.copyWith(color: colors.text2),
+                        ),
                       ],
-                      Flexible(
-                        child: Text(
-                          remaining,
-                          textAlign: TextAlign.end,
-                          style: text.titleSmall!.copyWith(
-                            color: over ? colors.error : colors.text,
+                    ),
+                  ),
+                  const SizedBox(width: Space.s12),
+                  // Sized to the amount and flush right, capped like a list
+                  // row's trailing value; a loose Flexible split the row in
+                  // half, so the amount floated mid-row and the name wrapped.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: box.maxWidth * Sizes.rowTrailingShare,
+                    ),
+                    child: Row(
+                      key: const ValueKey('budget-remaining'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (over) ...[
+                          Icon(
+                            Icons.error_outline_rounded,
+                            size: Sizes.pillIcon,
+                            color: colors.error,
+                          ),
+                          const SizedBox(width: Space.s4),
+                        ],
+                        Flexible(
+                          child: Text(
+                            remaining,
+                            textAlign: TextAlign.end,
+                            style: text.titleSmall!.copyWith(
+                              color: over ? colors.error : colors.text,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: BudgetGaugeTokens.rowGap),
             _DotBar(fraction: _fraction(usage), over: over),

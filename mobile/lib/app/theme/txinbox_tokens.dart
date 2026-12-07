@@ -10,6 +10,9 @@ abstract final class TxInboxTokens {
   static const double inFillAlpha = .14;
   static const double inLineAlpha = .35;
 
+  /// Corner radius of the search box (prototype `.sp-note`).
+  static const double searchRadius = 16;
+
   /// Inbox hero rings (prototype `rings(150)`) and the satellite angles.
   static const double inboxRings = 150;
   static const double inboxBell = 44;
