@@ -1,6 +1,5 @@
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
-import 'package:fincy_engine/src/domain/accounts.dart';
 import 'package:test/test.dart';
 
 import 'history_archive.dart';

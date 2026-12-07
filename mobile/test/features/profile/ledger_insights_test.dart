@@ -93,6 +93,37 @@ void main() {
     expect(banks.any((b) => b.bank == 'SBI' && b.last4 == null), isTrue);
   });
 
+  test('bank accounts merge XXX773 and XX2773 into one account', () {
+    final list = [
+      entry(id: 1, bank: 'Canara', last4: '773'),
+      entry(id: 2, bank: 'Canara', last4: '2773'),
+      entry(id: 3, bank: 'Canara', last4: '773'),
+      entry(id: 4, bank: 'Canara', last4: '9999'),
+      entry(id: 5, bank: 'Canara', last4: null),
+      entry(id: 6, bank: 'Canara', last4: null),
+      entry(id: 7, bank: 'Other', last4: '2773'),
+    ];
+    final banks = bankAccounts(list);
+    expect(banks.first, (bank: 'Canara', last4: '2773', payments: 3));
+    expect(banks.length, 4);
+    expect(banks.any((b) => b.last4 == '9999' && b.payments == 1), isTrue);
+    expect(banks.any((b) => b.last4 == null && b.payments == 2), isTrue);
+    expect(banks.any((b) => b.bank == 'Other'), isTrue);
+  });
+
+  test('month spend leaves out transfers', () {
+    final list = [
+      entry(id: 1, paise: 1000, at: DateTime.utc(2026, 12, 2, 6)),
+      entry(
+        id: 2,
+        paise: 9000,
+        at: DateTime.utc(2026, 12, 2, 6),
+        ledgerClass: LedgerClass.transfer,
+      ),
+    ];
+    expect(monthSpend(list, now), 1000);
+  });
+
   group('year data', () {
     test('under, over, untracked and future days', () {
       // Budget 31000 paise in a 31-day month: 1000 a day.

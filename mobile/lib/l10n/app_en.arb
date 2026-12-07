@@ -3209,5 +3209,125 @@
   "banksKindCard": "Cards",
   "@banksKindCard": {
     "description": "Group heading for card issuers."
+  },
+  "txnSelfTransfer": "Self-transfer",
+  "@txnSelfTransfer": {
+    "description": "Label of a payment between your own accounts."
+  },
+  "txnCardBill": "Card bill",
+  "@txnCardBill": {
+    "description": "Label of a credit card bill payment."
+  },
+  "txnNotTransfer": "Not a self-transfer",
+  "@txnNotTransfer": {
+    "description": "More sheet: undo a self-transfer."
+  },
+  "txnMarkTransfer": "Mark as self-transfer",
+  "@txnMarkTransfer": {
+    "description": "More sheet: mark a payment as a self-transfer."
+  },
+  "txnUnsure": "Fincy isn't sure it read this right",
+  "@txnUnsure": {
+    "description": "Detail note on a payment read by the generic fallback."
+  },
+  "txnLooksRight": "Looks right",
+  "@txnLooksRight": {
+    "description": "Button: confirm a guessed payment is right."
+  },
+  "txnFix": "Fix",
+  "@txnFix": {
+    "description": "Button on an unsure payment: open the category sheet."
+  },
+  "heroUnsure": "{count} unsure",
+  "@heroUnsure": {
+    "description": "Home hero note: payments this month Fincy is not sure about.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "txnWhyMerchant": "{merchant} · {category}",
+  "@txnWhyMerchant": {
+    "description": "Detail: why the category, from a known merchant.",
+    "placeholders": {
+      "merchant": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "txnWhyPattern": "Matches your {pattern}",
+  "@txnWhyPattern": {
+    "description": "Detail: why the category, from a confirmed pattern.",
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "txnWhyRule": "Your rule",
+  "@txnWhyRule": {
+    "description": "Detail: why the category, from the user rule."
+  },
+  "txnCategoryJustThis": "Just this payment",
+  "@txnCategoryJustThis": {
+    "description": "Category sheet scope: only this payment."
+  },
+  "txnCategoryAlways": "Always for {payee}",
+  "@txnCategoryAlways": {
+    "description": "Category sheet scope: every payment to the payee.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "txnCategorySheetNoteOne": "Only this payment changes. Others to the same payee keep their category.",
+  "@txnCategorySheetNoteOne": {
+    "description": "Category sheet note for the this-payment scope."
+  },
+  "txnCategoryChangedOne": "Saved. This payment is now {category}.",
+  "@txnCategoryChangedOne": {
+    "description": "Confirmation after changing one payment category.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionsUnsureOnly": "Unsure",
+  "@transactionsUnsureOnly": {
+    "description": "Filter pill: only payments Fincy is unsure about."
+  },
+  "patternNameRides": "rides",
+  "@patternNameRides": {
+    "description": "Pattern name in a why line."
+  },
+  "patternNameRegularPayee": "regular payments",
+  "@patternNameRegularPayee": {
+    "description": "Pattern name in a why line."
+  },
+  "patternNameRecurring": "recurring payments",
+  "@patternNameRecurring": {
+    "description": "Pattern name in a why line."
+  },
+  "patternNameFoodDelivery": "food orders",
+  "@patternNameFoodDelivery": {
+    "description": "Pattern name in a why line."
+  },
+  "patternNameQuickCommerce": "quick delivery orders",
+  "@patternNameQuickCommerce": {
+    "description": "Pattern name in a why line."
+  },
+  "patternNameDayParts": "daily routine",
+  "@patternNameDayParts": {
+    "description": "Pattern name in a why line."
+  },
+  "txnSaveFailed": "Could not save that. Try again.",
+  "@txnSaveFailed": {
+    "description": "Shown when saving a transfer or looks-right decision failed."
   }
 }

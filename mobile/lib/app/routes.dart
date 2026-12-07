@@ -43,6 +43,9 @@ abstract final class Routes {
   static const language = '/language';
   static const help = '/help';
   static const transactions = '/transactions';
+
+  /// The all-transactions list filtered to payments Fincy is unsure about.
+  static const transactionsUnsure = '/transactions?unsure=1';
   static const inbox = '/inbox';
   static const group = '/group/:id';
   static String groupOf(String id) => '/group/$id';

@@ -1,4 +1,5 @@
 export 'src/budgets/budgets.dart' show Budget, BudgetUsage;
+export 'src/domain/accounts.dart' show sameAccount;
 export 'src/domain/money.dart' show Paise;
 export 'src/domain/transaction.dart' show Direction, LedgerClass, PaymentMethod;
 export 'src/engine.dart'

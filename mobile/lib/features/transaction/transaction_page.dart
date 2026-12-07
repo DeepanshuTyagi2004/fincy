@@ -75,6 +75,7 @@ class TransactionPage extends ConsumerWidget {
           onChangeCategory: _rulePattern(matches.first) == null
               ? null
               : () => _changeCategory(context, ref, matches.first),
+          onLooksRight: () => _looksRight(context, ref, matches.first),
         );
       },
     );
@@ -148,6 +149,8 @@ extension on TransactionPage {
     final action = await showMoreSheet(
       context,
       canChangeCategory: _rulePattern(found) != null,
+      transfer: found.isTransfer,
+      unsure: found.showsUnsure,
     );
     if (!context.mounted || action == null) return;
     switch (action) {
@@ -155,14 +158,48 @@ extension on TransactionPage {
         await _changeCategory(context, ref, found);
       case MoreAction.split:
         _startSplit(context, found);
+      case MoreAction.markTransfer:
+        await _save(
+          context,
+          () =>
+              ref.read(engineProvider).setTransfer(found.id, isTransfer: true),
+        );
+      case MoreAction.notTransfer:
+        await _save(
+          context,
+          () =>
+              ref.read(engineProvider).setTransfer(found.id, isTransfer: false),
+        );
+      case MoreAction.looksRight:
+        await _looksRight(context, ref, found);
     }
   }
 }
 
 String? _rulePattern(LedgerEntry entry) => entry.upiId ?? entry.payee;
 
-/// A user correction (#5): every payment to this UPI ID (or payee) takes the
-/// chosen category from now on.
+/// Runs a save that the user asked for. On failure it says so and returns
+/// false; the ledger stream shows the result when it works.
+Future<bool> _save(BuildContext context, Future<void> Function() action) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context);
+  try {
+    await action();
+    return true;
+  } on Object {
+    showFincySnack(messenger, l10n.txnSaveFailed);
+    return false;
+  }
+}
+
+Future<void> _looksRight(
+  BuildContext context,
+  WidgetRef ref,
+  LedgerEntry entry,
+) => _save(context, () => ref.read(engineProvider).confirmLooksRight(entry.id));
+
+/// A user correction (#5): the chosen category applies to this payment only,
+/// or to every payment to this UPI ID (or payee) from now on.
 Future<void> _changeCategory(
   BuildContext context,
   WidgetRef ref,
@@ -171,15 +208,20 @@ Future<void> _changeCategory(
   final pattern = _rulePattern(entry)!;
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  final category = await showCategorySheet(context, entry);
-  if (category == null) return;
+  final choice = await showCategorySheet(context, entry);
+  if (choice == null) return;
   final String message;
   try {
-    await ref.read(engineProvider).upsertRule(pattern, category);
-    message = l10n.txnCategoryChanged(
-      entry.payeeName(l10n),
-      categoryLabel(l10n, category),
-    );
+    final engine = ref.read(engineProvider);
+    if (choice.always) {
+      await engine.upsertRule(pattern, choice.category);
+    } else {
+      await engine.setCategory(entry.id, choice.category);
+    }
+    final label = categoryLabel(l10n, choice.category);
+    message = choice.always
+        ? l10n.txnCategoryChanged(entry.payeeName(l10n), label)
+        : l10n.txnCategoryChangedOne(label);
   } on Object {
     showFincySnack(messenger, l10n.txnCategoryFailed);
     return;
@@ -202,9 +244,11 @@ class _Detail extends StatelessWidget {
     required this.all,
     required this.now,
     required this.onChangeCategory,
+    required this.onLooksRight,
   });
 
   final VoidCallback? onChangeCategory;
+  final VoidCallback onLooksRight;
 
   final LedgerEntry entry;
   final List<LedgerEntry> all;
@@ -233,7 +277,12 @@ class _Detail extends StatelessWidget {
         Icons.arrow_downward_rounded,
         l10n.txnReceivedIn,
       ),
-      LedgerClass.needsReview || LedgerClass.transfer => (
+      LedgerClass.transfer => (
+        entry.transferLabel(l10n),
+        Icons.swap_horiz_rounded,
+        l10n.txnAccount,
+      ),
+      LedgerClass.needsReview => (
         l10n.txnDirectionReview,
         Icons.help_outline_rounded,
         l10n.txnAccount,
@@ -244,6 +293,7 @@ class _Detail extends StatelessWidget {
     final category = entry.ledgerClass == LedgerClass.spend
         ? categoryLabel(l10n, entry.category)
         : null;
+    final why = category == null ? null : entry.whyCategory(l10n);
 
     return Column(
       children: [
@@ -300,9 +350,43 @@ class _Detail extends StatelessWidget {
                             FincyPill(label: category, icon: Icons.tag_rounded),
                         ],
                       ),
+                      if (why != null) ...[
+                        const SizedBox(height: Space.s8),
+                        Text(
+                          why,
+                          textAlign: TextAlign.center,
+                          style: text.bodySmall!.copyWith(color: colors.text2),
+                        ),
+                      ],
                     ],
                   ),
                 ),
+                if (entry.showsUnsure) ...[
+                  const SizedBox(height: Space.s16),
+                  FincyCard(
+                    padding: FincyCard.inset,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(l10n.txnUnsure, style: text.titleSmall),
+                        const SizedBox(height: Space.s12),
+                        _ButtonPair(
+                          first: FincyButton(
+                            key: const ValueKey('txn-looks-right'),
+                            label: l10n.txnLooksRight,
+                            onPressed: onLooksRight,
+                          ),
+                          second: FincyButton(
+                            key: const ValueKey('txn-fix'),
+                            label: l10n.txnFix,
+                            kind: FincyButtonKind.secondary,
+                            onPressed: onChangeCategory,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: Space.s24),
                 Entrance(
                   index: 1,
@@ -362,13 +446,13 @@ class _Detail extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Actions(
-                change: FincyButton(
+              _ButtonPair(
+                first: FincyButton(
                   label: l10n.txnChangeCategory,
                   kind: FincyButtonKind.secondary,
                   onPressed: onChangeCategory,
                 ),
-                split: FincyButton(
+                second: FincyButton(
                   label: l10n.txnSplitThis,
                   onPressed: () => _startSplit(context, entry),
                 ),
@@ -389,29 +473,29 @@ class _Detail extends StatelessWidget {
   }
 }
 
-/// Change category and Split this side by side, the longer label getting the
-/// wider half; stacked at large text sizes.
-class _Actions extends StatelessWidget {
-  const _Actions({required this.change, required this.split});
+/// Two buttons side by side, the first (longer label) getting the wider half;
+/// stacked at large text sizes.
+class _ButtonPair extends StatelessWidget {
+  const _ButtonPair({required this.first, required this.second});
 
-  final Widget change;
-  final Widget split;
+  final Widget first;
+  final Widget second;
 
   @override
   Widget build(BuildContext context) => stackButtons(context)
       ? Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            change,
+            first,
             const SizedBox(height: Space.s12),
-            split,
+            second,
           ],
         )
       : Row(
           children: [
-            Expanded(flex: 3, child: change),
+            Expanded(flex: 3, child: first),
             const SizedBox(width: Space.s12),
-            Expanded(flex: 2, child: split),
+            Expanded(flex: 2, child: second),
           ],
         );
 }

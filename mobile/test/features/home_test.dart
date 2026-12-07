@@ -40,12 +40,17 @@ final _swap = find.byKey(const ValueKey('hero-swap'));
 Finder _money(Paise p, {bool paise = true}) =>
     find.text(formatRupees(p, paise: paise), findRichText: true);
 
-MonthSummary _month({int spend = 0, int income = 0, int review = 0}) =>
-    MonthSummary(
-      spend: Paise(spend),
-      income: Paise(income),
-      needsReview: review,
-    );
+MonthSummary _month({
+  int spend = 0,
+  int income = 0,
+  int review = 0,
+  int unsure = 0,
+}) => MonthSummary(
+  spend: Paise(spend),
+  income: Paise(income),
+  needsReview: review,
+  unsure: unsure,
+);
 
 /// Month summaries by month number, for the pill comparisons.
 Override _months(Map<int, MonthSummary> byMonth) =>
@@ -1027,6 +1032,63 @@ void main() {
       expect(find.text('Spent in December'), findsOneWidget);
       expect(find.text('This week'), findsOneWidget);
       expect(find.text('Recent'), findsOneWidget);
+    });
+  });
+
+  group('unsure and transfers', () {
+    final list = [
+      entry(id: 1, counterparty: 'Guessed', unsure: true),
+      entry(id: 2, counterparty: 'Guessed too', unsure: true),
+      entry(
+        id: 3,
+        counterparty: 'Own account',
+        ledgerClass: LedgerClass.transfer,
+        transfer: TransferKind.cardBill,
+      ),
+    ];
+
+    shellTest('the hero shows "2 unsure" and opens the unsure list', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        size: _tall,
+        reducedMotion: true,
+        overrides: [
+          ledgerOf(list),
+          _months({12: _month(spend: 100000, unsure: 2)}),
+        ],
+      );
+      expect(find.text('2 unsure'), findsOneWidget);
+      // The transfer row is labelled and signless; the total stays as given.
+      expect(
+        find.descendant(
+          of: find.byType(TransactionRow),
+          matching: find.textContaining('Card bill'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('hero-note')));
+      await tester.pumpAndSettle();
+      expect(find.text('All transactions'), findsOneWidget);
+      expect(find.byKey(const ValueKey('txn-row-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('txn-row-3')), findsNothing);
+    });
+
+    shellTest('no unsure payments shows no note', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        size: _tall,
+        overrides: [
+          ledgerOf(list),
+          _months({12: _month(spend: 100000)}),
+        ],
+      );
+      expect(find.byKey(const ValueKey('hero-note')), findsNothing);
     });
   });
 }

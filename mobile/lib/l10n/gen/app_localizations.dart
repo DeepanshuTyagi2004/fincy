@@ -4815,6 +4815,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cards'**
   String get banksKindCard;
+
+  /// Label of a payment between your own accounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-transfer'**
+  String get txnSelfTransfer;
+
+  /// Label of a credit card bill payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Card bill'**
+  String get txnCardBill;
+
+  /// More sheet: undo a self-transfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a self-transfer'**
+  String get txnNotTransfer;
+
+  /// More sheet: mark a payment as a self-transfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as self-transfer'**
+  String get txnMarkTransfer;
+
+  /// Detail note on a payment read by the generic fallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy isn\'t sure it read this right'**
+  String get txnUnsure;
+
+  /// Button: confirm a guessed payment is right.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks right'**
+  String get txnLooksRight;
+
+  /// Button on an unsure payment: open the category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix'**
+  String get txnFix;
+
+  /// Home hero note: payments this month Fincy is not sure about.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unsure'**
+  String heroUnsure(int count);
+
+  /// Detail: why the category, from a known merchant.
+  ///
+  /// In en, this message translates to:
+  /// **'{merchant} · {category}'**
+  String txnWhyMerchant(String merchant, String category);
+
+  /// Detail: why the category, from a confirmed pattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches your {pattern}'**
+  String txnWhyPattern(String pattern);
+
+  /// Detail: why the category, from the user rule.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rule'**
+  String get txnWhyRule;
+
+  /// Category sheet scope: only this payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Just this payment'**
+  String get txnCategoryJustThis;
+
+  /// Category sheet scope: every payment to the payee.
+  ///
+  /// In en, this message translates to:
+  /// **'Always for {payee}'**
+  String txnCategoryAlways(String payee);
+
+  /// Category sheet note for the this-payment scope.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this payment changes. Others to the same payee keep their category.'**
+  String get txnCategorySheetNoteOne;
+
+  /// Confirmation after changing one payment category.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. This payment is now {category}.'**
+  String txnCategoryChangedOne(String category);
+
+  /// Filter pill: only payments Fincy is unsure about.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsure'**
+  String get transactionsUnsureOnly;
+
+  /// Pattern name in a why line.
+  ///
+  /// In en, this message translates to:
+  /// **'rides'**
+  String get patternNameRides;
+
+  /// Pattern name in a why line.
+  ///
+  /// In en, this message translates to:
+  /// **'regular payments'**
+  String get patternNameRegularPayee;
+
+  /// Pattern name in a why line.
+  ///
+  /// In en, this message translates to:
+  /// **'recurring payments'**
+  String get patternNameRecurring;
+
+  /// Pattern name in a why line.
+  ///
+  /// In en, this message translates to:
+  /// **'food orders'**
+  String get patternNameFoodDelivery;
+
+  /// Pattern name in a why line.
+  ///
+  /// In en, this message translates to:
+  /// **'quick delivery orders'**
+  String get patternNameQuickCommerce;
+
+  /// Pattern name in a why line.
+  ///
+  /// In en, this message translates to:
+  /// **'daily routine'**
+  String get patternNameDayParts;
+
+  /// Shown when saving a transfer or looks-right decision failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save that. Try again.'**
+  String get txnSaveFailed;
 }
 
 class _AppLocalizationsDelegate

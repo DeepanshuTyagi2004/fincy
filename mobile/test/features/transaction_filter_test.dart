@@ -92,6 +92,18 @@ void main() {
     expect(run(const TransactionFilter(direction: Direction.debit)), [1, 3, 4]);
   });
 
+  test('the unsure filter keeps only unsure spend and income', () {
+    final list = [
+      entry(id: 1, unsure: true),
+      entry(id: 2),
+      entry(id: 3, unsure: true, looksRight: true),
+      entry(id: 4, unsure: true, ledgerClass: LedgerClass.transfer),
+    ];
+    const filter = TransactionFilter(unsureOnly: true);
+    expect(filter.isActive, isTrue);
+    expect([for (final e in filterEntries(list, filter, _now)) e.id], [1]);
+  });
+
   test('date presets use IST months and a rolling week', () {
     // Entries 1 to 3 default to 2026-12-08 16:12 UTC: this month, within 7 days.
     expect(run(const TransactionFilter(date: DatePreset.thisMonth)), [1, 2, 3]);

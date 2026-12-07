@@ -1,6 +1,7 @@
 import 'package:fincy_engine/fincy_engine.dart';
 
 import '../../app/format.dart';
+import '../transaction/entry_display.dart';
 
 /// The date presets of the filter.
 enum DatePreset { any, week, thisMonth, lastMonth }
@@ -15,6 +16,7 @@ class TransactionFilter {
     this.category,
     this.direction,
     this.date = DatePreset.any,
+    this.unsureOnly = false,
   });
 
   final String query;
@@ -26,11 +28,15 @@ class TransactionFilter {
   final Direction? direction;
   final DatePreset date;
 
+  /// Only payments Fincy is unsure it read right.
+  final bool unsureOnly;
+
   bool get isActive =>
       query.trim().isNotEmpty ||
       category != null ||
       direction != null ||
-      date != DatePreset.any;
+      date != DatePreset.any ||
+      unsureOnly;
 }
 
 /// The amount as typed into a search box: no rupee sign, commas or spaces.
@@ -70,6 +76,7 @@ List<LedgerEntry> filterEntries(
   for (final e in entries)
     if ((filter.category == null || e.category == filter.category) &&
         (filter.direction == null || e.direction == filter.direction) &&
+        (!filter.unsureOnly || e.showsUnsure) &&
         _inDate(e, filter.date, nowUtc) &&
         _matchesQuery(e, filter.query))
       e,

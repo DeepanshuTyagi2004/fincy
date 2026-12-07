@@ -2787,4 +2787,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get banksKindCard => 'Cards';
+
+  @override
+  String get txnSelfTransfer => 'Self-transfer';
+
+  @override
+  String get txnCardBill => 'Card bill';
+
+  @override
+  String get txnNotTransfer => 'Not a self-transfer';
+
+  @override
+  String get txnMarkTransfer => 'Mark as self-transfer';
+
+  @override
+  String get txnUnsure => 'Fincy isn\'t sure it read this right';
+
+  @override
+  String get txnLooksRight => 'Looks right';
+
+  @override
+  String get txnFix => 'Fix';
+
+  @override
+  String heroUnsure(int count) {
+    return '$count unsure';
+  }
+
+  @override
+  String txnWhyMerchant(String merchant, String category) {
+    return '$merchant · $category';
+  }
+
+  @override
+  String txnWhyPattern(String pattern) {
+    return 'Matches your $pattern';
+  }
+
+  @override
+  String get txnWhyRule => 'Your rule';
+
+  @override
+  String get txnCategoryJustThis => 'Just this payment';
+
+  @override
+  String txnCategoryAlways(String payee) {
+    return 'Always for $payee';
+  }
+
+  @override
+  String get txnCategorySheetNoteOne =>
+      'Only this payment changes. Others to the same payee keep their category.';
+
+  @override
+  String txnCategoryChangedOne(String category) {
+    return 'Saved. This payment is now $category.';
+  }
+
+  @override
+  String get transactionsUnsureOnly => 'Unsure';
+
+  @override
+  String get patternNameRides => 'rides';
+
+  @override
+  String get patternNameRegularPayee => 'regular payments';
+
+  @override
+  String get patternNameRecurring => 'recurring payments';
+
+  @override
+  String get patternNameFoodDelivery => 'food orders';
+
+  @override
+  String get patternNameQuickCommerce => 'quick delivery orders';
+
+  @override
+  String get patternNameDayParts => 'daily routine';
+
+  @override
+  String get txnSaveFailed => 'Could not save that. Try again.';
 }

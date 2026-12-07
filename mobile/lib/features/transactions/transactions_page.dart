@@ -31,9 +31,16 @@ import 'transaction_filter.dart';
 /// the last three IST months; older rows sit behind a locked card that opens
 /// the paywall. With [focusSearch] the search box takes focus on open.
 class TransactionsPage extends ConsumerStatefulWidget {
-  const TransactionsPage({super.key, this.focusSearch = false});
+  const TransactionsPage({
+    super.key,
+    this.focusSearch = false,
+    this.unsureOnly = false,
+  });
 
   final bool focusSearch;
+
+  /// Opens with only the unsure payments showing.
+  final bool unsureOnly;
 
   @override
   ConsumerState<TransactionsPage> createState() => _TransactionsPageState();
@@ -41,7 +48,9 @@ class TransactionsPage extends ConsumerStatefulWidget {
 
 class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   final _search = TextEditingController();
-  TransactionFilter _filter = const TransactionFilter();
+  late TransactionFilter _filter = TransactionFilter(
+    unsureOnly: widget.unsureOnly,
+  );
 
   @override
   void dispose() {
@@ -54,12 +63,14 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     String? Function()? category,
     Direction? Function()? direction,
     DatePreset? date,
+    bool? unsureOnly,
   }) => setState(
     () => _filter = TransactionFilter(
       query: query ?? _filter.query,
       category: category == null ? _filter.category : category(),
       direction: direction == null ? _filter.direction : direction(),
       date: date ?? _filter.date,
+      unsureOnly: unsureOnly ?? _filter.unsureOnly,
     ),
   );
 
@@ -206,6 +217,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           onCategory: (c) => _set(category: () => c),
           onDirection: (d) => _set(direction: () => d),
           onDate: (d) => _set(date: d),
+          onUnsure: (v) => _set(unsureOnly: v),
         ),
       ),
       if (_filter.query.trim().isEmpty)
@@ -236,6 +248,7 @@ class _Filters extends StatelessWidget {
     required this.onCategory,
     required this.onDirection,
     required this.onDate,
+    required this.onUnsure,
   });
 
   final TextEditingController search;
@@ -245,6 +258,7 @@ class _Filters extends StatelessWidget {
   final ValueChanged<String?> onCategory;
   final ValueChanged<Direction?> onDirection;
   final ValueChanged<DatePreset> onDate;
+  final ValueChanged<bool> onUnsure;
 
   @override
   Widget build(BuildContext context) {
@@ -308,6 +322,11 @@ class _Filters extends StatelessWidget {
             label: l10n.transactionsDirectionReceived,
             selected: filter.direction == Direction.credit,
             onSelected: () => onDirection(Direction.credit),
+          ),
+          FilterPill(
+            label: l10n.transactionsUnsureOnly,
+            selected: filter.unsureOnly,
+            onSelected: () => onUnsure(!filter.unsureOnly),
           ),
           for (final (preset, label) in [
             (DatePreset.any, l10n.transactionsDateAny),

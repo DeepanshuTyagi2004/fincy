@@ -115,7 +115,10 @@ GoRouter createRouter({
     GoRoute(path: Routes.help, builder: (_, _) => const HelpPage()),
     GoRoute(
       path: Routes.transactions,
-      builder: (_, state) => TransactionsPage(focusSearch: state.extra == true),
+      builder: (_, state) => TransactionsPage(
+        focusSearch: state.extra == true,
+        unsureOnly: state.uri.queryParameters['unsure'] == '1',
+      ),
     ),
     GoRoute(path: Routes.inbox, builder: (_, _) => const InboxPage()),
     GoRoute(path: Routes.paywall, builder: (_, _) => const PaywallPage()),

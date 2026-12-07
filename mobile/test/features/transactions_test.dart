@@ -392,6 +392,91 @@ void main() {
     });
   });
 
+  group('unsure and transfers', () {
+    final list = [
+      entry(id: 1, counterparty: 'Guessed', unsure: true),
+      entry(id: 2, counterparty: 'Sure'),
+      entry(
+        id: 3,
+        counterparty: 'Own account',
+        ledgerClass: LedgerClass.transfer,
+        transfer: TransferKind.pair,
+      ),
+    ];
+
+    shellTest('?unsure=1 lists only unsure payments and clears', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/transactions?unsure=1',
+        overrides: [ledgerOf(list), _premium],
+        size: _tall,
+      );
+      expect(_row(1), findsOneWidget);
+      expect(_row(2), findsNothing);
+      expect(_row(3), findsNothing);
+      Future<void> toggle() async {
+        await tester.ensureVisible(find.text('Unsure'));
+        await tester.tap(find.text('Unsure'));
+        await tester.pumpAndSettle();
+      }
+
+      await toggle();
+      expect(_row(2), findsOneWidget);
+      await toggle();
+      expect(_row(2), findsNothing);
+    });
+
+    shellTest('a transfer row is labelled Self-transfer', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/transactions',
+        overrides: [ledgerOf(list), _premium],
+        size: _tall,
+      );
+      expect(
+        find.descendant(
+          of: _row(3),
+          matching: find.textContaining('Self-transfer'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: _row(3),
+          matching: find.byIcon(Icons.swap_horiz_rounded),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('no unsure payments shows the empty state', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/transactions?unsure=1',
+        overrides: [
+          ledgerOf([entry(id: 2)]),
+          _premium,
+        ],
+        size: _tall,
+      );
+      expect(find.text('No matches'), findsOneWidget);
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      expect(_row(2), findsOneWidget);
+    });
+  });
+
   group('states', () {
     shellTest('an empty ledger says so', (tester) async {
       final engine = await openEngine(tester);
