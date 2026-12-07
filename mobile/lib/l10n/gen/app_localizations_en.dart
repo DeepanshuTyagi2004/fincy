@@ -2563,11 +2563,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String insightsRingLabel(String name, int percent) {
-    return '$name, $percent percent';
-  }
-
-  @override
   String insightsSliceLabel(String name, int percent, String amount) {
     return '$name, $percent percent, $amount';
   }
@@ -2669,4 +2664,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get swipesPrivacyHideBody => 'Hidden with one switch';
+
+  @override
+  String insightsShareOfMonth(int percent, String month) {
+    return '$percent% of $month';
+  }
+
+  @override
+  String insightsChange(int percent, String month) {
+    return '$percent% vs $month';
+  }
+
+  @override
+  String insightsChangeNone(String month) {
+    return 'Nothing in $month';
+  }
+
+  @override
+  String insightsChangeUp(int percent, String month) {
+    return 'Up $percent percent on $month';
+  }
+
+  @override
+  String insightsChangeDown(int percent, String month) {
+    return 'Down $percent percent on $month';
+  }
+
+  @override
+  String insightsChangeSame(String month) {
+    return 'Same as $month';
+  }
+
+  @override
+  String get insightsPiesSpent => 'Spending by category';
+
+  @override
+  String get insightsPiesReceived => 'Income by payer';
 }

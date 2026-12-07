@@ -24,7 +24,7 @@ import 'insight_tabs.dart';
 enum _InsightTab { overview, spent, received }
 
 /// The Insights tab: the month's real totals as dot digits under Overview,
-/// Spent and Received tabs, over a ring of where the month's money went
+/// Spent and Received tabs, over dot pies of where the month's money went
 /// (spending by category, income by payer) from the ledger.
 class InsightsPage extends ConsumerStatefulWidget {
   const InsightsPage({super.key});
@@ -44,6 +44,8 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     final now = ref.watch(nowProvider);
     final ist = istNow(now);
     final month = monthName(ist.month, locale);
+    // DateTime rolls month 0 back to December.
+    final lastMonth = DateTime.utc(ist.year, ist.month - 1).month;
     final summary = ref.watch(monthSummaryProvider(istYearMonth(now)));
 
     final received = _tab == _InsightTab.received;
@@ -142,10 +144,15 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     ),
                   );
                 }
+                // Keyed by tab, so a new set of pies starts on its largest.
                 return CategoryBreakdown(
+                  key: ValueKey(received),
                   title: cardTitle,
                   slices: slices,
                   spent: !received,
+                  month: month,
+                  lastMonth: monthName(lastMonth, locale),
+                  lastMonthShort: monthShort(lastMonth, locale),
                 );
               },
             ),

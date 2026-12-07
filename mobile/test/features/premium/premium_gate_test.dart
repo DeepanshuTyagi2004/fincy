@@ -37,6 +37,9 @@ void main() {
   group('PremiumGate on Insights', () {
     shellTest('Free: View all opens the paywall', (tester) async {
       await _open(tester, '/insights');
+      // The pies push the section below the fold.
+      await tester.ensureVisible(find.text('View all'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('View all'));
       await tester.pumpAndSettle();
       expect(find.byType(PaywallPage), findsOneWidget);
@@ -45,6 +48,9 @@ void main() {
 
     shellTest('Premium: View all opens Trends', (tester) async {
       await _open(tester, '/insights', premium: true);
+      // The pies push the section below the fold.
+      await tester.ensureVisible(find.text('View all'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('View all'));
       await tester.pumpAndSettle();
       expect(find.byType(TrendsPage), findsOneWidget);

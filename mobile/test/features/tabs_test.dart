@@ -98,10 +98,16 @@ void main() {
       await pumpApp(tester, engine, initialLocation: '/insights');
       expect(find.text('Food'), findsWidgets);
       expect(find.text('2 categories'), findsOneWidget);
-      // Tapping the second slice lights it in the ring.
-      await tester.tap(find.byKey(const ValueKey('slice-1')));
+      // Tapping the second pie shows it in the row under the chart.
+      await tester.tap(find.byKey(const ValueKey('pie-1')));
       await tester.pump();
-      expect(find.text('Other'), findsWidgets);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('pie-detail')),
+          matching: find.text('Other'),
+        ),
+        findsOneWidget,
+      );
     });
 
     shellTest('received groups by payer', (tester) async {
@@ -151,11 +157,11 @@ void main() {
       );
       final line = tester.renderObject<RenderParagraph>(title);
       expect(line.size.height, lessThan(line.text.style!.fontSize! * 2));
-      // The count ends where the rows end.
+      // The count ends where the detail row ends.
       expect(
         tester.getTopRight(find.text('1 category')).dx,
         moreOrLessEquals(
-          tester.getTopRight(find.byKey(const ValueKey('slice-0'))).dx,
+          tester.getTopRight(find.byKey(const ValueKey('pie-detail'))).dx,
           epsilon: 1,
         ),
       );
@@ -225,25 +231,13 @@ void main() {
       );
     });
 
-    shellTest('the lit slice row keeps the text size of the others', (
-      tester,
-    ) async {
+    shellTest('each tab starts on its largest pie', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/insights');
-      final label = tester.renderObject<RenderParagraph>(
-        find
-            .descendant(
-              of: find.byKey(const ValueKey('slice-0')),
-              matching: find.byType(RichText),
-            )
-            .first,
-      );
-      final context = tester.element(find.byType(CategoryBreakdown));
-      expect(
-        label.text.style!.fontSize,
-        Theme.of(context).textTheme.bodyMedium!.fontSize,
-      );
-      expect(label.text.style!.fontWeight, FontWeight.w600);
+      await tester.tap(_tab(2));
+      await tester.pumpAndSettle();
+      final pie = tester.getSemantics(find.byKey(const ValueKey('pie-0')));
+      expect(pie.flagsCollection.isSelected.name, 'isTrue');
     });
 
     shellTest('the selected pill slides to the tapped tab', (tester) async {

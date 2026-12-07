@@ -2852,18 +2852,6 @@
       }
     }
   },
-  "insightsRingLabel": "{name}, {percent} percent",
-  "@insightsRingLabel": {
-    "description": "Spoken value of the Insights ring: the lit slice.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
   "insightsSliceLabel": "{name}, {percent} percent, {amount}",
   "@insightsSliceLabel": {
     "description": "Spoken label of one Insights slice row.",
@@ -3028,5 +3016,79 @@
   "swipesPrivacyHideBody": "Hidden with one switch",
   "@swipesPrivacyHideBody": {
     "description": "Swipe page 3: row detail, after the dot."
+  },
+  "insightsShareOfMonth": "{percent}% of {month}",
+  "@insightsShareOfMonth": {
+    "description": "Insights detail row: the lit slice's share of the month.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsChange": "{percent}% vs {month}",
+  "@insightsChange": {
+    "description": "Insights detail row: change against last month (short month name), after an arrow.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsChangeNone": "Nothing in {month}",
+  "@insightsChangeNone": {
+    "description": "Insights detail row: the slice had nothing last month (short month name).",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsChangeUp": "Up {percent} percent on {month}",
+  "@insightsChangeUp": {
+    "description": "Spoken change: more than last month (full month name).",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsChangeDown": "Down {percent} percent on {month}",
+  "@insightsChangeDown": {
+    "description": "Spoken change: less than last month (full month name).",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsChangeSame": "Same as {month}",
+  "@insightsChangeSame": {
+    "description": "Spoken change: about the same as last month (full month name).",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsPiesSpent": "Spending by category",
+  "@insightsPiesSpent": {
+    "description": "Spoken name of the Insights pie cluster on the Spent tab."
+  },
+  "insightsPiesReceived": "Income by payer",
+  "@insightsPiesReceived": {
+    "description": "Spoken name of the Insights pie cluster on the Received tab."
   }
 }

@@ -56,7 +56,7 @@ Future<String?> showCategorySheet(BuildContext context, LedgerEntry entry) {
           for (final category in kCategories)
             ListRow(
               key: ValueKey('cat-$category'),
-              icon: _iconOf(category),
+              icon: categoryIcon(category),
               title: categoryLabel(l10n, category),
               trailing: category == entry.category
                   ? Icon(Icons.radio_button_checked, color: colors.accent)
@@ -68,18 +68,3 @@ Future<String?> showCategorySheet(BuildContext context, LedgerEntry entry) {
     },
   );
 }
-
-IconData _iconOf(String category) => switch (category) {
-  'food' => Icons.restaurant_rounded,
-  'groceries' => Icons.shopping_cart_outlined,
-  'transport' => Icons.directions_car_outlined,
-  'fuel' => Icons.local_gas_station_outlined,
-  'shopping' => Icons.shopping_bag_outlined,
-  'rent' => Icons.home_outlined,
-  'utilities' => Icons.bolt_rounded,
-  'subscriptions' => Icons.autorenew_rounded,
-  'entertainment' => Icons.movie_outlined,
-  'travel' => Icons.flight_outlined,
-  'personal_transfer' => Icons.people_outline_rounded,
-  _ => Icons.tag_rounded,
-};
