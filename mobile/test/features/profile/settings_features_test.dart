@@ -7,6 +7,7 @@ import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/premium/purchase_controller.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/inbox/inbox_store.dart';
+import 'package:fincy/features/premium/terms_page.dart';
 import 'package:fincy/features/inbox/notice_prefs.dart';
 import 'package:fincy/features/profile/ledger_csv.dart';
 import 'package:fincy/features/profile/settings_pages.dart';
@@ -296,6 +297,14 @@ void main() {
       await tester.tap(find.text('Open-source licences'));
       await tester.pumpAndSettle();
       expect(find.byType(LicensePage), findsOneWidget);
+    });
+
+    shellTest('Terms of use opens the in-app Terms page', (tester) async {
+      await _open(tester, '/settings');
+      await see(tester, find.text('Terms of use'));
+      await tester.tap(find.text('Terms of use'));
+      await settleReal(tester);
+      expect(find.byType(TermsPage), findsOneWidget);
     });
 
     shellTest('a throwing opener shows the failed link', (tester) async {
