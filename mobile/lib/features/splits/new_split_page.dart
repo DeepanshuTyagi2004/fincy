@@ -342,14 +342,8 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
       (w) => !w.pending,
     );
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        Space.screen,
-        Space.s8,
-        Space.screen,
-        FincyContentInset.of(context) + Space.s16,
-      ),
-      child: Column(
+    return PinnedBody(
+      body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           GlassPanel(
@@ -523,8 +517,13 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
               ]),
             ),
           ),
+        ],
+      ),
+      actions: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
           if (total != null && shares != null && people.isNotEmpty) ...[
-            const SizedBox(height: Space.s12),
             Row(
               children: [
                 Expanded(
@@ -540,15 +539,16 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
                 ),
               ],
             ),
+            const SizedBox(height: Space.s8),
           ],
           if (_isCustom && total != null && shares == null) ...[
-            const SizedBox(height: Space.s12),
             Text(
               l10n.splitsCustomMismatch(
                 formatRupees(Paise(total), paise: true),
               ),
               style: text.bodyMedium!.copyWith(color: colors.error),
             ),
+            const SizedBox(height: Space.s8),
           ],
           if (_error != null) ...[
             const SizedBox(height: Space.s12),
@@ -564,7 +564,7 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
             const SizedBox(height: Space.s12),
             const NotConnectedNotice(),
           ],
-          const SizedBox(height: Space.s16),
+          const SizedBox(height: Space.s12),
           FincyButton(
             label: l10n.splitsSave,
             onPressed: _busy ? null : () => _save(people, me),

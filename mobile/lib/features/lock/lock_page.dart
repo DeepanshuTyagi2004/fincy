@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/auth/auth_state.dart';
-import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/tokens.dart';
+import '../../app/providers.dart';
+import '../../app/theme/first_run_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/first_run_scaffold.dart';
 import '../../widgets/orb.dart';
-import '../../widgets/pill.dart';
+import '../../widgets/rings.dart';
 import '../auth/auth_widgets.dart';
 import 'app_lock.dart';
 
@@ -61,66 +61,48 @@ class _LockPageState extends ConsumerState<LockPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    final colors = context.fincyColors;
-    return FincyScaffold(
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(Space.screen),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: Space.s48),
-            Center(
-              child: Orb(id: 'me', size: Sizes.heroOrb, label: l10n.appName),
+    return FirstRunScaffold(
+      hero: FirstRunHero(
+        title: l10n.lockTitle,
+        subtitle: l10n.lockBody,
+        rings: Rings(
+          animate: ref.watch(ambientMotionProvider),
+          size: FirstRunTokens.lockRings,
+          center: Orb(
+            id: 'me',
+            size: FirstRunTokens.lockOrb,
+            label: l10n.appName,
+          ),
+          satellites: [
+            firstRunSatellite(
+              FirstRunTokens.lockAngles[0],
+              l10n.lockChipLocked,
+              icon: Icons.lock_outline,
             ),
-            const SizedBox(height: Space.s16),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: Space.s8,
-              runSpacing: Space.s8,
-              children: [
-                FincyPill(label: l10n.lockChipLocked, icon: Icons.lock_outline),
-                FincyPill(label: l10n.lockChipPhone),
-                FincyPill(label: l10n.lockChipHidden),
-              ],
-            ),
-            const SizedBox(height: Space.s32),
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.lockTitle,
-                textAlign: TextAlign.center,
-                style: text.headlineLarge,
-              ),
-            ),
-            const SizedBox(height: Space.s8),
-            Text(
-              l10n.lockBody,
-              textAlign: TextAlign.center,
-              style: text.bodyLarge!.copyWith(color: colors.text2),
-            ),
-            if (_noLock) ...[
-              const SizedBox(height: Space.s16),
-              AuthError(l10n.lockUnavailable),
-            ],
-            if (_failed) ...[
-              const SizedBox(height: Space.s16),
-              AuthError(l10n.lockFailed),
-            ],
-            const SizedBox(height: Space.s32),
-            FincyButton(
-              label: l10n.lockButton,
-              icon: Icons.fingerprint,
-              onPressed: _busy ? null : () => unawaited(_unlock()),
-            ),
-            FincyButton(
-              label: l10n.lockUsePin,
-              kind: FincyButtonKind.text,
-              onPressed: _busy ? null : () => unawaited(_unlock()),
+            firstRunSatellite(FirstRunTokens.lockAngles[1], l10n.lockChipPhone),
+            firstRunSatellite(
+              FirstRunTokens.lockAngles[2],
+              l10n.lockChipHidden,
             ),
           ],
         ),
       ),
+      body: [
+        if (_noLock) AuthError(l10n.lockUnavailable),
+        if (_failed) AuthError(l10n.lockFailed),
+      ],
+      actions: [
+        FincyButton(
+          label: l10n.lockButton,
+          icon: Icons.fingerprint,
+          onPressed: _busy ? null : () => unawaited(_unlock()),
+        ),
+        FincyButton(
+          label: l10n.lockUsePin,
+          kind: FincyButtonKind.text,
+          onPressed: _busy ? null : () => unawaited(_unlock()),
+        ),
+      ],
     );
   }
 }

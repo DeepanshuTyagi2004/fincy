@@ -45,7 +45,7 @@ simulator set `FINCY_API_URL` to `http://localhost:3000`.
 
 1. Register at the Truecaller SDK console and create an OAuth client for the
    package and the signing certificate.
-2. Replace `REPLACE_WITH_TRUECALLER_CLIENT_ID` in `AndroidManifest.xml`.
+2. Put the client id in `AndroidManifest.xml` (`com.truecaller.android.sdk.ClientId`; set 2026-12-07 for the debug app).
 3. Backend: set the same client id for the code exchange.
 4. Before release: complete the privacy-policy and Play compliance steps in
    `GOOGLE_PLAY_COMPLIANCE.md` section 3.1 (`DECISIONS.md` #64).

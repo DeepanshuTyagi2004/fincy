@@ -101,16 +101,12 @@ class _Content extends StatelessWidget {
         .where((b) => b.userId == userId)
         .fold(0, (a, b) => a + b.netPaise);
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        Space.screen,
-        Space.s8,
-        Space.screen,
-        FincyContentInset.of(context) + Space.s16,
-      ),
-      child: Column(
+    return PinnedBody(
+      body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // The orb at the top of the rings sticks out above their box.
+          const SizedBox(height: Space.s24),
           Center(
             child: Rings(
               size: SplitsTokens.groupRings,
@@ -229,7 +225,12 @@ class _Content extends StatelessWidget {
                     ]),
                   ),
           ),
-          const SizedBox(height: Space.s16),
+        ],
+      ),
+      actions: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
           FincyButton(
             label: l10n.splitsGroupSplit,
             onPressed: () => context.push(

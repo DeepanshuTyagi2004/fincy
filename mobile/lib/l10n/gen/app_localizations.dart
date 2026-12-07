@@ -2662,6 +2662,30 @@ abstract class AppLocalizations {
   /// **'Trends are on Premium'**
   String get trendsLockedTitle;
 
+  /// Small label on the Free side of the locked-card comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Free shows'**
+  String get premiumFreeShows;
+
+  /// Small label on the Premium side of the locked-card comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium shows'**
+  String get premiumPremiumShows;
+
+  /// How much history Free shows on Trends.
+  ///
+  /// In en, this message translates to:
+  /// **'3 months'**
+  String get trendsCompareFree;
+
+  /// How much history Premium shows on Trends.
+  ///
+  /// In en, this message translates to:
+  /// **'12 months'**
+  String get trendsComparePremium;
+
   /// Locked card benefit on Trends.
   ///
   /// In en, this message translates to:
@@ -3591,6 +3615,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invite with a code'**
   String get splitsNotConnectedAction;
+
+  /// Sample bank account chip on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'HDFC ••4821'**
+  String get firstRunSampleBank;
+
+  /// Sample merchant chip on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'Swiggy'**
+  String get firstRunSampleSpend;
+
+  /// Sample spend amount chip on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'−₹486'**
+  String get firstRunSampleSpendAmount;
+
+  /// Sample friend chip on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'Rohan'**
+  String get firstRunSampleFriend;
+
+  /// Second sample friend chip on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'Priya'**
+  String get firstRunSampleFriend2;
+
+  /// Sample amount a friend owes, on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'+₹1,240'**
+  String get firstRunSampleFriendAmount;
+
+  /// Sample split chip on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'Split 3 ways'**
+  String get firstRunSampleSplit;
+
+  /// Second sample bank chip on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'ICICI'**
+  String get firstRunSampleBank2;
+
+  /// First swipe page: the sample bank SMS header.
+  ///
+  /// In en, this message translates to:
+  /// **'HDFCBK · SMS'**
+  String get swipesSmsSource;
+
+  /// First swipe page: the sample SMS time.
+  ///
+  /// In en, this message translates to:
+  /// **'8:42 PM'**
+  String get swipesSmsTime;
+
+  /// First swipe page: the sample bank SMS text.
+  ///
+  /// In en, this message translates to:
+  /// **'HDFC: Rs 486 debited from a/c ••4821 to VPA swiggy@icici.'**
+  String get swipesSmsText;
+
+  /// First swipe page: category and account of the sample parsed payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Food · HDFC ••4821'**
+  String get swipesParsedMeta;
+
+  /// First swipe page: sample category chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel'**
+  String get swipesCatFuel;
+
+  /// First swipe page: sample category chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get swipesCatTravel;
+
+  /// First swipe page: sample category chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get swipesCatShopping;
+
+  /// First swipe page: sample category chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get swipesCatBills;
+
+  /// First swipe page: heading above two more sample payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Also sorted today'**
+  String get swipesAlsoSorted;
+
+  /// First swipe page: sample merchant.
+  ///
+  /// In en, this message translates to:
+  /// **'Uber'**
+  String get swipesSampleUber;
+
+  /// First swipe page: sample category.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get swipesSampleUberMeta;
+
+  /// First swipe page: sample amount.
+  ///
+  /// In en, this message translates to:
+  /// **'−₹212'**
+  String get swipesSampleUberAmount;
+
+  /// First swipe page: sample merchant.
+  ///
+  /// In en, this message translates to:
+  /// **'BESCOM'**
+  String get swipesSampleBescom;
+
+  /// First swipe page: sample category.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get swipesSampleBescomMeta;
+
+  /// First swipe page: sample amount.
+  ///
+  /// In en, this message translates to:
+  /// **'−₹2,430'**
+  String get swipesSampleBescomAmount;
+
+  /// Third swipe page: privacy chip.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone'**
+  String get swipesOnPhone;
+
+  /// Third swipe page: privacy chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts hidden'**
+  String get swipesAmountsHidden;
+
+  /// Third swipe page: privacy chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Never uploaded'**
+  String get swipesNeverUploaded;
+
+  /// SMS disclosure: ring chip for the messages that are read.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank alerts'**
+  String get disclosureChipBank;
+
+  /// SMS disclosure: ring chip for the messages that are not read.
+  ///
+  /// In en, this message translates to:
+  /// **'OTPs'**
+  String get disclosureChipOtp;
+
+  /// SMS disclosure: ring chip for the messages that are not read.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get disclosureChipChats;
+
+  /// SMS disclosure: heading of what is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads'**
+  String get disclosureReadsHead;
+
+  /// SMS disclosure: heading of what is not read.
+  ///
+  /// In en, this message translates to:
+  /// **'Never reads'**
+  String get disclosureNeverHead;
+
+  /// Shortcuts screen: ring chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank SMS'**
+  String get shortcutsChipSms;
+
+  /// Notifications screen: ring chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Split prompts'**
+  String get notifChipSplit;
+
+  /// Import screen: label under the count in the ring.
+  ///
+  /// In en, this message translates to:
+  /// **'messages read'**
+  String get importMessagesRead;
+
+  /// Import screen: label of the payments tile.
+  ///
+  /// In en, this message translates to:
+  /// **'payments found'**
+  String get importPaymentsFound;
+
+  /// Import screen: label of the duplicates tile.
+  ///
+  /// In en, this message translates to:
+  /// **'already saved'**
+  String get importAlreadySaved;
+
+  /// Import failed: ring chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved so far'**
+  String get importFailedChipSaved;
+
+  /// Import failed: ring chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Retries on open'**
+  String get importFailedChipRetry;
+
+  /// Import failed: the retry button while it runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Trying again'**
+  String get importRetrying;
+
+  /// Import failed: shown again after a retry fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Still couldn\'t read your messages'**
+  String get importStillFailed;
+
+  /// Import failed: the repeated failure line with the clock time of the attempt.
+  ///
+  /// In en, this message translates to:
+  /// **'{message} · {time}'**
+  String importStillFailedAt(String message, String time);
+
+  /// SMS access off: ring chip.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS off'**
+  String get importChipOff;
+
+  /// SMS access off: ring chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Android'**
+  String get importChipAndroid;
+
+  /// SMS access off: heading of what still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Still works without SMS'**
+  String get importStillWorks;
+
+  /// SMS access off: what still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Add payments yourself'**
+  String get importWorksAdd;
+
+  /// SMS access off: what still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash and card, in a few taps.'**
+  String get importWorksAddBody;
+
+  /// SMS access off: what still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Split with friends'**
+  String get importWorksSplit;
+
+  /// SMS access off: what still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups and balances as usual.'**
+  String get importWorksSplitBody;
+
+  /// SMS access off: what still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets'**
+  String get importWorksBudgets;
+
+  /// SMS access off: what still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Set limits and track them.'**
+  String get importWorksBudgetsBody;
 }
 
 class _AppLocalizationsDelegate
