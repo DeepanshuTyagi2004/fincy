@@ -9,7 +9,7 @@ enum OrbHue {
   emerald(Color(0xFFC2F5D8), Color(0xFF34D399), Color(0xFF0B8A63)),
   cyan(Color(0xFFBDF1FF), Color(0xFF38BDF8), Color(0xFF0E7FB0)),
   fuchsia(Color(0xFFF5C6FF), Color(0xFFD946EF), Color(0xFF8E1FA3)),
-  pearl(Color(0xFFFFFFFF), Color(0xFFD9D6D0), Color(0xFF8E8A83));
+  pearl(Color(0xFFFFFFFF), Color(0xFFD9D6D0), Color(0xFFA9A59E));
 
   const OrbHue(this.hi, this.mid, this.lo);
   final Color hi;

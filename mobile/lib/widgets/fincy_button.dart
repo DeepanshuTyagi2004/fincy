@@ -12,7 +12,8 @@ bool stackButtons(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) >= TextScaling.stackButtons;
 
 /// The Fincy button: a pill (`Sizes.button` tall) that scales on press
-/// (MOTION.md §2, none under reduced motion). A null [onPressed] disables it.
+/// (MOTION.md §2, none under reduced motion). A null [onPressed] disables it;
+/// [loading] shows progress and ignores taps.
 class FincyButton extends StatefulWidget {
   const FincyButton({
     super.key,
@@ -21,6 +22,7 @@ class FincyButton extends StatefulWidget {
     this.kind = FincyButtonKind.primary,
     this.icon,
     this.expand = true,
+    this.loading = false,
   });
 
   final String label;
@@ -31,6 +33,10 @@ class FincyButton extends StatefulWidget {
   /// Fill the available width, as the design's buttons do. Set false inside a
   /// row or any parent with unbounded width.
   final bool expand;
+
+  /// Shows a spinner in place of the icon and ignores taps, so an action can
+  /// show progress. The button keeps its size and is not dimmed.
+  final bool loading;
 
   @override
   State<FincyButton> createState() => _FincyButtonState();
@@ -86,7 +92,7 @@ class _FincyButtonState extends State<FincyButton> {
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: widget.onPressed,
+            onTap: widget.loading ? null : widget.onPressed,
             onHighlightChanged: (down) => setState(() => _pressed = down),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: Sizes.button),
@@ -101,7 +107,16 @@ class _FincyButtonState extends State<FincyButton> {
                       : MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    if (widget.icon != null) ...[
+                    if (widget.loading) ...[
+                      SizedBox.square(
+                        dimension: Sizes.buttonSpinner,
+                        child: CircularProgressIndicator(
+                          strokeWidth: Sizes.buttonSpinnerStroke,
+                          color: foreground,
+                        ),
+                      ),
+                      const SizedBox(width: Space.s8),
+                    ] else if (widget.icon != null) ...[
                       Icon(widget.icon, color: foreground),
                       const SizedBox(width: Space.s8),
                     ],

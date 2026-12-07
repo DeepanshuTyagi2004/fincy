@@ -24,21 +24,24 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    return Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(title, style: text.titleLarge),
+    return LayoutBuilder(
+      builder: (context, box) => Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(title, style: text.titleLarge),
+            ),
           ),
-        ),
-        if (actionLabel != null) ...[
-          const SizedBox(width: Space.s12),
-          Flexible(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
+          if (actionLabel != null) ...[
+            const SizedBox(width: Space.s12),
+            // Not Flexible: that would split the row with the title and leave
+            // the action mid-row instead of at the end.
+            ConstrainedBox(
+              constraints: BoxConstraints(
                 minHeight: Space.minTarget,
                 minWidth: Space.minTarget,
+                maxWidth: box.maxWidth * SectionHeaderTokens.actionShare,
               ),
               child: InkWell(
                 onTap: onAction,
@@ -52,9 +55,9 @@ class SectionHeader extends StatelessWidget {
                 ),
               ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
