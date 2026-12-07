@@ -1365,9 +1365,9 @@
   "@signInTagline2": {
     "description": "Sign-in tagline, second line."
   },
-  "signInTruecaller": "Continue with Truecaller",
+  "signInTruecaller": "One-tap login",
   "@signInTruecaller": {
-    "description": "Truecaller one-tap button."
+    "description": "Truecaller one-tap sign-in button."
   },
   "signInPhoneHint": "Mobile number",
   "@signInPhoneHint": {

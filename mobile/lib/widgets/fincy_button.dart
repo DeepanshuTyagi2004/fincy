@@ -21,6 +21,8 @@ class FincyButton extends StatefulWidget {
     required this.onPressed,
     this.kind = FincyButtonKind.primary,
     this.icon,
+    this.leading,
+    this.iconOnly = false,
     this.expand = true,
     this.busy = false,
     this.loading = false,
@@ -30,6 +32,13 @@ class FincyButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final FincyButtonKind kind;
   final IconData? icon;
+
+  /// A widget in place of [icon], such as a brand mark.
+  final Widget? leading;
+
+  /// Show only the icon (or [leading]); [label] becomes what screen readers
+  /// say. The button is then a square [Sizes.button] wide.
+  final bool iconOnly;
 
   /// Fill the available width, as the design's buttons do. Set false inside a
   /// row or any parent with unbounded width.
@@ -70,7 +79,7 @@ class _FincyButtonState extends State<FincyButton> {
       fontWeight: FontWeight.w600,
     );
 
-    return Opacity(
+    final button = Opacity(
       opacity: enabled || busy ? 1 : Opacities.disabled,
       child: AnimatedScale(
         scale: _pressed && enabled && !reduced ? FincyMotion.pressScale : 1,
@@ -84,10 +93,13 @@ class _FincyButtonState extends State<FincyButton> {
             onHighlightChanged: (down) => setState(() => _pressed = down),
             borderRadius: BorderRadius.circular(Radii.button),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Sizes.button),
+              constraints: BoxConstraints(
+                minHeight: Sizes.button,
+                minWidth: widget.iconOnly ? Sizes.button : 0,
+              ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.s24,
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.iconOnly ? Space.s12 : Space.s24,
                   vertical: Space.s12,
                 ),
                 child: Row(
@@ -96,7 +108,7 @@ class _FincyButtonState extends State<FincyButton> {
                       : MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    if (busy && !reduced) ...[
+                    if (busy && !reduced)
                       ExcludeSemantics(
                         child: SizedBox.square(
                           dimension: Sizes.pillIcon,
@@ -105,25 +117,41 @@ class _FincyButtonState extends State<FincyButton> {
                             color: foreground,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: Space.s8),
-                    ] else if (widget.icon != null) ...[
+                      )
+                    else if (widget.leading case final leading?)
+                      leading
+                    else if (widget.icon != null)
                       Icon(widget.icon, color: foreground),
-                      const SizedBox(width: Space.s8),
-                    ],
-                    Flexible(
-                      child: Text(
-                        widget.label,
-                        textAlign: TextAlign.center,
-                        style: style,
+                    if (!widget.iconOnly) ...[
+                      if ((busy && !reduced) ||
+                          widget.leading != null ||
+                          widget.icon != null)
+                        const SizedBox(width: Space.s8),
+                      Flexible(
+                        child: Text(
+                          widget.label,
+                          textAlign: TextAlign.center,
+                          style: style,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
             ),
           ),
         ),
+      ),
+    );
+    if (!widget.iconOnly) return button;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.label,
+      child: Tooltip(
+        message: widget.label,
+        excludeFromSemantics: true,
+        child: button,
       ),
     );
   }

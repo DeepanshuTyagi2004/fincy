@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_motion.dart';
@@ -141,34 +142,54 @@ class FirstRunContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, area) => _EdgeFade(
-      child: SingleChildScrollView(
-        padding: _gutter,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: math.max(0, area.maxHeight - _gutter.vertical),
-          ),
-          child: Column(
-            mainAxisAlignment: pinHero
-                ? MainAxisAlignment.start
-                : MainAxisAlignment.spaceEvenly,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              hero,
-              if (body.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: Space.s24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: body,
+    builder: (context, area) => _HeroRoom(
+      // Only a lone, centred hero is shrunk to fit; with a body under it or a
+      // pinned page the content scrolls as it is.
+      height: body.isEmpty && !pinHero && area.hasBoundedHeight
+          ? math.max(0, area.maxHeight - _gutter.vertical)
+          : null,
+      child: _EdgeFade(
+        child: SingleChildScrollView(
+          padding: _gutter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: math.max(0, area.maxHeight - _gutter.vertical),
+            ),
+            child: Column(
+              mainAxisAlignment: pinHero
+                  ? MainAxisAlignment.start
+                  : MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                hero,
+                if (body.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.s24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: body,
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     ),
   );
+}
+
+/// The height a lone hero may fill without scrolling; null when it may grow.
+class _HeroRoom extends InheritedWidget {
+  const _HeroRoom({required this.height, required super.child});
+
+  final double? height;
+
+  static double? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_HeroRoom>()?.height;
+
+  @override
+  bool updateShouldNotify(_HeroRoom old) => height != old.height;
 }
 
 /// Fades the content out over the gutter at the top and bottom edges, so
@@ -230,42 +251,126 @@ class FirstRunHero extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final rings = this.rings;
     final art = !_KeyboardOpen.of(context) && (rings != null || wordmark);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    return _ArtAboveText(
+      room: _HeroRoom.of(context),
       children: [
         _Fold(
           child: !art
               ? const SizedBox(width: double.infinity)
               : Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     if (wordmark) ...[
                       const FirstRunWordmark(),
                       const SizedBox(height: Space.s12),
                     ],
                     if (rings != null) ...[
-                      Center(
-                        child: FittedBox(fit: BoxFit.scaleDown, child: rings),
+                      Flexible(
+                        child: Center(
+                          child: FittedBox(fit: BoxFit.scaleDown, child: rings),
+                        ),
                       ),
                       const SizedBox(height: Space.s24),
                     ],
                   ],
                 ),
         ),
-        Semantics(
-          header: true,
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
-            style: titleStyle ?? text.headlineLarge,
-          ),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                style: titleStyle ?? text.headlineLarge,
+              ),
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: Space.s8),
+              FirstRunText(subtitle!, centered: true),
+            ],
+          ],
         ),
-        if (subtitle != null) ...[
-          const SizedBox(height: Space.s8),
-          FirstRunText(subtitle!, centered: true),
-        ],
       ],
     );
   }
+}
+
+/// The hero's art over its text. The text keeps its full size; the art (its
+/// rings scale down) gets what is left of [room], but never less than
+/// [FirstRunTokens.heroArtMin]. When even that does not fit, the hero grows
+/// past [room] and the content scrolls. A null [room] leaves the art at its
+/// natural size.
+class _ArtAboveText extends MultiChildRenderObjectWidget {
+  const _ArtAboveText({required this.room, required super.children})
+    : assert(children.length == 2);
+
+  final double? room;
+
+  @override
+  _RenderArtAboveText createRenderObject(BuildContext context) =>
+      _RenderArtAboveText(room);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderArtAboveText renderObject,
+  ) => renderObject.room = room;
+}
+
+class _HeroParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderArtAboveText extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _HeroParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _HeroParentData> {
+  _RenderArtAboveText(this._room);
+
+  double? _room;
+  set room(double? value) {
+    if (value == _room) return;
+    _room = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _HeroParentData) {
+      child.parentData = _HeroParentData();
+    }
+  }
+
+  @override
+  void performLayout() {
+    final art = firstChild!;
+    final words = childAfter(art)!;
+    final width = constraints.maxWidth;
+    words.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
+    final room = _room;
+    final artMax = room == null
+        ? double.infinity
+        : math.max(room - words.size.height, FirstRunTokens.heroArtMin);
+    art.layout(
+      BoxConstraints(maxWidth: width, maxHeight: artMax),
+      parentUsesSize: true,
+    );
+    (art.parentData! as _HeroParentData).offset = Alignment.topCenter
+        .alongOffset(Offset(width - art.size.width, 0));
+    (words.parentData! as _HeroParentData).offset = Offset(0, art.size.height);
+    size = constraints.constrain(
+      Size(width, art.size.height + words.size.height),
+    );
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// Animates the hero art folding away and back; with reduced motion the

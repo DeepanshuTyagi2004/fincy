@@ -25,7 +25,10 @@ import '../support/profile_harness.dart' show settleReal;
 import '../support/shell_harness.dart';
 
 final _phone = find.byType(TextField);
-Finder _button(String label) => find.widgetWithText(FincyButton, label);
+
+/// A sign-in button by its label, shown or (icon-only Google) spoken.
+Finder _button(String label) =>
+    find.byWidgetPredicate((w) => w is FincyButton && w.label == label);
 
 /// The backend answers this phone's next sign-in as an existing account.
 void _returning(FlowApp f) => f.api.on(
@@ -72,7 +75,7 @@ void main() {
       expect(find.text('Know where your money goes.'), findsOneWidget);
       expect(_button('Continue with Google'), findsOneWidget);
       expect(_button('Get OTP'), findsOneWidget);
-      expect(_button('Continue with Truecaller'), findsNothing);
+      expect(_button('One-tap login'), findsNothing);
       expect(_button('Continue with Apple'), findsNothing);
     });
 
@@ -82,7 +85,7 @@ void main() {
       final fake = FakeSignIn()..truecallerOk = true;
       await pumpFlow(tester, platform: TargetPlatform.iOS, signIn: fake);
       expect(_button('Continue with Apple'), findsOneWidget);
-      expect(_button('Continue with Truecaller'), findsOneWidget);
+      expect(_button('One-tap login'), findsOneWidget);
     });
 
     shellTest(
@@ -103,7 +106,7 @@ void main() {
           ..availabilityThrows = true;
         await pumpFlow(tester, signIn: fake);
         expect(find.byType(SignInPage), findsOneWidget);
-        expect(_button('Continue with Truecaller'), findsNothing);
+        expect(_button('One-tap login'), findsNothing);
       },
     );
 
@@ -175,10 +178,82 @@ void main() {
       expect((sent.body! as Map)['devicePlatform'], 'ios');
     });
 
+    shellTest('picking a number from the hint goes on with Truecaller', (
+      tester,
+    ) async {
+      final fake = FakeSignIn()
+        ..truecallerOk = true
+        ..hint = '+91 98765 43210';
+      final f = await pumpFlow(tester, signIn: fake);
+      await tester.pumpAndSettle();
+      expect(
+        f.api.requests.where((r) => r.path == '/v1/auth/truecaller'),
+        hasLength(1),
+      );
+      expect(find.byType(NamePage), findsOneWidget);
+    });
+
+    shellTest('closing the hint picker leaves the one-tap button', (
+      tester,
+    ) async {
+      final fake = FakeSignIn()..truecallerOk = true;
+      final f = await pumpFlow(tester, signIn: fake);
+      expect(fake.calls, 0);
+      expect(
+        f.api.requests.where((r) => r.path == '/v1/auth/truecaller'),
+        isEmpty,
+      );
+      expect(_button('One-tap login'), findsOneWidget);
+      expect(find.byType(SignInPage), findsOneWidget);
+    });
+
+    shellTest('a hinted number with no Truecaller only fills the field', (
+      tester,
+    ) async {
+      final fake = FakeSignIn()..hint = '+91 98765 43210';
+      await pumpFlow(tester, signIn: fake);
+      expect(fake.calls, 0);
+      expect(find.text('9876543210'), findsOneWidget);
+    });
+
+    shellTest('one-tap and an icon-only Google share a row', (tester) async {
+      final fake = FakeSignIn()..truecallerOk = true;
+      await pumpFlow(tester, signIn: fake);
+      final google = tester.widget<FincyButton>(
+        _button('Continue with Google'),
+      );
+      expect(google.iconOnly, isTrue);
+      expect(find.text('Continue with Google'), findsNothing);
+      expect(find.bySemanticsLabel('Continue with Google'), findsOneWidget);
+      expect(
+        tester.getCenter(_button('Continue with Google')).dy,
+        tester.getCenter(_button('One-tap login')).dy,
+      );
+    });
+
+    for (final dark in [true, false]) {
+      for (final size in [const Size(360, 780), const Size(320, 568)]) {
+        shellTest('with one-tap the hero needs no scrolling '
+            '(${size.width.toInt()}x${size.height.toInt()}, '
+            '${dark ? 'dark' : 'light'})', (tester) async {
+          final fake = FakeSignIn()..truecallerOk = true;
+          await pumpFlow(tester, signIn: fake, size: size, dark: dark);
+          if (size.height >= 780) {
+            for (final s in tester.stateList<ScrollableState>(
+              find.byType(Scrollable),
+            )) {
+              expect(s.position.maxScrollExtent, 0);
+            }
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
     shellTest('Truecaller sends the code and verifier', (tester) async {
       final fake = FakeSignIn()..truecallerOk = true;
       final f = await pumpFlow(tester, signIn: fake);
-      await tester.tap(_button('Continue with Truecaller'));
+      await tester.tap(_button('One-tap login'));
       await tester.pumpAndSettle();
       final sent = f.api.requests.firstWhere(
         (r) => r.path == '/v1/auth/truecaller',
@@ -452,7 +527,7 @@ void main() {
           find.widgetWithText(TextField, 'Invite code'),
           'AB12CD',
         );
-        await tester.tap(_button('Continue with Truecaller'));
+        await tester.tap(_button('One-tap login'));
         await tester.pumpAndSettle();
         expect(body(f, '/v1/auth/truecaller')['referralCode'], 'AB12CD');
       });
