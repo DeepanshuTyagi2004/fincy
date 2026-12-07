@@ -377,7 +377,8 @@
    ],
    "upi": [
     "mtrfoods"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "sagar_ratna",
@@ -591,7 +592,8 @@
    ],
    "upi": [
     "amul"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "mothertdairy",
@@ -927,7 +929,8 @@
    ],
    "upi": [
     "zara"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "uniqlo",
@@ -971,7 +974,8 @@
    ],
    "upi": [
     "bata"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "titan",
@@ -985,7 +989,8 @@
    "upi": [
     "tanishq",
     "titan"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "caratlane",
@@ -1131,7 +1136,8 @@
    ],
    "upi": [
     "uber"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "ola",
@@ -1146,7 +1152,8 @@
    "upi": [
     "olacabs",
     "anitech"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "rapido",
@@ -1182,7 +1189,8 @@
    ],
    "upi": [
     "merucabs"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "bluesmart",
@@ -1397,7 +1405,8 @@
    ],
    "upi": [
     "chalo"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "iocl",
@@ -1452,7 +1461,8 @@
    ],
    "upi": [
     "shell"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "nayara",
@@ -1488,7 +1498,8 @@
    ],
    "upi": [
     "essar"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "gail_cng",
@@ -1621,7 +1632,8 @@
    "upi": [
     "jio",
     "jiofiber"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "airtel",
@@ -1868,7 +1880,8 @@
    ],
    "upi": [
     "indraprastha"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "mgl",
@@ -2105,7 +2118,8 @@
    "upi": [
     "apple",
     "itunes"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "sonyliv",
@@ -2220,7 +2234,8 @@
    ],
    "upi": [
     "gaana"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "jiosaavn",
@@ -2674,7 +2689,8 @@
    ],
    "upi": [
     "miraj"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "dream11",
@@ -2699,7 +2715,8 @@
    ],
    "upi": [
     "mpl"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "my11circle",
@@ -3001,7 +3018,8 @@
    ],
    "upi": [
     "indigo"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "airindia",
@@ -3038,7 +3056,8 @@
    ],
    "upi": [
     "akasaair"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "vistara",
@@ -3203,7 +3222,8 @@
    ],
    "upi": [
     "apollo"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "onemg",
@@ -3369,7 +3389,8 @@
    ],
    "upi": [
     "manipal"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "narayana",
@@ -3381,7 +3402,8 @@
    ],
    "upi": [
     "narayana"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "aiims",
@@ -3556,7 +3578,8 @@
    ],
    "upi": [
     "dhan"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "fivepaisa",
@@ -3776,7 +3799,8 @@
    ],
    "upi": [
     "licindia"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "hdfclife",
@@ -3890,7 +3914,8 @@
    ],
    "upi": [
     "acko"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "digit",
@@ -3982,7 +4007,8 @@
    "upi": [
     "cred"
    ],
-   "transfer": "cardBill"
+   "transfer": "cardBill",
+   "ambiguous": true
   },
   {
    "id": "slice",
@@ -4135,7 +4161,8 @@
    ],
    "upi": [
     "porterin"
-   ]
+   ],
+   "ambiguous": true
   },
   {
    "id": "dtdc",

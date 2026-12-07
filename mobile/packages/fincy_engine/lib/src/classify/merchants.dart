@@ -25,6 +25,7 @@ final class Merchant {
     required this.name,
     required this.category,
     this.transfer,
+    this.ambiguous = false,
   });
 
   final String id;
@@ -33,7 +34,42 @@ final class Merchant {
 
   /// `cardBill` for a credit-card bill payment, else null.
   final String? transfer;
+
+  /// The name is also a common given name, surname or everyday word, so it
+  /// matches only in strict forms (see [MerchantDirectory.match]).
+  final bool ambiguous;
 }
+
+/// Words that may follow an ambiguous brand name and still mean the brand.
+const _businessWords = {
+  'CABS',
+  'CLUB',
+  'PAY',
+  'PAYMENTS',
+  'MONEY',
+  'RETAIL',
+  'STORES',
+  'STORE',
+  'FASHIONS',
+  'INDIA',
+  'TECH',
+  'TECHNOLOGIES',
+  'SERVICES',
+  'INSURANCE',
+  'FINANCE',
+  'PETROLEUM',
+  'ENERGY',
+  'GAS',
+  'FUELS',
+  'MOBILITY',
+  'ONLINE',
+  'ENTERPRISES',
+};
+
+/// What may follow an ambiguous brand's UPI hint, after separators or digits.
+const _paymentSuffixes = {'pay', 'order', 'payments', 'merchant', 'rzp', 'pg'};
+
+final _separatorsAndDigits = RegExp(r'[.\-_0-9]+');
 
 final _gatewayPrefix = RegExp(r'^[A-Z]{2,8}\*');
 final _notLetters = RegExp(r'[^A-Z ]');
@@ -116,6 +152,7 @@ final class MerchantDirectory {
         name: _expect<String>(entry['name'], 'name'),
         category: category,
         transfer: entry['transfer'] as String?,
+        ambiguous: entry['ambiguous'] == true,
       );
       for (final alias in _expect<List<Object?>>(entry['aliases'], 'aliases')) {
         final key = _tidy(_expect<String>(alias, 'alias'));
@@ -134,20 +171,50 @@ final class MerchantDirectory {
   final Map<String, Merchant> _byAlias;
   final Map<String, Merchant> _byHint;
 
-  /// The merchant for a payee: the UPI handle is checked first, then the
-  /// longest alias that starts the name (whole words only).
+  /// The merchant for a payee. A person must never read as a merchant, so
+  /// both checks are strict.
+  ///
+  /// The UPI handle is checked first, only at the start of its local part
+  /// (before `@`): the hint equals it, or is followed by `.`, `-`, `_` or a
+  /// digit, or is 6+ letters long. An ambiguous brand needs the exact hint, or
+  /// a separator or digit then a payment suffix (`swiggy.order`, `jio.pay`).
+  ///
+  /// Then the longest alias that starts the name (whole words only). An
+  /// ambiguous brand needs the exact name or only business words after it
+  /// (`OLA CABS`, never `OLA SHARMA`).
   Merchant? match({String? counterparty, String? upiId}) {
     if (upiId != null) {
-      final handle = upiId.split('@').first.toLowerCase();
-      final byHint = _longest(_byHint, (hint) => handle.contains(hint));
+      final local = upiId.split('@').first.toLowerCase();
+      final byHint = _longest(_byHint, (hint) => _hintFits(hint, local));
       if (byHint != null) return byHint;
     }
     if (counterparty == null) return null;
     final names = {_tidy(counterparty), cleanPayee(counterparty)};
-    return _longest(
-      _byAlias,
-      (alias) => names.any((n) => n == alias || n.startsWith('$alias ')),
-    );
+    return _longest(_byAlias, (alias) => names.any((n) => _nameFits(alias, n)));
+  }
+
+  bool _hintFits(String hint, String local) {
+    if (!local.startsWith(hint)) return false;
+    final rest = local.substring(hint.length);
+    if (rest.isEmpty) return true;
+    final ambiguous = _byHint[hint]!.ambiguous;
+    final gap = RegExp(r'^[.\-_0-9]').hasMatch(rest);
+    if (!ambiguous) return gap || hint.length >= 6;
+    return gap &&
+        rest
+            .split(_separatorsAndDigits)
+            .where((t) => t.isNotEmpty)
+            .every(_paymentSuffixes.contains);
+  }
+
+  bool _nameFits(String alias, String name) {
+    if (name == alias) return true;
+    if (!name.startsWith('$alias ')) return false;
+    if (!_byAlias[alias]!.ambiguous) return true;
+    return name
+        .substring(alias.length + 1)
+        .split(' ')
+        .every(_businessWords.contains);
   }
 
   static Merchant? _longest(

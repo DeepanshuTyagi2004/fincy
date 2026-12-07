@@ -63,6 +63,59 @@ void main() {
     });
   });
 
+  test('people never read as merchants', () {
+    const upi = [
+      'dhananjay@oksbi',
+      'dhanush123@paytm',
+      'zara.khan@ybl',
+      'miraj.patel@ybl',
+      'simple.mehta@ybl',
+      'credit.ravi@ybl',
+      'akshaybata@ybl',
+      'jacko@ybl',
+      'shellyjain@okaxis',
+      'titanya@ybl',
+      'jiology@ybl',
+      'apple.sharma@ybl',
+      'sigla@ybl',
+      'kessar@ybl',
+      'chalosu@ybl',
+    ];
+    for (final id in upi) {
+      expect(dir.match(upiId: id), isNull, reason: id);
+    }
+    const names = [
+      'ZARA KHAN',
+      'DHAN LAKSHMI',
+      'DHAN RAJ',
+      'OLA SHARMA',
+      'JIO KUMAR',
+      'CRED KUMAR',
+      'SHELL SHARMA',
+      'APPLE DEVI',
+      'AMUL KUMARI',
+      'UBER SINGH',
+      'LIC KUMAR',
+    ];
+    for (final name in names) {
+      expect(dir.match(counterparty: name), isNull, reason: name);
+    }
+  });
+
+  test('strict forms still match real brands', () {
+    expect(dir.match(upiId: 'swiggy.order@ybl')?.id, 'swiggy');
+    expect(dir.match(upiId: 'zomato-order@ybl')?.id, 'zomato');
+    expect(dir.match(upiId: 'blinkitjkb.rzp@ybl')?.id, 'blinkit');
+    expect(dir.match(upiId: 'swiggy7@ybl')?.id, 'swiggy');
+    expect(dir.match(upiId: 'jio.pay@ybl')?.id, 'jio');
+    expect(dir.match(upiId: 'uber_pg2@ybl')?.id, 'uber');
+    expect(dir.match(upiId: 'jio@ybl')?.id, 'jio');
+    expect(dir.match(counterparty: 'OLA CABS')?.id, 'ola');
+    expect(dir.match(counterparty: 'CRED CLUB')?.id, 'cred');
+    expect(dir.match(counterparty: 'SHELL INDIA PETROLEUM')?.id, 'shell');
+    expect(dir.match(counterparty: 'SWIGGY ANY WORDS')?.id, 'swiggy');
+  });
+
   test('keywords categorise unknown shops', () {
     expect(keywordCategory('MOINUR VEGETABLE SUPPLIER'), 'groceries');
     expect(keywordCategory('MAGGI HOTSPOT CAFE'), 'food');
