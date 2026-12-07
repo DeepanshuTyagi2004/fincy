@@ -10,6 +10,10 @@ abstract final class FirstRunTokens {
   /// The most of the content's height each soft scroll edge may cover.
   static const double edgeFadeMaxShare = .5;
 
+  /// The least height the hero art (wordmark and rings) shrinks to so the
+  /// hero fits without scrolling; below this it keeps the size and scrolls.
+  static const double heroArtMin = 160;
+
   /// Ring box sizes (prototype `rings(size)`).
   static const double signInRings = 248;
   static const double otpRings = 264;

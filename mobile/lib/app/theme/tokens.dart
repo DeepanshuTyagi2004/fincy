@@ -83,6 +83,9 @@ abstract final class Sizes {
   /// Pill and its icon (`.pill`), and the day label chip under the week chart.
   static const double pillHeight = 32;
   static const double pillIcon = 14;
+
+  /// A third-party brand mark inside a button (the Google "G").
+  static const double brandMark = 22;
   static const double dayChipHeight = 22;
 
   /// Large icon tile on the detail screen, its icon, and a detail row's icon.

@@ -1396,7 +1396,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInTagline2 => 'Split it without the maths.';
 
   @override
-  String get signInTruecaller => 'Continue with Truecaller';
+  String get signInTruecaller => 'One-tap login';
 
   @override
   String get signInPhoneHint => 'Mobile number';

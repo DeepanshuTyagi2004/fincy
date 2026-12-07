@@ -14,6 +14,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
+import '../../widgets/google_mark.dart';
 import '../../widgets/orb.dart';
 import '../../widgets/rings.dart';
 import 'auth_widgets.dart';
@@ -44,13 +45,21 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     unawaited(_probe());
   }
 
+  /// Asks Android which number this phone has. Picking one goes straight on
+  /// with Truecaller when the device can; closing the picker leaves the
+  /// one-tap button and the number field.
   Future<void> _probe() async {
     final controller = ref.read(signInControllerProvider.notifier);
     final available = await controller.truecallerAvailable();
     final hint = await controller.phoneHint();
     if (!mounted) return;
     setState(() => _truecaller = available);
-    if (hint != null && _phone.text.isEmpty) _phone.text = hint;
+    if (hint == null) return;
+    if (_phone.text.isEmpty) _phone.text = hint;
+    if (available && !ref.read(signInControllerProvider).busy) {
+      setState(() => _pressed = _Method.truecaller);
+      unawaited(controller.truecaller());
+    }
   }
 
   @override
@@ -87,6 +96,8 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       String label,
       VoidCallback action, {
       IconData? icon,
+      Widget? leading,
+      bool iconOnly = false,
       FincyButtonKind kind = FincyButtonKind.secondary,
       bool expand = true,
     }) {
@@ -97,6 +108,8 @@ class _SignInPageState extends ConsumerState<SignInPage> {
         child: FincyButton(
           label: label,
           icon: icon,
+          leading: leading,
+          iconOnly: iconOnly,
           kind: kind,
           expand: expand,
           busy: busy,
@@ -109,6 +122,43 @@ class _SignInPageState extends ConsumerState<SignInPage> {
         ),
       );
     }
+
+    final phone = Row(
+      children: [
+        Expanded(
+          child: AuthField(
+            controller: _phone,
+            hint: l10n.signInPhoneHint,
+            label: l10n.signInPhoneLabel,
+            prefix: '+91',
+            maxLength: phoneDigits,
+            keyboardType: TextInputType.phone,
+            autofillHints: const [AutofillHints.telephoneNumberNational],
+            formatters: [FilteringTextInputFormatter.digitsOnly],
+          ),
+        ),
+        const SizedBox(width: Space.s8),
+        button(
+          _Method.otp,
+          l10n.signInGetOtp,
+          () => controller.sendOtp(_phone.text),
+          expand: false,
+        ),
+      ],
+    );
+    final divider = Row(
+      children: [
+        Expanded(child: Divider(color: colors.glassLine)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.s12),
+          child: Text(
+            l10n.signInOr,
+            style: text.bodyMedium!.copyWith(color: colors.text3),
+          ),
+        ),
+        Expanded(child: Divider(color: colors.glassLine)),
+      ],
+    );
 
     return FirstRunScaffold(
       hero: FirstRunHero(
@@ -149,51 +199,40 @@ class _SignInPageState extends ConsumerState<SignInPage> {
         ),
       ),
       actions: [
+        phone,
+        divider,
+        // One-tap and Google share a row so the block stays short and the
+        // hero above never has to scroll.
         if (_truecaller)
+          Row(
+            children: [
+              Expanded(
+                child: button(
+                  _Method.truecaller,
+                  l10n.signInTruecaller,
+                  controller.truecaller,
+                  icon: Icons.smartphone_outlined,
+                  kind: FincyButtonKind.primary,
+                ),
+              ),
+              const SizedBox(width: Space.s8),
+              button(
+                _Method.google,
+                l10n.signInGoogle,
+                controller.google,
+                leading: const GoogleMark(),
+                iconOnly: true,
+                expand: false,
+              ),
+            ],
+          )
+        else
           button(
-            _Method.truecaller,
-            l10n.signInTruecaller,
-            controller.truecaller,
-            icon: Icons.smartphone_outlined,
-            kind: FincyButtonKind.primary,
+            _Method.google,
+            l10n.signInGoogle,
+            controller.google,
+            leading: const GoogleMark(),
           ),
-        Row(
-          children: [
-            Expanded(
-              child: AuthField(
-                controller: _phone,
-                hint: l10n.signInPhoneHint,
-                label: l10n.signInPhoneLabel,
-                prefix: '+91',
-                maxLength: phoneDigits,
-                keyboardType: TextInputType.phone,
-                autofillHints: const [AutofillHints.telephoneNumberNational],
-                formatters: [FilteringTextInputFormatter.digitsOnly],
-              ),
-            ),
-            const SizedBox(width: Space.s8),
-            button(
-              _Method.otp,
-              l10n.signInGetOtp,
-              () => controller.sendOtp(_phone.text),
-              expand: false,
-            ),
-          ],
-        ),
-        Row(
-          children: [
-            Expanded(child: Divider(color: colors.glassLine)),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.s12),
-              child: Text(
-                l10n.signInOr,
-                style: text.bodyMedium!.copyWith(color: colors.text3),
-              ),
-            ),
-            Expanded(child: Divider(color: colors.glassLine)),
-          ],
-        ),
-        button(_Method.google, l10n.signInGoogle, controller.google),
         if (apple)
           button(
             _Method.apple,

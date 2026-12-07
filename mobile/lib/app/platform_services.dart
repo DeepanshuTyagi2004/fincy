@@ -59,12 +59,20 @@ class PlatformSignInService implements SignInService {
     try {
       if (!_truecallerStarted) {
         _truecallerStarted = true;
-        await TcSdk.initializeSDK(
-          sdkOption: TcSdkOptions.OPTION_VERIFY_ONLY_TC_USERS,
+        // truecaller_sdk 1.2.0's Android side never answers initializeSDK
+        // (nor the set* calls below), so awaiting them hangs for ever.
+        // Platform calls run in order, so the next call sees the SDK ready.
+        unawaited(
+          TcSdk.initializeSDK(
+            sdkOption: TcSdkOptions.OPTION_VERIFY_ONLY_TC_USERS,
+          ),
         );
       }
-      return await TcSdk.isOAuthFlowUsable == true;
-    } on Object {
+      final usable = await TcSdk.isOAuthFlowUsable == true;
+      if (kDebugMode) debugPrint('truecaller: isOAuthFlowUsable=$usable');
+      return usable;
+    } on Object catch (e) {
+      if (kDebugMode) debugPrint('truecaller: init failed ${e.runtimeType}: $e');
       return false;
     }
   }
@@ -78,9 +86,10 @@ class PlatformSignInService implements SignInService {
         throw const SignInFailure(SignInFailureKind.unavailable);
       }
       _verifier = verifier;
-      await TcSdk.setOAuthState(base64Url.encode(_randomBytes(16)));
-      await TcSdk.setOAuthScopes(['phone', 'openid']);
-      await TcSdk.setCodeChallenge(challenge);
+      // Never answered by the plugin (see truecallerAvailable): don't await.
+      unawaited(TcSdk.setOAuthState(base64Url.encode(_randomBytes(16))));
+      unawaited(TcSdk.setOAuthScopes(['phone', 'openid']));
+      unawaited(TcSdk.setCodeChallenge(challenge));
       // No answer from the SDK must not leave the screen busy for ever.
       final first = TcSdk.streamCallbackData.first.timeout(
         const Duration(minutes: 2),

@@ -2392,10 +2392,10 @@ abstract class AppLocalizations {
   /// **'Split it without the maths.'**
   String get signInTagline2;
 
-  /// Truecaller one-tap button.
+  /// Truecaller one-tap sign-in button.
   ///
   /// In en, this message translates to:
-  /// **'Continue with Truecaller'**
+  /// **'One-tap login'**
   String get signInTruecaller;
 
   /// Phone field hint on sign-in.
