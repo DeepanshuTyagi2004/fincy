@@ -103,6 +103,8 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
                       onChanged: (_) => setState(() => _failure = null),
                       decoration: InputDecoration(
                         labelText: l10n.splitsJoinField,
+                        // Centred like the code typed under it.
+                        floatingLabelAlignment: FloatingLabelAlignment.center,
                         counterText: '',
                       ),
                     ),

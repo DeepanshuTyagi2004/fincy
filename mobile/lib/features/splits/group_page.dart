@@ -143,6 +143,8 @@ class _Content extends StatelessWidget {
               ],
             ),
           ),
+          // Clear of the node travelling on the outer ring.
+          const SizedBox(height: Space.s8),
           Center(
             child: Text(
               '${group.name} · ${l10n.splitsMembersCount(group.members.length)}',

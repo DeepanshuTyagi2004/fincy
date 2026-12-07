@@ -87,41 +87,40 @@ class _Content extends StatelessWidget {
         : l10n.splitsSettledWith(person.name);
 
     return PinnedBody(
-      centre: true,
       actions: FincyButton(
         label: l10n.splitsSettleUp,
         onPressed: () =>
             context.push(Routes.settleOf(person.id, groupId: groupId)),
       ),
+      hero: Center(
+        child: Rings(
+          size: SplitsTokens.settleRings,
+          ringCount: 2,
+          center: PersonOrb(
+            id: person.id,
+            hue: person.hue,
+            size: SplitsTokens.personOrb,
+          ),
+          satellites: [
+            RingSatellite(
+              angle: SplitsTokens.personMeAngle,
+              child: PersonOrb(id: 'me', size: SplitsTokens.chipRingOrb),
+            ),
+            if (net != 0)
+              RingSatellite(
+                angle: SplitsTokens.personChipAngle,
+                child: Satellite(
+                  label: balanceCaption(l10n, net),
+                  value:
+                      '${net > 0 ? '+' : '−'}${formatRupees(Paise(net.abs()))}',
+                ),
+              ),
+          ],
+        ),
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: Rings(
-              size: SplitsTokens.settleRings,
-              ringCount: 2,
-              center: PersonOrb(
-                id: person.id,
-                hue: person.hue,
-                size: SplitsTokens.personOrb,
-              ),
-              satellites: [
-                RingSatellite(
-                  angle: SplitsTokens.personMeAngle,
-                  child: PersonOrb(id: 'me', size: SplitsTokens.chipRingOrb),
-                ),
-                if (net != 0)
-                  RingSatellite(
-                    angle: SplitsTokens.personChipAngle,
-                    child: Satellite(
-                      label: balanceCaption(l10n, net),
-                      value:
-                          '${net > 0 ? '+' : '−'}${formatRupees(Paise(net.abs()))}',
-                    ),
-                  ),
-              ],
-            ),
-          ),
           const SizedBox(height: Space.s16),
           Text(
             person.name,
