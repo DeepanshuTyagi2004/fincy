@@ -9,12 +9,16 @@ import '../../app/import_controller.dart';
 import '../../app/onboarding_flag.dart';
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/first_run_tokens.dart';
+import '../../app/theme/rings_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../platform/contract.g.dart' show SmsPermissionStateMsg;
 import '../../widgets/fincy_button.dart';
+import '../../widgets/first_run_scaffold.dart';
+import '../../widgets/glass_panel.dart';
+import '../../widgets/rings.dart';
 import 'onboarding_flow.dart';
-import 'onboarding_layout.dart';
 
 /// The prominent disclosure that comes right before the system SMS prompt
 /// (`GOOGLE_PLAY_COMPLIANCE.md` §2.3). "Allow SMS access" is the only thing
@@ -122,16 +126,71 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
         : _declined
         ? l10n.disclosureDeclined
         : null;
-    return OnboardingLayout(
-      title: l10n.disclosureTitle,
-      content: [
-        _Point(Icons.sms_outlined, l10n.disclosureReads),
-        _Point(Icons.shield_outlined, l10n.disclosureIgnores),
-        _Point(Icons.phone_android_outlined, l10n.disclosureStays),
-        _Point(Icons.cloud_off_outlined, l10n.disclosureLeaves),
+    final text = Theme.of(context).textTheme;
+    final colors = context.fincyColors;
+    return FirstRunScaffold(
+      hero: FirstRunHero(
+        title: l10n.disclosureTitle,
+        titleStyle: text.headlineMedium,
+        rings: Rings(
+          animate: ref.watch(ambientMotionProvider),
+          size: FirstRunTokens.smsRings,
+          ringCount: RingTokens.minCount,
+          center: const FirstRunDisc(
+            icon: Icons.sms_outlined,
+            diameter: FirstRunTokens.discSms,
+          ),
+          satellites: [
+            firstRunSatellite(
+              FirstRunTokens.chipAngles[0],
+              l10n.disclosureChipBank,
+              teal: true,
+              ring: 2,
+            ),
+            firstRunSatellite(
+              FirstRunTokens.chipAngles[1],
+              l10n.disclosureChipOtp,
+              ring: 2,
+            ),
+            firstRunSatellite(
+              FirstRunTokens.chipAngles[2],
+              l10n.disclosureChipChats,
+              ring: 2,
+            ),
+            firstRunSatellite(
+              FirstRunTokens.chipAngles[3],
+              l10n.lockChipPhone,
+              teal: true,
+              ring: 2,
+            ),
+          ],
+        ),
+      ),
+      body: [
+        _Point(
+          Icons.check_circle_outline,
+          l10n.disclosureReadsHead,
+          l10n.disclosureReads,
+          colors.accent,
+        ),
+        _Point(
+          Icons.block,
+          l10n.disclosureNeverHead,
+          l10n.disclosureIgnores,
+          colors.text2,
+        ),
+        GlassPanel(
+          kind: GlassKind.solid,
+          radius: Radii.tile,
+          padding: const EdgeInsets.all(Space.s16),
+          child: Text(
+            '${l10n.disclosureStays} ${l10n.disclosureLeaves}',
+            style: text.bodySmall!.copyWith(color: colors.text2),
+          ),
+        ),
         if (note != null) ...[
-          const SizedBox(height: Space.s8),
-          OnboardingText(note, liveRegion: true),
+          const SizedBox(height: Space.s12),
+          FirstRunText(note, liveRegion: true),
         ],
       ],
       actions: [
@@ -157,29 +216,47 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
   }
 }
 
-/// One disclosure point: an icon and a sentence.
+/// One disclosure group: a coloured glyph, a bold heading and a sentence, on
+/// glass.
 class _Point extends StatelessWidget {
-  const _Point(this.icon, this.text);
+  const _Point(this.icon, this.head, this.text, this.tint);
 
   final IconData icon;
+  final String head;
   final String text;
+  final Color tint;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
+    final style = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ExcludeSemantics(
-            child: Icon(icon, size: Sizes.tileIcon, color: colors.accent),
-          ),
-          const SizedBox(width: Space.s12),
-          Expanded(
-            child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
-          ),
-        ],
+      padding: const EdgeInsets.only(bottom: Space.s12),
+      child: GlassPanel(
+        kind: GlassKind.solid,
+        radius: Radii.tile,
+        padding: const EdgeInsets.all(Space.s16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ExcludeSemantics(
+              child: Icon(icon, size: Sizes.tileIcon, color: tint),
+            ),
+            const SizedBox(width: Space.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(head, style: style.titleMedium),
+                  Text(
+                    text,
+                    style: style.bodyMedium!.copyWith(color: colors.text2),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

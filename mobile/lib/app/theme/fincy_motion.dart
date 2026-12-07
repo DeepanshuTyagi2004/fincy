@@ -3,6 +3,10 @@ import 'package:flutter/animation.dart';
 /// Motion tokens from docs/design/fincy-theme/MOTION.md §2.
 abstract final class FincyDurations {
   static const Duration xs = Duration(milliseconds: 120);
+
+  /// The shortest a "Try again" shows its running state, so a quick failure
+  /// is still seen as a new attempt.
+  static const Duration retryHold = Duration(milliseconds: 900);
   static const Duration s = Duration(milliseconds: 200);
   static const Duration m = Duration(milliseconds: 320);
   static const Duration l = Duration(milliseconds: 480);

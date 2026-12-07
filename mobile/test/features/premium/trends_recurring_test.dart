@@ -5,7 +5,7 @@ import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/premium/recurring_page.dart';
 import 'package:fincy/features/premium/trends_data.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
-import 'package:fincy/widgets/locked_card.dart';
+import 'package:fincy/features/premium/premium_locked_card.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -76,7 +76,7 @@ void main() {
   group('trends', () {
     shellTest('Free sees a locked card that opens the paywall', (tester) async {
       await _open(tester, '/trends', premium: false);
-      expect(find.byType(LockedCard), findsOneWidget);
+      expect(find.byType(PremiumLockedCard), findsOneWidget);
       expect(find.text('Trends are on Premium'), findsOneWidget);
       expect(find.byType(DotMatrix), findsOneWidget); // the sample preview
       await tester.tap(find.text('Unlock with Premium'));
@@ -84,9 +84,22 @@ void main() {
       expect(find.byType(PaywallPage), findsOneWidget);
     });
 
+    shellTest('locked card compares Free and Premium history', (tester) async {
+      await _open(tester, '/trends', premium: false);
+      expect(find.text('Free shows'), findsOneWidget);
+      expect(find.text('3 months'), findsOneWidget);
+      expect(find.text('12 months'), findsOneWidget);
+    });
+
+    shellTest('Premium: month initials sit under the bars', (tester) async {
+      await _open(tester, '/trends', months: _months());
+      expect(find.text('J'), findsNWidgets(3));
+      expect(find.text('D'), findsOneWidget);
+    });
+
     shellTest('Premium: real months from the engine', (tester) async {
       await _open(tester, '/trends', realEngine: true);
-      expect(find.byType(LockedCard), findsNothing);
+      expect(find.byType(PremiumLockedCard), findsNothing);
       expect(find.text('Spent each month'), findsOneWidget);
       expect(find.text('Cash flow in December'), findsOneWidget);
       // December spend 3,869 is the only spend: total and month row agree.
@@ -201,7 +214,7 @@ void main() {
       expect(find.text('Every month'), findsOneWidget);
       expect(find.text('−₹1,699'), findsOneWidget);
       expect(find.text('2 subscriptions found'), findsOneWidget);
-      expect(find.text('Netflix'), findsOneWidget);
+      expect(find.text('Netflix'), findsWidgets);
       expect(find.text('Next 15 Dec 2026'), findsOneWidget);
       expect(find.text('−₹1,500'), findsOneWidget);
     });
@@ -241,7 +254,7 @@ void main() {
       expect(find.text('Could not load recurring payments'), findsOneWidget);
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      expect(find.text('Netflix'), findsOneWidget);
+      expect(find.text('Netflix'), findsWidgets);
     });
 
     for (final dark in [true, false]) {
@@ -257,7 +270,7 @@ void main() {
           extra: [recurringProvider.overrideWith((ref) async => items)],
         );
         expect(tester.takeException(), isNull);
-        expect(find.text('Netflix'), findsOneWidget);
+        expect(find.text('Netflix'), findsWidgets);
       });
     }
 

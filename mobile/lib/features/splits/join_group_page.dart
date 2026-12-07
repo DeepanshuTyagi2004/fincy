@@ -65,14 +65,8 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
         children: [
           SplitsHeader(title: l10n.splitsJoinGroup),
           Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s8,
-                Space.screen,
-                FincyContentInset.of(context) + Space.s16,
-              ),
-              child: Column(
+            child: PinnedBody(
+              body: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Semantics(
@@ -87,7 +81,12 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
                     l10n.splitsJoinBody,
                     style: text.bodyLarge!.copyWith(color: colors.text2),
                   ),
-                  const SizedBox(height: Space.s24),
+                ],
+              ),
+              actions: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   GlassPanel(
                     padding: const EdgeInsets.all(Space.s16),
                     child: TextField(
@@ -109,7 +108,7 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
                     ),
                   ),
                   if (failure != null) ...[
-                    const SizedBox(height: Space.s16),
+                    const SizedBox(height: Space.s12),
                     Semantics(
                       liveRegion: true,
                       child: Text(
@@ -118,7 +117,7 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: Space.s24),
+                  const SizedBox(height: Space.s16),
                   FincyButton(
                     label: l10n.splitsJoinAction,
                     onPressed: _busy || _code.text.length != inviteCodeLength

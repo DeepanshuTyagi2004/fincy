@@ -7,6 +7,11 @@ abstract final class PremiumTokens {
 
   /// Plan option radio and its border.
   static const double satelliteAngle = 300;
+  static const double splitsSatelliteAngle = 70;
+  static const double spinnerStroke = 2.5;
+
+  static const int maxSatellites = 5;
+  static const int satelliteRing = 3;
 
   static const double radio = 24;
   static const double radioDot = 10;
@@ -18,4 +23,13 @@ abstract final class PremiumTokens {
   static const double barStep = 24;
   static const double barRadius = 3.4;
   static const int months = 12;
+}
+
+/// Compare chips under the locked card ("Free shows 3 months").
+abstract final class PremiumLockTokens {
+  static const double chipRadius = 16;
+  static const double previewRowGap = 12;
+  static const double previewDot = 36;
+  static const double previewLine = 10;
+  static const List<int> trendsBars = [4, 3, 4, 5, 4, 3, 5, 4, 3, 4, 5, 6];
 }

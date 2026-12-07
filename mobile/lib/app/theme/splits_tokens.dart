@@ -20,6 +20,9 @@ abstract final class SplitsTokens {
   static const double arcRadius = 100;
   static const int waitSeconds = 10;
 
+  /// Dots in the countdown arc; it drains as the seconds pass.
+  static const int arcDots = 60;
+
   /// Angles (degrees, 0 = top) of the member orbs on the group rings.
   static const List<double> orbAngles = [0, 70, 160, 250, 310];
 
@@ -27,6 +30,11 @@ abstract final class SplitsTokens {
   static const double settleMeAngle = 180;
   static const double blockAngleA = 70;
   static const double blockAngleB = 250;
+
+  /// Person screen rings: the user's small orb and the balance chip.
+  static const double chipRingOrb = 36;
+  static const double personMeAngle = 50;
+  static const double personChipAngle = 235;
 
   /// Members shown on the group rings before the rest are left out.
   static const int maxRingOrbs = 5;

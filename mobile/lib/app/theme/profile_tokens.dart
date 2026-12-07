@@ -31,14 +31,7 @@ abstract final class ProfileTokens {
   static const int emailMaxLength = 120;
 }
 
-/// Lock screen (prototype `lock`).
+/// The Touch-to-unlock card on the lock screen (prototype `.bio`).
 abstract final class LockPageTokens {
-  static const double ringsSize = 272;
-  static const double orb = 128;
   static const double cardIcon = 64;
-
-  /// Where the three chips sit on the outer ring (degrees, 0 = top).
-  static const double lockedAngle = 322;
-  static const double phoneAngle = 50;
-  static const double hiddenAngle = 214;
 }

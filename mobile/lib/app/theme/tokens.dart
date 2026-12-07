@@ -34,6 +34,10 @@ abstract final class Sizes {
   /// Primary button height (the prototype's `.btn`).
   static const double button = 56;
 
+  /// Spinner inside a loading button, and its stroke.
+  static const double buttonSpinner = 20;
+  static const double buttonSpinnerStroke = 2;
+
   /// Round icon tile in a list row (`.tc`) and the icon inside it.
   static const double tile = 46;
   static const double tileIcon = 20;
@@ -143,4 +147,9 @@ abstract final class TextScaling {
   /// From this text scale on, side-by-side buttons stack so a long word such as
   /// "category" is never squeezed into half the width.
   static const double stackButtons = 1.25;
+}
+
+/// Section header: the widest share of the row a text action may take.
+abstract final class SectionHeaderTokens {
+  static const double actionShare = .45;
 }

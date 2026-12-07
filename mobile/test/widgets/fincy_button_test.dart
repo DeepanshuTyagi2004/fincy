@@ -11,6 +11,7 @@ Widget _button({
   String label = 'Allow SMS access',
   IconData? icon,
   bool expand = true,
+  bool loading = false,
 }) => Scaffold(
   body: Center(
     child: FincyButton(
@@ -19,6 +20,7 @@ Widget _button({
       kind: kind,
       icon: icon,
       expand: expand,
+      loading: loading,
     ),
   ),
 );
@@ -27,6 +29,7 @@ double _scale(WidgetTester tester) =>
     tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale;
 
 void main() {
+  _busyTests();
   testWidgets('destructive uses the error colour on a clear fill', (
     tester,
   ) async {
@@ -121,5 +124,63 @@ void main() {
       padding: notch,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('loading shows a spinner, swaps the icon and ignores taps', (
+    tester,
+  ) async {
+    var taps = 0;
+    await pumpFincy(
+      tester,
+      _button(
+        onPressed: () => taps++,
+        icon: Icons.check,
+        loading: true,
+      ),
+      settle: false,
+    );
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsNothing);
+    await tester.tap(find.text('Allow SMS access'));
+    expect(taps, 0);
+  });
+
+  testWidgets('not loading has no spinner and taps work', (tester) async {
+    var taps = 0;
+    await pumpFincy(tester, _button(onPressed: () => taps++));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.tap(find.text('Allow SMS access'));
+    expect(taps, 1);
+  });
+}
+
+void _busyTests() {
+  testWidgets('busy shows a spinner, full strength, and ignores taps', (
+    tester,
+  ) async {
+    var taps = 0;
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: FincyButton(label: 'Trying', busy: true, onPressed: () => taps++),
+      ),
+      settle: false,
+    );
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(find.text('Trying'));
+    expect(taps, 0);
+    expect(tester.widget<Opacity>(find.byType(Opacity).first).opacity, 1);
+  });
+
+  testWidgets('busy under reduced motion shows no spinner', (tester) async {
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: FincyButton(label: 'Trying', busy: true, onPressed: () {}),
+      ),
+      disableAnimations: true,
+    );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 }
