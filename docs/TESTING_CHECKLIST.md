@@ -81,7 +81,7 @@ For each supported bank or provider template:
 
 ## Smart ledger (unit and integration tests)
 - [ ] **New template:** its positive fixture, a promo or declined negative, and the safety cases (amount equal to balance, wrong verb, amount of ₹1 crore or more fall back to the unsure reader). Gate fixtures include hyphenless senders and a 5-character hyphenless header (rejected).
-- [ ] **Generic fallback:** reads a directed message as unsure; no direction gives `needsReview`; promos and declines never reach it; "Looks right" clears the unsure mark and survives a rescan.
+- [ ] **Generic fallback:** reads a directed message as unsure; no direction gives `needsReview`; promos and declines never reach it; "Looks right" clears the unsure mark and survives a rescan; a read from an unlisted sender stays `needsReview` (out of totals) until "Looks right", and a bank SMS for the same payment counts only once; "Not a payment" leaves totals, review and unsure, and Undo restores it.
 - [ ] **Companion SMS:** `XXX773` and `XX2773` merge; different bank, amount, direction or more than 10 minutes do not; two real same-amount payments stay two rows.
 - [ ] **Rescan:** runs once after a bundle version rise; stored messages are skipped, skeletons that now parse are upgraded, transaction ids, decisions and budgets are unchanged.
 - [ ] **Merchant entry:** every alias matches its sample (data-driven test); ambiguous names (a common first name as a UPI ID) are not read as brands.
