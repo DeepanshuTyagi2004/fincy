@@ -11,9 +11,11 @@ import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/orb.dart';
 import '../../widgets/pill.dart';
+import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import '../shell/not_found_page.dart';
 import '../splits/upi.dart';
@@ -62,18 +64,27 @@ class SettingsPage extends ConsumerWidget {
       children: [
         Row(
           children: [
-            Orb(
-              id: 'me',
-              hue: user?.orbHue,
-              size: ProfileTokens.smallOrb,
-              label: l10n.profileOrbLabel,
+            Rings(
+              size: ProfileTokens.settingsRings,
+              ringCount: 2,
+              center: Orb(
+                id: 'me',
+                hue: user?.orbHue,
+                size: ProfileTokens.smallOrb,
+                label: l10n.profileOrbLabel,
+              ),
             ),
-            const SizedBox(width: Space.s16),
+            const SizedBox(width: Space.s8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(user?.name ?? '', style: text.titleLarge),
+                  Text(
+                    user?.name ?? '',
+                    maxLines: ProfileTokens.nameMaxLines,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleLarge,
+                  ),
                   if (user?.phone != null)
                     Text(
                       user!.phone!,
@@ -99,20 +110,32 @@ class SettingsPage extends ConsumerWidget {
                     child: Text(l10n.settingsTheme, style: text.titleMedium),
                   ),
                   const SizedBox(height: Space.s8),
-                  Wrap(
-                    spacing: Space.s8,
-                    runSpacing: Space.s8,
-                    children: [
-                      for (final c in ThemeChoice.values)
-                        ChoiceChip(
-                          label: Text(_themeLabel(l10n, c)),
-                          selected: c == choice,
-                          onSelected: (_) => runGuarded(
-                            context,
-                            () => ref.read(themeChoiceProvider.notifier).set(c),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<ThemeChoice>(
+                      segments: [
+                        for (final c in ThemeChoice.values)
+                          ButtonSegment(
+                            value: c,
+                            label: Text(
+                              _themeLabel(l10n, c),
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
                           ),
+                      ],
+                      selected: {choice},
+                      showSelectedIcon: false,
+                      style: const ButtonStyle(
+                        padding: WidgetStatePropertyAll(
+                          EdgeInsets.symmetric(horizontal: Space.s4),
                         ),
-                    ],
+                      ),
+                      onSelectionChanged: (s) => runGuarded(
+                        context,
+                        () => ref.read(themeChoiceProvider.notifier).set(s.first),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -417,41 +440,95 @@ class _ConfirmScreenState extends State<_ConfirmScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    return ProfileFrame(
+    return ProfileFrame.state(
       title: widget.title,
-      children: [
-        Text(widget.title, style: text.headlineMedium),
-        const SizedBox(height: Space.s8),
-        Text(
-          widget.message,
-          style: text.bodyMedium!.copyWith(color: context.fincyColors.text2),
-        ),
-        ...widget.extra,
-        const SizedBox(height: Space.s24),
-        FincyButton(
-          label: widget.confirmLabel,
-          kind: widget.destructive
-              ? FincyButtonKind.destructive
-              : FincyButtonKind.primary,
-          onPressed: _busy ? null : () => _run(widget.action),
-        ),
-        if (widget.secondAction != null) ...[
+      state: _PinnedActions(
+        top: [
+          Center(
+            child: Rings(
+              size: ProfileTokens.pageRings,
+              ringCount: 2,
+              center: Icon(
+                widget.destructive
+                    ? Icons.warning_amber_rounded
+                    : Icons.logout,
+                size: ProfileTokens.pageOrb / 2,
+                color: widget.destructive
+                    ? context.fincyColors.error
+                    : context.fincyColors.accent,
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.s16),
+          Text(widget.title, style: text.headlineMedium),
+          const SizedBox(height: Space.s8),
+          Text(
+            widget.message,
+            style: text.bodyMedium!.copyWith(color: context.fincyColors.text2),
+          ),
+          ...widget.extra,
+        ],
+        bottom: [
+          FincyButton(
+            label: widget.confirmLabel,
+            kind: widget.destructive
+                ? FincyButtonKind.destructive
+                : FincyButtonKind.primary,
+            onPressed: _busy ? null : () => _run(widget.action),
+          ),
+          if (widget.secondAction != null) ...[
+            const SizedBox(height: Space.s12),
+            FincyButton(
+              label: widget.secondLabel!,
+              kind: FincyButtonKind.secondary,
+              onPressed: _busy ? null : () => _run(widget.secondAction!),
+            ),
+          ],
           const SizedBox(height: Space.s12),
           FincyButton(
-            label: widget.secondLabel!,
-            kind: FincyButtonKind.secondary,
-            onPressed: _busy ? null : () => _run(widget.secondAction!),
+            label: l10n.cancel,
+            kind: FincyButtonKind.text,
+            onPressed: _busy ? null : () => context.pop(),
           ),
         ],
-        const SizedBox(height: Space.s12),
-        FincyButton(
-          label: l10n.cancel,
-          kind: FincyButtonKind.text,
-          onPressed: _busy ? null : () => context.pop(),
-        ),
-      ],
+      ),
     );
   }
+}
+
+/// A scrolling body whose [bottom] actions sit at the foot of the screen when
+/// the content is short, and scroll with it when it is long.
+class _PinnedActions extends StatelessWidget {
+  const _PinnedActions({required this.top, required this.bottom});
+
+  final List<Widget> top;
+  final List<Widget> bottom;
+
+  @override
+  Widget build(BuildContext context) => CustomScrollView(
+    slivers: [
+      SliverFillRemaining(
+        hasScrollBody: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            Space.screen,
+            Space.s8,
+            Space.screen,
+            FincyContentInset.of(context) + Space.s24,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ...top,
+              const Spacer(),
+              const SizedBox(height: Space.s24),
+              ...bottom,
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 /// Apple's page for cancelling a subscription.
@@ -508,26 +585,39 @@ class _DeleteSectionState extends ConsumerState<_DeleteSection> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     if (_dataRemains) {
-      return ProfileFrame(
+      final text = Theme.of(context).textTheme;
+      return ProfileFrame.state(
         title: l10n.deleteDataRemainsTitle,
-        children: [
-          Text(
-            l10n.deleteDataRemainsTitle,
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          const SizedBox(height: Space.s8),
-          Text(
-            l10n.deleteDataRemainsMessage,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
-          ),
-          const SizedBox(height: Space.s24),
-          FincyButton(
-            label: l10n.deleteDataRemainsContinue,
-            onPressed: ref.read(accountActionsProvider).leave,
-          ),
-        ],
+        state: _PinnedActions(
+          top: [
+            Center(
+              child: Rings(
+                size: ProfileTokens.pageRings,
+                ringCount: 2,
+                center: Icon(
+                  Icons.info_outline,
+                  size: ProfileTokens.pageOrb / 2,
+                  color: context.fincyColors.accent,
+                ),
+              ),
+            ),
+            const SizedBox(height: Space.s16),
+            Text(l10n.deleteDataRemainsTitle, style: text.headlineMedium),
+            const SizedBox(height: Space.s8),
+            Text(
+              l10n.deleteDataRemainsMessage,
+              style: text.bodyMedium!.copyWith(
+                color: context.fincyColors.text2,
+              ),
+            ),
+          ],
+          bottom: [
+            FincyButton(
+              label: l10n.deleteDataRemainsContinue,
+              onPressed: ref.read(accountActionsProvider).leave,
+            ),
+          ],
+        ),
       );
     }
     final entitlement = ref.watch(entitlementProvider);

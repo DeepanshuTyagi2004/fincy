@@ -6,7 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/auth/auth_state.dart';
 import '../../app/providers.dart';
 import '../../app/theme/first_run_tokens.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/profile_tokens.dart';
+import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/glass_panel.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
 import '../../widgets/orb.dart';
@@ -64,7 +68,7 @@ class _LockPageState extends ConsumerState<LockPage> {
     return FirstRunScaffold(
       hero: FirstRunHero(
         title: l10n.lockTitle,
-        subtitle: l10n.lockBody,
+        subtitle: l10n.lockWelcome,
         rings: Rings(
           animate: ref.watch(ambientMotionProvider),
           size: FirstRunTokens.lockRings,
@@ -88,6 +92,7 @@ class _LockPageState extends ConsumerState<LockPage> {
         ),
       ),
       body: [
+        const _TouchCard(),
         if (_noLock) AuthError(l10n.lockUnavailable),
         if (_failed) AuthError(l10n.lockFailed),
       ],
@@ -103,6 +108,54 @@ class _LockPageState extends ConsumerState<LockPage> {
           onPressed: _busy ? null : () => unawaited(_unlock()),
         ),
       ],
+    );
+  }
+}
+
+/// The prototype's "Touch to unlock" card under the title.
+class _TouchCard extends StatelessWidget {
+  const _TouchCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final colors = context.fincyColors;
+    return GlassPanel(
+      padding: const EdgeInsets.all(Space.s16),
+      child: Row(
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.accentSoft,
+              shape: BoxShape.circle,
+              border: Border.all(color: colors.accent),
+            ),
+            child: SizedBox.square(
+              dimension: LockPageTokens.cardIcon,
+              child: Icon(
+                Icons.shield_outlined,
+                size: LockPageTokens.cardIcon / 2,
+                color: colors.accent,
+              ),
+            ),
+          ),
+          const SizedBox(width: Space.s16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.lockCardTitle, style: text.titleLarge),
+                const SizedBox(height: Space.s4),
+                Text(
+                  l10n.lockBody,
+                  style: text.bodyMedium!.copyWith(color: colors.text2),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

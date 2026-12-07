@@ -300,11 +300,22 @@ void main() {
       expect(find.text(_failed), findsOneWidget);
       expect(rig.api.count('POST', '/v1/auth/logout'), 0);
       expect(containerOf(tester).read(authStateProvider), isA<Ready>());
-      // The buttons work again.
+      // The buttons work again (once the message, which covers them, is gone).
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
       rig.api.on('POST', '/v1/auth/logout-all', (_) => const FakeReply(204));
       await tester.tap(find.text('Sign out of all devices'));
       await tester.pumpAndSettle();
       expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
+    });
+
+    shellTest('actions sit at the foot of the screen', (tester) async {
+      await open(tester);
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      expect(
+        tester.getBottomLeft(find.text('Cancel')).dy,
+        greaterThan(screen.height * .8),
+      );
     });
 
     shellTest('cancel goes back', (tester) async {
