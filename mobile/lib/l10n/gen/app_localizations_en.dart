@@ -2169,10 +2169,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsCategoryTitle => 'Choose a category';
 
   @override
-  String get txnNoCategoryRule =>
-      'There is no payee to remember a category for on this payment.';
-
-  @override
   String get reverifyTitle => 'Confirm it is you';
 
   @override
@@ -2807,6 +2803,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txnLooksRight => 'Looks right';
 
   @override
+  String get txnNotPayment => 'Not a payment';
+
+  @override
+  String get txnNotPaymentNote => 'Fincy leaves this out of your totals.';
+
+  @override
+  String get txnNotPaymentUndo => 'Undo';
+
+  @override
   String get txnFix => 'Fix';
 
   @override
@@ -2840,6 +2845,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only this payment changes. Others to the same payee keep their category.';
 
   @override
+  String get txnCategorySheetNoteNoPayee =>
+      'This payment has no payee, so only this payment changes.';
+
+  @override
   String txnCategoryChangedOne(String category) {
     return 'Saved. This payment is now $category.';
   }
@@ -2869,7 +2878,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get patternTitleRegularPayee => 'Regular payments';
 
   @override
+  String patternTitleRegularPayeeNamed(String payee) {
+    return 'Regular payments to $payee';
+  }
+
+  @override
   String get patternTitleRecurring => 'Recurring payments';
+
+  @override
+  String patternTitleRecurringNamed(String payee) {
+    return 'Recurring payments to $payee';
+  }
 
   @override
   String get patternTitleFoodDelivery => 'Food delivery';

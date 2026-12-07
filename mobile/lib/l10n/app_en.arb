@@ -2392,10 +2392,6 @@
   "@splitsCategoryTitle": {
     "description": "Splits: Choose a category"
   },
-  "txnNoCategoryRule": "There is no payee to remember a category for on this payment.",
-  "@txnNoCategoryRule": {
-    "description": "Why Change category is off: the payment has neither a UPI ID nor a payee."
-  },
   "reverifyTitle": "Confirm it is you",
   "@reverifyTitle": {
     "description": "Re-verify screen title (account deletion step-up)."
@@ -3234,6 +3230,18 @@
   "@txnLooksRight": {
     "description": "Button: confirm a guessed payment is right."
   },
+  "txnNotPayment": "Not a payment",
+  "@txnNotPayment": {
+    "description": "Button on an unsure payment, and the label of an excluded one: it is not a payment and stays out of the totals."
+  },
+  "txnNotPaymentNote": "Fincy leaves this out of your totals.",
+  "@txnNotPaymentNote": {
+    "description": "Detail note on a message the user said is not a payment."
+  },
+  "txnNotPaymentUndo": "Undo",
+  "@txnNotPaymentUndo": {
+    "description": "Button: count the message as a payment again."
+  },
   "txnFix": "Fix",
   "@txnFix": {
     "description": "Button on an unsure payment: open the category sheet."
@@ -3289,6 +3297,10 @@
   "@txnCategorySheetNoteOne": {
     "description": "Category sheet note for the this-payment scope."
   },
+  "txnCategorySheetNoteNoPayee": "This payment has no payee, so only this payment changes.",
+  "@txnCategorySheetNoteNoPayee": {
+    "description": "Category sheet note when the payment has neither a payee nor a UPI ID."
+  },
   "txnCategoryChangedOne": "Saved. This payment is now {category}.",
   "@txnCategoryChangedOne": {
     "description": "Confirmation after changing one payment category.",
@@ -3315,9 +3327,19 @@
     }
   },
   "patternTitleRegularPayee": "Regular payments",
-  "@patternTitleRegularPayee": {"description": "Pattern name: the same person paid again and again."},
+  "@patternTitleRegularPayee": {"description": "Pattern name: the same person paid again and again (payee unknown)."},
+  "patternTitleRegularPayeeNamed": "Regular payments to {payee}",
+  "@patternTitleRegularPayeeNamed": {
+    "description": "Pattern name: the same person paid again and again.",
+    "placeholders": {"payee": {"type": "String"}}
+  },
   "patternTitleRecurring": "Recurring payments",
-  "@patternTitleRecurring": {"description": "Pattern name: a payment that repeats every month."},
+  "@patternTitleRecurring": {"description": "Pattern name: a payment that repeats every month (payee unknown)."},
+  "patternTitleRecurringNamed": "Recurring payments to {payee}",
+  "@patternTitleRecurringNamed": {
+    "description": "Pattern name: a payment that repeats every month.",
+    "placeholders": {"payee": {"type": "String"}}
+  },
   "patternTitleFoodDelivery": "Food delivery",
   "@patternTitleFoodDelivery": {"description": "Pattern name: food delivery habit."},
   "patternTitleQuickCommerce": "Quick delivery",

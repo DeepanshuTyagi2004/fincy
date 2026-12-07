@@ -22,6 +22,7 @@ LedgerEntry entry({
   TransferKind? transfer,
   bool unsure = false,
   bool looksRight = false,
+  bool excluded = false,
 }) => LedgerEntry(
   id: id,
   amount: Paise(paise),
@@ -46,6 +47,7 @@ LedgerEntry entry({
   transfer: transfer,
   unsure: unsure,
   looksRightConfirmed: looksRight,
+  excluded: excluded,
 );
 
 /// Makes the ledger stream emit exactly [entries].

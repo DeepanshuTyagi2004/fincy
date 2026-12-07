@@ -77,10 +77,10 @@ class TransactionPage extends ConsumerWidget {
               .value
               ?.where((p) => p.id == matches.first.patternId)
               .firstOrNull,
-          onChangeCategory: _rulePattern(matches.first) == null
-              ? null
-              : () => _changeCategory(context, ref, matches.first),
+          onChangeCategory: () => _changeCategory(context, ref, matches.first),
           onLooksRight: () => _looksRight(context, ref, matches.first),
+          onNotPayment: (excluded) =>
+              _setExcluded(context, ref, matches.first, excluded),
         );
       },
     );
@@ -153,7 +153,6 @@ extension on TransactionPage {
   ) async {
     final action = await showMoreSheet(
       context,
-      canChangeCategory: _rulePattern(found) != null,
       transfer: found.isTransfer,
       unsure: found.showsUnsure,
     );
@@ -197,6 +196,16 @@ Future<bool> _save(BuildContext context, Future<void> Function() action) async {
   }
 }
 
+Future<void> _setExcluded(
+  BuildContext context,
+  WidgetRef ref,
+  LedgerEntry entry,
+  bool excluded,
+) => _save(
+  context,
+  () => ref.read(engineProvider).setExcluded(entry.id, excluded: excluded),
+);
+
 Future<void> _looksRight(
   BuildContext context,
   WidgetRef ref,
@@ -204,13 +213,14 @@ Future<void> _looksRight(
 ) => _save(context, () => ref.read(engineProvider).confirmLooksRight(entry.id));
 
 /// A user correction (#5): the chosen category applies to this payment only,
-/// or to every payment to this UPI ID (or payee) from now on.
+/// or to every payment to this UPI ID (or payee) from now on. A payment with
+/// neither can only change itself.
 Future<void> _changeCategory(
   BuildContext context,
   WidgetRef ref,
   LedgerEntry entry,
 ) async {
-  final pattern = _rulePattern(entry)!;
+  final pattern = _rulePattern(entry);
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final choice = await showCategorySheet(context, entry);
@@ -218,13 +228,13 @@ Future<void> _changeCategory(
   final String message;
   try {
     final engine = ref.read(engineProvider);
-    if (choice.always) {
+    if (choice.always && pattern != null) {
       await engine.upsertRule(pattern, choice.category);
     } else {
       await engine.setCategory(entry.id, choice.category);
     }
     final label = categoryLabel(l10n, choice.category);
-    message = choice.always
+    message = choice.always && pattern != null
         ? l10n.txnCategoryChanged(entry.payeeName(l10n), label)
         : l10n.txnCategoryChangedOne(label);
   } on Object {
@@ -251,10 +261,14 @@ class _Detail extends StatelessWidget {
     required this.pattern,
     required this.onChangeCategory,
     required this.onLooksRight,
+    required this.onNotPayment,
   });
 
-  final VoidCallback? onChangeCategory;
+  final VoidCallback onChangeCategory;
   final VoidCallback onLooksRight;
+
+  /// Marks the row as not a payment (true) or counts it again (false).
+  final ValueChanged<bool> onNotPayment;
 
   final LedgerEntry entry;
   final List<LedgerEntry> all;
@@ -292,7 +306,7 @@ class _Detail extends StatelessWidget {
         l10n.txnAccount,
       ),
       LedgerClass.needsReview => (
-        l10n.txnDirectionReview,
+        entry.excluded ? l10n.txnNotPayment : l10n.txnDirectionReview,
         Icons.help_outline_rounded,
         l10n.txnAccount,
       ),
@@ -394,6 +408,32 @@ class _Detail extends StatelessWidget {
                             onPressed: onChangeCategory,
                           ),
                         ),
+                        const SizedBox(height: Space.s12),
+                        FincyButton(
+                          key: const ValueKey('txn-not-payment'),
+                          label: l10n.txnNotPayment,
+                          kind: FincyButtonKind.text,
+                          onPressed: () => onNotPayment(true),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (entry.excluded) ...[
+                  const SizedBox(height: Space.s16),
+                  FincyCard(
+                    padding: FincyCard.inset,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(l10n.txnNotPaymentNote, style: text.titleSmall),
+                        const SizedBox(height: Space.s12),
+                        FincyButton(
+                          key: const ValueKey('txn-not-payment-undo'),
+                          label: l10n.txnNotPaymentUndo,
+                          kind: FincyButtonKind.secondary,
+                          onPressed: () => onNotPayment(false),
+                        ),
                       ],
                     ),
                   ),
@@ -468,14 +508,6 @@ class _Detail extends StatelessWidget {
                   onPressed: () => _startSplit(context, entry),
                 ),
               ),
-              if (onChangeCategory == null) ...[
-                const SizedBox(height: Space.s8),
-                Text(
-                  l10n.txnNoCategoryRule,
-                  textAlign: TextAlign.center,
-                  style: text.bodySmall!.copyWith(color: colors.text3),
-                ),
-              ],
             ],
           ),
         ),

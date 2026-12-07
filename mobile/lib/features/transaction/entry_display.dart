@@ -26,12 +26,16 @@ extension EntryDisplay on LedgerEntry {
 
   bool get isTransfer => ledgerClass == LedgerClass.transfer;
 
-  /// Fincy guessed the read and the user has not confirmed it. Only spend and
-  /// income show it: a transfer or a row to review has its own label.
+  /// Fincy guessed the read and the user has not confirmed it. A guess is
+  /// spend or income, or held in review (an unlisted sender) with a direction
+  /// it read. A transfer, a row with no direction and a row the user said is
+  /// not a payment have their own label.
   bool get showsUnsure =>
       unsure &&
       !looksRightConfirmed &&
-      (ledgerClass == LedgerClass.spend || ledgerClass == LedgerClass.income);
+      !excluded &&
+      direction != Direction.unknown &&
+      ledgerClass != LedgerClass.transfer;
 
   /// "Card bill" or "Self-transfer"; only meaningful for a transfer.
   String transferLabel(AppLocalizations l10n) =>
@@ -49,7 +53,7 @@ extension EntryDisplay on LedgerEntry {
         categoryLabel(l10n, category),
       ),
       CategorySource.pattern when pattern != null => l10n.txnWhyPattern(
-        patternTitle(l10n, pattern).toLowerCase(),
+        _lowerFirst(patternTitle(l10n, pattern)),
       ),
       _ => null,
     };
@@ -74,3 +78,7 @@ extension EntryDisplay on LedgerEntry {
     PaymentMethod.other => l10n.methodOther,
   };
 }
+
+/// Lower-cases the first letter only, so a payee's name keeps its capitals.
+String _lowerFirst(String text) =>
+    text.isEmpty ? text : text[0].toLowerCase() + text.substring(1);

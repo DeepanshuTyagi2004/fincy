@@ -217,6 +217,37 @@ void main() {
       }
     });
 
+    test('regular and recurring payments name the payee', () {
+      PatternRule payee({String? key, String? name}) => PatternRule(
+        weekdays: const {1, 2, 3},
+        startHour: 8,
+        endHour: 10,
+        minPaise: 8000,
+        maxPaise: 15000,
+        scope: PayeeScope.onePayee,
+        payeeKey: key,
+        payeeName: name,
+      );
+      String title(PatternKind kind, PatternRule rule) =>
+          patternTitle(l10n, _candidate(kind: kind, rule: rule));
+      expect(
+        title(
+          PatternKind.regularPayee,
+          payee(key: 'ramesh kumar', name: 'Ramesh Kumar'),
+        ),
+        'Regular payments to Ramesh Kumar',
+      );
+      // Without a stored display name the matching key stands in.
+      expect(
+        title(PatternKind.recurring, payee(key: 'ramesh@ybl')),
+        'Recurring payments to ramesh@ybl',
+      );
+      expect(
+        title(PatternKind.recurring, payee(key: ' ', name: '')),
+        'Recurring payments',
+      );
+    });
+
     test('a habit says orders a week, with the peak hours', () {
       expect(
         patternFacts(l10n, _foodHabit),

@@ -140,13 +140,15 @@ void main() {
       await controller().start();
       final rescans = seen.whereType<ImportRescanning>().toList();
       expect(rescans, isNotEmpty);
-      // Added to the first run's totals; never back to zero.
-      expect(
-        rescans.map((s) => s.progress.scanned),
-        everyElement(greaterThanOrEqualTo(5)),
-      );
+      // The rescan reads the same messages again: the earlier "checked" and
+      // duplicate counts stay as they were, never doubled and never zero.
+      expect(rescans.map((s) => s.progress.scanned), everyElement(5));
+      expect(rescans.map((s) => s.progress.admitted), everyElement(5));
       final done = status() as ImportDone;
-      expect(done.progress.scanned, greaterThan(5));
+      expect(done.progress.scanned, 5);
+      expect(done.progress.admitted, 5);
+      expect(done.progress.duplicates, 0);
+      expect(done.progress.parsed, greaterThanOrEqualTo(5));
       expect(await engine.needsRescan(), isFalse);
       expect(await ledger(), hasLength(5));
     },
@@ -197,6 +199,26 @@ void main() {
     await pumpEventQueue();
     expect(await klass(), LedgerClass.spend);
   });
+
+  test(
+    'a user name the engine cannot save is not an unhandled error',
+    () async {
+      final name = NotifierProvider<_Name, String>(_Name.new);
+      final c = ProviderContainer(
+        overrides: [
+          engineProvider.overrideWithValue(engine),
+          userNameProvider.overrideWith((ref) => ref.watch(name)),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(engineUserNameProvider, (_, _) {});
+      await pumpEventQueue();
+      await engine.database.customStatement('DROP TABLE transactions');
+      c.read(name.notifier).rename('Asha Rao');
+      // The failed save is swallowed; an escape would fail this test.
+      await pumpEventQueue();
+    },
+  );
 
   test('an unfinished backfill resumes from its cursor', () async {
     host

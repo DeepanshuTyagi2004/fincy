@@ -251,7 +251,8 @@ class ImportController extends Notifier<ImportStatus> {
   }
 
   /// Re-reads the inbox once after a parser update, on top of the finished
-  /// import's totals, and ends done again.
+  /// import's totals, and ends done again. The same messages are read again,
+  /// so only what the new parser made of them is added.
   Future<void> _rescan(
     FincyEngine engine,
     AndroidBridge bridge,
@@ -262,9 +263,9 @@ class ImportController extends Notifier<ImportStatus> {
     await for (final p in engine.rescan(bridge)) {
       if (!ref.mounted || epoch != _epoch) return;
       last = p;
-      _set(ImportRescanning(_plus(base, p)));
+      _set(ImportRescanning(_plusRescan(base, p)));
     }
-    if (epoch == _epoch) _set(ImportDone(_plus(base, last)));
+    if (epoch == _epoch) _set(ImportDone(_plusRescan(base, last)));
   }
 
   /// A permission that cannot be read counts as not granted: Home then offers
@@ -315,6 +316,21 @@ class ImportController extends Notifier<ImportStatus> {
         unknown: a.unknown + b.unknown,
         nonFinancial: a.nonFinancial + b.nonFinancial,
         done: b.done,
+      );
+
+  /// [base] plus what a rescan [pass] found. The rescan reads messages
+  /// [base] already counted as scanned, admitted, duplicate or non-financial,
+  /// so only parsed, rejected and unknown grow.
+  static ImportProgress _plusRescan(ImportProgress base, ImportProgress pass) =>
+      ImportProgress(
+        scanned: base.scanned,
+        admitted: base.admitted,
+        parsed: base.parsed + pass.parsed,
+        duplicates: base.duplicates,
+        rejected: base.rejected + pass.rejected,
+        unknown: base.unknown + pass.unknown,
+        nonFinancial: base.nonFinancial,
+        done: pass.done,
       );
 
   /// A code or a type name, never `e.toString()`: a database error's text can

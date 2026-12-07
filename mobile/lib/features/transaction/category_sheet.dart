@@ -18,15 +18,17 @@ typedef CategoryChoice = ({String category, bool always});
 
 /// Lets the user pick a category for [entry]. The payment is shown on top and
 /// its current category is marked. The scope is "Always for {payee}" (a rule,
-/// the default) or "Just this payment". Resolves with the choice, or null when
-/// dismissed.
+/// the default) or "Just this payment"; a payment with no payee or UPI ID has
+/// nothing to remember, so it offers only the second. Resolves with the
+/// choice, or null when dismissed.
 Future<CategoryChoice?> showCategorySheet(
   BuildContext context,
   LedgerEntry entry,
 ) {
   final l10n = AppLocalizations.of(context);
   final payee = entry.payeeName(l10n);
-  var always = true;
+  final canRemember = entry.payee != null;
+  var always = canRemember;
   return showFincyBottomSheet<CategoryChoice>(
     context,
     title: l10n.splitsCategoryTitle,
@@ -58,15 +60,22 @@ Future<CategoryChoice?> showCategorySheet(
               style: text.bodyMedium!.copyWith(color: colors.text2),
             ),
             const SizedBox(height: Space.s16),
-            FincySegmented(
-              keyPrefix: 'cat-scope',
-              labels: [l10n.txnCategoryAlways(payee), l10n.txnCategoryJustThis],
-              selected: always ? 0 : 1,
-              onChanged: (i) => setState(() => always = i == 0),
-            ),
-            const SizedBox(height: Space.s8),
+            if (canRemember) ...[
+              FincySegmented(
+                keyPrefix: 'cat-scope',
+                labels: [
+                  l10n.txnCategoryAlways(payee),
+                  l10n.txnCategoryJustThis,
+                ],
+                selected: always ? 0 : 1,
+                onChanged: (i) => setState(() => always = i == 0),
+              ),
+              const SizedBox(height: Space.s8),
+            ],
             Text(
-              always
+              !canRemember
+                  ? l10n.txnCategorySheetNoteNoPayee
+                  : always
                   ? l10n.txnCategorySheetNote(payee)
                   : l10n.txnCategorySheetNoteOne,
               style: text.bodySmall!.copyWith(color: colors.text3),

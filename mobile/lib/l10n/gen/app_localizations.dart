@@ -3760,12 +3760,6 @@ abstract class AppLocalizations {
   /// **'Choose a category'**
   String get splitsCategoryTitle;
 
-  /// Why Change category is off: the payment has neither a UPI ID nor a payee.
-  ///
-  /// In en, this message translates to:
-  /// **'There is no payee to remember a category for on this payment.'**
-  String get txnNoCategoryRule;
-
   /// Re-verify screen title (account deletion step-up).
   ///
   /// In en, this message translates to:
@@ -4852,6 +4846,24 @@ abstract class AppLocalizations {
   /// **'Looks right'**
   String get txnLooksRight;
 
+  /// Button on an unsure payment, and the label of an excluded one: it is not a payment and stays out of the totals.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a payment'**
+  String get txnNotPayment;
+
+  /// Detail note on a message the user said is not a payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy leaves this out of your totals.'**
+  String get txnNotPaymentNote;
+
+  /// Button: count the message as a payment again.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get txnNotPaymentUndo;
+
   /// Button on an unsure payment: open the category sheet.
   ///
   /// In en, this message translates to:
@@ -4900,6 +4912,12 @@ abstract class AppLocalizations {
   /// **'Only this payment changes. Others to the same payee keep their category.'**
   String get txnCategorySheetNoteOne;
 
+  /// Category sheet note when the payment has neither a payee nor a UPI ID.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment has no payee, so only this payment changes.'**
+  String get txnCategorySheetNoteNoPayee;
+
   /// Confirmation after changing one payment category.
   ///
   /// In en, this message translates to:
@@ -4924,17 +4942,29 @@ abstract class AppLocalizations {
   /// **'{days, select, weekday{Weekday} weekend{Weekend} daily{Daily} other{Regular}} {part, select, morning{morning} other{evening}} rides'**
   String patternTitleRides(String days, String part);
 
-  /// Pattern name: the same person paid again and again.
+  /// Pattern name: the same person paid again and again (payee unknown).
   ///
   /// In en, this message translates to:
   /// **'Regular payments'**
   String get patternTitleRegularPayee;
 
-  /// Pattern name: a payment that repeats every month.
+  /// Pattern name: the same person paid again and again.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular payments to {payee}'**
+  String patternTitleRegularPayeeNamed(String payee);
+
+  /// Pattern name: a payment that repeats every month (payee unknown).
   ///
   /// In en, this message translates to:
   /// **'Recurring payments'**
   String get patternTitleRecurring;
+
+  /// Pattern name: a payment that repeats every month.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring payments to {payee}'**
+  String patternTitleRecurringNamed(String payee);
 
   /// Pattern name: food delivery habit.
   ///

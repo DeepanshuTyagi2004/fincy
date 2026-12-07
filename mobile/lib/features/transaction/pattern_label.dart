@@ -21,8 +21,14 @@ String patternTitle(AppLocalizations l10n, PatternCandidate c) =>
         _dayName(c.rule),
         (c.rule?.startHour ?? 0) < _noon ? 'morning' : 'evening',
       ),
-      PatternKind.regularPayee => l10n.patternTitleRegularPayee,
-      PatternKind.recurring => l10n.patternTitleRecurring,
+      PatternKind.regularPayee => switch (_payee(c.rule)) {
+        final payee? => l10n.patternTitleRegularPayeeNamed(payee),
+        null => l10n.patternTitleRegularPayee,
+      },
+      PatternKind.recurring => switch (_payee(c.rule)) {
+        final payee? => l10n.patternTitleRecurringNamed(payee),
+        null => l10n.patternTitleRecurring,
+      },
       PatternKind.foodDelivery => l10n.patternTitleFoodDelivery,
       PatternKind.quickCommerce => l10n.patternTitleQuickCommerce,
       PatternKind.dayParts => l10n.patternTitleDayParts,
@@ -58,6 +64,13 @@ String patternFacts(AppLocalizations l10n, PatternCandidate c) {
     ),
     PatternKind.dayParts => _dayPartsFacts(l10n, f),
   };
+}
+
+/// Who the pattern is about: the payee as the bank wrote it, else its
+/// matching key. Null for a pattern about no one in particular.
+String? _payee(PatternRule? rule) {
+  final name = rule?.payeeName ?? rule?.payeeKey;
+  return name == null || name.trim().isEmpty ? null : name.trim();
 }
 
 String _dayName(PatternRule? rule) {
