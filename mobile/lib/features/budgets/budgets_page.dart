@@ -362,11 +362,7 @@ class _GaugePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GaugePainter old) =>
-      old.fraction != fraction ||
-      old.scale != scale ||
-      old.off != off ||
-      old.on != on;
+  bool shouldRepaint(_GaugePainter old) => true;
 }
 
 /// One row of [BudgetGaugeTokens.rowDots] dots (prototype `dmRow()`).
@@ -412,13 +408,14 @@ class _BarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint();
     final span = size.width - 2 * BudgetGaugeTokens.rowDotRadius;
+    final midY = size.height / 2;
     for (var i = 0; i < BudgetGaugeTokens.rowDots; i++) {
       paint.color = i < lit ? on : off;
       canvas.drawCircle(
         Offset(
           BudgetGaugeTokens.rowDotRadius +
               span * i / (BudgetGaugeTokens.rowDots - 1),
-          size.height / 2,
+          midY,
         ),
         BudgetGaugeTokens.rowDotRadius,
         paint,
@@ -427,8 +424,7 @@ class _BarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BarPainter old) =>
-      old.lit != lit || old.off != off || old.on != on;
+  bool shouldRepaint(_BarPainter old) => true;
 }
 
 /// A tile icon per category; unknown categories get a generic one.

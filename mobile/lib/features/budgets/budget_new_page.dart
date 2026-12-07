@@ -220,7 +220,8 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
                 const SizedBox(height: Space.s16),
                 FincyButton(
                   label: l10n.budgetNewSave,
-                  onPressed: _saving ? null : _save,
+                  onPressed: _save,
+                  loading: _saving,
                 ),
               ],
             ),
