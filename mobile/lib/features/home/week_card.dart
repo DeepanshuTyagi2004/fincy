@@ -8,7 +8,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/dot_matrix.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/pill.dart';
 
 /// "This week": spend per day as dot columns, Monday to Sunday, today in
@@ -48,8 +48,8 @@ class WeekCard extends StatelessWidget {
             weekdayName(DateTime.monday + peakDay, locale, full: true),
           );
 
-    return GlassPanel(
-      padding: const EdgeInsets.all(Space.s16),
+    return FincyCard(
+      padding: FincyCard.inset,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

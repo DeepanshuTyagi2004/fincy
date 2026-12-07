@@ -14,7 +14,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/first_run_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/orb.dart';
 import 'onboarding_flow.dart';
@@ -314,8 +314,7 @@ class _SmsToPayment extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          GlassPanel(
-            kind: GlassKind.solid,
+          FincyCard(
             radius: Radii.small,
             padding: const EdgeInsets.all(Space.s12),
             child: Column(
@@ -350,8 +349,7 @@ class _SmsToPayment extends StatelessWidget {
               color: colors.accent,
             ),
           ),
-          GlassPanel(
-            kind: GlassKind.solid,
+          FincyCard(
             radius: Radii.small,
             padding: const EdgeInsets.all(Space.s12),
             child: Row(
@@ -405,8 +403,7 @@ class _AlsoRow extends StatelessWidget {
     final icon = this.icon;
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s8),
-      child: GlassPanel(
-        kind: GlassKind.solid,
+      child: FincyCard(
         radius: Radii.pill,
         padding: const EdgeInsets.symmetric(
           horizontal: Space.s16,

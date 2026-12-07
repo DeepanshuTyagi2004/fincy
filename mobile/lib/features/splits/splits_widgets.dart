@@ -15,6 +15,7 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/orb.dart';
+import '../../widgets/fincy_card.dart';
 
 /// The server refused a split, settlement or group because the person shares
 /// no group with the user (403 `not_connected`).
@@ -92,7 +93,6 @@ class SplitsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.fincyColors;
     final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -101,12 +101,8 @@ class SplitsHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.glass,
-              shape: BoxShape.circle,
-              border: Border.all(color: colors.glassLine),
-            ),
+          FincyCard(
+            radius: Radii.pill,
             child: SizedBox.square(
               dimension: Space.minTarget,
               child: IconButton(
@@ -207,7 +203,7 @@ class OrbRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: Space.minTarget),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: Space.s16,
+          horizontal: LitTokens.padX,
           vertical: Space.s12,
         ),
         child: LayoutBuilder(

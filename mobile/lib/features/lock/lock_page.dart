@@ -10,7 +10,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
 import '../../widgets/orb.dart';
@@ -125,16 +125,13 @@ class _TouchCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
-    return GlassPanel(
-      padding: const EdgeInsets.all(Space.s16),
+    return FincyCard(
+      padding: FincyCard.inset,
       child: Row(
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.accentSoft,
-              shape: BoxShape.circle,
-              border: Border.all(color: colors.accent),
-            ),
+          FincyCard(
+            radius: Radii.pill,
+            selected: true,
             child: SizedBox.square(
               dimension: LockPageTokens.cardIcon,
               child: Icon(

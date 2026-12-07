@@ -13,7 +13,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/dot_arc.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/orb.dart';
 import '../../widgets/rings.dart';
@@ -52,7 +52,6 @@ class ProfileFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.fincyColors;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return FincyScaffold(
       body: Column(
@@ -64,12 +63,8 @@ class ProfileFrame extends StatelessWidget {
             ),
             child: Row(
               children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.glass,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.glassLine),
-                  ),
+                FincyCard(
+                  radius: Radii.pill,
                   child: SizedBox.square(
                     dimension: Space.minTarget,
                     child: BackButton(
@@ -253,8 +248,8 @@ class RowGroup extends StatelessWidget {
                 ),
               ),
             ),
-          GlassPanel(
-            padding: const EdgeInsets.symmetric(horizontal: Space.s16),
+          FincyCard(
+            padding: const EdgeInsets.symmetric(horizontal: LitTokens.padX),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -307,12 +302,8 @@ class SwitchRow extends StatelessWidget {
               child: Row(
                 children: [
                   ExcludeSemantics(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.surface2,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: colors.line),
-                      ),
+                    child: FincyCard(
+                      radius: Radii.pill,
                       child: SizedBox.square(
                         dimension: Sizes.tile,
                         child: Icon(

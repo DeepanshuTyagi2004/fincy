@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
+import '../../widgets/fincy_card.dart';
 
 /// A pill that picks one option of a filter. Selected: filled. A 48 dp target.
 class FilterPill extends StatelessWidget {
@@ -31,24 +32,17 @@ class FilterPill extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: Space.minTarget),
           child: Center(
             widthFactor: 1,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: selected ? colors.text : colors.glass,
-                borderRadius: BorderRadius.circular(Radii.pill),
-                border: Border.all(
-                  color: selected ? colors.text : colors.glassLine,
-                ),
+            child: FincyCard(
+              radius: Radii.pill,
+              selected: selected,
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.s16,
+                vertical: Space.s8,
               ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.s16,
-                  vertical: Space.s8,
-                ),
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelLarge!.copyWith(
-                    color: selected ? colors.surface : colors.text2,
-                  ),
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                  color: selected ? colors.text : colors.text2,
                 ),
               ),
             ),

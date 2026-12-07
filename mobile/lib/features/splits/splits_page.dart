@@ -12,7 +12,7 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../../app/format.dart';
@@ -30,7 +30,6 @@ class SplitsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final groups = ref.watch(groupsProvider);
     final balances = ref.watch(balancesProvider);
     final pending = ref.watch(pendingPeopleProvider);
@@ -72,12 +71,8 @@ class SplitsPage extends ConsumerWidget {
                   ),
                 ),
               ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.glass,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: colors.glassLine),
-                ),
+              FincyCard(
+                radius: Radii.pill,
                 child: SizedBox.square(
                   dimension: Space.minTarget,
                   child: IconButton(
@@ -146,7 +141,7 @@ class _Content extends StatelessWidget {
             const SizedBox(height: Space.s24),
             Entrance(
               index: 1,
-              child: GlassPanel(
+              child: FincyCard(
                 child: SizedBox(
                   height: Sizes.emptyCardHeight,
                   child: EmptyState(
@@ -174,7 +169,7 @@ class _Content extends StatelessWidget {
           if (groups.isNotEmpty) ...[
             Entrance(
               index: 2,
-              child: GlassPanel(
+              child: FincyCard(
                 child: Column(
                   children: separated([
                     for (final g in groups)
@@ -205,7 +200,7 @@ class _Content extends StatelessWidget {
             const SizedBox(height: Space.s12),
             Entrance(
               index: 4,
-              child: GlassPanel(
+              child: FincyCard(
                 child: Column(
                   children: separated([
                     for (final b in balances)
@@ -268,7 +263,7 @@ class _Summary extends StatelessWidget {
         ),
       ),
     );
-    return GlassPanel(
+    return FincyCard(
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,

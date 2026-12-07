@@ -11,7 +11,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/orb.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/rings.dart';
@@ -167,8 +167,8 @@ class ProfilePage extends ConsumerWidget {
                       SizedBox(
                         width: width,
                         child: MergeSemantics(
-                          child: GlassPanel(
-                            padding: const EdgeInsets.all(Space.s16),
+                          child: FincyCard(
+                            padding: FincyCard.inset,
                             child: Column(
                               children: [
                                 Text(t.value, style: text.headlineMedium),

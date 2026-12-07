@@ -12,7 +12,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/orb.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/satellite.dart';
@@ -162,8 +162,10 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                   const SizedBox(height: Space.s16),
                   Entrance(
                     index: 2,
-                    child: GlassPanel(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.s16),
+                    child: FincyCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: LitTokens.padX,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -216,21 +218,17 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
               ),
             ),
           ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surface,
-              border: Border(top: BorderSide(color: colors.glassLine)),
+          FincyCard(
+            flatBottom: true,
+            padding: const EdgeInsets.fromLTRB(
+              Space.screen,
+              Space.s12,
+              Space.screen,
+              Space.s8,
             ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s12,
-                Space.screen,
-                Space.s8,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 if (message != null) ...[
                   Semantics(
                     liveRegion: true,
@@ -294,7 +292,6 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                   ),
                 ],
               ],
-              ),
             ),
           ),
         ],
@@ -330,67 +327,57 @@ class _PlanOption extends StatelessWidget {
       label: '$title. $note',
       excludeSemantics: true,
       onTap: onTap,
-      child: InkWell(
+      child: FincyCard(
+        selected: selected,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(Radii.card),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: selected ? colors.accentSoft : colors.surface,
-            borderRadius: BorderRadius.circular(Radii.card),
-            border: Border.all(
-              color: selected ? colors.accent : colors.line,
-              width: PremiumTokens.planBorder,
-            ),
-          ),
-          padding: const EdgeInsets.all(Space.s16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: text.titleMedium!.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: Space.s4),
-                    Text(
-                      note,
-                      style: text.bodySmall!.copyWith(color: colors.text2),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: Space.s12),
-              SizedBox.square(
-                dimension: PremiumTokens.radio,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: selected ? colors.accent : colors.text3,
-                      width: PremiumTokens.radioBorder,
+        padding: FincyCard.inset,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: text.titleMedium!.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  child: selected
-                      ? Center(
-                          child: SizedBox.square(
-                            dimension: PremiumTokens.radioDot,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: colors.accent,
-                              ),
+                  const SizedBox(height: Space.s4),
+                  Text(
+                    note,
+                    style: text.bodySmall!.copyWith(color: colors.text2),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: Space.s12),
+            SizedBox.square(
+              dimension: PremiumTokens.radio,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? colors.accent : colors.text3,
+                    width: PremiumTokens.radioBorder,
+                  ),
+                ),
+                child: selected
+                    ? Center(
+                        child: SizedBox.square(
+                          dimension: PremiumTokens.radioDot,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: colors.accent,
                             ),
                           ),
-                        )
-                      : null,
-                ),
+                        ),
+                      )
+                    : null,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

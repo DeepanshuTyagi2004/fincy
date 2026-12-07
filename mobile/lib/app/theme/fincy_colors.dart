@@ -17,11 +17,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
     required this.onAccent,
     required this.accentSoft,
     required this.ink,
-    required this.glass,
     required this.glassLine,
-    required this.glassHi,
-    required this.heroGlass,
-    required this.navGlass,
     required this.dmOn,
     required this.dmOff,
     required this.rgLine,
@@ -32,11 +28,15 @@ class FincyColors extends ThemeExtension<FincyColors> {
     required this.income,
     required this.needsReview,
     required this.transfer,
+    required this.litCard,
+    required this.litSelected,
+    required this.litButton,
   });
 
   /// Dark theme (default look).
   static const FincyColors dark = FincyColors(
-    bg: Color(0xFF0B0B0C),
+    // Near-black page under the lit cards (#80, canvas option 2 `#08080A`).
+    bg: Color(0xFF08080A),
     surface: Color(0xFF151517),
     surface2: Color(0xFF1E1E21),
     surface3: Color(0xFF2A2A2E),
@@ -49,11 +49,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
     accentSoft: Color.fromRGBO(92, 200, 178, .14),
     // The README lists ink for light only; dark reuses the same scope colour.
     ink: Color(0xFF121214),
-    glass: Color.fromRGBO(255, 255, 255, .06),
     glassLine: Color.fromRGBO(255, 255, 255, .1),
-    glassHi: Color.fromRGBO(255, 255, 255, .16),
-    heroGlass: Color.fromRGBO(14, 14, 16, .42),
-    navGlass: Color.fromRGBO(26, 26, 29, .62),
     dmOn: Color(0xFFA1A1AA),
     dmOff: Color.fromRGBO(255, 255, 255, .07),
     rgLine: Color.fromRGBO(255, 255, 255, .12),
@@ -65,6 +61,37 @@ class FincyColors extends ThemeExtension<FincyColors> {
     income: Color(0xFF5CC8B2),
     needsReview: Color(0xFF5CC8B2),
     transfer: Color(0xFFA1A1AA),
+    litCard: LitStyle(
+      top: Color(0xFF121215),
+      bottom: Color(0xFF0C0C0E),
+      ring: Color.fromRGBO(255, 255, 255, .06),
+      edge: Color.fromRGBO(255, 255, 255, .09),
+    ),
+    litSelected: LitStyle(
+      top: Color(0xFF121816),
+      bottom: Color(0xFF0C0E0E),
+      ring: Color.fromRGBO(92, 200, 178, .45),
+      edge: Color.fromRGBO(140, 230, 210, .35),
+      tint: Color.fromRGBO(92, 200, 178, .16),
+      glow: BoxShadow(
+        color: Color.fromRGBO(92, 200, 178, .35),
+        offset: Offset(0, 10),
+        blurRadius: 40,
+        spreadRadius: -12,
+      ),
+    ),
+    litButton: LitStyle(
+      top: Color(0xFF74D9C4),
+      bottom: Color(0xFF4FB9A3),
+      ring: Color(0x00000000),
+      edge: Color.fromRGBO(255, 255, 255, .35),
+      glow: BoxShadow(
+        color: Color.fromRGBO(92, 200, 178, .6),
+        offset: Offset(0, 8),
+        blurRadius: 24,
+        spreadRadius: -8,
+      ),
+    ),
   );
 
   /// Light theme.
@@ -81,11 +108,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
     onAccent: Color(0xFFFFFFFF),
     accentSoft: Color(0xFFDDF0EB),
     ink: Color(0xFF121214),
-    glass: Color.fromRGBO(255, 255, 255, .82),
     glassLine: Color.fromRGBO(0, 0, 0, .06),
-    glassHi: Color(0xFFFFFFFF),
-    heroGlass: Color.fromRGBO(255, 255, 255, .66),
-    navGlass: Color.fromRGBO(255, 255, 255, .66),
     dmOn: Color(0xFFA3A3AA),
     dmOff: Color.fromRGBO(0, 0, 0, .05),
     rgLine: Color.fromRGBO(0, 0, 0, .10),
@@ -96,6 +119,37 @@ class FincyColors extends ThemeExtension<FincyColors> {
     income: Color(0xFF0A7363),
     needsReview: Color(0xFF0A7363),
     transfer: Color(0xFF5C5C64),
+    litCard: LitStyle(
+      top: Color(0xFFFFFFFF),
+      bottom: Color(0xFFFAFAF9),
+      ring: Color.fromRGBO(0, 0, 0, .06),
+      edge: Color(0xFFFFFFFF),
+    ),
+    litSelected: LitStyle(
+      top: Color(0xFFFFFFFF),
+      bottom: Color(0xFFF6FAF9),
+      ring: Color.fromRGBO(10, 115, 99, .4),
+      edge: Color(0xFFFFFFFF),
+      tint: Color.fromRGBO(10, 115, 99, .08),
+      glow: BoxShadow(
+        color: Color.fromRGBO(10, 115, 99, .2),
+        offset: Offset(0, 10),
+        blurRadius: 40,
+        spreadRadius: -12,
+      ),
+    ),
+    litButton: LitStyle(
+      top: Color(0xFF0F8170),
+      bottom: Color(0xFF0A6B5C),
+      ring: Color(0x00000000),
+      edge: Color.fromRGBO(255, 255, 255, .25),
+      glow: BoxShadow(
+        color: Color.fromRGBO(10, 115, 99, .35),
+        offset: Offset(0, 8),
+        blurRadius: 24,
+        spreadRadius: -8,
+      ),
+    ),
   );
 
   final Color bg;
@@ -110,11 +164,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
   final Color onAccent;
   final Color accentSoft;
   final Color ink;
-  final Color glass;
   final Color glassLine;
-  final Color glassHi;
-  final Color heroGlass;
-  final Color navGlass;
   final Color dmOn;
   final Color dmOff;
 
@@ -127,6 +177,16 @@ class FincyColors extends ThemeExtension<FincyColors> {
   final Color income;
   final Color needsReview;
   final Color transfer;
+
+  /// Every box (#80 "Lit edge"): near-black gradient, hairline ring, light on
+  /// the top edge only.
+  final LitStyle litCard;
+
+  /// The selected or primary box: [litCard] plus a teal glow from behind.
+  final LitStyle litSelected;
+
+  /// The primary button: a lit teal gradient with a soft glow.
+  final LitStyle litButton;
 
   @override
   FincyColors copyWith({
@@ -142,11 +202,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
     Color? onAccent,
     Color? accentSoft,
     Color? ink,
-    Color? glass,
     Color? glassLine,
-    Color? glassHi,
-    Color? heroGlass,
-    Color? navGlass,
     Color? dmOn,
     Color? dmOff,
     Color? rgLine,
@@ -157,6 +213,9 @@ class FincyColors extends ThemeExtension<FincyColors> {
     Color? income,
     Color? needsReview,
     Color? transfer,
+    LitStyle? litCard,
+    LitStyle? litSelected,
+    LitStyle? litButton,
   }) => FincyColors(
     bg: bg ?? this.bg,
     surface: surface ?? this.surface,
@@ -170,11 +229,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
     onAccent: onAccent ?? this.onAccent,
     accentSoft: accentSoft ?? this.accentSoft,
     ink: ink ?? this.ink,
-    glass: glass ?? this.glass,
     glassLine: glassLine ?? this.glassLine,
-    glassHi: glassHi ?? this.glassHi,
-    heroGlass: heroGlass ?? this.heroGlass,
-    navGlass: navGlass ?? this.navGlass,
     dmOn: dmOn ?? this.dmOn,
     dmOff: dmOff ?? this.dmOff,
     rgLine: rgLine ?? this.rgLine,
@@ -185,6 +240,9 @@ class FincyColors extends ThemeExtension<FincyColors> {
     income: income ?? this.income,
     needsReview: needsReview ?? this.needsReview,
     transfer: transfer ?? this.transfer,
+    litCard: litCard ?? this.litCard,
+    litSelected: litSelected ?? this.litSelected,
+    litButton: litButton ?? this.litButton,
   );
 
   @override
@@ -204,11 +262,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
       onAccent: mix(onAccent, other.onAccent),
       accentSoft: mix(accentSoft, other.accentSoft),
       ink: mix(ink, other.ink),
-      glass: mix(glass, other.glass),
       glassLine: mix(glassLine, other.glassLine),
-      glassHi: mix(glassHi, other.glassHi),
-      heroGlass: mix(heroGlass, other.heroGlass),
-      navGlass: mix(navGlass, other.navGlass),
       dmOn: mix(dmOn, other.dmOn),
       dmOff: mix(dmOff, other.dmOff),
       rgLine: mix(rgLine, other.rgLine),
@@ -219,6 +273,44 @@ class FincyColors extends ThemeExtension<FincyColors> {
       income: mix(income, other.income),
       needsReview: mix(needsReview, other.needsReview),
       transfer: mix(transfer, other.transfer),
+      litCard: LitStyle.lerp(litCard, other.litCard, t),
+      litSelected: LitStyle.lerp(litSelected, other.litSelected, t),
+      litButton: LitStyle.lerp(litButton, other.litButton, t),
+    );
+  }
+}
+
+/// The colours of one "Lit edge" box (#80): a top-to-bottom gradient from
+/// [top] to [bottom], a 1 px [ring], a 1 px [edge] of light along the top
+/// inside the shape, and for the selected card and the primary button a
+/// [tint] glowing down from the top centre and a [glow] behind the box.
+@immutable
+class LitStyle {
+  const LitStyle({
+    required this.top,
+    required this.bottom,
+    required this.ring,
+    required this.edge,
+    this.tint,
+    this.glow,
+  });
+
+  final Color top;
+  final Color bottom;
+  final Color ring;
+  final Color edge;
+  final Color? tint;
+  final BoxShadow? glow;
+
+  static LitStyle lerp(LitStyle a, LitStyle b, double t) {
+    Color mix(Color x, Color y) => Color.lerp(x, y, t)!;
+    return LitStyle(
+      top: mix(a.top, b.top),
+      bottom: mix(a.bottom, b.bottom),
+      ring: mix(a.ring, b.ring),
+      edge: mix(a.edge, b.edge),
+      tint: Color.lerp(a.tint, b.tint, t),
+      glow: BoxShadow.lerp(a.glow, b.glow, t),
     );
   }
 }

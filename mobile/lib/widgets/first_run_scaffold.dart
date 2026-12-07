@@ -7,7 +7,7 @@ import '../app/theme/fincy_motion.dart';
 import '../app/theme/first_run_tokens.dart';
 import '../app/theme/tokens.dart';
 import 'fincy_scaffold.dart';
-import 'glass_panel.dart';
+import 'fincy_card.dart';
 import 'rings.dart';
 import 'satellite.dart';
 
@@ -466,20 +466,9 @@ class FirstRunDisc extends StatelessWidget {
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: diameter,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: colors.glass,
-            border: Border.all(color: colors.glassLine),
-            boxShadow: tone == FirstRunTone.muted
-                ? null
-                : [
-                    BoxShadow(
-                      color: color.withValues(alpha: Opacities.shadowDark),
-                      blurRadius: GlassTokens.blurSigma,
-                    ),
-                  ],
-          ),
+        child: FincyCard(
+          radius: Radii.pill,
+          selected: tone == FirstRunTone.accent,
           child: Icon(icon, size: FirstRunTokens.glyph, color: color),
         ),
       ),
@@ -509,14 +498,11 @@ class FirstRunRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s12),
-      child: GlassPanel(
-        kind: GlassKind.solid,
-        radius: Radii.tile,
-        padding: const EdgeInsets.all(Space.s16),
+      child: FincyCard(
+        padding: FincyCard.inset,
         child: Semantics(
           container: true,
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ExcludeSemantics(
                 child: SizedBox.square(

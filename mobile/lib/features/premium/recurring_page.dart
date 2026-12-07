@@ -13,7 +13,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/rings.dart';
@@ -163,7 +163,8 @@ class _RecurringData extends StatelessWidget {
             child: Rings(
               size: PremiumTokens.recurringRings,
               satellites: [
-                for (final (i, r) in items.take(PremiumTokens.maxSatellites).indexed)
+                for (final (i, r)
+                    in items.take(PremiumTokens.maxSatellites).indexed)
                   RingSatellite(
                     angle: i * 360 / PremiumTokens.maxSatellites,
                     ring: PremiumTokens.satelliteRing,
@@ -209,8 +210,8 @@ class _RecurringData extends StatelessWidget {
         const SizedBox(height: Space.s16),
         Entrance(
           index: 1,
-          child: GlassPanel(
-            padding: const EdgeInsets.symmetric(horizontal: Space.s16),
+          child: FincyCard(
+            padding: const EdgeInsets.symmetric(horizontal: LitTokens.padX),
             child: Column(
               children: [
                 for (final r in items)

@@ -7,6 +7,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'sign_in_service.dart';
+import '../../widgets/fincy_card.dart';
 
 /// The message for a failed sign-in step; null for none or a cancel.
 String? signInErrorText(AppLocalizations l10n, SignInFailureKind? kind) =>
@@ -67,55 +68,56 @@ class AuthField extends StatelessWidget {
     final padY = math.max(Space.s8, (Sizes.phoneFieldHeight - line) / 2);
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(Radii.pill),
-      borderSide: BorderSide(color: colors.glassLine),
+      borderSide: BorderSide(color: colors.bg.withValues(alpha: 0)),
     );
     return Semantics(
       label: label,
       textField: true,
       excludeSemantics: true,
-      child: TextField(
-        controller: controller,
-        keyboardType: keyboardType,
-        inputFormatters: formatters,
-        autofillHints: autofillHints,
-        maxLength: maxLength,
-        textAlign: textAlign,
-        textAlignVertical: TextAlignVertical.center,
-        onChanged: onChanged,
-        style: style,
-        decoration: InputDecoration(
-          hintText: hint,
-          counterText: '',
-          prefixIcon: prefix == null
-              ? null
-              : Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: Space.s24,
-                    end: Space.s8,
+      child: FincyCard(
+        radius: Radii.pill,
+        child: TextField(
+          controller: controller,
+          keyboardType: keyboardType,
+          inputFormatters: formatters,
+          autofillHints: autofillHints,
+          maxLength: maxLength,
+          textAlign: textAlign,
+          textAlignVertical: TextAlignVertical.center,
+          onChanged: onChanged,
+          style: style,
+          decoration: InputDecoration(
+            hintText: hint,
+            counterText: '',
+            prefixIcon: prefix == null
+                ? null
+                : Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: Space.s24,
+                      end: Space.s8,
+                    ),
+                    child: Text(
+                      prefix,
+                      style: style.copyWith(color: colors.text2),
+                    ),
                   ),
-                  child: Text(
-                    prefix,
-                    style: style.copyWith(color: colors.text2),
-                  ),
+            prefixIconConstraints: const BoxConstraints(),
+            border: border,
+            enabledBorder: border,
+            focusedBorder: border.copyWith(
+              borderSide: BorderSide(color: colors.accent),
+            ),
+            contentPadding:
+                EdgeInsetsDirectional.only(
+                  end: Space.s24,
+                  top: padY,
+                  bottom: padY,
+                ).add(
+                  prefix == null
+                      ? const EdgeInsetsDirectional.only(start: Space.s24)
+                      : EdgeInsets.zero,
                 ),
-          prefixIconConstraints: const BoxConstraints(),
-          filled: true,
-          fillColor: colors.glass,
-          border: border,
-          enabledBorder: border,
-          focusedBorder: border.copyWith(
-            borderSide: BorderSide(color: colors.accent),
           ),
-          contentPadding:
-              EdgeInsetsDirectional.only(
-                end: Space.s24,
-                top: padY,
-                bottom: padY,
-              ).add(
-                prefix == null
-                    ? const EdgeInsetsDirectional.only(start: Space.s24)
-                    : EdgeInsets.zero,
-              ),
         ),
       ),
     );

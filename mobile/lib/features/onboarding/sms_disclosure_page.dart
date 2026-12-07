@@ -16,7 +16,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../platform/contract.g.dart' show SmsPermissionStateMsg;
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import 'onboarding_flow.dart';
 
@@ -179,10 +179,9 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
           l10n.disclosureIgnores,
           colors.text2,
         ),
-        GlassPanel(
-          kind: GlassKind.solid,
+        FincyCard(
           radius: Radii.tile,
-          padding: const EdgeInsets.all(Space.s16),
+          padding: FincyCard.inset,
           child: Text(
             '${l10n.disclosureStays} ${l10n.disclosureLeaves}',
             style: text.bodySmall!.copyWith(color: colors.text2),
@@ -233,10 +232,9 @@ class _Point extends StatelessWidget {
     final style = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s12),
-      child: GlassPanel(
-        kind: GlassKind.solid,
+      child: FincyCard(
         radius: Radii.tile,
-        padding: const EdgeInsets.all(Space.s16),
+        padding: FincyCard.inset,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -13,13 +13,13 @@ import '../premium/premium_gate.dart';
 import '../../widgets/dot_matrix.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'breakdown.dart';
 import 'category_breakdown.dart';
-import 'insight_tabs.dart';
+import '../../widgets/fincy_segmented.dart';
 
 enum _InsightTab { overview, spent, received }
 
@@ -94,7 +94,8 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
           const SizedBox(height: Space.s16),
           Entrance(
             index: 1,
-            child: InsightTabs(
+            child: FincySegmented(
+              keyPrefix: 'insight-tab',
               labels: [
                 l10n.insightsTabOverview,
                 l10n.insightsTabSpent,
@@ -113,7 +114,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                 child: LoadingState(message: l10n.insightsLoading),
               ),
               // In a card like the empty state, so the page keeps its shape.
-              error: (_, _) => GlassPanel(
+              error: (_, _) => FincyCard(
                 child: ErrorState(
                   title: l10n.insightsErrorTitle,
                   message: l10n.insightsErrorMessage,
@@ -133,7 +134,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                   spent: !received,
                 );
                 if (slices.isEmpty) {
-                  return GlassPanel(
+                  return FincyCard(
                     child: SizedBox(
                       height: Sizes.emptyCardHeight,
                       child: EmptyState(
@@ -182,7 +183,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                   height: Sizes.emptyCardHeight,
                   child: LoadingState(message: l10n.insightsLoading),
                 ),
-                error: (_, _) => GlassPanel(
+                error: (_, _) => FincyCard(
                   child: ErrorState(
                     title: l10n.insightsErrorTitle,
                     message: l10n.insightsErrorMessage,

@@ -21,7 +21,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../auth/sign_in_controller.dart' show dataClearedNoticeProvider;
@@ -475,9 +475,9 @@ class _EmptyRecent extends StatelessWidget {
     final spin = busy && !MediaQuery.disableAnimationsOf(context);
     return Semantics(
       liveRegion: busy,
-      child: GlassPanel(
+      child: FincyCard(
         radius: Radii.card,
-        padding: const EdgeInsets.all(Space.s24),
+        padding: FincyCard.inset,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -579,16 +579,12 @@ class _SwapButton extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: Material(
-        color: colors.glass,
-        shape: CircleBorder(side: BorderSide(color: colors.glassLine)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: SizedBox.square(
-            dimension: Sizes.button,
-            child: Icon(Icons.swap_vert_rounded, color: colors.text),
-          ),
+      child: FincyCard(
+        radius: Radii.pill,
+        onTap: onPressed,
+        child: SizedBox.square(
+          dimension: Sizes.button,
+          child: Icon(Icons.swap_vert_rounded, color: colors.text),
         ),
       ),
     );
@@ -616,9 +612,9 @@ class _NoticeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    return GlassPanel(
+    return FincyCard(
       radius: Radii.card,
-      padding: const EdgeInsets.all(Space.s16),
+      padding: FincyCard.inset,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

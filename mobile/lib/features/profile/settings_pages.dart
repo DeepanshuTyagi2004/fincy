@@ -23,6 +23,7 @@ import '../splits/upi.dart';
 import 'profile_frame.dart';
 import 'settings_extra_pages.dart';
 import 'profile_providers.dart';
+import '../../widgets/fincy_segmented.dart';
 
 /// The sections of `/settings/:section`.
 abstract final class SettingsSections {
@@ -132,47 +133,17 @@ class SettingsPage extends ConsumerWidget {
                     child: Text(l10n.settingsTheme, style: text.titleMedium),
                   ),
                   const SizedBox(height: Space.s8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: SegmentedButton<ThemeChoice>(
-                      segments: [
-                        for (final c in ThemeChoice.values)
-                          ButtonSegment(
-                            value: c,
-                            label: Text(
-                              _themeLabel(l10n, c),
-                              maxLines: 1,
-                              softWrap: false,
-                            ),
-                          ),
-                      ],
-                      selected: {choice},
-                      showSelectedIcon: false,
-                      // The chosen theme is a filled pill (prototype `.seg
-                      // .on`); Material's default tint barely shows on glass.
-                      style: ButtonStyle(
-                        padding: const WidgetStatePropertyAll(
-                          EdgeInsets.symmetric(horizontal: Space.s4),
-                        ),
-                        backgroundColor: WidgetStateProperty.resolveWith(
-                          (s) => s.contains(WidgetState.selected)
-                              ? colors.text
-                              : colors.bg.withValues(alpha: 0),
-                        ),
-                        foregroundColor: WidgetStateProperty.resolveWith(
-                          (s) => s.contains(WidgetState.selected)
-                              ? colors.bg
-                              : colors.text2,
-                        ),
-                        side: WidgetStatePropertyAll(
-                          BorderSide(color: colors.line),
-                        ),
-                      ),
-                      onSelectionChanged: (s) => runGuarded(
-                        context,
-                        () =>
-                            ref.read(themeChoiceProvider.notifier).set(s.first),
-                      ),
+                  FincySegmented(
+                    keyPrefix: 'theme',
+                    labels: [
+                      for (final c in ThemeChoice.values) _themeLabel(l10n, c),
+                    ],
+                    selected: choice.index,
+                    onChanged: (i) => runGuarded(
+                      context,
+                      () => ref
+                          .read(themeChoiceProvider.notifier)
+                          .set(ThemeChoice.values[i]),
                     ),
                   ),
                 ],

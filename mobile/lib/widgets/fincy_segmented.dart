@@ -1,24 +1,28 @@
 import 'package:flutter/material.dart';
 
-import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/fincy_motion.dart';
-import '../../app/theme/tokens.dart';
-import '../../widgets/glass_panel.dart';
+import '../app/theme/fincy_colors.dart';
+import '../app/theme/fincy_motion.dart';
+import '../app/theme/tokens.dart';
+import 'fincy_card.dart';
 
-/// Pill tabs with a selected pill that slides to the chosen tab (the
-/// prototype's `.tabs` and `.ti`). Tabs share the width equally; a long label
-/// shrinks to fit.
-class InsightTabs extends StatelessWidget {
-  const InsightTabs({
+/// The segmented control: a lit pill track with a selected lit pill that
+/// slides to the chosen segment (#80, the prototype's `.tabs` and `.ti`).
+/// Segments share the width equally; a long label shrinks to fit. Each
+/// segment is keyed `'$keyPrefix-<index>'` and the sliding pill
+/// `'$keyPrefix-pill'`.
+class FincySegmented extends StatelessWidget {
+  const FincySegmented({
     super.key,
     required this.labels,
     required this.selected,
     required this.onChanged,
+    this.keyPrefix = 'segment',
   });
 
   final List<String> labels;
   final int selected;
   final ValueChanged<int> onChanged;
+  final String keyPrefix;
 
   @override
   Widget build(BuildContext context) {
@@ -27,8 +31,7 @@ class InsightTabs extends StatelessWidget {
     final duration = reduced ? Duration.zero : FincyDurations.indicator;
     final text = Theme.of(context).textTheme.labelLarge!;
 
-    return GlassPanel(
-      kind: GlassKind.solid,
+    return FincyCard(
       radius: Radii.pill,
       child: SizedBox(
         height: Space.minTarget,
@@ -39,18 +42,17 @@ class InsightTabs extends StatelessWidget {
             return Stack(
               children: [
                 AnimatedPositioned(
-                  key: const ValueKey('insight-tab-pill'),
+                  key: ValueKey('$keyPrefix-pill'),
                   duration: duration,
                   curve: FincyCurves.overshoot,
                   top: Space.s4,
                   bottom: Space.s4,
                   left: Space.s4 + selected * slot,
                   width: slot,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.text,
-                      borderRadius: BorderRadius.circular(Radii.pill),
-                    ),
+                  child: const FincyCard(
+                    radius: Radii.pill,
+                    selected: true,
+                    child: SizedBox.expand(),
                   ),
                 ),
                 Row(
@@ -64,7 +66,7 @@ class InsightTabs extends StatelessWidget {
                           excludeSemantics: true,
                           label: labels[i],
                           child: InkWell(
-                            key: ValueKey('insight-tab-$i'),
+                            key: ValueKey('$keyPrefix-$i'),
                             customBorder: const StadiumBorder(),
                             onTap: () => onChanged(i),
                             child: Center(
@@ -78,7 +80,7 @@ class InsightTabs extends StatelessWidget {
                                     duration: duration,
                                     style: text.copyWith(
                                       color: i == selected
-                                          ? colors.bg
+                                          ? colors.text
                                           : colors.text2,
                                     ),
                                     child: Text(labels[i], maxLines: 1),

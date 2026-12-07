@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
-import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
+import '../../widgets/fincy_card.dart';
 
 /// The top bar of a full Premium screen: a glass back button and the title.
 /// A deep link opens the screen as the only route, so back then goes home.
@@ -25,18 +25,13 @@ class PremiumHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.fincyColors;
     final title = this.title;
     return Padding(
       padding: padding,
       child: Row(
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.glass,
-              shape: BoxShape.circle,
-              border: Border.all(color: colors.glassLine),
-            ),
+          FincyCard(
+            radius: Radii.pill,
             child: SizedBox.square(
               dimension: Space.minTarget,
               child: BackButton(

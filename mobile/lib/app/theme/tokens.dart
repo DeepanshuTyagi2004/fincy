@@ -18,8 +18,13 @@ abstract final class Space {
 /// Corner radii from the Fincy theme README ("Shape and spacing").
 abstract final class Radii {
   static const double hero = 30;
-  static const double card = 26;
+
+  /// Every box (#80, canvas option 2 `border-radius: 18px`).
+  static const double card = 18;
   static const double tile = 14;
+
+  /// Buttons (#80, canvas option 2 `.btn` `border-radius: 14px`).
+  static const double button = 14;
   static const double small = 12;
 
   /// Today's chip under the week chart.
@@ -111,19 +116,22 @@ abstract final class Sizes {
   static const double phoneFieldHeight = 56;
 }
 
-/// Frosted glass (MOTION.md §4, prototype `.gc`).
-abstract final class GlassTokens {
-  static const double blurSigma = 24;
-  static const double shadowBlur = 32;
-  static const double shadowOffsetY = 12;
+/// "Lit edge" boxes (#80): the selected card's tint is the CSS
+/// `radial-gradient(120% 140% at 50% 0%, tint, transparent 60%)`, an ellipse
+/// centred on the top edge, [tintRadiusX] of the width across and
+/// [tintRadiusY] of the height down, clear from [tintStop] of the way out.
+abstract final class LitTokens {
+  static const double tintRadiusX = 1.2;
+  static const double tintRadiusY = 1.4;
+  static const double tintStop = .6;
+
+  /// Inner padding of a box holding text: 20 across, 16 down (#80).
+  static const double padX = Space.screen;
+  static const double padY = Space.s16;
 }
 
 /// Opacities by role.
 abstract final class Opacities {
-  /// Near-opaque fallback for glass on screens with two live blurs.
-  static const double solidGlass = .9;
-  static const double shadowDark = .35;
-  static const double shadowLight = .08;
   static const double disabled = .4;
   static const double scrim = .5;
   static const double navGlow = .45;

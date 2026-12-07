@@ -7,7 +7,7 @@ import '../../app/theme/tokens.dart';
 import '../../app/theme/txinbox_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/satellite.dart';
 import '../../widgets/screen_header.dart';
@@ -83,7 +83,7 @@ class InboxPage extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _Hero(unread: unread, total: items.length),
-                      GlassPanel(
+                      FincyCard(
                         padding: EdgeInsets.zero,
                         child: Material(
                           type: MaterialType.transparency,
@@ -129,12 +129,8 @@ class _Hero extends StatelessWidget {
         child: Rings(
           size: TxInboxTokens.inboxRings,
           ringCount: 2,
-          center: DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surface2,
-              shape: BoxShape.circle,
-              border: Border.all(color: colors.glassLine),
-            ),
+          center: FincyCard(
+            radius: Radii.pill,
             child: SizedBox.square(
               dimension: TxInboxTokens.inboxBell,
               child: Icon(
@@ -206,7 +202,7 @@ class _InboxRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: Space.minTarget),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: Space.s16,
+              horizontal: LitTokens.padX,
               vertical: Space.s12,
             ),
             child: Row(
@@ -248,9 +244,7 @@ class _InboxRow extends StatelessWidget {
                         const SizedBox(height: Space.s4),
                         Text(
                           body,
-                          style: text.bodyMedium!.copyWith(
-                            color: colors.text2,
-                          ),
+                          style: text.bodyMedium!.copyWith(color: colors.text2),
                         ),
                       ],
                       const SizedBox(height: Space.s4),

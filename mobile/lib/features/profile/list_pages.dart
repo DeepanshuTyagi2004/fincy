@@ -10,7 +10,7 @@ import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/satellite.dart';
@@ -105,8 +105,8 @@ class UpiPage extends StatelessWidget {
             color: colors.text,
           ),
         ),
-        GlassPanel(
-          padding: const EdgeInsets.all(Space.s24),
+        FincyCard(
+          padding: FincyCard.inset,
           child: Column(
             children: [
               Semantics(
@@ -292,8 +292,8 @@ class _LanguagePreview extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Semantics(
       container: true,
-      child: GlassPanel(
-        padding: const EdgeInsets.all(Space.s16),
+      child: FincyCard(
+        padding: FincyCard.inset,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -379,8 +379,8 @@ class InvitePage extends ConsumerWidget {
             style: text.bodyMedium!.copyWith(color: colors.text2),
           ),
           const SizedBox(height: Space.s16),
-          GlassPanel(
-            padding: const EdgeInsets.all(Space.s16),
+          FincyCard(
+            padding: FincyCard.inset,
             child: Row(
               children: [
                 Expanded(
@@ -423,8 +423,8 @@ class InvitePage extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: Space.s12),
-          GlassPanel(
-            padding: const EdgeInsets.all(Space.s16),
+          FincyCard(
+            padding: FincyCard.inset,
             child: Row(
               children: [
                 ExcludeSemantics(
