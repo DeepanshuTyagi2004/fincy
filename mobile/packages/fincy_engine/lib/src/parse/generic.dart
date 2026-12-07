@@ -21,10 +21,10 @@ final _vpa = RegExp(
   caseSensitive: false,
 );
 final _payees = [
-  // A dot ends the payee only at the end of a sentence, so a UPI id such as
-  // `shop.one@ybl` stays whole (and is then skipped as a payee).
+  // A dot ends the payee unless it sits inside a token holding an `@` (a UPI
+  // id such as `ravi.k@okaxis`), which stays whole and is then skipped.
   RegExp(
-    r'\bto\s+(.+?)(?=[,(;]|\.(?!\w)| on | ref| upi|\n|$)',
+    r'\bto\s+(.+?)(?=[,(;]|\.(?!\S*@)(?<!@\S*)| on | ref| upi|\n|$)',
     caseSensitive: false,
   ),
   RegExp(r'\bat\s+(.+?)(?= on |[.(\n])', caseSensitive: false),

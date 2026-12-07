@@ -53,10 +53,14 @@ Future<void> classifyAll(
   };
 
   // A row the user decided is kept out of detection, so an undo on one leg
-  // of a pair frees the other leg too.
+  // of a pair frees the other leg too. A guess still held in review and a row
+  // the user excluded are not payments yet, so they never pair.
   final undecided = [
     for (final r in rows)
-      if (decisions[r.id]?[decisionTransfer] == null) r,
+      if (decisions[r.id]?[decisionTransfer] == null &&
+          decisions[r.id]?[decisionExclude] == null &&
+          _ingestClassOf(r, decisions[r.id]) != LedgerClass.needsReview)
+        r,
   ];
   final marks = findTransfers([
     for (final r in undecided)

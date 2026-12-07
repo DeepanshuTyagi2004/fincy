@@ -116,9 +116,8 @@ final class MonthSummary {
   final Paise income;
   final int needsReview;
 
-  /// Rows this month Fincy guessed and the user has not confirmed: spend,
-  /// income, and a guess from an unlisted sender that is still in review (it
-  /// is also in [needsReview]). Never a row the user excluded.
+  /// Spend and income rows this month that Fincy guessed and the user has not
+  /// confirmed. A guess still held in review is in [needsReview] only.
   final int unsure;
 }
 
@@ -440,13 +439,11 @@ final class FincyEngine {
       if (ledgerClass == LedgerClass.spend) spend += amount;
       if (ledgerClass == LedgerClass.income) income += amount;
       if (ledgerClass == LedgerClass.needsReview && !isExcluded) needsReview++;
-      // A guess can be read as a payment or still be held in review; a row
-      // with no direction, a transfer or an excluded row is never "unsure".
-      final guessed =
-          ledgerClass != LedgerClass.transfer &&
-          txn.direction != Direction.unknown.name &&
-          !isExcluded;
-      if (guessed && (cls?.unsure ?? false)) unsure++;
+      // Only a guess already counted as spend or income is "unsure"; a guess
+      // held in review shows under needsReview alone.
+      final counted =
+          ledgerClass == LedgerClass.spend || ledgerClass == LedgerClass.income;
+      if (counted && (cls?.unsure ?? false)) unsure++;
     }
     return MonthSummary(
       spend: spend,

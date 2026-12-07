@@ -33,6 +33,26 @@ void main() {
   Future<List<LedgerEntry>> ledger() => engine.watchLedger().first;
   Future<MonthSummary> summary() => engine.monthSummary(2026, 12);
 
+  group('generic payee', () {
+    String? payee(String body) =>
+        readGeneric(body, bank: 'k', receivedAt: at)!.counterparty?.value;
+
+    test('ends at a dot that starts the next sentence', () {
+      expect(
+        payee('Rs 50 debited from A/c XX1234 to JOHN DOE.Avl Bal Rs 100'),
+        'JOHN DOE',
+      );
+      expect(
+        payee('Rs 50 debited from A/c XX1234 to JOHN DOE.UPI Ref 1234'),
+        'JOHN DOE',
+      );
+    });
+
+    test('a VPA with a dot is not a payee name', () {
+      expect(payee('Rs 50 debited from A/c XX1234 to ravi.k@okaxis'), isNull);
+    });
+  });
+
   group('generic account mask', () {
     test('a bare consumer or policy number is not an account', () {
       expect(hasAccountMask('received payment for A/c No 1234567'), isFalse);
@@ -90,7 +110,7 @@ void main() {
       expect(row.unsure, isTrue);
       var month = await summary();
       expect((month.spend, month.income), (const Paise(0), const Paise(0)));
-      expect((month.needsReview, month.unsure), (1, 1));
+      expect((month.needsReview, month.unsure), (1, 0));
 
       await engine.confirmLooksRight(row.id);
       row = (await ledger()).single;
@@ -157,6 +177,38 @@ void main() {
       expect(rows.single.ledgerClass, LedgerClass.spend);
       expect(rows.single.unsure, isFalse);
       expect((await summary()).spend, const Paise(10600));
+    });
+
+    test('a held guess never pairs as a transfer', () async {
+      await engine.ingest([
+        sms('AD-ZZBANK', 'Rs 500.00 debited from A/c XX1111 to TEA STALL'),
+        sms('AD-HDFCBK', 'Rs 500.00 credited to A/c XX2222 from ASHA RAO'),
+      ]);
+      final rows = await ledger();
+      final credit = rows.firstWhere((e) => e.direction == Direction.credit);
+      final held = rows.firstWhere((e) => e.direction == Direction.debit);
+      expect(credit.ledgerClass, LedgerClass.income);
+      expect(credit.transfer, isNull);
+      expect(held.ledgerClass, LedgerClass.needsReview);
+      expect(held.transfer, isNull);
+      expect((await summary()).income, const Paise(50000));
+    });
+
+    test('an excluded row never pairs as a transfer', () async {
+      await engine.ingest([
+        sms('AD-HDFCBK', 'Rs 500.00 debited from A/c XX1111 towards ODDITY'),
+        sms('AD-HDFCBK', 'Rs 500.00 credited to A/c XX2222 from ASHA RAO'),
+      ]);
+      expect((await ledger()).every((e) => e.transfer != null), isTrue);
+      final debit = (await ledger()).firstWhere(
+        (e) => e.direction == Direction.debit,
+      );
+      await engine.setExcluded(debit.id, excluded: true);
+      final credit = (await ledger()).firstWhere(
+        (e) => e.direction == Direction.credit,
+      );
+      expect(credit.transfer, isNull);
+      expect(credit.ledgerClass, LedgerClass.income);
     });
 
     test('a known bank generic read still counts, unsure', () async {

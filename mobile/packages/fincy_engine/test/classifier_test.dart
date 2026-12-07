@@ -256,7 +256,9 @@ void main() {
       fixtureSms('generic_unlisted_sender_with_account'),
       fixtureSms('hdfc_card_spent'),
     ]);
-    expect((await engine.monthSummary(2026, 12)).unsure, 1);
+    // The unlisted-sender guess is held in review, so it is not counted as
+    // unsure in the month summary; the row itself is unsure.
+    expect((await engine.monthSummary(2026, 12)).unsure, 0);
     final unsure = (await ledger()).singleWhere((e) => e.unsure);
     expect(unsure.looksRightConfirmed, isFalse);
 
