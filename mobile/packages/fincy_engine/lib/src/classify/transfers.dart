@@ -72,8 +72,9 @@ List<String> _tokens(String name) => name
 
 /// True when [payee] is the user. Needs 2+ name tokens of 3+ letters. The
 /// user's first token must equal a payee word, and a later payee word must
-/// then cut the user's last token short (`DEEPANSHU TY`, 2 letters or more) or
-/// equal a later user token. Middle names may be present or missing.
+/// then be the user's last token or cut it short (`DEEPANSHU TY`, 2 letters or
+/// more). A middle name may be present or missing, but never stands in for the
+/// surname (`RAVI KUMAR` is not Ravi Kumar Singh).
 bool nameMatches(String userName, String payee) {
   final mine = _tokens(userName).where((t) => t.length >= 3).toList();
   if (mine.length < 2) return false;
@@ -82,11 +83,7 @@ bool nameMatches(String userName, String payee) {
   if (start < 0) return false;
   return theirs
       .skip(start + 1)
-      .any(
-        (w) =>
-            w.length >= 2 &&
-            (mine.last.startsWith(w) || mine.skip(1).contains(w)),
-      );
+      .any((w) => w.length >= 2 && mine.last.startsWith(w));
 }
 
 /// Finds the transactions that move money between the user's own pockets.

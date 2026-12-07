@@ -192,7 +192,10 @@ void main() {
     expect(nameMatches('Deepanshu Tyagi', 'DEEPANSHU TY'), isTrue);
     expect(nameMatches('Deepanshu Tyagi', 'DEEPANSHU KUMAR TYAGI'), isTrue);
     expect(nameMatches('Deepanshu Kumar Tyagi', 'DEEPANSHU TYAGI'), isTrue);
-    expect(nameMatches('Deepanshu Kumar Tyagi', 'DEEPANSHU KUMAR'), isTrue);
+    expect(nameMatches('Deepanshu Kumar Tyagi', 'DEEPANSHU KUMAR'), isFalse);
+    expect(nameMatches('Ravi Kumar Singh', 'RAVI KUMAR'), isFalse);
+    expect(nameMatches('Ravi Kumar Singh', 'RAVI KUMAR SINGH'), isTrue);
+    expect(nameMatches('Ravi Kumar Singh', 'RAVI SI'), isTrue);
     expect(nameMatches('Deepanshu Tyagi', 'TYAGI DEEPANSHU'), isFalse);
     expect(nameMatches('Deepanshu Tyagi', 'DEEPANSHU SHARMA'), isFalse);
     expect(nameMatches('Deepanshu Tyagi', 'RAVI TYAGI'), isFalse);
