@@ -1040,3 +1040,65 @@ testWidgets('a new suggestion appears once in the inbox', …)
 - [ ] **Step 1:** Update each doc above, short and factual.
 - [ ] **Step 2:** Run `npm run analyze && npm run typecheck && npm test` from the root. Expected: all green, coverage 100% for the engine, the app and the backend.
 - [ ] **Step 3: Commit** (after the owner's OK): `docs: smart ledger`
+
+---
+
+## Scan to pay (added 2026-12-07, decision #89)
+
+**Spec:** `docs/superpowers/specs/2026-12-07-scan-to-pay-design.md`
+
+Tasks 18-21 run after Task 16 and before Task 17. Task 17 (docs) also covers these tasks.
+
+### Task 18: Engine: UPI QR parsing, MCC table, scan matching
+
+**Files:**
+- Create: `lib/src/scan/upi_qr.dart` (pure), `mobile/assets/parser/mcc.json`
+- Modify: `lib/src/store/tables.dart`, `lib/src/store/database.dart` (schema v5, table `scan_intents`), `lib/src/classify/classifier.dart`, `lib/src/pipeline/classify_all.dart`, `lib/src/engine.dart`, `lib/fincy_engine.dart`, `test/architecture_test.dart` (`scan` is a pure dir)
+- Test: `test/upi_qr_test.dart`, `test/scan_match_test.dart`, `test/migration_test.dart`
+
+**Interfaces:**
+- Produces:
+  - `final class UpiQr { final String uri; final String payeeAddress; final String? payeeName; final String? mcc; final Paise? amount; }`
+  - `UpiQr? parseUpiQr(String raw)`: handles UPI URI and Bharat QR (EMV).
+  - `String? categoryForMcc(String mcc)`.
+  - `FincyEngine.recordScan(UpiQr qr)` returns `Future<void>`.
+  - `CategorySource.scan`.
+  - The `scan_intents` table has `id`, `pa`, `pn`, `mc`, `amountPaise`, `scannedAt` and `matchedTxnId`.
+
+**Tests:**
+- Parse UPI URIs: encoded, upper-case scheme, missing `pn`, `mc=0000`.
+- Parse a Bharat QR with tags 26/52/59.
+- Reject non-UPI QRs and an invalid `pa`.
+- MCC 5411 maps to groceries, 0000 to null.
+- A debit within 30 min whose UPI ID equals `pa` gets the category from `mc`, with source `scan`.
+- A name match needs the amount to agree when `am` is known.
+- A scan does not override a user decision or a transfer.
+- An unmatched scan expires after 2 h.
+- v4 upgrades to v5, keeping rows.
+
+### Task 19: Platform: hand-off, shortcut, tile, launcher alias, iOS App Intent
+
+**Files:**
+- Modify: `mobile/pigeons/platform_contract.dart` (`OpenUpiResultMsg openUpiPayment(String uri)` with `opened` / `noUpiApp`), regenerated contract files, `ContractHost.kt`, `AndroidManifest.xml` (activity-alias "Fincy Scan" with `fincy://scan`, the `TileService`, static `shortcuts.xml`, the CAMERA permission), `ios/Runner/*` (an `AppIntent` "Scan to pay" plus `AppShortcutsProvider` opening `fincy://scan`; unbuilt here, see #60)
+- Test: Kotlin unit tests for the intent builder (unchanged URI, chooser when there is no default, `noUpiApp`) and for the tile's launch intent; `dart run tool/gen_contract.dart --check`
+
+### Task 20: App: scan screen, entry points, gesture guide
+
+**Files:**
+- Create: `lib/features/scan/scan_page.dart`, `lib/features/scan/gesture_guide_page.dart`
+- Modify: `pubspec.yaml` (`mobile_scanner`), `lib/app/routes.dart` and `router.dart` (`/scan` deep link `fincy://scan`, which opens without the app lock and without Home), the Home chooser card, the settings section "Scan to pay" (on/off, guide), `app_en.arb`
+
+**Tests (widget):**
+- Scanning a UPI QR records the scan and calls `openUpiPayment` with the unchanged URI.
+- A non-UPI QR shows "This isn't a UPI QR".
+- `noUpiApp` shows the message and "Open UPI app".
+- A denied camera permission shows the permission state.
+- Torch and gallery buttons are present.
+- The guide picks a section per phone make (Samsung, Nothing, Pixel tile-only, other, iPhone).
+- Scan is hidden when switched off.
+- The deep link opens the scanner without the lock.
+- 200% text and light theme.
+
+### Task 21: Compliance and privacy for the camera
+
+**Files:** `docs/GOOGLE_PLAY_COMPLIANCE.md` (CAMERA, Data safety: no images leave the phone), `docs/SECURITY.md` §8, `site/privacy.html` (one paragraph), `docs/REVIEW_CHECKLIST.md`, `docs/TESTING_CHECKLIST.md` (scan items)

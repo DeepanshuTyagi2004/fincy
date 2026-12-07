@@ -50,7 +50,7 @@ Shared spending is common (flatmates, trips, group dinners), but bill-splitting 
 ## What Fincy does not do
 
 - It does not make, intercept, route or modify payments. (Settle-up only opens the user's own UPI app with the amount filled in.)
-- It does not add any step to the user's payment journey, or interrupt it. Fincy observes a payment only after it has happened.
+- It does not add a required step to the user's payment journey, or interrupt it. By default Fincy observes a payment only after it has happened. The optional "Scan to pay" (#89) scans a UPI QR and hands the payment to the user's own UPI app; using it is the user's choice.
 - It does not replace UPI apps or require users to change banks or accounts.
 - It does not make manual entry the normal workflow.
 - It does not collect OTPs, UPI PINs, passwords or unrelated personal messages.
@@ -74,7 +74,7 @@ Individuals in India who pay digitally (UPI, cards, net banking) and want to und
 4. User corrections are authoritative.
 5. Any learning shared across users (including the UPI ID category registry) is opt-in and never exposes an individual's transactions.
 6. Build a reliable, maintainable foundation before scaling.
-7. Fincy is a minimal background analyser. It never interferes with or adds steps to the payment journey.
+7. Fincy is a minimal background analyser. It never interferes with the payment journey or makes a step mandatory. Optional features that touch payment time, such as "Scan to pay" (#89), must be at least as fast as the user's UPI app and never hold, route or alter the payment.
 8. When Fincy needs the user, it asks for the least input possible, at a moment and on a surface that does not get in the way.
 
 ## Current status
