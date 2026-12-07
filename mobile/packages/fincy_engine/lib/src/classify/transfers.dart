@@ -36,7 +36,7 @@ final class TransferTxn {
     this.upiId,
     this.reference,
     this.kind = TemplateKind.payment,
-    this.merchant = false,
+    this.merchant,
   });
 
   final int id;
@@ -50,8 +50,9 @@ final class TransferTxn {
   final String? reference;
   final TemplateKind kind;
 
-  /// The other party is a known merchant.
-  final bool merchant;
+  /// The merchant the other party is, if known. The caller matches it once
+  /// per payee, so [findTransfers] never searches the directory itself.
+  final Merchant? merchant;
 }
 
 /// A transfer verdict. [linkedId] is the other leg of a [TransferKind.pair].
@@ -91,16 +92,11 @@ bool nameMatches(String userName, String payee) {
 Map<int, TransferMark> findTransfers(
   List<TransferTxn> txns, {
   String? userName,
-  required MerchantDirectory merchants,
 }) {
   final marks = <int, TransferMark>{};
   for (final t in txns) {
     final bill =
-        t.direction == Direction.debit &&
-        merchants
-                .match(counterparty: t.counterparty, upiId: t.upiId)
-                ?.transfer ==
-            'cardBill';
+        t.direction == Direction.debit && t.merchant?.transfer == 'cardBill';
     if (t.kind == TemplateKind.cardPayment || bill) {
       marks[t.id] = const TransferMark(TransferKind.cardBill);
     }
@@ -109,7 +105,9 @@ Map<int, TransferMark> findTransfers(
   if (userName != null) {
     for (final t in txns) {
       final who = t.counterparty;
-      if (marks.containsKey(t.id) || t.merchant || who == null) continue;
+      if (marks.containsKey(t.id) || t.merchant != null || who == null) {
+        continue;
+      }
       if (t.direction == Direction.unknown) continue;
       if (nameMatches(userName, who)) {
         marks[t.id] = const TransferMark(TransferKind.ownName);
@@ -147,18 +145,55 @@ int _byStrength((TransferTxn, TransferTxn) a, (TransferTxn, TransferTxn) b) {
 
 void _pair(List<TransferTxn> txns, Map<int, TransferMark> marks) {
   final free = txns.where((t) => !marks.containsKey(t.id)).toList();
-  final debits = free.where(
-    (t) => t.direction == Direction.debit && !t.merchant,
-  );
-  final credits = free.where((t) => t.direction == Direction.credit);
-  final candidates = <(TransferTxn, TransferTxn)>[
-    for (final d in debits)
-      for (final c in credits)
-        if (_linked(d, c)) (d, c),
-  ]..sort(_byStrength);
+  // Credits by amount, in time order, so a debit looks only at the credits of
+  // its amount inside the pair window (O(n log n)). A shared reference pairs
+  // at any distance, so credits are also indexed by (amount, reference).
+  final byAmount = <int, List<TransferTxn>>{};
+  final byReference = <(int, String), List<TransferTxn>>{};
+  for (final c in free) {
+    if (c.direction != Direction.credit) continue;
+    byAmount.putIfAbsent(c.amount.value, () => []).add(c);
+    final ref = c.reference;
+    if (ref != null) {
+      byReference.putIfAbsent((c.amount.value, ref), () => []).add(c);
+    }
+  }
+  for (final list in byAmount.values) {
+    list.sort((a, b) => a.at.compareTo(b.at));
+  }
+  final candidates = <(TransferTxn, TransferTxn)>[];
+  for (final d in free) {
+    if (d.direction != Direction.debit || d.merchant != null) continue;
+    final near = _within(byAmount[d.amount.value], d.at);
+    final ref = d.reference;
+    final same = ref == null ? null : byReference[(d.amount.value, ref)];
+    for (final c in {...near, ...?same}) {
+      if (_linked(d, c)) candidates.add((d, c));
+    }
+  }
+  candidates.sort(_byStrength);
   for (final (d, c) in candidates) {
     if (marks.containsKey(d.id) || marks.containsKey(c.id)) continue;
     marks[d.id] = TransferMark(TransferKind.pair, linkedId: c.id);
     marks[c.id] = TransferMark(TransferKind.pair, linkedId: d.id);
   }
+}
+
+/// The credits of [sorted] (ascending by time) within [transferPairWindow] of
+/// [at], either side, found by binary search.
+Iterable<TransferTxn> _within(List<TransferTxn>? sorted, DateTime at) {
+  if (sorted == null) return const [];
+  final from = at.subtract(transferPairWindow);
+  final to = at.add(transferPairWindow);
+  var low = 0;
+  var high = sorted.length;
+  while (low < high) {
+    final mid = (low + high) ~/ 2;
+    if (sorted[mid].at.isBefore(from)) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+  return sorted.skip(low).takeWhile((c) => !c.at.isAfter(to));
 }

@@ -48,6 +48,7 @@ final class ClassInput {
     this.upiId,
     this.userCategory,
     this.userTransfer,
+    this.excluded = false,
     this.mark,
     this.merchant,
     this.ruleCategory,
@@ -68,6 +69,10 @@ final class ClassInput {
 
   /// The user's transfer decision: true marks it, false undoes a detection.
   final bool? userTransfer;
+
+  /// The user said this is not a payment: it stays out of every total, in
+  /// review.
+  final bool excluded;
 
   /// What [findTransfers] found.
   final TransferMark? mark;
@@ -108,15 +113,20 @@ String? payeeKeyOf({String? upiId, String? counterparty}) {
 
 /// The transfer mark that applies after the user's decision, or null.
 TransferMark? _effectiveMark(ClassInput i) {
+  if (i.excluded) return null;
   final user = i.userTransfer;
   if (user != null) return user ? const TransferMark(TransferKind.user) : null;
   // A row the ingest step could not read stays in review.
   return i.ingestClass == LedgerClass.needsReview ? null : i.mark;
 }
 
-/// The class after the user's transfer decision and the detected marks.
-LedgerClass effectiveClass(ClassInput i) =>
-    _effectiveMark(i) == null ? i.ingestClass : LedgerClass.transfer;
+/// The class after the user's decisions and the detected marks. A row the
+/// user excluded is `needsReview` whatever else says.
+LedgerClass effectiveClass(ClassInput i) => i.excluded
+    ? LedgerClass.needsReview
+    : _effectiveMark(i) == null
+    ? i.ingestClass
+    : LedgerClass.transfer;
 
 /// A spend payment as the pattern detectors read it. Null unless [i] is
 /// spend. [PatternTxn.atIst] is IST wall time, built as a non-UTC value.
@@ -136,6 +146,7 @@ PatternTxn? patternTxnOf(ClassInput i) {
     ),
     p2p: i.merchant == null,
     payeeKey: payeeKeyOf(upiId: i.upiId, counterparty: i.counterparty),
+    payeeName: i.counterparty ?? i.upiId,
     merchantId: i.merchant?.id,
     merchantCategory: i.merchant?.category,
   );
@@ -152,7 +163,7 @@ ClassResult classify(
   int newPayeeMaxSeen = 2,
 }) {
   final mark = _effectiveMark(i);
-  final ledgerClass = mark == null ? i.ingestClass : LedgerClass.transfer;
+  final ledgerClass = effectiveClass(i);
   final merchant = i.merchant;
   ClassResult result(String category, CategorySource source, {String? id}) =>
       ClassResult(

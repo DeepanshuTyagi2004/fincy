@@ -61,11 +61,6 @@ final class Parser {
   bool isCompanionTemplate(String templateId) =>
       _companionIds.contains(templateId);
 
-  /// True when [text] reads like a money movement.
-  @internal
-  bool hasTransactionVerb(String text) =>
-      _bundle.transactionVerb.hasMatch(text);
-
   ParseOutcome parse(IncomingSms sms) {
     final code = senderCode(sms.sender);
     final text = sms.body.reveal();

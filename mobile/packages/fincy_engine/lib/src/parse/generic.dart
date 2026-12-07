@@ -13,11 +13,20 @@ final _currency = RegExp(
 );
 final _account = RegExp(
   r'(?:a/c|acct|account|card)(?:\s*no\.?)?\s*(?:ending(?:\s*with)?\s*)?'
-  r'[x*]*(\d{3,6})',
+  r'[x*]*(\d{3,6})(?!\d)',
+  caseSensitive: false,
+);
+final _vpa = RegExp(
+  r'\b(?:vpa|upi\s*id)\s*:?\s*([\w.-]+@[a-z][a-z0-9]*)',
   caseSensitive: false,
 );
 final _payees = [
-  RegExp(r'\bto\s+(.+?)(?=[,(.;]| on | ref| upi|\n|$)', caseSensitive: false),
+  // A dot ends the payee only at the end of a sentence, so a UPI id such as
+  // `shop.one@ybl` stays whole (and is then skipped as a payee).
+  RegExp(
+    r'\bto\s+(.+?)(?=[,(;]|\.(?!\w)| on | ref| upi|\n|$)',
+    caseSensitive: false,
+  ),
   RegExp(r'\bat\s+(.+?)(?= on |[.(\n])', caseSensitive: false),
   RegExp(r'\bfrom\s+(.+?)(?= via | on |[;(\n])', caseSensitive: false),
 ];
@@ -35,7 +44,8 @@ final _ownAccount = RegExp(
 final _upi = RegExp('upi', caseSensitive: false);
 final _card = RegExp('card', caseSensitive: false);
 
-/// Whether [text] names an account or card ending.
+/// Whether [text] names an account or card ending. A bare number of 7 or more
+/// digits (a consumer or policy number) is not one; a masked one (`XX1234`) is.
 bool hasAccountMask(String text) => _account.hasMatch(text);
 
 /// A best-effort reading of a bank SMS no template fits: the first amount that
@@ -65,6 +75,7 @@ TransactionFacts? readGeneric(
         ? account
         : account.substring(account.length - 4),
     counterparty: _payee(text),
+    upiId: _upiId(text),
     reference: _reference.firstMatch(text)?.group(1),
   );
 }
@@ -80,11 +91,17 @@ Paise? _firstAmount(String text) {
   return null;
 }
 
+UpiId? _upiId(String text) {
+  final raw = _vpa.firstMatch(text)?.group(1);
+  return raw == null ? null : UpiId.tryParse(raw);
+}
+
 CounterpartyName? _payee(String text) {
   for (final pattern in _payees) {
     final raw = pattern.firstMatch(text)?.group(1);
     if (raw == null) continue;
-    if (_ownAccount.hasMatch(raw.trim())) continue;
+    // A UPI id is kept in its own field, never as the payee's name.
+    if (_ownAccount.hasMatch(raw.trim()) || raw.contains('@')) continue;
     final name = CounterpartyName.tryFrom(raw);
     if (name != null) return name;
   }

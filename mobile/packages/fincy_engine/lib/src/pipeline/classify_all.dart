@@ -20,6 +20,7 @@ const dismissalPeriod = Duration(days: 60);
 const decisionCategory = 'category';
 const decisionTransfer = 'transfer';
 const decisionLooksRight = 'looksRight';
+const decisionExclude = 'exclude';
 
 const _insightKinds = {
   PatternKind.foodDelivery,
@@ -41,9 +42,14 @@ Future<void> classifyAll(
   final decisions = await _decisionsByTxn(db);
   final templateIds = await _templateIdsByTxn(db);
   final resolver = await loadResolver(db);
+  // One directory search per distinct payee, not per row.
+  final matched = <(String?, String?), Merchant?>{};
   final merchantOf = {
     for (final r in rows)
-      r.id: merchants.match(counterparty: r.counterparty, upiId: r.upiId),
+      r.id: matched.putIfAbsent((
+        r.counterparty,
+        r.upiId,
+      ), () => merchants.match(counterparty: r.counterparty, upiId: r.upiId)),
   };
 
   // A row the user decided is kept out of detection, so an undo on one leg
@@ -52,28 +58,24 @@ Future<void> classifyAll(
     for (final r in rows)
       if (decisions[r.id]?[decisionTransfer] == null) r,
   ];
-  final marks = findTransfers(
-    [
-      for (final r in undecided)
-        TransferTxn(
-          id: r.id,
-          amount: Paise(r.amountPaise),
-          direction: Direction.values.byName(r.direction),
-          at: r.occurredAt.toUtc(),
-          bank: r.bank,
-          account: r.accountLast4,
-          counterparty: r.counterparty,
-          upiId: r.upiId,
-          reference: r.reference,
-          kind: _isCardPayment(templateIds[r.id], templates)
-              ? TemplateKind.cardPayment
-              : TemplateKind.payment,
-          merchant: merchantOf[r.id] != null,
-        ),
-    ],
-    userName: userName,
-    merchants: merchants,
-  );
+  final marks = findTransfers([
+    for (final r in undecided)
+      TransferTxn(
+        id: r.id,
+        amount: Paise(r.amountPaise),
+        direction: Direction.values.byName(r.direction),
+        at: r.occurredAt.toUtc(),
+        bank: r.bank,
+        account: r.accountLast4,
+        counterparty: r.counterparty,
+        upiId: r.upiId,
+        reference: r.reference,
+        kind: _isCardPayment(templateIds[r.id], templates)
+            ? TemplateKind.cardPayment
+            : TemplateKind.payment,
+        merchant: merchantOf[r.id],
+      ),
+  ], userName: userName);
 
   final inputs = [
     for (final r in rows)
@@ -81,7 +83,7 @@ Future<void> classifyAll(
         id: r.id,
         amount: Paise(r.amountPaise),
         direction: Direction.values.byName(r.direction),
-        ingestClass: LedgerClass.values.byName(r.ledgerClass),
+        ingestClass: _ingestClassOf(r, decisions[r.id]),
         occurredAt: r.occurredAt.toUtc(),
         counterparty: r.counterparty,
         upiId: r.upiId,
@@ -90,6 +92,7 @@ Future<void> classifyAll(
           null => null,
           final v => v == 'true',
         },
+        excluded: decisions[r.id]?[decisionExclude] != null,
         mark: marks[r.id],
         merchant: merchantOf[r.id],
         ruleCategory: resolver.ruleCategoryOf(
@@ -117,7 +120,8 @@ Future<void> classifyAll(
     final unsure =
         ids.isNotEmpty &&
         ids.every((id) => id == genericTemplateId) &&
-        decisions[i.id]?[decisionLooksRight] == null;
+        decisions[i.id]?[decisionLooksRight] == null &&
+        !i.excluded;
     classRows.add(
       TxnClassificationCompanion.insert(
         txnId: Value(i.id),
@@ -139,6 +143,17 @@ Future<void> classifyAll(
     nowUtc.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond,
   );
 });
+
+/// The class ingest stored. A guessed read from a sender the bank list does
+/// not know is stored as `needsReview`; once the user says it looks right it
+/// counts as its read direction.
+LedgerClass _ingestClassOf(TxnRow r, Map<String, String>? decided) {
+  final stored = LedgerClass.values.byName(r.ledgerClass);
+  return stored == LedgerClass.needsReview &&
+          decided?[decisionLooksRight] != null
+      ? ledgerClassOf(Direction.values.byName(r.direction))
+      : stored;
+}
 
 bool _isCardPayment(List<String?>? ids, Map<String, BankTemplate> templates) =>
     ids != null &&

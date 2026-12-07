@@ -63,6 +63,7 @@ final class LedgerEntry {
     this.transfer,
     this.unsure = false,
     this.looksRightConfirmed = false,
+    this.excluded = false,
   });
 
   final int id;
@@ -96,6 +97,10 @@ final class LedgerEntry {
   /// Read by the generic fallback and not yet confirmed by the user.
   final bool unsure;
   final bool looksRightConfirmed;
+
+  /// The user said this is not a payment. It is in review and out of every
+  /// total, and it is not unsure.
+  final bool excluded;
 }
 
 /// Totals for one IST calendar month. [spend] is a positive amount.
@@ -111,7 +116,9 @@ final class MonthSummary {
   final Paise income;
   final int needsReview;
 
-  /// Spend and income rows this month that are unsure.
+  /// Rows this month Fincy guessed and the user has not confirmed: spend,
+  /// income, and a guess from an unlisted sender that is still in review (it
+  /// is also in [needsReview]). Never a row the user excluded.
   final int unsure;
 }
 
@@ -301,9 +308,14 @@ final class FincyEngine {
         .watch()
         .asyncMap((_) async {
           final resolver = await rules_.loadResolver(_db);
+          final decisions = await _db.select(_db.userDecisions).get();
           final confirmed = {
-            for (final d in await _db.select(_db.userDecisions).get())
+            for (final d in decisions)
               if (d.kind == decisionLooksRight) d.txnId,
+          };
+          final excluded = {
+            for (final d in decisions)
+              if (d.kind == decisionExclude) d.txnId,
           };
           final rows = await _db.classifiedTransactions();
           rows.sort((a, b) {
@@ -318,6 +330,7 @@ final class FincyEngine {
                 resolver,
                 _merchants,
                 looksRight: confirmed.contains(txn.id),
+                excluded: excluded.contains(txn.id),
               ),
           ];
         });
@@ -419,15 +432,21 @@ final class FincyEngine {
     var income = const Paise(0);
     var needsReview = 0;
     var unsure = 0;
+    final excluded = await _excludedIds();
     for (final (txn, cls) in rows) {
       final amount = Paise(txn.amountPaise);
       final ledgerClass = effectiveClassOf(txn, cls);
+      final isExcluded = excluded.contains(txn.id);
       if (ledgerClass == LedgerClass.spend) spend += amount;
       if (ledgerClass == LedgerClass.income) income += amount;
-      if (ledgerClass == LedgerClass.needsReview) needsReview++;
-      final counted =
-          ledgerClass == LedgerClass.spend || ledgerClass == LedgerClass.income;
-      if (counted && (cls?.unsure ?? false)) unsure++;
+      if (ledgerClass == LedgerClass.needsReview && !isExcluded) needsReview++;
+      // A guess can be read as a payment or still be held in review; a row
+      // with no direction, a transfer or an excluded row is never "unsure".
+      final guessed =
+          ledgerClass != LedgerClass.transfer &&
+          txn.direction != Direction.unknown.name &&
+          !isExcluded;
+      if (guessed && (cls?.unsure ?? false)) unsure++;
     }
     return MonthSummary(
       spend: spend,
@@ -436,6 +455,13 @@ final class FincyEngine {
       unsure: unsure,
     );
   }
+
+  Future<Set<int>> _excludedIds() async => {
+    for (final d in await (_db.select(
+      _db.userDecisions,
+    )..where((d) => d.kind.equals(decisionExclude))).get())
+      d.txnId,
+  };
 
   /// Gives the engine the user's own name, which switches on the own-name
   /// transfer rule (it needs two name parts). Kept in memory only.
@@ -459,9 +485,23 @@ final class FincyEngine {
     return _decide(txnId, decisionCategory, value);
   }
 
-  /// The user checked a guessed row and it is right.
+  /// The user checked a guessed row and it is right. A guess from a sender
+  /// the bank list does not know then counts as spend or income, as it read.
   Future<void> confirmLooksRight(int txnId) =>
       _decide(txnId, decisionLooksRight, 'true');
+
+  /// The user says this is not a payment (a bill reminder, a balance note): it
+  /// stays in review, out of every total, and leaves the unsure list. With
+  /// [excluded] false the decision is removed. It survives later imports and
+  /// rescans.
+  Future<void> setExcluded(int txnId, {required bool excluded}) async {
+    if (excluded) return _decide(txnId, decisionExclude, 'true');
+    await (_db.delete(
+          _db.userDecisions,
+        )..where((d) => d.txnId.equals(txnId) & d.kind.equals(decisionExclude)))
+        .go();
+    await reclassify();
+  }
 
   Future<void> _decide(int txnId, String kind, String value) async {
     await _db
@@ -540,6 +580,7 @@ LedgerEntry _entryOf(
   rules_.RuleResolver resolver,
   MerchantDirectory merchants, {
   required bool looksRight,
+  required bool excluded,
 }) {
   final ruleCategory = resolver.ruleCategoryOf(
     upiId: row.upiId,
@@ -569,6 +610,7 @@ LedgerEntry _entryOf(
         : TransferKind.values.byName(cls!.transferKind!),
     unsure: cls?.unsure ?? false,
     looksRightConfirmed: looksRight,
+    excluded: excluded,
   );
 }
 

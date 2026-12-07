@@ -168,8 +168,8 @@ void main() {
         receivedAt: DateTime.utc(2026, 12, 5, 10),
       );
       await engine.ingest([
-        from('Rs 75.00 debited towards your loan'),
-        from('Rs 80.00 debited towards your fee'),
+        from('Rs 75.00 debited from A/c XX1234 towards your loan'),
+        from('Rs 80.00 debited from A/c XX1234 towards your fee'),
         from('Hello there, no money here'),
       ]);
       expect(await engine.unreadSenderCount(), 1);

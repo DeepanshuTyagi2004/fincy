@@ -37,6 +37,9 @@ Future<IngestResult> ingestOne(
   final resolved = outcome ?? parser.parse(sms);
   // Only bank senders reach an event insert, so the code is never null there.
   final senderCode = parser.eventSenderCode(sms.sender);
+  // A sender the bank list does not know: its money-like text is read, but
+  // stays in review until the user confirms it.
+  final unlisted = parser.senderCode(sms.sender) == null;
   Future<int?> insertNew({
     required String kind,
     String? reason,
@@ -54,17 +57,20 @@ Future<IngestResult> ingestOne(
   );
 
   return db.transaction(() async {
+    // A money-like message (it has a verb and an account mask, or it would not
+    // be read) from an unlisted sender: counted on a rescan too, since that is
+    // the first time an upgraded phone sees such senders. Counted per distinct
+    // code, so a repeat adds nothing.
+    if (unlisted &&
+        senderCode != null &&
+        (resolved is Parsed || resolved is Unknown)) {
+      await db.countUnreadSender(senderCode);
+    }
     switch (resolved) {
       case NonFinancial() when rescan:
         return IngestResult.nonFinancial;
       case NonFinancial(:final kind):
         await db.countNonFinancial(kind.name);
-        final rawCode = parser.eventSenderCode(sms.sender);
-        if (kind == NonFinancialKind.notBankSender &&
-            rawCode != null &&
-            parser.hasTransactionVerb(sms.body.reveal())) {
-          await db.countUnreadSender(rawCode);
-        }
         return IngestResult.nonFinancial;
       case Parsed(:final facts, :final stamp, :final companion):
         var eventId = await insertNew(
@@ -83,7 +89,14 @@ Future<IngestResult> ingestOne(
           );
         }
         if (eventId == null) return IngestResult.duplicate;
-        await _recordTransaction(db, parser, eventId, facts, companion);
+        await _recordTransaction(
+          db,
+          parser,
+          eventId,
+          facts,
+          companion,
+          unlisted: unlisted,
+        );
         return IngestResult.parsed;
       case Rejected(:final reason, :final stamp):
         final eventId = await insertNew(
@@ -184,8 +197,9 @@ Future<void> _recordTransaction(
   Parser parser,
   int eventId,
   TransactionFacts facts,
-  bool companion,
-) async {
+  bool companion, {
+  required bool unlisted,
+}) async {
   final reference = facts.reference;
   final candidates = reference == null
       ? <TxnCandidate>[]
@@ -199,6 +213,7 @@ Future<void> _recordTransaction(
         ];
   final decision = reconcile(facts, candidates);
   final linked = decision is LinkTo ? decision.txnId : null;
+  if (linked != null && !unlisted) await _promoteReview(db, linked, facts);
   // A reference link is exact. Otherwise a companion SMS and its detailed SMS
   // are the same payment (#6.2a), whichever arrived first.
   final merged = linked != null && !companion
@@ -214,7 +229,9 @@ Future<void> _recordTransaction(
             TransactionsCompanion.insert(
               amountPaise: facts.amount.value,
               direction: facts.direction.name,
-              ledgerClass: ledgerClassOf(facts.direction).name,
+              ledgerClass: unlisted
+                  ? LedgerClass.needsReview.name
+                  : ledgerClassOf(facts.direction).name,
               occurredAt: facts.occurredAt,
               bank: facts.bank,
               accountLast4: Value(facts.accountLast4),
@@ -228,6 +245,22 @@ Future<void> _recordTransaction(
       .into(db.txnEvents)
       .insert(TxnEventsCompanion.insert(txnId: txnId, eventId: eventId));
 }
+
+/// A bank's own message for a payment an unlisted sender's message created
+/// first: the payment now counts, as the bank's direction says.
+Future<void> _promoteReview(
+  FincyDatabase db,
+  int txnId,
+  TransactionFacts facts,
+) =>
+    (db.update(db.transactions)..where(
+          (t) => t.id.equals(txnId) & t.ledgerClass.equals('needsReview'),
+        ))
+        .write(
+          TransactionsCompanion(
+            ledgerClass: Value(ledgerClassOf(facts.direction).name),
+          ),
+        );
 
 /// The nearest transaction that holds the other half of a companion pair: for
 /// a companion SMS one with a detailed event and no companion yet, for a
@@ -267,7 +300,9 @@ Future<TxnRow?> _mergePartner(
   return null;
 }
 
-/// Copies what the detailed SMS knows onto the row a companion created.
+/// Copies what the detailed SMS knows onto the row a companion created: the
+/// payee, reference, account, method and the payment's own time (the companion
+/// only has the time it arrived).
 Future<void> _fillFrom(FincyDatabase db, TxnRow row, TransactionFacts facts) {
   final held = row.accountLast4;
   final incoming = facts.accountLast4;
@@ -277,6 +312,7 @@ Future<void> _fillFrom(FincyDatabase db, TxnRow row, TransactionFacts facts) {
       : held;
   return (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
     TransactionsCompanion(
+      occurredAt: Value(facts.occurredAt),
       counterparty: Value(facts.counterparty?.value ?? row.counterparty),
       upiId: Value(facts.upiId?.value ?? row.upiId),
       reference: Value(facts.reference ?? row.reference),

@@ -16,6 +16,7 @@ PatternTxn _txn(
   paise: paise,
   atIst: at,
   payeeKey: payee,
+  payeeName: payee == null ? null : 'Name of $payee',
   p2p: p2p,
   merchantId: merchantId,
 );
@@ -273,6 +274,12 @@ void main() {
       expect(c.evidence, 20);
       expect(c.rule!.scope, PayeeScope.onePayee);
       expect(c.rule!.payeeKey, 'canteen');
+      // The display name rides along, and survives the stored JSON.
+      expect(c.rule!.payeeName, 'Name of canteen');
+      expect(
+        PatternRule.fromJson(c.rule!.toJson()).payeeName,
+        'Name of canteen',
+      );
       expect(c.rule!.startHour, 13);
       expect(c.rule!.endHour, 14);
     });
@@ -377,7 +384,7 @@ void main() {
       expect(c.rule!.endHour, 24);
     });
 
-    test('small monthly p2p asks, and a merchant is a subscription', () {
+    test('small monthly p2p asks, and a merchant is never suggested', () {
       final txns = [
         for (var m = 9; m <= 11; m++)
           _txn(DateTime(2026, m, 3, 9), 50000, payee: 'maid'),
@@ -396,9 +403,11 @@ void main() {
         txns,
         nowUtc: _now,
       ).where((c) => c.kind == PatternKind.recurring).toList();
-      expect(found.map((c) => c.rule!.payeeKey), ['maid', 'netflix']);
-      expect(found[0].category, isNull);
-      expect(found[1].category, 'subscriptions');
+      // The merchant's category comes from the merchant, so a pattern on it
+      // would change nothing.
+      expect(found.map((c) => c.rule!.payeeKey), ['maid']);
+      expect(found.single.rule!.payeeName, 'Name of maid');
+      expect(found.single.category, isNull);
     });
   });
 
@@ -436,42 +445,10 @@ void main() {
         isEmpty,
       );
     });
-
-    test('a merchant recurring candidate matches its own payments', () {
-      final txns = [
-        for (var m = 9; m <= 11; m++)
-          _txn(
-            DateTime(2026, m, 5, 9),
-            19900,
-            p2p: false,
-            merchantId: 'netflix',
-          ),
-      ];
-      final c = _only(
-        detectPatterns(txns, nowUtc: _now),
-        PatternKind.recurring,
-      );
-      for (final t in txns) {
-        expect(
-          matchesRule(PatternKind.recurring, c.rule!, t, const {}),
-          isTrue,
-        );
-      }
-      final other = _txn(
-        DateTime(2026, 11, 5, 9),
-        19900,
-        p2p: false,
-        merchantId: 'hotstar',
-      );
-      expect(
-        matchesRule(PatternKind.recurring, c.rule!, other, const {}),
-        isFalse,
-      );
-    });
   });
 
   group('rule kinds', () {
-    test('only a recurring rule matches a merchant payment', () {
+    test('no rule kind matches a merchant payment', () {
       const rule = PatternRule(
         weekdays: {1, 2, 3, 4, 5, 6, 7},
         startHour: 0,
@@ -488,7 +465,7 @@ void main() {
         merchantId: 'netflix',
       );
       bool match(PatternKind kind) => matchesRule(kind, rule, t, const {});
-      expect(match(PatternKind.recurring), isTrue);
+      expect(match(PatternKind.recurring), isFalse);
       expect(match(PatternKind.rides), isFalse);
       expect(match(PatternKind.regularPayee), isFalse);
       expect(match(PatternKind.foodDelivery), isFalse);

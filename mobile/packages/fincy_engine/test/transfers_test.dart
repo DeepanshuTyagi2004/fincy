@@ -32,11 +32,14 @@ void main() {
     upiId: upiId,
     reference: reference,
     kind: kind,
-    merchant: merchant,
+    // As classifyAll does: one directory match per payee, passed in.
+    merchant: merchant
+        ? dir.byId('swiggy')
+        : dir.match(counterparty: counterparty, upiId: upiId),
   );
 
   Map<int, TransferMark> run(List<TransferTxn> txns, {String? user}) =>
-      findTransfers(txns, userName: user, merchants: dir);
+      findTransfers(txns, userName: user);
 
   test(
     'a debit and a credit of the same amount in two own accounts within 30 min pair up',
@@ -70,6 +73,68 @@ void main() {
       ]),
       isEmpty,
     );
+  });
+
+  test('the window reaches 30 min before the debit, not 31', () {
+    final marks = run([
+      txn(1, Direction.debit, account: '1111', at: const Duration(minutes: 60)),
+      txn(
+        2,
+        Direction.credit,
+        account: '2222',
+        at: const Duration(minutes: 30),
+      ),
+      txn(
+        3,
+        Direction.credit,
+        account: '3333',
+        at: const Duration(minutes: 29),
+      ),
+    ]);
+    // The credit 30 min away pairs; the one 31 min away does not.
+    expect(marks[1]!.linkedId, 2);
+    expect(marks.containsKey(3), isFalse);
+    expect(
+      run([
+        txn(
+          1,
+          Direction.debit,
+          account: '1111',
+          at: const Duration(minutes: 60),
+        ),
+        txn(
+          2,
+          Direction.credit,
+          account: '2222',
+          at: const Duration(minutes: 29),
+        ),
+      ]),
+      isEmpty,
+    );
+  });
+
+  test('many same-amount legs pair one to one and stay fast', () {
+    final watch = Stopwatch()..start();
+    final marks = run([
+      for (var i = 0; i < 4000; i++) ...[
+        txn(
+          2 * i,
+          Direction.debit,
+          account: '1111',
+          at: Duration(hours: 2 * i),
+        ),
+        txn(
+          2 * i + 1,
+          Direction.credit,
+          account: '2222',
+          at: Duration(hours: 2 * i, minutes: 5),
+        ),
+      ],
+    ]);
+    expect(marks, hasLength(8000));
+    expect(marks[0]!.linkedId, 1);
+    expect(marks[7999]!.linkedId, 7998);
+    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
   });
 
   test('a shared UPI reference pairs even beyond 30 min', () {

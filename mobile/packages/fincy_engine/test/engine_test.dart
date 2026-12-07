@@ -78,7 +78,9 @@ void main() {
         .customSelect('SELECT kind, count FROM ingest_stats')
         .get();
     final total = stats.fold<int>(0, (sum, r) => sum + r.read<int>('count'));
-    expect(total, 39);
+    // 39 non-financial messages, and the one unlisted sender whose money text
+    // was read.
+    expect(total, 40);
     final otp = stats.firstWhere((r) => r.read<String>('kind') == 'otp');
     expect(otp.read<int>('count'), 1);
   });
@@ -206,11 +208,13 @@ void main() {
     await engine.ingest(allMessages());
     final summary = await engine.monthSummary(2026, 12);
     // The repeated HDFC and SBI fixtures merge into one payment each.
-    expect(summary.spend, const Paise(3351000));
+    // Less the unlisted sender's ₹75 debit, which waits in review.
+    expect(summary.spend, const Paise(3343500));
     // Without the 7 card-bill payment credits (₹20,726.29), which are
     // transfers.
     expect(summary.income, const Paise(15184932));
-    expect(summary.needsReview, 0);
+    expect(summary.needsReview, 1);
+    expect(summary.unsure, greaterThanOrEqualTo(1));
   });
 
   test(

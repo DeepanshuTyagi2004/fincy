@@ -54,6 +54,7 @@ final class PatternRule {
     required this.maxPaise,
     required this.scope,
     this.payeeKey,
+    this.payeeName,
   });
 
   factory PatternRule.fromJson(Map<String, Object?> json) => PatternRule(
@@ -64,6 +65,7 @@ final class PatternRule {
     maxPaise: json['maxPaise']! as int,
     scope: PayeeScope.values.byName(json['scope']! as String),
     payeeKey: json['payeeKey'] as String?,
+    payeeName: json['payeeName'] as String?,
   );
 
   /// DateTime.weekday values: 1 = Monday ... 7 = Sunday.
@@ -77,6 +79,10 @@ final class PatternRule {
   final PayeeScope scope;
   final String? payeeKey;
 
+  /// The payee as the bank wrote it, to show; [payeeKey] is its lower-cased
+  /// matching form. Not part of the pattern's identity.
+  final String? payeeName;
+
   Map<String, Object?> toJson() => {
     'weekdays': (weekdays.toList()..sort()),
     'startHour': startHour,
@@ -85,6 +91,7 @@ final class PatternRule {
     'maxPaise': maxPaise,
     'scope': scope.name,
     'payeeKey': payeeKey,
+    'payeeName': payeeName,
   };
 }
 
@@ -96,6 +103,7 @@ final class PatternTxn {
     required this.atIst,
     required this.p2p,
     this.payeeKey,
+    this.payeeName,
     this.merchantId,
     this.merchantCategory,
   });
@@ -109,6 +117,9 @@ final class PatternTxn {
   /// No merchant match and not a transfer.
   final bool p2p;
   final String? payeeKey;
+
+  /// The payee as the bank wrote it (the name, else the UPI id).
+  final String? payeeName;
   final String? merchantId;
   final String? merchantCategory;
 }
@@ -179,9 +190,8 @@ String patternId(PatternKind kind, PatternRule? rule) {
 /// True when [t] is covered by a stored rule of [kind]. [payeeCounts] is the
 /// number of payments per payee key, for the new-payee scope.
 ///
-/// Only a recurring rule matches merchant payments, by merchant id when there
-/// is no payee key. Rides and regular-payee rules need a P2P payment. Insight
-/// kinds have no rule and never match.
+/// Every rule kind needs a P2P payment: a merchant's category comes from the
+/// merchant, never from a pattern. Insight kinds have no rule and never match.
 bool matchesRule(
   PatternKind kind,
   PatternRule rule,
@@ -189,22 +199,18 @@ bool matchesRule(
   Map<String, int> payeeCounts, {
   int newPayeeMaxSeen = _defaultNewPayeeMaxSeen,
 }) {
-  final recurring = kind == PatternKind.recurring;
-  if (!recurring &&
+  if (kind != PatternKind.recurring &&
       kind != PatternKind.rides &&
       kind != PatternKind.regularPayee) {
     return false;
   }
-  if (!(t.p2p || recurring) || !rule.weekdays.contains(t.atIst.weekday)) {
-    return false;
-  }
+  if (!t.p2p || !rule.weekdays.contains(t.atIst.weekday)) return false;
   if (t.atIst.hour < rule.startHour || t.atIst.hour >= rule.endHour) {
     return false;
   }
   if (t.paise < rule.minPaise || t.paise > rule.maxPaise) return false;
   return switch (rule.scope) {
-    PayeeScope.onePayee =>
-      (recurring ? t.payeeKey ?? t.merchantId : t.payeeKey) == rule.payeeKey,
+    PayeeScope.onePayee => t.payeeKey == rule.payeeKey,
     PayeeScope.newPayees => _isNewPayee(t, payeeCounts, newPayeeMaxSeen),
   };
 }
@@ -236,7 +242,7 @@ List<PatternCandidate> detectPatterns(
   return [
     ..._rides(p2p, counts, policy),
     ...regular,
-    ..._recurring(recent, policy, {for (final c in regular) c.rule!.payeeKey!}),
+    ..._recurring(p2p, policy, {for (final c in regular) c.rule!.payeeKey!}),
     ..._habit(recent, PatternKind.foodDelivery, _foodDeliveryIds, policy),
     ..._habit(recent, PatternKind.quickCommerce, _quickCommerceIds, policy),
     ..._dayParts(recent, policy),
@@ -353,6 +359,7 @@ List<PatternCandidate> _regularPayees(
       maxPaise: _percentile(amounts, 90),
       scope: PayeeScope.onePayee,
       payeeKey: kept.first.payeeKey,
+      payeeName: kept.first.payeeName,
     );
     final lunch = modeHour >= 11 && modeHour < 15;
     found.add(
@@ -369,16 +376,15 @@ List<PatternCandidate> _regularPayees(
   return found;
 }
 
+/// A P2P payee paid about the same amount in three or more months. A known
+/// merchant is never suggested: its category already comes from the merchant.
 List<PatternCandidate> _recurring(
-  List<PatternTxn> recent,
+  List<PatternTxn> p2p,
   PatternPolicy policy,
   Set<String> regularPayees,
 ) {
   final found = <PatternCandidate>[];
-  final groups = _groupBy([
-    for (final t in recent)
-      if (t.p2p || t.merchantId != null) t,
-  ], (t) => t.payeeKey ?? t.merchantId);
+  final groups = _groupBy(p2p, (t) => t.payeeKey);
   for (final entry in groups.entries) {
     if (regularPayees.contains(entry.key)) continue;
     final median = _median(_sortedPaise(entry.value));
@@ -389,7 +395,6 @@ List<PatternCandidate> _recurring(
     final months = {for (final t in near) t.atIst.year * 12 + t.atIst.month};
     if (months.length < 3 || near.length > 2 * months.length) continue;
     final amounts = _sortedPaise(near);
-    final isP2p = near.first.merchantId == null;
     final rule = PatternRule(
       weekdays: _weekdays,
       startHour: 0,
@@ -398,14 +403,13 @@ List<PatternCandidate> _recurring(
       maxPaise: median + median ~/ 10,
       scope: PayeeScope.onePayee,
       payeeKey: entry.key,
+      payeeName: near.first.payeeName,
     );
     found.add(
       _candidate(
         PatternKind.recurring,
         rule,
-        isP2p
-            ? (median >= policy.rentMinPaise ? 'rent' : null)
-            : 'subscriptions',
+        median >= policy.rentMinPaise ? 'rent' : null,
         PatternStatus.suggested,
         near,
         amounts,
