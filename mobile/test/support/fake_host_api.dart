@@ -55,6 +55,13 @@ class FakeHostApi extends FincyHostApi {
   /// Page calls wait for this before answering, to pause a run mid-flight.
   Future<void>? hold;
 
+  /// Answer of [openUpiPayment]; the URIs it was given, in call order.
+  OpenUpiResultMsg upiResult = OpenUpiResultMsg.opened;
+  final upiUris = <String>[];
+
+  /// The pending launch route; [consumeLaunchRoute] hands it out once.
+  String? launchRoute;
+
   int? failFromPage;
   Object? pageError;
 
@@ -91,6 +98,19 @@ class FakeHostApi extends FincyHostApi {
     if (excludeFails) {
       throw PlatformException(code: 'exclude-from-backup-failed');
     }
+  }
+
+  @override
+  Future<OpenUpiResultMsg> openUpiPayment(String uri) async {
+    upiUris.add(uri);
+    return upiResult;
+  }
+
+  @override
+  Future<String?> consumeLaunchRoute() async {
+    final route = launchRoute;
+    launchRoute = null;
+    return route;
   }
 
   @override

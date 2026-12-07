@@ -1,0 +1,62 @@
+package com.fincy.fincy
+
+import com.fincy.fincy.scan.LaunchRouteStore
+import com.fincy.fincy.scan.ScanLaunch
+import com.fincy.fincy.scan.UpiHandoff
+import com.fincy.fincy.scan.UpiLauncher
+import com.fincy.fincy.scan.UpiResolution
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ScanLaunchTest {
+    private class FakeLauncher(private val resolution: UpiResolution) : UpiLauncher {
+        val started = mutableListOf<Pair<String, Boolean>>()
+        override fun resolve(uri: String) = resolution
+        override fun start(uri: String, chooser: Boolean) { started += uri to chooser }
+    }
+
+    private val uri = "upi://pay?pa=shop@okbank&pn=Shop%20One&am=10.00&tn=a%20b"
+
+    @Test
+    fun `an app with a default handler gets the uri unchanged and no chooser`() {
+        val l = FakeLauncher(UpiResolution.APP)
+        assertTrue(UpiHandoff(l).open(uri))
+        assertEquals(listOf(uri to false), l.started)
+    }
+
+    @Test
+    fun `no default handler uses the chooser`() {
+        val l = FakeLauncher(UpiResolution.SYSTEM_RESOLVER)
+        assertTrue(UpiHandoff(l).open(uri))
+        assertEquals(listOf(uri to true), l.started)
+    }
+
+    @Test
+    fun `no UPI app starts nothing and reports false`() {
+        val l = FakeLauncher(UpiResolution.NONE)
+        assertFalse(UpiHandoff(l).open(uri))
+        assertTrue(l.started.isEmpty())
+    }
+
+    @Test
+    fun `the alias, the shortcut uri and the tile extra all mean scan`() {
+        assertEquals("/scan", ScanLaunch.routeFor(ScanLaunch.ALIAS_CLASS, null, false))
+        assertEquals("/scan", ScanLaunch.routeFor("com.fincy.fincy.MainActivity", "fincy://scan", false))
+        assertEquals("/scan", ScanLaunch.routeFor("com.fincy.fincy.MainActivity", null, true))
+        assertNull(ScanLaunch.routeFor("com.fincy.fincy.MainActivity", null, false))
+        assertNull(ScanLaunch.routeFor(null, "fincy://other", false))
+    }
+
+    @Test
+    fun `the store keeps a pending scan across a plain launch and hands it out once`() {
+        val s = LaunchRouteStore()
+        assertNull(s.consume())
+        s.capture(null, null, true)
+        s.capture("com.fincy.fincy.MainActivity", null, false)
+        assertEquals("/scan", s.consume())
+        assertNull(s.consume())
+    }
+}

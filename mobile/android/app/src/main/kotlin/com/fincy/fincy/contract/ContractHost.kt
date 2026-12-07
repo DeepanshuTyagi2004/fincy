@@ -5,6 +5,12 @@ import com.fincy.fincy.inbox.InboxPage
 import com.fincy.fincy.inbox.InboxReader
 import com.fincy.fincy.permission.PermissionState
 import com.fincy.fincy.permission.SmsPermissionPort
+import com.fincy.fincy.scan.UpiHandoff
+
+/** Reads the pending scan launch route, once. */
+interface LaunchRoutePort {
+    fun consume(): String?
+}
 
 /**
  * Implements the generated [FincyHostApi]. This is the only place Pigeon DTOs
@@ -16,6 +22,8 @@ class ContractHost(
     private val gate: IngestGate,
     private val reader: InboxReader,
     private val permissions: SmsPermissionPort,
+    private val upi: UpiHandoff,
+    private val launchRoute: LaunchRoutePort,
 ) : FincyHostApi {
     override fun applyGatePolicy(policy: GatePolicyWireMsg) {
         try {
@@ -35,6 +43,11 @@ class ContractHost(
 
     // allowBackup is off in the manifest, so there is nothing to exclude.
     override fun excludeFromBackup(path: String) {}
+
+    override fun openUpiPayment(uri: String): OpenUpiResultMsg =
+        if (upi.open(uri)) OpenUpiResultMsg.OPENED else OpenUpiResultMsg.NO_UPI_APP
+
+    override fun consumeLaunchRoute(): String? = launchRoute.consume()
 
     override fun inboxPageBefore(beforeId: Long?, limit: Long): InboxPageMsg =
         read { reader.pageBefore(beforeId, InboxReader.clampLimit(limit)) }

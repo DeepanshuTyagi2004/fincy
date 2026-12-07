@@ -2,13 +2,19 @@ package com.fincy.fincy
 
 import com.fincy.fincy.contract.ContractHost
 import com.fincy.fincy.contract.FlutterError
+import com.fincy.fincy.contract.OpenUpiResultMsg
 import com.fincy.fincy.gate.IngestGate
 import com.fincy.fincy.inbox.InboxReader
 import com.fincy.fincy.inbox.InboxRows
 import com.fincy.fincy.inbox.InboxSource
 import com.fincy.fincy.permission.PermissionState
 import com.fincy.fincy.permission.SmsPermissionPort
+import com.fincy.fincy.scan.LaunchRouteStore
+import com.fincy.fincy.scan.UpiHandoff
+import com.fincy.fincy.scan.UpiLauncher
+import com.fincy.fincy.scan.UpiResolution
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -32,6 +38,12 @@ class ContractHostTest {
         override fun openAppSettings() {}
     }
 
+    private val upi = UpiHandoff(object : UpiLauncher {
+        override fun resolve(uri: String) = UpiResolution.NONE
+        override fun start(uri: String, chooser: Boolean) {}
+    })
+    private val route = LaunchRouteStore()
+
     private fun errorCode(read: () -> Unit): String {
         try {
             read()
@@ -44,7 +56,7 @@ class ContractHostTest {
 
     @Test
     fun `a read before a policy is applied fails instead of returning an empty page`() {
-        val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions)
+        val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route)
         assertEquals("gate-not-applied", errorCode { host.inboxPageBefore(null, 10) })
         assertEquals("gate-not-applied", errorCode { host.inboxPageAfter(0, 10) })
     }
@@ -54,13 +66,36 @@ class ContractHostTest {
         val gate = IngestGate()
         val p = TestBundle.policy()
         gate.apply(p.senderPattern, p.currencyPattern, p.credentialPatterns)
-        val host = ContractHost(gate, InboxReader(source, gate), permissions)
+        val host = ContractHost(gate, InboxReader(source, gate), permissions, upi, route)
         assertEquals(1, host.inboxPageBefore(null, 10).admitted.size)
     }
 
     @Test
     fun `excluding from backup is a no-op on Android`() {
-        val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions)
+        val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route)
         host.excludeFromBackup("/data/does/not/matter")
     }
+
+    @Test
+    fun `a payment with no UPI app reports noUpiApp and an app reports opened`() {
+        assertEquals(OpenUpiResultMsg.NO_UPI_APP, host().openUpiPayment("upi://pay?pa=a@b"))
+        val started = mutableListOf<String>()
+        val app = UpiHandoff(object : UpiLauncher {
+            override fun resolve(uri: String) = UpiResolution.APP
+            override fun start(uri: String, chooser: Boolean) { started += uri }
+        })
+        val h = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, app, route)
+        assertEquals(OpenUpiResultMsg.OPENED, h.openUpiPayment("upi://pay?pa=a@b"))
+        assertEquals(listOf("upi://pay?pa=a@b"), started)
+    }
+
+    @Test
+    fun `the launch route is read once`() {
+        route.capture(null, "fincy://scan", false)
+        val h = host()
+        assertEquals("/scan", h.consumeLaunchRoute())
+        assertNull(h.consumeLaunchRoute())
+    }
+
+    private fun host() = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route)
 }

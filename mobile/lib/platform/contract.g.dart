@@ -105,6 +105,12 @@ enum SmsPermissionStateMsg {
   unsupported,
 }
 
+/// Result of handing a `upi://pay` URI to the phone's UPI apps.
+enum OpenUpiResultMsg {
+  opened,
+  noUpiApp,
+}
+
 /// The gate's patterns, pushed down from the Dart parser bundle. Matched
 /// case-insensitively with dot-matches-all.
 class GatePolicyWireMsg {
@@ -296,14 +302,17 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is SmsPermissionStateMsg) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    }    else if (value is GatePolicyWireMsg) {
+    }    else if (value is OpenUpiResultMsg) {
       buffer.putUint8(130);
-      writeValue(buffer, value.encode());
-    }    else if (value is InboxSmsMsg) {
+      writeValue(buffer, value.index);
+    }    else if (value is GatePolicyWireMsg) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    }    else if (value is InboxPageMsg) {
+    }    else if (value is InboxSmsMsg) {
       buffer.putUint8(132);
+      writeValue(buffer, value.encode());
+    }    else if (value is InboxPageMsg) {
+      buffer.putUint8(133);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -317,10 +326,13 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : SmsPermissionStateMsg.values[value];
       case 130:
-        return GatePolicyWireMsg.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : OpenUpiResultMsg.values[value];
       case 131:
-        return InboxSmsMsg.decode(readValue(buffer)!);
+        return GatePolicyWireMsg.decode(readValue(buffer)!);
       case 132:
+        return InboxSmsMsg.decode(readValue(buffer)!);
+      case 133:
         return InboxPageMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -472,5 +484,49 @@ class FincyHostApi {
     )
     ;
     return pigeonVar_replyValue! as InboxPageMsg;
+  }
+
+  /// Opens [uri] (a `upi://pay?...` string, passed on unchanged) in a UPI app.
+  /// Android: the system chooser unless the user has a default app. iOS:
+  /// `UIApplication.open`. `noUpiApp` when nothing on the phone handles it.
+  Future<OpenUpiResultMsg> openUpiPayment(String uri) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.openUpiPayment$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[uri]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as OpenUpiResultMsg;
+  }
+
+  /// `/scan` once when the app was opened from the "Fincy Scan" launcher
+  /// alias, the Quick Settings tile, the app shortcut or the iOS App Intent;
+  /// null otherwise and after it has been read.
+  Future<String?> consumeLaunchRoute() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.consumeLaunchRoute$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as String?;
   }
 }

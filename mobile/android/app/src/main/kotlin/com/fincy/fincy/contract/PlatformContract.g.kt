@@ -206,6 +206,18 @@ enum class SmsPermissionStateMsg(val raw: Int) {
   }
 }
 
+/** Result of handing a `upi://pay` URI to the phone's UPI apps. */
+enum class OpenUpiResultMsg(val raw: Int) {
+  OPENED(0),
+  NO_UPI_APP(1);
+
+  companion object {
+    fun ofRaw(raw: Int): OpenUpiResultMsg? {
+      return values().firstOrNull { it.raw == raw }
+    }
+  }
+}
+
 /**
  * The gate's patterns, pushed down from the Dart parser bundle. Matched
  * case-insensitively with dot-matches-all.
@@ -371,16 +383,21 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
         }
       }
       130.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          GatePolicyWireMsg.fromList(it)
+        return (readValue(buffer) as Long?)?.let {
+          OpenUpiResultMsg.ofRaw(it.toInt())
         }
       }
       131.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          InboxSmsMsg.fromList(it)
+          GatePolicyWireMsg.fromList(it)
         }
       }
       132.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          InboxSmsMsg.fromList(it)
+        }
+      }
+      133.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           InboxPageMsg.fromList(it)
         }
@@ -394,16 +411,20 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
         stream.write(129)
         writeValue(stream, value.raw.toLong())
       }
-      is GatePolicyWireMsg -> {
+      is OpenUpiResultMsg -> {
         stream.write(130)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is InboxSmsMsg -> {
+      is GatePolicyWireMsg -> {
         stream.write(131)
         writeValue(stream, value.toList())
       }
-      is InboxPageMsg -> {
+      is InboxSmsMsg -> {
         stream.write(132)
+        writeValue(stream, value.toList())
+      }
+      is InboxPageMsg -> {
+        stream.write(133)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -426,6 +447,18 @@ interface FincyHostApi {
   fun excludeFromBackup(path: String)
   fun inboxPageBefore(beforeId: Long?, limit: Long): InboxPageMsg
   fun inboxPageAfter(afterId: Long, limit: Long): InboxPageMsg
+  /**
+   * Opens [uri] (a `upi://pay?...` string, passed on unchanged) in a UPI app.
+   * Android: the system chooser unless the user has a default app. iOS:
+   * `UIApplication.open`. `noUpiApp` when nothing on the phone handles it.
+   */
+  fun openUpiPayment(uri: String): OpenUpiResultMsg
+  /**
+   * `/scan` once when the app was opened from the "Fincy Scan" launcher
+   * alias, the Quick Settings tile, the app shortcut or the iOS App Intent;
+   * null otherwise and after it has been read.
+   */
+  fun consumeLaunchRoute(): String?
 
   companion object {
     /** The codec used by FincyHostApi. */
@@ -549,6 +582,38 @@ interface FincyHostApi {
             val limitArg = args[1] as Long
             val wrapped: List<Any?> = try {
               listOf(api.inboxPageAfter(afterIdArg, limitArg))
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.openUpiPayment$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val uriArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              listOf(api.openUpiPayment(uriArg))
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.consumeLaunchRoute$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.consumeLaunchRoute())
             } catch (exception: Throwable) {
               PlatformContractPigeonUtils.wrapError(exception)
             }

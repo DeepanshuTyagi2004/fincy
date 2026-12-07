@@ -4,6 +4,9 @@
     <!-- Notifications prompt (Android 13+) and the biometric unlock. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- Scan to pay: the camera is used only to read a UPI QR on screen, never stored or sent. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <!-- The encrypted ledger and its key never leave the device (SECURITY.md section 8). -->
     <application
         android:allowBackup="false"
@@ -33,7 +36,38 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts"/>
         </activity>
+        <!-- "Fincy Scan": a second launcher icon that opens the scanner (side-key binding). -->
+        <activity-alias
+            android:name=".ScanAlias"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:label="@string/scan_label"
+            android:icon="@drawable/ic_scan">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="fincy" android:host="scan"/>
+            </intent-filter>
+        </activity-alias>
+        <service
+            android:name=".scan.ScanTileService"
+            android:exported="true"
+            android:label="@string/scan_tile_label"
+            android:icon="@drawable/ic_scan"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
         <!-- Truecaller OAuth client id: owner-provided (docs/SIGN_IN_SETUP.md). -->
         <meta-data
             android:name="com.truecaller.android.sdk.ClientId"
