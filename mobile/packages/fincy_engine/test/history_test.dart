@@ -249,9 +249,9 @@ void main() {
     ]);
     final last = await lastOf(engine.backfill(archive, pageLimit: 4));
     expect(last.done, isTrue);
-    expect(last.nonFinancial, 37);
+    expect(last.nonFinancial, 39);
     expect(last.rejected, 2);
-    expect(last.unknown, 2);
+    expect(last.unknown, 6);
     expect(last.parsed + last.duplicates, 80);
     expect(last.scanned, all.length);
   });

@@ -8,7 +8,7 @@ import 'safety.dart';
 const genericTemplateId = 'generic';
 
 final _currency = RegExp(
-  r'(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d+)?)',
+  r'\b(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d+)?)',
   caseSensitive: false,
 );
 final _account = RegExp(
@@ -24,6 +24,12 @@ final _payees = [
 final _reference = RegExp(
   r'(?:upi\s*ref(?:\s*no)?|ref(?:erence)?(?:\s*(?:no|id))?|utr|rrn)'
   r'[:.\s]*([A-Za-z0-9]{6,})',
+  caseSensitive: false,
+);
+
+/// Text naming the user's own account or card: never a payee.
+final _ownAccount = RegExp(
+  r'^your\b|\b(?:a/c|acct|account|card)\b|(?:^|\s)[x*]+\d{3,}',
   caseSensitive: false,
 );
 final _upi = RegExp('upi', caseSensitive: false);
@@ -78,6 +84,7 @@ CounterpartyName? _payee(String text) {
   for (final pattern in _payees) {
     final raw = pattern.firstMatch(text)?.group(1);
     if (raw == null) continue;
+    if (_ownAccount.hasMatch(raw.trim())) continue;
     final name = CounterpartyName.tryFrom(raw);
     if (name != null) return name;
   }

@@ -480,6 +480,18 @@ void main() {
       expect(outcome, isA<Unknown>());
     });
 
+    test('a template that fails safety falls back to a generic reading', () {
+      for (final body in [
+        'Rs 100.00 done credited A/c XX1234', // direction contradicts verb
+        'Rs 100.00 done debited A/c XX1234 Avl Bal Rs 100.00', // is balance
+      ]) {
+        final o = Parser(bundleWith({})).parse(sms('AD-HDFCBK', body));
+        expect(o, isA<Parsed>(), reason: body);
+        expect((o as Parsed).stamp.templateId, 'generic');
+        expect(o.facts.bank, 'HDFC');
+      }
+    });
+
     test('a template amount equal to the balance fails the safety check', () {
       expect(
         passesSafety(

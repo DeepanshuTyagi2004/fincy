@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/parse/bundle.dart';
 import 'package:fincy_engine/src/parse/generic.dart';
 import 'package:fincy_engine/src/parse/outcome.dart';
 import 'package:fincy_engine/src/parse/parser.dart';
@@ -110,7 +113,68 @@ void main() {
     expect(hasAccountMask('debited Rs 5'), isFalse);
   });
 
+  test('a payee that is the user own account is never taken', () {
+    for (final body in [
+      'Rs 10 debited from your Kotak A/c XX7777',
+      'Rs 10 debited to your account',
+      'Rs 10 debited to card XX1234',
+      'Rs 10 debited to XX1234',
+      'Rs 10 debited to *1234',
+    ]) {
+      expect(
+        readGeneric(body, bank: 'k', receivedAt: t)!.counterparty,
+        isNull,
+        reason: body,
+      );
+    }
+    final next = readGeneric(
+      'Rs 10 debited to your a/c at MART on 01-12',
+      bank: 'k',
+      receivedAt: t,
+    )!;
+    expect(next.counterparty?.value, 'MART');
+  });
+
+  test('the currency must start at a word boundary', () {
+    for (final body in ['yours 100 debited', 'hours 2 debited']) {
+      expect(readGeneric(body, bank: 'k', receivedAt: t), isNull);
+    }
+  });
+
   group('parser fallback', () {
+    test('a generic HDFC row uses the bank string the hdfc templates use', () {
+      final bundle = loadBundle();
+      final templateBank = bundle.templates
+          .firstWhere((x) => x.senders.contains('HDFCBK'))
+          .bank;
+      final o =
+          parser.parse(
+                sms(
+                  'AD-HDFCBK',
+                  'Rs 300.00 debited from A/c XX1234 on 05-12-26',
+                ),
+              )
+              as Parsed;
+      expect(o.stamp.templateId, genericTemplateId);
+      expect(o.facts.bank, templateBank);
+    });
+
+    test('a bank with no template uses its institution name', () {
+      final good = jsonDecode(bundleJson()) as Map<String, Object?>;
+      final bare = Parser(
+        ParserBundle.fromJson(jsonEncode({...good, 'templates': <Object?>[]})),
+      );
+      final o =
+          bare.parse(
+                sms(
+                  'AD-HDFCBK',
+                  'Rs 300.00 debited from A/c XX1234 on 05-12-26',
+                ),
+              )
+              as Parsed;
+      expect(o.facts.bank, 'HDFC Bank');
+    });
+
     test('an unlisted sender without an account mask stays notBankSender', () {
       final o = parser.parse(sms('AD-ZZBANK', 'Rs 75 debited to TEA'));
       expect((o as NonFinancial).kind, NonFinancialKind.notBankSender);
@@ -174,7 +238,7 @@ void main() {
               as Parsed;
       expect(o.stamp.templateId, genericTemplateId);
       expect(o.stamp.templateRev, 1);
-      expect(o.facts.bank, 'KOTAK');
+      expect(o.facts.bank, 'Kotak');
     });
   });
 }

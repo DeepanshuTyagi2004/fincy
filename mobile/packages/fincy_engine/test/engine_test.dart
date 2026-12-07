@@ -54,9 +54,9 @@ void main() {
     final report = await engine.ingest(allMessages());
     expect(report.parsed, 80);
     expect(report.duplicates, 0);
-    expect(report.nonFinancial, 37);
+    expect(report.nonFinancial, 39);
     expect(report.rejected, 2);
-    expect(report.unknown, 2);
+    expect(report.unknown, 6);
 
     final entries = await ledger();
     expect(entries, hasLength(77));
@@ -70,12 +70,12 @@ void main() {
 
   test('non-financial messages leave no event row, only a count', () async {
     await engine.ingest(allMessages());
-    expect(await countRows('source_events'), 84);
+    expect(await countRows('source_events'), 88);
     final stats = await engine.database
         .customSelect('SELECT kind, count FROM ingest_stats')
         .get();
     final total = stats.fold<int>(0, (sum, r) => sum + r.read<int>('count'));
-    expect(total, 37);
+    expect(total, 39);
     final otp = stats.firstWhere((r) => r.read<String>('kind') == 'otp');
     expect(otp.read<int>('count'), 1);
   });
@@ -83,8 +83,8 @@ void main() {
   test('re-ingesting the same batch only counts duplicates', () async {
     await engine.ingest(allMessages());
     final report = await engine.ingest(allMessages());
-    expect(report.duplicates, 84);
-    expect(report.nonFinancial, 37);
+    expect(report.duplicates, 88);
+    expect(report.nonFinancial, 39);
     expect(report.parsed, 0);
     expect((await ledger()), hasLength(77));
   });

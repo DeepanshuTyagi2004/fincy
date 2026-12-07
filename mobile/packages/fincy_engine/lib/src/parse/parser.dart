@@ -86,7 +86,16 @@ final class Parser {
         return _extract(template, match, receivedAt, normalised);
       }
     }
-    return _readFallback(_bySender[code]!.id.toUpperCase(), receivedAt, text);
+    return _readFallback(_bankNameOf(code), receivedAt, text);
+  }
+
+  /// The bank string [code]'s templates use, so generic and template rows
+  /// match on (bank, account); the institution's name if it has no template.
+  String _bankNameOf(String code) {
+    for (final t in _bundle.templates) {
+      if (t.senders.contains(code)) return t.bank;
+    }
+    return _bySender[code]!.name;
   }
 
   /// The generic reading (#85), for text no template read safely. Promotional,
@@ -94,7 +103,8 @@ final class Parser {
   ParseOutcome _readFallback(String bank, DateTime receivedAt, String text) {
     final promo = _promoKind(text);
     if (promo != null) return NonFinancial(promo);
-    final facts = _matchesAny(_bundle.notCompleted, text)
+    final facts =
+        _matchesAny(_bundle.notCompleted, text) || _unsure.hasMatch(text)
         ? null
         : readGeneric(text, bank: bank, receivedAt: receivedAt);
     return facts == null
@@ -202,6 +212,16 @@ final class Parser {
     return NonFinancialKind.other;
   }
 }
+
+/// Future, unsuccessful, held or reversed wording. Templates are unaffected;
+/// only the generic fallback refuses text that matches (#85).
+final _unsure = RegExp(
+  r'\bto be (?:debited|credited)\b|\b(?:shall|would|will) be (?:debited|credited)\b'
+  r'|\bscheduled\b|\bunsuccessful\b|\bnot successful\b|\bcould not\b'
+  r'|\bunable to\b|\binsufficient\b|\brevers(?:ed|al)\b|\bpending\b'
+  r'|\bon hold\b|\bblocked\b',
+  caseSensitive: false,
+);
 
 /// A refund or reversal credit may mention the failed payment it undoes; it is
 /// real money, so it must not be classed as not completed.
