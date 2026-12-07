@@ -2974,5 +2974,49 @@
         "type": "String"
       }
     }
+  },
+  "otpResendLabel": "Resend code in",
+  "@otpResendLabel": {
+    "description": "OTP screen: the line over the big resend countdown."
+  },
+  "importDoneHead": "You're all set",
+  "@importDoneHead": {
+    "description": "Import screen, finished: heading of the closing card."
+  },
+  "importDoneBody": "Your payments are ready. Welcome to Fincy.",
+  "@importDoneBody": {
+    "description": "Import screen, finished: line of the closing card."
+  },
+  "swipesOwedHead": "Owed to you",
+  "@swipesOwedHead": {
+    "description": "Swipe page 2: small heading over the sample balances."
+  },
+  "swipesSampleDinner": "Dinner",
+  "@swipesSampleDinner": {
+    "description": "Swipe page 2: sample split reason for Rohan."
+  },
+  "swipesSampleCab": "Cab",
+  "@swipesSampleCab": {
+    "description": "Swipe page 2: sample split reason for Priya."
+  },
+  "swipesPrivacyHead": "What stays private",
+  "@swipesPrivacyHead": {
+    "description": "Swipe page 3: small heading over the privacy rows."
+  },
+  "swipesPrivacyRead": "Message text",
+  "@swipesPrivacyRead": {
+    "description": "Swipe page 3: row name, before the dot."
+  },
+  "swipesPrivacyReadBody": "Stays on this phone",
+  "@swipesPrivacyReadBody": {
+    "description": "Swipe page 3: row detail, after the dot."
+  },
+  "swipesPrivacyHide": "Amounts",
+  "@swipesPrivacyHide": {
+    "description": "Swipe page 3: row name, before the dot."
+  },
+  "swipesPrivacyHideBody": "Hidden with one switch",
+  "@swipesPrivacyHideBody": {
+    "description": "Swipe page 3: row detail, after the dot."
   }
 }

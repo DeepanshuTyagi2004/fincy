@@ -7,9 +7,12 @@ abstract final class FirstRunTokens {
   /// hero out of reach.
   static const double actionsMaxShare = .6;
 
+  /// The most of the content's height each soft scroll edge may cover.
+  static const double edgeFadeMaxShare = .5;
+
   /// Ring box sizes (prototype `rings(size)`).
   static const double signInRings = 248;
-  static const double otpRings = 300;
+  static const double otpRings = 264;
   static const double nameRings = 264;
   static const double swipeRings = 262;
   static const double smsRings = 184;
@@ -56,9 +59,20 @@ abstract final class FirstRunTokens {
   static const double bigDotStep = 5;
   static const double bigDotRadius = 2;
 
+  /// The dot-matrix wordmark at the top of Welcome and Sign-in (prototype
+  /// `.wm`: `dmS('fincy', {step: 7, r: 2.8})`) and the gap under it.
+  static const double wordmarkStep = 7;
+  static const double wordmarkDot = 2.8;
+
+  /// The re-verify hero rings.
+  static const double reverifyRings = 248;
+
+  /// The swipe pages' indicator: the current page is a pill this wide.
+  static const double pageDotActive = 22;
+
   /// Satellite angles per screen, in the order the screen lists them.
   static const List<double> signInAngles = [300, 52, 128, 240];
-  static const List<double> otpAngles = [300, 118];
+  static const List<double> otpAngles = [320, 118];
   static const List<double> nameAngles = [296, 62, 198];
   static const List<double> swipeCategoryAngles = [330, 30, 150, 210];
   static const List<double> swipeSplitAngles = [0, 128, 232];

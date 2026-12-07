@@ -58,7 +58,6 @@ class _SwipesPageState extends ConsumerState<SwipesPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
     final slides = [
       (l10n.swipesTitle1, l10n.swipesBody1),
@@ -66,8 +65,58 @@ class _SwipesPageState extends ConsumerState<SwipesPage> {
       (l10n.swipesTitle3, l10n.swipesBody3),
     ];
     final last = slides.length - 1;
+    // Each page: rings and copy, then a small heading over two sample rows,
+    // so no page shows a hole above the dots.
+    final rows = [
+      (
+        l10n.swipesAlsoSorted,
+        [
+          _AlsoRow(
+            l10n.swipesSampleUber,
+            l10n.swipesSampleUberMeta,
+            amount: l10n.swipesSampleUberAmount,
+          ),
+          _AlsoRow(
+            l10n.swipesSampleBescom,
+            l10n.swipesSampleBescomMeta,
+            amount: l10n.swipesSampleBescomAmount,
+          ),
+        ],
+      ),
+      (
+        l10n.swipesOwedHead,
+        [
+          _AlsoRow(
+            l10n.firstRunSampleFriend,
+            l10n.swipesSampleDinner,
+            amount: l10n.firstRunSampleFriendAmount,
+          ),
+          _AlsoRow(
+            l10n.firstRunSampleFriend2,
+            l10n.swipesSampleCab,
+            amount: l10n.firstRunSampleFriendAmount,
+          ),
+        ],
+      ),
+      (
+        l10n.swipesPrivacyHead,
+        [
+          _AlsoRow(
+            l10n.swipesPrivacyRead,
+            l10n.swipesPrivacyReadBody,
+            icon: Icons.smartphone_outlined,
+          ),
+          _AlsoRow(
+            l10n.swipesPrivacyHide,
+            l10n.swipesPrivacyHideBody,
+            icon: Icons.visibility_off_outlined,
+          ),
+        ],
+      ),
+    ];
     Widget slide(int i, Widget centre, List<RingSatellite> sats) =>
         FirstRunContent(
+          pinHero: true,
           hero: FirstRunHero(
             title: slides[i].$1,
             subtitle: slides[i].$2,
@@ -79,25 +128,7 @@ class _SwipesPageState extends ConsumerState<SwipesPage> {
               satellites: sats,
             ),
           ),
-          body: [
-            if (i == 0) ...[
-              Text(
-                l10n.swipesAlsoSorted,
-                style: text.labelLarge!.copyWith(color: colors.text2),
-              ),
-              const SizedBox(height: Space.s8),
-              _AlsoRow(
-                l10n.swipesSampleUber,
-                l10n.swipesSampleUberMeta,
-                l10n.swipesSampleUberAmount,
-              ),
-              _AlsoRow(
-                l10n.swipesSampleBescom,
-                l10n.swipesSampleBescomMeta,
-                l10n.swipesSampleBescomAmount,
-              ),
-            ],
-          ],
+          body: [FirstRunLabel(rows[i].$1), ...rows[i].$2],
         );
     return FincyScaffold(
       body: Column(
@@ -213,13 +244,18 @@ class _SwipesPageState extends ConsumerState<SwipesPage> {
                   for (var i = 0; i < slides.length; i++)
                     Padding(
                       padding: const EdgeInsets.all(Space.s4),
-                      child: SizedBox.square(
-                        dimension: Sizes.pageDot,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: i == _page ? colors.accent : colors.text3,
-                          ),
+                      child: AnimatedContainer(
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : FincyDurations.s,
+                        curve: FincyCurves.standard,
+                        width: i == _page
+                            ? FirstRunTokens.pageDotActive
+                            : Sizes.pageDot,
+                        height: Sizes.pageDot,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(Radii.pill),
+                          color: i == _page ? colors.accent : colors.text3,
                         ),
                       ),
                     ),
@@ -350,39 +386,71 @@ class _SmsToPayment extends StatelessWidget {
   }
 }
 
-/// One more sorted payment under the first page's rings.
+/// A sample row under a page's rings: a dot (or [icon]), the name and a
+/// detail after a middle dot, and the [amount] at the end (teal when money
+/// comes in).
 class _AlsoRow extends StatelessWidget {
-  const _AlsoRow(this.name, this.meta, this.amount);
+  const _AlsoRow(this.name, this.meta, {this.amount, this.icon});
 
   final String name;
   final String meta;
-  final String amount;
+  final String? amount;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
+    final amount = this.amount;
+    final icon = this.icon;
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s8),
       child: GlassPanel(
         kind: GlassKind.solid,
-        radius: Radii.tile,
-        padding: const EdgeInsets.all(Space.s16),
+        radius: Radii.pill,
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s16,
+          vertical: Space.s12,
+        ),
         child: Row(
           children: [
+            ExcludeSemantics(
+              child: icon == null
+                  ? SizedBox.square(
+                      dimension: Sizes.badgeDot,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: colors.text3,
+                        ),
+                      ),
+                    )
+                  : Icon(icon, size: Sizes.pillIcon, color: colors.accent),
+            ),
+            const SizedBox(width: Space.s12),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name, style: text.titleMedium),
-                  Text(
-                    meta,
-                    style: text.bodySmall!.copyWith(color: colors.text2),
-                  ),
-                ],
+              child: Text.rich(
+                TextSpan(
+                  text: name,
+                  style: text.titleMedium,
+                  children: [
+                    TextSpan(
+                      text: ' · $meta',
+                      style: text.bodyMedium!.copyWith(color: colors.text2),
+                    ),
+                  ],
+                ),
               ),
             ),
-            Text(amount, style: text.titleMedium),
+            if (amount != null) ...[
+              const SizedBox(width: Space.s8),
+              Text(
+                amount,
+                style: text.titleMedium!.copyWith(
+                  color: amount.startsWith('+') ? colors.accent : null,
+                ),
+              ),
+            ],
           ],
         ),
       ),

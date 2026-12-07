@@ -1,4 +1,5 @@
 import 'package:fincy/app/theme/first_run_tokens.dart';
+import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/first_run_scaffold.dart';
 import 'package:fincy/widgets/rings.dart';
@@ -7,21 +8,27 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/pump_fincy.dart';
 
-Widget _screen({int actions = 2, bool top = false, bool body = true}) =>
-    FirstRunScaffold(
-      top: top ? const Text('back') : null,
-      hero: const FirstRunHero(
-        title: 'Title',
-        subtitle: 'Sub',
-        centered: false,
-        rings: SizedBox.square(dimension: 400),
-      ),
-      body: [if (body) const FirstRunText('Body', liveRegion: true)],
-      actions: [
-        for (var i = 0; i < actions; i++)
-          FincyButton(label: 'Action $i', onPressed: () {}),
-      ],
-    );
+const _art = Key('art');
+
+Widget _screen({
+  int actions = 2,
+  bool top = false,
+  bool body = true,
+  bool wordmark = false,
+}) => FirstRunScaffold(
+  top: top ? const Text('back') : null,
+  hero: FirstRunHero(
+    title: 'Title',
+    subtitle: 'Sub',
+    wordmark: wordmark,
+    rings: const SizedBox.square(key: _art, dimension: 400),
+  ),
+  body: [if (body) const FirstRunText('Body', liveRegion: true)],
+  actions: [
+    for (var i = 0; i < actions; i++)
+      FincyButton(label: 'Action $i', onPressed: () {}),
+  ],
+);
 
 void main() {
   for (final dark in [true, false]) {
@@ -37,6 +44,68 @@ void main() {
       expect(tester.getBottomLeft(find.text('Action 1')).dy, greaterThan(700));
     });
   }
+
+  for (final reduced in [true, false]) {
+    testWidgets('the keyboard folds the hero art, the title stays '
+        '(reduced motion: $reduced)', (tester) async {
+      await pumpFincy(
+        tester,
+        _screen(wordmark: true),
+        disableAnimations: reduced,
+      );
+      expect(find.byKey(_art), findsOneWidget);
+      expect(find.byType(FirstRunWordmark), findsOneWidget);
+      await pumpFincy(
+        tester,
+        _screen(wordmark: true),
+        disableAnimations: reduced,
+        viewInsets: const EdgeInsets.only(bottom: 300),
+      );
+      expect(find.byKey(_art), findsNothing);
+      expect(find.byType(FirstRunWordmark), findsNothing);
+      expect(find.text('Title'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('body never touches the hero, even when nothing is spare', (
+    tester,
+  ) async {
+    await pumpFincy(tester, _screen(), size: smallPhone, textScale: 2);
+    expect(tester.takeException(), isNull);
+    final gap =
+        tester.getTopLeft(find.text('Body')).dy -
+        tester.getBottomLeft(find.byType(FirstRunHero)).dy;
+    expect(gap, greaterThanOrEqualTo(Space.s24));
+    expect(find.byType(ShaderMask), findsOneWidget, reason: 'soft edges');
+  });
+
+  testWidgets('the wordmark repaints with the theme', (tester) async {
+    await pumpFincy(tester, const Center(child: FirstRunWordmark()));
+    final size = tester.getSize(find.byType(FirstRunWordmark));
+    expect(size.width, greaterThan(size.height));
+    await pumpFincy(
+      tester,
+      const Center(child: FirstRunWordmark()),
+      dark: false,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a pinned hero starts at the top', (tester) async {
+    await pumpFincy(
+      tester,
+      const Scaffold(
+        body: FirstRunContent(
+          pinHero: true,
+          hero: FirstRunHero(title: 'Pinned'),
+          body: [FirstRunLabel('Label')],
+        ),
+      ),
+    );
+    expect(tester.getTopLeft(find.text('Pinned')).dy, lessThan(Space.s48));
+    expect(find.text('Label'), findsOneWidget);
+  });
 
   testWidgets('a tall action block scrolls on its own, hero reachable', (
     tester,

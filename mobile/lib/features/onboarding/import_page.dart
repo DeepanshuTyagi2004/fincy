@@ -108,13 +108,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
             ),
           ),
         if (!failed && denied) ...[
-          Text(
-            l10n.importStillWorks,
-            style: Theme.of(
-              context,
-            ).textTheme.labelLarge!.copyWith(color: context.fincyColors.text2),
-          ),
-          const SizedBox(height: Space.s8),
+          FirstRunLabel(l10n.importStillWorks),
           FirstRunRow(
             icon: Icons.add,
             title: l10n.importWorksAdd,
@@ -131,10 +125,18 @@ class _ImportPageState extends ConsumerState<ImportPage> {
             body: l10n.importWorksBudgetsBody,
           ),
         ],
+        // The tiles show from the first frame (at 0), so the screen does not
+        // jump when the first count arrives.
         if (!failed && !denied) ...[
-          if (progress != null) _Tiles(progress),
-          _Progress(progress),
-          FirstRunText(l10n.importHint, centered: true),
+          _Tiles(progress?.parsed ?? 0, progress?.duplicates ?? 0),
+          if (status is ImportDone)
+            FirstRunRow(
+              icon: Icons.check,
+              title: l10n.importDoneHead,
+              body: l10n.importDoneBody,
+            )
+          else
+            FirstRunText(l10n.importHint, centered: true),
         ],
       ],
       actions: [
@@ -243,30 +245,32 @@ class _ImportPageState extends ConsumerState<ImportPage> {
 }
 
 class _Tiles extends StatelessWidget {
-  const _Tiles(this.progress);
+  const _Tiles(this.parsed, this.duplicates);
 
-  final ImportProgress progress;
+  final int parsed;
+  final int duplicates;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s16),
-      child: Row(
-        children: [
-          Expanded(
-            child: _Tile('${progress.parsed}', l10n.importPaymentsFound),
-          ),
-          const SizedBox(width: Space.s12),
-          Expanded(
-            child: _Tile('${progress.duplicates}', l10n.importAlreadySaved),
-          ),
-        ],
+      padding: const EdgeInsets.only(bottom: Space.s12),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: _Tile('$parsed', l10n.importPaymentsFound)),
+            const SizedBox(width: Space.s12),
+            Expanded(child: _Tile('$duplicates', l10n.importAlreadySaved)),
+          ],
+        ),
       ),
     );
   }
 }
 
+/// A count and its label, both from the tile's leading edge (prototype
+/// `.tile`).
 class _Tile extends StatelessWidget {
   const _Tile(this.value, this.label);
 
@@ -284,37 +288,21 @@ class _Tile extends StatelessWidget {
         container: true,
         label: '$value $label',
         excludeSemantics: true,
-        child: Column(
-          children: [
-            Text(value, style: text.headlineMedium),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: text.bodySmall!.copyWith(color: context.fincyColors.text2),
-            ),
-          ],
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(value, style: text.headlineMedium),
+              Text(
+                label,
+                style: text.bodySmall!.copyWith(
+                  color: context.fincyColors.text2,
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-    );
-  }
-}
-
-class _Progress extends StatelessWidget {
-  const _Progress(this.progress);
-
-  final ImportProgress? progress;
-
-  @override
-  Widget build(BuildContext context) {
-    final shown = progress;
-    if (shown == null) return const SizedBox.shrink();
-    final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s12),
-      child: Text(
-        l10n.importProgress(shown.scanned, shown.parsed),
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.titleMedium,
       ),
     );
   }

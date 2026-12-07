@@ -4527,6 +4527,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dated today, {date}'**
   String addWhen(String date);
+
+  /// OTP screen: the line over the big resend countdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code in'**
+  String get otpResendLabel;
+
+  /// Import screen, finished: heading of the closing card.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all set'**
+  String get importDoneHead;
+
+  /// Import screen, finished: line of the closing card.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments are ready. Welcome to Fincy.'**
+  String get importDoneBody;
+
+  /// Swipe page 2: small heading over the sample balances.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to you'**
+  String get swipesOwedHead;
+
+  /// Swipe page 2: sample split reason for Rohan.
+  ///
+  /// In en, this message translates to:
+  /// **'Dinner'**
+  String get swipesSampleDinner;
+
+  /// Swipe page 2: sample split reason for Priya.
+  ///
+  /// In en, this message translates to:
+  /// **'Cab'**
+  String get swipesSampleCab;
+
+  /// Swipe page 3: small heading over the privacy rows.
+  ///
+  /// In en, this message translates to:
+  /// **'What stays private'**
+  String get swipesPrivacyHead;
+
+  /// Swipe page 3: row name, before the dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Message text'**
+  String get swipesPrivacyRead;
+
+  /// Swipe page 3: row detail, after the dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays on this phone'**
+  String get swipesPrivacyReadBody;
+
+  /// Swipe page 3: row name, before the dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts'**
+  String get swipesPrivacyHide;
+
+  /// Swipe page 3: row detail, after the dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden with one switch'**
+  String get swipesPrivacyHideBody;
 }
 
 class _AppLocalizationsDelegate

@@ -26,8 +26,14 @@ class NotificationsPage extends ConsumerStatefulWidget {
 class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   bool _busy = false;
 
+  /// Which button was pressed: it shows the spinner.
+  bool _asked = false;
+
   Future<void> _next({required bool ask}) async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _asked = ask;
+    });
     if (ask) await ref.read(notificationPermissionProvider).request();
     await ref.read(onboardingFlowProvider).advance(OnboardingStep.notif);
   }
@@ -37,7 +43,6 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final l10n = AppLocalizations.of(context);
     return FirstRunScaffold(
       hero: FirstRunHero(
-        centered: false,
         title: l10n.notifTitle,
         subtitle: l10n.notifBody,
         rings: Rings(
@@ -73,11 +78,13 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       actions: [
         FincyButton(
           label: l10n.notifAllow,
+          busy: _busy && _asked,
           onPressed: _busy ? null : () => unawaited(_next(ask: true)),
         ),
         FincyButton(
           label: l10n.notifNotNow,
           kind: FincyButtonKind.secondary,
+          busy: _busy && !_asked,
           onPressed: _busy ? null : () => unawaited(_next(ask: false)),
         ),
       ],
