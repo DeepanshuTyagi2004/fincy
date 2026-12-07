@@ -8,6 +8,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/dot_matrix.dart';
 import '../../widgets/glass_panel.dart';
+import '../../widgets/pill.dart';
 
 /// "This week": spend per day as dot columns, Monday to Sunday, today in
 /// teal with its day label highlighted. The exact total is printed above.
@@ -51,12 +52,29 @@ class WeekCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
-            header: true,
-            child: Text(l10n.weekTitle, style: text.titleLarge),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(l10n.weekTitle, style: text.titleLarge),
+                    ),
+                    const SizedBox(height: Space.s4),
+                    Text(
+                      summary,
+                      style: text.bodySmall!.copyWith(color: colors.text3),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.s12),
+              FincyPill(label: l10n.weekPill),
+            ],
           ),
-          const SizedBox(height: Space.s4),
-          Text(summary, style: text.bodySmall!.copyWith(color: colors.text3)),
           const SizedBox(height: Space.s16),
           // One dot column group per day, centred over its own label so the
           // chart spans the card and each day lines up with its name.

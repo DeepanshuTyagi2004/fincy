@@ -62,18 +62,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String comingSoonTitle(String feature) {
-    return '$feature is coming soon';
-  }
-
-  @override
-  String get comingSoonBody =>
-      'We are still building this. Everything else keeps working.';
-
-  @override
-  String get comingSoonClose => 'Close';
-
-  @override
   String get transactionTitle => 'Transaction';
 
   @override
@@ -311,12 +299,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get insightsOverviewTitle => 'Spending overview';
 
   @override
-  String get insightsCategoriesTitle =>
-      'Categories arrive with the next update';
+  String get insightsCategoriesTitle => 'Nothing to show yet';
 
   @override
   String get insightsCategoriesMessage =>
-      'Spending by category shows here once Fincy can sort your transactions.';
+      'Where your money went shows here once this month has transactions.';
 
   @override
   String get insightsLoading => 'Adding up this month';
@@ -2218,4 +2205,90 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importWorksBudgetsBody => 'Set limits and track them.';
+
+  @override
+  String insightsSliceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categories',
+      one: '1 category',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String insightsRingLabel(String name, int percent) {
+    return '$name, $percent percent';
+  }
+
+  @override
+  String insightsSliceLabel(String name, int percent, String amount) {
+    return '$name, $percent percent, $amount';
+  }
+
+  @override
+  String get weekPill => 'Week';
+
+  @override
+  String get addTitle => 'Add expense';
+
+  @override
+  String get addAmountLabel => 'Amount in rupees';
+
+  @override
+  String addAmountValue(String amount) {
+    return '$amount rupees';
+  }
+
+  @override
+  String get addCategoryLabel => 'Category';
+
+  @override
+  String get addBackspace => 'Delete last digit';
+
+  @override
+  String get addSave => 'Save';
+
+  @override
+  String get addSaving => 'Saving';
+
+  @override
+  String addSaved(String amount) {
+    return 'Added $amount';
+  }
+
+  @override
+  String get addSaveFailed => 'Could not save this expense. Try again.';
+
+  @override
+  String get txnSourceManual => 'Added by you';
+
+  @override
+  String txnCategoryChanged(String payee, String category) {
+    return 'Saved. Payments to $payee are now $category.';
+  }
+
+  @override
+  String get txnCategoryFailed => 'Could not save the category. Try again.';
+
+  @override
+  String txnCategorySheetNote(String payee) {
+    return 'Every payment to $payee will use the category you pick from now on.';
+  }
+
+  @override
+  String txnCategorySheetWhen(String date) {
+    return 'Payment on $date';
+  }
+
+  @override
+  String txnCategorySheetTo(String payee) {
+    return 'to $payee';
+  }
+
+  @override
+  String addWhen(String date) {
+    return 'Dated today, $date';
+  }
 }

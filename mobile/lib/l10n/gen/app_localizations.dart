@@ -184,24 +184,6 @@ abstract class AppLocalizations {
   /// **'{payee}, {amount}'**
   String chooserRecentLabel(String payee, String amount);
 
-  /// Title of the sheet shown for a feature that is not built yet.
-  ///
-  /// In en, this message translates to:
-  /// **'{feature} is coming soon'**
-  String comingSoonTitle(String feature);
-
-  /// Body of the coming-soon sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'We are still building this. Everything else keeps working.'**
-  String get comingSoonBody;
-
-  /// Button that closes the coming-soon sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'Close'**
-  String get comingSoonClose;
-
   /// Title of the transaction detail screen.
   ///
   /// In en, this message translates to:
@@ -595,13 +577,13 @@ abstract class AppLocalizations {
   /// Title of the empty category chart card on Insights.
   ///
   /// In en, this message translates to:
-  /// **'Categories arrive with the next update'**
+  /// **'Nothing to show yet'**
   String get insightsCategoriesTitle;
 
   /// Message of the empty category chart card on Insights.
   ///
   /// In en, this message translates to:
-  /// **'Spending by category shows here once Fincy can sort your transactions.'**
+  /// **'Where your money went shows here once this month has transactions.'**
   String get insightsCategoriesMessage;
 
   /// Shown while the Insights totals load.
@@ -3933,6 +3915,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set limits and track them.'**
   String get importWorksBudgetsBody;
+
+  /// Insights card: how many slices the ring has.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 category} other{{count} categories}}'**
+  String insightsSliceCount(int count);
+
+  /// Spoken value of the Insights ring: the lit slice.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {percent} percent'**
+  String insightsRingLabel(String name, int percent);
+
+  /// Spoken label of one Insights slice row.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {percent} percent, {amount}'**
+  String insightsSliceLabel(String name, int percent, String amount);
+
+  /// Pill beside the This week title: the range the card shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get weekPill;
+
+  /// Title of the manual expense screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense'**
+  String get addTitle;
+
+  /// Spoken label of the amount typed on the Add screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount in rupees'**
+  String get addAmountLabel;
+
+  /// Spoken value of the typed amount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} rupees'**
+  String addAmountValue(String amount);
+
+  /// Spoken label of the category chips on the Add screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get addCategoryLabel;
+
+  /// Keypad delete key.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete last digit'**
+  String get addBackspace;
+
+  /// Saves the typed expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get addSave;
+
+  /// Save button while the expense is written.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving'**
+  String get addSaving;
+
+  /// Confirmation after saving an expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {amount}'**
+  String addSaved(String amount);
+
+  /// Shown when writing the expense failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save this expense. Try again.'**
+  String get addSaveFailed;
+
+  /// Detail row value for an expense typed in by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by you'**
+  String get txnSourceManual;
+
+  /// Confirmation after changing a payee's category.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Payments to {payee} are now {category}.'**
+  String txnCategoryChanged(String payee, String category);
+
+  /// Shown when saving the category rule failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the category. Try again.'**
+  String get txnCategoryFailed;
+
+  /// Note on the category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Every payment to {payee} will use the category you pick from now on.'**
+  String txnCategorySheetNote(String payee);
+
+  /// Category sheet: when the payment was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment on {date}'**
+  String txnCategorySheetWhen(String date);
+
+  /// Category sheet: who the payment went to.
+  ///
+  /// In en, this message translates to:
+  /// **'to {payee}'**
+  String txnCategorySheetTo(String payee);
+
+  /// Add screen: the date the expense is saved under.
+  ///
+  /// In en, this message translates to:
+  /// **'Dated today, {date}'**
+  String addWhen(String date);
 }
 
 class _AppLocalizationsDelegate

@@ -83,23 +83,6 @@
       }
     }
   },
-  "comingSoonTitle": "{feature} is coming soon",
-  "@comingSoonTitle": {
-    "description": "Title of the sheet shown for a feature that is not built yet.",
-    "placeholders": {
-      "feature": {
-        "type": "String"
-      }
-    }
-  },
-  "comingSoonBody": "We are still building this. Everything else keeps working.",
-  "@comingSoonBody": {
-    "description": "Body of the coming-soon sheet."
-  },
-  "comingSoonClose": "Close",
-  "@comingSoonClose": {
-    "description": "Button that closes the coming-soon sheet."
-  },
   "transactionTitle": "Transaction",
   "@transactionTitle": {
     "description": "Title of the transaction detail screen."
@@ -449,11 +432,11 @@
   "@insightsOverviewTitle": {
     "description": "Insights section title on the Overview tab."
   },
-  "insightsCategoriesTitle": "Categories arrive with the next update",
+  "insightsCategoriesTitle": "Nothing to show yet",
   "@insightsCategoriesTitle": {
     "description": "Title of the empty category chart card on Insights."
   },
-  "insightsCategoriesMessage": "Spending by category shows here once Fincy can sort your transactions.",
+  "insightsCategoriesMessage": "Where your money went shows here once this month has transactions.",
   "@insightsCategoriesMessage": {
     "description": "Message of the empty category chart card on Insights."
   },
@@ -2570,5 +2553,45 @@
   "importWorksBudgetsBody": "Set limits and track them.",
   "@importWorksBudgetsBody": {
     "description": "SMS access off: what still works."
-  }
+  },
+  "insightsSliceCount": "{count, plural, =1{1 category} other{{count} categories}}",
+  "@insightsSliceCount": {"description": "Insights card: how many slices the ring has.", "placeholders": {"count": {"type": "int"}}},
+  "insightsRingLabel": "{name}, {percent} percent",
+  "@insightsRingLabel": {"description": "Spoken value of the Insights ring: the lit slice.", "placeholders": {"name": {"type": "String"}, "percent": {"type": "int"}}},
+  "insightsSliceLabel": "{name}, {percent} percent, {amount}",
+  "@insightsSliceLabel": {"description": "Spoken label of one Insights slice row.", "placeholders": {"name": {"type": "String"}, "percent": {"type": "int"}, "amount": {"type": "String"}}},
+  "weekPill": "Week",
+  "@weekPill": {"description": "Pill beside the This week title: the range the card shows."},
+  "addTitle": "Add expense",
+  "@addTitle": {"description": "Title of the manual expense screen."},
+  "addAmountLabel": "Amount in rupees",
+  "@addAmountLabel": {"description": "Spoken label of the amount typed on the Add screen."},
+  "addAmountValue": "{amount} rupees",
+  "@addAmountValue": {"description": "Spoken value of the typed amount.", "placeholders": {"amount": {"type": "String"}}},
+  "addCategoryLabel": "Category",
+  "@addCategoryLabel": {"description": "Spoken label of the category chips on the Add screen."},
+  "addBackspace": "Delete last digit",
+  "@addBackspace": {"description": "Keypad delete key."},
+  "addSave": "Save",
+  "@addSave": {"description": "Saves the typed expense."},
+  "addSaving": "Saving",
+  "@addSaving": {"description": "Save button while the expense is written."},
+  "addSaved": "Added {amount}",
+  "@addSaved": {"description": "Confirmation after saving an expense.", "placeholders": {"amount": {"type": "String"}}},
+  "addSaveFailed": "Could not save this expense. Try again.",
+  "@addSaveFailed": {"description": "Shown when writing the expense failed."},
+  "txnSourceManual": "Added by you",
+  "@txnSourceManual": {"description": "Detail row value for an expense typed in by hand."},
+  "txnCategoryChanged": "Saved. Payments to {payee} are now {category}.",
+  "@txnCategoryChanged": {"description": "Confirmation after changing a payee's category.", "placeholders": {"payee": {"type": "String"}, "category": {"type": "String"}}},
+  "txnCategoryFailed": "Could not save the category. Try again.",
+  "@txnCategoryFailed": {"description": "Shown when saving the category rule failed."},
+  "txnCategorySheetNote": "Every payment to {payee} will use the category you pick from now on.",
+  "@txnCategorySheetNote": {"description": "Note on the category sheet.", "placeholders": {"payee": {"type": "String"}}},
+  "txnCategorySheetWhen": "Payment on {date}",
+  "@txnCategorySheetWhen": {"description": "Category sheet: when the payment was made.", "placeholders": {"date": {"type": "String"}}},
+  "txnCategorySheetTo": "to {payee}",
+  "@txnCategorySheetTo": {"description": "Category sheet: who the payment went to.", "placeholders": {"payee": {"type": "String"}}},
+  "addWhen": "Dated today, {date}",
+  "@addWhen": {"description": "Add screen: the date the expense is saved under.", "placeholders": {"date": {"type": "String"}}}
 }

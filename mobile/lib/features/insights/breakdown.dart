@@ -1,0 +1,63 @@
+import 'package:fincy_engine/fincy_engine.dart';
+
+import '../../app/format.dart';
+import '../../app/theme/home_tokens.dart';
+import '../transaction/entry_display.dart';
+
+/// One share of the month's spending (by category) or income (by payer).
+class Slice {
+  const Slice({required this.key, required this.amount, this.isOther = false});
+
+  /// The engine category (spending) or the payer's name (income).
+  final String key;
+  final Paise amount;
+
+  /// The slice that gathers every smaller one.
+  final bool isOther;
+}
+
+/// The IST month's [spent] (else received) entries grouped and sorted largest
+/// first. At most [InsightsTokens.maxSlices] slices: the smaller ones, and any
+/// uncategorised spending, are summed into one "other" slice at the end.
+List<Slice> breakdown(
+  List<LedgerEntry> entries, {
+  required int year,
+  required int month,
+  required bool spent,
+}) {
+  final wanted = spent ? LedgerClass.spend : LedgerClass.income;
+  final sums = <String, int>{};
+  var other = 0;
+  for (final e in entries) {
+    final at = istNow(e.occurredAt);
+    if (e.ledgerClass != wanted || at.year != year || at.month != month) {
+      continue;
+    }
+    final key = spent ? e.category : (e.payee ?? '');
+    if ((spent && key == defaultCategory) || key.isEmpty) {
+      other += e.amount.value;
+    } else {
+      sums.update(
+        key,
+        (v) => v + e.amount.value,
+        ifAbsent: () => e.amount.value,
+      );
+    }
+  }
+  final sorted = sums.entries.toList()
+    ..sort((a, b) {
+      final byAmount = b.value.compareTo(a.value);
+      return byAmount != 0 ? byAmount : a.key.compareTo(b.key);
+    });
+  final fits = sorted.length + (other > 0 ? 1 : 0) <= InsightsTokens.maxSlices;
+  final keep = sorted
+      .take(fits ? sorted.length : InsightsTokens.maxSlices - 1)
+      .toList();
+  for (final e in sorted.skip(keep.length)) {
+    other += e.value;
+  }
+  return [
+    for (final e in keep) Slice(key: e.key, amount: Paise(e.value)),
+    if (other > 0) Slice(key: '', amount: Paise(other), isOther: true),
+  ];
+}

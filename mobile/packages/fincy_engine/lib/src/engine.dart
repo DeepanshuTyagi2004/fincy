@@ -16,6 +16,9 @@ import 'recurring/recurring.dart';
 import 'rules/rules.dart' as rules_;
 import 'store/database.dart';
 
+/// The `bank` of an entry the user typed in rather than read from a message.
+const manualBank = 'Manual';
+
 /// How many messages of each kind one [FincyEngine.ingest] call handled.
 final class IngestReport {
   const IngestReport({
@@ -196,6 +199,50 @@ final class FincyEngine {
       rules_.upsertRule(_db, pattern, category);
 
   Future<void> removeRule(String pattern) => rules_.removeRule(_db, pattern);
+
+  /// Records an expense the user typed in, and returns its ledger id.
+  ///
+  /// [label] is what the entry is called in the ledger (stored as its payee).
+  /// A [category] other than the default is kept by a rule on [label], so the
+  /// entry resolves to it like any other; a rule the user already made for
+  /// that label wins. Throws [ArgumentError] unless [amount] is positive.
+  Future<int> addManualExpense({
+    required Paise amount,
+    required DateTime occurredAt,
+    required String label,
+    String category = rules_.defaultCategory,
+  }) {
+    if (amount.value <= 0) {
+      throw ArgumentError.value(amount.value, 'amount', 'must be positive');
+    }
+    return _db.transaction(() async {
+      if (category != rules_.defaultCategory) {
+        await _db
+            .into(_db.categoryRules)
+            .insert(
+              CategoryRulesCompanion.insert(
+                pattern: rules_.normalizeRulePattern(label),
+                category: category.trim().toLowerCase(),
+                source: 'manual',
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
+      return _db
+          .into(_db.transactions)
+          .insert(
+            TransactionsCompanion.insert(
+              amountPaise: amount.value,
+              direction: Direction.debit.name,
+              ledgerClass: LedgerClass.spend.name,
+              occurredAt: occurredAt.toUtc(),
+              bank: manualBank,
+              method: PaymentMethod.other.name,
+              counterparty: Value(label.trim()),
+            ),
+          );
+    });
+  }
 
   Future<MonthSummary> monthSummary(int year, int month) async {
     if (month < 1 || month > 12) {

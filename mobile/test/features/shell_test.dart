@@ -1,3 +1,4 @@
+import 'package:fincy/features/add/add_expense_page.dart';
 import 'package:fincy/features/budgets/budgets_page.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/insights/insights_page.dart';
@@ -200,7 +201,7 @@ void main() {
       expect(find.byType(NewSplitPage), findsOneWidget);
     });
 
-    shellTest('Add expense opens the coming-soon sheet', (tester) async {
+    shellTest('Add expense opens the Add expense screen', (tester) async {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine);
       await tester.tap(_plus);
@@ -208,7 +209,7 @@ void main() {
       expect(find.text('Split a recent payment'), findsNothing);
       await tester.tap(find.text('Add expense'));
       await tester.pumpAndSettle();
-      expect(find.text('Add expense is coming soon'), findsOneWidget);
+      expect(find.byType(AddExpensePage), findsOneWidget);
     });
 
     shellTest('the scrim closes it', (tester) async {

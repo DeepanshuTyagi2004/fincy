@@ -58,5 +58,6 @@ abstract final class Routes {
   static const paywall = '/paywall';
   static const trends = '/trends';
   static const recurring = '/recurring';
+  static const add = '/add';
   static const budgetNew = '/budget/new';
 }

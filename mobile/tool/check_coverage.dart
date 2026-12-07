@@ -32,6 +32,10 @@ const _excluded = {
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/ripple_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/first_run_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/home_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/premium_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
 };

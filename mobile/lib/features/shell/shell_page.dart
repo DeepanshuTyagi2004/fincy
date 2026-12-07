@@ -9,7 +9,6 @@ import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/tokens.dart';
 import '../../widgets/fincy_scaffold.dart';
 import 'chooser.dart';
-import 'coming_soon_sheet.dart';
 import 'fincy_nav_bar.dart';
 
 /// The frame around the four tabs: the tab container, the floating nav bar
@@ -75,11 +74,6 @@ class _ShellPageState extends ConsumerState<ShellPage>
     );
   }
 
-  void _comingSoon(ComingSoonFeature feature) {
-    _setOpen(false);
-    showComingSoonSheet(context, feature);
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
@@ -141,8 +135,10 @@ class _ShellPageState extends ConsumerState<ShellPage>
                               _setOpen(false);
                               context.push(Routes.splitNew);
                             },
-                            onAddExpense: () =>
-                                _comingSoon(ComingSoonFeature.addExpense),
+                            onAddExpense: () {
+                              _setOpen(false);
+                              context.push(Routes.add);
+                            },
                           ),
                         ),
                       ),

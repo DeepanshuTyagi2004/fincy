@@ -19,7 +19,11 @@ extension EntryDisplay on LedgerEntry {
     LedgerClass.needsReview => AmountSign.none,
   };
 
+  /// Typed in by the user rather than read from a message.
+  bool get isManual => bank == manualBank;
+
   IconData get icon => switch (ledgerClass) {
+    _ when isManual => Icons.edit_note_rounded,
     LedgerClass.income => Icons.account_balance_wallet_outlined,
     _ => switch (method) {
       PaymentMethod.upi => Icons.north_east_rounded,
@@ -28,7 +32,9 @@ extension EntryDisplay on LedgerEntry {
     },
   };
 
+  /// How it was paid; a manual entry says it was added by the user.
   String methodLabel(AppLocalizations l10n) => switch (method) {
+    _ when isManual => l10n.txnSourceManual,
     PaymentMethod.upi => l10n.methodUpi,
     PaymentMethod.card => l10n.methodCard,
     PaymentMethod.other => l10n.methodOther,
