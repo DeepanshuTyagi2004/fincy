@@ -26,11 +26,7 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 Smart ledger on `feat/smart-ledger` (2026-12-07): built, Tasks 1-17 (spec `docs/superpowers/specs/2026-12-07-smart-ledger-design.md`, plan `docs/superpowers/plans/2026-12-07-smart-ledger.md`, decisions #85-#88). The final whole-branch review fix wave is done (2026-12-07; Claude's calls, see Waiting on owner); a re-review is pending. Scan to pay (Tasks 18-21, decision #89) is designed in `docs/superpowers/specs/2026-12-07-scan-to-pay-design.md` and waits for the owner's approval of the design; nothing is built.
 
-Smart ledger open items after the final review (2026-12-07). The one fix wave is done; its re-review left these, not yet fixed:
-- **Important:** a payment read from a sender that is not in the bank list (held in review) shows "Needs review" without its read direction, so "Looks right" commits a direction the user cannot see. Fix on such a row saves a category with no visible effect (`transaction_page.dart`, `entry_display.dart`).
-- **Minor:** held and excluded rows still enter `findTransfers`, so a real partner can be marked a self-transfer against a review row (`classify_all.dart`).
-- **Minor:** the generic "to" payee runs past a dot ("JOHN DOE.Avl Bal Rs 100") (`generic.dart`).
-- **Minor:** Home counts a held guess in both "N to review" and "N unsure".
+Smart ledger open items after the final review (2026-12-07). The residual fixes are done (held-guess direction in the unsure card, held and excluded rows kept out of `findTransfers`, payee dot rule, Home unsure count). Still open:
 - **Left as is (low impact):** the Spent and Received filters and `recentDebitsProvider` list transfers (labelled, no total); the Done footer flickers during a rescan; the rescan-failure test exercises a catch-up failure.
 
 Milestone 2 complete on `feat/app-milestone-2`, final review clean, awaiting owner OK to push, PR and merge (ask before push or merge). Spec `docs/superpowers/specs/2026-12-06-app-milestone-2-real-services-design.md`, plan `docs/superpowers/plans/2026-12-06-app-milestone-2-real-services.md`. Nothing has run against real Google, Apple, Firebase or Truecaller services or on a device.
@@ -66,7 +62,6 @@ Prototype design gaps left open (also in `docs/design/fincy-theme/README.md` "St
 Proposals and questions that need an owner decision. Once decided, move the result to `DECISIONS.md` and remove it here.
 - Confirm Claude's calls from the final review (2026-12-07): a generic read from a sender not in the bank list is held in review (out of totals) until 'Looks right'; 'Not a payment' excludes a row; recurring patterns cover person-to-person payments only.
 
-- **Pre-existing coverage gap:** `lib/widgets/google_mark.dart:66` (`shouldRepaint`) is not covered, so `check_coverage.dart` fails on `main` too.
 - **Draft legal pages (#84):** a lawyer's review of `site/privacy.html` and `site/terms.html`, a contact email and a grievance officer before launch; the Truecaller project's move to production (review).
 - **Approve the scan-to-pay design** (`docs/superpowers/specs/2026-12-07-scan-to-pay-design.md`, #89) so Tasks 18-21 can start.
 - **Smart ledger, rulings for you to confirm:** (1) a pattern you turned off cannot be turned back on: keep, or add a way back? (2) [fixed 2026-12-07: a rescan no longer adds to "Checked N messages"] (3) Claude's calls: investments count as spend, and "Your patterns" and pattern auto-categorising are free (#66).
