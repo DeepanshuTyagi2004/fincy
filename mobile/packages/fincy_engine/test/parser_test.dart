@@ -531,6 +531,10 @@ void main() {
       expect(balanceIn('Avl Bal Rs.1,234.50'), Paise(123450));
       expect(balanceIn('Available balance is INR 99'), Paise(9900));
       expect(balanceIn('Rs.250 debited'), isNull);
+      expect(balanceIn('Bal: Rs 1,000'), Paise(100000));
+      expect(balanceIn('Avl Bal: Rs.1,000'), Paise(100000));
+      expect(balanceIn('Avl. Bal. Rs. 59,899.97'), Paise(5989997));
+      expect(balanceIn('Total Avail.bal INR 2,703.13'), Paise(270313));
     });
 
     test('verbDirection is null when both or neither verb appears', () {

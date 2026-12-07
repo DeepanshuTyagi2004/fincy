@@ -48,7 +48,8 @@ final class Parser {
     if (_matchesAny(_bundle.otp, text)) {
       return const NonFinancial(NonFinancialKind.otp);
     }
-    if (_matchesAny(_bundle.notCompleted, text)) {
+    if (!_refundOrReversal.hasMatch(text) &&
+        _matchesAny(_bundle.notCompleted, text)) {
       return const NonFinancial(NonFinancialKind.notCompleted);
     }
     if (_bundle.transactionVerb.hasMatch(text)) {
@@ -164,6 +165,13 @@ final class Parser {
     return NonFinancialKind.other;
   }
 }
+
+/// A refund or reversal credit may mention the failed payment it undoes; it is
+/// real money, so it must not be classed as not completed.
+final _refundOrReversal = RegExp(
+  r'\b(?:refund(?:ed)?|reversed|reversal|credited back)\b',
+  caseSensitive: false,
+);
 
 bool _matchesAny(List<RegExp> patterns, String text) =>
     patterns.any((p) => p.hasMatch(text));

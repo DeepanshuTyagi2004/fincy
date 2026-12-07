@@ -6,7 +6,8 @@ import 'bundle.dart';
 const _ceiling = Paise(1000000000);
 
 final _balance = RegExp(
-  r'(?:avl|avail|available|total avail)\.?\s*bal(?:ance)?\.?\s*(?:is\s*)?'
+  r'(?:(?:avl|avail|available|total avail)\.?\s*)?\bbal(?:ance)?\.?\s*'
+  r'[:\-]?\s*(?:is\s*)?'
   r'(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d+)?)',
   caseSensitive: false,
 );
