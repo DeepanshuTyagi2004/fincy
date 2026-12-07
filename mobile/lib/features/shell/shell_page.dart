@@ -116,11 +116,14 @@ class _ShellPageState extends ConsumerState<ShellPage>
                     Align(
                       alignment: Alignment.bottomCenter,
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
+                        // Sits on top of the nav bar, never behind it: the
+                        // content inset is the nav's height plus the home
+                        // indicator.
+                        padding: EdgeInsets.fromLTRB(
                           Space.s16,
                           Space.s16,
                           Space.s16,
-                          Space.s8,
+                          FincyContentInset.of(context),
                         ),
                         child: SingleChildScrollView(
                           reverse: true,

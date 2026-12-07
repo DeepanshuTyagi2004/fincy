@@ -22,6 +22,7 @@ import '../splits/more_sheet.dart';
 import '../splits/new_split_page.dart';
 import 'category_sheet.dart';
 import 'entry_display.dart';
+import '../shell/fincy_snack.dart';
 
 /// One transaction, pushed above the shell. An id that is not in the ledger
 /// shows a not-found state with a way home.
@@ -35,23 +36,37 @@ class TransactionPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final ledger = ref.watch(ledgerProvider);
+    // The More menu acts on the payment, so it shows only once there is one.
+    final found = ledger.value?.where((e) => e.id == id).firstOrNull;
+    // A full-screen state keeps its button at the bottom, above the home
+    // indicator, like the detail's own buttons.
+    Widget pinned(Widget state) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      child: state,
+    );
 
     final Widget content = ledger.when(
       loading: () => LoadingState(message: l10n.homeLoading),
-      error: (_, _) => ErrorState(
-        title: l10n.homeErrorTitle,
-        message: l10n.homeErrorMessage,
-        actionLabel: l10n.homeErrorRetry,
-        onAction: () => ref.invalidate(ledgerProvider),
+      error: (_, _) => pinned(
+        ErrorState(
+          title: l10n.homeErrorTitle,
+          message: l10n.homeErrorMessage,
+          actionLabel: l10n.homeErrorRetry,
+          onAction: () => ref.invalidate(ledgerProvider),
+          pinAction: true,
+        ),
       ),
       data: (entries) {
         final matches = entries.where((e) => e.id == id);
         if (matches.isEmpty) {
-          return ErrorState(
-            title: l10n.txnNotFoundTitle,
-            message: l10n.txnNotFoundMessage,
-            actionLabel: l10n.notFoundAction,
-            onAction: () => context.go('/home'),
+          return pinned(
+            ErrorState(
+              title: l10n.txnNotFoundTitle,
+              message: l10n.txnNotFoundMessage,
+              actionLabel: l10n.notFoundAction,
+              onAction: () => context.go('/home'),
+              pinAction: true,
+            ),
           );
         }
         return _Detail(
@@ -103,22 +118,26 @@ class TransactionPage extends ConsumerWidget {
                     ),
                   ),
                 ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.glass,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.glassLine),
-                  ),
-                  child: SizedBox.square(
-                    dimension: Space.minTarget,
-                    child: IconButton(
-                      key: const ValueKey('txn-more'),
-                      tooltip: l10n.splitsMoreLabel,
-                      icon: const Icon(Icons.more_horiz_rounded),
-                      onPressed: () => _more(context, ref, ledger.value),
+                if (found != null)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.glass,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: colors.glassLine),
                     ),
-                  ),
-                ),
+                    child: SizedBox.square(
+                      dimension: Space.minTarget,
+                      child: IconButton(
+                        key: const ValueKey('txn-more'),
+                        tooltip: l10n.splitsMoreLabel,
+                        icon: const Icon(Icons.more_horiz_rounded),
+                        onPressed: () => _more(context, ref, found),
+                      ),
+                    ),
+                  )
+                else
+                  // Keeps the title centred.
+                  const SizedBox.square(dimension: Space.minTarget),
               ],
             ),
           ),
@@ -133,15 +152,13 @@ extension on TransactionPage {
   Future<void> _more(
     BuildContext context,
     WidgetRef ref,
-    List<LedgerEntry>? entries,
+    LedgerEntry found,
   ) async {
-    final matches = entries?.where((e) => e.id == id);
-    final found = matches == null || matches.isEmpty ? null : matches.first;
     final action = await showMoreSheet(
       context,
-      canChangeCategory: found != null && _rulePattern(found) != null,
+      canChangeCategory: _rulePattern(found) != null,
     );
-    if (!context.mounted || action == null || found == null) return;
+    if (!context.mounted || action == null) return;
     switch (action) {
       case MoreAction.changeCategory:
         await _changeCategory(context, ref, found);
@@ -173,10 +190,10 @@ Future<void> _changeCategory(
       categoryLabel(l10n, category),
     );
   } on Object {
-    messenger.showSnackBar(SnackBar(content: Text(l10n.txnCategoryFailed)));
+    showFincySnack(messenger, l10n.txnCategoryFailed);
     return;
   }
-  messenger.showSnackBar(SnackBar(content: Text(message)));
+  showFincySnack(messenger, message);
 }
 
 /// Opens the split screen with this payment's amount and payee.

@@ -64,22 +64,29 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         children: [
           Entrance(
             index: 0,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(l10n.tabInsights, style: text.headlineLarge),
+            // The month pill ends flush right; it gets at most its share of
+            // the row (wrapping at large text) and the title the rest.
+            child: LayoutBuilder(
+              builder: (context, box) => Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(l10n.tabInsights, style: text.headlineLarge),
+                    ),
                   ),
-                ),
-                const SizedBox(width: Space.s12),
-                Flexible(
-                  child: FincyPill(
-                    label: monthYear(ist, locale),
-                    icon: Icons.calendar_today_outlined,
+                  const SizedBox(width: Space.s12),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: box.maxWidth * Sizes.rowTrailingShare,
+                    ),
+                    child: FincyPill(
+                      label: monthYear(ist, locale),
+                      icon: Icons.calendar_today_outlined,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: Space.s16),
@@ -103,13 +110,17 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                 height: Sizes.emptyCardHeight,
                 child: LoadingState(message: l10n.insightsLoading),
               ),
-              error: (_, _) => SizedBox(
-                height: Sizes.emptyCardHeight,
+              // In a card like the empty state, so the page keeps its shape.
+              error: (_, _) => GlassPanel(
                 child: ErrorState(
                   title: l10n.insightsErrorTitle,
                   message: l10n.insightsErrorMessage,
                   actionLabel: l10n.homeErrorRetry,
-                  onAction: () => ref.invalidate(ledgerProvider),
+                  onAction: () {
+                    ref
+                      ..invalidate(ledgerProvider)
+                      ..invalidate(monthSummaryProvider);
+                  },
                 ),
               ),
               data: (entries) {
@@ -139,61 +150,64 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               },
             ),
           ),
-          const SizedBox(height: Space.s24),
-          Entrance(
-            index: 3,
-            // Trends is Premium (#70): Free taps through to the paywall.
-            child: SectionHeader(
-              title: l10n.insightsOverviewTitle,
-              actionLabel: l10n.insightsViewAll,
-              onAction: () => PremiumGate.run(
-                context,
-                ref,
-                () => context.push(Routes.trends),
-              ),
-            ),
-          ),
-          const SizedBox(height: Space.s16),
-          Entrance(
-            index: 4,
-            child: summary.when(
-              loading: () => SizedBox(
-                height: Sizes.emptyCardHeight,
-                child: LoadingState(message: l10n.insightsLoading),
-              ),
-              error: (_, _) => SizedBox(
-                height: Sizes.emptyCardHeight,
-                child: ErrorState(
-                  title: l10n.insightsErrorTitle,
-                  message: l10n.insightsErrorMessage,
-                  actionLabel: l10n.homeErrorRetry,
-                  onAction: () => ref.invalidate(monthSummaryProvider),
+          // The ledger failing fails the totals too: one error and one retry
+          // above, not the same message twice.
+          if (!ledger.hasError) ...[
+            const SizedBox(height: Space.s24),
+            Entrance(
+              index: 3,
+              // Trends is Premium (#70): Free taps through to the paywall.
+              child: SectionHeader(
+                title: l10n.insightsOverviewTitle,
+                actionLabel: l10n.insightsViewAll,
+                onAction: () => PremiumGate.run(
+                  context,
+                  ref,
+                  () => context.push(Routes.trends),
                 ),
               ),
-              data: (s) => _tab == _InsightTab.overview
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: _Total(
-                            caption: l10n.insightsTabSpent,
-                            amount: s.spend,
-                          ),
-                        ),
-                        const SizedBox(width: Space.s16),
-                        Expanded(
-                          child: _Total(
-                            caption: l10n.insightsTabReceived,
-                            amount: s.income,
-                          ),
-                        ),
-                      ],
-                    )
-                  : _Total(
-                      amount: _tab == _InsightTab.spent ? s.spend : s.income,
-                    ),
             ),
-          ),
+            const SizedBox(height: Space.s16),
+            Entrance(
+              index: 4,
+              child: summary.when(
+                loading: () => SizedBox(
+                  height: Sizes.emptyCardHeight,
+                  child: LoadingState(message: l10n.insightsLoading),
+                ),
+                error: (_, _) => GlassPanel(
+                  child: ErrorState(
+                    title: l10n.insightsErrorTitle,
+                    message: l10n.insightsErrorMessage,
+                    actionLabel: l10n.homeErrorRetry,
+                    onAction: () => ref.invalidate(monthSummaryProvider),
+                  ),
+                ),
+                data: (s) => _tab == _InsightTab.overview
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _Total(
+                              caption: l10n.insightsTabSpent,
+                              amount: s.spend,
+                            ),
+                          ),
+                          const SizedBox(width: Space.s16),
+                          Expanded(
+                            child: _Total(
+                              caption: l10n.insightsTabReceived,
+                              amount: s.income,
+                            ),
+                          ),
+                        ],
+                      )
+                    : _Total(
+                        amount: _tab == _InsightTab.spent ? s.spend : s.income,
+                      ),
+              ),
+            ),
+          ],
         ],
       ),
     );

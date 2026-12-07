@@ -16,6 +16,7 @@ import '../../widgets/dot_matrix.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
+import '../shell/fincy_snack.dart';
 
 const _paisePerRupee = 100;
 
@@ -66,12 +67,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     } on Object {
       if (!mounted) return;
       setState(() => _saving = false);
-      messenger.showSnackBar(SnackBar(content: Text(l10n.addSaveFailed)));
+      showFincySnack(messenger, l10n.addSaveFailed);
       return;
     }
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.addSaved(formatRupees(amount)))),
-    );
+    showFincySnack(messenger, l10n.addSaved(formatRupees(amount)));
     if (router.canPop()) {
       router.pop();
     } else {

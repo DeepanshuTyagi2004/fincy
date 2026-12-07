@@ -35,6 +35,8 @@ Future<String?> showCategorySheet(BuildContext context, LedgerEntry entry) {
           AmountText(
             entry.amount,
             sign: entry.sign,
+            // Exact, like the detail it opened from.
+            paise: true,
             size: AmountSize.large,
             alignment: AlignmentDirectional.centerStart,
           ),

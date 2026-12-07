@@ -4,6 +4,8 @@ import 'package:fincy/app/format.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
+import 'package:fincy/app/theme/tokens.dart';
+import 'package:fincy/features/shell/fincy_nav_bar.dart';
 import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
 import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
 import 'package:fincy/features/home/home_header.dart';
@@ -902,6 +904,14 @@ void main() {
         ],
       );
       expect(find.text('Could not load your transactions'), findsOneWidget);
+      // The greeting stays on top, the art goes (no hero card to sit on it)
+      // and the retry sits at the bottom, above the nav bar.
+      expect(find.byType(HomeHeader), findsOneWidget);
+      expect(find.byType(FlutedHero), findsNothing);
+      final retry = tester.getBottomLeft(find.text('Try again')).dy;
+      final nav = tester.getTopLeft(find.byType(FincyNavBar)).dy;
+      expect(retry, lessThanOrEqualTo(nav));
+      expect(retry, greaterThan(nav - Space.s16 - Sizes.button));
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('Could not load your transactions'), findsNothing);
@@ -910,6 +920,28 @@ void main() {
   });
 
   group('edge cases', () {
+    for (final dark in [true, false]) {
+      shellTest('the error fits 320 x 568 at scale 2.0, dark: $dark', (
+        tester,
+      ) async {
+        final engine = await openEngine(tester);
+        await pumpApp(
+          tester,
+          engine,
+          dark: dark,
+          textScale: 2,
+          size: smallPhone,
+          overrides: [
+            ledgerProvider.overrideWith(
+              (ref) => Stream<List<LedgerEntry>>.error(StateError('boom')),
+            ),
+          ],
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.text('Try again'), findsOneWidget);
+      });
+    }
+
     final huge = entry(
       paise: 99999999999,
       counterparty: 'P' * 60,

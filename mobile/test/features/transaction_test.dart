@@ -1,4 +1,5 @@
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
@@ -123,6 +124,14 @@ void main() {
       await tester.tap(find.text('Change category'));
       await tester.pumpAndSettle();
       expect(find.text('Choose a category'), findsOneWidget);
+      // The sheet shows the exact amount, paise too, like the detail.
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('−₹1,499.00', findRichText: true),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Groceries'));
       await tester.pumpAndSettle();
       final rules = (await tester.runAsync(engine.rules))!;
@@ -131,6 +140,20 @@ void main() {
       expect(rules.single.source, 'you');
       expect(find.text('Choose a category'), findsNothing);
       expect(find.textContaining('are now Groceries'), findsOneWidget);
+      // The confirmation floats above the pinned buttons, not over them.
+      expect(
+        tester
+            .getBottomLeft(
+              find
+                  .descendant(
+                    of: find.byType(SnackBar),
+                    matching: find.byType(Material),
+                  )
+                  .first,
+            )
+            .dy,
+        lessThan(tester.getTopLeft(find.text('Split this')).dy),
+      );
     });
 
     shellTest('a payment with no payee or UPI ID cannot be recategorised', (
@@ -282,16 +305,13 @@ void main() {
       expect(find.byType(NewSplitPage), findsNothing);
     });
 
-    shellTest('Split this from More does nothing for a missing payment', (
-      tester,
-    ) async {
+    shellTest('a missing payment has no More menu', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/999');
-      await tester.tap(find.byKey(const ValueKey('txn-more')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Split this').last);
-      await tester.pumpAndSettle();
-      expect(find.byType(NewSplitPage), findsNothing);
+      expect(find.byKey(const ValueKey('txn-more')), findsNothing);
+      // The title stays centred: a same-size gap holds the menu's place.
+      final title = tester.getCenter(find.text('Transaction'));
+      expect(title.dx, moreOrLessEquals(390 / 2, epsilon: 0.5));
     });
 
     shellTest('details read in order for screen readers', (tester) async {
@@ -309,6 +329,11 @@ void main() {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/9999');
       expect(find.text('Transaction not found'), findsOneWidget);
+      // The way home sits at the bottom, above the home indicator (34).
+      expect(
+        tester.getBottomLeft(find.text('Go home')).dy,
+        greaterThan(844 - 34 - Space.s16 - Sizes.button),
+      );
       await tester.tap(find.text('Go home'));
       await tester.pumpAndSettle();
       expect(find.byType(HomePage), findsOneWidget);

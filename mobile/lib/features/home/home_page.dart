@@ -32,6 +32,7 @@ import 'home_backdrop.dart';
 import 'recent_list.dart';
 import 'ripple_pulse.dart';
 import 'week_card.dart';
+import '../shell/fincy_snack.dart';
 
 /// Percent of a month-on-month change is rounded to nearest: x * 100 plus half
 /// the divisor, integer-divided.
@@ -68,8 +69,9 @@ class _HomePageState extends ConsumerState<HomePage> {
   void _showClearedNotice() {
     if (!mounted || !ref.read(dataClearedNoticeProvider)) return;
     ref.read(dataClearedNoticeProvider.notifier).dismiss();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).signInDataCleared)),
+    showFincySnack(
+      ScaffoldMessenger.of(context),
+      AppLocalizations.of(context).signInDataCleared,
     );
   }
 
@@ -97,19 +99,11 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final page = Stack(
-      fit: StackFit.expand,
-      clipBehavior: Clip.none,
-      children: [
-        HomeBackdrop(scroll: _scroll),
-        _body(context),
-        const _StatusBarScrim(key: ValueKey('home-status-scrim')),
-      ],
-    );
+    final page = _body(context);
     // Debug builds only: long-press Home for the debug menu. It covers the
-    // whole page because the greeting is absent from the empty, loading and
-    // error states, where a fresh debug install needs the menu most. The one
-    // place outside `lib/dev/` that may reference it.
+    // whole page so it works in the empty, loading and error states too,
+    // where a fresh debug install needs the menu most. The one place outside
+    // `lib/dev/` that may reference it.
     if (kDebugMode) {
       return GestureDetector(
         behavior: HitTestBehavior.translucent,
@@ -125,23 +119,67 @@ class _HomePageState extends ConsumerState<HomePage> {
     final inset = FincyContentInset.of(context);
     final ledger = ref.watch(ledgerProvider);
 
-    Widget state(Widget child) => Padding(
+    // Loading and error drop the hero art: there is no hero card to sit on
+    // it, and the message must read on plain background. The error keeps the
+    // greeting on top and its retry at the bottom, above the nav bar. (The
+    // brief wait shows no greeting: the clock behind it would start ticking
+    // before the ledger opens.)
+    Widget wait(Widget child) => Padding(
       padding: EdgeInsets.only(bottom: inset),
       child: child,
     );
+    Widget failed(Widget child) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(
+            left: Space.screen,
+            top: Space.s16,
+            right: Space.screen,
+          ),
+          child: HomeHeader(greeting: _greeting(context)),
+        ),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(bottom: inset),
+            child: child,
+          ),
+        ),
+      ],
+    );
 
     return ledger.when(
-      loading: () => state(LoadingState(message: l10n.homeLoading)),
-      error: (_, _) => state(
+      loading: () => wait(LoadingState(message: l10n.homeLoading)),
+      error: (_, _) => failed(
         ErrorState(
           title: l10n.homeErrorTitle,
           message: l10n.homeErrorMessage,
           actionLabel: l10n.homeErrorRetry,
           onAction: () => ref.invalidate(ledgerProvider),
+          pinAction: true,
         ),
       ),
-      data: (entries) => _content(context, entries, inset),
+      data: (entries) => Stack(
+        fit: StackFit.expand,
+        clipBehavior: Clip.none,
+        children: [
+          HomeBackdrop(scroll: _scroll),
+          _content(context, entries, inset),
+          const _StatusBarScrim(key: ValueKey('home-status-scrim')),
+        ],
+      ),
     );
+  }
+
+  String _greeting(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return switch (greetingFor(
+      ref.watch(clockProvider).value ?? ref.watch(nowProvider),
+    )) {
+      Greeting.morning => l10n.homeGreetingMorning,
+      Greeting.afternoon => l10n.homeGreetingAfternoon,
+      Greeting.evening => l10n.homeGreetingEvening,
+    };
   }
 
   /// The compact stand-in for the recent list while the ledger is empty, with
@@ -252,13 +290,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           : l10n.heroMore(percent, previousMonth);
     }
 
-    final greeting = switch (greetingFor(
-      ref.watch(clockProvider).value ?? now,
-    )) {
-      Greeting.morning => l10n.homeGreetingMorning,
-      Greeting.afternoon => l10n.homeGreetingAfternoon,
-      Greeting.evening => l10n.homeGreetingEvening,
-    };
+    final greeting = _greeting(context);
 
     return CustomScrollView(
       controller: _scroll,
@@ -359,12 +391,21 @@ class _HomePageState extends ConsumerState<HomePage> {
                 const SizedBox(height: Space.s24),
                 Entrance(
                   index: 4,
-                  child: SectionHeader(
-                    title: l10n.recentTitle,
-                    actionLabel: entries.isEmpty ? null : l10n.homeSeeAll,
-                    onAction: entries.isEmpty
-                        ? null
-                        : () => context.push(Routes.transactions),
+                  // As tall with or without "See all", so the empty panel
+                  // keeps the list's spacing under the title.
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: Space.minTarget,
+                    ),
+                    child: Center(
+                      child: SectionHeader(
+                        title: l10n.recentTitle,
+                        actionLabel: entries.isEmpty ? null : l10n.homeSeeAll,
+                        onAction: entries.isEmpty
+                            ? null
+                            : () => context.push(Routes.transactions),
+                      ),
+                    ),
                   ),
                 ),
               ],

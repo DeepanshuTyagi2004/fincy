@@ -1,5 +1,6 @@
 import 'package:fincy/features/add/add_expense_page.dart';
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/features/shell/fincy_nav_bar.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +59,20 @@ void main() {
       expect(find.byType(AddExpensePage), findsNothing);
       expect(find.byType(HomePage), findsOneWidget);
       expect(find.text('Added ₹486'), findsOneWidget);
+      // The confirmation floats above the nav bar instead of covering it.
+      expect(
+        tester
+            .getBottomLeft(
+              find
+                  .descendant(
+                    of: find.byType(SnackBar),
+                    matching: find.byType(Material),
+                  )
+                  .first,
+            )
+            .dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.byType(FincyNavBar)).dy),
+      );
       // Home's list shows the new row.
       expect(find.text('Groceries'), findsWidgets);
       final entry = (await _ledger(tester, engine)).single;
