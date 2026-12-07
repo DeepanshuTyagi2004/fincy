@@ -4,13 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/auth/auth_state.dart';
-import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/tokens.dart';
+import '../../app/providers.dart';
+import '../../app/theme/first_run_tokens.dart';
+import '../../app/theme/rings_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/first_run_scaffold.dart';
+import '../../widgets/rings.dart';
 import 'notification_permission.dart';
 import 'onboarding_flow.dart';
-import 'onboarding_layout.dart';
 
 /// Asks for notifications after saying what they are for. Either answer moves
 /// on: nothing in the app needs the permission.
@@ -33,42 +35,39 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    Widget point(IconData icon, String title, String body) => Padding(
-      padding: const EdgeInsets.only(bottom: Space.s16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ExcludeSemantics(
-            child: Icon(icon, size: Sizes.tileIcon, color: colors.accent),
+    return FirstRunScaffold(
+      hero: FirstRunHero(
+        centered: false,
+        title: l10n.notifTitle,
+        subtitle: l10n.notifBody,
+        rings: Rings(
+          animate: ref.watch(ambientMotionProvider),
+          size: FirstRunTokens.notifRings,
+          ringCount: RingTokens.minCount,
+          center: const FirstRunDisc(
+            icon: Icons.notifications_none,
+            diameter: FirstRunTokens.discNotif,
           ),
-          const SizedBox(width: Space.s12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: text.titleMedium),
-                Text(
-                  body,
-                  style: text.bodyMedium!.copyWith(color: colors.text2),
-                ),
-              ],
+          satellites: [
+            firstRunSatellite(
+              FirstRunTokens.pairAngles[0],
+              l10n.notifChipSplit,
+              teal: true,
             ),
-          ),
-        ],
+            firstRunSatellite(FirstRunTokens.pairAngles[1], l10n.notifUnusual),
+          ],
+        ),
       ),
-    );
-    return OnboardingLayout(
-      title: l10n.notifTitle,
-      content: [
-        OnboardingText(l10n.notifBody),
-        const SizedBox(height: Space.s16),
-        point(Icons.group_outlined, l10n.notifSplit, l10n.notifSplitBody),
-        point(
-          Icons.warning_amber_outlined,
-          l10n.notifUnusual,
-          l10n.notifUnusualBody,
+      body: [
+        FirstRunRow(
+          icon: Icons.group_outlined,
+          title: l10n.notifSplit,
+          body: l10n.notifSplitBody,
+        ),
+        FirstRunRow(
+          icon: Icons.warning_amber_outlined,
+          title: l10n.notifUnusual,
+          body: l10n.notifUnusualBody,
         ),
       ],
       actions: [

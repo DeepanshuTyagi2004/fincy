@@ -15,10 +15,10 @@ import '../../widgets/dot_matrix.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/glass_panel.dart';
-import '../../widgets/locked_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import 'premium_header.dart';
+import 'premium_locked_card.dart';
 import 'trends_data.dart';
 
 /// Trends (Premium, decision #66): twelve months of spending as a dot chart
@@ -45,10 +45,11 @@ class TrendsPage extends ConsumerWidget {
               ),
               child: premium
                   ? const _TrendsBody()
-                  : LockedCard(
+                  : PremiumLockedCard(
                       title: l10n.trendsLockedTitle,
                       benefit: l10n.trendsLockedBenefit,
                       onUnlock: () => context.push(Routes.paywall),
+                      compare: (l10n.trendsCompareFree, l10n.trendsComparePremium),
                     ),
             ),
           ),
@@ -162,43 +163,57 @@ class _TrendsData extends StatelessWidget {
                 Center(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: DotMatrix.bars(
-                      bars,
-                      semanticsLabel: l10n.trendsBarsLabel,
-                      rows: PremiumTokens.barRows,
-                      accentIndex: bars.length - 1,
-                      step: PremiumTokens.barStep,
-                      radius: PremiumTokens.barRadius,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        DotMatrix.bars(
+                          bars,
+                          semanticsLabel: l10n.trendsBarsLabel,
+                          rows: PremiumTokens.barRows,
+                          accentIndex: bars.length - 1,
+                          step: PremiumTokens.barStep,
+                          radius: PremiumTokens.barRadius,
+                        ),
+                        const SizedBox(height: Space.s8),
+                        ExcludeSemantics(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (final (i, m) in months.indexed)
+                                SizedBox(
+                                  width: PremiumTokens.barStep,
+                                  child: Text(
+                                    monthName(m.month, locale).characters.first,
+                                    textAlign: TextAlign.center,
+                                    style: text.labelSmall!.copyWith(
+                                      color: i == months.length - 1
+                                          ? colors.accent
+                                          : colors.text3,
+                                      fontWeight: i == months.length - 1
+                                          ? FontWeight.w600
+                                          : null,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                const SizedBox(height: Space.s8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        monthName(months.first.month, locale),
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall!.copyWith(color: colors.text3),
-                      ),
-                    ),
-                    const SizedBox(width: Space.s8),
-                    Flexible(
-                      child: Text(
-                        monthLabel,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall!.copyWith(color: colors.accent),
-                      ),
-                    ),
-                  ],
                 ),
                 const SizedBox(height: Space.s12),
                 Row(
                   children: [
                     Expanded(child: Text(monthLabel, style: text.bodyMedium)),
                     Flexible(
-                      child: AmountText(current.spend, sign: AmountSign.spend),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: AmountText(
+                          current.spend,
+                          sign: AmountSign.spend,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -265,7 +280,12 @@ class _FlowRow extends StatelessWidget {
         Expanded(
           child: Text(label, style: Theme.of(context).textTheme.bodyLarge),
         ),
-        Flexible(child: AmountText(amount, sign: sign)),
+        Flexible(
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: AmountText(amount, sign: sign),
+          ),
+        ),
       ],
     ),
   );

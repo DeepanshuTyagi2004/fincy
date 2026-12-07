@@ -104,6 +104,13 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                                 label: l10n.trendsTitle,
                               ),
                             ),
+                            RingSatellite(
+                              angle: PremiumTokens.splitsSatelliteAngle,
+                              child: Satellite(
+                                leading: const Icon(Icons.safety_divider),
+                                label: l10n.paywallFeatureSplits,
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: Space.s8),
@@ -118,20 +125,6 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                       ],
                     ),
                   ),
-                  if (message != null) ...[
-                    const SizedBox(height: Space.s12),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        message,
-                        key: const ValueKey('paywall-message'),
-                        textAlign: TextAlign.center,
-                        style: text.bodyMedium!.copyWith(
-                          color: failed ? colors.error : colors.accent,
-                        ),
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: Space.s16),
                   Entrance(
                     index: 1,
@@ -163,14 +156,15 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                   Entrance(
                     index: 2,
                     child: GlassPanel(
-                      padding: const EdgeInsets.all(Space.s16),
+                      padding: const EdgeInsets.symmetric(horizontal: Space.s16),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (final f in features)
+                          for (final (i, f) in features.indexed) ...[
+                            if (i > 0) Divider(height: 1, color: colors.line),
                             Padding(
                               padding: const EdgeInsets.symmetric(
-                                vertical: Space.s8,
+                                vertical: Space.s12,
                               ),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,6 +183,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                                 ],
                               ),
                             ),
+                          ],
                         ],
                       ),
                     ),
@@ -205,16 +200,60 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.screen,
-              Space.s8,
-              Space.screen,
-              Space.s16,
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surface,
+              border: Border(top: BorderSide(color: colors.glassLine)),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s12,
+                Space.screen,
+                Space.s8,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                if (message != null) ...[
+                  Semantics(
+                    liveRegion: true,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (state.busy) ...[
+                          ExcludeSemantics(
+                            child: MediaQuery.disableAnimationsOf(context)
+                                ? Icon(
+                                    Icons.hourglass_top_rounded,
+                                    size: Sizes.tileIcon,
+                                    color: colors.accent,
+                                  )
+                                : SizedBox.square(
+                                    dimension: Sizes.tileIcon,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: PremiumTokens.spinnerStroke,
+                                      color: colors.accent,
+                                    ),
+                                  ),
+                          ),
+                          const SizedBox(width: Space.s12),
+                        ],
+                        Flexible(
+                          child: Text(
+                            message,
+                            key: const ValueKey('paywall-message'),
+                            textAlign: TextAlign.center,
+                            style: text.bodyMedium!.copyWith(
+                              color: failed ? colors.error : colors.accent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: Space.s12),
+                ],
                 if (premium)
                   FincyButton(
                     key: const ValueKey('paywall-done'),
@@ -239,6 +278,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                   ),
                 ],
               ],
+              ),
             ),
           ),
         ],

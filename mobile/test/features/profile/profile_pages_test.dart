@@ -224,7 +224,7 @@ void main() {
       );
       expect(find.text('HDFC ••4521'), findsOneWidget);
       expect(find.text('2 payments'), findsOneWidget);
-      expect(find.text('SBI'), findsOneWidget);
+      expect(find.text('SBI'), findsNWidgets(2)); // ring chip and row
       expect(find.text('1 payment'), findsOneWidget);
     });
 
@@ -337,12 +337,10 @@ void main() {
       expect(find.text('Orbs'), findsOneWidget);
       await tapText(tester, 'Is my data uploaded?');
       expect(find.textContaining('stay on this phone'), findsOneWidget);
-      await tester.tap(find.text('How are splits counted?'));
-      await tester.pumpAndSettle();
+      await tapText(tester, 'How are splits counted?');
       expect(find.textContaining('stay on this phone'), findsNothing);
       expect(find.textContaining('counts once'), findsOneWidget);
-      await tester.tap(find.text('How are splits counted?'));
-      await tester.pumpAndSettle();
+      await tapText(tester, 'How are splits counted?');
       expect(find.textContaining('counts once'), findsNothing);
     });
   });
@@ -412,5 +410,65 @@ void main() {
       (await tester.runAsync(() => c.read(referralProvider.future)))!.code,
       'MEERA3',
     );
+  });
+
+  group('layout', () {
+    for (final dark in [true, false]) {
+      for (final loc in [
+        '/profile',
+        '/profile/edit',
+        '/banks',
+        '/year',
+        '/milestones',
+        '/rules',
+        '/invite',
+        '/upi',
+        '/language',
+        '/help',
+      ]) {
+        shellTest('$loc fits 320x568 at 200% text, dark $dark', (tester) async {
+          final rig = await _rig();
+          rig.api.on(
+            'GET',
+            '/v1/referrals/me',
+            (_) => const FakeReply(200, {
+              'code': 'AARAV7',
+              'joined': 2,
+              'freeMonthsEarned': 2,
+            }),
+          );
+          final engine = await openEngine(tester);
+          await tester.runAsync(() => engine.setBudget(monthlyPaise: 5000000));
+          await rig.pump(
+            tester,
+            engine,
+            location: loc,
+            size: const Size(320, 568),
+            textScale: 2,
+            dark: dark,
+            overrides: [
+              ledgerOf([
+                entry(id: 1, at: DateTime.utc(2026, 11, 3)),
+                entry(id: 2, bank: 'SBI', at: DateTime.utc(2026, 12, 3)),
+              ]),
+            ],
+          );
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    shellTest('edit: Save stays pinned below the fields', (tester) async {
+      final rig = await _rig();
+      final engine = await openEngine(tester);
+      await rig.pump(tester, engine, location: '/profile/edit');
+      final save = tester.getRect(find.text('Save'));
+      final email = tester.getRect(find.byType(TextField).last);
+      expect(save.top, greaterThan(email.bottom));
+      expect(save.bottom, lessThan(844));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.text('Save')), save);
+    });
   });
 }

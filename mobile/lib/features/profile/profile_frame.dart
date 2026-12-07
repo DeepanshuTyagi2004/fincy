@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderBase;
@@ -5,11 +7,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/profile_tokens.dart';
+import '../../app/theme/rings_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/dot_arc.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/orb.dart';
+import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import 'profile_providers.dart';
 
@@ -22,6 +29,7 @@ class ProfileFrame extends StatelessWidget {
     this.children = const [],
     this.state,
     this.action,
+    this.bottom,
   });
 
   /// A frame whose whole body is one state (loading or error).
@@ -30,16 +38,22 @@ class ProfileFrame extends StatelessWidget {
     required this.title,
     required this.state,
   }) : children = const [],
-       action = null;
+       action = null,
+       bottom = null;
 
   final String title;
   final List<Widget> children;
   final Widget? state;
   final Widget? action;
 
+  /// Pinned under the scrolling body (the page's main action), above the
+  /// gesture bar and the keyboard.
+  final Widget? bottom;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return FincyScaffold(
       body: Column(
         children: [
@@ -87,12 +101,125 @@ class ProfileFrame extends StatelessWidget {
                     Space.screen,
                     Space.s8,
                     Space.screen,
-                    FincyContentInset.of(context) + Space.s24,
+                    bottom == null
+                        ? FincyContentInset.of(context) + Space.s24
+                        : Space.s16,
                   ),
                   children: children,
                 ),
           ),
+          if (bottom != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s8,
+                Space.screen,
+                keyboard
+                    ? Space.s16
+                    : MediaQuery.paddingOf(context).bottom + Space.s16,
+              ),
+              child: bottom,
+            ),
         ],
+      ),
+    );
+  }
+}
+
+/// The Orbit hero of a page: the user's orb inside two rings, at the top of
+/// the page (prototype `rings(170..210)`).
+class PageHero extends ConsumerWidget {
+  const PageHero({
+    super.key,
+    this.center,
+    this.satellites = const [],
+    this.size = ProfileTokens.pageRings,
+  });
+
+  final Widget? center;
+  final List<RingSatellite> satellites;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.s16),
+      child: Center(
+        child: LayoutBuilder(
+          builder: (context, box) => Rings(
+            size: math.min(box.maxWidth, size),
+            ringCount: RingTokens.minCount,
+            satellites: satellites,
+            center:
+                center ??
+                Orb(
+                  id: 'me',
+                  hue: ref.watch(profileProvider).value?.orbHue,
+                  size: ProfileTokens.pageOrb,
+                  label: l10n.profileOrbLabel,
+                ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A ring of dots with a big number and a caption inside, at the top of a
+/// page (prototype `pgRing`). Decoration: the page prints the same numbers as
+/// text, so the ring is hidden from screen readers.
+class DotRingHero extends StatelessWidget {
+  const DotRingHero({
+    super.key,
+    required this.total,
+    required this.lit,
+    required this.value,
+    required this.caption,
+  });
+
+  final int total;
+  final int lit;
+  final String value;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.s16),
+      child: Center(
+        child: ExcludeSemantics(
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              DotArc(
+                total: total,
+                lit: lit,
+                teal: lit,
+                radius: ProfileTokens.dotRingRadius,
+              ),
+              SizedBox(
+                width: ProfileTokens.dotRingRadius * 1.4,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(value, style: text.displaySmall),
+                      Text(
+                        caption,
+                        style: text.bodySmall!.copyWith(
+                          color: context.fincyColors.text3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

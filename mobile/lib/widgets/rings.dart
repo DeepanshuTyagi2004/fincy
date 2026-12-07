@@ -25,6 +25,7 @@ class Rings extends StatefulWidget {
     this.ringCount = RingTokens.maxCount,
     this.center,
     this.satellites = const [],
+    this.animate = true,
   }) : assert(
          ringCount == RingTokens.minCount || ringCount == RingTokens.maxCount,
        );
@@ -33,6 +34,10 @@ class Rings extends StatefulWidget {
   final int ringCount;
   final Widget? center;
   final List<RingSatellite> satellites;
+
+  /// False holds the rings still, as reduced motion does (the app's ambient
+  /// motion switch, which tests turn off so screens can settle).
+  final bool animate;
 
   @override
   State<Rings> createState() => _RingsState();
@@ -47,7 +52,17 @@ class _RingsState extends State<Rings> with SingleTickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(Rings old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  void _sync() {
+    if (!widget.animate || MediaQuery.disableAnimationsOf(context)) {
       _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat();

@@ -17,6 +17,7 @@ Future<PremiumRig> _open(
   bool storeUp = true,
   bool premium = false,
   bool dark = true,
+  bool reduced = true,
   double textScale = 1,
   Size size = const Size(390, 844),
 }) async {
@@ -27,7 +28,8 @@ Future<PremiumRig> _open(
     tester,
     engine,
     initialLocation: '/paywall',
-    reducedMotion: true,
+    reducedMotion: reduced,
+    settle: reduced,
     keys: rig.keys,
     dark: dark,
     textScale: textScale,
@@ -59,6 +61,41 @@ void main() {
       );
     });
 
+    shellTest('busy purchase shows its message above the button', (
+      tester,
+    ) async {
+      final rig = await _open(tester);
+      rig.store.emit(
+        StorePurchase(
+          productId: 'premium_yearly',
+          status: StorePurchaseStatus.pending,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final msg = tester.getBottomLeft(
+        find.byKey(const ValueKey('paywall-message')),
+      );
+      final buy = tester.getTopLeft(find.byKey(const ValueKey('paywall-buy')));
+      expect(msg.dy, lessThan(buy.dy));
+      expect(find.byIcon(Icons.hourglass_top_rounded), findsOneWidget);
+    });
+
+    shellTest('with motion on, a busy purchase shows a spinner', (
+      tester,
+    ) async {
+      final rig = await _open(tester, reduced: false);
+      await tester.pump(const Duration(milliseconds: 500));
+      rig.store.emit(
+        StorePurchase(
+          productId: 'premium_yearly',
+          status: StorePurchaseStatus.pending,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byIcon(Icons.hourglass_top_rounded), findsNothing);
+    });
+
     shellTest('lists only features that are built', (tester) async {
       await _open(tester);
       for (final built in [
@@ -68,7 +105,7 @@ void main() {
         'Recurring and subscription detection',
         'Unlimited splits',
       ]) {
-        expect(find.text(built), findsOneWidget);
+        expect(find.text(built), findsWidgets);
       }
       for (final notBuilt in [
         'Unusual-spend alerts',

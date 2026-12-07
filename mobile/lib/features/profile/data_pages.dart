@@ -64,9 +64,20 @@ class _RulesPageState extends ConsumerState<RulesPage> {
       builder: (rules) => ProfileFrame(
         title: l10n.rulesTitle,
         children: [
-          Text(l10n.rulesCount(rules.length), style: text.headlineMedium),
+          DotRingHero(
+            total: ProfileTokens.ringDots,
+            lit: rules.length.clamp(0, ProfileTokens.ringDots),
+            value: '${rules.length}',
+            caption: l10n.profileRulesRing,
+          ),
+          Text(
+            l10n.rulesCount(rules.length),
+            textAlign: TextAlign.center,
+            style: text.headlineMedium,
+          ),
           Text(
             l10n.rulesIntro,
+            textAlign: TextAlign.center,
             style: text.bodyMedium!.copyWith(color: colors.text2),
           ),
           const SizedBox(height: Space.s16),
@@ -173,25 +184,56 @@ class YearPage extends ConsumerWidget {
         return ProfileFrame(
           title: l10n.yearTitle,
           children: [
+            DotRingHero(
+              total: ProfileTokens.ringDots,
+              lit: data.trackedDays == 0
+                  ? 0
+                  : (ProfileTokens.ringDots *
+                            data.underDays /
+                            data.trackedDays)
+                        .ceil(),
+              value: '${data.underDays}',
+              caption: l10n.profileRingOf(data.trackedDays),
+            ),
             Semantics(
               container: true,
               child: Text(
                 l10n.yearUnder(data.underDays, data.trackedDays),
+                textAlign: TextAlign.center,
                 style: text.headlineMedium,
               ),
             ),
-            Text(
-              l10n.yearBestMonth(
-                _monthName(context, data.bestMonth),
-                data.bestMonthUnder,
-              ),
-              style: text.bodyMedium!.copyWith(color: colors.text2),
-            ),
-            Text(
-              l10n.yearLongestStreak(data.longestStreak),
-              style: text.bodyMedium!.copyWith(color: colors.text2),
-            ),
             const SizedBox(height: Space.s16),
+            IntrinsicHeight(
+              child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: GlassPanel(
+                    padding: const EdgeInsets.all(Space.s16),
+                    child: Text(
+                      l10n.yearBestMonth(
+                        _monthName(context, data.bestMonth),
+                        data.bestMonthUnder,
+                      ),
+                      style: text.bodyMedium!.copyWith(color: colors.text2),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Space.s12),
+                Expanded(
+                  child: GlassPanel(
+                    padding: const EdgeInsets.all(Space.s16),
+                    child: Text(
+                      l10n.yearLongestStreak(data.longestStreak),
+                      style: text.bodyMedium!.copyWith(color: colors.text2),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            ),
+            const SizedBox(height: Space.s12),
             ExcludeSemantics(
               child: GlassPanel(
                 padding: const EdgeInsets.all(Space.s16),
@@ -287,12 +329,20 @@ class MilestonesPage extends ConsumerWidget {
     return ProfileFrame(
       title: l10n.milestonesTitle,
       children: [
+        DotRingHero(
+          total: all.length,
+          lit: done.length,
+          value: '${done.length}',
+          caption: l10n.profileRingOf(all.length),
+        ),
         Text(
           l10n.milestonesDone(done.length, all.length),
+          textAlign: TextAlign.center,
           style: text.headlineMedium,
         ),
         Text(
           l10n.milestonesLeft(progress.length, todo.length),
+          textAlign: TextAlign.center,
           style: text.bodyMedium!.copyWith(color: colors.text2),
         ),
         group(l10n.milestonesGroupDone, done, Icons.check_circle_outline),
