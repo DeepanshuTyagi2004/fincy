@@ -18,6 +18,7 @@ final class ParserBundle {
     required this.promo,
     required this.reminder,
     required this.balanceOnly,
+    required this.notCompleted,
     required this.banks,
     required this.templates,
   });
@@ -41,6 +42,7 @@ final class ParserBundle {
       promo: _regexes(classifier, 'promo'),
       reminder: _regexes(classifier, 'reminder'),
       balanceOnly: _regexes(classifier, 'balanceOnly'),
+      notCompleted: _regexes(classifier, 'notCompleted'),
       banks: [
         for (final b in _expect<List<Object?>>(root['banks'], 'banks'))
           _bankFromJson(_expect<Map<String, Object?>>(b, 'bank')),
@@ -72,6 +74,10 @@ final class ParserBundle {
   @internal
   final List<RegExp> balanceOnly;
 
+  /// Failed, declined or merely scheduled: nothing was paid.
+  @internal
+  final List<RegExp> notCompleted;
+
   /// Every institution the app knows, with its sender codes.
   final List<BankInfo> banks;
 
@@ -91,6 +97,10 @@ BankInfo _bankFromJson(Map<String, Object?> json) => BankInfo(
   verified: _expect<bool>(json['verified'], 'verified'),
 );
 
+/// What a template's message is. `cardPayment` is a payment received on a
+/// credit card, which later tasks treat as a transfer.
+enum TemplateKind { payment, cardPayment }
+
 const _dateGroups = ['day', 'month', 'year', 'hour', 'minute', 'second'];
 
 /// One bank SMS shape. [pattern] has the named groups `amount` (required),
@@ -108,6 +118,9 @@ final class BankTemplate {
     required this.method,
     required this.pattern,
     required this.groups,
+    required this.kind,
+    required this.companion,
+    required this.verified,
   });
 
   factory BankTemplate._fromJson(Map<String, Object?> json) {
@@ -138,6 +151,11 @@ final class BankTemplate {
       method: _enumValue(PaymentMethod.values, json['method'], 'method'),
       pattern: _compile(source),
       groups: groups,
+      kind: json['kind'] == null
+          ? TemplateKind.payment
+          : _enumValue(TemplateKind.values, json['kind'], 'kind'),
+      companion: _optionalBool(json, 'companion', false),
+      verified: _optionalBool(json, 'verified', true),
     );
   }
 
@@ -153,9 +171,19 @@ final class BankTemplate {
 
   /// Named groups in [pattern]; reading an absent name from a match throws.
   final Set<String> groups;
+  final TemplateKind kind;
+
+  /// A shorter second SMS for a payment another template already describes.
+  final bool companion;
+
+  /// False for a template not yet checked against real messages.
+  final bool verified;
 
   bool get hasDate => groups.contains('day');
 }
+
+bool _optionalBool(Map<String, Object?> json, String name, bool fallback) =>
+    json[name] == null ? fallback : _expect<bool>(json[name], name);
 
 T _enumValue<T extends Enum>(List<T> values, Object? raw, String name) {
   final value = _expect<String>(raw, name);

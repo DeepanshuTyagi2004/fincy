@@ -80,7 +80,7 @@
   {
     "name": "bank debit with no-break space after Rs.",
     "sender": "AD-HDFCBK",
-    "body": "Rs. 250 debited from a/c XX1234",
+    "body": "Rs.\u00a0250 debited from a/c XX1234",
     "admit": true
   },
   {

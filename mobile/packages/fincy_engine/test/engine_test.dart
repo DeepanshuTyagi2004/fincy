@@ -54,7 +54,7 @@ void main() {
     final report = await engine.ingest(allMessages());
     expect(report.parsed, 9);
     expect(report.duplicates, 0);
-    expect(report.nonFinancial, 7);
+    expect(report.nonFinancial, 11);
     expect(report.rejected, 2);
     expect(report.unknown, 1);
 
@@ -75,7 +75,7 @@ void main() {
         .customSelect('SELECT kind, count FROM ingest_stats')
         .get();
     final total = stats.fold<int>(0, (sum, r) => sum + r.read<int>('count'));
-    expect(total, 7);
+    expect(total, 11);
     final otp = stats.firstWhere((r) => r.read<String>('kind') == 'otp');
     expect(otp.read<int>('count'), 1);
   });
@@ -84,7 +84,7 @@ void main() {
     await engine.ingest(allMessages());
     final report = await engine.ingest(allMessages());
     expect(report.duplicates, 12);
-    expect(report.nonFinancial, 7);
+    expect(report.nonFinancial, 11);
     expect(report.parsed, 0);
     expect((await ledger()), hasLength(6));
   });

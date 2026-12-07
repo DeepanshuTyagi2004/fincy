@@ -8,6 +8,7 @@ import '../ingest/incoming_sms.dart';
 import 'banks.dart';
 import 'bundle.dart';
 import 'outcome.dart';
+import 'safety.dart';
 
 /// Turns one SMS into a [ParseOutcome]. Pure: same input, same outcome.
 final class Parser {
@@ -47,6 +48,9 @@ final class Parser {
     if (_matchesAny(_bundle.otp, text)) {
       return const NonFinancial(NonFinancialKind.otp);
     }
+    if (_matchesAny(_bundle.notCompleted, text)) {
+      return const NonFinancial(NonFinancialKind.notCompleted);
+    }
     if (_bundle.transactionVerb.hasMatch(text)) {
       return _matchTemplates(code, sms.receivedAt, text);
     }
@@ -58,7 +62,9 @@ final class Parser {
     for (final template in _bundle.templates) {
       if (!template.senders.contains(code)) continue;
       final match = template.pattern.firstMatch(normalised);
-      if (match != null) return _extract(template, match, receivedAt);
+      if (match != null) {
+        return _extract(template, match, receivedAt, normalised);
+      }
     }
     return const Unknown(UnknownReason.noTemplate);
   }
@@ -67,6 +73,7 @@ final class Parser {
     BankTemplate template,
     RegExpMatch match,
     DateTime receivedAt,
+    String text,
   ) {
     final stamp = ParserStamp(_bundle.version, template.id, template.rev);
     String? group(String name) =>
@@ -75,6 +82,10 @@ final class Parser {
     final amount = Paise.tryParseRupees(group('amount') ?? '');
     if (amount == null || amount.value <= 0) {
       return Rejected(RejectReason.invalidAmount, stamp);
+    }
+    // Task 4 routes a failed check to the fallback parser.
+    if (!passesSafety(template, amount, text)) {
+      return const Unknown(UnknownReason.noTemplate);
     }
     final occurredAt = template.hasDate ? _istInstant(group) : receivedAt;
     if (occurredAt == null) return Rejected(RejectReason.invalidDate, stamp);
@@ -99,6 +110,8 @@ final class Parser {
         reference: group('ref'),
       ),
       stamp,
+      kind: template.kind,
+      companion: template.companion,
     );
   }
 

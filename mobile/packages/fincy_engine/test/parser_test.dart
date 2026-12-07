@@ -7,6 +7,7 @@ import 'package:fincy_engine/src/domain/transaction.dart';
 import 'package:fincy_engine/src/parse/bundle.dart';
 import 'package:fincy_engine/src/parse/outcome.dart';
 import 'package:fincy_engine/src/parse/parser.dart';
+import 'package:fincy_engine/src/parse/safety.dart';
 import 'package:test/test.dart';
 
 import 'support.dart';
@@ -394,6 +395,149 @@ void main() {
           reason: '$json',
         );
       }
+    });
+  });
+
+  group('template kinds and safety checks', () {
+    ParserBundle bundleWith(Map<String, Object?> extra, {String? pattern}) {
+      final good = jsonDecode(bundleJson()) as Map<String, Object?>;
+      return ParserBundle.fromJson(
+        jsonEncode({
+          'version': 2,
+          'gate': good['gate'],
+          'classifier': good['classifier'],
+          'banks': good['banks'],
+          'templates': [
+            {
+              'id': 't',
+              'rev': 1,
+              'bank': 'HDFC',
+              'senders': ['HDFCBK'],
+              'direction': 'debit',
+              'method': 'upi',
+              'pattern': pattern ?? r'(?<amount>[\d,.]+) done',
+              ...extra,
+            },
+          ],
+        }),
+      );
+    }
+
+    BankTemplate templateWith(Map<String, Object?> extra) =>
+        bundleWith(extra).templates.single;
+
+    final debit = templateWith({});
+
+    test('a template defaults to a verified, non-companion payment', () {
+      expect(debit.kind, TemplateKind.payment);
+      expect(debit.companion, isFalse);
+      expect(debit.verified, isTrue);
+    });
+
+    test('kind, companion and verified are read from the template', () {
+      final t = templateWith({
+        'kind': 'cardPayment',
+        'companion': true,
+        'verified': false,
+      });
+      expect(t.kind, TemplateKind.cardPayment);
+      expect(t.companion, isTrue);
+      expect(t.verified, isFalse);
+    });
+
+    test('a mistyped kind or flag fails the bundle load', () {
+      for (final extra in [
+        {'kind': 'barter'},
+        {'kind': 1},
+        {'companion': 'yes'},
+        {'verified': 0},
+      ]) {
+        expect(() => templateWith(extra), throwsFormatException);
+      }
+    });
+
+    test('Parsed carries the template kind and companion flag', () {
+      final p =
+          Parser(
+                bundleWith({'kind': 'cardPayment', 'companion': true}),
+              ).parse(sms('AD-HDFCBK', '5 done credited'))
+              as Parsed;
+      expect(p.kind, TemplateKind.cardPayment);
+      expect(p.companion, isTrue);
+      final plain =
+          Parser(bundleWith({})).parse(sms('AD-HDFCBK', '5 done debited'))
+              as Parsed;
+      expect(plain.kind, TemplateKind.payment);
+      expect(plain.companion, isFalse);
+    });
+
+    test('a failed safety check gives Unknown, not a transaction', () {
+      final outcome = Parser(
+        bundleWith({}),
+      ).parse(sms('AD-HDFCBK', '100.00 done credited'));
+      expect(outcome, isA<Unknown>());
+    });
+
+    test('a template amount equal to the balance fails the safety check', () {
+      expect(
+        passesSafety(
+          debit,
+          Paise(270313),
+          'An amount of INR 2,703.13 has been DEBITED from A/c XX1234. '
+          'Total Avail.bal INR 2,703.13',
+        ),
+        isFalse,
+      );
+    });
+
+    test(
+      'a debit template on a credit-verb message fails the safety check',
+      () {
+        expect(
+          passesSafety(debit, Paise(10000), 'Rs.100.00 credited to A/c XX1234'),
+          isFalse,
+        );
+      },
+    );
+
+    test('a cardPayment template counts as credit', () {
+      final card = templateWith({'kind': 'cardPayment'});
+      const text = 'Payment of Rs.100.00 received on your card';
+      expect(passesSafety(card, Paise(10000), text), isTrue);
+      expect(passesSafety(card, Paise(10000), 'Rs.100 debited'), isFalse);
+    });
+
+    test('an amount of ₹1 crore or more fails the safety check', () {
+      expect(passesSafety(debit, Paise(1000000000), 'Rs. debited'), isFalse);
+      expect(passesSafety(debit, Paise(999999999), 'Rs. debited'), isTrue);
+    });
+
+    test('a zero amount fails the safety check', () {
+      expect(passesSafety(debit, Paise(0), 'Rs.0 debited'), isFalse);
+    });
+
+    test('a normal debit passes', () {
+      expect(
+        passesSafety(
+          debit,
+          Paise(25000),
+          'Rs.250.00 debited from A/c XX1234. Avl Bal Rs.1,000.00',
+        ),
+        isTrue,
+      );
+    });
+
+    test('balanceIn reads the balance and ignores the amount', () {
+      expect(balanceIn('Avl Bal Rs.1,234.50'), Paise(123450));
+      expect(balanceIn('Available balance is INR 99'), Paise(9900));
+      expect(balanceIn('Rs.250 debited'), isNull);
+    });
+
+    test('verbDirection is null when both or neither verb appears', () {
+      expect(verbDirection('Rs 5 debited'), Direction.debit);
+      expect(verbDirection('Rs 5 refund issued'), Direction.credit);
+      expect(verbDirection('debited and credited'), isNull);
+      expect(verbDirection('hello'), isNull);
     });
   });
 }

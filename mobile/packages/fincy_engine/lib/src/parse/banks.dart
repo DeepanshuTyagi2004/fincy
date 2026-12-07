@@ -1,5 +1,3 @@
-import '../domain/transaction.dart';
-
 /// What kind of institution a [BankInfo] is.
 enum BankKind { bank, smallFinanceBank, paymentsBank, wallet, card }
 

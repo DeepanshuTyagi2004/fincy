@@ -27,6 +27,15 @@
     "balanceOnly": [
       "avl\\.? bal",
       "available balance"
+    ],
+    "notCompleted": [
+      "\\bdeclined\\b",
+      "\\bfailed\\b",
+      "will be debited",
+      "upcoming mandate",
+      "mandate (?:successfully )?created",
+      "has requested money",
+      "has been set ?up successfully"
     ]
   },
   "banks": [
