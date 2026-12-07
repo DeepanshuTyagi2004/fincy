@@ -72,8 +72,9 @@ class PlatformSignInService implements SignInService {
       if (kDebugMode) debugPrint('truecaller: isOAuthFlowUsable=$usable');
       return usable;
     } on Object catch (e) {
-      if (kDebugMode)
+      if (kDebugMode) {
         debugPrint('truecaller: init failed ${e.runtimeType}: $e');
+      }
       return false;
     }
   }

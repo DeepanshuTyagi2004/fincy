@@ -8,11 +8,14 @@ import '../../app/theme/tokens.dart';
 import '../transaction/transaction_row.dart';
 import 'ripple_pulse.dart';
 
-/// The transactions, newest first, built as they scroll into view. A tap opens
+/// Home's latest transactions, newest first ("See all" opens the rest). A tap opens
 /// the detail, growing it out of the tapped row. A row the money ripple
 /// brings in is tinted for a moment, third in the ripple's order.
 class RecentList extends StatelessWidget {
   const RecentList({super.key, required this.entries, required this.now});
+
+  /// How many of the newest transactions Home shows.
+  static const count = 5;
 
   final List<LedgerEntry> entries;
 

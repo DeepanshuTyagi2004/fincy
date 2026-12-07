@@ -416,7 +416,10 @@ class _HomePageState extends ConsumerState<HomePage> {
           padding: const EdgeInsets.symmetric(horizontal: Space.screen),
           sliver: entries.isEmpty
               ? SliverToBoxAdapter(child: _emptyRecent(context))
-              : RecentList(entries: entries, now: now),
+              : RecentList(
+                  entries: entries.take(RecentList.count).toList(),
+                  now: now,
+                ),
         ),
         SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),
       ],
