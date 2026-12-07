@@ -123,7 +123,8 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 
 ## Release builds rename what plugins read by reflection (2026-12-07)
 
-Truecaller one-tap worked up to the consent sheet, then failed in the release APK only, and no request reached the backend. `truecaller_sdk` 1.2.0 sends `TcOAuthData` to Dart as Gson JSON keyed by Java field names; R8 renamed the fields, so Dart found no `authorizationCode`. Fix: keep rules in `mobile/android/app/proguard-rules.pro` (`-keep class com.truecaller.android.sdk.** { *; }`). After adding a plugin that serialises native objects (Gson, reflection), test the flow on a release build, and check `build/app/outputs/mapping/release/mapping.txt` for renamed members.
+- **Trap:** a plugin that hands native objects to Dart through Gson or reflection breaks only in release builds. `truecaller_sdk` 1.2.0 sends `TcOAuthData` as JSON keyed by Java field names; R8 renamed the fields, so Dart found no `authorizationCode`. One-tap got through the consent sheet, then failed before any request reached the backend.
+- **Fix:** keep rules in `mobile/android/app/proguard-rules.pro` (`-keep class com.truecaller.android.sdk.** { *; }`). After adding such a plugin, test its flow on a release build and check `build/app/outputs/mapping/release/mapping.txt` for renamed members.
 
 ## `truecaller_sdk` 1.2.0 never answers some calls (2026-12-07)
 
