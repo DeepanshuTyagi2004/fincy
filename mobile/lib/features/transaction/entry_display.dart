@@ -16,7 +16,7 @@ extension EntryDisplay on LedgerEntry {
   AmountSign get sign => switch (ledgerClass) {
     LedgerClass.spend => AmountSign.spend,
     LedgerClass.income => AmountSign.income,
-    LedgerClass.needsReview => AmountSign.none,
+    LedgerClass.needsReview || LedgerClass.transfer => AmountSign.none,
   };
 
   /// Typed in by the user rather than read from a message.

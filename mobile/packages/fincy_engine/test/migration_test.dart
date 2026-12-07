@@ -8,6 +8,7 @@ import 'drift/fincy/generated/schema.dart';
 import 'drift/fincy/generated/schema_v1.dart' as v1;
 import 'drift/fincy/generated/schema_v2.dart' as v2;
 import 'drift/fincy/generated/schema_v3.dart' as v3;
+import 'drift/fincy/generated/schema_v4.dart' as v4;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -92,10 +93,42 @@ void main() {
     );
   });
 
-  test('upgrades v1 to v3 with a matching schema', () async {
+  test('upgrades v3 to v4 keeping rows and adding the three tables', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 3,
+      newVersion: 4,
+      createOld: v3.DatabaseAtV3.new,
+      createNew: v4.DatabaseAtV4.new,
+      openTestedDatabase: FincyDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.transactions,
+          v3.TransactionsCompanion.insert(
+            amountPaise: 25000,
+            direction: 'debit',
+            ledgerClass: 'spend',
+            occurredAt: 1700000000,
+            bank: 'HDFC',
+            method: 'upi',
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        expect(
+          (await newDb.select(newDb.transactions).get()).single.bank,
+          'HDFC',
+        );
+        expect(await newDb.select(newDb.txnClassification).get(), isEmpty);
+        expect(await newDb.select(newDb.userDecisions).get(), isEmpty);
+        expect(await newDb.select(newDb.patternCandidates).get(), isEmpty);
+      },
+    );
+  });
+
+  test('upgrades v1 to v4 with a matching schema', () async {
     final schema = await verifier.schemaAt(1);
     final db = FincyDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 3);
+    await verifier.migrateAndValidate(db, 4);
     await db.close();
   });
 

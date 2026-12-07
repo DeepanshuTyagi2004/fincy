@@ -233,7 +233,7 @@ class _Detail extends StatelessWidget {
         Icons.arrow_downward_rounded,
         l10n.txnReceivedIn,
       ),
-      LedgerClass.needsReview => (
+      LedgerClass.needsReview || LedgerClass.transfer => (
         l10n.txnDirectionReview,
         Icons.help_outline_rounded,
         l10n.txnAccount,

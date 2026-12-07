@@ -2852,6 +2852,1511 @@ class CategoryRulesCompanion extends UpdateCompanion<RuleRow> {
   }
 }
 
+class $TxnClassificationTable extends TxnClassification
+    with TableInfo<$TxnClassificationTable, ClassRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TxnClassificationTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _txnIdMeta = const VerificationMeta('txnId');
+  @override
+  late final GeneratedColumn<int> txnId = GeneratedColumn<int>(
+    'txn_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ledgerClassMeta = const VerificationMeta(
+    'ledgerClass',
+  );
+  @override
+  late final GeneratedColumn<String> ledgerClass = GeneratedColumn<String>(
+    'ledger_class',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categorySourceMeta = const VerificationMeta(
+    'categorySource',
+  );
+  @override
+  late final GeneratedColumn<String> categorySource = GeneratedColumn<String>(
+    'category_source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _merchantIdMeta = const VerificationMeta(
+    'merchantId',
+  );
+  @override
+  late final GeneratedColumn<String> merchantId = GeneratedColumn<String>(
+    'merchant_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _patternIdMeta = const VerificationMeta(
+    'patternId',
+  );
+  @override
+  late final GeneratedColumn<String> patternId = GeneratedColumn<String>(
+    'pattern_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _transferKindMeta = const VerificationMeta(
+    'transferKind',
+  );
+  @override
+  late final GeneratedColumn<String> transferKind = GeneratedColumn<String>(
+    'transfer_kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _linkedTxnIdMeta = const VerificationMeta(
+    'linkedTxnId',
+  );
+  @override
+  late final GeneratedColumn<int> linkedTxnId = GeneratedColumn<int>(
+    'linked_txn_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _unsureMeta = const VerificationMeta('unsure');
+  @override
+  late final GeneratedColumn<bool> unsure = GeneratedColumn<bool>(
+    'unsure',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("unsure" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    txnId,
+    ledgerClass,
+    category,
+    categorySource,
+    merchantId,
+    patternId,
+    transferKind,
+    linkedTxnId,
+    unsure,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'txn_classification';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ClassRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('txn_id')) {
+      context.handle(
+        _txnIdMeta,
+        txnId.isAcceptableOrUnknown(data['txn_id']!, _txnIdMeta),
+      );
+    }
+    if (data.containsKey('ledger_class')) {
+      context.handle(
+        _ledgerClassMeta,
+        ledgerClass.isAcceptableOrUnknown(
+          data['ledger_class']!,
+          _ledgerClassMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ledgerClassMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryMeta);
+    }
+    if (data.containsKey('category_source')) {
+      context.handle(
+        _categorySourceMeta,
+        categorySource.isAcceptableOrUnknown(
+          data['category_source']!,
+          _categorySourceMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_categorySourceMeta);
+    }
+    if (data.containsKey('merchant_id')) {
+      context.handle(
+        _merchantIdMeta,
+        merchantId.isAcceptableOrUnknown(data['merchant_id']!, _merchantIdMeta),
+      );
+    }
+    if (data.containsKey('pattern_id')) {
+      context.handle(
+        _patternIdMeta,
+        patternId.isAcceptableOrUnknown(data['pattern_id']!, _patternIdMeta),
+      );
+    }
+    if (data.containsKey('transfer_kind')) {
+      context.handle(
+        _transferKindMeta,
+        transferKind.isAcceptableOrUnknown(
+          data['transfer_kind']!,
+          _transferKindMeta,
+        ),
+      );
+    }
+    if (data.containsKey('linked_txn_id')) {
+      context.handle(
+        _linkedTxnIdMeta,
+        linkedTxnId.isAcceptableOrUnknown(
+          data['linked_txn_id']!,
+          _linkedTxnIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('unsure')) {
+      context.handle(
+        _unsureMeta,
+        unsure.isAcceptableOrUnknown(data['unsure']!, _unsureMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unsureMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {txnId};
+  @override
+  ClassRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ClassRow(
+      txnId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}txn_id'],
+      )!,
+      ledgerClass: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ledger_class'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      categorySource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_source'],
+      )!,
+      merchantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}merchant_id'],
+      ),
+      patternId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pattern_id'],
+      ),
+      transferKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transfer_kind'],
+      ),
+      linkedTxnId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}linked_txn_id'],
+      ),
+      unsure: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}unsure'],
+      )!,
+    );
+  }
+
+  @override
+  $TxnClassificationTable createAlias(String alias) {
+    return $TxnClassificationTable(attachedDatabase, alias);
+  }
+}
+
+class ClassRow extends DataClass implements Insertable<ClassRow> {
+  final int txnId;
+  final String ledgerClass;
+  final String category;
+  final String categorySource;
+  final String? merchantId;
+  final String? patternId;
+  final String? transferKind;
+  final int? linkedTxnId;
+  final bool unsure;
+  const ClassRow({
+    required this.txnId,
+    required this.ledgerClass,
+    required this.category,
+    required this.categorySource,
+    this.merchantId,
+    this.patternId,
+    this.transferKind,
+    this.linkedTxnId,
+    required this.unsure,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['txn_id'] = Variable<int>(txnId);
+    map['ledger_class'] = Variable<String>(ledgerClass);
+    map['category'] = Variable<String>(category);
+    map['category_source'] = Variable<String>(categorySource);
+    if (!nullToAbsent || merchantId != null) {
+      map['merchant_id'] = Variable<String>(merchantId);
+    }
+    if (!nullToAbsent || patternId != null) {
+      map['pattern_id'] = Variable<String>(patternId);
+    }
+    if (!nullToAbsent || transferKind != null) {
+      map['transfer_kind'] = Variable<String>(transferKind);
+    }
+    if (!nullToAbsent || linkedTxnId != null) {
+      map['linked_txn_id'] = Variable<int>(linkedTxnId);
+    }
+    map['unsure'] = Variable<bool>(unsure);
+    return map;
+  }
+
+  TxnClassificationCompanion toCompanion(bool nullToAbsent) {
+    return TxnClassificationCompanion(
+      txnId: Value(txnId),
+      ledgerClass: Value(ledgerClass),
+      category: Value(category),
+      categorySource: Value(categorySource),
+      merchantId: merchantId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(merchantId),
+      patternId: patternId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(patternId),
+      transferKind: transferKind == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transferKind),
+      linkedTxnId: linkedTxnId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedTxnId),
+      unsure: Value(unsure),
+    );
+  }
+
+  factory ClassRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ClassRow(
+      txnId: serializer.fromJson<int>(json['txnId']),
+      ledgerClass: serializer.fromJson<String>(json['ledgerClass']),
+      category: serializer.fromJson<String>(json['category']),
+      categorySource: serializer.fromJson<String>(json['categorySource']),
+      merchantId: serializer.fromJson<String?>(json['merchantId']),
+      patternId: serializer.fromJson<String?>(json['patternId']),
+      transferKind: serializer.fromJson<String?>(json['transferKind']),
+      linkedTxnId: serializer.fromJson<int?>(json['linkedTxnId']),
+      unsure: serializer.fromJson<bool>(json['unsure']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'txnId': serializer.toJson<int>(txnId),
+      'ledgerClass': serializer.toJson<String>(ledgerClass),
+      'category': serializer.toJson<String>(category),
+      'categorySource': serializer.toJson<String>(categorySource),
+      'merchantId': serializer.toJson<String?>(merchantId),
+      'patternId': serializer.toJson<String?>(patternId),
+      'transferKind': serializer.toJson<String?>(transferKind),
+      'linkedTxnId': serializer.toJson<int?>(linkedTxnId),
+      'unsure': serializer.toJson<bool>(unsure),
+    };
+  }
+
+  ClassRow copyWith({
+    int? txnId,
+    String? ledgerClass,
+    String? category,
+    String? categorySource,
+    Value<String?> merchantId = const Value.absent(),
+    Value<String?> patternId = const Value.absent(),
+    Value<String?> transferKind = const Value.absent(),
+    Value<int?> linkedTxnId = const Value.absent(),
+    bool? unsure,
+  }) => ClassRow(
+    txnId: txnId ?? this.txnId,
+    ledgerClass: ledgerClass ?? this.ledgerClass,
+    category: category ?? this.category,
+    categorySource: categorySource ?? this.categorySource,
+    merchantId: merchantId.present ? merchantId.value : this.merchantId,
+    patternId: patternId.present ? patternId.value : this.patternId,
+    transferKind: transferKind.present ? transferKind.value : this.transferKind,
+    linkedTxnId: linkedTxnId.present ? linkedTxnId.value : this.linkedTxnId,
+    unsure: unsure ?? this.unsure,
+  );
+  ClassRow copyWithCompanion(TxnClassificationCompanion data) {
+    return ClassRow(
+      txnId: data.txnId.present ? data.txnId.value : this.txnId,
+      ledgerClass: data.ledgerClass.present
+          ? data.ledgerClass.value
+          : this.ledgerClass,
+      category: data.category.present ? data.category.value : this.category,
+      categorySource: data.categorySource.present
+          ? data.categorySource.value
+          : this.categorySource,
+      merchantId: data.merchantId.present
+          ? data.merchantId.value
+          : this.merchantId,
+      patternId: data.patternId.present ? data.patternId.value : this.patternId,
+      transferKind: data.transferKind.present
+          ? data.transferKind.value
+          : this.transferKind,
+      linkedTxnId: data.linkedTxnId.present
+          ? data.linkedTxnId.value
+          : this.linkedTxnId,
+      unsure: data.unsure.present ? data.unsure.value : this.unsure,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ClassRow(')
+          ..write('txnId: $txnId, ')
+          ..write('ledgerClass: $ledgerClass, ')
+          ..write('category: $category, ')
+          ..write('categorySource: $categorySource, ')
+          ..write('merchantId: $merchantId, ')
+          ..write('patternId: $patternId, ')
+          ..write('transferKind: $transferKind, ')
+          ..write('linkedTxnId: $linkedTxnId, ')
+          ..write('unsure: $unsure')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    txnId,
+    ledgerClass,
+    category,
+    categorySource,
+    merchantId,
+    patternId,
+    transferKind,
+    linkedTxnId,
+    unsure,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ClassRow &&
+          other.txnId == this.txnId &&
+          other.ledgerClass == this.ledgerClass &&
+          other.category == this.category &&
+          other.categorySource == this.categorySource &&
+          other.merchantId == this.merchantId &&
+          other.patternId == this.patternId &&
+          other.transferKind == this.transferKind &&
+          other.linkedTxnId == this.linkedTxnId &&
+          other.unsure == this.unsure);
+}
+
+class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
+  final Value<int> txnId;
+  final Value<String> ledgerClass;
+  final Value<String> category;
+  final Value<String> categorySource;
+  final Value<String?> merchantId;
+  final Value<String?> patternId;
+  final Value<String?> transferKind;
+  final Value<int?> linkedTxnId;
+  final Value<bool> unsure;
+  const TxnClassificationCompanion({
+    this.txnId = const Value.absent(),
+    this.ledgerClass = const Value.absent(),
+    this.category = const Value.absent(),
+    this.categorySource = const Value.absent(),
+    this.merchantId = const Value.absent(),
+    this.patternId = const Value.absent(),
+    this.transferKind = const Value.absent(),
+    this.linkedTxnId = const Value.absent(),
+    this.unsure = const Value.absent(),
+  });
+  TxnClassificationCompanion.insert({
+    this.txnId = const Value.absent(),
+    required String ledgerClass,
+    required String category,
+    required String categorySource,
+    this.merchantId = const Value.absent(),
+    this.patternId = const Value.absent(),
+    this.transferKind = const Value.absent(),
+    this.linkedTxnId = const Value.absent(),
+    required bool unsure,
+  }) : ledgerClass = Value(ledgerClass),
+       category = Value(category),
+       categorySource = Value(categorySource),
+       unsure = Value(unsure);
+  static Insertable<ClassRow> custom({
+    Expression<int>? txnId,
+    Expression<String>? ledgerClass,
+    Expression<String>? category,
+    Expression<String>? categorySource,
+    Expression<String>? merchantId,
+    Expression<String>? patternId,
+    Expression<String>? transferKind,
+    Expression<int>? linkedTxnId,
+    Expression<bool>? unsure,
+  }) {
+    return RawValuesInsertable({
+      if (txnId != null) 'txn_id': txnId,
+      if (ledgerClass != null) 'ledger_class': ledgerClass,
+      if (category != null) 'category': category,
+      if (categorySource != null) 'category_source': categorySource,
+      if (merchantId != null) 'merchant_id': merchantId,
+      if (patternId != null) 'pattern_id': patternId,
+      if (transferKind != null) 'transfer_kind': transferKind,
+      if (linkedTxnId != null) 'linked_txn_id': linkedTxnId,
+      if (unsure != null) 'unsure': unsure,
+    });
+  }
+
+  TxnClassificationCompanion copyWith({
+    Value<int>? txnId,
+    Value<String>? ledgerClass,
+    Value<String>? category,
+    Value<String>? categorySource,
+    Value<String?>? merchantId,
+    Value<String?>? patternId,
+    Value<String?>? transferKind,
+    Value<int?>? linkedTxnId,
+    Value<bool>? unsure,
+  }) {
+    return TxnClassificationCompanion(
+      txnId: txnId ?? this.txnId,
+      ledgerClass: ledgerClass ?? this.ledgerClass,
+      category: category ?? this.category,
+      categorySource: categorySource ?? this.categorySource,
+      merchantId: merchantId ?? this.merchantId,
+      patternId: patternId ?? this.patternId,
+      transferKind: transferKind ?? this.transferKind,
+      linkedTxnId: linkedTxnId ?? this.linkedTxnId,
+      unsure: unsure ?? this.unsure,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (txnId.present) {
+      map['txn_id'] = Variable<int>(txnId.value);
+    }
+    if (ledgerClass.present) {
+      map['ledger_class'] = Variable<String>(ledgerClass.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (categorySource.present) {
+      map['category_source'] = Variable<String>(categorySource.value);
+    }
+    if (merchantId.present) {
+      map['merchant_id'] = Variable<String>(merchantId.value);
+    }
+    if (patternId.present) {
+      map['pattern_id'] = Variable<String>(patternId.value);
+    }
+    if (transferKind.present) {
+      map['transfer_kind'] = Variable<String>(transferKind.value);
+    }
+    if (linkedTxnId.present) {
+      map['linked_txn_id'] = Variable<int>(linkedTxnId.value);
+    }
+    if (unsure.present) {
+      map['unsure'] = Variable<bool>(unsure.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TxnClassificationCompanion(')
+          ..write('txnId: $txnId, ')
+          ..write('ledgerClass: $ledgerClass, ')
+          ..write('category: $category, ')
+          ..write('categorySource: $categorySource, ')
+          ..write('merchantId: $merchantId, ')
+          ..write('patternId: $patternId, ')
+          ..write('transferKind: $transferKind, ')
+          ..write('linkedTxnId: $linkedTxnId, ')
+          ..write('unsure: $unsure')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $UserDecisionsTable extends UserDecisions
+    with TableInfo<$UserDecisionsTable, DecisionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UserDecisionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _txnIdMeta = const VerificationMeta('txnId');
+  @override
+  late final GeneratedColumn<int> txnId = GeneratedColumn<int>(
+    'txn_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _decidedAtMeta = const VerificationMeta(
+    'decidedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> decidedAt = GeneratedColumn<DateTime>(
+    'decided_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [txnId, kind, value, decidedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_decisions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DecisionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('txn_id')) {
+      context.handle(
+        _txnIdMeta,
+        txnId.isAcceptableOrUnknown(data['txn_id']!, _txnIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_txnIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    if (data.containsKey('decided_at')) {
+      context.handle(
+        _decidedAtMeta,
+        decidedAt.isAcceptableOrUnknown(data['decided_at']!, _decidedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_decidedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {txnId, kind};
+  @override
+  DecisionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DecisionRow(
+      txnId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}txn_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+      decidedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}decided_at'],
+      )!,
+    );
+  }
+
+  @override
+  $UserDecisionsTable createAlias(String alias) {
+    return $UserDecisionsTable(attachedDatabase, alias);
+  }
+}
+
+class DecisionRow extends DataClass implements Insertable<DecisionRow> {
+  final int txnId;
+  final String kind;
+  final String value;
+  final DateTime decidedAt;
+  const DecisionRow({
+    required this.txnId,
+    required this.kind,
+    required this.value,
+    required this.decidedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['txn_id'] = Variable<int>(txnId);
+    map['kind'] = Variable<String>(kind);
+    map['value'] = Variable<String>(value);
+    map['decided_at'] = Variable<DateTime>(decidedAt);
+    return map;
+  }
+
+  UserDecisionsCompanion toCompanion(bool nullToAbsent) {
+    return UserDecisionsCompanion(
+      txnId: Value(txnId),
+      kind: Value(kind),
+      value: Value(value),
+      decidedAt: Value(decidedAt),
+    );
+  }
+
+  factory DecisionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DecisionRow(
+      txnId: serializer.fromJson<int>(json['txnId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      value: serializer.fromJson<String>(json['value']),
+      decidedAt: serializer.fromJson<DateTime>(json['decidedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'txnId': serializer.toJson<int>(txnId),
+      'kind': serializer.toJson<String>(kind),
+      'value': serializer.toJson<String>(value),
+      'decidedAt': serializer.toJson<DateTime>(decidedAt),
+    };
+  }
+
+  DecisionRow copyWith({
+    int? txnId,
+    String? kind,
+    String? value,
+    DateTime? decidedAt,
+  }) => DecisionRow(
+    txnId: txnId ?? this.txnId,
+    kind: kind ?? this.kind,
+    value: value ?? this.value,
+    decidedAt: decidedAt ?? this.decidedAt,
+  );
+  DecisionRow copyWithCompanion(UserDecisionsCompanion data) {
+    return DecisionRow(
+      txnId: data.txnId.present ? data.txnId.value : this.txnId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      value: data.value.present ? data.value.value : this.value,
+      decidedAt: data.decidedAt.present ? data.decidedAt.value : this.decidedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DecisionRow(')
+          ..write('txnId: $txnId, ')
+          ..write('kind: $kind, ')
+          ..write('value: $value, ')
+          ..write('decidedAt: $decidedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(txnId, kind, value, decidedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DecisionRow &&
+          other.txnId == this.txnId &&
+          other.kind == this.kind &&
+          other.value == this.value &&
+          other.decidedAt == this.decidedAt);
+}
+
+class UserDecisionsCompanion extends UpdateCompanion<DecisionRow> {
+  final Value<int> txnId;
+  final Value<String> kind;
+  final Value<String> value;
+  final Value<DateTime> decidedAt;
+  final Value<int> rowid;
+  const UserDecisionsCompanion({
+    this.txnId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.value = const Value.absent(),
+    this.decidedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UserDecisionsCompanion.insert({
+    required int txnId,
+    required String kind,
+    required String value,
+    required DateTime decidedAt,
+    this.rowid = const Value.absent(),
+  }) : txnId = Value(txnId),
+       kind = Value(kind),
+       value = Value(value),
+       decidedAt = Value(decidedAt);
+  static Insertable<DecisionRow> custom({
+    Expression<int>? txnId,
+    Expression<String>? kind,
+    Expression<String>? value,
+    Expression<DateTime>? decidedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (txnId != null) 'txn_id': txnId,
+      if (kind != null) 'kind': kind,
+      if (value != null) 'value': value,
+      if (decidedAt != null) 'decided_at': decidedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UserDecisionsCompanion copyWith({
+    Value<int>? txnId,
+    Value<String>? kind,
+    Value<String>? value,
+    Value<DateTime>? decidedAt,
+    Value<int>? rowid,
+  }) {
+    return UserDecisionsCompanion(
+      txnId: txnId ?? this.txnId,
+      kind: kind ?? this.kind,
+      value: value ?? this.value,
+      decidedAt: decidedAt ?? this.decidedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (txnId.present) {
+      map['txn_id'] = Variable<int>(txnId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (decidedAt.present) {
+      map['decided_at'] = Variable<DateTime>(decidedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserDecisionsCompanion(')
+          ..write('txnId: $txnId, ')
+          ..write('kind: $kind, ')
+          ..write('value: $value, ')
+          ..write('decidedAt: $decidedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PatternCandidatesTable extends PatternCandidates
+    with TableInfo<$PatternCandidatesTable, PatternRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PatternCandidatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ruleJsonMeta = const VerificationMeta(
+    'ruleJson',
+  );
+  @override
+  late final GeneratedColumn<String> ruleJson = GeneratedColumn<String>(
+    'rule_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _evidenceMeta = const VerificationMeta(
+    'evidence',
+  );
+  @override
+  late final GeneratedColumn<int> evidence = GeneratedColumn<int>(
+    'evidence',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _factsJsonMeta = const VerificationMeta(
+    'factsJson',
+  );
+  @override
+  late final GeneratedColumn<String> factsJson = GeneratedColumn<String>(
+    'facts_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dismissedAtMeta = const VerificationMeta(
+    'dismissedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dismissedAt = GeneratedColumn<DateTime>(
+    'dismissed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dismissedEvidenceMeta = const VerificationMeta(
+    'dismissedEvidence',
+  );
+  @override
+  late final GeneratedColumn<int> dismissedEvidence = GeneratedColumn<int>(
+    'dismissed_evidence',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    ruleJson,
+    category,
+    status,
+    evidence,
+    factsJson,
+    dismissedAt,
+    dismissedEvidence,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pattern_candidates';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PatternRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('rule_json')) {
+      context.handle(
+        _ruleJsonMeta,
+        ruleJson.isAcceptableOrUnknown(data['rule_json']!, _ruleJsonMeta),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('evidence')) {
+      context.handle(
+        _evidenceMeta,
+        evidence.isAcceptableOrUnknown(data['evidence']!, _evidenceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_evidenceMeta);
+    }
+    if (data.containsKey('facts_json')) {
+      context.handle(
+        _factsJsonMeta,
+        factsJson.isAcceptableOrUnknown(data['facts_json']!, _factsJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_factsJsonMeta);
+    }
+    if (data.containsKey('dismissed_at')) {
+      context.handle(
+        _dismissedAtMeta,
+        dismissedAt.isAcceptableOrUnknown(
+          data['dismissed_at']!,
+          _dismissedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('dismissed_evidence')) {
+      context.handle(
+        _dismissedEvidenceMeta,
+        dismissedEvidence.isAcceptableOrUnknown(
+          data['dismissed_evidence']!,
+          _dismissedEvidenceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PatternRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PatternRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      ruleJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rule_json'],
+      ),
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      evidence: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}evidence'],
+      )!,
+      factsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}facts_json'],
+      )!,
+      dismissedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}dismissed_at'],
+      ),
+      dismissedEvidence: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}dismissed_evidence'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PatternCandidatesTable createAlias(String alias) {
+    return $PatternCandidatesTable(attachedDatabase, alias);
+  }
+}
+
+class PatternRow extends DataClass implements Insertable<PatternRow> {
+  final String id;
+  final String kind;
+  final String? ruleJson;
+  final String? category;
+  final String status;
+  final int evidence;
+  final String factsJson;
+  final DateTime? dismissedAt;
+  final int? dismissedEvidence;
+  final DateTime updatedAt;
+  const PatternRow({
+    required this.id,
+    required this.kind,
+    this.ruleJson,
+    this.category,
+    required this.status,
+    required this.evidence,
+    required this.factsJson,
+    this.dismissedAt,
+    this.dismissedEvidence,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || ruleJson != null) {
+      map['rule_json'] = Variable<String>(ruleJson);
+    }
+    if (!nullToAbsent || category != null) {
+      map['category'] = Variable<String>(category);
+    }
+    map['status'] = Variable<String>(status);
+    map['evidence'] = Variable<int>(evidence);
+    map['facts_json'] = Variable<String>(factsJson);
+    if (!nullToAbsent || dismissedAt != null) {
+      map['dismissed_at'] = Variable<DateTime>(dismissedAt);
+    }
+    if (!nullToAbsent || dismissedEvidence != null) {
+      map['dismissed_evidence'] = Variable<int>(dismissedEvidence);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  PatternCandidatesCompanion toCompanion(bool nullToAbsent) {
+    return PatternCandidatesCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      ruleJson: ruleJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ruleJson),
+      category: category == null && nullToAbsent
+          ? const Value.absent()
+          : Value(category),
+      status: Value(status),
+      evidence: Value(evidence),
+      factsJson: Value(factsJson),
+      dismissedAt: dismissedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dismissedAt),
+      dismissedEvidence: dismissedEvidence == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dismissedEvidence),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory PatternRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PatternRow(
+      id: serializer.fromJson<String>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      ruleJson: serializer.fromJson<String?>(json['ruleJson']),
+      category: serializer.fromJson<String?>(json['category']),
+      status: serializer.fromJson<String>(json['status']),
+      evidence: serializer.fromJson<int>(json['evidence']),
+      factsJson: serializer.fromJson<String>(json['factsJson']),
+      dismissedAt: serializer.fromJson<DateTime?>(json['dismissedAt']),
+      dismissedEvidence: serializer.fromJson<int?>(json['dismissedEvidence']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'kind': serializer.toJson<String>(kind),
+      'ruleJson': serializer.toJson<String?>(ruleJson),
+      'category': serializer.toJson<String?>(category),
+      'status': serializer.toJson<String>(status),
+      'evidence': serializer.toJson<int>(evidence),
+      'factsJson': serializer.toJson<String>(factsJson),
+      'dismissedAt': serializer.toJson<DateTime?>(dismissedAt),
+      'dismissedEvidence': serializer.toJson<int?>(dismissedEvidence),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  PatternRow copyWith({
+    String? id,
+    String? kind,
+    Value<String?> ruleJson = const Value.absent(),
+    Value<String?> category = const Value.absent(),
+    String? status,
+    int? evidence,
+    String? factsJson,
+    Value<DateTime?> dismissedAt = const Value.absent(),
+    Value<int?> dismissedEvidence = const Value.absent(),
+    DateTime? updatedAt,
+  }) => PatternRow(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    ruleJson: ruleJson.present ? ruleJson.value : this.ruleJson,
+    category: category.present ? category.value : this.category,
+    status: status ?? this.status,
+    evidence: evidence ?? this.evidence,
+    factsJson: factsJson ?? this.factsJson,
+    dismissedAt: dismissedAt.present ? dismissedAt.value : this.dismissedAt,
+    dismissedEvidence: dismissedEvidence.present
+        ? dismissedEvidence.value
+        : this.dismissedEvidence,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  PatternRow copyWithCompanion(PatternCandidatesCompanion data) {
+    return PatternRow(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      ruleJson: data.ruleJson.present ? data.ruleJson.value : this.ruleJson,
+      category: data.category.present ? data.category.value : this.category,
+      status: data.status.present ? data.status.value : this.status,
+      evidence: data.evidence.present ? data.evidence.value : this.evidence,
+      factsJson: data.factsJson.present ? data.factsJson.value : this.factsJson,
+      dismissedAt: data.dismissedAt.present
+          ? data.dismissedAt.value
+          : this.dismissedAt,
+      dismissedEvidence: data.dismissedEvidence.present
+          ? data.dismissedEvidence.value
+          : this.dismissedEvidence,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PatternRow(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('ruleJson: $ruleJson, ')
+          ..write('category: $category, ')
+          ..write('status: $status, ')
+          ..write('evidence: $evidence, ')
+          ..write('factsJson: $factsJson, ')
+          ..write('dismissedAt: $dismissedAt, ')
+          ..write('dismissedEvidence: $dismissedEvidence, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    ruleJson,
+    category,
+    status,
+    evidence,
+    factsJson,
+    dismissedAt,
+    dismissedEvidence,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PatternRow &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.ruleJson == this.ruleJson &&
+          other.category == this.category &&
+          other.status == this.status &&
+          other.evidence == this.evidence &&
+          other.factsJson == this.factsJson &&
+          other.dismissedAt == this.dismissedAt &&
+          other.dismissedEvidence == this.dismissedEvidence &&
+          other.updatedAt == this.updatedAt);
+}
+
+class PatternCandidatesCompanion extends UpdateCompanion<PatternRow> {
+  final Value<String> id;
+  final Value<String> kind;
+  final Value<String?> ruleJson;
+  final Value<String?> category;
+  final Value<String> status;
+  final Value<int> evidence;
+  final Value<String> factsJson;
+  final Value<DateTime?> dismissedAt;
+  final Value<int?> dismissedEvidence;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const PatternCandidatesCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.ruleJson = const Value.absent(),
+    this.category = const Value.absent(),
+    this.status = const Value.absent(),
+    this.evidence = const Value.absent(),
+    this.factsJson = const Value.absent(),
+    this.dismissedAt = const Value.absent(),
+    this.dismissedEvidence = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PatternCandidatesCompanion.insert({
+    required String id,
+    required String kind,
+    this.ruleJson = const Value.absent(),
+    this.category = const Value.absent(),
+    required String status,
+    required int evidence,
+    required String factsJson,
+    this.dismissedAt = const Value.absent(),
+    this.dismissedEvidence = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       kind = Value(kind),
+       status = Value(status),
+       evidence = Value(evidence),
+       factsJson = Value(factsJson),
+       updatedAt = Value(updatedAt);
+  static Insertable<PatternRow> custom({
+    Expression<String>? id,
+    Expression<String>? kind,
+    Expression<String>? ruleJson,
+    Expression<String>? category,
+    Expression<String>? status,
+    Expression<int>? evidence,
+    Expression<String>? factsJson,
+    Expression<DateTime>? dismissedAt,
+    Expression<int>? dismissedEvidence,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (ruleJson != null) 'rule_json': ruleJson,
+      if (category != null) 'category': category,
+      if (status != null) 'status': status,
+      if (evidence != null) 'evidence': evidence,
+      if (factsJson != null) 'facts_json': factsJson,
+      if (dismissedAt != null) 'dismissed_at': dismissedAt,
+      if (dismissedEvidence != null) 'dismissed_evidence': dismissedEvidence,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PatternCandidatesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? kind,
+    Value<String?>? ruleJson,
+    Value<String?>? category,
+    Value<String>? status,
+    Value<int>? evidence,
+    Value<String>? factsJson,
+    Value<DateTime?>? dismissedAt,
+    Value<int?>? dismissedEvidence,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return PatternCandidatesCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      ruleJson: ruleJson ?? this.ruleJson,
+      category: category ?? this.category,
+      status: status ?? this.status,
+      evidence: evidence ?? this.evidence,
+      factsJson: factsJson ?? this.factsJson,
+      dismissedAt: dismissedAt ?? this.dismissedAt,
+      dismissedEvidence: dismissedEvidence ?? this.dismissedEvidence,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (ruleJson.present) {
+      map['rule_json'] = Variable<String>(ruleJson.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (evidence.present) {
+      map['evidence'] = Variable<int>(evidence.value);
+    }
+    if (factsJson.present) {
+      map['facts_json'] = Variable<String>(factsJson.value);
+    }
+    if (dismissedAt.present) {
+      map['dismissed_at'] = Variable<DateTime>(dismissedAt.value);
+    }
+    if (dismissedEvidence.present) {
+      map['dismissed_evidence'] = Variable<int>(dismissedEvidence.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PatternCandidatesCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('ruleJson: $ruleJson, ')
+          ..write('category: $category, ')
+          ..write('status: $status, ')
+          ..write('evidence: $evidence, ')
+          ..write('factsJson: $factsJson, ')
+          ..write('dismissedAt: $dismissedAt, ')
+          ..write('dismissedEvidence: $dismissedEvidence, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$FincyDatabase extends GeneratedDatabase {
   _$FincyDatabase(QueryExecutor e) : super(e);
   $FincyDatabaseManager get managers => $FincyDatabaseManager(this);
@@ -2862,6 +4367,11 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
   late final $CursorsTable cursors = $CursorsTable(this);
   late final $BudgetsTable budgets = $BudgetsTable(this);
   late final $CategoryRulesTable categoryRules = $CategoryRulesTable(this);
+  late final $TxnClassificationTable txnClassification =
+      $TxnClassificationTable(this);
+  late final $UserDecisionsTable userDecisions = $UserDecisionsTable(this);
+  late final $PatternCandidatesTable patternCandidates =
+      $PatternCandidatesTable(this);
   late final Index sourceEventsInboxId = Index(
     'source_events_inbox_id',
     'CREATE INDEX source_events_inbox_id ON source_events (inbox_id)',
@@ -2890,6 +4400,9 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     cursors,
     budgets,
     categoryRules,
+    txnClassification,
+    userDecisions,
+    patternCandidates,
     sourceEventsInboxId,
     sourceEventsFingerprint,
     sourceEventsReference,
@@ -4466,6 +5979,809 @@ typedef $$CategoryRulesTableProcessedTableManager =
       RuleRow,
       PrefetchHooks Function()
     >;
+typedef $$TxnClassificationTableCreateCompanionBuilder =
+    TxnClassificationCompanion Function({
+      Value<int> txnId,
+      required String ledgerClass,
+      required String category,
+      required String categorySource,
+      Value<String?> merchantId,
+      Value<String?> patternId,
+      Value<String?> transferKind,
+      Value<int?> linkedTxnId,
+      required bool unsure,
+    });
+typedef $$TxnClassificationTableUpdateCompanionBuilder =
+    TxnClassificationCompanion Function({
+      Value<int> txnId,
+      Value<String> ledgerClass,
+      Value<String> category,
+      Value<String> categorySource,
+      Value<String?> merchantId,
+      Value<String?> patternId,
+      Value<String?> transferKind,
+      Value<int?> linkedTxnId,
+      Value<bool> unsure,
+    });
+
+class $$TxnClassificationTableFilterComposer
+    extends Composer<_$FincyDatabase, $TxnClassificationTable> {
+  $$TxnClassificationTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get txnId => $composableBuilder(
+    column: $table.txnId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ledgerClass => $composableBuilder(
+    column: $table.ledgerClass,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categorySource => $composableBuilder(
+    column: $table.categorySource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get merchantId => $composableBuilder(
+    column: $table.merchantId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get patternId => $composableBuilder(
+    column: $table.patternId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transferKind => $composableBuilder(
+    column: $table.transferKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get linkedTxnId => $composableBuilder(
+    column: $table.linkedTxnId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get unsure => $composableBuilder(
+    column: $table.unsure,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TxnClassificationTableOrderingComposer
+    extends Composer<_$FincyDatabase, $TxnClassificationTable> {
+  $$TxnClassificationTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get txnId => $composableBuilder(
+    column: $table.txnId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ledgerClass => $composableBuilder(
+    column: $table.ledgerClass,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categorySource => $composableBuilder(
+    column: $table.categorySource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get merchantId => $composableBuilder(
+    column: $table.merchantId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get patternId => $composableBuilder(
+    column: $table.patternId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transferKind => $composableBuilder(
+    column: $table.transferKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get linkedTxnId => $composableBuilder(
+    column: $table.linkedTxnId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get unsure => $composableBuilder(
+    column: $table.unsure,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TxnClassificationTableAnnotationComposer
+    extends Composer<_$FincyDatabase, $TxnClassificationTable> {
+  $$TxnClassificationTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get txnId =>
+      $composableBuilder(column: $table.txnId, builder: (column) => column);
+
+  GeneratedColumn<String> get ledgerClass => $composableBuilder(
+    column: $table.ledgerClass,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get categorySource => $composableBuilder(
+    column: $table.categorySource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get merchantId => $composableBuilder(
+    column: $table.merchantId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get patternId =>
+      $composableBuilder(column: $table.patternId, builder: (column) => column);
+
+  GeneratedColumn<String> get transferKind => $composableBuilder(
+    column: $table.transferKind,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get linkedTxnId => $composableBuilder(
+    column: $table.linkedTxnId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get unsure =>
+      $composableBuilder(column: $table.unsure, builder: (column) => column);
+}
+
+class $$TxnClassificationTableTableManager
+    extends
+        RootTableManager<
+          _$FincyDatabase,
+          $TxnClassificationTable,
+          ClassRow,
+          $$TxnClassificationTableFilterComposer,
+          $$TxnClassificationTableOrderingComposer,
+          $$TxnClassificationTableAnnotationComposer,
+          $$TxnClassificationTableCreateCompanionBuilder,
+          $$TxnClassificationTableUpdateCompanionBuilder,
+          (
+            ClassRow,
+            BaseReferences<_$FincyDatabase, $TxnClassificationTable, ClassRow>,
+          ),
+          ClassRow,
+          PrefetchHooks Function()
+        > {
+  $$TxnClassificationTableTableManager(
+    _$FincyDatabase db,
+    $TxnClassificationTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TxnClassificationTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TxnClassificationTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TxnClassificationTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> txnId = const Value.absent(),
+                Value<String> ledgerClass = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> categorySource = const Value.absent(),
+                Value<String?> merchantId = const Value.absent(),
+                Value<String?> patternId = const Value.absent(),
+                Value<String?> transferKind = const Value.absent(),
+                Value<int?> linkedTxnId = const Value.absent(),
+                Value<bool> unsure = const Value.absent(),
+              }) => TxnClassificationCompanion(
+                txnId: txnId,
+                ledgerClass: ledgerClass,
+                category: category,
+                categorySource: categorySource,
+                merchantId: merchantId,
+                patternId: patternId,
+                transferKind: transferKind,
+                linkedTxnId: linkedTxnId,
+                unsure: unsure,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> txnId = const Value.absent(),
+                required String ledgerClass,
+                required String category,
+                required String categorySource,
+                Value<String?> merchantId = const Value.absent(),
+                Value<String?> patternId = const Value.absent(),
+                Value<String?> transferKind = const Value.absent(),
+                Value<int?> linkedTxnId = const Value.absent(),
+                required bool unsure,
+              }) => TxnClassificationCompanion.insert(
+                txnId: txnId,
+                ledgerClass: ledgerClass,
+                category: category,
+                categorySource: categorySource,
+                merchantId: merchantId,
+                patternId: patternId,
+                transferKind: transferKind,
+                linkedTxnId: linkedTxnId,
+                unsure: unsure,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TxnClassificationTable, ClassRow>(table),
+                  BaseReferences<
+                    _$FincyDatabase,
+                    $TxnClassificationTable,
+                    ClassRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TxnClassificationTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FincyDatabase,
+      $TxnClassificationTable,
+      ClassRow,
+      $$TxnClassificationTableFilterComposer,
+      $$TxnClassificationTableOrderingComposer,
+      $$TxnClassificationTableAnnotationComposer,
+      $$TxnClassificationTableCreateCompanionBuilder,
+      $$TxnClassificationTableUpdateCompanionBuilder,
+      (
+        ClassRow,
+        BaseReferences<_$FincyDatabase, $TxnClassificationTable, ClassRow>,
+      ),
+      ClassRow,
+      PrefetchHooks Function()
+    >;
+typedef $$UserDecisionsTableCreateCompanionBuilder =
+    UserDecisionsCompanion Function({
+      required int txnId,
+      required String kind,
+      required String value,
+      required DateTime decidedAt,
+      Value<int> rowid,
+    });
+typedef $$UserDecisionsTableUpdateCompanionBuilder =
+    UserDecisionsCompanion Function({
+      Value<int> txnId,
+      Value<String> kind,
+      Value<String> value,
+      Value<DateTime> decidedAt,
+      Value<int> rowid,
+    });
+
+class $$UserDecisionsTableFilterComposer
+    extends Composer<_$FincyDatabase, $UserDecisionsTable> {
+  $$UserDecisionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get txnId => $composableBuilder(
+    column: $table.txnId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get decidedAt => $composableBuilder(
+    column: $table.decidedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UserDecisionsTableOrderingComposer
+    extends Composer<_$FincyDatabase, $UserDecisionsTable> {
+  $$UserDecisionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get txnId => $composableBuilder(
+    column: $table.txnId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get decidedAt => $composableBuilder(
+    column: $table.decidedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UserDecisionsTableAnnotationComposer
+    extends Composer<_$FincyDatabase, $UserDecisionsTable> {
+  $$UserDecisionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get txnId =>
+      $composableBuilder(column: $table.txnId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get decidedAt =>
+      $composableBuilder(column: $table.decidedAt, builder: (column) => column);
+}
+
+class $$UserDecisionsTableTableManager
+    extends
+        RootTableManager<
+          _$FincyDatabase,
+          $UserDecisionsTable,
+          DecisionRow,
+          $$UserDecisionsTableFilterComposer,
+          $$UserDecisionsTableOrderingComposer,
+          $$UserDecisionsTableAnnotationComposer,
+          $$UserDecisionsTableCreateCompanionBuilder,
+          $$UserDecisionsTableUpdateCompanionBuilder,
+          (
+            DecisionRow,
+            BaseReferences<_$FincyDatabase, $UserDecisionsTable, DecisionRow>,
+          ),
+          DecisionRow,
+          PrefetchHooks Function()
+        > {
+  $$UserDecisionsTableTableManager(
+    _$FincyDatabase db,
+    $UserDecisionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserDecisionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UserDecisionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UserDecisionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> txnId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<DateTime> decidedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserDecisionsCompanion(
+                txnId: txnId,
+                kind: kind,
+                value: value,
+                decidedAt: decidedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int txnId,
+                required String kind,
+                required String value,
+                required DateTime decidedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => UserDecisionsCompanion.insert(
+                txnId: txnId,
+                kind: kind,
+                value: value,
+                decidedAt: decidedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UserDecisionsTable, DecisionRow>(table),
+                  BaseReferences<
+                    _$FincyDatabase,
+                    $UserDecisionsTable,
+                    DecisionRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UserDecisionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FincyDatabase,
+      $UserDecisionsTable,
+      DecisionRow,
+      $$UserDecisionsTableFilterComposer,
+      $$UserDecisionsTableOrderingComposer,
+      $$UserDecisionsTableAnnotationComposer,
+      $$UserDecisionsTableCreateCompanionBuilder,
+      $$UserDecisionsTableUpdateCompanionBuilder,
+      (
+        DecisionRow,
+        BaseReferences<_$FincyDatabase, $UserDecisionsTable, DecisionRow>,
+      ),
+      DecisionRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PatternCandidatesTableCreateCompanionBuilder =
+    PatternCandidatesCompanion Function({
+      required String id,
+      required String kind,
+      Value<String?> ruleJson,
+      Value<String?> category,
+      required String status,
+      required int evidence,
+      required String factsJson,
+      Value<DateTime?> dismissedAt,
+      Value<int?> dismissedEvidence,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$PatternCandidatesTableUpdateCompanionBuilder =
+    PatternCandidatesCompanion Function({
+      Value<String> id,
+      Value<String> kind,
+      Value<String?> ruleJson,
+      Value<String?> category,
+      Value<String> status,
+      Value<int> evidence,
+      Value<String> factsJson,
+      Value<DateTime?> dismissedAt,
+      Value<int?> dismissedEvidence,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$PatternCandidatesTableFilterComposer
+    extends Composer<_$FincyDatabase, $PatternCandidatesTable> {
+  $$PatternCandidatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ruleJson => $composableBuilder(
+    column: $table.ruleJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get evidence => $composableBuilder(
+    column: $table.evidence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get factsJson => $composableBuilder(
+    column: $table.factsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dismissedAt => $composableBuilder(
+    column: $table.dismissedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dismissedEvidence => $composableBuilder(
+    column: $table.dismissedEvidence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PatternCandidatesTableOrderingComposer
+    extends Composer<_$FincyDatabase, $PatternCandidatesTable> {
+  $$PatternCandidatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ruleJson => $composableBuilder(
+    column: $table.ruleJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get evidence => $composableBuilder(
+    column: $table.evidence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get factsJson => $composableBuilder(
+    column: $table.factsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dismissedAt => $composableBuilder(
+    column: $table.dismissedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dismissedEvidence => $composableBuilder(
+    column: $table.dismissedEvidence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PatternCandidatesTableAnnotationComposer
+    extends Composer<_$FincyDatabase, $PatternCandidatesTable> {
+  $$PatternCandidatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get ruleJson =>
+      $composableBuilder(column: $table.ruleJson, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get evidence =>
+      $composableBuilder(column: $table.evidence, builder: (column) => column);
+
+  GeneratedColumn<String> get factsJson =>
+      $composableBuilder(column: $table.factsJson, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dismissedAt => $composableBuilder(
+    column: $table.dismissedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get dismissedEvidence => $composableBuilder(
+    column: $table.dismissedEvidence,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$PatternCandidatesTableTableManager
+    extends
+        RootTableManager<
+          _$FincyDatabase,
+          $PatternCandidatesTable,
+          PatternRow,
+          $$PatternCandidatesTableFilterComposer,
+          $$PatternCandidatesTableOrderingComposer,
+          $$PatternCandidatesTableAnnotationComposer,
+          $$PatternCandidatesTableCreateCompanionBuilder,
+          $$PatternCandidatesTableUpdateCompanionBuilder,
+          (
+            PatternRow,
+            BaseReferences<
+              _$FincyDatabase,
+              $PatternCandidatesTable,
+              PatternRow
+            >,
+          ),
+          PatternRow,
+          PrefetchHooks Function()
+        > {
+  $$PatternCandidatesTableTableManager(
+    _$FincyDatabase db,
+    $PatternCandidatesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PatternCandidatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PatternCandidatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PatternCandidatesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> ruleJson = const Value.absent(),
+                Value<String?> category = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int> evidence = const Value.absent(),
+                Value<String> factsJson = const Value.absent(),
+                Value<DateTime?> dismissedAt = const Value.absent(),
+                Value<int?> dismissedEvidence = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PatternCandidatesCompanion(
+                id: id,
+                kind: kind,
+                ruleJson: ruleJson,
+                category: category,
+                status: status,
+                evidence: evidence,
+                factsJson: factsJson,
+                dismissedAt: dismissedAt,
+                dismissedEvidence: dismissedEvidence,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String kind,
+                Value<String?> ruleJson = const Value.absent(),
+                Value<String?> category = const Value.absent(),
+                required String status,
+                required int evidence,
+                required String factsJson,
+                Value<DateTime?> dismissedAt = const Value.absent(),
+                Value<int?> dismissedEvidence = const Value.absent(),
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PatternCandidatesCompanion.insert(
+                id: id,
+                kind: kind,
+                ruleJson: ruleJson,
+                category: category,
+                status: status,
+                evidence: evidence,
+                factsJson: factsJson,
+                dismissedAt: dismissedAt,
+                dismissedEvidence: dismissedEvidence,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PatternCandidatesTable, PatternRow>(table),
+                  BaseReferences<
+                    _$FincyDatabase,
+                    $PatternCandidatesTable,
+                    PatternRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PatternCandidatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FincyDatabase,
+      $PatternCandidatesTable,
+      PatternRow,
+      $$PatternCandidatesTableFilterComposer,
+      $$PatternCandidatesTableOrderingComposer,
+      $$PatternCandidatesTableAnnotationComposer,
+      $$PatternCandidatesTableCreateCompanionBuilder,
+      $$PatternCandidatesTableUpdateCompanionBuilder,
+      (
+        PatternRow,
+        BaseReferences<_$FincyDatabase, $PatternCandidatesTable, PatternRow>,
+      ),
+      PatternRow,
+      PrefetchHooks Function()
+    >;
 
 class $FincyDatabaseManager {
   final _$FincyDatabase _db;
@@ -4484,4 +6800,10 @@ class $FincyDatabaseManager {
       $$BudgetsTableTableManager(_db, _db.budgets);
   $$CategoryRulesTableTableManager get categoryRules =>
       $$CategoryRulesTableTableManager(_db, _db.categoryRules);
+  $$TxnClassificationTableTableManager get txnClassification =>
+      $$TxnClassificationTableTableManager(_db, _db.txnClassification);
+  $$UserDecisionsTableTableManager get userDecisions =>
+      $$UserDecisionsTableTableManager(_db, _db.userDecisions);
+  $$PatternCandidatesTableTableManager get patternCandidates =>
+      $$PatternCandidatesTableTableManager(_db, _db.patternCandidates);
 }

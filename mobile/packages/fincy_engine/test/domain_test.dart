@@ -90,6 +90,10 @@ void main() {
         ledgerEffectOf(LedgerClass.needsReview, const Paise(500)),
         const Paise(0),
       );
+      expect(
+        ledgerEffectOf(LedgerClass.transfer, const Paise(500)),
+        const Paise(0),
+      );
     });
 
     test('transaction facts hold parsed fields', () {

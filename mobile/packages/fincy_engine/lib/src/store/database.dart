@@ -13,6 +13,12 @@ const smsCatchupHigh = 'smsCatchupHigh';
 /// 1 once the backfill has reached the oldest message.
 const smsBackfillDone = 'smsBackfillDone';
 
+/// Parser bundle version the last full classification pass used.
+const bundleVersionScanned = 'bundleVersionScanned';
+
+/// When the classifier last ran over the ledger.
+const classifiedAt = 'classifiedAt';
+
 @DriftDatabase(
   tables: [
     SourceEvents,
@@ -22,13 +28,16 @@ const smsBackfillDone = 'smsBackfillDone';
     Cursors,
     Budgets,
     CategoryRules,
+    TxnClassification,
+    UserDecisions,
+    PatternCandidates,
   ],
 )
 class FincyDatabase extends _$FincyDatabase {
   FincyDatabase(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -37,6 +46,11 @@ class FincyDatabase extends _$FincyDatabase {
       if (from < 3) {
         await m.createTable(budgets);
         await m.createTable(categoryRules);
+      }
+      if (from < 4) {
+        await m.createTable(txnClassification);
+        await m.createTable(userDecisions);
+        await m.createTable(patternCandidates);
       }
     },
   );
