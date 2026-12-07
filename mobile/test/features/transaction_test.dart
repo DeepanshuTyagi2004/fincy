@@ -1,6 +1,5 @@
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/home/home_page.dart';
-import 'package:fincy/features/shell/coming_soon_sheet.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
@@ -131,6 +130,7 @@ void main() {
       expect(rules.single.category, 'groceries');
       expect(rules.single.source, 'you');
       expect(find.text('Choose a category'), findsNothing);
+      expect(find.textContaining('are now Groceries'), findsOneWidget);
     });
 
     shellTest('a payment with no payee or UPI ID cannot be recategorised', (
@@ -168,6 +168,66 @@ void main() {
       expect((await tester.runAsync(engine.rules))!, isEmpty);
     });
 
+    shellTest('the category sheet shows the payment and its category', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/3');
+      await tester.tap(find.text('Change category'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Payment on '), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^to ')), findsOneWidget);
+      expect(find.textContaining('Every payment to'), findsOneWidget);
+      // Only the current category (Other) is marked.
+      expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+      final other = find.byKey(const ValueKey('cat-other'));
+      await tester.ensureVisible(other);
+      expect(
+        find.descendant(
+          of: other,
+          matching: find.byIcon(Icons.radio_button_checked),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('a category that cannot be saved says so', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/3');
+      await tester.runAsync(
+        () => engine.database.customStatement('DROP TABLE category_rules'),
+      );
+      await tester.tap(find.text('Change category'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Groceries'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Could not save the category. Try again.'),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('an expense added by hand reads as yours', (tester) async {
+      final engine = await openEngine(tester);
+      final id = (await tester.runAsync(
+        () => engine.addManualExpense(
+          amount: const Paise(48600),
+          occurredAt: DateTime.utc(2026, 12, 8, 6),
+          label: 'Food',
+          category: 'food',
+        ),
+      ))!;
+      await pumpApp(tester, engine, initialLocation: '/txn/$id');
+      expect(find.text('Added by you'), findsOneWidget);
+      expect(find.text('Food'), findsWidgets);
+      expect(find.byIcon(Icons.edit_note_rounded), findsOneWidget);
+      expect(find.text('Method'), findsNothing);
+      expect(find.text('Paid from'), findsNothing);
+    });
+
     shellTest('dismissing the category picker stores nothing', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/3');
@@ -186,6 +246,10 @@ void main() {
       await tester.tap(find.text('Split this'));
       await tester.pumpAndSettle();
       expect(find.byType(NewSplitPage), findsOneWidget);
+      // Prefilled with this payment's amount and payee.
+      final page = tester.widget<NewSplitPage>(find.byType(NewSplitPage));
+      expect(page.args.paise, 149900);
+      expect(page.args.note, isNotEmpty);
     });
 
     shellTest('the More sheet lists the actions and runs them', (tester) async {
@@ -215,7 +279,6 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
-      expect(find.byType(ComingSoonSheet), findsNothing);
       expect(find.byType(NewSplitPage), findsNothing);
     });
 

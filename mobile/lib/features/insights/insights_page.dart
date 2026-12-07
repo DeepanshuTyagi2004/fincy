@@ -17,13 +17,15 @@ import '../../widgets/glass_panel.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import 'breakdown.dart';
+import 'category_breakdown.dart';
 import 'insight_tabs.dart';
 
 enum _InsightTab { overview, spent, received }
 
 /// The Insights tab: the month's real totals as dot digits under Overview,
-/// Spent and Received tabs. The category chart has no data yet, so its card
-/// says so instead of drawing invented pies.
+/// Spent and Received tabs, over a ring of where the month's money went
+/// (spending by category, income by payer) from the ledger.
 class InsightsPage extends ConsumerStatefulWidget {
   const InsightsPage({super.key});
 
@@ -43,11 +45,11 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     final month = monthName(ist.month, locale);
     final summary = ref.watch(currentMonthSummaryProvider);
 
-    final title = switch (_tab) {
-      _InsightTab.overview => l10n.insightsOverviewTitle,
-      _InsightTab.spent => l10n.heroSpentLabel(month),
-      _InsightTab.received => l10n.heroReceivedLabel(month),
-    };
+    final received = _tab == _InsightTab.received;
+    final cardTitle = received
+        ? l10n.heroReceivedLabel(month)
+        : l10n.heroSpentLabel(month);
+    final ledger = ref.watch(ledgerProvider);
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -95,15 +97,45 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
           const SizedBox(height: Space.s16),
           Entrance(
             index: 2,
-            child: GlassPanel(
-              child: SizedBox(
+            child: ledger.when(
+              loading: () => SizedBox(
                 height: Sizes.emptyCardHeight,
-                child: EmptyState(
-                  icon: Icons.donut_large_rounded,
-                  title: l10n.insightsCategoriesTitle,
-                  message: l10n.insightsCategoriesMessage,
+                child: LoadingState(message: l10n.insightsLoading),
+              ),
+              error: (_, _) => SizedBox(
+                height: Sizes.emptyCardHeight,
+                child: ErrorState(
+                  title: l10n.insightsErrorTitle,
+                  message: l10n.insightsErrorMessage,
+                  actionLabel: l10n.homeErrorRetry,
+                  onAction: () => ref.invalidate(ledgerProvider),
                 ),
               ),
+              data: (entries) {
+                final slices = breakdown(
+                  entries,
+                  year: ist.year,
+                  month: ist.month,
+                  spent: !received,
+                );
+                if (slices.isEmpty) {
+                  return GlassPanel(
+                    child: SizedBox(
+                      height: Sizes.emptyCardHeight,
+                      child: EmptyState(
+                        icon: Icons.donut_large_rounded,
+                        title: l10n.insightsCategoriesTitle,
+                        message: l10n.insightsCategoriesMessage,
+                      ),
+                    ),
+                  );
+                }
+                return CategoryBreakdown(
+                  title: cardTitle,
+                  slices: slices,
+                  spent: !received,
+                );
+              },
             ),
           ),
           const SizedBox(height: Space.s24),
@@ -111,7 +143,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             index: 3,
             // Trends is Premium (#70): Free taps through to the paywall.
             child: SectionHeader(
-              title: title,
+              title: l10n.insightsOverviewTitle,
               actionLabel: l10n.insightsViewAll,
               onAction: () => PremiumGate.run(
                 context,

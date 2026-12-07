@@ -12,7 +12,8 @@ import 'package:fincy/features/home/hero_card.dart';
 import 'package:fincy/features/home/week_card.dart';
 import 'package:fincy/widgets/fluted_hero.dart';
 import 'package:fincy/features/home/recent_list.dart';
-import 'package:fincy/features/shell/coming_soon_sheet.dart';
+import 'package:fincy/features/add/add_expense_page.dart';
+import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/list_row.dart';
@@ -46,6 +47,12 @@ MonthSummary _month({int spend = 0, int income = 0, int review = 0}) =>
 /// Month summaries by month number, for the pill comparisons.
 Override _months(Map<int, MonthSummary> byMonth) =>
     monthSummaryProvider.overrideWith((ref, m) => byMonth[m.month] ?? _month());
+
+/// The hero's month-over-month pill (the week card has its own pill).
+final _heroPill = find.descendant(
+  of: find.byType(HeroCard),
+  matching: find.byType(FincyPill),
+);
 
 void main() {
   group('clock', () {
@@ -134,6 +141,36 @@ void main() {
       expect(tester.getTopLeft(find.byType(FlutedHero)).dy, 0);
     });
 
+    for (final dark in [true, false]) {
+      shellTest('a scrim fades the art at the top edge, dark: $dark', (
+        tester,
+      ) async {
+        final engine = await openEngine(tester, messages: sampleMessages);
+        await pumpApp(tester, engine, dark: dark, size: smallPhone);
+        final scrim = find.byKey(const ValueKey('home-status-scrim'));
+        Future<void> check() async {
+          expect(
+            tester.getTopLeft(scrim).dy,
+            tester.getTopLeft(find.byType(HomePage)).dy,
+          );
+          final box = tester.widget<DecoratedBox>(
+            find.descendant(of: scrim, matching: find.byType(DecoratedBox)),
+          );
+          final colors =
+              ((box.decoration as BoxDecoration).gradient! as LinearGradient)
+                  .colors;
+          expect(colors.first.a, 1);
+          expect(colors.last.a, 0);
+        }
+
+        await check();
+        // It stays pinned while the page and its art scroll under it.
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+        await tester.pumpAndSettle();
+        await check();
+      });
+    }
+
     shellTest('a failed month summary shows a dash, and retry recovers', (
       tester,
     ) async {
@@ -179,7 +216,7 @@ void main() {
       expect(find.text('—'), findsOneWidget);
       expect(_money(const Paise(0)), findsNothing);
       expect(find.byKey(const ValueKey('hero-retry')), findsNothing);
-      expect(find.byType(FincyPill), findsNothing);
+      expect(_heroPill, findsNothing);
     });
 
     shellTest('the hero announces loading neutrally, failure only on error', (
@@ -280,7 +317,7 @@ void main() {
     shellTest('no pill without spending last month', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
-      expect(find.byType(FincyPill), findsNothing);
+      expect(_heroPill, findsNothing);
     });
 
     shellTest('January compares with the December before', (tester) async {
@@ -322,7 +359,7 @@ void main() {
       await pumpApp(tester, engine);
       await tester.tap(_swap);
       await tester.pumpAndSettle();
-      expect(find.byType(FincyPill), findsNothing);
+      expect(_heroPill, findsNothing);
     });
 
     shellTest('greets by the IST hour', (tester) async {
@@ -349,18 +386,54 @@ void main() {
   });
 
   group('actions', () {
-    shellTest('Add and Split open the coming-soon sheet', (tester) async {
+    shellTest('Add opens the Add expense screen', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
-      expect(find.text('Add expense is coming soon'), findsOneWidget);
-      await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
+      expect(find.byType(AddExpensePage), findsOneWidget);
+    });
+
+    shellTest('the week card has its Week pill beside the title', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      final pill = find.descendant(
+        of: find.byType(WeekCard),
+        matching: find.widgetWithText(FincyPill, 'Week'),
+      );
+      expect(pill, findsOneWidget);
+      final title = find.text('This week');
+      expect(tester.getTopLeft(pill).dy, tester.getTopLeft(title).dy);
+      expect(
+        tester.getTopLeft(pill).dx,
+        greaterThan(tester.getTopRight(title).dx),
+      );
+    });
+
+    shellTest('an added expense shows in Recent as added by you', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await tester.runAsync(
+        () => engine.addManualExpense(
+          amount: const Paise(48600),
+          occurredAt: DateTime.utc(2026, 12, 9, 5),
+          label: 'Food',
+          category: 'food',
+        ),
+      );
+      await pumpApp(tester, engine, size: const Size(390, 2400));
+      expect(find.textContaining('Added by you'), findsOneWidget);
+    });
+
+    shellTest('Split opens the new split screen', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
       await tester.tap(find.text('Split'));
       await tester.pumpAndSettle();
-      expect(find.byType(ComingSoonSheet), findsOneWidget);
-      expect(find.text('Split is coming soon'), findsOneWidget);
+      expect(find.byType(NewSplitPage), findsOneWidget);
     });
   });
 
@@ -802,7 +875,7 @@ void main() {
       await pumpApp(tester, engine, size: const Size(390, 2400));
       await tester.tap(find.byKey(const ValueKey('empty-add')));
       await tester.pumpAndSettle();
-      expect(find.byType(ComingSoonSheet), findsOneWidget);
+      expect(find.byType(AddExpensePage), findsOneWidget);
     });
 
     shellTest('empty ledger, before the permission check, shows loading', (

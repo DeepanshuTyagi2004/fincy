@@ -2,7 +2,7 @@ export 'src/budgets/budgets.dart' show Budget, BudgetUsage;
 export 'src/domain/money.dart' show Paise;
 export 'src/domain/transaction.dart' show Direction, LedgerClass, PaymentMethod;
 export 'src/engine.dart'
-    show FincyEngine, IngestReport, LedgerEntry, MonthSummary;
+    show FincyEngine, IngestReport, LedgerEntry, MonthSummary, manualBank;
 export 'src/ingest/incoming_sms.dart' show IncomingSms;
 export 'src/privacy/raw_text.dart' show RawText;
 export 'src/parse/gate_policy.dart' show GatePolicy, GatePolicyWire;

@@ -6,6 +6,7 @@ import 'auth/auth_state.dart';
 import 'mask_amounts.dart';
 import 'routes.dart';
 
+import '../features/add/add_expense_page.dart';
 import '../features/auth/otp_page.dart';
 import '../features/auth/sign_in_page.dart';
 import '../features/budgets/budget_new_page.dart';
@@ -143,6 +144,7 @@ GoRouter createRouter({
         ),
       ],
     ),
+    GoRoute(path: Routes.add, builder: (_, _) => const AddExpensePage()),
     GoRoute(path: Routes.budgetNew, builder: (_, _) => const BudgetNewPage()),
     GoRoute(
       path: '/onboarding',

@@ -231,6 +231,65 @@ void main() {
     });
   });
 
+  group('addManualExpense', () {
+    test('lands in the ledger as a spend, in integer paise, IST month', () async {
+      // 19:00 UTC on 31 Dec is 00:30 IST on 1 Jan.
+      final at = DateTime.utc(2026, 12, 31, 19);
+      final id = await engine.addManualExpense(
+        amount: const Paise(48650),
+        occurredAt: at,
+        label: 'Food & dining',
+        category: 'food',
+      );
+      final entry = (await engine.watchLedger().first).single;
+      expect(entry.id, id);
+      expect(entry.amount, const Paise(48650));
+      expect(entry.ledgerClass, LedgerClass.spend);
+      expect(entry.direction, Direction.debit);
+      expect(entry.bank, manualBank);
+      expect(entry.method, PaymentMethod.other);
+      expect(entry.counterparty, 'Food & dining');
+      expect(entry.category, 'food');
+      expect(entry.occurredAt, at);
+      expect((await engine.monthSummary(2026, 12)).spend, const Paise(0));
+      expect((await engine.monthSummary(2027, 1)).spend, const Paise(48650));
+    });
+
+    test('the default category stores no rule', () async {
+      await engine.addManualExpense(
+        amount: const Paise(100),
+        occurredAt: DateTime.utc(2026, 1, 5),
+        label: 'Other',
+      );
+      expect(await engine.rules(), isEmpty);
+      expect((await engine.watchLedger().first).single.category, 'other');
+    });
+
+    test('a rule the user already made for the label wins', () async {
+      await engine.upsertRule('Food & dining', 'groceries');
+      await engine.addManualExpense(
+        amount: const Paise(100),
+        occurredAt: DateTime.utc(2026, 1, 5),
+        label: 'Food & dining',
+        category: 'food',
+      );
+      expect((await engine.watchLedger().first).single.category, 'groceries');
+    });
+
+    test('rejects a zero or negative amount', () {
+      for (final value in [0, -5]) {
+        expect(
+          () => engine.addManualExpense(
+            amount: Paise(value),
+            occurredAt: DateTime.utc(2026, 1, 5),
+            label: 'x',
+          ),
+          throwsArgumentError,
+        );
+      }
+    });
+  });
+
   test('wipe deletes the ledger, budgets and rules', () async {
     await add(100, DateTime.utc(2026, 1, 5, 4), payee: 'Shop');
     await engine.setBudget(monthlyPaise: 5000);

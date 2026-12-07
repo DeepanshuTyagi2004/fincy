@@ -25,7 +25,6 @@ import '../../widgets/glass_panel.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../auth/sign_in_controller.dart' show dataClearedNoticeProvider;
-import '../shell/coming_soon_sheet.dart';
 import '../splits/pending_settle.dart';
 import 'hero_card.dart';
 import 'home_header.dart';
@@ -104,6 +103,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       children: [
         HomeBackdrop(scroll: _scroll),
         _body(context),
+        const _StatusBarScrim(key: ValueKey('home-status-scrim')),
       ],
     );
     // Debug builds only: long-press Home for the debug menu. It covers the
@@ -155,8 +155,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       label: l10n.homeEmptyAdd,
       icon: Icons.add_rounded,
       kind: FincyButtonKind.secondary,
-      onPressed: () =>
-          showComingSoonSheet(context, ComingSoonFeature.addExpense),
+      onPressed: () => context.push(Routes.add),
     );
     if (isIos) {
       return _EmptyRecent(
@@ -321,10 +320,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                       label: l10n.homeAdd,
                       icon: Icons.add_rounded,
                       kind: FincyButtonKind.secondary,
-                      onPressed: () => showComingSoonSheet(
-                        context,
-                        ComingSoonFeature.addExpense,
-                      ),
+                      onPressed: () => context.push(Routes.add),
                     ),
                     swapLabel: _received
                         ? l10n.heroSwapToSpent
@@ -334,8 +330,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                       label: l10n.homeSplit,
                       icon: Icons.call_split_rounded,
                       kind: FincyButtonKind.secondary,
-                      onPressed: () =>
-                          showComingSoonSheet(context, ComingSoonFeature.split),
+                      onPressed: () => context.push(Routes.splitNew),
                     ),
                   ),
                 ),
@@ -384,6 +379,34 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
         SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),
       ],
+    );
+  }
+}
+
+/// The top edge of the page body fades into the background, so the hero art
+/// and anything scrolling past the status bar meet it without a hard line.
+class _StatusBarScrim extends StatelessWidget {
+  const _StatusBarScrim({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = context.fincyColors.bg;
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      height: Space.s16,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [bg, bg.withValues(alpha: 0)],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
