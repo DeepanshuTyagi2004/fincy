@@ -11,7 +11,7 @@ import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/home_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import 'breakdown.dart';
 import 'pie_pack.dart';
 
@@ -88,7 +88,7 @@ class _CategoryBreakdownState extends State<CategoryBreakdown> {
     // A slice of a fraction of a percent still reads as 1%, never 0%.
     int percent(int i) => math.max(1, (shares[i] * 100).round());
 
-    return GlassPanel(
+    return FincyCard(
       padding: const EdgeInsets.all(Space.s16),
       child: LayoutBuilder(
         builder: (context, box) {
@@ -347,7 +347,7 @@ class _PieButton extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Ink(
             decoration: ShapeDecoration(
-              color: selected ? colors.accentSoft : colors.glass,
+              color: selected ? colors.accentSoft : colors.surface,
               shape: CircleBorder(
                 side: BorderSide(
                   color: selected ? colors.accentSoft : colors.glassLine,

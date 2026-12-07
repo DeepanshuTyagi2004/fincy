@@ -1,6 +1,5 @@
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/widgets/fincy_card.dart';
-import 'package:fincy/widgets/glass_panel.dart' show GlassPanel;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -152,14 +151,6 @@ void main() {
       ),
     );
     expect(mid.glow, isNotNull);
-  });
-
-  testWidgets('GlassPanel is the old name of FincyCard', (tester) async {
-    await pumpFincy(
-      tester,
-      const Scaffold(body: GlassPanel(child: Text('Old'))),
-    );
-    expect(find.byType(FincyCard), findsOneWidget);
   });
 
   testWidgets('fits 320 x 568 at text scale 2.0 with a notch', (tester) async {
