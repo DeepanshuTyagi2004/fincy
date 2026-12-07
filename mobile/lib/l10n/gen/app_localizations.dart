@@ -2032,6 +2032,48 @@ abstract class AppLocalizations {
   /// **'Free shows the last 3 months. Premium keeps your full history.'**
   String get transactionsLockedBenefit;
 
+  /// Satellite chip on the inbox rings: how many notifications are unread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new'**
+  String inboxNewCount(int count);
+
+  /// Satellite chip on the inbox rings: how many notifications there are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} total'**
+  String inboxTotalCount(int count);
+
+  /// Label above the month's spent total on the All transactions summary card.
+  ///
+  /// In en, this message translates to:
+  /// **'Month total'**
+  String get transactionsMonthTotal;
+
+  /// Pill on the summary card: money received this month, amount with a plus sign.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} in'**
+  String transactionsMonthIn(String amount);
+
+  /// Pill on the summary card: how many payments this month.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payment} other{{count} payments}}'**
+  String transactionsMonthPayments(int count);
+
+  /// Day header over today's transactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get transactionsToday;
+
+  /// Spoken label of the month ring on the summary card.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}, day {day} of {days}'**
+  String transactionsMonthLabel(String month, int day, int days);
+
   /// Title of the notifications screen.
   ///
   /// In en, this message translates to:

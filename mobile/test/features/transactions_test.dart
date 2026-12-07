@@ -59,6 +59,7 @@ void main() {
     await pumpApp(
       tester,
       engine,
+      reducedMotion: true,
       initialLocation: '/transactions',
       size: _tall,
       overrides: [
@@ -71,6 +72,12 @@ void main() {
       expect(_row(id), findsOneWidget);
     }
     expect(find.byType(LockedCard), findsNothing);
+    // Day headers, and the month card above the list.
+    expect(find.text('Tue 8 Dec'), findsWidgets);
+    expect(find.text('Tue 1 Dec'), findsOneWidget);
+    expect(find.text('Month total'), findsOneWidget);
+    expect(find.text('Dec'), findsOneWidget);
+    expect(find.textContaining('payments'), findsOneWidget);
     expect(
       tester.getTopLeft(_row(1)).dy,
       lessThan(tester.getTopLeft(_row(5)).dy),
@@ -85,6 +92,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         size: _tall,
         settle: false,
@@ -101,6 +109,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         size: _tall,
         settle: false,
@@ -119,6 +128,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         size: _tall,
         settle: false,
@@ -142,6 +152,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         size: _tall,
         settle: false,
@@ -160,6 +171,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         size: _tall,
         overrides: [
@@ -238,21 +250,25 @@ void main() {
 
     shellTest('date chips', (tester) async {
       await open(tester);
+      await tester.ensureVisible(find.text('Last month'));
       await tester.tap(find.text('Last month'));
       await tester.pumpAndSettle();
       expect(_row(4), findsOneWidget);
       expect(_row(1), findsNothing);
 
+      await tester.ensureVisible(find.text('This month'));
       await tester.tap(find.text('This month'));
       await tester.pumpAndSettle();
       expect(_row(1), findsOneWidget);
       expect(_row(4), findsNothing);
 
+      await tester.ensureVisible(find.text('Last 7 days'));
       await tester.tap(find.text('Last 7 days'));
       await tester.pumpAndSettle();
       expect(_row(1), findsOneWidget);
       expect(_row(2), findsNothing);
 
+      await tester.ensureVisible(find.text('Any date'));
       await tester.tap(find.text('Any date'));
       await tester.pumpAndSettle();
       expect(_row(2), findsOneWidget);
@@ -260,6 +276,7 @@ void main() {
 
     shellTest('filters combine', (tester) async {
       await open(tester);
+      await tester.ensureVisible(find.text('This month'));
       await tester.tap(find.text('This month'));
       await tester.tap(find.text('Spent'));
       await tester.enterText(_search, 'o');
@@ -280,7 +297,12 @@ void main() {
   group('search focus', () {
     shellTest('opens focused when asked', (tester) async {
       final engine = await openEngine(tester);
-      await pumpApp(tester, engine, overrides: [ledgerOf(_entries)]);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        overrides: [ledgerOf(_entries)],
+      );
       await tester.tap(find.byKey(const ValueKey('home-search')));
       await tester.pump(const Duration(seconds: 1)); // the caret blinks
       await tester.pump(const Duration(seconds: 1));
@@ -299,6 +321,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         overrides: [ledgerOf(_entries), _premium],
         size: _tall,
       );
@@ -315,6 +338,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         overrides: [ledgerOf(const [])],
       );
@@ -327,6 +351,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         settle: false,
         overrides: [ledgerProvider.overrideWith((ref) => const Stream.empty())],
@@ -340,6 +365,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         overrides: [
           _premium,
@@ -363,6 +389,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         overrides: [ledgerOf(_entries), _premium],
       );
@@ -384,6 +411,7 @@ void main() {
           await pumpApp(
             tester,
             engine,
+            reducedMotion: true,
             dark: dark,
             textScale: scale,
             size: smallPhone,

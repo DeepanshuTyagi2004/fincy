@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/format.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/theme/txinbox_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/list_row.dart';
+import '../../widgets/glass_panel.dart';
+import '../../widgets/rings.dart';
+import '../../widgets/satellite.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import 'inbox_store.dart';
@@ -48,26 +51,101 @@ class InboxPage extends ConsumerWidget {
           ),
           Expanded(
             child: items.isEmpty
-                ? EmptyState(
-                    icon: Icons.notifications_none_rounded,
-                    title: l10n.inboxEmptyTitle,
-                    message: l10n.inboxEmptyMessage,
+                ? Column(
+                    children: [
+                      _Hero(unread: unread, total: 0),
+                      Expanded(
+                        child: EmptyState(
+                          icon: Icons.notifications_none_rounded,
+                          title: l10n.inboxEmptyTitle,
+                          message: l10n.inboxEmptyMessage,
+                        ),
+                      ),
+                    ],
                   )
-                : ListView.builder(
+                : ListView(
                     padding: EdgeInsets.only(
                       left: Space.screen,
                       right: Space.screen,
                       bottom: inset + Space.s16,
                     ),
-                    itemCount: items.length,
-                    itemBuilder: (context, i) => _InboxRow(
-                      key: ValueKey('inbox-${items[i].id}'),
-                      item: items[i],
-                      onTap: () => notifier.markRead(items[i].id),
-                    ),
+                    children: [
+                      _Hero(unread: unread, total: items.length),
+                      GlassPanel(
+                        padding: EdgeInsets.zero,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < items.length; i++) ...[
+                                if (i > 0)
+                                  Divider(height: 1, color: colors.line),
+                                _InboxRow(
+                                  key: ValueKey('inbox-${items[i].id}'),
+                                  item: items[i],
+                                  onTap: () => notifier.markRead(items[i].id),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The bell inside turning rings, with how many are new and how many in all
+/// (prototype `#ntHero`).
+class _Hero extends StatelessWidget {
+  const _Hero({required this.unread, required this.total});
+
+  final int unread;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.s16),
+      child: Center(
+        child: Rings(
+          size: TxInboxTokens.inboxRings,
+          ringCount: 2,
+          center: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surface2,
+              shape: BoxShape.circle,
+              border: Border.all(color: colors.glassLine),
+            ),
+            child: SizedBox.square(
+              dimension: TxInboxTokens.inboxBell,
+              child: Icon(
+                Icons.notifications_none_rounded,
+                color: colors.text,
+                size: Sizes.tileIcon,
+              ),
+            ),
+          ),
+          satellites: [
+            RingSatellite(
+              angle: TxInboxTokens.newAngle,
+              ring: 2,
+              child: Satellite(label: l10n.inboxNewCount(unread)),
+            ),
+            if (total > 0)
+              RingSatellite(
+                angle: TxInboxTokens.totalAngle,
+                ring: 2,
+                child: Satellite(label: l10n.inboxTotalCount(total)),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -91,32 +169,90 @@ class _InboxRow extends StatelessWidget {
               : l10n.inboxPaymentSpent(formatRupees(amount!), payee))
         : item.title!;
     final when = '${formatIstDate(item.at)}, ${formatIstTime(item.at)}';
-    final subtitle = item.body ?? when;
+    final body = item.body;
     final icon = switch (item.kind) {
       InboxKind.payment => Icons.north_east_rounded,
       InboxKind.budget => Icons.pie_chart_outline_rounded,
       InboxKind.split => Icons.call_split_rounded,
       InboxKind.security => Icons.lock_outline,
     };
-    return ListRow(
-      icon: icon,
-      title: title,
-      subtitle: subtitle,
-      semanticsLabel: [
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      button: true,
+      excludeSemantics: true,
+      label: [
         if (!item.read) l10n.inboxUnread,
         title,
-        subtitle,
+        if (body != null && body.isNotEmpty) body,
+        when,
       ].join('. '),
-      trailing: item.read
-          ? null
-          : DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.accent,
-                shape: BoxShape.circle,
-              ),
-              child: const SizedBox.square(dimension: Sizes.badgeDot),
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.minTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.s16,
+              vertical: Space.s12,
             ),
-      onTap: onTap,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: TxInboxTokens.dotColumn,
+                  height: TxInboxTokens.iconColumn,
+                  child: item.read
+                      ? null
+                      : Center(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.accent,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const SizedBox.square(
+                              dimension: Sizes.badgeDot,
+                            ),
+                          ),
+                        ),
+                ),
+                const SizedBox(width: Space.s12),
+                SizedBox.square(
+                  dimension: TxInboxTokens.iconColumn,
+                  child: Icon(
+                    icon,
+                    color: colors.text,
+                    size: TxInboxTokens.iconColumn,
+                  ),
+                ),
+                const SizedBox(width: Space.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: text.titleMedium),
+                      if (body != null && body.isNotEmpty) ...[
+                        const SizedBox(height: Space.s4),
+                        Text(
+                          body,
+                          style: text.bodyMedium!.copyWith(
+                            color: colors.text2,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: Space.s4),
+                      Text(
+                        when,
+                        style: text.bodySmall!.copyWith(color: colors.text3),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
