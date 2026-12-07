@@ -33,6 +33,7 @@ class WeekCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
 
+    final rows = _rows();
     final total = week.perDay.fold(const Paise(0), (a, b) => a + b);
     var peakDay = 0;
     for (var i = 1; i < week.perDay.length; i++) {
@@ -57,32 +58,40 @@ class WeekCard extends StatelessWidget {
           const SizedBox(height: Space.s4),
           Text(summary, style: text.bodySmall!.copyWith(color: colors.text3)),
           const SizedBox(height: Space.s16),
-          Center(
-            child: IntrinsicWidth(
-              child: Column(
+          // One dot column group per day, centred over its own label so the
+          // chart spans the card and each day lines up with its name.
+          Semantics(
+            label: summary,
+            child: ExcludeSemantics(
+              child: Row(
                 children: [
-                  DotMatrix.bars(
-                    _rows(),
-                    semanticsLabel: summary,
-                    cols: Sizes.weekDotCols,
-                    accentIndex: week.todayIndex,
-                  ),
-                  const SizedBox(height: Space.s8),
-                  Row(
-                    children: [
-                      for (var i = 0; i < week.perDay.length; i++)
-                        Expanded(
-                          child: _DayLabel(
-                            key: ValueKey('week-day-$i'),
-                            label: weekdayName(DateTime.monday + i, locale),
-                            today: i == week.todayIndex,
-                          ),
+                  for (var i = 0; i < week.perDay.length; i++)
+                    Expanded(
+                      child: Center(
+                        child: DotMatrix.bars(
+                          [rows[i]],
+                          semanticsLabel: '',
+                          cols: Sizes.weekDotCols,
+                          accentIndex: i == week.todayIndex ? 0 : -1,
                         ),
-                    ],
-                  ),
+                      ),
+                    ),
                 ],
               ),
             ),
+          ),
+          const SizedBox(height: Space.s8),
+          Row(
+            children: [
+              for (var i = 0; i < week.perDay.length; i++)
+                Expanded(
+                  child: _DayLabel(
+                    key: ValueKey('week-day-$i'),
+                    label: weekdayName(DateTime.monday + i, locale),
+                    today: i == week.todayIndex,
+                  ),
+                ),
+            ],
           ),
         ],
       ),

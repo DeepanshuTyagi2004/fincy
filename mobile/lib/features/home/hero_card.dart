@@ -103,27 +103,28 @@ class HeroCard extends StatelessWidget {
                       alignment: Alignment.center,
                     ),
                   ),
-                const SizedBox(height: Space.s12),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: Sizes.pillHeight,
+                // No pill and no retry: no empty row (and no gap) under the
+                // amount.
+                if (shown != null && pill != null ||
+                    shown == null && onRetry != null) ...[
+                  const SizedBox(height: Space.s12),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: Sizes.pillHeight,
+                    ),
+                    child: AnimatedSwitcher(
+                      duration: duration,
+                      child: shown == null
+                          ? FincyButton(
+                              key: const ValueKey('hero-retry'),
+                              label: l10n.homeErrorRetry,
+                              kind: FincyButtonKind.secondary,
+                              onPressed: onRetry,
+                            )
+                          : FincyPill(key: ValueKey(pill), label: pill!),
+                    ),
                   ),
-                  child: AnimatedSwitcher(
-                    duration: duration,
-                    child: shown == null && onRetry == null
-                        ? const SizedBox.shrink(key: ValueKey('no-pill'))
-                        : shown == null
-                        ? FincyButton(
-                            key: const ValueKey('hero-retry'),
-                            label: l10n.homeErrorRetry,
-                            kind: FincyButtonKind.secondary,
-                            onPressed: onRetry,
-                          )
-                        : pill == null
-                        ? const SizedBox.shrink(key: ValueKey('no-pill'))
-                        : FincyPill(key: ValueKey(pill), label: pill!),
-                  ),
-                ),
+                ],
               ],
             ),
           ),
