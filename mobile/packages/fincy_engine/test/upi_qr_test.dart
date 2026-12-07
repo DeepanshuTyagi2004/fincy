@@ -70,6 +70,37 @@ void main() {
       expect(parseUpiQr('upi://mandate?pa=a.b@bank'), isNull);
     });
 
+    test('a repeated key, in any case, is refused', () {
+      expect(parseUpiQr('upi://pay?pa=a.b@bank&pa=evil@bank'), isNull);
+      expect(parseUpiQr('upi://pay?pa=evil@bank&PA=a.b@bank'), isNull);
+    });
+
+    test('a control character in a value is refused', () {
+      expect(parseUpiQr('upi://pay?pa=a.b@bank&pn=Demo%0AStore'), isNull);
+      expect(parseUpiQr('upi://pay?pa=a.b@bank&pn=Demo%7FStore'), isNull);
+    });
+
+    test('extra parameters pass through and the URI is unchanged', () {
+      const raw = 'upi://pay?pa=a.b@bank&mid=123&sign=AbC%3D&tid=9';
+      final qr = parseUpiQr(raw)!;
+      expect(qr.uri, raw);
+      expect(qr.payeeAddress, 'a.b@bank');
+    });
+
+    test('other schemes are refused', () {
+      for (final s in [
+        'javascript:alert(1)',
+        'intent://pay?pa=a.b@bank#Intent;end',
+        'http://pay?pa=a.b@bank',
+      ]) {
+        expect(parseUpiQr(s), isNull);
+      }
+    });
+
+    test('userinfo in the URI is refused', () {
+      expect(parseUpiQr('upi://x@pay?pa=a.b@bank'), isNull);
+    });
+
     test('an unparsable URI is not a UPI QR', () {
       expect(parseUpiQr('upi://[bad'), isNull);
     });
@@ -113,9 +144,9 @@ void main() {
       expect(qr.uri, 'upi://pay?pa=xy%40okbank&mc=0000&cu=INR');
     });
 
-    test('is accepted without a CRC field', () {
+    test('is rejected without a CRC field', () {
       final raw = '000201${account('demo.shop@okbank')}${_tlv('52', '5411')}';
-      expect(parseUpiQr(raw)!.mcc, '5411');
+      expect(parseUpiQr(raw), isNull);
     });
 
     test('rejects a CRC mismatch', () {

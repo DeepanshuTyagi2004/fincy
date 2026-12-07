@@ -28,11 +28,14 @@ final class UpiQr {
 }
 
 final _upiId = RegExp(r'^[A-Za-z0-9.\-_]{2,256}@[A-Za-z][A-Za-z0-9]{2,64}$');
+bool _isControl(int rune) => rune < 0x20 || rune == 0x7F;
+
 final _fourDigits = RegExp(r'^\d{4}$');
 
 /// Reads a UPI URI (`upi://pay?pa=...`, any scheme case, URL-encoded) or a
 /// Bharat QR (EMV) string. Null for anything else, for an invalid UPI ID or
-/// MCC, and for a Bharat QR whose CRC does not match.
+/// MCC, for a repeated parameter or a control character in a UPI URI, and
+/// for a Bharat QR whose CRC is missing or does not match.
 UpiQr? parseUpiQr(String raw) {
   final text = raw.trim();
   if (text.toLowerCase().startsWith('upi://')) return _fromUri(text);
@@ -47,10 +50,17 @@ UpiQr? _fromUri(String text) {
   } on FormatException {
     return null;
   }
-  if (uri.host.toLowerCase() != 'pay') return null;
-  final params = {
-    for (final e in uri.queryParameters.entries) e.key.toLowerCase(): e.value,
-  };
+  if (uri.host.toLowerCase() != 'pay' || uri.userInfo.isNotEmpty) return null;
+  // The scanned text is forwarded unchanged, so what Fincy records must be
+  // what the UPI app reads: a repeated key (in any case) or a control
+  // character is refused rather than resolved.
+  final params = <String, String>{};
+  for (final e in uri.queryParametersAll.entries) {
+    final key = e.key.toLowerCase();
+    if (e.value.length > 1 || params.containsKey(key)) return null;
+    if (e.value.single.runes.any(_isControl)) return null;
+    params[key] = e.value.single;
+  }
   return _build(
     uri: text,
     pa: params['pa'],
@@ -92,7 +102,7 @@ UpiQr? _fromBharatQr(String text) {
   final tags = _readTlv(text);
   if (tags == null) return null;
   final crc = tags['63'];
-  if (crc != null && !_crcMatches(text, crc)) return null;
+  if (crc == null || !_crcMatches(text, crc)) return null;
   String? pa;
   for (
     var tag = _firstAccountTag;

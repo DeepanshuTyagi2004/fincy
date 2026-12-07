@@ -292,11 +292,35 @@ void main() {
       );
     });
 
-    test('rows older than 90 days are deleted', () async {
+    test('unmatched rows older than 90 days are deleted', () async {
       await storedScan(const Duration(days: 91));
       await storedScan(const Duration(days: 89));
       await engine.reclassify();
       expect(await db.select(db.scanIntents).get(), hasLength(1));
+    });
+
+    test('a matched row older than 90 days stays with its payment', () async {
+      final scanned = DateTime.now().toUtc().subtract(const Duration(days: 91));
+      final id = await payment(
+        at: scanned.add(const Duration(minutes: 5)),
+        upiId: 'demo.shop@okbank',
+      );
+      await db
+          .into(db.scanIntents)
+          .insert(
+            ScanIntentsCompanion.insert(
+              pa: 'demo.shop@okbank',
+              pn: const Value('Demo Store'),
+              mc: const Value('5411'),
+              scannedAt: scanned,
+              matchedTxnId: Value(id),
+            ),
+          );
+      await engine.reclassify();
+      final e = await entry(id);
+      expect(await db.select(db.scanIntents).get(), hasLength(1));
+      expect(e.categorySource, CategorySource.scan);
+      expect(e.counterparty, 'Demo Store');
     });
   });
 
@@ -317,6 +341,45 @@ void main() {
         nowUtc: t0.add(const Duration(minutes: 5)),
       );
       expect(m, {1: 10, 2: 11});
+    });
+
+    test('a payment up to 60 s before the scan matches, 61 s does not', () {
+      final scans = [scan(1, t0)];
+      final now = t0.add(const Duration(minutes: 1));
+      expect(
+        matchScans(scans, [
+          pay(10, t0.subtract(const Duration(seconds: 60))),
+        ], nowUtc: now),
+        {1: 10},
+      );
+      expect(
+        matchScans(scans, [
+          pay(10, t0.subtract(const Duration(seconds: 61))),
+        ], nowUtc: now),
+        isEmpty,
+      );
+    });
+
+    test('a name under 3 characters never matches by prefix', () {
+      ScanCandidate named(String n) => ScanCandidate(
+        id: 10,
+        amount: const Paise(100),
+        at: t0.add(const Duration(minutes: 1)),
+        counterparty: n,
+      );
+      ScanIntent scanNamed(String n) =>
+          ScanIntent(id: 1, payeeAddress: 'a@b.c', payeeName: n, scannedAt: t0);
+      expect(
+        matchScans([scanNamed('Ab')], [named('Abhishek')], nowUtc: t0),
+        isEmpty,
+      );
+      expect(
+        matchScans([scanNamed('Abhishek')], [named('Ab')], nowUtc: t0),
+        isEmpty,
+      );
+      expect(matchScans([scanNamed('Abh')], [named('Abhishek')], nowUtc: t0), {
+        1: 10,
+      });
     });
 
     test('equal times go to the lower id', () {

@@ -4,6 +4,10 @@ import '../domain/money.dart';
 /// A scan may match a payment this long after it.
 const scanMatchWindow = Duration(minutes: 30);
 
+/// SMS times can be minute-precision, so a payment may read this much earlier
+/// than the scan.
+const scanMatchGrace = Duration(seconds: 60);
+
 /// A scan that matched nothing is ignored after this long.
 const scanExpiry = Duration(hours: 2);
 
@@ -48,9 +52,11 @@ final class ScanCandidate {
 
 /// Pairs scans with payments: scan id to transaction id.
 ///
-/// A payment matches a scan when it falls in the [scanMatchWindow] after it
+/// A payment matches a scan when it falls from [scanMatchGrace] before to
+/// [scanMatchWindow] after it
 /// and either its UPI ID equals the scan's (any case), or its payee name and
-/// the scan's, cleaned, are equal or one starts the other and the amount
+/// the scan's, cleaned to at least 3 characters, are equal or one starts the
+/// other and the amount
 /// agrees whenever the scan fixed one. A scan takes the nearest later
 /// payment, a payment serves one scan, and scans are served oldest first. A
 /// scan that has no stored match and is older than [scanExpiry] is skipped.
@@ -71,10 +77,11 @@ Map<int, int> matchScans(
         scan.matchedTxnId == null &&
         nowUtc.difference(scan.scannedAt) > scanExpiry;
     if (expired) continue;
+    final start = scan.scannedAt.subtract(scanMatchGrace);
     final end = scan.scannedAt.add(scanMatchWindow);
     ScanCandidate? best;
     for (final c in candidates) {
-      if (taken.contains(c.id) || c.at.isBefore(scan.scannedAt)) continue;
+      if (taken.contains(c.id) || c.at.isBefore(start)) continue;
       if (c.at.isAfter(end) || !_fits(scan, c)) continue;
       if (best == null ||
           c.at.isBefore(best.at) ||
@@ -90,6 +97,8 @@ Map<int, int> matchScans(
   return matches;
 }
 
+const _minName = 3;
+
 bool _fits(ScanIntent scan, ScanCandidate c) {
   final upi = c.upiId;
   if (upi != null && upi.toLowerCase() == scan.payeeAddress.toLowerCase()) {
@@ -102,5 +111,7 @@ bool _fits(ScanIntent scan, ScanCandidate c) {
   if (scanName == null || name == null) return false;
   final a = cleanPayee(scanName);
   final b = cleanPayee(name);
-  return a.isNotEmpty && b.isNotEmpty && (a.startsWith(b) || b.startsWith(a));
+  return a.length >= _minName &&
+      b.length >= _minName &&
+      (a.startsWith(b) || b.startsWith(a));
 }

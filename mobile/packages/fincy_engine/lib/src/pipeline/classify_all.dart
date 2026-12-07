@@ -154,7 +154,8 @@ Future<void> classifyAll(
 
 /// Matches the stored scans to payments, records each match in
 /// `scan_intents.matchedTxnId`, and gives every matched payment the category
-/// of its scan's MCC. Also deletes scans past [scanRetention]. Only a debit
+/// of its scan's MCC. Also deletes unmatched scans past [scanRetention]; a
+/// matched one stays, so its payment keeps the scan's category and payee. Only a debit
 /// that counts as spend can match: not a transfer, a held guess or an
 /// excluded row.
 Future<List<ClassInput>> _withScans(
@@ -163,7 +164,9 @@ Future<List<ClassInput>> _withScans(
   DateTime nowUtc,
 ) async {
   await (db.delete(db.scanIntents)..where(
-        (s) => s.scannedAt.isSmallerThanValue(nowUtc.subtract(scanRetention)),
+        (s) =>
+            s.matchedTxnId.isNull() &
+            s.scannedAt.isSmallerThanValue(nowUtc.subtract(scanRetention)),
       ))
       .go();
   final rows = await db.select(db.scanIntents).get();
