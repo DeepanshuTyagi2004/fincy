@@ -9,7 +9,7 @@
       "\\b\\d{4,8}\\b is (?:your|the) (?:otp|one time password)",
       "\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}"
     ],
-    "transactionVerb": "\\b(?:debited|credited|sent|spent|withdrawn|received|paid)\\b|\\btransaction of\\b",
+    "transactionVerb": "\\b(?:debited|credited|sent|spent|withdrawn|received)\\b|\\bpaid thru\\b|\\bsuccessfully paid\\b|\\bcredit card transaction of\\b",
     "loanAd": [
       "pre-?approved loan",
       "loan of (?:rs|inr|₹)"
@@ -35,7 +35,8 @@
       "upcoming mandate",
       "mandate (?:successfully )?created",
       "has requested money",
-      "has been set ?up successfully"
+      "has been set ?up successfully",
+      "will be credited"
     ]
   },
   "banks": [
@@ -1068,6 +1069,102 @@
       "kind": "cardPayment",
       "verified": false,
       "pattern": "received your payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on your OneCard ending (?<account>\\d+)"
+    },
+    {
+      "id": "hdfc_card_spent_lower",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK",
+        "HDFCBN"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent on HDFC Bank Card [x*]*(?<account>\\d+) at (?<counterparty>[^\\n]+?) on (?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2}):(?<hour>\\d{2}):(?<minute>\\d{2}):(?<second>\\d{2})"
+    },
+    {
+      "id": "hdfc_card_payment_online",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK",
+        "HDFCBN"
+      ],
+      "direction": "credit",
+      "method": "card",
+      "kind": "cardPayment",
+      "pattern": "Online Payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) vide Ref# (?<ref>\\S+) was credited to your card ending (?<account>\\d+)"
+    },
+    {
+      "id": "canara_interest_credit",
+      "rev": 1,
+      "bank": "Canara",
+      "senders": [
+        "CANBNK"
+      ],
+      "direction": "credit",
+      "method": "other",
+      "companion": true,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited to A/c [x*]*(?<account>\\d+) on \\d{2}/\\d{2}/\\d{4} towards Interest"
+    },
+    {
+      "id": "canara_upi_credit_acct",
+      "rev": 1,
+      "bank": "Canara",
+      "senders": [
+        "CANBNK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "pattern": "Acct [x*]*(?<account>\\d+) credited with (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}/\\d{2}/\\d{2} from (?<counterparty>[^;]+?); UPI:(?<ref>\\d+)"
+    },
+    {
+      "id": "canara_credited_short",
+      "rev": 1,
+      "bank": "Canara",
+      "senders": [
+        "CANBNK"
+      ],
+      "direction": "credit",
+      "method": "other",
+      "companion": true,
+      "pattern": "Your a/c [x*]*(?<account>\\d+) credited with (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}/\\d{2}/\\d{4}"
+    },
+    {
+      "id": "canara_debited_rs",
+      "rev": 1,
+      "bank": "Canara",
+      "senders": [
+        "CANBNK"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "companion": true,
+      "pattern": "(?:rs\\.?\\s*)?(?:inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited to your A/c [x*]*(?<account>\\d+) on"
+    },
+    {
+      "id": "slice_neft_credit",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLCBNK",
+        "SLCEIT"
+      ],
+      "direction": "credit",
+      "method": "other",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) received in a/c [x*]*(?<account>\\d+) from (?<counterparty>.+?) on \\d{2}-[a-z]{3}-\\d{2} \\(NEFT Ref No\\. (?<ref>[a-z0-9]+)\\)"
+    },
+    {
+      "id": "slice_savings_debit",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLCBNK",
+        "SLCEIT"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited from your slice savings account [x*]*(?<account>\\d+) towards (?<counterparty>.+?) \\(Ref No (?<ref>\\d+)\\)"
     }
   ]
 }
