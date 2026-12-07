@@ -9,6 +9,18 @@ export 'src/privacy/raw_text.dart' show RawText;
 export 'src/parse/banks.dart' show BankInfo, BankKind;
 export 'src/parse/generic.dart' show genericTemplateId;
 export 'src/parse/gate_policy.dart' show GatePolicy, GatePolicyWire;
+export 'src/patterns/patterns.dart'
+    show
+        PatternCandidate,
+        PatternKind,
+        PatternPolicy,
+        PatternRule,
+        PatternStatus,
+        PatternTxn,
+        PayeeScope,
+        detectPatterns,
+        matchesRule,
+        patternId;
 export 'src/pipeline/history.dart'
     show ImportProgress, ImportState, catchUpOverlap;
 export 'src/ports.dart' show SmsArchive, SmsPage;
