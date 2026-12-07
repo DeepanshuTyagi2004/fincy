@@ -224,6 +224,7 @@ Future<FlowApp> pumpFlow(
       keyStoreProvider.overrideWithValue(keys),
       apiClientProvider.overrideWithValue(harness.client),
       hostApiProvider.overrideWithValue(fakeHost),
+      emptyReadRetriesProvider.overrideWithValue(const []),
       platformProvider.overrideWithValue(platform),
       signInServiceProvider.overrideWithValue(fake),
       authenticatorProvider.overrideWithValue(lock),

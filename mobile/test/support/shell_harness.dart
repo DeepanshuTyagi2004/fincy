@@ -163,6 +163,8 @@ Future<void> pumpApp(
         if (api != null || !overrides.any((o) => o.origin == apiClientProvider))
           apiClientProvider.overrideWithValue(api ?? _emptyApi()),
         if (host != null) hostApiProvider.overrideWithValue(host),
+        // No waits: an empty test inbox is read once, like before the retry.
+        emptyReadRetriesProvider.overrideWithValue(const []),
         if (platform != null) platformProvider.overrideWithValue(platform),
         ...overrides,
       ],

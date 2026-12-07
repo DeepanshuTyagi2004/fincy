@@ -74,6 +74,17 @@ final smsPermissionGrantedProvider = Provider<bool?>(
   },
 );
 
+/// How long to wait before each new read when the first backfill read finds
+/// an empty inbox. Android answers an empty cursor for a moment after READ_SMS
+/// is granted, before the grant reaches the SMS provider. Tests pass zeros.
+final emptyReadRetriesProvider = Provider<List<Duration>>(
+  (ref) => const [
+    Duration(milliseconds: 500),
+    Duration(seconds: 1),
+    Duration(seconds: 2),
+  ],
+);
+
 /// Runs the history import on the engine and reports its status. App-scoped,
 /// so a run keeps going when the import page is left.
 final importControllerProvider =
@@ -99,6 +110,15 @@ class ImportController extends Notifier<ImportStatus> {
   /// Bumped by [stop]: a run that started earlier ends without touching the
   /// ledger or the status again.
   int _epoch = 0;
+
+  /// What earlier runs this session showed. A later run (a catch-up on
+  /// resume) adds its counts to these instead of replacing them, so the
+  /// import screen never drops back to zero.
+  ImportProgress _base = _noProgress;
+
+  /// The run follows a finished one: it stays [ImportDone] and only updates
+  /// the counts, so the screen does not flash back to "importing".
+  bool _quiet = false;
 
   @override
   ImportStatus build() {
@@ -176,20 +196,47 @@ class ImportController extends Notifier<ImportStatus> {
         return;
       }
       if (!ref.mounted || epoch != _epoch) return;
-      _set(const ImportRunning(_noProgress));
+      final previous = state;
+      _quiet = previous is ImportDone;
+      _base = previous is ImportDone ? previous.progress : _noProgress;
+      if (!_quiet) _set(ImportRunning(_base));
       // The native side may have been recreated since the last run.
       bridge.newRun();
       final backfillDone = (await engine.importState()).backfillDone;
       if (!ref.mounted || epoch != _epoch) return;
-      await follow(
-        backfillDone ? engine.catchUp(bridge) : engine.backfill(bridge),
-      );
+      if (backfillDone) {
+        await follow(engine.catchUp(bridge));
+      } else {
+        await _backfill(engine, bridge, epoch);
+      }
     } on SmsPermissionRevoked {
       if (epoch == _epoch) _set(const ImportPermissionMissing());
     } on Object catch (e, st) {
       // Debug builds only: the code and stack, never message text.
       if (kDebugMode) debugPrint('import failed: ${_diagnostic(e)}\n$st');
       if (epoch == _epoch) _set(ImportFailed(_diagnostic(e)));
+    }
+  }
+
+  /// Runs the backfill. A run that reads nothing is read again after each
+  /// wait in [emptyReadRetriesProvider] and only then reported done, so an
+  /// import started the moment READ_SMS is granted does not end at zero.
+  Future<void> _backfill(
+    FincyEngine engine,
+    AndroidBridge bridge,
+    int epoch,
+  ) async {
+    final waits = ref.read(emptyReadRetriesProvider);
+    for (var i = 0; ; i++) {
+      final last = i == waits.length;
+      final read = await follow(engine.backfill(bridge), finish: last);
+      if (read == null || last) return;
+      if (read.scanned > 0) {
+        _set(ImportDone(_plus(_base, read)));
+        return;
+      }
+      await Future<void>.delayed(waits[i]);
+      if (!ref.mounted || epoch != _epoch) return;
     }
   }
 
@@ -203,21 +250,45 @@ class ImportController extends Notifier<ImportStatus> {
     }
   }
 
-  /// Mirrors [progress] into the status. A stream that ends without its
-  /// `done` event still ends the run as done, never stuck on running. Stops
-  /// (cancelling the stream) once the controller is disposed.
+  /// Mirrors [progress], added to the earlier runs' counts, into the
+  /// status. A stream that ends without its `done` event still ends the run
+  /// as done, never stuck on running. With [finish] false the run is only
+  /// shown as running (a retry may follow). Stops (cancelling the stream)
+  /// once the controller is disposed, and then returns null; otherwise it
+  /// returns this run's own last progress.
   @visibleForTesting
-  Future<void> follow(Stream<ImportProgress> progress) async {
+  Future<ImportProgress?> follow(
+    Stream<ImportProgress> progress, {
+    bool finish = true,
+  }) async {
     var last = _noProgress;
     final epoch = _epoch;
     await for (final p in progress) {
-      if (!ref.mounted || epoch != _epoch) return;
+      if (!ref.mounted || epoch != _epoch) return null;
       last = p;
-      _set(p.done ? ImportDone(p) : ImportRunning(p));
+      final total = _plus(_base, p);
+      _set(
+        _quiet || (p.done && finish) ? ImportDone(total) : ImportRunning(total),
+      );
     }
-    if (epoch != _epoch) return;
-    if (state is ImportRunning || state is ImportIdle) _set(ImportDone(last));
+    if (epoch != _epoch) return null;
+    if (finish && (state is ImportRunning || state is ImportIdle)) {
+      _set(ImportDone(_plus(_base, last)));
+    }
+    return last;
   }
+
+  static ImportProgress _plus(ImportProgress a, ImportProgress b) =>
+      ImportProgress(
+        scanned: a.scanned + b.scanned,
+        admitted: a.admitted + b.admitted,
+        parsed: a.parsed + b.parsed,
+        duplicates: a.duplicates + b.duplicates,
+        rejected: a.rejected + b.rejected,
+        unknown: a.unknown + b.unknown,
+        nonFinancial: a.nonFinancial + b.nonFinancial,
+        done: b.done,
+      );
 
   /// A code or a type name, never `e.toString()`: a database error's text can
   /// carry SQL or data.

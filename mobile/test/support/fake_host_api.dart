@@ -58,6 +58,10 @@ class FakeHostApi extends FincyHostApi {
   int? failFromPage;
   Object? pageError;
 
+  /// The first this-many page calls answer an empty page, like the SMS
+  /// provider while a just-granted READ_SMS has not reached it yet.
+  int emptyReads = 0;
+
   int get pageCalls => calls.where((c) => c.startsWith('page')).length;
 
   @override
@@ -120,6 +124,10 @@ class FakeHostApi extends FincyHostApi {
   }
 
   InboxPageMsg _page(List<InboxSmsMsg> rows) {
+    if (emptyReads > 0) {
+      emptyReads--;
+      return InboxPageMsg(admitted: const [], scanned: 0);
+    }
     final ids = rows.map((m) => m.id);
     return InboxPageMsg(
       admitted: rows,

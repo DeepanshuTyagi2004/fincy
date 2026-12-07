@@ -34,6 +34,10 @@ void main() {
         hostApiProvider.overrideWithValue(host),
         platformProvider.overrideWithValue(platform),
         keyStoreProvider.overrideWithValue(keys),
+        emptyReadRetriesProvider.overrideWithValue(const [
+          Duration.zero,
+          Duration.zero,
+        ]),
       ],
     );
     seen = [];
@@ -102,13 +106,20 @@ void main() {
       inboxRow(70, 'kotak_no_template', DateTime.utc(2026, 12, 11)),
     ]);
     host.calls.clear();
+    seen.clear();
     await controller().start();
     final done = status() as ImportDone;
-    // The five stored messages are re-read by the overlap probe, which
-    // counts nothing for them.
-    expect(done.progress.scanned, 2);
+    // The catch-up adds to the first run's totals. The five stored messages
+    // are re-read by the overlap probe, which counts nothing for them.
+    expect(done.progress.scanned, 5 + 2);
     expect(done.progress.duplicates, 0);
-    expect(done.progress.parsed, 1);
+    expect(done.progress.parsed, 5 + 1);
+    // A finished import stays finished: no flash back to running or zero.
+    expect(seen, everyElement(isA<ImportDone>()));
+    expect(
+      seen.map((s) => (s as ImportDone).progress.scanned),
+      everyElement(greaterThanOrEqualTo(5)),
+    );
     expect(host.calls.where((c) => c != 'policy'), everyElement('page-after'));
     expect(await ledger(), hasLength(6));
   });
@@ -158,6 +169,35 @@ void main() {
     final message = (status() as ImportFailed).message;
     expect(message, 'StateError');
     expect(message, isNot(contains(body)));
+  });
+
+  test('an empty first read right after the grant is read again', () async {
+    host.emptyReads = 2;
+    await controller().start();
+    final done = status() as ImportDone;
+    expect(done.progress.scanned, 5);
+    expect(done.progress.parsed, 5);
+    expect(seen.whereType<ImportDone>(), hasLength(1));
+    expect((await engine.importState()).backfillDone, isTrue);
+  });
+
+  test('the app waits about 3.5 s in all for an empty first read', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final waits = c.read(emptyReadRetriesProvider);
+    expect(
+      waits.fold(Duration.zero, (a, b) => a + b),
+      const Duration(milliseconds: 3500),
+    );
+  });
+
+  test('an inbox that stays empty ends done after the retries', () async {
+    host.inbox.clear();
+    await controller().start();
+    expect((status() as ImportDone).progress.scanned, 0);
+    // The first read and one per retry wait.
+    expect(host.pageCalls, 3);
+    expect((await engine.importState()).backfillDone, isFalse);
   });
 
   test('only one run at a time', () async {

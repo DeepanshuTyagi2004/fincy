@@ -130,3 +130,8 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 
 - **Trap:** the plugin's Android handler never calls `result.success` for `initializeSDK`, `setLocale`, `setTheme`, `setCodeChallenge`, `setOAuthScopes` and `setOAuthState`. Awaiting any of them waits for ever: the Truecaller button never appeared, and the SIM number hint (checked after it) never filled in. Tests use a fake `SignInService`, so they cannot see it.
 - **Fix:** call those without `await` (`unawaited`); Android runs platform calls in order, so the next call (`isOAuthFlowUsable`, `getAuthorizationCode`) sees them applied (`lib/app/platform_services.dart`). Re-check if the plugin is upgraded.
+
+## The SMS inbox reads empty right after the grant (2026-12-07)
+
+- **Trap:** the import started the moment the READ_SMS prompt returned "granted", before the activity resumed. On the owner's Samsung the SMS provider answered an empty cursor at that moment. The backfill took the empty first page as "inbox finished" and stored `smsBackfillDone`, so the import screen showed "Import finished, 0". The next resume ran a catch-up from id 0, which read all 9,098 messages, and every later catch-up replaced the shown totals with its own (usually zero) counts.
+- **Fix:** an empty first backfill page (no low cursor yet) never marks the backfill done (`pipeline/history.dart`). The controller reads again after 0.5 s, 1 s and 2 s before it reports an empty result (`emptyReadRetriesProvider`). A run that follows a finished one adds to the shown totals and stays "finished" (`ImportController`).

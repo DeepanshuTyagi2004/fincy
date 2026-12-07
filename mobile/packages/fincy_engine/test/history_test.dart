@@ -445,6 +445,24 @@ void main() {
     });
   });
 
+  // Android answers an empty cursor while a just-granted READ_SMS has not
+  // reached the SMS provider yet. That must not end the backfill for good.
+  test('an empty first page does not mark the backfill done', () async {
+    final archive = FakeArchive([]);
+    final first = await lastOf(engine.backfill(archive, pageLimit: 3));
+    expect(first.done, isTrue);
+    expect(first.scanned, 0);
+    expect((await engine.importState()).backfillDone, isFalse);
+
+    archive.rows.addAll(parsedInbox(4).rows);
+    final second = await lastOf(engine.backfill(archive, pageLimit: 3));
+    expect(second.parsed, 4);
+    final state = await engine.importState();
+    expect(state.backfillDone, isTrue);
+    expect(state.lowestId, 1);
+    expect(state.highestId, 4);
+  });
+
   test('catchUp before backfill runs backfill', () async {
     final archive = parsedInbox(5);
     final last = await lastOf(engine.catchUp(archive, pageLimit: 2));

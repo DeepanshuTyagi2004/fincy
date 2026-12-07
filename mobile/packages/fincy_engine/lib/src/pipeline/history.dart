@@ -122,7 +122,11 @@ Stream<ImportProgress> _backfillPass(
     final low = await db.cursor(smsBackfillLow);
     final page = await archive.pageBefore(low, limit);
     if (page.scanned == 0) {
-      await db.setCursor(smsBackfillDone, 1);
+      // An empty first page proves nothing: Android answers an empty cursor
+      // while a just-granted READ_SMS has not reached the SMS provider. Only
+      // a walk that has read something ends the backfill; an inbox that is
+      // really empty is asked again on the next run, which is cheap.
+      if (low != null) await db.setCursor(smsBackfillDone, 1);
       return;
     }
     await run.commitPage(page, () async {
