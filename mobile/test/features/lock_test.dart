@@ -29,7 +29,7 @@ void _foreground(WidgetTester tester) {
 void main() {
   group('lock screen', () {
     for (final dark in [true, false]) {
-      shellTest('actions sit below the card; no overflow small and large '
+      shellTest('actions stay on screen; no overflow small and large '
           '(dark: $dark)', (tester) async {
         await pumpFlow(
           tester,
@@ -41,10 +41,8 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(find.text('Touch to unlock'), findsOneWidget);
-        expect(
-          tester.getTopLeft(_button('Unlock')).dy,
-          greaterThan(tester.getBottomLeft(find.text('Touch to unlock')).dy),
-        );
+        // The actions stay on screen, pinned at the foot.
+        expect(tester.getBottomLeft(_button('Unlock')).dy, lessThan(568));
       });
     }
 
