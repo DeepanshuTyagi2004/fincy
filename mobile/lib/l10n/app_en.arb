@@ -3230,6 +3230,47 @@
   "@txnLooksRight": {
     "description": "Button: confirm a guessed payment is right."
   },
+  "txnHeldSpent": "Fincy read this as money spent: {amount} to {payee}.",
+  "@txnHeldSpent": {
+    "description": "Unsure card on a held guess that read as a debit: says the read direction in words, so it is not by colour alone.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "txnHeldReceived": "Fincy read this as money received: {amount} from {payee}.",
+  "@txnHeldReceived": {
+    "description": "Unsure card on a held guess that read as a credit.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "txnYesSpent": "Yes, I spent this",
+  "@txnYesSpent": {
+    "description": "Button on a held guess read as a debit: confirm it and count it as spend."
+  },
+  "txnYesReceived": "Yes, I received this",
+  "@txnYesReceived": {
+    "description": "Button on a held guess read as a credit: confirm it and count it as income."
+  },
+  "txnCategoryChangedCounted": "Saved. This payment is now {category} and counted in your totals.",
+  "@txnCategoryChangedCounted": {
+    "description": "Confirmation after fixing the category of a held guess: the read is also confirmed, so it joins the totals.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "txnNotPayment": "Not a payment",
   "@txnNotPayment": {
     "description": "Button on an unsure payment, and the label of an excluded one: it is not a payment and stays out of the totals."

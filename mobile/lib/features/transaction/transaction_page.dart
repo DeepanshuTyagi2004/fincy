@@ -233,8 +233,12 @@ Future<void> _changeCategory(
     } else {
       await engine.setCategory(entry.id, choice.category);
     }
+    // Fixing a held guess also confirms the read, so it joins the totals.
+    if (entry.isHeldGuess) await engine.confirmLooksRight(entry.id);
     final label = categoryLabel(l10n, choice.category);
-    message = choice.always && pattern != null
+    message = entry.isHeldGuess
+        ? l10n.txnCategoryChangedCounted(label)
+        : choice.always && pattern != null
         ? l10n.txnCategoryChanged(entry.payeeName(l10n), label)
         : l10n.txnCategoryChangedOne(label);
   } on Object {
@@ -252,6 +256,20 @@ void _startSplit(BuildContext context, LedgerEntry entry) => context.push(
     note: entry.payeeName(AppLocalizations.of(context)),
   ),
 );
+
+/// What a held guess was read as, in words.
+String _heldReading(AppLocalizations l10n, LedgerEntry entry) {
+  final amount = formatRupees(entry.amount, paise: true);
+  final payee = entry.payeeName(l10n);
+  return entry.direction == Direction.credit
+      ? l10n.txnHeldReceived(amount, payee)
+      : l10n.txnHeldSpent(amount, payee);
+}
+
+String _heldConfirmLabel(AppLocalizations l10n, LedgerEntry entry) =>
+    entry.direction == Direction.credit
+    ? l10n.txnYesReceived
+    : l10n.txnYesSpent;
 
 class _Detail extends StatelessWidget {
   const _Detail({
@@ -394,11 +412,21 @@ class _Detail extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(l10n.txnUnsure, style: text.titleSmall),
+                        if (entry.isHeldGuess) ...[
+                          const SizedBox(height: Space.s8),
+                          Text(
+                            _heldReading(l10n, entry),
+                            key: const ValueKey('txn-held-reading'),
+                            style: text.bodyMedium,
+                          ),
+                        ],
                         const SizedBox(height: Space.s12),
                         _ButtonPair(
                           first: FincyButton(
                             key: const ValueKey('txn-looks-right'),
-                            label: l10n.txnLooksRight,
+                            label: entry.isHeldGuess
+                                ? _heldConfirmLabel(l10n, entry)
+                                : l10n.txnLooksRight,
                             onPressed: onLooksRight,
                           ),
                           second: FincyButton(

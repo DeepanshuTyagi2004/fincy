@@ -551,6 +551,78 @@ void main() {
         },
       );
 
+      shellTest('a held spend guess says it read money spent', (tester) async {
+        final engine = await _open(tester, [
+          entry(ledgerClass: LedgerClass.needsReview, unsure: true),
+        ]);
+        expect(
+          find.text('Fincy read this as money spent: ₹486.00 to Swiggy.'),
+          findsOneWidget,
+        );
+        expect(find.text('Yes, I spent this'), findsOneWidget);
+        expect(find.text('Looks right'), findsNothing);
+        await tester.tap(find.text('Yes, I spent this'));
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), ['1:looksRight=true']);
+      });
+
+      shellTest('a held credit guess says it read money received', (
+        tester,
+      ) async {
+        final engine = await _open(tester, [
+          entry(
+            direction: Direction.credit,
+            ledgerClass: LedgerClass.needsReview,
+            unsure: true,
+            counterparty: 'Asha Rao',
+          ),
+        ]);
+        expect(
+          find.text(
+            'Fincy read this as money received: ₹486.00 from Asha Rao.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Yes, I received this'), findsOneWidget);
+        await tester.tap(find.text('Yes, I received this'));
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), ['1:looksRight=true']);
+      });
+
+      shellTest('Fix on a held guess also confirms it and says so', (
+        tester,
+      ) async {
+        final engine = await _open(tester, [
+          entry(
+            ledgerClass: LedgerClass.needsReview,
+            unsure: true,
+            counterparty: null,
+          ),
+        ]);
+        await tester.tap(find.byKey(const ValueKey('txn-fix')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Food'));
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), [
+          '1:category=food',
+          '1:looksRight=true',
+        ]);
+        expect(
+          find.text(
+            'Saved. This payment is now Food and counted in your totals.',
+          ),
+          findsOneWidget,
+        );
+      });
+
+      shellTest('a counted unsure guess has no direction sentence', (
+        tester,
+      ) async {
+        await _open(tester, [entry(unsure: true)]);
+        expect(find.byKey(const ValueKey('txn-held-reading')), findsNothing);
+        expect(find.text('Looks right'), findsOneWidget);
+      });
+
       shellTest('a row with no direction is not offered as unsure', (
         tester,
       ) async {

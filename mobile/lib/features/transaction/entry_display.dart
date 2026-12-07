@@ -37,6 +37,10 @@ extension EntryDisplay on LedgerEntry {
       direction != Direction.unknown &&
       ledgerClass != LedgerClass.transfer;
 
+  /// A guess from an unlisted sender, held in review with the direction it
+  /// read. It is in no total until the user confirms it.
+  bool get isHeldGuess => showsUnsure && ledgerClass == LedgerClass.needsReview;
+
   /// "Card bill" or "Self-transfer"; only meaningful for a transfer.
   String transferLabel(AppLocalizations l10n) =>
       transfer == TransferKind.cardBill

@@ -2803,6 +2803,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txnLooksRight => 'Looks right';
 
   @override
+  String txnHeldSpent(String amount, String payee) {
+    return 'Fincy read this as money spent: $amount to $payee.';
+  }
+
+  @override
+  String txnHeldReceived(String amount, String payee) {
+    return 'Fincy read this as money received: $amount from $payee.';
+  }
+
+  @override
+  String get txnYesSpent => 'Yes, I spent this';
+
+  @override
+  String get txnYesReceived => 'Yes, I received this';
+
+  @override
+  String txnCategoryChangedCounted(String category) {
+    return 'Saved. This payment is now $category and counted in your totals.';
+  }
+
+  @override
   String get txnNotPayment => 'Not a payment';
 
   @override

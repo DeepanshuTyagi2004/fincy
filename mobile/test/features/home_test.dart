@@ -1077,6 +1077,28 @@ void main() {
       expect(find.byKey(const ValueKey('txn-row-3')), findsNothing);
     });
 
+    shellTest('a held guess shows under review only, not as unsure', (
+      tester,
+    ) async {
+      final engine = await openEngine(
+        tester,
+        messages: [
+          IncomingSms(
+            sender: 'AD-ZZBANK',
+            body: RawText('Rs 75.00 debited from A/c XX1111 to TEA STALL'),
+            receivedAt: DateTime.utc(2026, 12, 5, 6),
+          ),
+        ],
+      );
+      await pumpApp(tester, engine, size: _tall, reducedMotion: true);
+      expect(find.byKey(const ValueKey('hero-note')), findsNothing);
+      await tester.tap(_swap);
+      await tester.pumpAndSettle();
+      expect(find.text('1 transaction to review'), findsOneWidget);
+      expect(find.byKey(const ValueKey('hero-note')), findsNothing);
+      expect(find.textContaining('unsure'), findsNothing);
+    });
+
     shellTest('no unsure payments shows no note', (tester) async {
       final engine = await openEngine(tester);
       await pumpApp(

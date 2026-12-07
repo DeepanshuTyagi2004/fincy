@@ -4846,6 +4846,36 @@ abstract class AppLocalizations {
   /// **'Looks right'**
   String get txnLooksRight;
 
+  /// Unsure card on a held guess that read as a debit: says the read direction in words, so it is not by colour alone.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy read this as money spent: {amount} to {payee}.'**
+  String txnHeldSpent(String amount, String payee);
+
+  /// Unsure card on a held guess that read as a credit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy read this as money received: {amount} from {payee}.'**
+  String txnHeldReceived(String amount, String payee);
+
+  /// Button on a held guess read as a debit: confirm it and count it as spend.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I spent this'**
+  String get txnYesSpent;
+
+  /// Button on a held guess read as a credit: confirm it and count it as income.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I received this'**
+  String get txnYesReceived;
+
+  /// Confirmation after fixing the category of a held guess: the read is also confirmed, so it joins the totals.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. This payment is now {category} and counted in your totals.'**
+  String txnCategoryChangedCounted(String category);
+
   /// Button on an unsure payment, and the label of an excluded one: it is not a payment and stays out of the totals.
   ///
   /// In en, this message translates to:
