@@ -15,10 +15,11 @@ import '../../widgets/entrance.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/list_row.dart';
-import '../../widgets/locked_card.dart';
 import '../../widgets/rings.dart';
+import '../../widgets/satellite.dart';
 import '../../widgets/states.dart';
 import 'premium_header.dart';
+import 'premium_locked_card.dart';
 import 'trends_data.dart';
 
 /// Recurring payments (Premium, decision #66): what Fincy found that repeats
@@ -45,10 +46,11 @@ class RecurringPage extends ConsumerWidget {
               ),
               child: premium
                   ? const _RecurringBody()
-                  : LockedCard(
+                  : PremiumLockedCard(
                       title: l10n.recurringLockedTitle,
                       benefit: l10n.recurringLockedBenefit,
                       onUnlock: () => context.push(Routes.paywall),
+                      preview: LockedPreview.rows,
                     ),
             ),
           ),
@@ -115,6 +117,17 @@ class _RecurringData extends StatelessWidget {
           child: Center(
             child: Rings(
               size: PremiumTokens.recurringRings,
+              satellites: [
+                for (final (i, r) in items.take(PremiumTokens.maxSatellites).indexed)
+                  RingSatellite(
+                    angle: i * 360 / PremiumTokens.maxSatellites,
+                    ring: PremiumTokens.satelliteRing,
+                    child: Satellite(
+                      leading: const Icon(Icons.autorenew_rounded),
+                      label: r.payee.split(' ').first,
+                    ),
+                  ),
+              ],
               center: Padding(
                 padding: const EdgeInsets.all(Space.s16),
                 child: FittedBox(

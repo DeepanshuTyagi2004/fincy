@@ -1616,6 +1616,22 @@
   "@trendsLockedTitle": {
     "description": "Locked card title."
   },
+  "premiumFreeShows": "Free shows",
+  "@premiumFreeShows": {
+    "description": "Small label on the Free side of the locked-card comparison."
+  },
+  "premiumPremiumShows": "Premium shows",
+  "@premiumPremiumShows": {
+    "description": "Small label on the Premium side of the locked-card comparison."
+  },
+  "trendsCompareFree": "3 months",
+  "@trendsCompareFree": {
+    "description": "How much history Free shows on Trends."
+  },
+  "trendsComparePremium": "12 months",
+  "@trendsComparePremium": {
+    "description": "How much history Premium shows on Trends."
+  },
   "trendsLockedBenefit": "See a year of spending and your cash flow month by month.",
   "@trendsLockedBenefit": {
     "description": "Locked card benefit on Trends."
