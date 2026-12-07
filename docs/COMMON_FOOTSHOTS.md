@@ -114,3 +114,8 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **`git stash` is shared across worktrees.** All worktrees of a repo share one stash list, so a stash and pop in one can apply to or take another's changes (this happened in milestone 2). Commit work in progress on the branch instead, and never `git stash` in a worktree setup.
 - **Building features before Phase 0 approval.** The architecture must be reviewed first.
 - **Skipping real-device testing.** Emulators do not reproduce OEM background restrictions or real SMS delivery.
+
+## `flutter drive` on a phone uninstalls the app (2026-12-07)
+
+- **Trap:** running an integration test with `flutter drive` (or `flutter test integration_test`) on a real phone uninstalls the app when it ends. Android deletes the app's data with it: the session, the local ledger, device-only pending people and settings. Files the test wrote into the app's cache or files dir vanish too.
+- **Fix:** never run integration tests on a phone that holds real data. If you must, pass `--keep-app-running`, and send screenshots to the host with `integrationDriver(onScreenshot: ...)` instead of writing them on the device (`mobile/tool/screen_tour.sh`).
