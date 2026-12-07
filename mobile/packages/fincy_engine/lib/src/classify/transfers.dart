@@ -71,21 +71,22 @@ List<String> _tokens(String name) => name
     .toList();
 
 /// True when [payee] is the user. Needs 2+ name tokens of 3+ letters. The
-/// first and last of them must start two consecutive payee words; the payee
-/// may cut the last word short (`ASHA VE`), at 2 letters or more.
+/// user's first token must equal a payee word, and a later payee word must
+/// then cut the user's last token short (`DEEPANSHU TY`, 2 letters or more) or
+/// equal a later user token. Middle names may be present or missing.
 bool nameMatches(String userName, String payee) {
   final mine = _tokens(userName).where((t) => t.length >= 3).toList();
   if (mine.length < 2) return false;
-  final first = mine.first;
-  final last = mine.last;
   final theirs = _tokens(payee);
-  for (var i = 0; i + 1 < theirs.length; i++) {
-    final tail = theirs[i + 1];
-    if (theirs[i] == first && tail.length >= 2 && last.startsWith(tail)) {
-      return true;
-    }
-  }
-  return false;
+  final start = theirs.indexOf(mine.first);
+  if (start < 0) return false;
+  return theirs
+      .skip(start + 1)
+      .any(
+        (w) =>
+            w.length >= 2 &&
+            (mine.last.startsWith(w) || mine.skip(1).contains(w)),
+      );
 }
 
 /// Finds the transactions that move money between the user's own pockets.
@@ -121,13 +122,30 @@ Map<int, TransferMark> findTransfers(
   return marks;
 }
 
+bool _sameReference(TransferTxn debit, TransferTxn credit) =>
+    debit.reference != null && debit.reference == credit.reference;
+
 bool _linked(TransferTxn debit, TransferTxn credit) {
   if (debit.amount != credit.amount) return false;
   if (debit.account == null || credit.account == null) return false;
   if (sameAccount(debit.account, credit.account)) return false;
-  final ref = debit.reference;
-  if (ref != null && ref == credit.reference) return true;
-  return debit.at.difference(credit.at).abs() <= transferPairWindow;
+  return _sameReference(debit, credit) ||
+      debit.at.difference(credit.at).abs() <= transferPairWindow;
+}
+
+/// Shared reference first, then the smaller time gap, then lower ids.
+int _byStrength((TransferTxn, TransferTxn) a, (TransferTxn, TransferTxn) b) {
+  final ref =
+      (_sameReference(b.$1, b.$2) ? 1 : 0) -
+      (_sameReference(a.$1, a.$2) ? 1 : 0);
+  if (ref != 0) return ref;
+  final gap = a.$1.at
+      .difference(a.$2.at)
+      .abs()
+      .compareTo(b.$1.at.difference(b.$2.at).abs());
+  if (gap != 0) return gap;
+  final debit = a.$1.id.compareTo(b.$1.id);
+  return debit != 0 ? debit : a.$2.id.compareTo(b.$2.id);
 }
 
 void _pair(List<TransferTxn> txns, Map<int, TransferMark> marks) {
@@ -136,18 +154,11 @@ void _pair(List<TransferTxn> txns, Map<int, TransferMark> marks) {
     (t) => t.direction == Direction.debit && !t.merchant,
   );
   final credits = free.where((t) => t.direction == Direction.credit);
-  final candidates =
-      <(TransferTxn, TransferTxn)>[
-        for (final d in debits)
-          for (final c in credits)
-            if (_linked(d, c)) (d, c),
-      ]..sort((a, b) {
-        final gap = a.$1.at
-            .difference(a.$2.at)
-            .abs()
-            .compareTo(b.$1.at.difference(b.$2.at).abs());
-        return gap != 0 ? gap : a.$1.id.compareTo(b.$1.id);
-      });
+  final candidates = <(TransferTxn, TransferTxn)>[
+    for (final d in debits)
+      for (final c in credits)
+        if (_linked(d, c)) (d, c),
+  ]..sort(_byStrength);
   for (final (d, c) in candidates) {
     if (marks.containsKey(d.id) || marks.containsKey(c.id)) continue;
     marks[d.id] = TransferMark(TransferKind.pair, linkedId: c.id);

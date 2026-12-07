@@ -150,6 +150,37 @@ void main() {
     expect(marks.containsKey(2), isFalse);
   });
 
+  test('a shared reference beats a nearer unrelated credit', () {
+    final marks = run([
+      txn(1, Direction.debit, account: '1111', reference: '600100200300'),
+      txn(2, Direction.credit, account: '2222', at: const Duration(minutes: 1)),
+      txn(
+        3,
+        Direction.credit,
+        account: '3333',
+        reference: '600100200300',
+        at: const Duration(minutes: 20),
+      ),
+    ]);
+    expect(marks[1]!.linkedId, 3);
+    expect(marks.containsKey(2), isFalse);
+  });
+
+  test('equal gaps between credits break by lowest credit id', () {
+    final marks = run([
+      txn(1, Direction.debit, account: '1111', at: const Duration(minutes: 10)),
+      txn(3, Direction.credit, account: '3333'),
+      txn(
+        2,
+        Direction.credit,
+        account: '2222',
+        at: const Duration(minutes: 20),
+      ),
+    ]);
+    expect(marks[1]!.linkedId, 2);
+    expect(marks.containsKey(3), isFalse);
+  });
+
   test('own name: titles, spacing and truncation match', () {
     expect(nameMatches('Asha Verma', 'MR ASHA  VERMA'), isTrue);
     expect(nameMatches('Asha Verma', 'ASHA VE'), isTrue);
@@ -157,6 +188,15 @@ void main() {
     expect(nameMatches('Asha Verma', 'ASHA SHARMA'), isFalse);
     expect(nameMatches('Asha Verma', 'ASHA'), isFalse);
     expect(nameMatches('Asha Kumari Verma', 'SHOP ASHA VERMA'), isTrue);
+    expect(nameMatches('Deepanshu Tyagi', 'MR DEEPANSHU  TYAGI'), isTrue);
+    expect(nameMatches('Deepanshu Tyagi', 'DEEPANSHU TY'), isTrue);
+    expect(nameMatches('Deepanshu Tyagi', 'DEEPANSHU KUMAR TYAGI'), isTrue);
+    expect(nameMatches('Deepanshu Kumar Tyagi', 'DEEPANSHU TYAGI'), isTrue);
+    expect(nameMatches('Deepanshu Kumar Tyagi', 'DEEPANSHU KUMAR'), isTrue);
+    expect(nameMatches('Deepanshu Tyagi', 'TYAGI DEEPANSHU'), isFalse);
+    expect(nameMatches('Deepanshu Tyagi', 'DEEPANSHU SHARMA'), isFalse);
+    expect(nameMatches('Deepanshu Tyagi', 'RAVI TYAGI'), isFalse);
+    expect(nameMatches('Deepanshu Tyagi', 'DEEPANSHU'), isFalse);
   });
 
   test('a one-word or short name never matches', () {
