@@ -107,7 +107,9 @@ class _FlutedHeroState extends State<FlutedHero>
             child: Stack(
               fit: StackFit.expand,
               children: [
-                art,
+                // The art is zoomed past its box: clip it, or the overflow
+                // sits outside the fade as a hard strip of unfaded flutes.
+                ClipRect(child: art),
                 DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(

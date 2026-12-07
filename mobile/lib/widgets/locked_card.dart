@@ -3,12 +3,13 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../app/theme/fincy_colors.dart';
+import '../app/theme/premium_tokens.dart';
 import '../app/theme/rings_tokens.dart';
 import '../app/theme/tokens.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'dot_matrix.dart';
 import 'fincy_button.dart';
-import 'glass_panel.dart';
+import 'fincy_card.dart';
 import 'rings.dart';
 
 /// A Premium feature teaser (prototype `lockedCard`): a blurred [preview] of
@@ -22,6 +23,7 @@ class LockedCard extends StatelessWidget {
     required this.benefit,
     required this.onUnlock,
     this.preview,
+    this.compare,
   });
 
   final String title;
@@ -29,11 +31,18 @@ class LockedCard extends StatelessWidget {
   final VoidCallback onUnlock;
   final Widget? preview;
 
+  /// Free and Premium values for the comparison chips, or null for none.
+  final (String, String)? compare;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final theme = Theme.of(context).textTheme;
-    return GlassPanel(
+    final l10n = AppLocalizations.of(context);
+    final compare = this.compare;
+    // The card's own colour over the blurred preview, so the text reads.
+    final veil = colors.litCard.top.withValues(alpha: LockTokens.veilAlpha);
+    return FincyCard(
       child: Stack(
         children: [
           Positioned.fill(
@@ -67,27 +76,31 @@ class LockedCard extends StatelessWidget {
               ),
             ),
           ),
-          Positioned.fill(
-            child: ColoredBox(
-              color: colors.glass.withValues(alpha: LockTokens.veilAlpha),
-            ),
-          ),
+          Positioned.fill(child: ColoredBox(color: veil)),
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: LockTokens.minHeight),
             child: Center(
               child: Padding(
-                padding: const EdgeInsets.all(Space.s16),
+                padding: const EdgeInsets.all(Space.s24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Rings(
                       size: LockTokens.ringSize,
                       ringCount: RingTokens.minCount,
+                      // The lock on its own dark tile (prototype `.tc`), so
+                      // it reads over the rings and the blurred preview.
                       center: ExcludeSemantics(
-                        child: Icon(
-                          Icons.lock_outline_rounded,
-                          size: Sizes.tileIcon,
-                          color: colors.accent,
+                        child: FincyCard(
+                          radius: Radii.pill,
+                          child: SizedBox.square(
+                            dimension: Sizes.tile,
+                            child: Icon(
+                              Icons.lock_outline_rounded,
+                              size: Sizes.tileIcon,
+                              color: colors.text,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -104,20 +117,88 @@ class LockedCard extends StatelessWidget {
                     Text(
                       benefit,
                       textAlign: TextAlign.center,
-                      style: theme.bodySmall!.copyWith(color: colors.text2),
+                      style: theme.bodyMedium!.copyWith(color: colors.text2),
                     ),
-                    const SizedBox(height: Space.s12),
+                    const SizedBox(height: Space.s16),
                     FincyButton(
-                      label: AppLocalizations.of(context).lockedUnlock,
+                      label: l10n.lockedUnlock,
                       onPressed: onUnlock,
                       expand: false,
                     ),
+                    if (compare != null) ...[
+                      const SizedBox(height: Space.s16),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: _CompareChip(
+                              label: l10n.premiumFreeShows,
+                              value: compare.$1,
+                            ),
+                          ),
+                          const SizedBox(width: Space.s8),
+                          Flexible(
+                            child: _CompareChip(
+                              label: l10n.premiumPremiumShows,
+                              value: compare.$2,
+                              premium: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CompareChip extends StatelessWidget {
+  const _CompareChip({
+    required this.label,
+    required this.value,
+    this.premium = false,
+  });
+
+  final String label;
+  final String value;
+  final bool premium;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final theme = Theme.of(context).textTheme;
+    final tint = premium ? colors.accent : colors.text;
+    return Semantics(
+      label: '$label $value',
+      excludeSemantics: true,
+      child: FincyCard(
+        radius: PremiumLockTokens.chipRadius,
+        selected: premium,
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s12,
+          vertical: Space.s8,
+        ),
+        // Label and value share one left edge (#80).
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: theme.labelSmall!.copyWith(color: colors.text2)),
+            Text(
+              value,
+              style: theme.titleMedium!.copyWith(
+                color: tint,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

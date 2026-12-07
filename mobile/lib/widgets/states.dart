@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../app/theme/fincy_colors.dart';
@@ -72,6 +74,7 @@ class ErrorState extends StatelessWidget {
     this.secondaryLabel,
     this.onSecondary,
     this.busy = false,
+    this.pinAction = false,
   }) : assert((secondaryLabel == null) == (onSecondary == null));
 
   final String title;
@@ -84,8 +87,13 @@ class ErrorState extends StatelessWidget {
   /// An action is running: both buttons are disabled and a spinner shows.
   final bool busy;
 
+  /// For a state that fills the screen: the buttons sit at the bottom, the
+  /// message stays centred above them.
+  final bool pinAction;
+
   @override
   Widget build(BuildContext context) => _StateLayout(
+    pinAction: pinAction,
     icon: Icons.error_outline,
     iconColor: context.fincyColors.error,
     title: title,
@@ -166,6 +174,7 @@ class _StateLayout extends StatelessWidget {
     this.onSecondary,
     this.busy = false,
     this.liveRegion = false,
+    this.pinAction = false,
   });
 
   final IconData? icon;
@@ -179,77 +188,121 @@ class _StateLayout extends StatelessWidget {
   final VoidCallback? onSecondary;
   final bool busy;
   final bool liveRegion;
+  final bool pinAction;
+
+  Widget? _actions() {
+    if (actionLabel == null) return null;
+    if (secondaryLabel == null) {
+      return FincyButton(label: actionLabel!, onPressed: onAction);
+    }
+    return ButtonPair(
+      secondary: FincyButton(
+        label: secondaryLabel!,
+        onPressed: onSecondary,
+        kind: FincyButtonKind.secondary,
+      ),
+      primary: FincyButton(label: actionLabel!, onPressed: onAction),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    final actions = _actions();
     return LayoutBuilder(
-      builder: (context, box) => SingleChildScrollView(
-        padding: const EdgeInsets.all(Space.s24),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: box.maxHeight - Space.s24 * 2),
-          child: Center(
-            child: Semantics(
-              liveRegion: liveRegion,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (icon != null)
-                    ExcludeSemantics(
-                      child: Icon(
-                        icon,
-                        size: Space.s48,
-                        color: iconColor ?? colors.text3,
-                      ),
-                    ),
-                  ?leading,
-                  if (icon != null || leading != null)
-                    const SizedBox(height: Space.s16),
-                  if (title != null) ...[
-                    Text(
-                      title!,
-                      textAlign: TextAlign.center,
-                      style: text.titleLarge,
-                    ),
-                    const SizedBox(height: Space.s8),
-                  ],
-                  Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: text.bodyMedium!.copyWith(color: colors.text2),
-                  ),
-                  if (busy && !MediaQuery.disableAnimationsOf(context)) ...[
-                    const SizedBox(height: Space.s16),
-                    ExcludeSemantics(
-                      child: SizedBox.square(
-                        dimension: Sizes.spinner,
-                        child: CircularProgressIndicator(
-                          strokeWidth: Sizes.spinnerStroke,
-                          color: colors.accent,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (actionLabel != null) ...[
-                    const SizedBox(height: Space.s24),
-                    if (secondaryLabel == null)
-                      FincyButton(label: actionLabel!, onPressed: onAction)
-                    else
-                      ButtonPair(
-                        secondary: FincyButton(
-                          label: secondaryLabel!,
-                          onPressed: onSecondary,
-                          kind: FincyButtonKind.secondary,
-                        ),
-                        primary: FincyButton(
-                          label: actionLabel!,
-                          onPressed: onAction,
-                        ),
-                      ),
-                  ],
-                ],
+      builder: (context, box) {
+        final pinned = pinAction && actions != null && box.hasBoundedHeight;
+        if (!pinned) return _body(context, colors, text, box, actions);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, rest) =>
+                    _body(context, colors, text, rest, null),
               ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s8,
+                Space.screen,
+                Space.s16,
+              ),
+              child: actions,
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// The centred message, with [actions] under it when they are not pinned.
+  Widget _body(
+    BuildContext context,
+    FincyColors colors,
+    TextTheme text,
+    BoxConstraints box,
+    Widget? actions,
+  ) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(Space.s24),
+      child: ConstrainedBox(
+        // Fills a bounded parent so the content centres; never negative
+        // (a short slot, e.g. under the keyboard) and never infinite.
+        constraints: BoxConstraints(
+          minHeight: box.hasBoundedHeight
+              ? math.max(0, box.maxHeight - Space.s24 * 2)
+              : 0,
+        ),
+        child: Center(
+          child: Semantics(
+            liveRegion: liveRegion,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null)
+                  ExcludeSemantics(
+                    child: Icon(
+                      icon,
+                      size: Space.s48,
+                      color: iconColor ?? colors.text3,
+                    ),
+                  ),
+                ?leading,
+                if (icon != null || leading != null)
+                  const SizedBox(height: Space.s16),
+                if (title != null) ...[
+                  Text(
+                    title!,
+                    textAlign: TextAlign.center,
+                    style: text.titleLarge,
+                  ),
+                  const SizedBox(height: Space.s8),
+                ],
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: text.bodyMedium!.copyWith(color: colors.text2),
+                ),
+                if (busy && !MediaQuery.disableAnimationsOf(context)) ...[
+                  const SizedBox(height: Space.s16),
+                  ExcludeSemantics(
+                    child: SizedBox.square(
+                      dimension: Sizes.spinner,
+                      child: CircularProgressIndicator(
+                        strokeWidth: Sizes.spinnerStroke,
+                        color: colors.accent,
+                      ),
+                    ),
+                  ),
+                ],
+                if (actions != null) ...[
+                  const SizedBox(height: Space.s24),
+                  actions,
+                ],
+              ],
             ),
           ),
         ),

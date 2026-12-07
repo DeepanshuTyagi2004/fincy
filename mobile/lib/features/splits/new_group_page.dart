@@ -9,7 +9,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'pending_people.dart';
@@ -149,18 +149,12 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
         selected: _picked.contains(id),
         onSelected: (_) => _toggle(id),
       );
-      body = SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          Space.screen,
-          Space.s8,
-          Space.screen,
-          FincyContentInset.of(context) + Space.s16,
-        ),
-        child: Column(
+      body = PinnedBody(
+        body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            GlassPanel(
-              padding: const EdgeInsets.all(Space.s16),
+            FincyCard(
+              padding: FincyCard.inset,
               child: TextField(
                 controller: _group,
                 textCapitalization: TextCapitalization.sentences,
@@ -194,8 +188,8 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
             ],
             if (_adding) ...[
               const SizedBox(height: Space.s12),
-              GlassPanel(
-                padding: const EdgeInsets.all(Space.s16),
+              FincyCard(
+                padding: FincyCard.inset,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -225,8 +219,13 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
                 ),
               ),
             ],
+          ],
+        ),
+        actions: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
             if (_error != null) ...[
-              const SizedBox(height: Space.s12),
               Semantics(
                 liveRegion: true,
                 child: Text(
@@ -234,12 +233,12 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
                   style: text.bodyMedium!.copyWith(color: colors.error),
                 ),
               ),
+              const SizedBox(height: Space.s12),
             ],
             if (_notConnected) ...[
-              const SizedBox(height: Space.s12),
               NotConnectedNotice(onInvite: _busy ? null : _inviteInstead),
+              const SizedBox(height: Space.s12),
             ],
-            const SizedBox(height: Space.s16),
             FincyButton(
               label: l10n.splitsGroupCreate,
               onPressed: _busy ? null : _create,

@@ -8,6 +8,7 @@ import 'package:fincy/features/auth/sign_in_controller.dart';
 import 'package:fincy/features/auth/sign_in_service.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy_engine/fincy_engine.dart' show FincyEngine;
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +60,11 @@ Future<_Rig> _open(
   );
   return _Rig(rig, fake, engine, keys);
 }
+
+/// Whether the Send code button shows its progress.
+bool _sendBusy(WidgetTester tester) => tester
+    .widget<FincyButton>(find.widgetWithText(FincyButton, 'Send code'))
+    .busy;
 
 /// Opens the re-verify screen: it asks for the number and sends nothing yet.
 Future<void> _openReverify(WidgetTester tester) async {
@@ -113,7 +119,7 @@ void main() {
         expect(r.signIn.sent, isEmpty);
         await _sendCode(tester);
         expect(r.signIn.sent, ['+919876543210']);
-        expect(find.text('Sent to +919876543210'), findsOneWidget);
+        expect(find.text('Sent to +91 98765 43210'), findsOneWidget);
         expect(find.text('Change number'), findsOneWidget);
         await tester.tap(find.text('Change number'));
         await tester.pumpAndSettle();
@@ -129,11 +135,11 @@ void main() {
       await tester.enterText(find.byType(TextField), '9876543210');
       await tester.tap(find.text('Send code'));
       await tester.pump();
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(_sendBusy(tester), isTrue);
       signIn.holdSend!.complete();
       await tester.pumpAndSettle();
       expect(r.signIn.sent, ['+919876543210']);
-      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.text('Send code'), findsNothing, reason: 'on the code now');
     });
 
     shellTest('a number that is not 10 digits is refused before sending', (

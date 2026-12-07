@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/entries.dart';
 import '../support/pump_fincy.dart' show smallPhone;
 import '../support/shell_harness.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 
 const _tall = Size(390, 2000);
 final _premium = entitlementProvider.overrideWithValue(
@@ -52,6 +53,30 @@ final _entries = [
 ];
 
 void main() {
+  shellTest('summary card shows received and a Today header', (tester) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      reducedMotion: true,
+      initialLocation: '/transactions',
+      size: _tall,
+      overrides: [
+        ledgerOf([entry(id: 1, at: DateTime.utc(2026, 12, 9, 5))]),
+        monthSummaryProvider.overrideWith(
+          (ref, _) async => const MonthSummary(
+            spend: Paise(48600),
+            income: Paise(8500000),
+            needsReview: 0,
+          ),
+        ),
+      ],
+    );
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('+₹85,000 in'), findsOneWidget);
+    expect(find.text('1 payment'), findsOneWidget);
+  });
+
   shellTest('lists every transaction newest first from the ledger', (
     tester,
   ) async {
@@ -59,6 +84,7 @@ void main() {
     await pumpApp(
       tester,
       engine,
+      reducedMotion: true,
       initialLocation: '/transactions',
       size: _tall,
       overrides: [
@@ -71,6 +97,12 @@ void main() {
       expect(_row(id), findsOneWidget);
     }
     expect(find.byType(LockedCard), findsNothing);
+    // Day headers, and the month card above the list.
+    expect(find.text('Tue 8 Dec'), findsWidgets);
+    expect(find.text('Tue 1 Dec'), findsOneWidget);
+    expect(find.text('Month total'), findsOneWidget);
+    expect(find.text('Dec'), findsOneWidget);
+    expect(find.textContaining('payments'), findsOneWidget);
     expect(
       tester.getTopLeft(_row(1)).dy,
       lessThan(tester.getTopLeft(_row(5)).dy),
@@ -85,6 +117,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         size: _tall,
         settle: false,
@@ -101,6 +134,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         size: _tall,
         settle: false,
@@ -119,6 +153,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         size: _tall,
         settle: false,
@@ -142,6 +177,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         size: _tall,
         settle: false,
@@ -160,6 +196,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         size: _tall,
         overrides: [
@@ -191,6 +228,41 @@ void main() {
       await tester.pumpAndSettle();
       expect(_row(3), findsOneWidget);
       expect(_row(1), findsNothing);
+    });
+
+    shellTest('a typed search hides the month card so results lead', (
+      tester,
+    ) async {
+      await open(tester);
+      final card = find.byKey(const ValueKey('transactions-month-card'));
+      expect(card, findsOneWidget);
+      await tester.enterText(_search, 'swig');
+      await tester.pumpAndSettle();
+      expect(card, findsNothing);
+      // The first result sits right under the filters, above a keyboard.
+      expect(tester.getTopLeft(_row(1)).dy, lessThan(400));
+      await tester.enterText(_search, '  ');
+      await tester.pumpAndSettle();
+      expect(card, findsOneWidget);
+    });
+
+    shellTest('the search is a lit box and the header scrolls away', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(
+        find.ancestor(of: _search, matching: find.byType(FincyCard)),
+        findsOneWidget,
+      );
+      final field = tester.widget<TextField>(_search);
+      expect(field.decoration!.enabledBorder, isA<OutlineInputBorder>());
+      expect(
+        find.ancestor(
+          of: find.byType(BackButton),
+          matching: find.byType(CustomScrollView),
+        ),
+        findsOneWidget,
+      );
     });
 
     shellTest('no match shows an empty state that clears the filters', (
@@ -238,21 +310,25 @@ void main() {
 
     shellTest('date chips', (tester) async {
       await open(tester);
+      await tester.ensureVisible(find.text('Last month'));
       await tester.tap(find.text('Last month'));
       await tester.pumpAndSettle();
       expect(_row(4), findsOneWidget);
       expect(_row(1), findsNothing);
 
+      await tester.ensureVisible(find.text('This month'));
       await tester.tap(find.text('This month'));
       await tester.pumpAndSettle();
       expect(_row(1), findsOneWidget);
       expect(_row(4), findsNothing);
 
+      await tester.ensureVisible(find.text('Last 7 days'));
       await tester.tap(find.text('Last 7 days'));
       await tester.pumpAndSettle();
       expect(_row(1), findsOneWidget);
       expect(_row(2), findsNothing);
 
+      await tester.ensureVisible(find.text('Any date'));
       await tester.tap(find.text('Any date'));
       await tester.pumpAndSettle();
       expect(_row(2), findsOneWidget);
@@ -260,6 +336,7 @@ void main() {
 
     shellTest('filters combine', (tester) async {
       await open(tester);
+      await tester.ensureVisible(find.text('This month'));
       await tester.tap(find.text('This month'));
       await tester.tap(find.text('Spent'));
       await tester.enterText(_search, 'o');
@@ -280,7 +357,12 @@ void main() {
   group('search focus', () {
     shellTest('opens focused when asked', (tester) async {
       final engine = await openEngine(tester);
-      await pumpApp(tester, engine, overrides: [ledgerOf(_entries)]);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        overrides: [ledgerOf(_entries)],
+      );
       await tester.tap(find.byKey(const ValueKey('home-search')));
       await tester.pump(const Duration(seconds: 1)); // the caret blinks
       await tester.pump(const Duration(seconds: 1));
@@ -299,6 +381,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         overrides: [ledgerOf(_entries), _premium],
         size: _tall,
       );
@@ -315,6 +398,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         overrides: [ledgerOf(const [])],
       );
@@ -327,6 +411,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         settle: false,
         overrides: [ledgerProvider.overrideWith((ref) => const Stream.empty())],
@@ -340,6 +425,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         overrides: [
           _premium,
@@ -363,6 +449,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/transactions',
         overrides: [ledgerOf(_entries), _premium],
       );
@@ -384,6 +471,7 @@ void main() {
           await pumpApp(
             tester,
             engine,
+            reducedMotion: true,
             dark: dark,
             textScale: scale,
             size: smallPhone,

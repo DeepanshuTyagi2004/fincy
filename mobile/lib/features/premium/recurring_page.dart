@@ -13,12 +13,14 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
-import '../../widgets/list_row.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/locked_card.dart';
+import '../../widgets/list_row.dart';
 import '../../widgets/rings.dart';
+import '../../widgets/satellite.dart';
 import '../../widgets/states.dart';
 import 'premium_header.dart';
+import 'premium_previews.dart';
 import 'trends_data.dart';
 
 /// Recurring payments (Premium, decision #66): what Fincy found that repeats
@@ -31,28 +33,34 @@ class RecurringPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final premium = ref.watch(entitlementProvider).premium;
+    // The header scrolls with the content (prototype), so the rings and
+    // their chips never slide under a fixed bar and get cut off.
     return FincyScaffold(
-      body: Column(
-        children: [
-          PremiumHeader(title: l10n.recurringTitle),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s16,
-                Space.screen,
-                FincyContentInset.of(context) + Space.s16,
-              ),
-              child: premium
-                  ? const _RecurringBody()
-                  : LockedCard(
-                      title: l10n.recurringLockedTitle,
-                      benefit: l10n.recurringLockedBenefit,
-                      onUnlock: () => context.push(Routes.paywall),
-                    ),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          left: Space.screen,
+          right: Space.screen,
+          bottom: FincyContentInset.of(context) + Space.s16,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PremiumHeader(
+              title: l10n.recurringTitle,
+              padding: PremiumHeader.scrollPadding,
             ),
-          ),
-        ],
+            const SizedBox(height: Space.s16),
+            if (premium)
+              const _RecurringBody()
+            else
+              LockedCard(
+                title: l10n.recurringLockedTitle,
+                benefit: l10n.recurringLockedBenefit,
+                onUnlock: () => context.push(Routes.paywall),
+                preview: const RecurringLockPreview(),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -81,18 +89,57 @@ class _RecurringBody extends ConsumerWidget {
             ),
           ),
           data: (items) => items.isEmpty
-              ? GlassPanel(
-                  child: SizedBox(
-                    height: Sizes.emptyCardHeight,
-                    child: EmptyState(
-                      icon: Icons.autorenew_rounded,
-                      title: l10n.recurringEmptyTitle,
-                      message: l10n.recurringEmptyMessage,
-                    ),
-                  ),
-                )
+              ? const _RecurringEmpty()
               : _RecurringData(items: items),
         );
+  }
+}
+
+/// Nothing found yet: the same rings hero as the list, with the lone icon and
+/// the explanation under it, so the screen keeps its shape.
+class _RecurringEmpty extends StatelessWidget {
+  const _RecurringEmpty();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final colors = context.fincyColors;
+    return Entrance(
+      index: 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Rings(
+              size: PremiumTokens.recurringRings,
+              center: ExcludeSemantics(
+                child: Icon(
+                  Icons.autorenew_rounded,
+                  size: Sizes.heroTileIcon,
+                  color: colors.accent,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.s24),
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.recurringEmptyTitle,
+              textAlign: TextAlign.center,
+              style: text.titleLarge,
+            ),
+          ),
+          const SizedBox(height: Space.s8),
+          Text(
+            l10n.recurringEmptyMessage,
+            textAlign: TextAlign.center,
+            style: text.bodyMedium!.copyWith(color: colors.text2),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -115,6 +162,21 @@ class _RecurringData extends StatelessWidget {
           child: Center(
             child: Rings(
               size: PremiumTokens.recurringRings,
+              satellites: [
+                for (final (i, r)
+                    in items.take(PremiumTokens.maxSatellites).indexed)
+                  RingSatellite(
+                    angle: i * 360 / PremiumTokens.maxSatellites,
+                    ring: PremiumTokens.satelliteRing,
+                    child: Satellite(
+                      leading: const Icon(
+                        Icons.autorenew_rounded,
+                        size: Sizes.pillIcon,
+                      ),
+                      label: r.payee.split(' ').first,
+                    ),
+                  ),
+              ],
               center: Padding(
                 padding: const EdgeInsets.all(Space.s16),
                 child: FittedBox(
@@ -148,8 +210,8 @@ class _RecurringData extends StatelessWidget {
         const SizedBox(height: Space.s16),
         Entrance(
           index: 1,
-          child: GlassPanel(
-            padding: const EdgeInsets.symmetric(horizontal: Space.s16),
+          child: FincyCard(
+            padding: const EdgeInsets.symmetric(horizontal: LitTokens.padX),
             child: Column(
               children: [
                 for (final r in items)

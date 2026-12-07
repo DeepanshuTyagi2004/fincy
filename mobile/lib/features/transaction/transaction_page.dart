@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -13,7 +14,7 @@ import '../../widgets/dot_matrix.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/states.dart';
 import '../../app/routes.dart';
@@ -21,6 +22,7 @@ import '../splits/more_sheet.dart';
 import '../splits/new_split_page.dart';
 import 'category_sheet.dart';
 import 'entry_display.dart';
+import '../shell/fincy_snack.dart';
 
 /// One transaction, pushed above the shell. An id that is not in the ledger
 /// shows a not-found state with a way home.
@@ -32,25 +34,38 @@ class TransactionPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final ledger = ref.watch(ledgerProvider);
+    // The More menu acts on the payment, so it shows only once there is one.
+    final found = ledger.value?.where((e) => e.id == id).firstOrNull;
+    // A full-screen state keeps its button at the bottom, above the home
+    // indicator, like the detail's own buttons.
+    Widget pinned(Widget state) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      child: state,
+    );
 
     final Widget content = ledger.when(
       loading: () => LoadingState(message: l10n.homeLoading),
-      error: (_, _) => ErrorState(
-        title: l10n.homeErrorTitle,
-        message: l10n.homeErrorMessage,
-        actionLabel: l10n.homeErrorRetry,
-        onAction: () => ref.invalidate(ledgerProvider),
+      error: (_, _) => pinned(
+        ErrorState(
+          title: l10n.homeErrorTitle,
+          message: l10n.homeErrorMessage,
+          actionLabel: l10n.homeErrorRetry,
+          onAction: () => ref.invalidate(ledgerProvider),
+          pinAction: true,
+        ),
       ),
       data: (entries) {
         final matches = entries.where((e) => e.id == id);
         if (matches.isEmpty) {
-          return ErrorState(
-            title: l10n.txnNotFoundTitle,
-            message: l10n.txnNotFoundMessage,
-            actionLabel: l10n.notFoundAction,
-            onAction: () => context.go('/home'),
+          return pinned(
+            ErrorState(
+              title: l10n.txnNotFoundTitle,
+              message: l10n.txnNotFoundMessage,
+              actionLabel: l10n.notFoundAction,
+              onAction: () => context.go('/home'),
+              pinAction: true,
+            ),
           );
         }
         return _Detail(
@@ -74,12 +89,8 @@ class TransactionPage extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.glass,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.glassLine),
-                  ),
+                FincyCard(
+                  radius: Radii.pill,
                   child: SizedBox.square(
                     dimension: Space.minTarget,
                     child: BackButton(
@@ -102,22 +113,22 @@ class TransactionPage extends ConsumerWidget {
                     ),
                   ),
                 ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.glass,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.glassLine),
-                  ),
-                  child: SizedBox.square(
-                    dimension: Space.minTarget,
-                    child: IconButton(
-                      key: const ValueKey('txn-more'),
-                      tooltip: l10n.splitsMoreLabel,
-                      icon: const Icon(Icons.more_horiz_rounded),
-                      onPressed: () => _more(context, ref, ledger.value),
+                if (found != null)
+                  FincyCard(
+                    radius: Radii.pill,
+                    child: SizedBox.square(
+                      dimension: Space.minTarget,
+                      child: IconButton(
+                        key: const ValueKey('txn-more'),
+                        tooltip: l10n.splitsMoreLabel,
+                        icon: const Icon(Icons.more_horiz_rounded),
+                        onPressed: () => _more(context, ref, found),
+                      ),
                     ),
-                  ),
-                ),
+                  )
+                else
+                  // Keeps the title centred.
+                  const SizedBox.square(dimension: Space.minTarget),
               ],
             ),
           ),
@@ -132,15 +143,13 @@ extension on TransactionPage {
   Future<void> _more(
     BuildContext context,
     WidgetRef ref,
-    List<LedgerEntry>? entries,
+    LedgerEntry found,
   ) async {
-    final matches = entries?.where((e) => e.id == id);
-    final found = matches == null || matches.isEmpty ? null : matches.first;
     final action = await showMoreSheet(
       context,
-      canChangeCategory: found != null && _rulePattern(found) != null,
+      canChangeCategory: _rulePattern(found) != null,
     );
-    if (!context.mounted || action == null || found == null) return;
+    if (!context.mounted || action == null) return;
     switch (action) {
       case MoreAction.changeCategory:
         await _changeCategory(context, ref, found);
@@ -160,9 +169,22 @@ Future<void> _changeCategory(
   LedgerEntry entry,
 ) async {
   final pattern = _rulePattern(entry)!;
-  final category = await showCategorySheet(context);
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final category = await showCategorySheet(context, entry);
   if (category == null) return;
-  await ref.read(engineProvider).upsertRule(pattern, category);
+  final String message;
+  try {
+    await ref.read(engineProvider).upsertRule(pattern, category);
+    message = l10n.txnCategoryChanged(
+      entry.payeeName(l10n),
+      categoryLabel(l10n, category),
+    );
+  } on Object {
+    showFincySnack(messenger, l10n.txnCategoryFailed);
+    return;
+  }
+  showFincySnack(messenger, message);
 }
 
 /// Opens the split screen with this payment's amount and payee.
@@ -218,124 +240,180 @@ class _Detail extends StatelessWidget {
       ),
     };
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        Space.screen,
-        Space.s16,
-        Space.screen,
-        FincyContentInset.of(context) + Space.s16,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Entrance(
-            index: 0,
+    final manual = entry.isManual;
+    final category = entry.ledgerClass == LedgerClass.spend
+        ? categoryLabel(l10n, entry.category)
+        : null;
+
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              Space.screen,
+              Space.s16,
+              Space.screen,
+              Space.s16,
+            ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.surface2,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.line),
+                Entrance(
+                  index: 0,
+                  child: Column(
+                    children: [
+                      FincyCard(
+                        radius: Radii.pill,
+                        child: SizedBox.square(
+                          dimension: Sizes.heroTile,
+                          child: Icon(
+                            entry.icon,
+                            size: Sizes.heroTileIcon,
+                            color: colors.text,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: Space.s12),
+                      Text(
+                        entry.payeeName(l10n),
+                        textAlign: TextAlign.center,
+                        maxLines: Sizes.payeeMaxLines,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleLarge,
+                      ),
+                      const SizedBox(height: Space.s4),
+                      AmountText(
+                        entry.amount,
+                        sign: entry.sign,
+                        paise: true,
+                        size: AmountSize.hero,
+                        alignment: Alignment.center,
+                      ),
+                      const SizedBox(height: Space.s12),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: Space.s8,
+                        runSpacing: Space.s8,
+                        children: [
+                          FincyPill(label: directionLabel, icon: directionIcon),
+                          if (category != null)
+                            FincyPill(label: category, icon: Icons.tag_rounded),
+                        ],
+                      ),
+                    ],
                   ),
-                  child: SizedBox.square(
-                    dimension: Sizes.heroTile,
-                    child: Icon(
-                      entry.icon,
-                      size: Sizes.heroTileIcon,
-                      color: colors.text,
+                ),
+                const SizedBox(height: Space.s24),
+                Entrance(
+                  index: 1,
+                  child: FincyCard(
+                    child: Column(
+                      children: [
+                        _DetailRow(
+                          icon: Icons.schedule_rounded,
+                          label: l10n.txnWhen,
+                          value: l10n.txnWhenValue(
+                            formatIstDate(entry.occurredAt),
+                            formatIstTime(entry.occurredAt),
+                          ),
+                        ),
+                        if (!manual)
+                          _DetailRow(
+                            icon: Icons.account_balance_outlined,
+                            label: accountLabel,
+                            value: account,
+                          ),
+                        if (!manual)
+                          _DetailRow(
+                            icon: Icons.north_east_rounded,
+                            label: l10n.txnMethod,
+                            value: entry.methodLabel(l10n),
+                          ),
+                        _DetailRow(
+                          icon: Icons.chat_bubble_outline_rounded,
+                          label: l10n.txnSource,
+                          value: manual
+                              ? l10n.txnSourceManual
+                              : l10n.txnSourceValue,
+                          last: true,
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                const SizedBox(height: Space.s12),
-                Text(
-                  entry.payeeName(l10n),
-                  textAlign: TextAlign.center,
-                  maxLines: Sizes.payeeMaxLines,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleLarge,
-                ),
-                const SizedBox(height: Space.s4),
-                AmountText(
-                  entry.amount,
-                  sign: entry.sign,
-                  paise: true,
-                  size: AmountSize.hero,
-                  alignment: Alignment.center,
-                ),
-                const SizedBox(height: Space.s12),
-                FincyPill(label: directionLabel, icon: directionIcon),
+                if (entry.payee != null) ...[
+                  const SizedBox(height: Space.s12),
+                  Entrance(
+                    index: 2,
+                    child: _PayeeMonth(entry: entry, all: all, now: now),
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: Space.s24),
-          Entrance(
-            index: 1,
-            child: GlassPanel(
-              child: Column(
-                children: [
-                  _DetailRow(
-                    icon: Icons.schedule_rounded,
-                    label: l10n.txnWhen,
-                    value: l10n.txnWhenValue(
-                      formatIstDate(entry.occurredAt),
-                      formatIstTime(entry.occurredAt),
-                    ),
-                  ),
-                  _DetailRow(
-                    icon: Icons.account_balance_outlined,
-                    label: accountLabel,
-                    value: account,
-                  ),
-                  _DetailRow(
-                    icon: Icons.north_east_rounded,
-                    label: l10n.txnMethod,
-                    value: entry.methodLabel(l10n),
-                  ),
-                  _DetailRow(
-                    icon: Icons.chat_bubble_outline_rounded,
-                    label: l10n.txnSource,
-                    value: l10n.txnSourceValue,
-                    last: true,
-                  ),
-                ],
-              ),
-            ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            Space.screen,
+            Space.s8,
+            Space.screen,
+            Space.s16 + MediaQuery.paddingOf(context).bottom,
           ),
-          if (entry.payee != null) ...[
-            const SizedBox(height: Space.s12),
-            Entrance(
-              index: 2,
-              child: _PayeeMonth(entry: entry, all: all, now: now),
-            ),
-          ],
-          const SizedBox(height: Space.s16),
-          Entrance(
-            index: 3,
-            child: ButtonPair(
-              secondary: FincyButton(
-                label: l10n.txnChangeCategory,
-                kind: FincyButtonKind.secondary,
-                onPressed: onChangeCategory,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Actions(
+                change: FincyButton(
+                  label: l10n.txnChangeCategory,
+                  kind: FincyButtonKind.secondary,
+                  onPressed: onChangeCategory,
+                ),
+                split: FincyButton(
+                  label: l10n.txnSplitThis,
+                  onPressed: () => _startSplit(context, entry),
+                ),
               ),
-              primary: FincyButton(
-                label: l10n.txnSplitThis,
-                onPressed: () => _startSplit(context, entry),
-              ),
-            ),
+              if (onChangeCategory == null) ...[
+                const SizedBox(height: Space.s8),
+                Text(
+                  l10n.txnNoCategoryRule,
+                  textAlign: TextAlign.center,
+                  style: text.bodySmall!.copyWith(color: colors.text3),
+                ),
+              ],
+            ],
           ),
-          if (onChangeCategory == null) ...[
-            const SizedBox(height: Space.s8),
-            Text(
-              l10n.txnNoCategoryRule,
-              textAlign: TextAlign.center,
-              style: text.bodySmall!.copyWith(color: colors.text3),
-            ),
-          ],
-        ],
-      ),
+        ),
+      ],
     );
   }
+}
+
+/// Change category and Split this side by side, the longer label getting the
+/// wider half; stacked at large text sizes.
+class _Actions extends StatelessWidget {
+  const _Actions({required this.change, required this.split});
+
+  final Widget change;
+  final Widget split;
+
+  @override
+  Widget build(BuildContext context) => stackButtons(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            change,
+            const SizedBox(height: Space.s12),
+            split,
+          ],
+        )
+      : Row(
+          children: [
+            Expanded(flex: 3, child: change),
+            const SizedBox(width: Space.s12),
+            Expanded(flex: 2, child: split),
+          ],
+        );
 }
 
 class _DetailRow extends StatelessWidget {
@@ -363,36 +441,42 @@ class _DetailRow extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: Space.s16,
+            horizontal: LitTokens.padX,
             vertical: Space.s12,
           ),
-          child: Row(
-            children: [
-              ExcludeSemantics(
-                child: Icon(
-                  icon,
-                  size: Sizes.detailRowIcon,
-                  color: colors.text2,
+          child: LayoutBuilder(
+            builder: (context, box) => Row(
+              children: [
+                ExcludeSemantics(
+                  child: Icon(
+                    icon,
+                    size: Sizes.detailRowIcon,
+                    color: colors.text2,
+                  ),
                 ),
-              ),
-              const SizedBox(width: Space.s12),
-              // Label and value share the width, so neither squeezes the other
-              // to nothing at large text sizes.
-              Flexible(
-                child: Text(
-                  label,
-                  style: text.bodySmall!.copyWith(color: colors.text2),
+                const SizedBox(width: Space.s12),
+                // The label takes what it needs up to a share of the row; the
+                // value gets the rest, so a date does not wrap beside a short
+                // label.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: box.maxWidth * Sizes.rowTrailingShare,
+                  ),
+                  child: Text(
+                    label,
+                    style: text.bodySmall!.copyWith(color: colors.text2),
+                  ),
                 ),
-              ),
-              const SizedBox(width: Space.s12),
-              Expanded(
-                child: Text(
-                  value,
-                  textAlign: TextAlign.end,
-                  style: text.titleSmall,
+                const SizedBox(width: Space.s12),
+                Expanded(
+                  child: Text(
+                    value,
+                    textAlign: TextAlign.end,
+                    style: text.titleSmall,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -446,8 +530,8 @@ class _PayeeMonth extends StatelessWidget {
         : l10n.txnPayeeInMonth(payee, monthName(when.month, locale));
     final summary = l10n.txnPayeeSummary(formatRupees(total), count);
 
-    return GlassPanel(
-      padding: const EdgeInsets.all(Space.s16),
+    return FincyCard(
+      padding: FincyCard.inset,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

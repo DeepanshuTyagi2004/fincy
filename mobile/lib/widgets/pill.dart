@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/tokens.dart';
+import 'fincy_card.dart';
 
 /// A small rounded label with an optional icon (the prototype's `.pill`).
 /// Wraps to a second line rather than overflow at large text sizes.
@@ -14,12 +15,8 @@ class FincyPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.glass,
-        borderRadius: BorderRadius.circular(Radii.pill),
-        border: Border.all(color: colors.glassLine),
-      ),
+    return FincyCard(
+      radius: Radii.pill,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: Sizes.pillHeight),
         child: Padding(

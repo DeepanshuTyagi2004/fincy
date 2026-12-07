@@ -62,18 +62,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String comingSoonTitle(String feature) {
-    return '$feature is coming soon';
-  }
-
-  @override
-  String get comingSoonBody =>
-      'We are still building this. Everything else keeps working.';
-
-  @override
-  String get comingSoonClose => 'Close';
-
-  @override
   String get transactionTitle => 'Transaction';
 
   @override
@@ -117,6 +105,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get homeEmptyMessage =>
       'New bank messages show up here once Fincy has read them.';
+
+  @override
+  String get homeEmptyAdd => 'Add a transaction';
 
   @override
   String get homeEmptyIos => 'SMS tracking on iPhone comes later.';
@@ -308,12 +299,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get insightsOverviewTitle => 'Spending overview';
 
   @override
-  String get insightsCategoriesTitle =>
-      'Categories arrive with the next update';
+  String get insightsCategoriesTitle => 'Nothing to show yet';
 
   @override
   String get insightsCategoriesMessage =>
-      'Spending by category shows here once Fincy can sort your transactions.';
+      'Where your money went shows here once this month has transactions.';
 
   @override
   String get insightsLoading => 'Adding up this month';
@@ -542,8 +532,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String budgetsOver(String amount) {
-    return 'Over by $amount';
+    return '$amount over';
   }
+
+  @override
+  String budgetsMonthProgress(String month, int day, int days) {
+    return '$month · $day of $days days';
+  }
+
+  @override
+  String budgetsLeftOf(String limit) {
+    return 'left of $limit';
+  }
+
+  @override
+  String budgetsOverLimit(String limit) {
+    return 'over your $limit limit';
+  }
+
+  @override
+  String budgetsPerDay(String amount, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'About $amount a day for $_temp0';
+  }
+
+  @override
+  String get budgetsOverPill => 'Over budget';
+
+  @override
+  String get budgetsLockedTitle => 'Category budgets are on Premium';
+
+  @override
+  String get budgetsLockedBenefit =>
+      'Set a limit for food, travel and more, and watch each one fill up.';
+
+  @override
+  String get budgetNewCategoryHint =>
+      'Overall is free. Pick a category with Premium.';
 
   @override
   String get budgetNewTitle => 'New budget';
@@ -726,6 +756,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editProfileSave => 'Save';
+
+  @override
+  String get editProfileSaving => 'Saving…';
+
+  @override
+  String profileRingOf(int total) {
+    return 'of $total';
+  }
+
+  @override
+  String get profileRulesRing => 'rules';
 
   @override
   String get banksEmptyTitle => 'No accounts yet';
@@ -922,15 +963,130 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDelete => 'Delete account';
 
   @override
-  String get notificationsBody =>
-      'Fincy reads payment notifications only when you allow it in your phone settings.';
+  String get amountHiddenLabel => 'Amount hidden';
 
   @override
-  String get importSectionBody =>
-      'Statement import is coming in a later update.';
+  String get settingsHideAmounts => 'Hide amounts on Home';
 
   @override
-  String get exportSectionBody => 'Data export is coming in a later update.';
+  String get settingsHideAmountsSub => 'Shows ₹ •••• until you tap the total';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get aboutVersion => 'Version';
+
+  @override
+  String get aboutLicences => 'Open-source licences';
+
+  @override
+  String get aboutPrivacyPolicy => 'Privacy policy';
+
+  @override
+  String get aboutTerms => 'Terms of use';
+
+  @override
+  String get aboutLinkFailed => 'Could not open the link.';
+
+  @override
+  String get planManage => 'Manage subscription';
+
+  @override
+  String get planManageFailed => 'Could not open the store page.';
+
+  @override
+  String get planRestore => 'Restore purchases';
+
+  @override
+  String get planRestoring => 'Restoring...';
+
+  @override
+  String get planRestoreSuccess => 'Premium restored.';
+
+  @override
+  String get planRestoreNone => 'No purchases found for this store account.';
+
+  @override
+  String get planRestoreError => 'Could not restore. Try again.';
+
+  @override
+  String get planRestoreOwned =>
+      'That purchase belongs to another Fincy account.';
+
+  @override
+  String get notifyIntro =>
+      'Choose which notices Fincy puts in your inbox. Alerts on your lock screen follow your phone settings.';
+
+  @override
+  String get notifyPayments => 'Payments';
+
+  @override
+  String get notifyPaymentsSub => 'Money in and out, as Fincy reads it';
+
+  @override
+  String get notifyBudgets => 'Budget alerts';
+
+  @override
+  String get notifyBudgetsSub => 'When a budget is close or over';
+
+  @override
+  String get notifySplits => 'Splits';
+
+  @override
+  String get notifySplitsSub => 'Requests, reminders and settle-ups';
+
+  @override
+  String get notifySecurity => 'Security';
+
+  @override
+  String get notifySecuritySub => 'Sign-ins and changes to your account';
+
+  @override
+  String get importSectionIntro =>
+      'Fincy reads your bank messages on this phone and adds the payments it finds.';
+
+  @override
+  String get importSectionIos =>
+      'An iPhone has no SMS inbox to read. Add payments by hand or with Shortcuts.';
+
+  @override
+  String get importSectionIdle => 'No import has run in this session.';
+
+  @override
+  String get importSectionRunning => 'Importing...';
+
+  @override
+  String get importAgain => 'Import again';
+
+  @override
+  String get exportIntro =>
+      'Save your ledger as a CSV file for a spreadsheet. Amounts are in rupees and dates are in IST.';
+
+  @override
+  String get exportAction => 'Export as CSV';
+
+  @override
+  String get exportBusy => 'Preparing...';
+
+  @override
+  String get exportFailed => 'Could not export. Try again.';
+
+  @override
+  String exportCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString transactions',
+      one: '1 transaction',
+      zero: 'No transactions to export',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get privacyBody =>
@@ -1041,13 +1197,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String yearBestMonth(String month, int days) {
-    return 'Best month: $month, $days days';
+  String get yearBestMonthLabel => 'Best month';
+
+  @override
+  String yearBestMonthValue(String month, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$month · $_temp0';
   }
 
   @override
-  String yearLongestStreak(int days) {
-    return 'Longest streak: $days days';
+  String get yearLongestStreakLabel => 'Longest streak';
+
+  @override
+  String yearStreakValue(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1148,6 +1322,43 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get transactionsLockedBenefit =>
       'Free shows the last 3 months. Premium keeps your full history.';
+
+  @override
+  String inboxNewCount(int count) {
+    return '$count new';
+  }
+
+  @override
+  String inboxTotalCount(int count) {
+    return '$count total';
+  }
+
+  @override
+  String get transactionsMonthTotal => 'Month total';
+
+  @override
+  String transactionsMonthIn(String amount) {
+    return '$amount in';
+  }
+
+  @override
+  String transactionsMonthPayments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get transactionsToday => 'Today';
+
+  @override
+  String transactionsMonthLabel(String month, int day, int days) {
+    return '$month, day $day of $days';
+  }
 
   @override
   String get inboxTitle => 'Inbox';
@@ -1383,6 +1594,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockBody => 'Use your fingerprint, face or phone PIN to continue.';
 
   @override
+  String get lockWelcome => 'Welcome back';
+
+  @override
+  String get lockCardTitle => 'Touch to unlock';
+
+  @override
   String get lockButton => 'Unlock';
 
   @override
@@ -1462,6 +1679,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paywallFootnote => 'Cancel anytime in your store account.';
 
   @override
+  String get paywallTerms => 'Terms';
+
+  @override
+  String get termsTitle => 'Terms';
+
+  @override
+  String get termsPlaceholder =>
+      'Placeholder text. The final terms replace this page before release.';
+
+  @override
+  String get termsBody =>
+      'Fincy keeps your payments, categories and splits on this phone. Premium is billed by your store account and renews until you cancel it there. You can restore a purchase on any phone signed in to the same store account.';
+
+  @override
   String get paywallFallbackNote =>
       'The store did not give prices. Standard prices are shown.';
 
@@ -1497,11 +1728,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trendsLockedTitle => 'Trends are on Premium';
 
   @override
+  String get premiumFreeShows => 'Free shows';
+
+  @override
+  String get premiumPremiumShows => 'Premium shows';
+
+  @override
+  String get trendsCompareFree => '3 months';
+
+  @override
+  String get trendsComparePremium => '12 months';
+
+  @override
   String get trendsLockedBenefit =>
       'See a year of spending and your cash flow month by month.';
 
   @override
-  String get trendsSpentInYear => 'Spent in the last 12 months';
+  String get trendsSpentInYear => 'Last 12 months';
 
   @override
   String get trendsEachMonth => 'Spent each month';
@@ -1532,6 +1775,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get trendsErrorMessage =>
       'Your payments are safe. Try again in a moment.';
+
+  @override
+  String get trendsEmptyTitle => 'No spending to chart yet';
+
+  @override
+  String get trendsEmptyMessage =>
+      'Your months fill in here as Fincy finds your payments.';
 
   @override
   String get recurringTitle => 'Recurring';
@@ -2039,4 +2289,415 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsNotConnectedAction => 'Invite with a code';
+
+  @override
+  String get firstRunSampleBank => 'HDFC ••4821';
+
+  @override
+  String get firstRunSampleSpend => 'Swiggy';
+
+  @override
+  String get firstRunSampleSpendAmount => '−₹486';
+
+  @override
+  String get firstRunSampleFriend => 'Rohan';
+
+  @override
+  String get firstRunSampleFriend2 => 'Priya';
+
+  @override
+  String get firstRunSampleFriendAmount => '+₹1,240';
+
+  @override
+  String get firstRunSampleSplit => 'Split 3 ways';
+
+  @override
+  String get firstRunSampleBank2 => 'ICICI';
+
+  @override
+  String get swipesSmsSource => 'HDFCBK · SMS';
+
+  @override
+  String get swipesSmsTime => '8:42 PM';
+
+  @override
+  String get swipesSmsText =>
+      'HDFC: Rs 486 debited from a/c ••4821 to VPA swiggy@icici.';
+
+  @override
+  String get swipesParsedMeta => 'Food · HDFC ••4821';
+
+  @override
+  String get swipesCatFuel => 'Fuel';
+
+  @override
+  String get swipesCatTravel => 'Travel';
+
+  @override
+  String get swipesCatShopping => 'Shopping';
+
+  @override
+  String get swipesCatBills => 'Bills';
+
+  @override
+  String get swipesAlsoSorted => 'Also sorted today';
+
+  @override
+  String get swipesSampleUber => 'Uber';
+
+  @override
+  String get swipesSampleUberMeta => 'Transport';
+
+  @override
+  String get swipesSampleUberAmount => '−₹212';
+
+  @override
+  String get swipesSampleBescom => 'BESCOM';
+
+  @override
+  String get swipesSampleBescomMeta => 'Bills';
+
+  @override
+  String get swipesSampleBescomAmount => '−₹2,430';
+
+  @override
+  String get swipesOnPhone => 'On this phone';
+
+  @override
+  String get swipesAmountsHidden => 'Amounts hidden';
+
+  @override
+  String get swipesNeverUploaded => 'Never uploaded';
+
+  @override
+  String get disclosureChipBank => 'Bank alerts';
+
+  @override
+  String get disclosureChipOtp => 'OTPs';
+
+  @override
+  String get disclosureChipChats => 'Chats';
+
+  @override
+  String get disclosureReadsHead => 'Reads';
+
+  @override
+  String get disclosureNeverHead => 'Never reads';
+
+  @override
+  String get shortcutsChipSms => 'Bank SMS';
+
+  @override
+  String get notifChipSplit => 'Split prompts';
+
+  @override
+  String get importMessagesRead => 'messages read';
+
+  @override
+  String get importPaymentsFound => 'payments found';
+
+  @override
+  String get importAlreadySaved => 'already saved';
+
+  @override
+  String get importFailedChipSaved => 'Saved so far';
+
+  @override
+  String get importFailedChipRetry => 'Retries on open';
+
+  @override
+  String get importRetrying => 'Trying again';
+
+  @override
+  String get importStillFailed => 'Still couldn\'t read your messages';
+
+  @override
+  String importStillFailedAt(String message, String time) {
+    return '$message · $time';
+  }
+
+  @override
+  String get importChipOff => 'SMS off';
+
+  @override
+  String get importChipAndroid => 'Android';
+
+  @override
+  String get importStillWorks => 'Still works without SMS';
+
+  @override
+  String get importWorksAdd => 'Add payments yourself';
+
+  @override
+  String get importWorksAddBody => 'Cash and card, in a few taps.';
+
+  @override
+  String get importWorksSplit => 'Split with friends';
+
+  @override
+  String get importWorksSplitBody => 'Groups and balances as usual.';
+
+  @override
+  String get importWorksBudgets => 'Budgets';
+
+  @override
+  String get importWorksBudgetsBody => 'Set limits and track them.';
+
+  @override
+  String profileMoodUnder(String amount) {
+    return 'Calm month. You\'re $amount under budget.';
+  }
+
+  @override
+  String profileMoodOver(String amount) {
+    return 'You\'re $amount over budget this month.';
+  }
+
+  @override
+  String get profileMoodStarting =>
+      'Add a few payments and Fincy will read your month.';
+
+  @override
+  String get profileMoodSaver =>
+      'You are keeping a good share of what comes in.';
+
+  @override
+  String get profileMoodBalanced =>
+      'Money in and money out are close this month.';
+
+  @override
+  String get profileMoodTight =>
+      'A tight month: most of what came in went out.';
+
+  @override
+  String get profileMoodOver2 => 'You spent more than came in this month.';
+
+  @override
+  String get profileYearHead => 'Your year in dots';
+
+  @override
+  String get profileYearHint => 'Spend vs budget';
+
+  @override
+  String get profileYearStripLabel =>
+      'Your year in dots: days under budget in each month.';
+
+  @override
+  String get profileMilestonesHead => 'Milestones';
+
+  @override
+  String profileMilestonesCount(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get rulesHead => 'What Fincy learned';
+
+  @override
+  String rulesFromYou(int count) {
+    return '$count from you';
+  }
+
+  @override
+  String rulesSharedCount(int count) {
+    return '$count shared';
+  }
+
+  @override
+  String get rulesLearnedYou => 'Learned from you';
+
+  @override
+  String get rulesLearnedShared => 'Shared by other Fincy users';
+
+  @override
+  String rulesEditTooltip(String pattern) {
+    return 'Change category for $pattern';
+  }
+
+  @override
+  String get rulesRemoveLabel => 'Remove';
+
+  @override
+  String rulesEditTitle(String pattern) {
+    return 'Move $pattern to';
+  }
+
+  @override
+  String get inviteShare => 'Share invite';
+
+  @override
+  String inviteShareText(String code) {
+    return 'Join me on Fincy and we both get 30 days of Premium. Use my code $code.';
+  }
+
+  @override
+  String get upiSelfNote =>
+      'Payments between your own IDs are self-transfers, not spending.';
+
+  @override
+  String get languagePreview => 'Preview';
+
+  @override
+  String get inviteOneMonth => '1 month';
+
+  @override
+  String get notificationsBody =>
+      'Fincy reads payment notifications only when you allow it in your phone settings.';
+
+  @override
+  String get importSectionBody =>
+      'Statement import is coming in a later update.';
+
+  @override
+  String get exportSectionBody => 'Data export is coming in a later update.';
+
+  @override
+  String insightsSliceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categories',
+      one: '1 category',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String insightsSliceLabel(String name, int percent, String amount) {
+    return '$name, $percent percent, $amount';
+  }
+
+  @override
+  String get weekPill => 'Week';
+
+  @override
+  String get addTitle => 'Add expense';
+
+  @override
+  String get addAmountLabel => 'Amount in rupees';
+
+  @override
+  String addAmountValue(String amount) {
+    return '$amount rupees';
+  }
+
+  @override
+  String get addCategoryLabel => 'Category';
+
+  @override
+  String get addBackspace => 'Delete last digit';
+
+  @override
+  String get addSave => 'Save';
+
+  @override
+  String get addSaving => 'Saving';
+
+  @override
+  String addSaved(String amount) {
+    return 'Added $amount';
+  }
+
+  @override
+  String get addSaveFailed => 'Could not save this expense. Try again.';
+
+  @override
+  String get txnSourceManual => 'Added by you';
+
+  @override
+  String txnCategoryChanged(String payee, String category) {
+    return 'Saved. Payments to $payee are now $category.';
+  }
+
+  @override
+  String get txnCategoryFailed => 'Could not save the category. Try again.';
+
+  @override
+  String txnCategorySheetNote(String payee) {
+    return 'Every payment to $payee will use the category you pick from now on.';
+  }
+
+  @override
+  String txnCategorySheetWhen(String date) {
+    return 'Payment on $date';
+  }
+
+  @override
+  String txnCategorySheetTo(String payee) {
+    return 'to $payee';
+  }
+
+  @override
+  String addWhen(String date) {
+    return 'Dated today, $date';
+  }
+
+  @override
+  String get otpResendLabel => 'Resend code in';
+
+  @override
+  String get importDoneHead => 'You\'re all set';
+
+  @override
+  String get importDoneBody => 'Your payments are ready. Welcome to Fincy.';
+
+  @override
+  String get swipesOwedHead => 'Owed to you';
+
+  @override
+  String get swipesSampleDinner => 'Dinner';
+
+  @override
+  String get swipesSampleCab => 'Cab';
+
+  @override
+  String get swipesPrivacyHead => 'What stays private';
+
+  @override
+  String get swipesPrivacyRead => 'Message text';
+
+  @override
+  String get swipesPrivacyReadBody => 'Stays on this phone';
+
+  @override
+  String get swipesPrivacyHide => 'Amounts';
+
+  @override
+  String get swipesPrivacyHideBody => 'Hidden with one switch';
+
+  @override
+  String insightsShareOfMonth(int percent, String month) {
+    return '$percent% of $month';
+  }
+
+  @override
+  String insightsChange(int percent, String month) {
+    return '$percent% vs $month';
+  }
+
+  @override
+  String insightsChangeNone(String month) {
+    return 'Nothing in $month';
+  }
+
+  @override
+  String insightsChangeUp(int percent, String month) {
+    return 'Up $percent percent on $month';
+  }
+
+  @override
+  String insightsChangeDown(int percent, String month) {
+    return 'Down $percent percent on $month';
+  }
+
+  @override
+  String insightsChangeSame(String month) {
+    return 'Same as $month';
+  }
+
+  @override
+  String get insightsPiesSpent => 'Spending by category';
+
+  @override
+  String get insightsPiesReceived => 'Income by payer';
 }

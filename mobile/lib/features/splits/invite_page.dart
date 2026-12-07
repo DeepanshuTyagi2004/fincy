@@ -6,11 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/format.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
+import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import 'invites.dart';
 import 'splits_repository.dart';
@@ -159,41 +161,48 @@ class _Code extends StatelessWidget {
     // Two groups of four read and dictate more easily than eight in a row.
     final half = code.length ~/ 2;
     final spaced = '${code.substring(0, half)} ${code.substring(half)}';
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        Space.screen,
-        Space.s8,
-        Space.screen,
-        FincyContentInset.of(context) + Space.s16,
-      ),
-      child: Column(
+    return PinnedBody(
+      body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             l10n.splitsInviteBody,
+            textAlign: TextAlign.center,
             style: text.bodyLarge!.copyWith(color: colors.text2),
           ),
-          const SizedBox(height: Space.s24),
-          GlassPanel(
-            padding: const EdgeInsets.all(Space.s24),
-            child: Column(
-              children: [
-                Semantics(
-                  label: l10n.splitsInviteCodeLabel(code.split('').join(' ')),
-                  child: ExcludeSemantics(
-                    child: Text(
-                      spaced,
-                      textAlign: TextAlign.center,
-                      style: text.displaySmall,
+          const SizedBox(height: Space.s16),
+          Center(
+            child: Rings(
+              size: SplitsTokens.settleRings,
+              ringCount: 2,
+              center: PersonOrb(id: 'me', size: SplitsTokens.centreOrb),
+            ),
+          ),
+          const SizedBox(height: Space.s16),
+          FincyCard(
+            padding: FincyCard.inset,
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(
+                children: [
+                  Semantics(
+                    label: l10n.splitsInviteCodeLabel(code.split('').join(' ')),
+                    child: ExcludeSemantics(
+                      child: Text(
+                        spaced,
+                        textAlign: TextAlign.center,
+                        style: text.displaySmall,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: Space.s8),
-                Text(
-                  l10n.splitsInviteExpires(formatIstDate(invite.expiresAt)),
-                  style: text.bodyMedium!.copyWith(color: colors.text3),
-                ),
-              ],
+                  const SizedBox(height: Space.s8),
+                  Text(
+                    l10n.splitsInviteExpires(formatIstDate(invite.expiresAt)),
+                    textAlign: TextAlign.center,
+                    style: text.bodyMedium!.copyWith(color: colors.text3),
+                  ),
+                ],
+              ),
             ),
           ),
           if (error != null) ...[
@@ -202,11 +211,17 @@ class _Code extends StatelessWidget {
               liveRegion: true,
               child: Text(
                 error!,
+                textAlign: TextAlign.center,
                 style: text.bodyMedium!.copyWith(color: colors.error),
               ),
             ),
           ],
-          const SizedBox(height: Space.s24),
+        ],
+      ),
+      actions: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
           FincyButton(
             label: l10n.splitsInviteShare,
             icon: Icons.ios_share_rounded,
@@ -219,7 +234,6 @@ class _Code extends StatelessWidget {
             kind: FincyButtonKind.secondary,
             onPressed: busy ? null : onCopy,
           ),
-          const SizedBox(height: Space.s12),
           FincyButton(
             label: l10n.splitsInviteRevoke,
             kind: FincyButtonKind.text,

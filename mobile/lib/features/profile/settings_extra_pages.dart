@@ -1,0 +1,344 @@
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/fincy_config.dart';
+import '../../app/import_controller.dart';
+import '../../app/providers.dart';
+import '../../app/routes.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/list_row.dart';
+import '../inbox/inbox_store.dart';
+import '../inbox/notice_prefs.dart';
+import '../splits/upi.dart';
+import 'ledger_csv.dart';
+import 'profile_frame.dart';
+
+/// A short note under a section's rows. Announced when it changes.
+class _Note extends StatelessWidget {
+  const _Note(this.message, {this.error = false});
+
+  final String message;
+  final bool error;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s16),
+      child: Semantics(
+        liveRegion: true,
+        child: Text(
+          message,
+          style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+            color: error ? colors.error : colors.text2,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Which notice types reach the inbox.
+class NotificationsSection extends ConsumerWidget {
+  const NotificationsSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final on = ref.watch(noticePrefsProvider);
+    Widget row(InboxKind kind, IconData icon, String title, String sub) =>
+        SwitchRow(
+          icon: icon,
+          title: title,
+          subtitle: sub,
+          value: on.contains(kind),
+          onChanged: (v) => runGuarded(
+            context,
+            () => ref.read(noticePrefsProvider.notifier).set(kind, v),
+          ),
+        );
+    return ProfileFrame(
+      title: l10n.settingsNotifications,
+      children: [
+        Text(
+          l10n.notifyIntro,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
+        ),
+        RowGroup(
+          rows: [
+            row(
+              InboxKind.payment,
+              Icons.north_east_rounded,
+              l10n.notifyPayments,
+              l10n.notifyPaymentsSub,
+            ),
+            row(
+              InboxKind.budget,
+              Icons.pie_chart_outline_rounded,
+              l10n.notifyBudgets,
+              l10n.notifyBudgetsSub,
+            ),
+            row(
+              InboxKind.split,
+              Icons.call_split_rounded,
+              l10n.notifySplits,
+              l10n.notifySplitsSub,
+            ),
+            row(
+              InboxKind.security,
+              Icons.shield_outlined,
+              l10n.notifySecurity,
+              l10n.notifySecuritySub,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The last import's status and a button to run it again.
+class ImportSection extends ConsumerWidget {
+  const ImportSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final status = ref.watch(importControllerProvider);
+    final text = Theme.of(context).textTheme;
+    final colors = context.fincyColors;
+    final running = status is ImportRunning;
+    String progress(ImportProgress p) =>
+        l10n.importProgress(p.scanned, p.parsed);
+    final (String title, String? detail) = switch (status) {
+      ImportIdle() => (l10n.importSectionIdle, null),
+      ImportRunning(:final progress) => (
+        l10n.importTitleRunning,
+        l10n.importProgress(progress.scanned, progress.parsed),
+      ),
+      ImportDone(progress: final p) => (l10n.importTitleDone, progress(p)),
+      ImportFailed() => (l10n.importFailedTitle, l10n.importFailedMessage),
+      ImportPermissionMissing() => (
+        l10n.importPermissionTitle,
+        l10n.importPermissionMessage,
+      ),
+      ImportUnsupported() => (l10n.importSectionIos, null),
+    };
+    return ProfileFrame(
+      title: l10n.settingsImport,
+      bottom: status is ImportUnsupported
+          ? null
+          : FincyButton(
+              label: running ? l10n.importSectionRunning : l10n.importAgain,
+              icon: running ? null : Icons.refresh_rounded,
+              onPressed: running
+                  ? null
+                  : () => ref.read(importControllerProvider.notifier).start(),
+            ),
+      children: [
+        Text(
+          l10n.importSectionIntro,
+          style: text.bodyMedium!.copyWith(color: colors.text2),
+        ),
+        const SizedBox(height: Space.s16),
+        Semantics(
+          liveRegion: true,
+          container: true,
+          child: RowGroup(
+            rows: [
+              ListRow(
+                icon: switch (status) {
+                  ImportFailed() ||
+                  ImportPermissionMissing() => Icons.sync_problem_outlined,
+                  ImportDone() => Icons.check_rounded,
+                  _ => Icons.receipt_long_outlined,
+                },
+                title: title,
+                subtitle: detail,
+                trailing: running
+                    ? const SizedBox.square(
+                        dimension: Space.s24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: Sizes.spinnerStroke,
+                        ),
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// CSV export of the ledger.
+class ExportSection extends ConsumerStatefulWidget {
+  const ExportSection({super.key});
+
+  @override
+  ConsumerState<ExportSection> createState() => _ExportSectionState();
+}
+
+class _ExportSectionState extends ConsumerState<ExportSection> {
+  bool _busy = false;
+  bool _failed = false;
+
+  Future<void> _export(List<LedgerEntry> entries) async {
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    try {
+      await ref.read(csvSharerProvider)(ledgerCsv(entries));
+      if (mounted) setState(() => _busy = false);
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _failed = true;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    return asyncFrame(
+      context,
+      ref,
+      title: l10n.settingsExport,
+      provider: ledgerProvider,
+      builder: (entries) => ProfileFrame(
+        title: l10n.settingsExport,
+        bottom: FincyButton(
+          label: _busy ? l10n.exportBusy : l10n.exportAction,
+          icon: _busy ? null : Icons.ios_share,
+          onPressed: _busy || entries.isEmpty ? null : () => _export(entries),
+        ),
+        children: [
+          Text(
+            l10n.exportIntro,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium!.copyWith(color: colors.text2),
+          ),
+          RowGroup(
+            rows: [
+              ListRow(
+                icon: Icons.table_chart_outlined,
+                title: l10n.exportCount(entries.length),
+              ),
+            ],
+          ),
+          if (_failed) _Note(l10n.exportFailed, error: true),
+        ],
+      ),
+    );
+  }
+}
+
+/// The About rows: version (when the build carries one), licences, privacy
+/// policy and terms.
+List<Widget> aboutRows(BuildContext context, WidgetRef ref) {
+  final l10n = AppLocalizations.of(context);
+  final colors = context.fincyColors;
+  final version = ref.watch(appVersionProvider);
+  Future<void> open(String url) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var ok = false;
+    try {
+      ok = await ref.read(urlOpenerProvider)(Uri.parse(url));
+    } on Object {
+      ok = false;
+    }
+    if (!ok) {
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(l10n.aboutLinkFailed),
+        ),
+      );
+    }
+  }
+
+  Widget link(IconData icon, String title, String url) => ListRow(
+    icon: icon,
+    title: title,
+    trailing: Icon(Icons.open_in_new, color: colors.text3),
+    onTap: () => open(url),
+  );
+  return [
+    if (version.isNotEmpty)
+      ListRow(
+        icon: Icons.info_outline,
+        title: l10n.aboutVersion,
+        trailing: Text(
+          version,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium!.copyWith(color: colors.text3),
+        ),
+      ),
+    ListRow(
+      icon: Icons.description_outlined,
+      title: l10n.aboutLicences,
+      trailing: Icon(Icons.chevron_right, color: colors.text3),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => _ThemedLicences(version: version),
+        ),
+      ),
+    ),
+    link(
+      Icons.privacy_tip_outlined,
+      l10n.aboutPrivacyPolicy,
+      FincyConfig.privacyUrl,
+    ),
+    ListRow(
+      icon: Icons.gavel_outlined,
+      title: l10n.aboutTerms,
+      trailing: Icon(Icons.chevron_right, color: colors.text3),
+      onTap: () => context.push(Routes.terms),
+    ),
+  ];
+}
+
+/// Flutter's licence page on the app's own background: it paints its list
+/// and app bar with the card colour, which is a lighter grey than every other
+/// screen.
+class _ThemedLicences extends StatelessWidget {
+  const _ThemedLicences({required this.version});
+
+  final String version;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.fincyColors;
+    return Theme(
+      data: theme.copyWith(
+        cardColor: colors.bg,
+        scaffoldBackgroundColor: colors.bg,
+        appBarTheme: theme.appBarTheme.copyWith(
+          backgroundColor: colors.bg,
+          surfaceTintColor: colors.bg,
+          centerTitle: true,
+        ),
+      ),
+      child: LicensePage(
+        applicationName: 'Fincy',
+        applicationVersion: version.isEmpty ? null : version,
+      ),
+    );
+  }
+}

@@ -12,6 +12,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/orb.dart';
 import '../inbox/inbox_store.dart';
 import 'ripple_pulse.dart';
+import '../../widgets/fincy_card.dart';
 
 /// The top of Home (prototype): the profile orb, the greeting and the user's
 /// name on the left, search and the inbox bell on the right. The orb pulses
@@ -82,6 +83,7 @@ class HomeHeader extends ConsumerWidget {
           // The search box opens focused.
           onPressed: () => context.push(Routes.transactions, extra: true),
         ),
+        const SizedBox(width: Space.s8),
         _HeaderButton(
           key: const ValueKey('home-bell'),
           label: unread == 0 ? l10n.homeBellLabel : l10n.homeBellUnread(unread),
@@ -116,9 +118,9 @@ class _HeaderButton extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: InkResponse(
+      child: FincyCard(
+        radius: Radii.pill,
         onTap: onPressed,
-        radius: Space.minTarget / 2,
         child: SizedBox.square(
           dimension: Space.minTarget,
           child: Stack(

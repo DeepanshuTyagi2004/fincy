@@ -20,7 +20,7 @@ Every visual value comes from the theme. Tokens live in `mobile/lib/app/theme/`:
 | Typography | `TextTheme` roles (`displayLarge` … `labelSmall`) plus an `amount` style for money | Widgets use a named role. Never `TextStyle(fontSize: …)` in features; adjust with `copyWith` only for weight or colour from tokens. |
 | Spacing | `Space` constants on a 4-point scale, plus `Space.minTarget`, `buttonHeight` | Padding, gaps and margins use `Space.*`. No other numbers. |
 | Radius, sizes | `Radii`, `Sizes` (icon, tile, stroke and max-width values) | Shapes and dimensions come from tokens or component themes, not per widget. |
-| Glass, opacity, fades | `GlassTokens` (blur, shadow), `Opacities`, `HeroFade` | Frosted surfaces and alpha values use these, never a literal. |
+| Boxes, opacity, fades | `FincyColors.litCard` / `litSelected` / `litButton` (`LitStyle`), `LitTokens`, `Opacities`, `HeroFade` | Every box is a "Lit edge" surface (#80) from these, never a literal. No backdrop blur. |
 | Motion | `FincyDurations`, `FincyCurves`, `FincyStagger`, `FincyMotion` (`fincy_motion.dart`) | No ad-hoc durations or curves. |
 | Icons | One icon set, sizes from tokens | No mixing icon families. |
 
@@ -36,6 +36,9 @@ Every visual value comes from the theme. Tokens live in `mobile/lib/app/theme/`:
 Reusable widgets live in `mobile/lib/widgets/`. Feature screens (`lib/features/`) compose them and do not restyle them.
 
 Start with: `FincyScaffold` (safe areas, app bar, background), `AmountText` (money display), `FincyButton` variants, `ListRow`, `SectionHeader`, `EmptyState`, `ErrorState`, `LoadingState`, `FincyBottomSheet`.
+
+- **Every box is a `FincyCard`** (`lib/widgets/fincy_card.dart`, #80; `GlassPanel` is its old name): cards, list groups, chips, pills, round icon buttons, text fields, sheets and pinned action bars (`flatBottom`). `selected: true` is the selected or primary box (teal ring and glow); `onTap` makes it one tap target. Never hand-build a `BoxDecoration` box in a feature. Segmented controls use `FincySegmented`.
+- **Text inside a box:** inner padding `FincyCard.inset` (20 across, 16 down); a number and its label share one left edge; row labels left, amounts right with tabular figures; icons vertically centred on their text.
 
 - A new visual pattern used twice becomes a component.
 - Components take semantic inputs (`AmountText(paise, kind: AmountKind.spend)`), not styling inputs.

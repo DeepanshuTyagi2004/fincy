@@ -83,23 +83,6 @@
       }
     }
   },
-  "comingSoonTitle": "{feature} is coming soon",
-  "@comingSoonTitle": {
-    "description": "Title of the sheet shown for a feature that is not built yet.",
-    "placeholders": {
-      "feature": {
-        "type": "String"
-      }
-    }
-  },
-  "comingSoonBody": "We are still building this. Everything else keeps working.",
-  "@comingSoonBody": {
-    "description": "Body of the coming-soon sheet."
-  },
-  "comingSoonClose": "Close",
-  "@comingSoonClose": {
-    "description": "Button that closes the coming-soon sheet."
-  },
   "transactionTitle": "Transaction",
   "@transactionTitle": {
     "description": "Title of the transaction detail screen."
@@ -155,6 +138,10 @@
   "homeEmptyMessage": "New bank messages show up here once Fincy has read them.",
   "@homeEmptyMessage": {
     "description": "Message of the Home empty state on Android."
+  },
+  "homeEmptyAdd": "Add a transaction",
+  "@homeEmptyAdd": {
+    "description": "Action in the Home empty section that opens the add-expense flow."
   },
   "homeEmptyIos": "SMS tracking on iPhone comes later.",
   "@homeEmptyIos": {
@@ -445,11 +432,11 @@
   "@insightsOverviewTitle": {
     "description": "Insights section title on the Overview tab."
   },
-  "insightsCategoriesTitle": "Categories arrive with the next update",
+  "insightsCategoriesTitle": "Nothing to show yet",
   "@insightsCategoriesTitle": {
     "description": "Title of the empty category chart card on Insights."
   },
-  "insightsCategoriesMessage": "Spending by category shows here once Fincy can sort your transactions.",
+  "insightsCategoriesMessage": "Where your money went shows here once this month has transactions.",
   "@insightsCategoriesMessage": {
     "description": "Message of the empty category chart card on Insights."
   },
@@ -720,7 +707,7 @@
       }
     }
   },
-  "budgetsOver": "Over by {amount}",
+  "budgetsOver": "{amount} over",
   "@budgetsOver": {
     "description": "How far a budget is exceeded.",
     "placeholders": {
@@ -728,6 +715,67 @@
         "type": "String"
       }
     }
+  },
+  "budgetsMonthProgress": "{month} · {day} of {days} days",
+  "@budgetsMonthProgress": {
+    "description": "Caption under the Budgets title: the month and how far through it we are, e.g. December · 26 of 31 days.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetsLeftOf": "left of {limit}",
+  "@budgetsLeftOf": {
+    "description": "Under the big amount in the gauge: what is left of the monthly limit.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetsOverLimit": "over your {limit} limit",
+  "@budgetsOverLimit": {
+    "description": "Under the big amount in the gauge when the monthly limit is exceeded.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetsPerDay": "About {amount} a day for {days, plural, =1{1 day} other{{days} days}}",
+  "@budgetsPerDay": {
+    "description": "Pill under the gauge: how much can be spent each remaining day.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetsOverPill": "Over budget",
+  "@budgetsOverPill": {
+    "description": "Pill under the gauge when the monthly limit is exceeded."
+  },
+  "budgetsLockedTitle": "Category budgets are on Premium",
+  "@budgetsLockedTitle": {
+    "description": "Locked card title on the Budgets tab for the free plan."
+  },
+  "budgetsLockedBenefit": "Set a limit for food, travel and more, and watch each one fill up.",
+  "@budgetsLockedBenefit": {
+    "description": "Locked card benefit on the Budgets tab."
+  },
+  "budgetNewCategoryHint": "Overall is free. Pick a category with Premium.",
+  "@budgetNewCategoryHint": {
+    "description": "Helper line under the category choices on the new-budget screen."
   },
   "budgetNewTitle": "New budget",
   "@budgetNewTitle": {
@@ -852,6 +900,16 @@
   "editProfileEmail": "Email (optional)",
   "editProfileEmailError": "Enter a valid email",
   "editProfileSave": "Save",
+  "editProfileSaving": "Saving…",
+  "profileRingOf": "of {total}",
+  "@profileRingOf": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "profileRulesRing": "rules",
   "banksEmptyTitle": "No accounts yet",
   "banksEmptyMessage": "Accounts show up here as Fincy reads your bank messages.",
   "upiEmptyTitle": "No UPI IDs yet",
@@ -913,9 +971,51 @@
   "settingsAccount": "Account",
   "settingsSignOut": "Sign out",
   "settingsDelete": "Delete account",
-  "notificationsBody": "Fincy reads payment notifications only when you allow it in your phone settings.",
-  "importSectionBody": "Statement import is coming in a later update.",
-  "exportSectionBody": "Data export is coming in a later update.",
+  "amountHiddenLabel": "Amount hidden",
+  "settingsHideAmounts": "Hide amounts on Home",
+  "settingsHideAmountsSub": "Shows ₹ •••• until you tap the total",
+  "settingsAbout": "About",
+  "aboutVersion": "Version",
+  "aboutLicences": "Open-source licences",
+  "aboutPrivacyPolicy": "Privacy policy",
+  "aboutTerms": "Terms of use",
+  "aboutLinkFailed": "Could not open the link.",
+  "planManage": "Manage subscription",
+  "planManageFailed": "Could not open the store page.",
+  "planRestore": "Restore purchases",
+  "planRestoring": "Restoring...",
+  "planRestoreSuccess": "Premium restored.",
+  "planRestoreNone": "No purchases found for this store account.",
+  "planRestoreError": "Could not restore. Try again.",
+  "planRestoreOwned": "That purchase belongs to another Fincy account.",
+  "notifyIntro": "Choose which notices Fincy puts in your inbox. Alerts on your lock screen follow your phone settings.",
+  "notifyPayments": "Payments",
+  "notifyPaymentsSub": "Money in and out, as Fincy reads it",
+  "notifyBudgets": "Budget alerts",
+  "notifyBudgetsSub": "When a budget is close or over",
+  "notifySplits": "Splits",
+  "notifySplitsSub": "Requests, reminders and settle-ups",
+  "notifySecurity": "Security",
+  "notifySecuritySub": "Sign-ins and changes to your account",
+  "importSectionIntro": "Fincy reads your bank messages on this phone and adds the payments it finds.",
+  "importSectionIos": "An iPhone has no SMS inbox to read. Add payments by hand or with Shortcuts.",
+  "importSectionIdle": "No import has run in this session.",
+  "importSectionRunning": "Importing...",
+  "importAgain": "Import again",
+  "exportIntro": "Save your ledger as a CSV file for a spreadsheet. Amounts are in rupees and dates are in IST.",
+  "exportAction": "Export as CSV",
+  "exportBusy": "Preparing...",
+  "exportFailed": "Could not export. Try again.",
+  "exportCount": "{count, plural, =0{No transactions to export} =1{1 transaction} other{{count} transactions}}",
+  "@exportCount": {
+    "description": "How many transactions the CSV export holds.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "privacyBody": "Your payments, categories and splits stay on this phone.",
   "privacyRegistryTitle": "Share category votes",
   "privacyRegistrySubtitle": "Help others see common categories for a UPI ID. Never amounts or names.",
@@ -996,8 +1096,9 @@
       }
     }
   },
-  "yearBestMonth": "Best month: {month}, {days} days",
-  "@yearBestMonth": {
+  "yearBestMonthLabel": "Best month",
+  "yearBestMonthValue": "{month} · {days, plural, =1{1 day} other{{days} days}}",
+  "@yearBestMonthValue": {
     "placeholders": {
       "month": {
         "type": "String"
@@ -1007,8 +1108,9 @@
       }
     }
   },
-  "yearLongestStreak": "Longest streak: {days} days",
-  "@yearLongestStreak": {
+  "yearLongestStreakLabel": "Longest streak",
+  "yearStreakValue": "{days, plural, =1{1 day} other{{days} days}}",
+  "@yearStreakValue": {
     "placeholders": {
       "days": {
         "type": "int"
@@ -1147,6 +1249,65 @@
   "transactionsLockedBenefit": "Free shows the last 3 months. Premium keeps your full history.",
   "@transactionsLockedBenefit": {
     "description": "Text of the locked card for older transactions."
+  },
+  "inboxNewCount": "{count} new",
+  "@inboxNewCount": {
+    "description": "Satellite chip on the inbox rings: how many notifications are unread.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxTotalCount": "{count} total",
+  "@inboxTotalCount": {
+    "description": "Satellite chip on the inbox rings: how many notifications there are.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transactionsMonthTotal": "Month total",
+  "@transactionsMonthTotal": {
+    "description": "Label above the month's spent total on the All transactions summary card."
+  },
+  "transactionsMonthIn": "{amount} in",
+  "@transactionsMonthIn": {
+    "description": "Pill on the summary card: money received this month, amount with a plus sign.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionsMonthPayments": "{count, plural, =1{1 payment} other{{count} payments}}",
+  "@transactionsMonthPayments": {
+    "description": "Pill on the summary card: how many payments this month.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transactionsToday": "Today",
+  "@transactionsToday": {
+    "description": "Day header over today's transactions."
+  },
+  "transactionsMonthLabel": "{month}, day {day} of {days}",
+  "@transactionsMonthLabel": {
+    "description": "Spoken label of the month ring on the summary card.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
   },
   "inboxTitle": "Inbox",
   "@inboxTitle": {
@@ -1462,6 +1623,14 @@
   "@lockBody": {
     "description": "Lock screen body."
   },
+  "lockWelcome": "Welcome back",
+  "@lockWelcome": {
+    "description": "Lock screen line under the title."
+  },
+  "lockCardTitle": "Touch to unlock",
+  "@lockCardTitle": {
+    "description": "Lock screen card title above the unlock instructions."
+  },
   "lockButton": "Unlock",
   "@lockButton": {
     "description": "Lock screen unlock button."
@@ -1568,6 +1737,22 @@
   "@paywallFootnote": {
     "description": "Small print under the plans."
   },
+  "paywallTerms": "Terms",
+  "@paywallTerms": {
+    "description": "Text link under the plans that opens the terms page."
+  },
+  "termsTitle": "Terms",
+  "@termsTitle": {
+    "description": "Title of the terms page."
+  },
+  "termsPlaceholder": "Placeholder text. The final terms replace this page before release.",
+  "@termsPlaceholder": {
+    "description": "Banner on the terms page while the legal text is not final."
+  },
+  "termsBody": "Fincy keeps your payments, categories and splits on this phone. Premium is billed by your store account and renews until you cancel it there. You can restore a purchase on any phone signed in to the same store account.",
+  "@termsBody": {
+    "description": "Placeholder body of the terms page."
+  },
   "paywallFallbackNote": "The store did not give prices. Standard prices are shown.",
   "@paywallFallbackNote": {
     "description": "Shown when the store is unavailable."
@@ -1612,11 +1797,27 @@
   "@trendsLockedTitle": {
     "description": "Locked card title."
   },
+  "premiumFreeShows": "Free shows",
+  "@premiumFreeShows": {
+    "description": "Small label on the Free side of the locked-card comparison."
+  },
+  "premiumPremiumShows": "Premium shows",
+  "@premiumPremiumShows": {
+    "description": "Small label on the Premium side of the locked-card comparison."
+  },
+  "trendsCompareFree": "3 months",
+  "@trendsCompareFree": {
+    "description": "How much history Free shows on Trends."
+  },
+  "trendsComparePremium": "12 months",
+  "@trendsComparePremium": {
+    "description": "How much history Premium shows on Trends."
+  },
   "trendsLockedBenefit": "See a year of spending and your cash flow month by month.",
   "@trendsLockedBenefit": {
     "description": "Locked card benefit on Trends."
   },
-  "trendsSpentInYear": "Spent in the last 12 months",
+  "trendsSpentInYear": "Last 12 months",
   "@trendsSpentInYear": {
     "description": "Caption in the middle of the Trends rings."
   },
@@ -1660,6 +1861,14 @@
   "trendsErrorMessage": "Your payments are safe. Try again in a moment.",
   "@trendsErrorMessage": {
     "description": "Error message on Trends."
+  },
+  "trendsEmptyTitle": "No spending to chart yet",
+  "@trendsEmptyTitle": {
+    "description": "Trends title when the last 12 months have no payments."
+  },
+  "trendsEmptyMessage": "Your months fill in here as Fincy finds your payments.",
+  "@trendsEmptyMessage": {
+    "description": "Trends message when the last 12 months have no payments."
   },
   "recurringTitle": "Recurring",
   "@recurringTitle": {
@@ -2338,5 +2547,548 @@
   "splitsNotConnectedAction": "Invite with a code",
   "@splitsNotConnectedAction": {
     "description": "Splits: opens the invite-code flow after not_connected."
+  },
+  "firstRunSampleBank": "HDFC ••4821",
+  "@firstRunSampleBank": {
+    "description": "Sample bank account chip on a first-run ring."
+  },
+  "firstRunSampleSpend": "Swiggy",
+  "@firstRunSampleSpend": {
+    "description": "Sample merchant chip on a first-run ring."
+  },
+  "firstRunSampleSpendAmount": "−₹486",
+  "@firstRunSampleSpendAmount": {
+    "description": "Sample spend amount chip on a first-run ring."
+  },
+  "firstRunSampleFriend": "Rohan",
+  "@firstRunSampleFriend": {
+    "description": "Sample friend chip on a first-run ring."
+  },
+  "firstRunSampleFriend2": "Priya",
+  "@firstRunSampleFriend2": {
+    "description": "Second sample friend chip on a first-run ring."
+  },
+  "firstRunSampleFriendAmount": "+₹1,240",
+  "@firstRunSampleFriendAmount": {
+    "description": "Sample amount a friend owes, on a first-run ring."
+  },
+  "firstRunSampleSplit": "Split 3 ways",
+  "@firstRunSampleSplit": {
+    "description": "Sample split chip on a first-run ring."
+  },
+  "firstRunSampleBank2": "ICICI",
+  "@firstRunSampleBank2": {
+    "description": "Second sample bank chip on a first-run ring."
+  },
+  "swipesSmsSource": "HDFCBK · SMS",
+  "@swipesSmsSource": {
+    "description": "First swipe page: the sample bank SMS header."
+  },
+  "swipesSmsTime": "8:42 PM",
+  "@swipesSmsTime": {
+    "description": "First swipe page: the sample SMS time."
+  },
+  "swipesSmsText": "HDFC: Rs 486 debited from a/c ••4821 to VPA swiggy@icici.",
+  "@swipesSmsText": {
+    "description": "First swipe page: the sample bank SMS text."
+  },
+  "swipesParsedMeta": "Food · HDFC ••4821",
+  "@swipesParsedMeta": {
+    "description": "First swipe page: category and account of the sample parsed payment."
+  },
+  "swipesCatFuel": "Fuel",
+  "@swipesCatFuel": {
+    "description": "First swipe page: sample category chip."
+  },
+  "swipesCatTravel": "Travel",
+  "@swipesCatTravel": {
+    "description": "First swipe page: sample category chip."
+  },
+  "swipesCatShopping": "Shopping",
+  "@swipesCatShopping": {
+    "description": "First swipe page: sample category chip."
+  },
+  "swipesCatBills": "Bills",
+  "@swipesCatBills": {
+    "description": "First swipe page: sample category chip."
+  },
+  "swipesAlsoSorted": "Also sorted today",
+  "@swipesAlsoSorted": {
+    "description": "First swipe page: heading above two more sample payments."
+  },
+  "swipesSampleUber": "Uber",
+  "@swipesSampleUber": {
+    "description": "First swipe page: sample merchant."
+  },
+  "swipesSampleUberMeta": "Transport",
+  "@swipesSampleUberMeta": {
+    "description": "First swipe page: sample category."
+  },
+  "swipesSampleUberAmount": "−₹212",
+  "@swipesSampleUberAmount": {
+    "description": "First swipe page: sample amount."
+  },
+  "swipesSampleBescom": "BESCOM",
+  "@swipesSampleBescom": {
+    "description": "First swipe page: sample merchant."
+  },
+  "swipesSampleBescomMeta": "Bills",
+  "@swipesSampleBescomMeta": {
+    "description": "First swipe page: sample category."
+  },
+  "swipesSampleBescomAmount": "−₹2,430",
+  "@swipesSampleBescomAmount": {
+    "description": "First swipe page: sample amount."
+  },
+  "swipesOnPhone": "On this phone",
+  "@swipesOnPhone": {
+    "description": "Third swipe page: privacy chip."
+  },
+  "swipesAmountsHidden": "Amounts hidden",
+  "@swipesAmountsHidden": {
+    "description": "Third swipe page: privacy chip."
+  },
+  "swipesNeverUploaded": "Never uploaded",
+  "@swipesNeverUploaded": {
+    "description": "Third swipe page: privacy chip."
+  },
+  "disclosureChipBank": "Bank alerts",
+  "@disclosureChipBank": {
+    "description": "SMS disclosure: ring chip for the messages that are read."
+  },
+  "disclosureChipOtp": "OTPs",
+  "@disclosureChipOtp": {
+    "description": "SMS disclosure: ring chip for the messages that are not read."
+  },
+  "disclosureChipChats": "Chats",
+  "@disclosureChipChats": {
+    "description": "SMS disclosure: ring chip for the messages that are not read."
+  },
+  "disclosureReadsHead": "Reads",
+  "@disclosureReadsHead": {
+    "description": "SMS disclosure: heading of what is read."
+  },
+  "disclosureNeverHead": "Never reads",
+  "@disclosureNeverHead": {
+    "description": "SMS disclosure: heading of what is not read."
+  },
+  "shortcutsChipSms": "Bank SMS",
+  "@shortcutsChipSms": {
+    "description": "Shortcuts screen: ring chip."
+  },
+  "notifChipSplit": "Split prompts",
+  "@notifChipSplit": {
+    "description": "Notifications screen: ring chip."
+  },
+  "importMessagesRead": "messages read",
+  "@importMessagesRead": {
+    "description": "Import screen: label under the count in the ring."
+  },
+  "importPaymentsFound": "payments found",
+  "@importPaymentsFound": {
+    "description": "Import screen: label of the payments tile."
+  },
+  "importAlreadySaved": "already saved",
+  "@importAlreadySaved": {
+    "description": "Import screen: label of the duplicates tile."
+  },
+  "importFailedChipSaved": "Saved so far",
+  "@importFailedChipSaved": {
+    "description": "Import failed: ring chip."
+  },
+  "importFailedChipRetry": "Retries on open",
+  "@importFailedChipRetry": {
+    "description": "Import failed: ring chip."
+  },
+  "importRetrying": "Trying again",
+  "@importRetrying": {
+    "description": "Import failed: the retry button while it runs."
+  },
+  "importStillFailed": "Still couldn't read your messages",
+  "@importStillFailed": {
+    "description": "Import failed: shown again after a retry fails."
+  },
+  "importStillFailedAt": "{message} · {time}",
+  "@importStillFailedAt": {
+    "description": "Import failed: the repeated failure line with the clock time of the attempt.",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "importChipOff": "SMS off",
+  "@importChipOff": {
+    "description": "SMS access off: ring chip."
+  },
+  "importChipAndroid": "Android",
+  "@importChipAndroid": {
+    "description": "SMS access off: ring chip."
+  },
+  "importStillWorks": "Still works without SMS",
+  "@importStillWorks": {
+    "description": "SMS access off: heading of what still works."
+  },
+  "importWorksAdd": "Add payments yourself",
+  "@importWorksAdd": {
+    "description": "SMS access off: what still works."
+  },
+  "importWorksAddBody": "Cash and card, in a few taps.",
+  "@importWorksAddBody": {
+    "description": "SMS access off: what still works."
+  },
+  "importWorksSplit": "Split with friends",
+  "@importWorksSplit": {
+    "description": "SMS access off: what still works."
+  },
+  "importWorksSplitBody": "Groups and balances as usual.",
+  "@importWorksSplitBody": {
+    "description": "SMS access off: what still works."
+  },
+  "importWorksBudgets": "Budgets",
+  "@importWorksBudgets": {
+    "description": "SMS access off: what still works."
+  },
+  "importWorksBudgetsBody": "Set limits and track them.",
+  "@importWorksBudgetsBody": {
+    "description": "SMS access off: what still works."
+  },
+  "profileMoodUnder": "Calm month. You're {amount} under budget.",
+  "@profileMoodUnder": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "profileMoodOver": "You're {amount} over budget this month.",
+  "@profileMoodOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "profileMoodStarting": "Add a few payments and Fincy will read your month.",
+  "profileMoodSaver": "You are keeping a good share of what comes in.",
+  "profileMoodBalanced": "Money in and money out are close this month.",
+  "profileMoodTight": "A tight month: most of what came in went out.",
+  "profileMoodOver2": "You spent more than came in this month.",
+  "profileYearHead": "Your year in dots",
+  "profileYearHint": "Spend vs budget",
+  "profileYearStripLabel": "Your year in dots: days under budget in each month.",
+  "profileMilestonesHead": "Milestones",
+  "profileMilestonesCount": "{done} of {total}",
+  "@profileMilestonesCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "rulesHead": "What Fincy learned",
+  "rulesFromYou": "{count} from you",
+  "@rulesFromYou": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rulesSharedCount": "{count} shared",
+  "@rulesSharedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rulesLearnedYou": "Learned from you",
+  "rulesLearnedShared": "Shared by other Fincy users",
+  "rulesEditTooltip": "Change category for {pattern}",
+  "@rulesEditTooltip": {
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "rulesRemoveLabel": "Remove",
+  "rulesEditTitle": "Move {pattern} to",
+  "@rulesEditTitle": {
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteShare": "Share invite",
+  "inviteShareText": "Join me on Fincy and we both get 30 days of Premium. Use my code {code}.",
+  "@inviteShareText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "upiSelfNote": "Payments between your own IDs are self-transfers, not spending.",
+  "languagePreview": "Preview",
+  "inviteOneMonth": "1 month",
+  "notificationsBody": "Fincy reads payment notifications only when you allow it in your phone settings.",
+  "importSectionBody": "Statement import is coming in a later update.",
+  "exportSectionBody": "Data export is coming in a later update.",
+  "insightsSliceCount": "{count, plural, =1{1 category} other{{count} categories}}",
+  "@insightsSliceCount": {
+    "description": "Insights card: how many slices the ring has.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsSliceLabel": "{name}, {percent} percent, {amount}",
+  "@insightsSliceLabel": {
+    "description": "Spoken label of one Insights slice row.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "weekPill": "Week",
+  "@weekPill": {
+    "description": "Pill beside the This week title: the range the card shows."
+  },
+  "addTitle": "Add expense",
+  "@addTitle": {
+    "description": "Title of the manual expense screen."
+  },
+  "addAmountLabel": "Amount in rupees",
+  "@addAmountLabel": {
+    "description": "Spoken label of the amount typed on the Add screen."
+  },
+  "addAmountValue": "{amount} rupees",
+  "@addAmountValue": {
+    "description": "Spoken value of the typed amount.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "addCategoryLabel": "Category",
+  "@addCategoryLabel": {
+    "description": "Spoken label of the category chips on the Add screen."
+  },
+  "addBackspace": "Delete last digit",
+  "@addBackspace": {
+    "description": "Keypad delete key."
+  },
+  "addSave": "Save",
+  "@addSave": {
+    "description": "Saves the typed expense."
+  },
+  "addSaving": "Saving",
+  "@addSaving": {
+    "description": "Save button while the expense is written."
+  },
+  "addSaved": "Added {amount}",
+  "@addSaved": {
+    "description": "Confirmation after saving an expense.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "addSaveFailed": "Could not save this expense. Try again.",
+  "@addSaveFailed": {
+    "description": "Shown when writing the expense failed."
+  },
+  "txnSourceManual": "Added by you",
+  "@txnSourceManual": {
+    "description": "Detail row value for an expense typed in by hand."
+  },
+  "txnCategoryChanged": "Saved. Payments to {payee} are now {category}.",
+  "@txnCategoryChanged": {
+    "description": "Confirmation after changing a payee's category.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "txnCategoryFailed": "Could not save the category. Try again.",
+  "@txnCategoryFailed": {
+    "description": "Shown when saving the category rule failed."
+  },
+  "txnCategorySheetNote": "Every payment to {payee} will use the category you pick from now on.",
+  "@txnCategorySheetNote": {
+    "description": "Note on the category sheet.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "txnCategorySheetWhen": "Payment on {date}",
+  "@txnCategorySheetWhen": {
+    "description": "Category sheet: when the payment was made.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "txnCategorySheetTo": "to {payee}",
+  "@txnCategorySheetTo": {
+    "description": "Category sheet: who the payment went to.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "addWhen": "Dated today, {date}",
+  "@addWhen": {
+    "description": "Add screen: the date the expense is saved under.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "otpResendLabel": "Resend code in",
+  "@otpResendLabel": {
+    "description": "OTP screen: the line over the big resend countdown."
+  },
+  "importDoneHead": "You're all set",
+  "@importDoneHead": {
+    "description": "Import screen, finished: heading of the closing card."
+  },
+  "importDoneBody": "Your payments are ready. Welcome to Fincy.",
+  "@importDoneBody": {
+    "description": "Import screen, finished: line of the closing card."
+  },
+  "swipesOwedHead": "Owed to you",
+  "@swipesOwedHead": {
+    "description": "Swipe page 2: small heading over the sample balances."
+  },
+  "swipesSampleDinner": "Dinner",
+  "@swipesSampleDinner": {
+    "description": "Swipe page 2: sample split reason for Rohan."
+  },
+  "swipesSampleCab": "Cab",
+  "@swipesSampleCab": {
+    "description": "Swipe page 2: sample split reason for Priya."
+  },
+  "swipesPrivacyHead": "What stays private",
+  "@swipesPrivacyHead": {
+    "description": "Swipe page 3: small heading over the privacy rows."
+  },
+  "swipesPrivacyRead": "Message text",
+  "@swipesPrivacyRead": {
+    "description": "Swipe page 3: row name, before the dot."
+  },
+  "swipesPrivacyReadBody": "Stays on this phone",
+  "@swipesPrivacyReadBody": {
+    "description": "Swipe page 3: row detail, after the dot."
+  },
+  "swipesPrivacyHide": "Amounts",
+  "@swipesPrivacyHide": {
+    "description": "Swipe page 3: row name, before the dot."
+  },
+  "swipesPrivacyHideBody": "Hidden with one switch",
+  "@swipesPrivacyHideBody": {
+    "description": "Swipe page 3: row detail, after the dot."
+  },
+  "insightsShareOfMonth": "{percent}% of {month}",
+  "@insightsShareOfMonth": {
+    "description": "Insights detail row: the lit slice's share of the month.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsChange": "{percent}% vs {month}",
+  "@insightsChange": {
+    "description": "Insights detail row: change against last month (short month name), after an arrow.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsChangeNone": "Nothing in {month}",
+  "@insightsChangeNone": {
+    "description": "Insights detail row: the slice had nothing last month (short month name).",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsChangeUp": "Up {percent} percent on {month}",
+  "@insightsChangeUp": {
+    "description": "Spoken change: more than last month (full month name).",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsChangeDown": "Down {percent} percent on {month}",
+  "@insightsChangeDown": {
+    "description": "Spoken change: less than last month (full month name).",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsChangeSame": "Same as {month}",
+  "@insightsChangeSame": {
+    "description": "Spoken change: about the same as last month (full month name).",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsPiesSpent": "Spending by category",
+  "@insightsPiesSpent": {
+    "description": "Spoken name of the Insights pie cluster on the Spent tab."
+  },
+  "insightsPiesReceived": "Income by payer",
+  "@insightsPiesReceived": {
+    "description": "Spoken name of the Insights pie cluster on the Received tab."
   }
 }

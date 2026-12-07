@@ -94,14 +94,50 @@ void main() {
   group('screen', () {
     shellTest('empty: says all caught up and offers no menu', (tester) async {
       final engine = await openEngine(tester);
-      await pumpApp(tester, engine, initialLocation: '/inbox');
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/inbox',
+      );
       expect(find.text('All caught up'), findsOneWidget);
       expect(find.byKey(const ValueKey('inbox-menu')), findsNothing);
+      // One bell (the hero), no "0 new" chip, and the message sits right
+      // under the hero instead of far below it.
+      expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
+      expect(find.text('0 new'), findsNothing);
+      final bell = tester.getRect(
+        find.byIcon(Icons.notifications_none_rounded),
+      );
+      final title = tester.getRect(find.text('All caught up'));
+      expect(title.top - bell.bottom, lessThan(150));
+    });
+
+    shellTest('the header scrolls with the list', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/inbox',
+      );
+      expect(
+        find.ancestor(
+          of: find.byType(BackButton),
+          matching: find.byType(ListView),
+        ),
+        findsOneWidget,
+      );
     });
 
     shellTest('lists notices, marks them read and clears', (tester) async {
       final engine = await openEngine(tester);
-      await pumpApp(tester, engine, initialLocation: '/inbox');
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/inbox',
+      );
       final container = ProviderScope.containerOf(
         tester.element(find.text('All caught up')),
       );
@@ -128,6 +164,8 @@ void main() {
 
       expect(find.text('Food is at 90%'), findsOneWidget);
       expect(find.text('Nearly there'), findsOneWidget);
+      expect(find.text('3 new'), findsOneWidget);
+      expect(find.text('3 total'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^Unread')), findsNWidgets(3));
 
       await tester.tap(find.text('Food is at 90%'));
@@ -154,6 +192,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         initialLocation: '/inbox',
         now: _now,
         overrides: [
@@ -180,6 +219,7 @@ void main() {
         await pumpApp(
           tester,
           engine,
+          reducedMotion: true,
           dark: dark,
           textScale: 2,
           size: smallPhone,

@@ -12,7 +12,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/orb.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/satellite.dart';
@@ -72,18 +72,19 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
     return FincyScaffold(
       body: Column(
         children: [
-          const PremiumHeader(),
           Expanded(
+            // The back button scrolls with the hero (prototype), so the orb
+            // never slides under a fixed bar and gets cut off.
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s8,
-                Space.screen,
-                Space.s16,
+              padding: const EdgeInsets.only(
+                left: Space.screen,
+                right: Space.screen,
+                bottom: Space.s16,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const PremiumHeader(padding: PremiumHeader.scrollPadding),
                   Entrance(
                     index: 0,
                     child: Column(
@@ -100,8 +101,21 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                             RingSatellite(
                               angle: PremiumTokens.satelliteAngle,
                               child: Satellite(
-                                leading: const Icon(Icons.bar_chart_rounded),
+                                leading: const Icon(
+                                  Icons.bar_chart_rounded,
+                                  size: Sizes.pillIcon,
+                                ),
                                 label: l10n.trendsTitle,
+                              ),
+                            ),
+                            RingSatellite(
+                              angle: PremiumTokens.splitsSatelliteAngle,
+                              child: Satellite(
+                                leading: const Icon(
+                                  Icons.safety_divider,
+                                  size: Sizes.pillIcon,
+                                ),
+                                label: l10n.paywallFeatureSplits,
                               ),
                             ),
                           ],
@@ -118,20 +132,6 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                       ],
                     ),
                   ),
-                  if (message != null) ...[
-                    const SizedBox(height: Space.s12),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        message,
-                        key: const ValueKey('paywall-message'),
-                        textAlign: TextAlign.center,
-                        style: text.bodyMedium!.copyWith(
-                          color: failed ? colors.error : colors.accent,
-                        ),
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: Space.s16),
                   Entrance(
                     index: 1,
@@ -162,15 +162,18 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                   const SizedBox(height: Space.s16),
                   Entrance(
                     index: 2,
-                    child: GlassPanel(
-                      padding: const EdgeInsets.all(Space.s16),
+                    child: FincyCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: LitTokens.padX,
+                      ),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (final f in features)
+                          for (final (i, f) in features.indexed) ...[
+                            if (i > 0) Divider(height: 1, color: colors.line),
                             Padding(
                               padding: const EdgeInsets.symmetric(
-                                vertical: Space.s8,
+                                vertical: Space.s12,
                               ),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,6 +192,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                                 ],
                               ),
                             ),
+                          ],
                         ],
                       ),
                     ),
@@ -201,20 +205,69 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                     textAlign: TextAlign.center,
                     style: text.bodySmall!.copyWith(color: colors.text2),
                   ),
+                  Center(
+                    child: FincyButton(
+                      key: const ValueKey('paywall-terms'),
+                      label: l10n.paywallTerms,
+                      kind: FincyButtonKind.text,
+                      expand: false,
+                      onPressed: () => context.push(Routes.terms),
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
-          Padding(
+          FincyCard(
+            flatBottom: true,
             padding: const EdgeInsets.fromLTRB(
               Space.screen,
-              Space.s8,
+              Space.s12,
               Space.screen,
-              Space.s16,
+              Space.s8,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (message != null) ...[
+                  Semantics(
+                    liveRegion: true,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (state.busy) ...[
+                          ExcludeSemantics(
+                            child: MediaQuery.disableAnimationsOf(context)
+                                ? Icon(
+                                    Icons.hourglass_top_rounded,
+                                    size: Sizes.tileIcon,
+                                    color: colors.accent,
+                                  )
+                                : SizedBox.square(
+                                    dimension: Sizes.tileIcon,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: PremiumTokens.spinnerStroke,
+                                      color: colors.accent,
+                                    ),
+                                  ),
+                          ),
+                          const SizedBox(width: Space.s12),
+                        ],
+                        Flexible(
+                          child: Text(
+                            message,
+                            key: const ValueKey('paywall-message'),
+                            textAlign: TextAlign.center,
+                            style: text.bodyMedium!.copyWith(
+                              color: failed ? colors.error : colors.accent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: Space.s12),
+                ],
                 if (premium)
                   FincyButton(
                     key: const ValueKey('paywall-done'),
@@ -274,62 +327,57 @@ class _PlanOption extends StatelessWidget {
       label: '$title. $note',
       excludeSemantics: true,
       onTap: onTap,
-      child: InkWell(
+      child: FincyCard(
+        selected: selected,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(Radii.card),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: selected ? colors.accentSoft : colors.surface,
-            borderRadius: BorderRadius.circular(Radii.card),
-            border: Border.all(
-              color: selected ? colors.accent : colors.line,
-              width: PremiumTokens.planBorder,
-            ),
-          ),
-          padding: const EdgeInsets.all(Space.s16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: text.titleMedium),
-                    const SizedBox(height: Space.s4),
-                    Text(
-                      note,
-                      style: text.bodySmall!.copyWith(color: colors.text2),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: Space.s12),
-              SizedBox.square(
-                dimension: PremiumTokens.radio,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: selected ? colors.accent : colors.text3,
-                      width: PremiumTokens.radioBorder,
+        padding: FincyCard.inset,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: text.titleMedium!.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  child: selected
-                      ? Center(
-                          child: SizedBox.square(
-                            dimension: PremiumTokens.radioDot,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: colors.accent,
-                              ),
+                  const SizedBox(height: Space.s4),
+                  Text(
+                    note,
+                    style: text.bodySmall!.copyWith(color: colors.text2),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: Space.s12),
+            SizedBox.square(
+              dimension: PremiumTokens.radio,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? colors.accent : colors.text3,
+                    width: PremiumTokens.radioBorder,
+                  ),
+                ),
+                child: selected
+                    ? Center(
+                        child: SizedBox.square(
+                          dimension: PremiumTokens.radioDot,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: colors.accent,
                             ),
                           ),
-                        )
-                      : null,
-                ),
+                        ),
+                      )
+                    : null,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

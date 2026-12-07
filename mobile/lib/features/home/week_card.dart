@@ -2,12 +2,14 @@ import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 
 import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/dot_matrix.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
+import '../../widgets/pill.dart';
 
 /// "This week": spend per day as dot columns, Monday to Sunday, today in
 /// teal with its day label highlighted. The exact total is printed above.
@@ -33,6 +35,7 @@ class WeekCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
 
+    final rows = _rows();
     final total = week.perDay.fold(const Paise(0), (a, b) => a + b);
     var peakDay = 0;
     for (var i = 1; i < week.perDay.length; i++) {
@@ -41,48 +44,73 @@ class WeekCard extends StatelessWidget {
     final summary = total.value == 0
         ? l10n.weekEmpty
         : l10n.weekSummary(
-            formatRupees(total),
+            AmountMask.of(context) ? maskedAmount : formatRupees(total),
             weekdayName(DateTime.monday + peakDay, locale, full: true),
           );
 
-    return GlassPanel(
-      padding: const EdgeInsets.all(Space.s16),
+    return FincyCard(
+      padding: FincyCard.inset,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
-            header: true,
-            child: Text(l10n.weekTitle, style: text.titleLarge),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(l10n.weekTitle, style: text.titleLarge),
+                    ),
+                    const SizedBox(height: Space.s4),
+                    Text(
+                      summary,
+                      style: text.bodySmall!.copyWith(color: colors.text3),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.s12),
+              FincyPill(label: l10n.weekPill),
+            ],
           ),
-          const SizedBox(height: Space.s4),
-          Text(summary, style: text.bodySmall!.copyWith(color: colors.text3)),
           const SizedBox(height: Space.s16),
-          Center(
-            child: IntrinsicWidth(
-              child: Column(
+          // One dot column group per day, centred over its own label so the
+          // chart spans the card and each day lines up with its name.
+          Semantics(
+            label: summary,
+            child: ExcludeSemantics(
+              child: Row(
                 children: [
-                  DotMatrix.bars(
-                    _rows(),
-                    semanticsLabel: summary,
-                    cols: Sizes.weekDotCols,
-                    accentIndex: week.todayIndex,
-                  ),
-                  const SizedBox(height: Space.s8),
-                  Row(
-                    children: [
-                      for (var i = 0; i < week.perDay.length; i++)
-                        Expanded(
-                          child: _DayLabel(
-                            key: ValueKey('week-day-$i'),
-                            label: weekdayName(DateTime.monday + i, locale),
-                            today: i == week.todayIndex,
-                          ),
+                  for (var i = 0; i < week.perDay.length; i++)
+                    Expanded(
+                      child: Center(
+                        child: DotMatrix.bars(
+                          [rows[i]],
+                          semanticsLabel: '',
+                          cols: Sizes.weekDotCols,
+                          accentIndex: i == week.todayIndex ? 0 : -1,
                         ),
-                    ],
-                  ),
+                      ),
+                    ),
                 ],
               ),
             ),
+          ),
+          const SizedBox(height: Space.s8),
+          Row(
+            children: [
+              for (var i = 0; i < week.perDay.length; i++)
+                Expanded(
+                  child: _DayLabel(
+                    key: ValueKey('week-day-$i'),
+                    label: weekdayName(DateTime.monday + i, locale),
+                    today: i == week.todayIndex,
+                  ),
+                ),
+            ],
           ),
         ],
       ),

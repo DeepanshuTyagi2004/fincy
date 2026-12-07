@@ -12,7 +12,9 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
+import '../../widgets/rings.dart';
+import '../../widgets/satellite.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'pending_people.dart';
@@ -84,29 +86,48 @@ class _Content extends StatelessWidget {
         ? l10n.splitsYouOweAmount(person.name, formatRupees(Paise(-net)))
         : l10n.splitsSettledWith(person.name);
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        Space.screen,
-        Space.s8,
-        Space.screen,
-        FincyContentInset.of(context) + Space.s16,
+    return PinnedBody(
+      actions: FincyButton(
+        label: l10n.splitsSettleUp,
+        onPressed: () =>
+            context.push(Routes.settleOf(person.id, groupId: groupId)),
       ),
-      child: Column(
+      hero: Center(
+        child: Rings(
+          size: SplitsTokens.settleRings,
+          ringCount: 2,
+          center: PersonOrb(
+            id: person.id,
+            hue: person.hue,
+            size: SplitsTokens.personOrb,
+          ),
+          satellites: [
+            RingSatellite(
+              angle: SplitsTokens.personMeAngle,
+              child: PersonOrb(id: 'me', size: SplitsTokens.chipRingOrb),
+            ),
+            if (net != 0)
+              RingSatellite(
+                angle: SplitsTokens.personChipAngle,
+                child: Satellite(
+                  label: balanceCaption(l10n, net),
+                  value:
+                      '${net > 0 ? '+' : '−'}${formatRupees(Paise(net.abs()))}',
+                ),
+              ),
+          ],
+        ),
+      ),
+      body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: PersonOrb(
-              id: person.id,
-              hue: person.hue,
-              size: SplitsTokens.personOrb,
-            ),
-          ),
           const SizedBox(height: Space.s16),
           Text(
             person.name,
             textAlign: TextAlign.center,
             style: text.titleLarge,
           ),
+          const SizedBox(height: Space.s4),
           Text(
             person.pending ? l10n.splitsPendingPhone(person.phone!) : sentence,
             textAlign: TextAlign.center,
@@ -131,7 +152,7 @@ class _Content extends StatelessWidget {
             const SizedBox(height: Space.s24),
             SectionHeader(title: l10n.splitsHistory),
             const SizedBox(height: Space.s12),
-            GlassPanel(
+            FincyCard(
               child: Column(
                 children: separated([
                   for (final e in person.history)
@@ -150,12 +171,6 @@ class _Content extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: Space.s24),
-          FincyButton(
-            label: l10n.splitsSettleUp,
-            onPressed: () =>
-                context.push(Routes.settleOf(person.id, groupId: groupId)),
-          ),
         ],
       ),
     );

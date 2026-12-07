@@ -38,7 +38,7 @@ void main() {
       await openSplits(tester, api, location: '/person/$rohanId');
       await tester.tap(find.text('Settle up'));
       await tester.pumpAndSettle();
-      expect(find.text('Settle up with Rohan Mehta'), findsOneWidget);
+      expect(find.text('Settle up with Rohan'), findsOneWidget);
       expect(find.text('Receiving'), findsOneWidget);
       expect(find.text('Rohan Mehta owes you ₹1,240'), findsOneWidget);
       expect(find.widgetWithText(TextField, '1240'), findsOneWidget);

@@ -13,17 +13,19 @@ import '../premium/premium_gate.dart';
 import '../../widgets/dot_matrix.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
-import 'insight_tabs.dart';
+import 'breakdown.dart';
+import 'category_breakdown.dart';
+import '../../widgets/fincy_segmented.dart';
 
 enum _InsightTab { overview, spent, received }
 
 /// The Insights tab: the month's real totals as dot digits under Overview,
-/// Spent and Received tabs. The category chart has no data yet, so its card
-/// says so instead of drawing invented pies.
+/// Spent and Received tabs, over dot pies of where the month's money went
+/// (spending by category, income by payer) from the ledger.
 class InsightsPage extends ConsumerStatefulWidget {
   const InsightsPage({super.key});
 
@@ -39,15 +41,18 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final locale = Localizations.localeOf(context).toString();
-    final ist = istNow(ref.watch(nowProvider));
+    final now = ref.watch(nowProvider);
+    final ist = istNow(now);
     final month = monthName(ist.month, locale);
-    final summary = ref.watch(currentMonthSummaryProvider);
+    // DateTime rolls month 0 back to December.
+    final lastMonth = DateTime.utc(ist.year, ist.month - 1).month;
+    final summary = ref.watch(monthSummaryProvider(istYearMonth(now)));
 
-    final title = switch (_tab) {
-      _InsightTab.overview => l10n.insightsOverviewTitle,
-      _InsightTab.spent => l10n.heroSpentLabel(month),
-      _InsightTab.received => l10n.heroReceivedLabel(month),
-    };
+    final received = _tab == _InsightTab.received;
+    final cardTitle = received
+        ? l10n.heroReceivedLabel(month)
+        : l10n.heroSpentLabel(month);
+    final ledger = ref.watch(ledgerProvider);
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -61,28 +66,36 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         children: [
           Entrance(
             index: 0,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(l10n.tabInsights, style: text.headlineLarge),
+            // The month pill ends flush right; it gets at most its share of
+            // the row (wrapping at large text) and the title the rest.
+            child: LayoutBuilder(
+              builder: (context, box) => Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(l10n.tabInsights, style: text.headlineLarge),
+                    ),
                   ),
-                ),
-                const SizedBox(width: Space.s12),
-                Flexible(
-                  child: FincyPill(
-                    label: monthYear(ist, locale),
-                    icon: Icons.calendar_today_outlined,
+                  const SizedBox(width: Space.s12),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: box.maxWidth * Sizes.rowTrailingShare,
+                    ),
+                    child: FincyPill(
+                      label: monthYear(ist, locale),
+                      icon: Icons.calendar_today_outlined,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: Space.s16),
           Entrance(
             index: 1,
-            child: InsightTabs(
+            child: FincySegmented(
+              keyPrefix: 'insight-tab',
               labels: [
                 l10n.insightsTabOverview,
                 l10n.insightsTabSpent,
@@ -95,72 +108,114 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
           const SizedBox(height: Space.s16),
           Entrance(
             index: 2,
-            child: GlassPanel(
-              child: SizedBox(
-                height: Sizes.emptyCardHeight,
-                child: EmptyState(
-                  icon: Icons.donut_large_rounded,
-                  title: l10n.insightsCategoriesTitle,
-                  message: l10n.insightsCategoriesMessage,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: Space.s24),
-          Entrance(
-            index: 3,
-            // Trends is Premium (#70): Free taps through to the paywall.
-            child: SectionHeader(
-              title: title,
-              actionLabel: l10n.insightsViewAll,
-              onAction: () => PremiumGate.run(
-                context,
-                ref,
-                () => context.push(Routes.trends),
-              ),
-            ),
-          ),
-          const SizedBox(height: Space.s16),
-          Entrance(
-            index: 4,
-            child: summary.when(
+            child: ledger.when(
               loading: () => SizedBox(
                 height: Sizes.emptyCardHeight,
                 child: LoadingState(message: l10n.insightsLoading),
               ),
-              error: (_, _) => SizedBox(
-                height: Sizes.emptyCardHeight,
+              // In a card like the empty state, so the page keeps its shape.
+              error: (_, _) => FincyCard(
                 child: ErrorState(
                   title: l10n.insightsErrorTitle,
                   message: l10n.insightsErrorMessage,
                   actionLabel: l10n.homeErrorRetry,
-                  onAction: () => ref.invalidate(monthSummaryProvider),
+                  onAction: () {
+                    ref
+                      ..invalidate(ledgerProvider)
+                      ..invalidate(monthSummaryProvider);
+                  },
                 ),
               ),
-              data: (s) => _tab == _InsightTab.overview
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: _Total(
-                            caption: l10n.insightsTabSpent,
-                            amount: s.spend,
-                          ),
-                        ),
-                        const SizedBox(width: Space.s16),
-                        Expanded(
-                          child: _Total(
-                            caption: l10n.insightsTabReceived,
-                            amount: s.income,
-                          ),
-                        ),
-                      ],
-                    )
-                  : _Total(
-                      amount: _tab == _InsightTab.spent ? s.spend : s.income,
+              data: (entries) {
+                final slices = breakdown(
+                  entries,
+                  year: ist.year,
+                  month: ist.month,
+                  spent: !received,
+                );
+                if (slices.isEmpty) {
+                  return FincyCard(
+                    child: SizedBox(
+                      height: Sizes.emptyCardHeight,
+                      child: EmptyState(
+                        icon: Icons.donut_large_rounded,
+                        title: l10n.insightsCategoriesTitle,
+                        message: l10n.insightsCategoriesMessage,
+                      ),
                     ),
+                  );
+                }
+                // Keyed by tab, so a new set of pies starts on its largest.
+                return CategoryBreakdown(
+                  key: ValueKey(received),
+                  title: cardTitle,
+                  slices: slices,
+                  spent: !received,
+                  month: month,
+                  lastMonth: monthName(lastMonth, locale),
+                  lastMonthShort: monthShort(lastMonth, locale),
+                );
+              },
             ),
           ),
+          // The ledger failing fails the totals too: one error and one retry
+          // above, not the same message twice.
+          if (!ledger.hasError) ...[
+            const SizedBox(height: Space.s24),
+            Entrance(
+              index: 3,
+              // Trends is Premium (#70): Free taps through to the paywall.
+              child: SectionHeader(
+                title: l10n.insightsOverviewTitle,
+                actionLabel: l10n.insightsViewAll,
+                onAction: () => PremiumGate.run(
+                  context,
+                  ref,
+                  () => context.push(Routes.trends),
+                ),
+              ),
+            ),
+            const SizedBox(height: Space.s16),
+            Entrance(
+              index: 4,
+              child: summary.when(
+                loading: () => SizedBox(
+                  height: Sizes.emptyCardHeight,
+                  child: LoadingState(message: l10n.insightsLoading),
+                ),
+                error: (_, _) => FincyCard(
+                  child: ErrorState(
+                    title: l10n.insightsErrorTitle,
+                    message: l10n.insightsErrorMessage,
+                    actionLabel: l10n.homeErrorRetry,
+                    onAction: () => ref.invalidate(monthSummaryProvider),
+                  ),
+                ),
+                data: (s) => _tab == _InsightTab.overview
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _Total(
+                              caption: l10n.insightsTabSpent,
+                              amount: s.spend,
+                            ),
+                          ),
+                          const SizedBox(width: Space.s16),
+                          Expanded(
+                            child: _Total(
+                              caption: l10n.insightsTabReceived,
+                              amount: s.income,
+                            ),
+                          ),
+                        ],
+                      )
+                    : _Total(
+                        amount: _tab == _InsightTab.spent ? s.spend : s.income,
+                      ),
+              ),
+            ),
+          ],
         ],
       ),
     );

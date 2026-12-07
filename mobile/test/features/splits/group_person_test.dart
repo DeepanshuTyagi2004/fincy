@@ -21,7 +21,7 @@ void main() {
       expect(find.text('You get back'), findsOneWidget);
       expect(find.text('+₹1,620', findRichText: true), findsOneWidget);
       expect(find.text('Rohan Mehta'), findsOneWidget);
-      expect(find.text('+₹1,240', findRichText: true), findsOneWidget);
+      expect(find.text('+₹1,240', findRichText: true), findsWidgets);
       expect(find.text('BESCOM electricity'), findsOneWidget);
       expect(find.text('You paid · 5 Dec 2026'), findsOneWidget);
       expect(find.text('Flat 302 · 3 people'), findsOneWidget);
@@ -71,6 +71,8 @@ void main() {
       );
       expect(find.text('Kabir Shah'), findsOneWidget);
       expect(find.text('Not on Fincy yet'), findsOneWidget);
+      await tester.ensureVisible(find.text('Kabir Shah'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Kabir Shah'));
       await tester.pumpAndSettle();
       expect(find.byType(PersonPage), findsOneWidget);
@@ -152,7 +154,7 @@ void main() {
       await openSplits(tester, splitsApi(), location: '/person/$rohanId');
       expect(find.text('Rohan Mehta'), findsOneWidget);
       expect(find.text('Rohan Mehta owes you ₹1,240'), findsOneWidget);
-      expect(find.text('+₹1,240', findRichText: true), findsOneWidget);
+      expect(find.text('+₹1,240', findRichText: true), findsWidgets);
       await tester.tap(find.text('Settle up'));
       await tester.pumpAndSettle();
       expect(find.byType(SettlePage), findsOneWidget);
@@ -161,7 +163,7 @@ void main() {
     shellTest('shows what the user owes', (tester) async {
       await openSplits(tester, splitsApi(), location: '/person/$priyaId');
       expect(find.text('You owe Priya Nair ₹350'), findsOneWidget);
-      expect(find.text('−₹350', findRichText: true), findsOneWidget);
+      expect(find.text('−₹350', findRichText: true), findsWidgets);
     });
 
     shellTest('a person with no balance is not found', (tester) async {

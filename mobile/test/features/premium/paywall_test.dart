@@ -1,7 +1,10 @@
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/premium/store_service.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
+import 'package:fincy/features/premium/terms_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
+import 'package:fincy/widgets/orb.dart';
+import 'package:fincy/widgets/satellite.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,6 +20,7 @@ Future<PremiumRig> _open(
   bool storeUp = true,
   bool premium = false,
   bool dark = true,
+  bool reduced = true,
   double textScale = 1,
   Size size = const Size(390, 844),
 }) async {
@@ -27,7 +31,8 @@ Future<PremiumRig> _open(
     tester,
     engine,
     initialLocation: '/paywall',
-    reducedMotion: true,
+    reducedMotion: reduced,
+    settle: reduced,
     keys: rig.keys,
     dark: dark,
     textScale: textScale,
@@ -42,6 +47,39 @@ Future<PremiumRig> _open(
 
 void main() {
   group('paywall', () {
+    shellTest('the splits chip clears the orb; the back button scrolls away', (
+      tester,
+    ) async {
+      await _open(tester);
+      final orb = tester.getRect(find.byType(Orb));
+      final chip = tester.getRect(
+        find.ancestor(
+          of: find.text('Unlimited splits').first,
+          matching: find.byType(Satellite),
+        ),
+      );
+      expect(chip.overlaps(orb), isFalse);
+      final back = find.byKey(const ValueKey('premium-back'));
+      final top = tester.getTopLeft(back).dy;
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -150));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(back).dy, lessThan(top));
+    });
+
+    shellTest('Terms opens the in-app terms page, labelled as a placeholder', (
+      tester,
+    ) async {
+      await _open(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey('paywall-terms')));
+      await tester.tap(find.byKey(const ValueKey('paywall-terms')));
+      await tester.pumpAndSettle();
+      expect(find.byType(TermsPage), findsOneWidget);
+      expect(find.textContaining('Placeholder text'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('premium-back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallPage), findsOneWidget);
+    });
+
     shellTest('shows store prices, features and the trial button', (
       tester,
     ) async {
@@ -59,6 +97,41 @@ void main() {
       );
     });
 
+    shellTest('busy purchase shows its message above the button', (
+      tester,
+    ) async {
+      final rig = await _open(tester);
+      rig.store.emit(
+        StorePurchase(
+          productId: 'premium_yearly',
+          status: StorePurchaseStatus.pending,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final msg = tester.getBottomLeft(
+        find.byKey(const ValueKey('paywall-message')),
+      );
+      final buy = tester.getTopLeft(find.byKey(const ValueKey('paywall-buy')));
+      expect(msg.dy, lessThan(buy.dy));
+      expect(find.byIcon(Icons.hourglass_top_rounded), findsOneWidget);
+    });
+
+    shellTest('with motion on, a busy purchase shows a spinner', (
+      tester,
+    ) async {
+      final rig = await _open(tester, reduced: false);
+      await tester.pump(const Duration(milliseconds: 500));
+      rig.store.emit(
+        StorePurchase(
+          productId: 'premium_yearly',
+          status: StorePurchaseStatus.pending,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byIcon(Icons.hourglass_top_rounded), findsNothing);
+    });
+
     shellTest('lists only features that are built', (tester) async {
       await _open(tester);
       for (final built in [
@@ -68,7 +141,7 @@ void main() {
         'Recurring and subscription detection',
         'Unlimited splits',
       ]) {
-        expect(find.text(built), findsOneWidget);
+        expect(find.text(built), findsWidgets);
       }
       for (final notBuilt in [
         'Unusual-spend alerts',

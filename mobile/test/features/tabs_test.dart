@@ -1,7 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
+
+import 'package:fincy/features/insights/category_breakdown.dart';
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
+import 'package:fincy/widgets/pill.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -69,15 +74,170 @@ void main() {
       handle.dispose();
     });
 
-    shellTest('no category numbers: the pies card is an honest empty state', (
+    shellTest('uncategorised spending is one Other slice', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/insights');
+      expect(find.byType(CategoryBreakdown), findsOneWidget);
+      expect(find.text('1 category'), findsOneWidget);
+      expect(find.text('100%'), findsWidgets);
+      expect(find.text('Other'), findsWidgets);
+    });
+
+    shellTest('rules split the spending into ranked category slices', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      final ledger = (await tester.runAsync(() => engine.watchLedger().first))!;
+      final debits = ledger.where((e) => e.direction == Direction.debit);
+      await tester.runAsync(
+        () => engine.upsertRule(
+          debits.first.upiId ?? debits.first.counterparty!,
+          'food',
+        ),
+      );
+      await pumpApp(tester, engine, initialLocation: '/insights');
+      expect(find.text('Food'), findsWidgets);
+      expect(find.text('2 categories'), findsOneWidget);
+      // Tapping the second pie shows it in the row under the chart.
+      await tester.tap(find.byKey(const ValueKey('pie-1')));
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('pie-detail')),
+          matching: find.text('Other'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('received groups by payer', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/insights');
+      await tester.tap(_tab(2));
+      await tester.pumpAndSettle();
+      expect(find.text('Received in December'), findsOneWidget);
+      expect(find.byType(CategoryBreakdown), findsOneWidget);
+    });
+
+    shellTest('no transactions: an honest empty state', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/insights');
+      expect(find.text('Nothing to show yet'), findsOneWidget);
+      expect(find.byType(EmptyState), findsOneWidget);
+      expect(find.byType(CategoryBreakdown), findsNothing);
+    });
+
+    shellTest('the section heading is the short fixed title on every tab', (
       tester,
     ) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/insights');
-      expect(find.text('Categories arrive with the next update'), findsOne);
-      expect(find.byType(EmptyState), findsOneWidget);
-      expect(find.textContaining('%'), findsNothing);
-      expect(find.textContaining('categories'), findsNothing);
+      for (final tab in [0, 1, 2]) {
+        await tester.tap(_tab(tab));
+        await tester.pumpAndSettle();
+        expect(find.text('Spending overview'), findsOneWidget);
+      }
+    });
+
+    shellTest('the card title stays on one line at 360 dp, count at the end', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/insights',
+        size: const Size(360, 780),
+      );
+      await tester.tap(_tab(1));
+      await tester.pumpAndSettle();
+      final title = find.descendant(
+        of: find.byType(CategoryBreakdown),
+        matching: find.text('Spent in December'),
+      );
+      final line = tester.renderObject<RenderParagraph>(title);
+      expect(line.size.height, lessThan(line.text.style!.fontSize! * 2));
+      // The count ends where the detail row ends.
+      expect(
+        tester.getTopRight(find.text('1 category')).dx,
+        moreOrLessEquals(
+          tester.getTopRight(find.byKey(const ValueKey('pie-detail'))).dx,
+          epsilon: 1,
+        ),
+      );
+    });
+
+    shellTest('a ledger that fails to load offers a retry', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      var calls = 0;
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/insights',
+        overrides: [
+          ledgerProvider.overrideWith((ref) {
+            calls++;
+            return calls == 1
+                ? Stream<List<LedgerEntry>>.error(StateError('boom'))
+                : engine.watchLedger();
+          }),
+        ],
+      );
+      final error = find.descendant(
+        of: find.byType(ErrorState),
+        matching: find.text('Could not add up this month'),
+      );
+      expect(error, findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ErrorState),
+          matching: find.text('Try again'),
+        ),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(CategoryBreakdown), findsOneWidget);
+    });
+
+    shellTest('a failed ledger shows one error, not one per section', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/insights',
+        overrides: [
+          ledgerProvider.overrideWith(
+            (ref) => Stream<List<LedgerEntry>>.error(StateError('boom')),
+          ),
+          monthSummaryProvider.overrideWith(
+            (ref, m) => Future<MonthSummary>.error(StateError('boom')),
+          ),
+        ],
+      );
+      expect(find.byType(ErrorState), findsOneWidget);
+      expect(find.text('Spending overview'), findsNothing);
+    });
+
+    shellTest('the month pill ends at the screen edge', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/insights');
+      expect(
+        tester.getTopRight(find.byType(FincyPill)).dx,
+        moreOrLessEquals(390 - Space.screen, epsilon: 0.5),
+      );
+    });
+
+    shellTest('each tab starts on its largest pie', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/insights');
+      await tester.tap(_tab(2));
+      await tester.pumpAndSettle();
+      final pie = tester.getSemantics(find.byKey(const ValueKey('pie-0')));
+      expect(pie.flagsCollection.isSelected.name, 'isTrue');
     });
 
     shellTest('the selected pill slides to the tapped tab', (tester) async {
@@ -162,8 +322,8 @@ void main() {
         initialLocation: '/insights',
         reducedMotion: true,
         overrides: [
-          currentMonthSummaryProvider.overrideWith(
-            (ref) => Completer<MonthSummary>().future,
+          monthSummaryProvider.overrideWith(
+            (ref, _) => Completer<MonthSummary>().future,
           ),
         ],
       );
@@ -206,8 +366,8 @@ void main() {
                 textScale: scale,
                 size: smallPhone,
                 overrides: [
-                  currentMonthSummaryProvider.overrideWith(
-                    (ref) async => const MonthSummary(
+                  monthSummaryProvider.overrideWith(
+                    (ref, _) async => const MonthSummary(
                       spend: Paise(99999999999),
                       income: Paise(99999999999),
                       needsReview: 0,

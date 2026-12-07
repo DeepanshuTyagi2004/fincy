@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_motion.dart';
 import '../app/theme/tokens.dart';
+import 'fincy_card.dart';
 
 /// Opens a Fincy bottom sheet: rises on the spring curve (560 ms, 300 ms
 /// back), appears at once under reduced motion, and lifts above the keyboard.
@@ -48,13 +49,9 @@ class FincyBottomSheet extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(Radii.hero),
-          ),
-        ),
+      child: FincyCard(
+        radius: Radii.hero,
+        flatBottom: true,
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(

@@ -59,6 +59,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         size: _tall,
         overrides: [
           ledgerOf([_e(id: 1)]),
@@ -80,6 +81,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         overrides: [
           ledgerOf([_e(id: 1)]),
         ],
@@ -106,6 +108,7 @@ void main() {
         await pumpApp(
           tester,
           engine,
+          reducedMotion: true,
           dark: dark,
           textScale: 2,
           size: smallPhone,
@@ -126,6 +129,7 @@ void main() {
         await pumpApp(
           tester,
           engine,
+          reducedMotion: true,
           overrides: [
             userNameProvider.overrideWithValue('Aarav'),
             ledgerOf([_e(id: 1)]),
@@ -157,6 +161,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         overrides: [
           ledgerOf([_e(id: 1)]),
         ],
@@ -172,6 +177,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         clock: () => now,
         overrides: [
           ledgerOf([_e(id: 1)]),
@@ -190,6 +196,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        reducedMotion: true,
         now: DateTime.utc(2026, 12, 8, 20, 30),
         overrides: [
           ledgerOf([_e(id: 1)]),

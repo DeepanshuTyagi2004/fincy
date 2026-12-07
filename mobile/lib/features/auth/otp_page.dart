@@ -6,12 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/import_controller.dart';
+import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/tokens.dart';
+import '../../app/theme/first_run_tokens.dart';
+import '../../app/theme/rings_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../profile/profile_providers.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/dot_arc.dart';
+import '../../widgets/first_run_scaffold.dart';
+import '../../widgets/rings.dart';
 import '../../widgets/pill.dart';
 import 'auth_widgets.dart';
 import 'sign_in_controller.dart';
@@ -109,178 +113,183 @@ class _OtpPageState extends ConsumerState<OtpPage> {
     if (widget.reverify && state.phone == null) {
       return _reverifyEntry(context, state, error);
     }
-    return FincyScaffold(
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(Space.screen),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: IconButton(
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () {
-                  controller.changeNumber();
-                  context.pop();
-                },
+    final arcLit = (FirstRunTokens.otpArcDots * _left / otpResendSeconds)
+        .ceil();
+    return FirstRunScaffold(
+      top: FirstRunBack(
+        onPressed: () {
+          controller.changeNumber();
+          context.pop();
+        },
+      ),
+      hero: FirstRunHero(
+        title: widget.reverify ? l10n.reverifyTitle : l10n.otpTitle,
+        subtitle: l10n.otpSentTo(_spaced(state.phone ?? '')),
+        rings: Rings(
+          animate: ref.watch(ambientMotionProvider),
+          size: FirstRunTokens.otpRings,
+          center: Stack(
+            alignment: Alignment.center,
+            children: [
+              DotArc(
+                total: FirstRunTokens.otpArcDots,
+                lit: arcLit,
+                teal: arcLit,
+                radius: FirstRunTokens.otpArcRadius,
               ),
-            ),
-            const SizedBox(height: Space.s16),
-            Semantics(
-              header: true,
-              child: Text(
-                widget.reverify ? l10n.reverifyTitle : l10n.otpTitle,
-                style: text.headlineLarge,
-              ),
-            ),
-            const SizedBox(height: Space.s8),
-            Text(
-              l10n.otpSentTo(state.phone ?? ''),
-              style: text.bodyLarge!.copyWith(color: colors.text2),
-            ),
-            const SizedBox(height: Space.s24),
-            AuthField(
-              controller: _code,
-              hint: '——————',
-              label: l10n.otpFieldLabel,
-              maxLength: otpDigits,
-              textAlign: TextAlign.center,
-              keyboardType: TextInputType.number,
-              autofillHints: const [AutofillHints.oneTimeCode],
-              formatters: [FilteringTextInputFormatter.digitsOnly],
-              textStyle: text.headlineMedium,
-              onChanged: _changed,
-            ),
-            if (android && !state.busy && error == null) ...[
-              const SizedBox(height: Space.s16),
-              Center(child: FincyPill(label: l10n.otpAutoRead)),
-            ],
-            if (state.busy)
-              Semantics(
-                liveRegion: true,
-                label: l10n.signInBusy,
-                child: const Padding(
-                  padding: EdgeInsets.only(top: Space.s16),
-                  child: LinearProgressIndicator(),
+              if (_left > 0)
+                SizedBox(
+                  width: FirstRunTokens.otpCenterWidth,
+                  child: Semantics(
+                    label: l10n.otpResendIn(_clock),
+                    excludeSemantics: true,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l10n.otpResendLabel,
+                            style: text.bodySmall!.copyWith(
+                              color: colors.text2,
+                            ),
+                          ),
+                          Text(_clock, style: text.displaySmall),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            if (error != null) ...[
-              const SizedBox(height: Space.s16),
-              AuthError(error),
             ],
-            const SizedBox(height: Space.s24),
-            if (_left > 0)
-              Center(
-                child: Text(
-                  l10n.otpResendIn(_clock),
-                  style: text.titleMedium!.copyWith(color: colors.text2),
-                ),
-              )
-            else
-              FincyButton(
-                label: l10n.otpResend,
-                kind: FincyButtonKind.secondary,
-                onPressed: state.busy ? null : _resend,
-              ),
-            const SizedBox(height: Space.s12),
-            FincyButton(
-              label: l10n.otpVerify,
-              onPressed:
-                  state.busy || state.error == SignInFailureKind.tooManyAttempts
-                  ? null
-                  : () => unawaited(controller.confirm(_code.text)),
+          ),
+          satellites: [
+            firstRunSatellite(
+              FirstRunTokens.otpAngles[0],
+              l10n.firstRunSampleBank,
+              teal: true,
             ),
-            FincyButton(
-              label: l10n.otpChangeNumber,
-              kind: FincyButtonKind.text,
-              onPressed: () {
-                controller.changeNumber();
-                if (widget.reverify) {
-                  _code.clear();
-                } else {
-                  context.pop();
-                }
-              },
+            firstRunSatellite(
+              FirstRunTokens.otpAngles[1],
+              l10n.firstRunSampleBank2,
             ),
           ],
         ),
       ),
+      body: [
+        if (android && !state.busy && error == null)
+          Center(child: FincyPill(label: l10n.otpAutoRead)),
+      ],
+      actions: [
+        AuthField(
+          controller: _code,
+          hint: '——————',
+          label: l10n.otpFieldLabel,
+          maxLength: otpDigits,
+          textAlign: TextAlign.center,
+          keyboardType: TextInputType.number,
+          autofillHints: const [AutofillHints.oneTimeCode],
+          formatters: [FilteringTextInputFormatter.digitsOnly],
+          textStyle: text.headlineMedium,
+          onChanged: _changed,
+        ),
+        if (error != null) AuthError(error),
+        if (_left == 0)
+          FincyButton(
+            label: l10n.otpResend,
+            kind: FincyButtonKind.secondary,
+            onPressed: state.busy ? null : _resend,
+          ),
+        Semantics(
+          liveRegion: state.busy,
+          label: state.busy ? l10n.signInBusy : null,
+          child: FincyButton(
+            label: l10n.otpVerify,
+            busy: state.busy,
+            onPressed: state.error == SignInFailureKind.tooManyAttempts
+                ? null
+                : () => unawaited(controller.confirm(_code.text)),
+          ),
+        ),
+        FincyButton(
+          label: l10n.otpChangeNumber,
+          kind: FincyButtonKind.text,
+          onPressed: () {
+            controller.changeNumber();
+            if (widget.reverify) {
+              _code.clear();
+            } else {
+              context.pop();
+            }
+          },
+        ),
+      ],
     );
   }
 
-  /// Re-verify before a code was sent: the field for the account's number.
+  /// Re-verify before a code was sent: the field for the account's number,
+  /// in the same frame as the code screen (hero on top, field and button at
+  /// the bottom).
   Widget _reverifyEntry(
     BuildContext context,
     SignInState state,
     String? error,
   ) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    final colors = context.fincyColors;
     final masked = ref.watch(profileProvider).value?.phone;
-    return FincyScaffold(
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(Space.screen),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: IconButton(
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                icon: const Icon(Icons.arrow_back),
-                onPressed: context.pop,
-              ),
-            ),
-            const SizedBox(height: Space.s16),
-            Semantics(
-              header: true,
-              child: Text(l10n.reverifyTitle, style: text.headlineLarge),
-            ),
-            const SizedBox(height: Space.s8),
-            Text(
-              l10n.reverifyBody,
-              style: text.bodyLarge!.copyWith(color: colors.text2),
-            ),
-            if (masked != null) ...[
-              const SizedBox(height: Space.s8),
-              Text(
-                l10n.reverifyHint(masked),
-                style: text.bodyMedium!.copyWith(color: colors.text3),
-              ),
-            ],
-            const SizedBox(height: Space.s24),
-            AuthField(
-              controller: _phone,
-              hint: l10n.signInPhoneHint,
-              label: l10n.signInPhoneLabel,
-              prefix: '+91  ',
-              maxLength: phoneDigits,
-              keyboardType: TextInputType.phone,
-              formatters: [FilteringTextInputFormatter.digitsOnly],
-            ),
-            if (state.busy)
-              Semantics(
-                liveRegion: true,
-                label: l10n.signInBusy,
-                child: const Padding(
-                  padding: EdgeInsets.only(top: Space.s16),
-                  child: LinearProgressIndicator(),
-                ),
-              ),
-            if (error != null) ...[
-              const SizedBox(height: Space.s16),
-              AuthError(error),
-            ],
-            const SizedBox(height: Space.s24),
-            FincyButton(
-              label: l10n.reverifySend,
-              onPressed: state.busy ? null : () => unawaited(_sendReverify()),
+    return FirstRunScaffold(
+      top: FirstRunBack(onPressed: context.pop),
+      hero: FirstRunHero(
+        title: l10n.reverifyTitle,
+        subtitle: l10n.reverifyBody,
+        rings: Rings(
+          animate: ref.watch(ambientMotionProvider),
+          size: FirstRunTokens.reverifyRings,
+          ringCount: RingTokens.minCount,
+          center: const FirstRunDisc(
+            icon: Icons.verified_user_outlined,
+            diameter: FirstRunTokens.discNotif,
+          ),
+          satellites: [
+            firstRunSatellite(
+              FirstRunTokens.pairAngles[0],
+              l10n.lockChipPhone,
+              teal: true,
             ),
           ],
         ),
       ),
+      body: [
+        if (masked != null)
+          FirstRunText(l10n.reverifyHint(_spaced(masked)), centered: true),
+      ],
+      actions: [
+        AuthField(
+          controller: _phone,
+          hint: l10n.signInPhoneHint,
+          label: l10n.signInPhoneLabel,
+          prefix: '+91',
+          maxLength: phoneDigits,
+          keyboardType: TextInputType.phone,
+          formatters: [FilteringTextInputFormatter.digitsOnly],
+        ),
+        if (error != null) AuthError(error),
+        Semantics(
+          liveRegion: state.busy,
+          label: state.busy ? l10n.signInBusy : null,
+          child: FincyButton(
+            label: l10n.reverifySend,
+            busy: state.busy,
+            onPressed: () => unawaited(_sendReverify()),
+          ),
+        ),
+      ],
     );
   }
+}
+
+/// An Indian number as people read it: `+91 98765 43210`. Anything else
+/// (a masked number, another country) stays as it is.
+String _spaced(String phone) {
+  final m = RegExp(r'^\+91(\d{5})(\d{5})$').firstMatch(phone);
+  return m == null ? phone : '+91 ${m[1]} ${m[2]}';
 }

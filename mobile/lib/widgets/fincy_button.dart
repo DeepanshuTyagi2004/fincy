@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_motion.dart';
 import '../app/theme/tokens.dart';
+import 'fincy_card.dart';
 
 enum FincyButtonKind { primary, secondary, text, destructive }
 
@@ -21,6 +22,8 @@ class FincyButton extends StatefulWidget {
     this.kind = FincyButtonKind.primary,
     this.icon,
     this.expand = true,
+    this.busy = false,
+    this.loading = false,
   });
 
   final String label;
@@ -32,6 +35,13 @@ class FincyButton extends StatefulWidget {
   /// row or any parent with unbounded width.
   final bool expand;
 
+  /// A running state: a spinner (none under reduced motion) before the label,
+  /// full strength, and no taps. Give [label] the "in progress" wording.
+  final bool busy;
+
+  /// Same as [busy]; kept for callers written against the earlier name.
+  final bool loading;
+
   @override
   State<FincyButton> createState() => _FincyButtonState();
 }
@@ -42,30 +52,18 @@ class _FincyButtonState extends State<FincyButton> {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final enabled = widget.onPressed != null;
+    final busy = widget.busy || widget.loading;
+    final enabled = widget.onPressed != null && !busy;
     final reduced = MediaQuery.disableAnimationsOf(context);
 
-    final (fill, foreground, border) = switch (widget.kind) {
-      FincyButtonKind.primary => (
-        colors.accent,
-        colors.onAccent,
-        colors.accent,
-      ),
-      FincyButtonKind.secondary => (
-        colors.glass,
-        colors.text,
-        colors.glassLine,
-      ),
-      FincyButtonKind.text => (
-        colors.bg.withValues(alpha: 0),
-        colors.accent,
-        colors.bg.withValues(alpha: 0),
-      ),
-      FincyButtonKind.destructive => (
-        colors.bg.withValues(alpha: 0),
-        colors.error,
-        colors.error,
-      ),
+    // Primary is the lit teal gradient and secondary a lit card (#80); the
+    // text and destructive kinds stay clear.
+    final clear = colors.bg.withValues(alpha: 0);
+    final (lit, foreground, border) = switch (widget.kind) {
+      FincyButtonKind.primary => (colors.litButton, colors.onAccent, clear),
+      FincyButtonKind.secondary => (colors.litCard, colors.text, clear),
+      FincyButtonKind.text => (null, colors.accent, clear),
+      FincyButtonKind.destructive => (null, colors.error, colors.error),
     };
     final style = Theme.of(context).textTheme.labelLarge!.copyWith(
       color: foreground,
@@ -73,21 +71,18 @@ class _FincyButtonState extends State<FincyButton> {
     );
 
     return Opacity(
-      opacity: enabled ? 1 : Opacities.disabled,
+      opacity: enabled || busy ? 1 : Opacities.disabled,
       child: AnimatedScale(
         scale: _pressed && enabled && !reduced ? FincyMotion.pressScale : 1,
         duration: reduced ? Duration.zero : FincyDurations.xs,
         curve: FincyCurves.standard,
-        child: Material(
-          color: fill,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.pill),
-            side: BorderSide(color: border),
-          ),
-          clipBehavior: Clip.antiAlias,
+        child: _Surface(
+          lit: lit,
+          border: border,
           child: InkWell(
-            onTap: widget.onPressed,
+            onTap: enabled ? widget.onPressed : null,
             onHighlightChanged: (down) => setState(() => _pressed = down),
+            borderRadius: BorderRadius.circular(Radii.button),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: Sizes.button),
               child: Padding(
@@ -101,7 +96,18 @@ class _FincyButtonState extends State<FincyButton> {
                       : MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    if (widget.icon != null) ...[
+                    if (busy && !reduced) ...[
+                      ExcludeSemantics(
+                        child: SizedBox.square(
+                          dimension: Sizes.pillIcon,
+                          child: CircularProgressIndicator(
+                            strokeWidth: Sizes.spinnerStroke,
+                            color: foreground,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: Space.s8),
+                    ] else if (widget.icon != null) ...[
                       Icon(widget.icon, color: foreground),
                       const SizedBox(width: Space.s8),
                     ],
@@ -120,5 +126,36 @@ class _FincyButtonState extends State<FincyButton> {
         ),
       ),
     );
+  }
+}
+
+/// A lit box ([FincyCard] in [lit]'s colours) or, for the clear kinds, a
+/// transparent button outlined in [border], both with [Radii.button] corners.
+class _Surface extends StatelessWidget {
+  const _Surface({
+    required this.lit,
+    required this.border,
+    required this.child,
+  });
+
+  final LitStyle? lit;
+  final Color border;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final lit = this.lit;
+    final ink = Material(
+      type: MaterialType.transparency,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.button),
+        side: BorderSide(color: border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+    return lit == null
+        ? ink
+        : FincyCard(style: lit, radius: Radii.button, child: ink);
   }
 }

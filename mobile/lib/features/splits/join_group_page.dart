@@ -8,7 +8,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import 'invites.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
@@ -65,14 +65,8 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
         children: [
           SplitsHeader(title: l10n.splitsJoinGroup),
           Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s8,
-                Space.screen,
-                FincyContentInset.of(context) + Space.s16,
-              ),
-              child: Column(
+            child: PinnedBody(
+              body: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Semantics(
@@ -87,9 +81,14 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
                     l10n.splitsJoinBody,
                     style: text.bodyLarge!.copyWith(color: colors.text2),
                   ),
-                  const SizedBox(height: Space.s24),
-                  GlassPanel(
-                    padding: const EdgeInsets.all(Space.s16),
+                ],
+              ),
+              actions: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FincyCard(
+                    padding: FincyCard.inset,
                     child: TextField(
                       controller: _code,
                       autofocus: true,
@@ -104,12 +103,14 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
                       onChanged: (_) => setState(() => _failure = null),
                       decoration: InputDecoration(
                         labelText: l10n.splitsJoinField,
+                        // Centred like the code typed under it.
+                        floatingLabelAlignment: FloatingLabelAlignment.center,
                         counterText: '',
                       ),
                     ),
                   ),
                   if (failure != null) ...[
-                    const SizedBox(height: Space.s16),
+                    const SizedBox(height: Space.s12),
                     Semantics(
                       liveRegion: true,
                       child: Text(
@@ -118,7 +119,7 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: Space.s24),
+                  const SizedBox(height: Space.s16),
                   FincyButton(
                     label: l10n.splitsJoinAction,
                     onPressed: _busy || _code.text.length != inviteCodeLength

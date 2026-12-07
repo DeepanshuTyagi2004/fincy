@@ -2,6 +2,7 @@ import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 
 import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/tokens.dart';
@@ -9,7 +10,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/count_up.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/pill.dart';
 
 /// The placeholder for an amount that could not be read.
@@ -47,13 +48,12 @@ class HeroCard extends StatelessWidget {
     final reduced = MediaQuery.disableAnimationsOf(context);
     final duration = reduced ? Duration.zero : FincyDurations.s;
     final shown = amount;
-    final spoken = shown == null
+    final spoken = shown == null || AmountMask.of(context)
         ? ''
         : formatRupees(shown, paise: true).replaceFirst('₹', '');
 
-    return GlassPanel(
-      radius: Radii.hero,
-      fill: colors.heroGlass,
+    return FincyCard(
+      selected: true,
       padding: const EdgeInsets.symmetric(
         vertical: Space.s24,
         horizontal: Space.s16,
@@ -67,7 +67,9 @@ class HeroCard extends StatelessWidget {
           label: label,
           // Loading is neutral; only a failed read says it could not be read.
           value: shown != null
-              ? l10n.amountLabel(spoken)
+              ? (spoken.isEmpty
+                    ? l10n.amountHiddenLabel
+                    : l10n.amountLabel(spoken))
               : onRetry == null
               ? l10n.heroLoading
               : l10n.heroUnavailable,
@@ -101,29 +103,31 @@ class HeroCard extends StatelessWidget {
                       size: AmountSize.hero,
                       paise: true,
                       alignment: Alignment.center,
+                      peekable: true,
                     ),
                   ),
-                const SizedBox(height: Space.s12),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: Sizes.pillHeight,
+                // No pill and no retry: no empty row (and no gap) under the
+                // amount.
+                if (shown != null && pill != null ||
+                    shown == null && onRetry != null) ...[
+                  const SizedBox(height: Space.s12),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: Sizes.pillHeight,
+                    ),
+                    child: AnimatedSwitcher(
+                      duration: duration,
+                      child: shown == null
+                          ? FincyButton(
+                              key: const ValueKey('hero-retry'),
+                              label: l10n.homeErrorRetry,
+                              kind: FincyButtonKind.secondary,
+                              onPressed: onRetry,
+                            )
+                          : FincyPill(key: ValueKey(pill), label: pill!),
+                    ),
                   ),
-                  child: AnimatedSwitcher(
-                    duration: duration,
-                    child: shown == null && onRetry == null
-                        ? const SizedBox.shrink(key: ValueKey('no-pill'))
-                        : shown == null
-                        ? FincyButton(
-                            key: const ValueKey('hero-retry'),
-                            label: l10n.homeErrorRetry,
-                            kind: FincyButtonKind.secondary,
-                            onPressed: onRetry,
-                          )
-                        : pill == null
-                        ? const SizedBox.shrink(key: ValueKey('no-pill'))
-                        : FincyPill(key: ValueKey(pill), label: pill!),
-                  ),
-                ),
+                ],
               ],
             ),
           ),

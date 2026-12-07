@@ -14,11 +14,13 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/dot_matrix.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
+import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import 'premium_header.dart';
+import 'premium_previews.dart';
 import 'trends_data.dart';
 
 /// Trends (Premium, decision #66): twelve months of spending as a dot chart
@@ -31,28 +33,35 @@ class TrendsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final premium = ref.watch(entitlementProvider).premium;
+    // The header scrolls with the content (prototype), so the rings never
+    // slide under a fixed bar and get cut off.
     return FincyScaffold(
-      body: Column(
-        children: [
-          PremiumHeader(title: l10n.trendsTitle),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s16,
-                Space.screen,
-                FincyContentInset.of(context) + Space.s16,
-              ),
-              child: premium
-                  ? const _TrendsBody()
-                  : LockedCard(
-                      title: l10n.trendsLockedTitle,
-                      benefit: l10n.trendsLockedBenefit,
-                      onUnlock: () => context.push(Routes.paywall),
-                    ),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          left: Space.screen,
+          right: Space.screen,
+          bottom: FincyContentInset.of(context) + Space.s16,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PremiumHeader(
+              title: l10n.trendsTitle,
+              padding: PremiumHeader.scrollPadding,
             ),
-          ),
-        ],
+            const SizedBox(height: Space.s16),
+            if (premium)
+              const _TrendsBody()
+            else
+              LockedCard(
+                title: l10n.trendsLockedTitle,
+                benefit: l10n.trendsLockedBenefit,
+                onUnlock: () => context.push(Routes.paywall),
+                preview: const TrendsLockPreview(),
+                compare: (l10n.trendsCompareFree, l10n.trendsComparePremium),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -80,7 +89,10 @@ class _TrendsBody extends ConsumerWidget {
               onAction: () => ref.invalidate(trendsProvider),
             ),
           ),
-          data: (months) => _TrendsData(months: months),
+          data: (months) =>
+              months.every((m) => m.spend.value == 0 && m.income.value == 0)
+              ? const _TrendsEmpty()
+              : _TrendsData(months: months),
         );
   }
 }
@@ -109,6 +121,9 @@ class _TrendsData extends StatelessWidget {
             ? 0
             : (m.spend.value * PremiumTokens.barRows / peak).ceil(),
     ];
+    final flowMax = current.income.value > current.spend.value
+        ? current.income.value
+        : current.spend.value;
     final left = current.income.value - current.spend.value;
     final monthLabel = monthName(current.month, locale);
 
@@ -121,25 +136,33 @@ class _TrendsData extends StatelessWidget {
             child: Rings(
               size: PremiumTokens.trendsRings,
               ringCount: 2,
-              center: Padding(
-                padding: const EdgeInsets.all(Space.s16),
+              // Held inside the inner ring: the caption wraps and the amount
+              // shrinks rather than cross the dashed line.
+              center: SizedBox(
+                width: PremiumTokens.trendsCentre,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        l10n.trendsSpentInYear,
-                        textAlign: TextAlign.center,
-                        style: text.bodySmall!.copyWith(color: colors.text2),
-                      ),
-                      AmountText(
-                        total,
-                        sign: AmountSign.spend,
-                        size: AmountSize.large,
-                        alignment: Alignment.center,
-                      ),
-                    ],
+                  child: SizedBox(
+                    width: PremiumTokens.trendsCentre,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.trendsSpentInYear,
+                          textAlign: TextAlign.center,
+                          style: text.bodySmall!.copyWith(color: colors.text2),
+                        ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AmountText(
+                            total,
+                            sign: _signOf(total, AmountSign.spend),
+                            size: AmountSize.large,
+                            alignment: Alignment.center,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -149,8 +172,8 @@ class _TrendsData extends StatelessWidget {
         const SizedBox(height: Space.s16),
         Entrance(
           index: 1,
-          child: GlassPanel(
-            padding: const EdgeInsets.all(Space.s16),
+          child: FincyCard(
+            padding: FincyCard.inset,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -162,43 +185,57 @@ class _TrendsData extends StatelessWidget {
                 Center(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: DotMatrix.bars(
-                      bars,
-                      semanticsLabel: l10n.trendsBarsLabel,
-                      rows: PremiumTokens.barRows,
-                      accentIndex: bars.length - 1,
-                      step: PremiumTokens.barStep,
-                      radius: PremiumTokens.barRadius,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        DotMatrix.bars(
+                          bars,
+                          semanticsLabel: l10n.trendsBarsLabel,
+                          rows: PremiumTokens.barRows,
+                          accentIndex: bars.length - 1,
+                          step: PremiumTokens.barStep,
+                          radius: PremiumTokens.barRadius,
+                        ),
+                        const SizedBox(height: Space.s8),
+                        ExcludeSemantics(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (final (i, m) in months.indexed)
+                                SizedBox(
+                                  width: PremiumTokens.barStep,
+                                  child: Text(
+                                    monthName(m.month, locale).characters.first,
+                                    textAlign: TextAlign.center,
+                                    style: text.labelSmall!.copyWith(
+                                      color: i == months.length - 1
+                                          ? colors.accent
+                                          : colors.text3,
+                                      fontWeight: i == months.length - 1
+                                          ? FontWeight.w600
+                                          : null,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                const SizedBox(height: Space.s8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        monthName(months.first.month, locale),
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall!.copyWith(color: colors.text3),
-                      ),
-                    ),
-                    const SizedBox(width: Space.s8),
-                    Flexible(
-                      child: Text(
-                        monthLabel,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall!.copyWith(color: colors.accent),
-                      ),
-                    ),
-                  ],
                 ),
                 const SizedBox(height: Space.s12),
                 Row(
                   children: [
                     Expanded(child: Text(monthLabel, style: text.bodyMedium)),
                     Flexible(
-                      child: AmountText(current.spend, sign: AmountSign.spend),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: AmountText(
+                          current.spend,
+                          sign: _signOf(current.spend, AmountSign.spend),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -209,8 +246,8 @@ class _TrendsData extends StatelessWidget {
         const SizedBox(height: Space.s16),
         Entrance(
           index: 2,
-          child: GlassPanel(
-            padding: const EdgeInsets.all(Space.s16),
+          child: FincyCard(
+            padding: FincyCard.inset,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -221,21 +258,36 @@ class _TrendsData extends StatelessWidget {
                     style: text.titleLarge,
                   ),
                 ),
-                const SizedBox(height: Space.s12),
+                const SizedBox(height: Space.s8),
                 _FlowRow(
                   label: l10n.trendsMoneyIn,
                   amount: current.income,
                   sign: AmountSign.income,
+                  icon: Icons.south_west_rounded,
+                  lit: flowLitDots(
+                    current.income.value,
+                    flowMax,
+                    PremiumTokens.flowDots,
+                  ),
                 ),
                 _FlowRow(
                   label: l10n.trendsMoneyOut,
                   amount: current.spend,
                   sign: AmountSign.spend,
+                  icon: Icons.north_east_rounded,
+                  lit: flowLitDots(
+                    current.spend.value,
+                    flowMax,
+                    PremiumTokens.flowDots,
+                  ),
                 ),
-                _FlowRow(
+                _LeftOverRow(
                   label: l10n.trendsLeftOver,
                   amount: Paise(left.abs()),
-                  sign: left >= 0 ? AmountSign.income : AmountSign.spend,
+                  sign: _signOf(
+                    Paise(left),
+                    left > 0 ? AmountSign.income : AmountSign.spend,
+                  ),
                 ),
               ],
             ),
@@ -246,8 +298,113 @@ class _TrendsData extends StatelessWidget {
   }
 }
 
+/// [sign] for a non-zero [amount]; none for zero, which is neither spent
+/// nor received ("₹0", never "−₹0").
+AmountSign _signOf(Paise amount, AmountSign sign) =>
+    amount.value == 0 ? AmountSign.none : sign;
+
+/// No spending or income in the last twelve months: the rings hero with a
+/// chart icon and what will fill the screen, in place of empty charts.
+class _TrendsEmpty extends StatelessWidget {
+  const _TrendsEmpty();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final colors = context.fincyColors;
+    return Entrance(
+      index: 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Rings(
+              size: PremiumTokens.trendsRings,
+              ringCount: 2,
+              center: ExcludeSemantics(
+                child: Icon(
+                  Icons.bar_chart_rounded,
+                  size: Sizes.heroTileIcon,
+                  color: colors.accent,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.s24),
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.trendsEmptyTitle,
+              textAlign: TextAlign.center,
+              style: text.titleLarge,
+            ),
+          ),
+          const SizedBox(height: Space.s8),
+          Text(
+            l10n.trendsEmptyMessage,
+            textAlign: TextAlign.center,
+            style: text.bodyMedium!.copyWith(color: colors.text2),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One cash-flow line: icon tile, label and amount, with a row of dots under
+/// it showing its size against the larger of in and out (prototype `dmRow`).
 class _FlowRow extends StatelessWidget {
   const _FlowRow({
+    required this.label,
+    required this.amount,
+    required this.sign,
+    required this.lit,
+    this.icon,
+  });
+
+  final String label;
+  final Paise amount;
+  final AmountSign sign;
+  final IconData? icon;
+
+  /// Dots lit in the row.
+  final int lit;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final dots = PremiumTokens.flowDots;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListRow(
+          icon: icon,
+          title: label,
+          trailing: AmountText(amount, sign: _signOf(amount, sign)),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: DotMatrix.bars(
+              [for (var i = 0; i < dots; i++) i < lit ? 1 : 0],
+              semanticsLabel: '',
+              rows: 1,
+              step: PremiumTokens.flowStep,
+              radius: PremiumTokens.flowRadius,
+              on: sign == AmountSign.income ? colors.income : colors.spend,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Left over" line: label and amount, no icon or dots.
+class _LeftOverRow extends StatelessWidget {
+  const _LeftOverRow({
     required this.label,
     required this.amount,
     required this.sign,
@@ -259,13 +416,23 @@ class _FlowRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: Space.s8),
+    padding: const EdgeInsets.only(top: Space.s16),
     child: Row(
       children: [
         Expanded(
-          child: Text(label, style: Theme.of(context).textTheme.bodyLarge),
+          child: Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
+          ),
         ),
-        Flexible(child: AmountText(amount, sign: sign)),
+        Flexible(
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: AmountText(amount, sign: sign),
+          ),
+        ),
       ],
     ),
   );

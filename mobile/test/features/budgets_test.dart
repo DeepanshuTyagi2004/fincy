@@ -5,6 +5,8 @@ import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/budgets/budget_amount.dart';
 import 'package:fincy/features/budgets/budget_providers.dart';
+import 'package:fincy/app/theme/tokens.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,9 +67,58 @@ void main() {
   });
 
   group('Budgets tab', () {
+    shellTest('the left amount sits flush right; the title scrolls away', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+        size: const Size(360, 640),
+        overrides: [
+          entitlementProvider.overrideWithValue(_premium),
+          budgetUsageProvider.overrideWith(
+            (ref) async => const [
+              BudgetUsage(
+                category: null,
+                limit: Paise(7500000),
+                spent: Paise(3715400),
+              ),
+              BudgetUsage(
+                category: 'groceries',
+                limit: Paise(1800000),
+                spent: Paise(145300),
+              ),
+            ],
+          ),
+        ],
+      );
+      final left = tester.getRect(find.text('₹16,547 left'));
+      final panel = tester.getRect(
+        find.ancestor(
+          of: find.text('Groceries'),
+          matching: find.byType(FincyCard),
+        ),
+      );
+      // Panel padding is 20 (#80): the amount ends at the inner edge.
+      expect(panel.right - left.right, lessThanOrEqualTo(LitTokens.padX + 1));
+      final title = find.byTooltip('Add a budget');
+      final top = tester.getTopLeft(title).dy;
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -100));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(title).dy, lessThan(top));
+    });
+
     shellTest('empty state offers to set a budget', (tester) async {
       final engine = await openEngine(tester);
-      await pumpApp(tester, engine, initialLocation: '/budgets');
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+      );
       expect(find.text('No budgets yet'), findsOneWidget);
       await tester.tap(find.text('Set a budget'));
       await tester.pumpAndSettle();
@@ -76,7 +127,12 @@ void main() {
 
     shellTest('the plus control opens the new-budget page', (tester) async {
       final engine = await openEngine(tester);
-      await pumpApp(tester, engine, initialLocation: '/budgets');
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+      );
       await _openNew(tester);
       expect(find.text('New budget'), findsOneWidget);
       await tester.tap(find.byType(BackButton));
@@ -91,13 +147,18 @@ void main() {
         await engine.setBudget(category: 'other', monthlyPaise: 100);
         await engine.setBudget(category: 'zzz', monthlyPaise: 100000000);
       });
-      await pumpApp(tester, engine, initialLocation: '/budgets');
-      expect(find.text('Overall'), findsOneWidget);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+      );
+      expect(find.textContaining('left of'), findsOneWidget);
       expect(find.textContaining(' left'), findsWidgets);
       expect(find.text('By category'), findsOneWidget);
       expect(find.text('Other'), findsOneWidget);
       expect(find.text('Zzz'), findsOneWidget);
-      expect(find.textContaining('Over by'), findsOneWidget);
+      expect(find.textContaining(' over'), findsWidgets);
     });
 
     shellTest('an overall budget alone shows no category section', (
@@ -105,8 +166,13 @@ void main() {
     ) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await tester.runAsync(() => engine.setBudget(monthlyPaise: 100));
-      await pumpApp(tester, engine, initialLocation: '/budgets');
-      expect(find.textContaining('Over by'), findsOneWidget);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+      );
+      expect(find.textContaining('over your'), findsWidgets);
       expect(find.text('By category'), findsNothing);
     });
 
@@ -115,9 +181,14 @@ void main() {
       await tester.runAsync(
         () => engine.setBudget(category: 'food', monthlyPaise: 100000000),
       );
-      await pumpApp(tester, engine, initialLocation: '/budgets');
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+      );
       expect(find.text('Food'), findsOneWidget);
-      expect(find.text('Overall'), findsNothing);
+      expect(find.textContaining('left of'), findsNothing);
     });
 
     shellTest('re-reads when the ledger changes', (tester) async {
@@ -128,6 +199,7 @@ void main() {
         tester,
         engine,
         initialLocation: '/budgets',
+        reducedMotion: true,
         overrides: [ledgerProvider.overrideWith((ref) => ledger.stream)],
       );
       expect(find.text('No budgets yet'), findsOneWidget);
@@ -135,7 +207,66 @@ void main() {
       ledger.add(const []);
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pumpAndSettle();
-      expect(find.textContaining('₹0 of'), findsOneWidget);
+      expect(find.textContaining('left of'), findsOneWidget);
+    });
+
+    shellTest('shows the month caption and the daily allowance', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await tester.runAsync(() => engine.setBudget(monthlyPaise: 4000000));
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+      );
+      expect(find.text('December · 9 of 31 days'), findsOneWidget);
+      expect(find.textContaining('a day for 22 days'), findsOneWidget);
+    });
+
+    shellTest('Free shows a locked card that opens the paywall', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await tester.runAsync(() => engine.setBudget(monthlyPaise: 4000000));
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+      );
+      expect(find.text('Category budgets are on Premium'), findsOneWidget);
+      // Scroll the card's button out from under the floating nav.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unlock with Premium'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(PaywallPage), findsOneWidget);
+    });
+
+    shellTest('the gauge and dot bars fill in with motion on', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await tester.runAsync(() async {
+        await engine.setBudget(monthlyPaise: 100000);
+        for (final c in [
+          'food',
+          'shopping',
+          'other',
+          'transport',
+          'groceries',
+        ]) {
+          await engine.setBudget(category: c, monthlyPaise: 100000);
+        }
+      });
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        overrides: [entitlementProvider.overrideWithValue(_premium)],
+      );
+      expect(find.text('By category'), findsOneWidget);
     });
 
     shellTest('loading and error states', (tester) async {
@@ -183,11 +314,53 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    shellTest('the amount and Save sit just above the keyboard', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budget/new',
+        reducedMotion: true,
+        size: const Size(360, 780),
+      );
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      final field = tester.getRect(find.byType(TextField));
+      final save = tester.getRect(find.text('Save budget'));
+      final chips = tester.getRect(find.text('Overall'));
+      expect(chips.bottom, lessThan(field.top));
+      expect(field.bottom, lessThan(save.top));
+      expect(save.bottom, lessThanOrEqualTo(780 - 300));
+      expect(780 - 300 - save.bottom, lessThan(80));
+      // The chips scroll under a lined bar; the back button scrolls with
+      // them instead of pinning a second clip edge at the top.
+      // The bar is a lit surface (#80) whose ring lines its top edge.
+      final bar = tester.widget<FincyCard>(
+        find.byKey(const ValueKey('budget-new-bar')),
+      );
+      expect(bar.flatBottom, isTrue);
+      expect(
+        find.ancestor(
+          of: find.byType(BackButton),
+          matching: find.byType(SingleChildScrollView),
+        ),
+        findsOneWidget,
+      );
+    });
+
     shellTest('blank, zero and too large amounts show an error', (
       tester,
     ) async {
       final engine = await openEngine(tester);
-      await pumpApp(tester, engine, initialLocation: '/budget/new');
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budget/new',
+        reducedMotion: true,
+      );
       for (final bad in ['', '0', '99999999']) {
         await enter(tester, bad);
         expect(
@@ -204,27 +377,42 @@ void main() {
 
     shellTest('saves an overall budget and returns to the tab', (tester) async {
       final engine = await openEngine(tester);
-      await pumpApp(tester, engine, initialLocation: '/budgets');
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+      );
       await _openNew(tester);
       await enter(tester, '1500.50');
       final saved = (await tester.runAsync(engine.budgets))!;
       expect(saved.single.category, isNull);
       expect(saved.single.monthlyLimit, const Paise(150050));
-      expect(find.text('Overall'), findsOneWidget);
+      expect(find.textContaining('left of'), findsOneWidget);
       expect(find.text('New budget'), findsNothing);
     });
 
     shellTest('a deep link leaves to the Budgets tab', (tester) async {
       final engine = await openEngine(tester);
-      await pumpApp(tester, engine, initialLocation: '/budget/new');
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budget/new',
+        reducedMotion: true,
+      );
       await enter(tester, '100');
       expect(find.text('New budget'), findsNothing);
-      expect(find.text('Overall'), findsOneWidget);
+      expect(find.textContaining('left of'), findsOneWidget);
     });
 
     shellTest('Free: a category choice opens the paywall', (tester) async {
       final engine = await openEngine(tester);
-      await pumpApp(tester, engine, initialLocation: '/budget/new');
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budget/new',
+        reducedMotion: true,
+      );
       expect(find.byIcon(Icons.lock_outline), findsWidgets);
       await tester.tap(find.text('Food'));
       // The paywall orb animates for ever: pump, do not settle.

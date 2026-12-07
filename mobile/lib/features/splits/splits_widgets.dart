@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -11,9 +13,10 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/orb.dart';
+import '../../widgets/fincy_card.dart';
 
-/// Goes back, or to the Splits tab when this screen was opened directly.
 /// The server refused a split, settlement or group because the person shares
 /// no group with the user (403 `not_connected`).
 bool isNotConnected(Object e) =>
@@ -54,6 +57,7 @@ class NotConnectedNotice extends StatelessWidget {
   }
 }
 
+/// Goes back, or to the Splits tab when this screen was opened directly.
 void leave(BuildContext context) =>
     context.canPop() ? context.pop() : context.go(Routes.splits);
 
@@ -89,7 +93,6 @@ class SplitsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.fincyColors;
     final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -98,12 +101,8 @@ class SplitsHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.glass,
-              shape: BoxShape.circle,
-              border: Border.all(color: colors.glassLine),
-            ),
+          FincyCard(
+            radius: Radii.pill,
             child: SizedBox.square(
               dimension: Space.minTarget,
               child: IconButton(
@@ -204,7 +203,7 @@ class OrbRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: Space.minTarget),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: Space.s16,
+          horizontal: LitTokens.padX,
           vertical: Space.s12,
         ),
         child: LayoutBuilder(
@@ -271,3 +270,162 @@ List<Widget> separated(List<Widget> rows) => [
     rows[i],
   ],
 ];
+
+/// The first word of a name, for titles that must fit beside the back button.
+String firstName(String name) => name.trim().split(RegExp(r'\s+')).first;
+
+/// The most of the screen the pinned actions may take.
+const double actionsShare = .5;
+
+/// A full-screen body: [body] scrolls, [actions] stay pinned at the bottom
+/// above the gesture bar and the keyboard (inputs and actions at the bottom,
+/// the hero on top). Bottom padding keeps the actions off the edge.
+class PinnedBody extends StatelessWidget {
+  const PinnedBody({
+    super.key,
+    required this.body,
+    required this.actions,
+    this.hero,
+  });
+
+  final Widget body;
+  final Widget actions;
+
+  /// Kept at the top; a short [body] is then centred in the space between it
+  /// and the actions, so the room left splits into two even gaps instead of
+  /// one large one.
+  final Widget? hero;
+
+  @override
+  Widget build(BuildContext context) {
+    final hero = this.hero;
+    return Column(
+      children: [
+        Expanded(
+          child: ScrollEdgeFade(
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.screen,
+                  Space.s8,
+                  Space.screen,
+                  Space.s16,
+                ),
+                child: hero == null
+                    ? body
+                    : ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: math.max(
+                            0,
+                            box.maxHeight - Space.s8 - Space.s16,
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [hero, body, const SizedBox.shrink()],
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ),
+        // Capped, so large text on a small phone scrolls the actions
+        // instead of overflowing.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * actionsShare,
+          ),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              Space.screen,
+              Space.s8,
+              Space.screen,
+              FincyContentInset.of(context) + Space.s16,
+            ),
+            child: actions,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Fades the top and bottom edges of the scroll view below it while there is
+/// more to scroll that way, so content slides out under the header and the
+/// pinned actions instead of being cut at a hard line.
+class ScrollEdgeFade extends StatefulWidget {
+  const ScrollEdgeFade({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<ScrollEdgeFade> createState() => _ScrollEdgeFadeState();
+}
+
+class _ScrollEdgeFadeState extends State<ScrollEdgeFade> {
+  bool _above = false;
+  bool _below = false;
+
+  /// Only the scroll view itself counts, not one nested in it (a text
+  /// field scrolls its own line).
+  bool _update(ScrollNotification n) => n.depth == 0 && _set(n.metrics);
+
+  bool _set(ScrollMetrics m) {
+    final above = m.extentBefore > 0;
+    final below = m.extentAfter > 0;
+    if (above != _above || below != _below) {
+      setState(() {
+        _above = above;
+        _below = below;
+      });
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = context.fincyColors.bg;
+    final clear = bg.withValues(alpha: 0);
+    // Always in the tree: swapping it in and out would rebuild the scroll
+    // view and lose its position and the focused field.
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => n.depth == 0 && _set(n.metrics),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _update,
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (bounds) {
+            final edge = bounds.height <= 0
+                ? 0.0
+                : math.min(.5, Space.s24 / bounds.height);
+            return LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [_above ? clear : bg, bg, bg, _below ? clear : bg],
+              stops: [0, edge, 1 - edge, 1],
+            ).createShader(bounds);
+          },
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Gate content (countdown, block) centred on the screen, scrolling when it
+/// outgrows it (large text, small phones).
+Widget centredGate(List<Widget> children) => LayoutBuilder(
+  builder: (context, box) => SingleChildScrollView(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: box.maxHeight),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    ),
+  ),
+);

@@ -21,11 +21,10 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../auth/sign_in_controller.dart' show dataClearedNoticeProvider;
-import '../shell/coming_soon_sheet.dart';
 import '../splits/pending_settle.dart';
 import 'hero_card.dart';
 import 'home_header.dart';
@@ -33,6 +32,7 @@ import 'home_backdrop.dart';
 import 'recent_list.dart';
 import 'ripple_pulse.dart';
 import 'week_card.dart';
+import '../shell/fincy_snack.dart';
 
 /// Percent of a month-on-month change is rounded to nearest: x * 100 plus half
 /// the divisor, integer-divided.
@@ -69,8 +69,9 @@ class _HomePageState extends ConsumerState<HomePage> {
   void _showClearedNotice() {
     if (!mounted || !ref.read(dataClearedNoticeProvider)) return;
     ref.read(dataClearedNoticeProvider.notifier).dismiss();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).signInDataCleared)),
+    showFincySnack(
+      ScaffoldMessenger.of(context),
+      AppLocalizations.of(context).signInDataCleared,
     );
   }
 
@@ -98,18 +99,11 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final page = Stack(
-      fit: StackFit.expand,
-      clipBehavior: Clip.none,
-      children: [
-        HomeBackdrop(scroll: _scroll),
-        _body(context),
-      ],
-    );
+    final page = _body(context);
     // Debug builds only: long-press Home for the debug menu. It covers the
-    // whole page because the greeting is absent from the empty, loading and
-    // error states, where a fresh debug install needs the menu most. The one
-    // place outside `lib/dev/` that may reference it.
+    // whole page so it works in the empty, loading and error states too,
+    // where a fresh debug install needs the menu most. The one place outside
+    // `lib/dev/` that may reference it.
     if (kDebugMode) {
       return GestureDetector(
         behavior: HitTestBehavior.translucent,
@@ -125,50 +119,120 @@ class _HomePageState extends ConsumerState<HomePage> {
     final inset = FincyContentInset.of(context);
     final ledger = ref.watch(ledgerProvider);
 
-    Widget state(Widget child) => Padding(
+    // Loading and error drop the hero art: there is no hero card to sit on
+    // it, and the message must read on plain background. The error keeps the
+    // greeting on top and its retry at the bottom, above the nav bar. (The
+    // brief wait shows no greeting: the clock behind it would start ticking
+    // before the ledger opens.)
+    Widget wait(Widget child) => Padding(
       padding: EdgeInsets.only(bottom: inset),
       child: child,
     );
+    Widget failed(Widget child) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(
+            left: Space.screen,
+            top: Space.s16,
+            right: Space.screen,
+          ),
+          child: HomeHeader(greeting: _greeting(context)),
+        ),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(bottom: inset),
+            child: child,
+          ),
+        ),
+      ],
+    );
 
     return ledger.when(
-      loading: () => state(LoadingState(message: l10n.homeLoading)),
-      error: (_, _) => state(
+      loading: () => wait(LoadingState(message: l10n.homeLoading)),
+      error: (_, _) => failed(
         ErrorState(
           title: l10n.homeErrorTitle,
           message: l10n.homeErrorMessage,
           actionLabel: l10n.homeErrorRetry,
           onAction: () => ref.invalidate(ledgerProvider),
+          pinAction: true,
         ),
       ),
-      data: (entries) {
-        if (entries.isNotEmpty) return _content(context, entries, inset);
-        if (ref.watch(platformProvider) == TargetPlatform.iOS) {
-          return state(
-            EmptyState(title: l10n.homeEmptyTitle, message: l10n.homeEmptyIos),
-          );
-        }
-        final granted = ref.watch(smsPermissionGrantedProvider);
-        if (granted == null) {
-          return state(LoadingState(message: l10n.homeLoading));
-        }
-        if (granted) {
-          return state(
-            EmptyState(
-              title: l10n.homeEmptyTitle,
-              message: l10n.homeEmptyMessage,
-            ),
-          );
-        }
-        return state(
-          PermissionState(
-            title: l10n.homePermissionTitle,
-            message: l10n.homePermissionMessage,
-            actionLabel: l10n.homePermissionAction,
-            // Never asks directly: the disclosure comes first.
-            onAction: () => context.push('/onboarding/sms'),
-          ),
-        );
-      },
+      data: (entries) => Stack(
+        fit: StackFit.expand,
+        clipBehavior: Clip.none,
+        children: [
+          HomeBackdrop(scroll: _scroll),
+          _content(context, entries, inset),
+          const _StatusBarScrim(key: ValueKey('home-status-scrim')),
+        ],
+      ),
+    );
+  }
+
+  String _greeting(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return switch (greetingFor(
+      ref.watch(clockProvider).value ?? ref.watch(nowProvider),
+    )) {
+      Greeting.morning => l10n.homeGreetingMorning,
+      Greeting.afternoon => l10n.homeGreetingAfternoon,
+      Greeting.evening => l10n.homeGreetingEvening,
+    };
+  }
+
+  /// The compact stand-in for the recent list while the ledger is empty, with
+  /// the next useful step for where the user is.
+  Widget _emptyRecent(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final status = ref.watch(importControllerProvider);
+    final isIos = ref.watch(platformProvider) == TargetPlatform.iOS;
+    Widget add() => FincyButton(
+      key: const ValueKey('empty-add'),
+      label: l10n.homeEmptyAdd,
+      icon: Icons.add_rounded,
+      kind: FincyButtonKind.secondary,
+      onPressed: () => context.push(Routes.add),
+    );
+    if (isIos) {
+      return _EmptyRecent(
+        title: l10n.homeEmptyTitle,
+        message: l10n.homeEmptyIos,
+        action: add(),
+      );
+    }
+    final granted = ref.watch(smsPermissionGrantedProvider);
+    if (granted == null) {
+      return _EmptyRecent(
+        title: l10n.homeLoading,
+        message: l10n.homeEmptyMessage,
+        busy: true,
+      );
+    }
+    if (!granted) {
+      return _EmptyRecent(
+        title: l10n.homePermissionTitle,
+        message: l10n.homePermissionMessage,
+        action: FincyButton(
+          key: const ValueKey('empty-allow-sms'),
+          label: l10n.homePermissionAction,
+          // Never asks directly: the disclosure comes first.
+          onPressed: () => context.push('/onboarding/sms'),
+        ),
+      );
+    }
+    if (status case ImportRunning(:final progress)) {
+      return _EmptyRecent(
+        title: l10n.homeLoading,
+        message: l10n.importProgress(progress.scanned, progress.parsed),
+        busy: true,
+      );
+    }
+    return _EmptyRecent(
+      title: l10n.homeEmptyTitle,
+      message: l10n.homeEmptyMessage,
+      action: add(),
     );
   }
 
@@ -184,7 +248,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final locale = Localizations.localeOf(context).toString();
     final month = monthName(ist.month, locale);
 
-    final summaryState = ref.watch(currentMonthSummaryProvider);
+    final summaryState = ref.watch(monthSummaryProvider(istYearMonth(now)));
     final summary = summaryState.value;
     // A failed read shows a dash and a retry, never a made-up zero.
     final summaryFailed = summaryState.hasError && summary == null;
@@ -226,13 +290,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           : l10n.heroMore(percent, previousMonth);
     }
 
-    final greeting = switch (greetingFor(
-      ref.watch(clockProvider).value ?? now,
-    )) {
-      Greeting.morning => l10n.homeGreetingMorning,
-      Greeting.afternoon => l10n.homeGreetingAfternoon,
-      Greeting.evening => l10n.homeGreetingEvening,
-    };
+    final greeting = _greeting(context);
 
     return CustomScrollView(
       controller: _scroll,
@@ -245,7 +303,8 @@ class _HomePageState extends ConsumerState<HomePage> {
               children: [
                 const SizedBox(height: Space.s16),
                 Entrance(index: 0, child: HomeHeader(greeting: greeting)),
-                if (ref.watch(smsPermissionGrantedProvider) == false &&
+                if (entries.isNotEmpty &&
+                    ref.watch(smsPermissionGrantedProvider) == false &&
                     ref.watch(platformProvider) == TargetPlatform.android) ...[
                   const SizedBox(height: Space.s16),
                   _NoticeBanner(
@@ -293,10 +352,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                       label: l10n.homeAdd,
                       icon: Icons.add_rounded,
                       kind: FincyButtonKind.secondary,
-                      onPressed: () => showComingSoonSheet(
-                        context,
-                        ComingSoonFeature.addExpense,
-                      ),
+                      onPressed: () => context.push(Routes.add),
                     ),
                     swapLabel: _received
                         ? l10n.heroSwapToSpent
@@ -306,8 +362,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                       label: l10n.homeSplit,
                       icon: Icons.call_split_rounded,
                       kind: FincyButtonKind.secondary,
-                      onPressed: () =>
-                          showComingSoonSheet(context, ComingSoonFeature.split),
+                      onPressed: () => context.push(Routes.splitNew),
                     ),
                   ),
                 ),
@@ -336,10 +391,21 @@ class _HomePageState extends ConsumerState<HomePage> {
                 const SizedBox(height: Space.s24),
                 Entrance(
                   index: 4,
-                  child: SectionHeader(
-                    title: l10n.recentTitle,
-                    actionLabel: l10n.homeSeeAll,
-                    onAction: () => context.push(Routes.transactions),
+                  // As tall with or without "See all", so the empty panel
+                  // keeps the list's spacing under the title.
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: Space.minTarget,
+                    ),
+                    child: Center(
+                      child: SectionHeader(
+                        title: l10n.recentTitle,
+                        actionLabel: entries.isEmpty ? null : l10n.homeSeeAll,
+                        onAction: entries.isEmpty
+                            ? null
+                            : () => context.push(Routes.transactions),
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -348,10 +414,102 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-          sliver: RecentList(entries: entries, now: now),
+          sliver: entries.isEmpty
+              ? SliverToBoxAdapter(child: _emptyRecent(context))
+              : RecentList(entries: entries, now: now),
         ),
         SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),
       ],
+    );
+  }
+}
+
+/// The top edge of the page body fades into the background, so the hero art
+/// and anything scrolling past the status bar meet it without a hard line.
+class _StatusBarScrim extends StatelessWidget {
+  const _StatusBarScrim({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = context.fincyColors.bg;
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      height: Space.s16,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [bg, bg.withValues(alpha: 0)],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A compact panel where the recent list would be: icon (or a spinner while
+/// busy), title, message and an optional next action. Under reduced motion the
+/// spinner gives way to the inbox icon.
+class _EmptyRecent extends StatelessWidget {
+  const _EmptyRecent({
+    required this.title,
+    required this.message,
+    this.action,
+    this.busy = false,
+  });
+
+  final String title;
+  final String message;
+  final Widget? action;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final spin = busy && !MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      liveRegion: busy,
+      child: FincyCard(
+        radius: Radii.card,
+        padding: FincyCard.inset,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: ExcludeSemantics(
+                child: spin
+                    ? SizedBox.square(
+                        dimension: Space.s32,
+                        child: CircularProgressIndicator(
+                          strokeWidth: Sizes.spinnerStroke,
+                          color: colors.accent,
+                        ),
+                      )
+                    : Icon(
+                        Icons.inbox_outlined,
+                        size: Space.s32,
+                        color: colors.text3,
+                      ),
+              ),
+            ),
+            const SizedBox(height: Space.s12),
+            Text(title, textAlign: TextAlign.center, style: text.titleMedium),
+            const SizedBox(height: Space.s8),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: text.bodyMedium!.copyWith(color: colors.text2),
+            ),
+            if (action != null) ...[const SizedBox(height: Space.s16), action!],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -421,16 +579,12 @@ class _SwapButton extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: Material(
-        color: colors.glass,
-        shape: CircleBorder(side: BorderSide(color: colors.glassLine)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: SizedBox.square(
-            dimension: Sizes.button,
-            child: Icon(Icons.swap_vert_rounded, color: colors.text),
-          ),
+      child: FincyCard(
+        radius: Radii.pill,
+        onTap: onPressed,
+        child: SizedBox.square(
+          dimension: Sizes.button,
+          child: Icon(Icons.swap_vert_rounded, color: colors.text),
         ),
       ),
     );
@@ -458,9 +612,9 @@ class _NoticeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    return GlassPanel(
+    return FincyCard(
       radius: Radii.card,
-      padding: const EdgeInsets.all(Space.s16),
+      padding: FincyCard.inset,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

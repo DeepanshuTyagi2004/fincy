@@ -13,8 +13,9 @@ import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/pill.dart';
 import '../../widgets/states.dart';
 import 'ledger_insights.dart';
 import 'profile_frame.dart';
@@ -51,6 +52,58 @@ class _RulesPageState extends ConsumerState<RulesPage> {
     ref.invalidate(rulesProvider);
   }
 
+  /// Asks for a new category and saves the rule under it.
+  Future<void> _edit(CategoryRule rule) async {
+    final l10n = AppLocalizations.of(context);
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            Space.screen,
+            Space.s8,
+            Space.screen,
+            Space.s16,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.rulesEditTitle(rule.pattern),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              const SizedBox(height: Space.s12),
+              Wrap(
+                spacing: Space.s8,
+                runSpacing: Space.s8,
+                children: [
+                  for (final key in kCategories)
+                    ChoiceChip(
+                      label: Text(categoryLabel(l10n, key)),
+                      selected: key == rule.category,
+                      onSelected: (_) => Navigator.of(context).pop(key),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || picked == rule.category || !mounted) return;
+    final ok = await runGuarded(
+      context,
+      () => ref.read(engineProvider).upsertRule(rule.pattern, picked),
+    );
+    if (ok) ref.invalidate(rulesProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -61,69 +114,170 @@ class _RulesPageState extends ConsumerState<RulesPage> {
       ref,
       title: l10n.rulesTitle,
       provider: rulesProvider,
-      builder: (rules) => ProfileFrame(
-        title: l10n.rulesTitle,
-        children: [
-          Text(l10n.rulesCount(rules.length), style: text.headlineMedium),
-          Text(
-            l10n.rulesIntro,
-            style: text.bodyMedium!.copyWith(color: colors.text2),
-          ),
-          const SizedBox(height: Space.s16),
-          if (rules.isEmpty)
-            GlassPanel(
-              padding: const EdgeInsets.all(Space.s16),
-              child: Text(l10n.rulesEmpty, style: text.bodyMedium),
-            )
-          else
-            RowGroup(
-              rows: [
-                for (final r in rules)
-                  ListRow(
-                    title: r.pattern,
-                    subtitle: categoryLabel(
-                      AppLocalizations.of(context),
-                      r.category,
+      builder: (rules) {
+        final fromYou = rules.where((r) => r.source == 'you').length;
+        return ProfileFrame(
+          title: l10n.rulesTitle,
+          children: [
+            DotRingHero(
+              total: ProfileTokens.ringDots,
+              lit: rules.length.clamp(0, ProfileTokens.ringDots),
+              value: '${rules.length}',
+              caption: l10n.profileRulesRing,
+            ),
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.rulesHead,
+                textAlign: TextAlign.center,
+                style: text.headlineMedium,
+              ),
+            ),
+            Text(
+              l10n.rulesIntro,
+              textAlign: TextAlign.center,
+              style: text.bodyMedium!.copyWith(color: colors.text2),
+            ),
+            const SizedBox(height: Space.s12),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: Space.s8,
+              runSpacing: Space.s8,
+              children: [
+                FincyPill(label: l10n.rulesCount(rules.length)),
+                FincyPill(label: l10n.rulesFromYou(fromYou)),
+                FincyPill(label: l10n.rulesSharedCount(rules.length - fromYou)),
+              ],
+            ),
+            const SizedBox(height: Space.s16),
+            if (rules.isEmpty)
+              FincyCard(
+                padding: FincyCard.inset,
+                child: Text(l10n.rulesEmpty, style: text.bodyMedium),
+              )
+            else
+              for (final r in rules) ...[
+                _RuleCard(
+                  rule: r,
+                  onEdit: () => _edit(r),
+                  onRemove: () async {
+                    final ok = await runGuarded(
+                      context,
+                      () => ref.read(engineProvider).removeRule(r.pattern),
+                    );
+                    if (ok) ref.invalidate(rulesProvider);
+                  },
+                ),
+                const SizedBox(height: Space.s12),
+              ],
+            const SizedBox(height: Space.s24),
+            Semantics(
+              header: true,
+              child: Text(l10n.rulesAddTitle, style: text.titleMedium),
+            ),
+            const SizedBox(height: Space.s8),
+            TextField(
+              controller: _pattern,
+              decoration: InputDecoration(labelText: l10n.rulesPatternLabel),
+            ),
+            const SizedBox(height: Space.s12),
+            Wrap(
+              spacing: Space.s8,
+              runSpacing: Space.s8,
+              children: [
+                for (final key in kCategories)
+                  ChoiceChip(
+                    label: Text(
+                      categoryLabel(AppLocalizations.of(context), key),
                     ),
-                    trailing: IconButton(
-                      tooltip: l10n.rulesRemove(r.pattern),
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () async {
-                        final ok = await runGuarded(
-                          context,
-                          () => ref.read(engineProvider).removeRule(r.pattern),
-                        );
-                        if (ok) ref.invalidate(rulesProvider);
-                      },
-                    ),
+                    selected: key == _category,
+                    onSelected: (_) => setState(() => _category = key),
                   ),
               ],
             ),
-          const SizedBox(height: Space.s24),
-          Semantics(
-            header: true,
-            child: Text(l10n.rulesAddTitle, style: text.titleMedium),
-          ),
-          const SizedBox(height: Space.s8),
-          TextField(
-            controller: _pattern,
-            decoration: InputDecoration(labelText: l10n.rulesPatternLabel),
-          ),
-          const SizedBox(height: Space.s12),
-          Wrap(
-            spacing: Space.s8,
-            runSpacing: Space.s8,
-            children: [
-              for (final key in kCategories)
-                ChoiceChip(
-                  label: Text(categoryLabel(AppLocalizations.of(context), key)),
-                  selected: key == _category,
-                  onSelected: (_) => setState(() => _category = key),
+            const SizedBox(height: Space.s16),
+            FincyButton(label: l10n.rulesAdd, onPressed: _add),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// One rule: the payee or UPI ID, its category, where it was learned from,
+/// and the way to change or remove it (prototype `.ru-list`).
+class _RuleCard extends StatelessWidget {
+  const _RuleCard({
+    required this.rule,
+    required this.onEdit,
+    required this.onRemove,
+  });
+
+  final CategoryRule rule;
+  final VoidCallback onEdit;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final mine = rule.source == 'you';
+    return FincyCard(
+      padding: FincyCard.inset,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(rule.pattern, style: text.titleMedium),
+                const SizedBox(height: Space.s8),
+                FincyPill(label: categoryLabel(l10n, rule.category)),
+                const SizedBox(height: Space.s8),
+                Row(
+                  children: [
+                    ExcludeSemantics(
+                      child: Icon(
+                        mine ? Icons.person_outline : Icons.group_outlined,
+                        size: Sizes.pillIcon,
+                        color: colors.text3,
+                      ),
+                    ),
+                    const SizedBox(width: Space.s8),
+                    Flexible(
+                      child: Text(
+                        mine ? l10n.rulesLearnedYou : l10n.rulesLearnedShared,
+                        style: text.bodySmall!.copyWith(color: colors.text3),
+                      ),
+                    ),
+                  ],
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(width: Space.s8),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: l10n.rulesEditTooltip(rule.pattern),
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: onEdit,
+              ),
+              Tooltip(
+                message: l10n.rulesRemove(rule.pattern),
+                child: TextButton(
+                  onPressed: onRemove,
+                  child: Text(
+                    l10n.rulesRemoveLabel,
+                    style: TextStyle(color: colors.error),
+                  ),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: Space.s16),
-          FincyButton(label: l10n.rulesAdd, onPressed: _add),
         ],
       ),
     );
@@ -146,101 +300,159 @@ class YearPage extends ConsumerWidget {
       context,
       ref,
       title: l10n.yearTitle,
-      provider: overallBudgetProvider,
-      builder: (budget) {
-        if (budget <= 0) {
-          return ProfileFrame.state(
+      provider: ledgerProvider,
+      builder: (entries) => asyncFrame(
+        context,
+        ref,
+        title: l10n.yearTitle,
+        provider: overallBudgetProvider,
+        builder: (budget) {
+          if (budget <= 0) {
+            return ProfileFrame.state(
+              title: l10n.yearTitle,
+              state: EmptyState(
+                icon: Icons.grid_view_outlined,
+                title: l10n.yearEmptyTitle,
+                message: l10n.yearEmptyMessage,
+                actionLabel: l10n.yearEmptyAction,
+                onAction: () => context.go(Routes.budgets),
+              ),
+            );
+          }
+          final data = yearData(entries, budget, ref.watch(nowProvider));
+          Color colour(DayState s) => switch (s) {
+            DayState.under => colors.accent,
+            DayState.over => colors.text2,
+            DayState.untracked || DayState.future => colors.dmOff,
+          };
+          return ProfileFrame(
             title: l10n.yearTitle,
-            state: EmptyState(
-              icon: Icons.grid_view_outlined,
-              title: l10n.yearEmptyTitle,
-              message: l10n.yearEmptyMessage,
-              actionLabel: l10n.yearEmptyAction,
-              onAction: () => context.go(Routes.budgets),
-            ),
-          );
-        }
-        final data = yearData(
-          ref.watch(ledgerProvider).value ?? const <LedgerEntry>[],
-          budget,
-          ref.watch(nowProvider),
-        );
-        Color colour(DayState s) => switch (s) {
-          DayState.under => colors.accent,
-          DayState.over => colors.text2,
-          DayState.untracked || DayState.future => colors.dmOff,
-        };
-        return ProfileFrame(
-          title: l10n.yearTitle,
-          children: [
-            Semantics(
-              container: true,
-              child: Text(
-                l10n.yearUnder(data.underDays, data.trackedDays),
-                style: text.headlineMedium,
+            children: [
+              DotRingHero(
+                total: ProfileTokens.ringDots,
+                lit: data.trackedDays == 0
+                    ? 0
+                    : (ProfileTokens.ringDots *
+                              data.underDays /
+                              data.trackedDays)
+                          .ceil(),
+                value: '${data.underDays}',
+                caption: l10n.profileRingOf(data.trackedDays),
               ),
-            ),
-            Text(
-              l10n.yearBestMonth(
-                _monthName(context, data.bestMonth),
-                data.bestMonthUnder,
+              Semantics(
+                container: true,
+                child: Text(
+                  l10n.yearUnder(data.underDays, data.trackedDays),
+                  textAlign: TextAlign.center,
+                  style: text.headlineMedium,
+                ),
               ),
-              style: text.bodyMedium!.copyWith(color: colors.text2),
-            ),
-            Text(
-              l10n.yearLongestStreak(data.longestStreak),
-              style: text.bodyMedium!.copyWith(color: colors.text2),
-            ),
-            const SizedBox(height: Space.s16),
-            ExcludeSemantics(
-              child: GlassPanel(
-                padding: const EdgeInsets.all(Space.s16),
+              const SizedBox(height: Space.s16),
+              IntrinsicHeight(
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final m in data.months)
-                      Column(
-                        children: [
-                          Text(
-                            DateFormat.MMM(
-                              Localizations.localeOf(context).toString(),
-                            ).format(DateTime.utc(m.year, m.month)),
-                            style: text.labelSmall,
-                          ),
-                          const SizedBox(height: Space.s4),
-                          for (final d in m.days)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: Space.s4),
-                              child: SizedBox.square(
-                                dimension: ProfileTokens.yearDot,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: colour(d),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
+                    Expanded(
+                      child: _StatTile(
+                        label: l10n.yearBestMonthLabel,
+                        value: l10n.yearBestMonthValue(
+                          _monthName(context, data.bestMonth),
+                          data.bestMonthUnder,
+                        ),
                       ),
+                    ),
+                    const SizedBox(width: Space.s12),
+                    Expanded(
+                      child: _StatTile(
+                        label: l10n.yearLongestStreakLabel,
+                        value: l10n.yearStreakValue(data.longestStreak),
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: Space.s12),
-            Text(
-              l10n.yearLegend,
-              style: text.bodySmall!.copyWith(color: colors.text3),
-            ),
-          ],
-        );
-      },
+              const SizedBox(height: Space.s12),
+              ExcludeSemantics(
+                child: FincyCard(
+                  padding: FincyCard.inset,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final m in data.months)
+                        Column(
+                          children: [
+                            Text(
+                              DateFormat.MMM(
+                                Localizations.localeOf(context).toString(),
+                              ).format(DateTime.utc(m.year, m.month)),
+                              style: text.labelSmall,
+                            ),
+                            const SizedBox(height: Space.s4),
+                            for (final d in m.days)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: Space.s4,
+                                ),
+                                child: SizedBox.square(
+                                  dimension: ProfileTokens.yearDot,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: colour(d),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: Space.s12),
+              Text(
+                l10n.yearLegend,
+                style: text.bodySmall!.copyWith(color: colors.text3),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
 
-String _milestoneTitle(AppLocalizations l10n, Milestone m) => switch (m) {
+/// A small caption over a bold value, in a glass tile (prototype `.yr-stat`).
+class _StatTile extends StatelessWidget {
+  const _StatTile({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: FincyCard(
+        padding: FincyCard.inset,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: text.bodySmall!.copyWith(color: context.fincyColors.text3),
+            ),
+            const SizedBox(height: Space.s4),
+            Text(value, style: text.titleMedium),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String milestoneTitle(AppLocalizations l10n, Milestone m) => switch (m) {
   Milestone.tracked30 => l10n.milestoneTracked30,
   Milestone.tracked90 => l10n.milestoneTracked90,
   Milestone.payments100 => l10n.milestonePayments100,
@@ -277,7 +489,7 @@ class MilestonesPage extends ConsumerWidget {
               for (final m in list)
                 ListRow(
                   icon: icon,
-                  title: _milestoneTitle(l10n, m.milestone),
+                  title: milestoneTitle(l10n, m.milestone),
                   subtitle: m.done
                       ? null
                       : l10n.milestoneProgress(m.value, m.target),
@@ -287,12 +499,20 @@ class MilestonesPage extends ConsumerWidget {
     return ProfileFrame(
       title: l10n.milestonesTitle,
       children: [
+        DotRingHero(
+          total: all.length,
+          lit: done.length,
+          value: '${done.length}',
+          caption: l10n.profileRingOf(all.length),
+        ),
         Text(
           l10n.milestonesDone(done.length, all.length),
+          textAlign: TextAlign.center,
           style: text.headlineMedium,
         ),
         Text(
           l10n.milestonesLeft(progress.length, todo.length),
+          textAlign: TextAlign.center,
           style: text.bodyMedium!.copyWith(color: colors.text2),
         ),
         group(l10n.milestonesGroupDone, done, Icons.check_circle_outline),

@@ -4,13 +4,20 @@ import 'package:fincy/app/format.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
+import 'package:fincy/app/theme/tokens.dart';
+import 'package:fincy/features/shell/fincy_nav_bar.dart';
 import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
 import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
+import 'package:fincy/features/home/home_header.dart';
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/features/home/hero_card.dart';
+import 'package:fincy/features/home/week_card.dart';
 import 'package:fincy/widgets/fluted_hero.dart';
 import 'package:fincy/features/home/recent_list.dart';
-import 'package:fincy/features/shell/coming_soon_sheet.dart';
+import 'package:fincy/features/add/add_expense_page.dart';
+import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
+import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/list_row.dart';
 import 'package:fincy/widgets/pill.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -42,6 +49,12 @@ MonthSummary _month({int spend = 0, int income = 0, int review = 0}) =>
 /// Month summaries by month number, for the pill comparisons.
 Override _months(Map<int, MonthSummary> byMonth) =>
     monthSummaryProvider.overrideWith((ref, m) => byMonth[m.month] ?? _month());
+
+/// The hero's month-over-month pill (the week card has its own pill).
+final _heroPill = find.descendant(
+  of: find.byType(HeroCard),
+  matching: find.byType(FincyPill),
+);
 
 void main() {
   group('clock', () {
@@ -130,6 +143,36 @@ void main() {
       expect(tester.getTopLeft(find.byType(FlutedHero)).dy, 0);
     });
 
+    for (final dark in [true, false]) {
+      shellTest('a scrim fades the art at the top edge, dark: $dark', (
+        tester,
+      ) async {
+        final engine = await openEngine(tester, messages: sampleMessages);
+        await pumpApp(tester, engine, dark: dark, size: smallPhone);
+        final scrim = find.byKey(const ValueKey('home-status-scrim'));
+        Future<void> check() async {
+          expect(
+            tester.getTopLeft(scrim).dy,
+            tester.getTopLeft(find.byType(HomePage)).dy,
+          );
+          final box = tester.widget<DecoratedBox>(
+            find.descendant(of: scrim, matching: find.byType(DecoratedBox)),
+          );
+          final colors =
+              ((box.decoration as BoxDecoration).gradient! as LinearGradient)
+                  .colors;
+          expect(colors.first.a, 1);
+          expect(colors.last.a, 0);
+        }
+
+        await check();
+        // It stays pinned while the page and its art scroll under it.
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+        await tester.pumpAndSettle();
+        await check();
+      });
+    }
+
     shellTest('a failed month summary shows a dash, and retry recovers', (
       tester,
     ) async {
@@ -167,15 +210,15 @@ void main() {
         tester,
         engine,
         overrides: [
-          currentMonthSummaryProvider.overrideWith(
-            (ref) => Completer<MonthSummary>().future,
+          monthSummaryProvider.overrideWith(
+            (ref, _) => Completer<MonthSummary>().future,
           ),
         ],
       );
       expect(find.text('—'), findsOneWidget);
       expect(_money(const Paise(0)), findsNothing);
       expect(find.byKey(const ValueKey('hero-retry')), findsNothing);
-      expect(find.byType(FincyPill), findsNothing);
+      expect(_heroPill, findsNothing);
     });
 
     shellTest('the hero announces loading neutrally, failure only on error', (
@@ -187,8 +230,8 @@ void main() {
         tester,
         engine,
         overrides: [
-          currentMonthSummaryProvider.overrideWith(
-            (ref) => Completer<MonthSummary>().future,
+          monthSummaryProvider.overrideWith(
+            (ref, _) => Completer<MonthSummary>().future,
           ),
         ],
       );
@@ -202,8 +245,8 @@ void main() {
         tester,
         engine,
         overrides: [
-          currentMonthSummaryProvider.overrideWith(
-            (ref) => Future<MonthSummary>.error(StateError('read failed')),
+          monthSummaryProvider.overrideWith(
+            (ref, _) => Future<MonthSummary>.error(StateError('read failed')),
           ),
         ],
       );
@@ -276,7 +319,7 @@ void main() {
     shellTest('no pill without spending last month', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
-      expect(find.byType(FincyPill), findsNothing);
+      expect(_heroPill, findsNothing);
     });
 
     shellTest('January compares with the December before', (tester) async {
@@ -318,7 +361,7 @@ void main() {
       await pumpApp(tester, engine);
       await tester.tap(_swap);
       await tester.pumpAndSettle();
-      expect(find.byType(FincyPill), findsNothing);
+      expect(_heroPill, findsNothing);
     });
 
     shellTest('greets by the IST hour', (tester) async {
@@ -345,18 +388,54 @@ void main() {
   });
 
   group('actions', () {
-    shellTest('Add and Split open the coming-soon sheet', (tester) async {
+    shellTest('Add opens the Add expense screen', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
-      expect(find.text('Add expense is coming soon'), findsOneWidget);
-      await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
+      expect(find.byType(AddExpensePage), findsOneWidget);
+    });
+
+    shellTest('the week card has its Week pill beside the title', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      final pill = find.descendant(
+        of: find.byType(WeekCard),
+        matching: find.widgetWithText(FincyPill, 'Week'),
+      );
+      expect(pill, findsOneWidget);
+      final title = find.text('This week');
+      expect(tester.getTopLeft(pill).dy, tester.getTopLeft(title).dy);
+      expect(
+        tester.getTopLeft(pill).dx,
+        greaterThan(tester.getTopRight(title).dx),
+      );
+    });
+
+    shellTest('an added expense shows in Recent as added by you', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await tester.runAsync(
+        () => engine.addManualExpense(
+          amount: const Paise(48600),
+          occurredAt: DateTime.utc(2026, 12, 9, 5),
+          label: 'Food',
+          category: 'food',
+        ),
+      );
+      await pumpApp(tester, engine, size: const Size(390, 2400));
+      expect(find.textContaining('Added by you'), findsOneWidget);
+    });
+
+    shellTest('Split opens the new split screen', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
       await tester.tap(find.text('Split'));
       await tester.pumpAndSettle();
-      expect(find.byType(ComingSoonSheet), findsOneWidget);
-      expect(find.text('Split is coming soon'), findsOneWidget);
+      expect(find.byType(NewSplitPage), findsOneWidget);
     });
   });
 
@@ -386,6 +465,44 @@ void main() {
       for (final day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
         expect(find.text(day), findsOneWidget);
       }
+    });
+
+    shellTest('each day column is centred over its own label', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      final columns = find.descendant(
+        of: find.byType(WeekCard),
+        matching: find.byType(DotMatrix),
+      );
+      expect(columns, findsNWidgets(7));
+      for (var i = 0; i < 7; i++) {
+        final label = tester.getCenter(find.byKey(ValueKey('week-day-$i')));
+        expect(
+          tester.getCenter(columns.at(i)).dx,
+          closeTo(label.dx, 0.5),
+          reason: 'day $i',
+        );
+      }
+    });
+
+    shellTest('a Sunday-night IST spend belongs to the week that ends', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      // 23:30 IST Sun 6 Dec (18:00 UTC) is last week; 00:30 IST Mon 7 Dec
+      // (19:00 UTC Sun) is this one.
+      await pumpApp(
+        tester,
+        engine,
+        now: DateTime.utc(2026, 12, 7, 6),
+        overrides: [
+          ledgerOf([
+            entry(id: 1, paise: 10000, at: DateTime.utc(2026, 12, 6, 18)),
+            entry(id: 2, paise: 20000, at: DateTime.utc(2026, 12, 6, 19)),
+          ]),
+        ],
+      );
+      expect(find.text('₹200 spent · Monday highest'), findsOneWidget);
     });
 
     shellTest('says so when nothing was spent this week', (tester) async {
@@ -534,9 +651,14 @@ void main() {
       tester,
     ) async {
       final engine = await openEngine(tester);
-      await pumpApp(tester, engine, smsGranted: false);
+      await pumpApp(
+        tester,
+        engine,
+        smsGranted: false,
+        size: const Size(390, 2400),
+      );
       expect(find.text('Allow SMS access'), findsNWidgets(2));
-      await tester.tap(find.widgetWithText(InkWell, 'Allow SMS access'));
+      await tester.tap(find.byKey(const ValueKey('empty-allow-sms')));
       await tester.pumpAndSettle();
       expect(find.byType(SmsDisclosurePage), findsOneWidget);
     });
@@ -547,6 +669,7 @@ void main() {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, smsGranted: null, reducedMotion: true);
       expect(find.text('Loading your transactions'), findsOneWidget);
+      expect(find.byType(HomeHeader), findsOneWidget);
       expect(find.text('Allow SMS access'), findsNothing);
     });
 
@@ -656,6 +779,116 @@ void main() {
       }
     });
 
+    // The empty ledger keeps Home's normal structure in every state.
+    final emptyStates =
+        <
+          String,
+          ({
+            bool? granted,
+            TargetPlatform? platform,
+            List<Override> overrides,
+            String text,
+            String? action,
+          })
+        >{
+          'permission missing': (
+            granted: false,
+            platform: null,
+            overrides: const <Override>[],
+            text:
+                'Fincy reads your bank messages on this phone to find your transactions.',
+            action: 'empty-allow-sms',
+          ),
+          'import running': (
+            granted: true,
+            platform: null,
+            overrides: [
+              importControllerProvider.overrideWith(_RunningImport.new),
+            ],
+            text: 'Checked 40 messages · Found 3 payments',
+            action: null,
+          ),
+          'import done, still empty': (
+            granted: true,
+            platform: null,
+            overrides: const <Override>[],
+            text: 'New bank messages show up here once Fincy has read them.',
+            action: 'empty-add',
+          ),
+        };
+    for (final MapEntry(key: name, value: c) in emptyStates.entries) {
+      for (final dark in [true, false]) {
+        shellTest('empty ledger, $name, ${dark ? 'dark' : 'light'}: '
+            'header and hero stay, message sits below', (tester) async {
+          final engine = await openEngine(tester);
+          await pumpApp(
+            tester,
+            engine,
+            smsGranted: c.granted,
+            reducedMotion: true,
+            dark: dark,
+            size: const Size(390, 2400),
+            overrides: c.overrides,
+          );
+          expect(find.byType(HomeHeader), findsOneWidget);
+          expect(find.byType(HeroCard), findsOneWidget);
+          expect(find.byType(WeekCard), findsOneWidget);
+          expect(find.text('Spent in December'), findsOneWidget);
+          expect(_money(const Paise(0)), findsOneWidget);
+          expect(find.text(c.text), findsOneWidget);
+          // The message is under the hero, not drawn over the art.
+          expect(
+            tester.getTopLeft(find.text(c.text)).dy,
+            greaterThan(tester.getBottomLeft(find.byType(HeroCard)).dy),
+          );
+          expect(tester.getTopLeft(find.byType(FlutedHero)).dy, 0);
+          expect(find.text('See all'), findsNothing);
+          for (final k in ['empty-allow-sms', 'empty-add']) {
+            expect(
+              find.byKey(ValueKey(k)),
+              k == c.action ? findsOneWidget : findsNothing,
+            );
+          }
+        });
+
+        shellTest('empty ledger, $name, ${dark ? 'dark' : 'light'}: '
+            'fits 320 x 568 at scale 2.0', (tester) async {
+          final engine = await openEngine(tester);
+          await pumpApp(
+            tester,
+            engine,
+            smsGranted: c.granted,
+            reducedMotion: true,
+            dark: dark,
+            size: smallPhone,
+            textScale: 2,
+            overrides: c.overrides,
+          );
+          expect(find.byType(HomeHeader), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    shellTest('empty ledger: the add action opens the add flow', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, size: const Size(390, 2400));
+      await tester.tap(find.byKey(const ValueKey('empty-add')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AddExpensePage), findsOneWidget);
+    });
+
+    shellTest('empty ledger, before the permission check, shows loading', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, smsGranted: null, reducedMotion: true);
+      expect(find.byType(HeroCard), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
     shellTest('error offers a retry that reloads', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       var calls = 0;
@@ -671,6 +904,14 @@ void main() {
         ],
       );
       expect(find.text('Could not load your transactions'), findsOneWidget);
+      // The greeting stays on top, the art goes (no hero card to sit on it)
+      // and the retry sits at the bottom, above the nav bar.
+      expect(find.byType(HomeHeader), findsOneWidget);
+      expect(find.byType(FlutedHero), findsNothing);
+      final retry = tester.getBottomLeft(find.text('Try again')).dy;
+      final nav = tester.getTopLeft(find.byType(FincyNavBar)).dy;
+      expect(retry, lessThanOrEqualTo(nav));
+      expect(retry, greaterThan(nav - Space.s16 - Sizes.button));
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('Could not load your transactions'), findsNothing);
@@ -679,6 +920,28 @@ void main() {
   });
 
   group('edge cases', () {
+    for (final dark in [true, false]) {
+      shellTest('the error fits 320 x 568 at scale 2.0, dark: $dark', (
+        tester,
+      ) async {
+        final engine = await openEngine(tester);
+        await pumpApp(
+          tester,
+          engine,
+          dark: dark,
+          textScale: 2,
+          size: smallPhone,
+          overrides: [
+            ledgerProvider.overrideWith(
+              (ref) => Stream<List<LedgerEntry>>.error(StateError('boom')),
+            ),
+          ],
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.text('Try again'), findsOneWidget);
+      });
+    }
+
     final huge = entry(
       paise: 99999999999,
       counterparty: 'P' * 60,
@@ -699,8 +962,8 @@ void main() {
               size: smallPhone,
               overrides: [
                 ledgerOf([huge, entry(id: 2, counterparty: 'Q' * 60)]),
-                currentMonthSummaryProvider.overrideWith(
-                  (ref) => _month(spend: 99999999999, income: 99999999999),
+                monthSummaryProvider.overrideWith(
+                  (ref, _) => _month(spend: 99999999999, income: 99999999999),
                 ),
               ],
             );
@@ -731,6 +994,23 @@ void main() {
       expect(find.text('Recent'), findsOneWidget);
     });
   });
+}
+
+/// Starts out mid-run; the layout tests need no run behind it.
+class _RunningImport extends ImportController {
+  @override
+  ImportStatus build() => const ImportRunning(
+    ImportProgress(
+      scanned: 40,
+      admitted: 3,
+      parsed: 3,
+      duplicates: 0,
+      rejected: 0,
+      unknown: 0,
+      nonFinancial: 0,
+      done: false,
+    ),
+  );
 }
 
 /// Starts out failed; the layout tests need no run behind it.

@@ -186,7 +186,9 @@ class ImportController extends Notifier<ImportStatus> {
       );
     } on SmsPermissionRevoked {
       if (epoch == _epoch) _set(const ImportPermissionMissing());
-    } on Object catch (e) {
+    } on Object catch (e, st) {
+      // Debug builds only: the code and stack, never message text.
+      if (kDebugMode) debugPrint('import failed: ${_diagnostic(e)}\n$st');
       if (epoch == _epoch) _set(ImportFailed(_diagnostic(e)));
     }
   }

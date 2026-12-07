@@ -37,7 +37,7 @@
         <!-- Truecaller OAuth client id: owner-provided (docs/SIGN_IN_SETUP.md). -->
         <meta-data
             android:name="com.truecaller.android.sdk.ClientId"
-            android:value="REPLACE_WITH_TRUECALLER_CLIENT_ID"/>
+            android:value="vddpekq9p5vxncr7be089yndx4ftzomsz7r2a5g9axe"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

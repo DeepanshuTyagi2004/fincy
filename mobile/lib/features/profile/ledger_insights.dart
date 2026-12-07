@@ -55,6 +55,20 @@ MoneyPersonality moneyPersonality(List<LedgerEntry> entries, DateTime now) {
   return MoneyPersonality.overspender;
 }
 
+/// Spend in the IST month holding [now], in paise.
+int monthSpend(List<LedgerEntry> entries, DateTime now) {
+  final today = istNow(now);
+  var total = 0;
+  for (final e in entries) {
+    if (e.ledgerClass != LedgerClass.spend) continue;
+    final at = istNow(e.occurredAt);
+    if (at.year == today.year && at.month == today.month) {
+      total += e.amount.value;
+    }
+  }
+  return total;
+}
+
 /// Payments tracked and the IST months they span (first to last, inclusive).
 ({int payments, int months}) trackedStats(List<LedgerEntry> entries) {
   if (entries.isEmpty) return (payments: 0, months: 0);

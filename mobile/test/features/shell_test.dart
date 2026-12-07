@@ -1,7 +1,10 @@
+import 'package:fincy/app/theme/tokens.dart';
+import 'package:fincy/features/add/add_expense_page.dart';
 import 'package:fincy/features/budgets/budgets_page.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/insights/insights_page.dart';
 import 'package:fincy/features/shell/chooser.dart';
+import 'package:fincy/features/shell/fincy_nav_bar.dart';
 import 'package:fincy/features/shell/not_found_page.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/splits/splits_page.dart';
@@ -103,6 +106,13 @@ void main() {
       expect(find.textContaining('BIGBASKET'), findsNothing);
       expect(_inChooser('Split'), findsOneWidget);
       expect(_inChooser('Add expense'), findsOneWidget);
+      // The whole card, its bottom row too, sits above the nav bar.
+      expect(
+        tester.getBottomLeft(find.byType(Chooser)).dy,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.byType(FincyNavBar)).dy + Space.s8,
+        ),
+      );
     });
 
     shellTest('+ turns into a close button and back', (tester) async {
@@ -162,6 +172,11 @@ void main() {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, initialLocation: '/nope');
       expect(find.byType(NotFoundPage), findsOneWidget);
+      // The way home sits at the bottom, above the home indicator (34).
+      expect(
+        tester.getBottomLeft(find.text('Go home')).dy,
+        greaterThan(844 - 34 - Space.s16 - Sizes.button),
+      );
       await tester.tap(find.text('Go home'));
       await tester.pumpAndSettle();
       expect(find.byType(HomePage), findsOneWidget);
@@ -200,7 +215,7 @@ void main() {
       expect(find.byType(NewSplitPage), findsOneWidget);
     });
 
-    shellTest('Add expense opens the coming-soon sheet', (tester) async {
+    shellTest('Add expense opens the Add expense screen', (tester) async {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine);
       await tester.tap(_plus);
@@ -208,7 +223,7 @@ void main() {
       expect(find.text('Split a recent payment'), findsNothing);
       await tester.tap(find.text('Add expense'));
       await tester.pumpAndSettle();
-      expect(find.text('Add expense is coming soon'), findsOneWidget);
+      expect(find.byType(AddExpensePage), findsOneWidget);
     });
 
     shellTest('the scrim closes it', (tester) async {
@@ -251,7 +266,8 @@ void main() {
       await tester.pump();
       expect(find.byType(Chooser), findsOneWidget);
       expect(tester.hasRunningAnimations, isFalse);
-      await tester.tap(_scrim);
+      // The top of the scrim, clear of the card.
+      await tester.tapAt(tester.getTopLeft(_scrim) + const Offset(20, 20));
       await tester.pump();
       expect(find.byType(Chooser), findsNothing);
     });

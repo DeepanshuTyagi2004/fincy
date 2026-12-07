@@ -3,8 +3,10 @@ import 'package:go_router/go_router.dart';
 
 import 'auth/auth_redirect.dart';
 import 'auth/auth_state.dart';
+import 'mask_amounts.dart';
 import 'routes.dart';
 
+import '../features/add/add_expense_page.dart';
 import '../features/auth/otp_page.dart';
 import '../features/auth/sign_in_page.dart';
 import '../features/budgets/budget_new_page.dart';
@@ -21,6 +23,7 @@ import '../features/onboarding/swipes_page.dart';
 import '../features/onboarding/sms_disclosure_page.dart';
 import '../features/onboarding/welcome_page.dart';
 import '../features/premium/paywall_page.dart';
+import '../features/premium/terms_page.dart';
 import '../features/premium/recurring_page.dart';
 import '../features/premium/trends_page.dart';
 import '../features/profile/data_pages.dart';
@@ -109,13 +112,20 @@ GoRouter createRouter({
     GoRoute(path: Routes.paywall, builder: (_, _) => const PaywallPage()),
     GoRoute(path: Routes.trends, builder: (_, _) => const TrendsPage()),
     GoRoute(path: Routes.recurring, builder: (_, _) => const RecurringPage()),
+    GoRoute(path: Routes.terms, builder: (_, _) => const TermsPage()),
     StatefulShellRoute(
       builder: (context, state, shell) => ShellPage(navigationShell: shell),
       navigatorContainerBuilder: (context, shell, children) =>
           FadeThroughBranches(index: shell.currentIndex, children: children),
       branches: [
         StatefulShellBranch(
-          routes: [GoRoute(path: '/home', builder: (_, _) => const HomePage())],
+          routes: [
+            GoRoute(
+              path: '/home',
+              // Hide amounts on Home (Settings) applies to Home only.
+              builder: (_, _) => const AmountMaskScope(child: HomePage()),
+            ),
+          ],
         ),
         StatefulShellBranch(
           routes: [
@@ -134,6 +144,7 @@ GoRouter createRouter({
         ),
       ],
     ),
+    GoRoute(path: Routes.add, builder: (_, _) => const AddExpensePage()),
     GoRoute(path: Routes.budgetNew, builder: (_, _) => const BudgetNewPage()),
     GoRoute(
       path: '/onboarding',

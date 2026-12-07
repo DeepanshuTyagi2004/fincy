@@ -8,6 +8,7 @@ import 'package:fincy/features/onboarding/import_page.dart';
 import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
 import 'package:fincy/features/onboarding/welcome_page.dart';
 import 'package:fincy/platform/contract.g.dart';
+import 'package:fincy/widgets/dot_arc.dart';
 import 'package:fincy_engine/fincy_engine.dart' show FincyEngine, LedgerEntry;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PlatformException;
@@ -87,6 +88,7 @@ void main() {
       host: host,
       smsGranted: null,
       importOnOpen: true,
+      size: const Size(390, 2400),
     );
     expect(find.text('Allow SMS access'), findsNWidgets(2));
     await tester.tap(find.widgetWithText(InkWell, 'Allow SMS access'));
@@ -115,16 +117,20 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(host.requests, 1);
     expect(find.byType(ImportPage), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(DotArc), findsOneWidget);
     expect(find.text('Reading your messages'), findsOneWidget);
-    expect(find.text('Checked 0 messages · Found 0 payments'), findsOneWidget);
+    // The count tiles show at 0 from the first frame: no jump later.
+    expect(find.bySemanticsLabel('0 payments found'), findsOneWidget);
+    expect(find.text("You're all set"), findsNothing);
     // Importing is not finishing the first run: only its steps do that.
     expect(await readOnboarded(keys), isFalse);
 
     release.complete();
     await tester.pumpAndSettle();
     expect(find.text('Import finished'), findsOneWidget);
-    expect(find.text('Checked 5 messages · Found 5 payments'), findsOneWidget);
+    expect(find.bySemanticsLabel('5 payments found'), findsOneWidget);
+    expect(find.text("You're all set"), findsOneWidget);
+    expect(find.textContaining('You can leave this screen'), findsNothing);
     expect(await _ledger(tester, engine), hasLength(5));
     expect((await tester.runAsync(engine.importState))!.backfillDone, isTrue);
   });

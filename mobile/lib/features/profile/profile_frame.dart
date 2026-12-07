@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderBase;
@@ -5,11 +7,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/profile_tokens.dart';
+import '../../app/theme/rings_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/dot_arc.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/orb.dart';
+import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import 'profile_providers.dart';
 
@@ -22,6 +29,7 @@ class ProfileFrame extends StatelessWidget {
     this.children = const [],
     this.state,
     this.action,
+    this.bottom,
   });
 
   /// A frame whose whole body is one state (loading or error).
@@ -30,16 +38,21 @@ class ProfileFrame extends StatelessWidget {
     required this.title,
     required this.state,
   }) : children = const [],
-       action = null;
+       action = null,
+       bottom = null;
 
   final String title;
   final List<Widget> children;
   final Widget? state;
   final Widget? action;
 
+  /// Pinned under the scrolling body (the page's main action), above the
+  /// gesture bar and the keyboard.
+  final Widget? bottom;
+
   @override
   Widget build(BuildContext context) {
-    final colors = context.fincyColors;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return FincyScaffold(
       body: Column(
         children: [
@@ -50,12 +63,8 @@ class ProfileFrame extends StatelessWidget {
             ),
             child: Row(
               children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.glass,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.glassLine),
-                  ),
+                FincyCard(
+                  radius: Radii.pill,
                   child: SizedBox.square(
                     dimension: Space.minTarget,
                     child: BackButton(
@@ -87,12 +96,125 @@ class ProfileFrame extends StatelessWidget {
                     Space.screen,
                     Space.s8,
                     Space.screen,
-                    FincyContentInset.of(context) + Space.s24,
+                    bottom == null
+                        ? FincyContentInset.of(context) + Space.s24
+                        : Space.s16,
                   ),
                   children: children,
                 ),
           ),
+          if (bottom != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s8,
+                Space.screen,
+                keyboard
+                    ? Space.s16
+                    : MediaQuery.paddingOf(context).bottom + Space.s16,
+              ),
+              child: bottom,
+            ),
         ],
+      ),
+    );
+  }
+}
+
+/// The Orbit hero of a page: the user's orb inside two rings, at the top of
+/// the page (prototype `rings(170..210)`).
+class PageHero extends ConsumerWidget {
+  const PageHero({
+    super.key,
+    this.center,
+    this.satellites = const [],
+    this.size = ProfileTokens.pageRings,
+  });
+
+  final Widget? center;
+  final List<RingSatellite> satellites;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.s16),
+      child: Center(
+        child: LayoutBuilder(
+          builder: (context, box) => Rings(
+            size: math.min(box.maxWidth, size),
+            ringCount: RingTokens.minCount,
+            satellites: satellites,
+            center:
+                center ??
+                Orb(
+                  id: 'me',
+                  hue: ref.watch(profileProvider).value?.orbHue,
+                  size: ProfileTokens.pageOrb,
+                  label: l10n.profileOrbLabel,
+                ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A ring of dots with a big number and a caption inside, at the top of a
+/// page (prototype `pgRing`). Decoration: the page prints the same numbers as
+/// text, so the ring is hidden from screen readers.
+class DotRingHero extends StatelessWidget {
+  const DotRingHero({
+    super.key,
+    required this.total,
+    required this.lit,
+    required this.value,
+    required this.caption,
+  });
+
+  final int total;
+  final int lit;
+  final String value;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.s16),
+      child: Center(
+        child: ExcludeSemantics(
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              DotArc(
+                total: total,
+                lit: lit,
+                teal: lit,
+                radius: ProfileTokens.dotRingRadius,
+              ),
+              SizedBox(
+                width: ProfileTokens.dotRingRadius * 1.4,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(value, style: text.displaySmall),
+                      Text(
+                        caption,
+                        style: text.bodySmall!.copyWith(
+                          color: context.fincyColors.text3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -126,9 +248,10 @@ class RowGroup extends StatelessWidget {
                 ),
               ),
             ),
-          GlassPanel(
-            padding: const EdgeInsets.symmetric(horizontal: Space.s16),
+          FincyCard(
+            padding: const EdgeInsets.symmetric(horizontal: LitTokens.padX),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < rows.length; i++) ...[
                   if (i > 0) Divider(height: 1, color: colors.line),
@@ -141,6 +264,89 @@ class RowGroup extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A setting with a switch: round icon tile, title, a subtitle that wraps
+/// (never cut off), and the switch. Tapping anywhere on the row flips it.
+class SwitchRow extends StatelessWidget {
+  const SwitchRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final bool value;
+
+  /// Null while the value is still loading: the switch shows disabled.
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onChanged == null ? null : () => onChanged!(!value),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.minTarget),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.s12),
+              child: Row(
+                children: [
+                  ExcludeSemantics(
+                    child: FincyCard(
+                      radius: Radii.pill,
+                      child: SizedBox.square(
+                        dimension: Sizes.tile,
+                        child: Icon(
+                          icon,
+                          color: colors.text,
+                          size: Sizes.tileIcon,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Space.s12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: text.titleMedium),
+                        if (subtitle != null)
+                          Text(
+                            subtitle!,
+                            style: text.bodySmall!.copyWith(
+                              color: colors.text3,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: Space.s12),
+                  Switch(value: value, onChanged: onChanged),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A phone number as people write it: `+91 98765 43210` for an Indian
+/// number, anything else unchanged.
+String displayPhone(String phone) {
+  final m = RegExp(r'^\+91(\d{5})(\d{5})$').firstMatch(phone);
+  return m == null ? phone : '+91 ${m[1]} ${m[2]}';
 }
 
 /// A row that opens another screen.
@@ -188,11 +394,14 @@ Widget asyncFrame<T>(
       );
 }
 
-/// Runs [action]; on failure shows a short message and returns false.
+/// Runs [action]; on failure shows a short message and returns false. The
+/// message goes to [onError] when given (for a screen with pinned actions,
+/// which a snackbar would cover); otherwise to a floating snackbar.
 Future<bool> runGuarded(
   BuildContext context,
-  Future<void> Function() action,
-) async {
+  Future<void> Function() action, {
+  void Function(String message)? onError,
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
   try {
@@ -202,7 +411,13 @@ Future<bool> runGuarded(
     final message = e is ReauthNeedsPhone
         ? l10n.profileReauthPhone
         : l10n.profileActionFailed;
-    messenger.showSnackBar(SnackBar(content: Text(message)));
+    if (onError != null) {
+      onError(message);
+    } else {
+      messenger.showSnackBar(
+        SnackBar(behavior: SnackBarBehavior.floating, content: Text(message)),
+      );
+    }
     return false;
   }
 }

@@ -184,24 +184,6 @@ abstract class AppLocalizations {
   /// **'{payee}, {amount}'**
   String chooserRecentLabel(String payee, String amount);
 
-  /// Title of the sheet shown for a feature that is not built yet.
-  ///
-  /// In en, this message translates to:
-  /// **'{feature} is coming soon'**
-  String comingSoonTitle(String feature);
-
-  /// Body of the coming-soon sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'We are still building this. Everything else keeps working.'**
-  String get comingSoonBody;
-
-  /// Button that closes the coming-soon sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'Close'**
-  String get comingSoonClose;
-
   /// Title of the transaction detail screen.
   ///
   /// In en, this message translates to:
@@ -285,6 +267,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New bank messages show up here once Fincy has read them.'**
   String get homeEmptyMessage;
+
+  /// Action in the Home empty section that opens the add-expense flow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a transaction'**
+  String get homeEmptyAdd;
 
   /// Message of the Home empty state on iPhone.
   ///
@@ -589,13 +577,13 @@ abstract class AppLocalizations {
   /// Title of the empty category chart card on Insights.
   ///
   /// In en, this message translates to:
-  /// **'Categories arrive with the next update'**
+  /// **'Nothing to show yet'**
   String get insightsCategoriesTitle;
 
   /// Message of the empty category chart card on Insights.
   ///
   /// In en, this message translates to:
-  /// **'Spending by category shows here once Fincy can sort your transactions.'**
+  /// **'Where your money went shows here once this month has transactions.'**
   String get insightsCategoriesMessage;
 
   /// Shown while the Insights totals load.
@@ -967,8 +955,56 @@ abstract class AppLocalizations {
   /// How far a budget is exceeded.
   ///
   /// In en, this message translates to:
-  /// **'Over by {amount}'**
+  /// **'{amount} over'**
   String budgetsOver(String amount);
+
+  /// Caption under the Budgets title: the month and how far through it we are, e.g. December · 26 of 31 days.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} · {day} of {days} days'**
+  String budgetsMonthProgress(String month, int day, int days);
+
+  /// Under the big amount in the gauge: what is left of the monthly limit.
+  ///
+  /// In en, this message translates to:
+  /// **'left of {limit}'**
+  String budgetsLeftOf(String limit);
+
+  /// Under the big amount in the gauge when the monthly limit is exceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'over your {limit} limit'**
+  String budgetsOverLimit(String limit);
+
+  /// Pill under the gauge: how much can be spent each remaining day.
+  ///
+  /// In en, this message translates to:
+  /// **'About {amount} a day for {days, plural, =1{1 day} other{{days} days}}'**
+  String budgetsPerDay(String amount, int days);
+
+  /// Pill under the gauge when the monthly limit is exceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Over budget'**
+  String get budgetsOverPill;
+
+  /// Locked card title on the Budgets tab for the free plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Category budgets are on Premium'**
+  String get budgetsLockedTitle;
+
+  /// Locked card benefit on the Budgets tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a limit for food, travel and more, and watch each one fill up.'**
+  String get budgetsLockedBenefit;
+
+  /// Helper line under the category choices on the new-budget screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall is free. Pick a category with Premium.'**
+  String get budgetNewCategoryHint;
 
   /// Title of the new-budget screen.
   ///
@@ -1329,6 +1365,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save'**
   String get editProfileSave;
+
+  /// No description provided for @editProfileSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get editProfileSaving;
+
+  /// No description provided for @profileRingOf.
+  ///
+  /// In en, this message translates to:
+  /// **'of {total}'**
+  String profileRingOf(int total);
+
+  /// No description provided for @profileRulesRing.
+  ///
+  /// In en, this message translates to:
+  /// **'rules'**
+  String get profileRulesRing;
 
   /// No description provided for @banksEmptyTitle.
   ///
@@ -1696,23 +1750,221 @@ abstract class AppLocalizations {
   /// **'Delete account'**
   String get settingsDelete;
 
-  /// No description provided for @notificationsBody.
+  /// No description provided for @amountHiddenLabel.
   ///
   /// In en, this message translates to:
-  /// **'Fincy reads payment notifications only when you allow it in your phone settings.'**
-  String get notificationsBody;
+  /// **'Amount hidden'**
+  String get amountHiddenLabel;
 
-  /// No description provided for @importSectionBody.
+  /// No description provided for @settingsHideAmounts.
   ///
   /// In en, this message translates to:
-  /// **'Statement import is coming in a later update.'**
-  String get importSectionBody;
+  /// **'Hide amounts on Home'**
+  String get settingsHideAmounts;
 
-  /// No description provided for @exportSectionBody.
+  /// No description provided for @settingsHideAmountsSub.
   ///
   /// In en, this message translates to:
-  /// **'Data export is coming in a later update.'**
-  String get exportSectionBody;
+  /// **'Shows ₹ •••• until you tap the total'**
+  String get settingsHideAmountsSub;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get aboutVersion;
+
+  /// No description provided for @aboutLicences.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licences'**
+  String get aboutLicences;
+
+  /// No description provided for @aboutPrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get aboutPrivacyPolicy;
+
+  /// No description provided for @aboutTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get aboutTerms;
+
+  /// No description provided for @aboutLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the link.'**
+  String get aboutLinkFailed;
+
+  /// No description provided for @planManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get planManage;
+
+  /// No description provided for @planManageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the store page.'**
+  String get planManageFailed;
+
+  /// No description provided for @planRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get planRestore;
+
+  /// No description provided for @planRestoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring...'**
+  String get planRestoring;
+
+  /// No description provided for @planRestoreSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium restored.'**
+  String get planRestoreSuccess;
+
+  /// No description provided for @planRestoreNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchases found for this store account.'**
+  String get planRestoreNone;
+
+  /// No description provided for @planRestoreError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore. Try again.'**
+  String get planRestoreError;
+
+  /// No description provided for @planRestoreOwned.
+  ///
+  /// In en, this message translates to:
+  /// **'That purchase belongs to another Fincy account.'**
+  String get planRestoreOwned;
+
+  /// No description provided for @notifyIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which notices Fincy puts in your inbox. Alerts on your lock screen follow your phone settings.'**
+  String get notifyIntro;
+
+  /// No description provided for @notifyPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get notifyPayments;
+
+  /// No description provided for @notifyPaymentsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Money in and out, as Fincy reads it'**
+  String get notifyPaymentsSub;
+
+  /// No description provided for @notifyBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget alerts'**
+  String get notifyBudgets;
+
+  /// No description provided for @notifyBudgetsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'When a budget is close or over'**
+  String get notifyBudgetsSub;
+
+  /// No description provided for @notifySplits.
+  ///
+  /// In en, this message translates to:
+  /// **'Splits'**
+  String get notifySplits;
+
+  /// No description provided for @notifySplitsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests, reminders and settle-ups'**
+  String get notifySplitsSub;
+
+  /// No description provided for @notifySecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get notifySecurity;
+
+  /// No description provided for @notifySecuritySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-ins and changes to your account'**
+  String get notifySecuritySub;
+
+  /// No description provided for @importSectionIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads your bank messages on this phone and adds the payments it finds.'**
+  String get importSectionIntro;
+
+  /// No description provided for @importSectionIos.
+  ///
+  /// In en, this message translates to:
+  /// **'An iPhone has no SMS inbox to read. Add payments by hand or with Shortcuts.'**
+  String get importSectionIos;
+
+  /// No description provided for @importSectionIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'No import has run in this session.'**
+  String get importSectionIdle;
+
+  /// No description provided for @importSectionRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing...'**
+  String get importSectionRunning;
+
+  /// No description provided for @importAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Import again'**
+  String get importAgain;
+
+  /// No description provided for @exportIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your ledger as a CSV file for a spreadsheet. Amounts are in rupees and dates are in IST.'**
+  String get exportIntro;
+
+  /// No description provided for @exportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as CSV'**
+  String get exportAction;
+
+  /// No description provided for @exportBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing...'**
+  String get exportBusy;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export. Try again.'**
+  String get exportFailed;
+
+  /// How many transactions the CSV export holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No transactions to export} =1{1 transaction} other{{count} transactions}}'**
+  String exportCount(int count);
 
   /// No description provided for @privacyBody.
   ///
@@ -1840,17 +2092,29 @@ abstract class AppLocalizations {
   /// **'{under} of {tracked} days under budget'**
   String yearUnder(int under, int tracked);
 
-  /// No description provided for @yearBestMonth.
+  /// No description provided for @yearBestMonthLabel.
   ///
   /// In en, this message translates to:
-  /// **'Best month: {month}, {days} days'**
-  String yearBestMonth(String month, int days);
+  /// **'Best month'**
+  String get yearBestMonthLabel;
 
-  /// No description provided for @yearLongestStreak.
+  /// No description provided for @yearBestMonthValue.
   ///
   /// In en, this message translates to:
-  /// **'Longest streak: {days} days'**
-  String yearLongestStreak(int days);
+  /// **'{month} · {days, plural, =1{1 day} other{{days} days}}'**
+  String yearBestMonthValue(String month, int days);
+
+  /// No description provided for @yearLongestStreakLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest streak'**
+  String get yearLongestStreakLabel;
+
+  /// No description provided for @yearStreakValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day} other{{days} days}}'**
+  String yearStreakValue(int days);
 
   /// No description provided for @milestoneProgress.
   ///
@@ -2025,6 +2289,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Free shows the last 3 months. Premium keeps your full history.'**
   String get transactionsLockedBenefit;
+
+  /// Satellite chip on the inbox rings: how many notifications are unread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new'**
+  String inboxNewCount(int count);
+
+  /// Satellite chip on the inbox rings: how many notifications there are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} total'**
+  String inboxTotalCount(int count);
+
+  /// Label above the month's spent total on the All transactions summary card.
+  ///
+  /// In en, this message translates to:
+  /// **'Month total'**
+  String get transactionsMonthTotal;
+
+  /// Pill on the summary card: money received this month, amount with a plus sign.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} in'**
+  String transactionsMonthIn(String amount);
+
+  /// Pill on the summary card: how many payments this month.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payment} other{{count} payments}}'**
+  String transactionsMonthPayments(int count);
+
+  /// Day header over today's transactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get transactionsToday;
+
+  /// Spoken label of the month ring on the summary card.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}, day {day} of {days}'**
+  String transactionsMonthLabel(String month, int day, int days);
 
   /// Title of the notifications screen.
   ///
@@ -2446,6 +2752,18 @@ abstract class AppLocalizations {
   /// **'Use your fingerprint, face or phone PIN to continue.'**
   String get lockBody;
 
+  /// Lock screen line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get lockWelcome;
+
+  /// Lock screen card title above the unlock instructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch to unlock'**
+  String get lockCardTitle;
+
   /// Lock screen unlock button.
   ///
   /// In en, this message translates to:
@@ -2590,6 +2908,30 @@ abstract class AppLocalizations {
   /// **'Cancel anytime in your store account.'**
   String get paywallFootnote;
 
+  /// Text link under the plans that opens the terms page.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get paywallTerms;
+
+  /// Title of the terms page.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get termsTitle;
+
+  /// Banner on the terms page while the legal text is not final.
+  ///
+  /// In en, this message translates to:
+  /// **'Placeholder text. The final terms replace this page before release.'**
+  String get termsPlaceholder;
+
+  /// Placeholder body of the terms page.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy keeps your payments, categories and splits on this phone. Premium is billed by your store account and renews until you cancel it there. You can restore a purchase on any phone signed in to the same store account.'**
+  String get termsBody;
+
   /// Shown when the store is unavailable.
   ///
   /// In en, this message translates to:
@@ -2656,6 +2998,30 @@ abstract class AppLocalizations {
   /// **'Trends are on Premium'**
   String get trendsLockedTitle;
 
+  /// Small label on the Free side of the locked-card comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Free shows'**
+  String get premiumFreeShows;
+
+  /// Small label on the Premium side of the locked-card comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium shows'**
+  String get premiumPremiumShows;
+
+  /// How much history Free shows on Trends.
+  ///
+  /// In en, this message translates to:
+  /// **'3 months'**
+  String get trendsCompareFree;
+
+  /// How much history Premium shows on Trends.
+  ///
+  /// In en, this message translates to:
+  /// **'12 months'**
+  String get trendsComparePremium;
+
   /// Locked card benefit on Trends.
   ///
   /// In en, this message translates to:
@@ -2665,7 +3031,7 @@ abstract class AppLocalizations {
   /// Caption in the middle of the Trends rings.
   ///
   /// In en, this message translates to:
-  /// **'Spent in the last 12 months'**
+  /// **'Last 12 months'**
   String get trendsSpentInYear;
 
   /// Title of the monthly bar card.
@@ -2721,6 +3087,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your payments are safe. Try again in a moment.'**
   String get trendsErrorMessage;
+
+  /// Trends title when the last 12 months have no payments.
+  ///
+  /// In en, this message translates to:
+  /// **'No spending to chart yet'**
+  String get trendsEmptyTitle;
+
+  /// Trends message when the last 12 months have no payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Your months fill in here as Fincy finds your payments.'**
+  String get trendsEmptyMessage;
 
   /// Title of the Recurring screen.
   ///
@@ -3585,6 +3963,702 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invite with a code'**
   String get splitsNotConnectedAction;
+
+  /// Sample bank account chip on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'HDFC ••4821'**
+  String get firstRunSampleBank;
+
+  /// Sample merchant chip on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'Swiggy'**
+  String get firstRunSampleSpend;
+
+  /// Sample spend amount chip on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'−₹486'**
+  String get firstRunSampleSpendAmount;
+
+  /// Sample friend chip on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'Rohan'**
+  String get firstRunSampleFriend;
+
+  /// Second sample friend chip on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'Priya'**
+  String get firstRunSampleFriend2;
+
+  /// Sample amount a friend owes, on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'+₹1,240'**
+  String get firstRunSampleFriendAmount;
+
+  /// Sample split chip on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'Split 3 ways'**
+  String get firstRunSampleSplit;
+
+  /// Second sample bank chip on a first-run ring.
+  ///
+  /// In en, this message translates to:
+  /// **'ICICI'**
+  String get firstRunSampleBank2;
+
+  /// First swipe page: the sample bank SMS header.
+  ///
+  /// In en, this message translates to:
+  /// **'HDFCBK · SMS'**
+  String get swipesSmsSource;
+
+  /// First swipe page: the sample SMS time.
+  ///
+  /// In en, this message translates to:
+  /// **'8:42 PM'**
+  String get swipesSmsTime;
+
+  /// First swipe page: the sample bank SMS text.
+  ///
+  /// In en, this message translates to:
+  /// **'HDFC: Rs 486 debited from a/c ••4821 to VPA swiggy@icici.'**
+  String get swipesSmsText;
+
+  /// First swipe page: category and account of the sample parsed payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Food · HDFC ••4821'**
+  String get swipesParsedMeta;
+
+  /// First swipe page: sample category chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel'**
+  String get swipesCatFuel;
+
+  /// First swipe page: sample category chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get swipesCatTravel;
+
+  /// First swipe page: sample category chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get swipesCatShopping;
+
+  /// First swipe page: sample category chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get swipesCatBills;
+
+  /// First swipe page: heading above two more sample payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Also sorted today'**
+  String get swipesAlsoSorted;
+
+  /// First swipe page: sample merchant.
+  ///
+  /// In en, this message translates to:
+  /// **'Uber'**
+  String get swipesSampleUber;
+
+  /// First swipe page: sample category.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get swipesSampleUberMeta;
+
+  /// First swipe page: sample amount.
+  ///
+  /// In en, this message translates to:
+  /// **'−₹212'**
+  String get swipesSampleUberAmount;
+
+  /// First swipe page: sample merchant.
+  ///
+  /// In en, this message translates to:
+  /// **'BESCOM'**
+  String get swipesSampleBescom;
+
+  /// First swipe page: sample category.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get swipesSampleBescomMeta;
+
+  /// First swipe page: sample amount.
+  ///
+  /// In en, this message translates to:
+  /// **'−₹2,430'**
+  String get swipesSampleBescomAmount;
+
+  /// Third swipe page: privacy chip.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone'**
+  String get swipesOnPhone;
+
+  /// Third swipe page: privacy chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts hidden'**
+  String get swipesAmountsHidden;
+
+  /// Third swipe page: privacy chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Never uploaded'**
+  String get swipesNeverUploaded;
+
+  /// SMS disclosure: ring chip for the messages that are read.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank alerts'**
+  String get disclosureChipBank;
+
+  /// SMS disclosure: ring chip for the messages that are not read.
+  ///
+  /// In en, this message translates to:
+  /// **'OTPs'**
+  String get disclosureChipOtp;
+
+  /// SMS disclosure: ring chip for the messages that are not read.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get disclosureChipChats;
+
+  /// SMS disclosure: heading of what is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads'**
+  String get disclosureReadsHead;
+
+  /// SMS disclosure: heading of what is not read.
+  ///
+  /// In en, this message translates to:
+  /// **'Never reads'**
+  String get disclosureNeverHead;
+
+  /// Shortcuts screen: ring chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank SMS'**
+  String get shortcutsChipSms;
+
+  /// Notifications screen: ring chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Split prompts'**
+  String get notifChipSplit;
+
+  /// Import screen: label under the count in the ring.
+  ///
+  /// In en, this message translates to:
+  /// **'messages read'**
+  String get importMessagesRead;
+
+  /// Import screen: label of the payments tile.
+  ///
+  /// In en, this message translates to:
+  /// **'payments found'**
+  String get importPaymentsFound;
+
+  /// Import screen: label of the duplicates tile.
+  ///
+  /// In en, this message translates to:
+  /// **'already saved'**
+  String get importAlreadySaved;
+
+  /// Import failed: ring chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved so far'**
+  String get importFailedChipSaved;
+
+  /// Import failed: ring chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Retries on open'**
+  String get importFailedChipRetry;
+
+  /// Import failed: the retry button while it runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Trying again'**
+  String get importRetrying;
+
+  /// Import failed: shown again after a retry fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Still couldn\'t read your messages'**
+  String get importStillFailed;
+
+  /// Import failed: the repeated failure line with the clock time of the attempt.
+  ///
+  /// In en, this message translates to:
+  /// **'{message} · {time}'**
+  String importStillFailedAt(String message, String time);
+
+  /// SMS access off: ring chip.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS off'**
+  String get importChipOff;
+
+  /// SMS access off: ring chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Android'**
+  String get importChipAndroid;
+
+  /// SMS access off: heading of what still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Still works without SMS'**
+  String get importStillWorks;
+
+  /// SMS access off: what still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Add payments yourself'**
+  String get importWorksAdd;
+
+  /// SMS access off: what still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash and card, in a few taps.'**
+  String get importWorksAddBody;
+
+  /// SMS access off: what still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Split with friends'**
+  String get importWorksSplit;
+
+  /// SMS access off: what still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups and balances as usual.'**
+  String get importWorksSplitBody;
+
+  /// SMS access off: what still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets'**
+  String get importWorksBudgets;
+
+  /// SMS access off: what still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Set limits and track them.'**
+  String get importWorksBudgetsBody;
+
+  /// No description provided for @profileMoodUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm month. You\'re {amount} under budget.'**
+  String profileMoodUnder(String amount);
+
+  /// No description provided for @profileMoodOver.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re {amount} over budget this month.'**
+  String profileMoodOver(String amount);
+
+  /// No description provided for @profileMoodStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a few payments and Fincy will read your month.'**
+  String get profileMoodStarting;
+
+  /// No description provided for @profileMoodSaver.
+  ///
+  /// In en, this message translates to:
+  /// **'You are keeping a good share of what comes in.'**
+  String get profileMoodSaver;
+
+  /// No description provided for @profileMoodBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Money in and money out are close this month.'**
+  String get profileMoodBalanced;
+
+  /// No description provided for @profileMoodTight.
+  ///
+  /// In en, this message translates to:
+  /// **'A tight month: most of what came in went out.'**
+  String get profileMoodTight;
+
+  /// No description provided for @profileMoodOver2.
+  ///
+  /// In en, this message translates to:
+  /// **'You spent more than came in this month.'**
+  String get profileMoodOver2;
+
+  /// No description provided for @profileYearHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Your year in dots'**
+  String get profileYearHead;
+
+  /// No description provided for @profileYearHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Spend vs budget'**
+  String get profileYearHint;
+
+  /// No description provided for @profileYearStripLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your year in dots: days under budget in each month.'**
+  String get profileYearStripLabel;
+
+  /// No description provided for @profileMilestonesHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestones'**
+  String get profileMilestonesHead;
+
+  /// No description provided for @profileMilestonesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String profileMilestonesCount(int done, int total);
+
+  /// No description provided for @rulesHead.
+  ///
+  /// In en, this message translates to:
+  /// **'What Fincy learned'**
+  String get rulesHead;
+
+  /// No description provided for @rulesFromYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} from you'**
+  String rulesFromYou(int count);
+
+  /// No description provided for @rulesSharedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} shared'**
+  String rulesSharedCount(int count);
+
+  /// No description provided for @rulesLearnedYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Learned from you'**
+  String get rulesLearnedYou;
+
+  /// No description provided for @rulesLearnedShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared by other Fincy users'**
+  String get rulesLearnedShared;
+
+  /// No description provided for @rulesEditTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Change category for {pattern}'**
+  String rulesEditTooltip(String pattern);
+
+  /// No description provided for @rulesRemoveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get rulesRemoveLabel;
+
+  /// No description provided for @rulesEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {pattern} to'**
+  String rulesEditTitle(String pattern);
+
+  /// No description provided for @inviteShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share invite'**
+  String get inviteShare;
+
+  /// No description provided for @inviteShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Join me on Fincy and we both get 30 days of Premium. Use my code {code}.'**
+  String inviteShareText(String code);
+
+  /// No description provided for @upiSelfNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments between your own IDs are self-transfers, not spending.'**
+  String get upiSelfNote;
+
+  /// No description provided for @languagePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get languagePreview;
+
+  /// No description provided for @inviteOneMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'1 month'**
+  String get inviteOneMonth;
+
+  /// No description provided for @notificationsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads payment notifications only when you allow it in your phone settings.'**
+  String get notificationsBody;
+
+  /// No description provided for @importSectionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement import is coming in a later update.'**
+  String get importSectionBody;
+
+  /// No description provided for @exportSectionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Data export is coming in a later update.'**
+  String get exportSectionBody;
+
+  /// Insights card: how many slices the ring has.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 category} other{{count} categories}}'**
+  String insightsSliceCount(int count);
+
+  /// Spoken label of one Insights slice row.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {percent} percent, {amount}'**
+  String insightsSliceLabel(String name, int percent, String amount);
+
+  /// Pill beside the This week title: the range the card shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get weekPill;
+
+  /// Title of the manual expense screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense'**
+  String get addTitle;
+
+  /// Spoken label of the amount typed on the Add screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount in rupees'**
+  String get addAmountLabel;
+
+  /// Spoken value of the typed amount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} rupees'**
+  String addAmountValue(String amount);
+
+  /// Spoken label of the category chips on the Add screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get addCategoryLabel;
+
+  /// Keypad delete key.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete last digit'**
+  String get addBackspace;
+
+  /// Saves the typed expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get addSave;
+
+  /// Save button while the expense is written.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving'**
+  String get addSaving;
+
+  /// Confirmation after saving an expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {amount}'**
+  String addSaved(String amount);
+
+  /// Shown when writing the expense failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save this expense. Try again.'**
+  String get addSaveFailed;
+
+  /// Detail row value for an expense typed in by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by you'**
+  String get txnSourceManual;
+
+  /// Confirmation after changing a payee's category.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Payments to {payee} are now {category}.'**
+  String txnCategoryChanged(String payee, String category);
+
+  /// Shown when saving the category rule failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the category. Try again.'**
+  String get txnCategoryFailed;
+
+  /// Note on the category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Every payment to {payee} will use the category you pick from now on.'**
+  String txnCategorySheetNote(String payee);
+
+  /// Category sheet: when the payment was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment on {date}'**
+  String txnCategorySheetWhen(String date);
+
+  /// Category sheet: who the payment went to.
+  ///
+  /// In en, this message translates to:
+  /// **'to {payee}'**
+  String txnCategorySheetTo(String payee);
+
+  /// Add screen: the date the expense is saved under.
+  ///
+  /// In en, this message translates to:
+  /// **'Dated today, {date}'**
+  String addWhen(String date);
+
+  /// OTP screen: the line over the big resend countdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code in'**
+  String get otpResendLabel;
+
+  /// Import screen, finished: heading of the closing card.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all set'**
+  String get importDoneHead;
+
+  /// Import screen, finished: line of the closing card.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments are ready. Welcome to Fincy.'**
+  String get importDoneBody;
+
+  /// Swipe page 2: small heading over the sample balances.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to you'**
+  String get swipesOwedHead;
+
+  /// Swipe page 2: sample split reason for Rohan.
+  ///
+  /// In en, this message translates to:
+  /// **'Dinner'**
+  String get swipesSampleDinner;
+
+  /// Swipe page 2: sample split reason for Priya.
+  ///
+  /// In en, this message translates to:
+  /// **'Cab'**
+  String get swipesSampleCab;
+
+  /// Swipe page 3: small heading over the privacy rows.
+  ///
+  /// In en, this message translates to:
+  /// **'What stays private'**
+  String get swipesPrivacyHead;
+
+  /// Swipe page 3: row name, before the dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Message text'**
+  String get swipesPrivacyRead;
+
+  /// Swipe page 3: row detail, after the dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays on this phone'**
+  String get swipesPrivacyReadBody;
+
+  /// Swipe page 3: row name, before the dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts'**
+  String get swipesPrivacyHide;
+
+  /// Swipe page 3: row detail, after the dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden with one switch'**
+  String get swipesPrivacyHideBody;
+
+  /// Insights detail row: the lit slice's share of the month.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of {month}'**
+  String insightsShareOfMonth(int percent, String month);
+
+  /// Insights detail row: change against last month (short month name), after an arrow.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% vs {month}'**
+  String insightsChange(int percent, String month);
+
+  /// Insights detail row: the slice had nothing last month (short month name).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in {month}'**
+  String insightsChangeNone(String month);
+
+  /// Spoken change: more than last month (full month name).
+  ///
+  /// In en, this message translates to:
+  /// **'Up {percent} percent on {month}'**
+  String insightsChangeUp(int percent, String month);
+
+  /// Spoken change: less than last month (full month name).
+  ///
+  /// In en, this message translates to:
+  /// **'Down {percent} percent on {month}'**
+  String insightsChangeDown(int percent, String month);
+
+  /// Spoken change: about the same as last month (full month name).
+  ///
+  /// In en, this message translates to:
+  /// **'Same as {month}'**
+  String insightsChangeSame(String month);
+
+  /// Spoken name of the Insights pie cluster on the Spent tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending by category'**
+  String get insightsPiesSpent;
+
+  /// Spoken name of the Insights pie cluster on the Received tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Income by payer'**
+  String get insightsPiesReceived;
 }
 
 class _AppLocalizationsDelegate
