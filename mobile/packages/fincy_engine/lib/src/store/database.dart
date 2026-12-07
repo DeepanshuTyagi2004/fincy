@@ -92,12 +92,12 @@ class FincyDatabase extends _$FincyDatabase {
         updates: {cursors},
       );
 
-  /// True if the inbox row ([inboxId], [receivedAt]) was already ingested, or
-  /// the same [fingerprint] arrived within [window] of [receivedAt]. The id
-  /// alone is not an identity: Android reuses the id of a deleted newest
-  /// message, and the reused id carries a new date. Two indexed lookups, not
-  /// one OR query.
-  Future<bool> isDuplicate({
+  /// The stored event for the inbox row ([inboxId], [receivedAt]), or one with
+  /// the same [fingerprint] within [window] of [receivedAt]; null if the
+  /// message is new. The id alone is not an identity: Android reuses the id of
+  /// a deleted newest message, and the reused id carries a new date. Two
+  /// indexed lookups, not one OR query.
+  Future<SourceEvent?> duplicateOf({
     required int? inboxId,
     required String fingerprint,
     required DateTime receivedAt,
@@ -112,22 +112,32 @@ class FincyDatabase extends _$FincyDatabase {
                       e.receivedAt.equals(receivedAt),
                 )
                 ..limit(1))
-              .get();
-      if (sameInbox.isNotEmpty) return true;
+              .getSingleOrNull();
+      if (sameInbox != null) return sameInbox;
     }
-    final sameText =
-        await (select(sourceEvents)
-              ..where(
-                (e) =>
-                    e.fingerprint.equals(fingerprint) &
-                    e.receivedAt.isBetweenValues(
-                      receivedAt.subtract(window),
-                      receivedAt.add(window),
-                    ),
-              )
-              ..limit(1))
-            .get();
-    return sameText.isNotEmpty;
+    return (select(sourceEvents)
+          ..where(
+            (e) =>
+                e.fingerprint.equals(fingerprint) &
+                e.receivedAt.isBetweenValues(
+                  receivedAt.subtract(window),
+                  receivedAt.add(window),
+                ),
+          )
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  /// True if some transaction has no `txn_classification` row, as after an
+  /// import that was cancelled before it classified.
+  Future<bool> hasUnclassified() async {
+    final row = await customSelect(
+      'SELECT EXISTS(SELECT 1 FROM transactions t '
+      'LEFT JOIN txn_classification c ON c.txn_id = t.id '
+      'WHERE c.txn_id IS NULL) AS missing',
+      readsFrom: {transactions, txnClassification},
+    ).getSingle();
+    return row.read<int>('missing') == 1;
   }
 
   /// Transactions already linked to an event carrying [reference].

@@ -252,3 +252,44 @@ String _statusOf(PatternRow old, PatternCandidate c, DateTime nowUtc) {
   final doubled = evidence != null && c.evidence >= 2 * evidence;
   return expired || doubled ? PatternStatus.suggested.name : old.status;
 }
+
+/// Sets the user's answer on one pattern candidate: the only writer of
+/// `pattern_candidates.status` besides [classifyAll]'s merge, which keeps a
+/// confirmed, dismissed or turned-off row as it is. Confirming needs a
+/// category, the given one or the candidate's own, and a rule to apply.
+/// Dismissing stamps the time and the evidence the 60-day and doubling rules
+/// compare with. Throws [ArgumentError] for an unknown id or a missing
+/// category.
+Future<void> setPatternStatus(
+  FincyDatabase db,
+  String id,
+  PatternStatus status, {
+  String? category,
+  required DateTime nowUtc,
+}) => db.transaction(() async {
+  final row = await (db.select(
+    db.patternCandidates,
+  )..where((p) => p.id.equals(id))).getSingleOrNull();
+  if (row == null) throw ArgumentError.value(id, 'id', 'no such pattern');
+  final chosen = (category ?? row.category)?.trim().toLowerCase();
+  if (status == PatternStatus.confirmed &&
+      (row.ruleJson == null || chosen == null || chosen.isEmpty)) {
+    throw ArgumentError.value(
+      category,
+      'category',
+      'a confirmed pattern needs a rule and a category',
+    );
+  }
+  final dismissed = status == PatternStatus.dismissed;
+  await (db.update(db.patternCandidates)..where((p) => p.id.equals(id))).write(
+    PatternCandidatesCompanion(
+      status: Value(status.name),
+      category: status == PatternStatus.confirmed
+          ? Value(chosen)
+          : const Value.absent(),
+      dismissedAt: Value(dismissed ? nowUtc : null),
+      dismissedEvidence: Value(dismissed ? row.evidence : null),
+      updatedAt: Value(nowUtc),
+    ),
+  );
+});

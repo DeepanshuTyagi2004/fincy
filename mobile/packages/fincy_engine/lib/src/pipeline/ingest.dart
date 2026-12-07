@@ -19,6 +19,11 @@ const Duration _duplicateWindow = Duration(seconds: 120);
 /// Parses one message and writes its rows, all in one database transaction.
 /// A caller that already parsed [sms] passes the result as [outcome] to skip
 /// the second parse.
+///
+/// With [rescan] set (the pass after a bundle update) the message was seen
+/// before: a non-financial one is not counted again, and a duplicate whose
+/// stored event is an `unknown` or `rejected` skeleton is upgraded in place
+/// when the new bundle parses it. Existing transaction ids never change.
 // ponytail: no dead-letter handling; a throw aborts this message's writes and
 // propagates. Add a failed-events table and retry if that proves too blunt.
 Future<IngestResult> ingestOne(
@@ -27,6 +32,7 @@ Future<IngestResult> ingestOne(
   List<int> fingerprintKey,
   IncomingSms sms, {
   ParseOutcome? outcome,
+  bool rescan = false,
 }) {
   final resolved = outcome ?? parser.parse(sms);
   // Only bank senders reach an event insert, so the code is never null there.
@@ -49,6 +55,8 @@ Future<IngestResult> ingestOne(
 
   return db.transaction(() async {
     switch (resolved) {
+      case NonFinancial() when rescan:
+        return IngestResult.nonFinancial;
       case NonFinancial(:final kind):
         await db.countNonFinancial(kind.name);
         final rawCode = parser.eventSenderCode(sms.sender);
@@ -59,11 +67,21 @@ Future<IngestResult> ingestOne(
         }
         return IngestResult.nonFinancial;
       case Parsed(:final facts, :final stamp, :final companion):
-        final eventId = await insertNew(
+        var eventId = await insertNew(
           kind: 'parsed',
           stamp: stamp,
           facts: facts,
         );
+        if (eventId == null && rescan) {
+          eventId = await _upgradeSkeleton(
+            db,
+            fingerprintKey,
+            senderCode!,
+            sms,
+            stamp,
+            facts,
+          );
+        }
         if (eventId == null) return IngestResult.duplicate;
         await _recordTransaction(db, parser, eventId, facts, companion);
         return IngestResult.parsed;
@@ -81,6 +99,40 @@ Future<IngestResult> ingestOne(
   });
 }
 
+/// The columns that say what the parser made of a message.
+SourceEventsCompanion _outcomeColumns(
+  String outcome,
+  String? reason,
+  ParserStamp? stamp,
+  TransactionFacts? facts,
+) => SourceEventsCompanion(
+  outcome: Value(outcome),
+  reason: Value(reason),
+  bundleVersion: Value(stamp?.bundleVersion),
+  templateId: Value(stamp?.templateId),
+  templateRev: Value(stamp?.templateRev),
+  amountPaise: Value(facts?.amount.value),
+  direction: Value(facts?.direction.name),
+  occurredAt: Value(facts?.occurredAt),
+  bank: Value(facts?.bank),
+  accountLast4: Value(facts?.accountLast4),
+  counterparty: Value(facts?.counterparty?.value),
+  upiId: Value(facts?.upiId?.value),
+  reference: Value(facts?.reference),
+  method: Value(facts?.method.name),
+);
+
+Future<SourceEvent?> _duplicateOf(
+  FincyDatabase db,
+  String fingerprint,
+  IncomingSms sms,
+) => db.duplicateOf(
+  inboxId: sms.inboxId,
+  fingerprint: fingerprint,
+  receivedAt: sms.receivedAt,
+  window: _duplicateWindow,
+);
+
 /// Inserts the event row, or returns null if the message is a duplicate.
 Future<int?> _insertNewEvent(
   FincyDatabase db,
@@ -93,37 +145,38 @@ Future<int?> _insertNewEvent(
   TransactionFacts? facts,
 }) async {
   final fingerprint = fingerprintOf(fingerprintKey, senderCode, sms.body);
-  final duplicate = await db.isDuplicate(
-    inboxId: sms.inboxId,
-    fingerprint: fingerprint,
-    receivedAt: sms.receivedAt,
-    window: _duplicateWindow,
-  );
-  if (duplicate) return null;
+  if (await _duplicateOf(db, fingerprint, sms) != null) return null;
   return db
       .into(db.sourceEvents)
       .insert(
-        SourceEventsCompanion.insert(
-          sender: sms.sender,
+        _outcomeColumns(outcome, reason, stamp, facts).copyWith(
+          sender: Value(sms.sender),
           inboxId: Value(sms.inboxId),
-          fingerprint: fingerprint,
-          receivedAt: sms.receivedAt,
-          outcome: outcome,
-          reason: Value(reason),
-          bundleVersion: Value(stamp?.bundleVersion),
-          templateId: Value(stamp?.templateId),
-          templateRev: Value(stamp?.templateRev),
-          amountPaise: Value(facts?.amount.value),
-          direction: Value(facts?.direction.name),
-          occurredAt: Value(facts?.occurredAt),
-          bank: Value(facts?.bank),
-          accountLast4: Value(facts?.accountLast4),
-          counterparty: Value(facts?.counterparty?.value),
-          upiId: Value(facts?.upiId?.value),
-          reference: Value(facts?.reference),
-          method: Value(facts?.method.name),
+          fingerprint: Value(fingerprint),
+          receivedAt: Value(sms.receivedAt),
         ),
       );
+}
+
+/// Turns the stored `unknown` or `rejected` event of [sms] into a parsed one
+/// and returns its id; null if the message has no such event.
+Future<int?> _upgradeSkeleton(
+  FincyDatabase db,
+  List<int> fingerprintKey,
+  String senderCode,
+  IncomingSms sms,
+  ParserStamp stamp,
+  TransactionFacts facts,
+) async {
+  final fingerprint = fingerprintOf(fingerprintKey, senderCode, sms.body);
+  final old = await _duplicateOf(db, fingerprint, sms);
+  if (old == null || (old.outcome != 'unknown' && old.outcome != 'rejected')) {
+    return null;
+  }
+  await (db.update(db.sourceEvents)..where((e) => e.id.equals(old.id))).write(
+    _outcomeColumns('parsed', null, stamp, facts),
+  );
+  return old.id;
 }
 
 Future<void> _recordTransaction(

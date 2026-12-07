@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 
@@ -14,6 +16,7 @@ import 'parse/bundle.dart';
 import 'parse/gate_policy.dart';
 import 'parse/parser.dart';
 import 'pipeline/classify_all.dart';
+import 'patterns/patterns.dart';
 import 'pipeline/history.dart';
 import 'pipeline/ingest.dart';
 import 'ports.dart';
@@ -122,6 +125,7 @@ final class FincyEngine {
     this._merchants,
     this._templates,
     this._key,
+    this._bundleVersion,
   );
 
   final FincyDatabase _db;
@@ -131,6 +135,7 @@ final class FincyEngine {
   final MerchantDirectory _merchants;
   final Map<String, BankTemplate> _templates;
   final List<int> _key;
+  final int _bundleVersion;
   String? _userName;
 
   static Future<FincyEngine> open({
@@ -149,7 +154,7 @@ final class FincyEngine {
     // Parse first: bad data must throw before the executor is used.
     final bundle = ParserBundle.fromJson(parserBundleJson);
     final merchants = MerchantDirectory.fromJson(merchantsJson);
-    return FincyEngine._(
+    final engine = FincyEngine._(
       FincyDatabase(executor),
       Parser(bundle),
       GatePolicy.fromBundle(bundle),
@@ -157,7 +162,11 @@ final class FincyEngine {
       merchants,
       {for (final t in bundle.templates) t.id: t},
       List.unmodifiable(fingerprintKey),
+      bundle.version,
     );
+    // An import that was cancelled or failed skipped its classify.
+    if (await engine._db.hasUnclassified()) await engine.reclassify();
+    return engine;
   }
 
   /// Every institution whose SMS the app can read.
@@ -192,14 +201,49 @@ final class FincyEngine {
   /// Imports the inbox newest to oldest, resuming from the stored cursor.
   Stream<ImportProgress> backfill(SmsArchive archive, {int pageLimit = 200}) =>
       _singleFlight(
-        () => runBackfill(_db, _parser, _key, archive, pageLimit, reclassify),
+        () => runBackfill(
+          _db,
+          _parser,
+          _key,
+          archive,
+          pageLimit,
+          reclassify,
+          _bundleVersion,
+        ),
       );
 
   /// Imports messages newer than the last import; runs [backfill] first if it
   /// has not finished.
   Stream<ImportProgress> catchUp(SmsArchive archive, {int pageLimit = 200}) =>
       _singleFlight(
-        () => runCatchUp(_db, _parser, _key, archive, pageLimit, reclassify),
+        () => runCatchUp(
+          _db,
+          _parser,
+          _key,
+          archive,
+          pageLimit,
+          reclassify,
+          _bundleVersion,
+        ),
+      );
+
+  /// True when the bundle has learned formats since the inbox was last read
+  /// in full, and the first import had finished.
+  Future<bool> needsRescan() => bundleNeedsRescan(_db, _bundleVersion);
+
+  /// Reads the inbox once more after a bundle update; see [runRescan]. Adds
+  /// messages the old bundle missed and keeps every existing transaction id.
+  Stream<ImportProgress> rescan(SmsArchive archive, {int pageLimit = 200}) =>
+      _singleFlight(
+        () => runRescan(
+          _db,
+          _parser,
+          _key,
+          archive,
+          pageLimit,
+          reclassify,
+          _bundleVersion,
+        ),
       );
 
   bool _historyRunning = false;
@@ -422,6 +466,42 @@ final class FincyEngine {
     await reclassify();
   }
 
+  /// Suggested, confirmed, turned-off and insight patterns, never dismissed
+  /// ones. Emits again whenever a pattern changes.
+  Stream<List<PatternCandidate>> watchPatterns() =>
+      (_db.select(_db.patternCandidates)
+            ..where((p) => p.status.equals(PatternStatus.dismissed.name).not()))
+          .watch()
+          .map((rows) => [for (final p in rows) _candidateOf(p)]);
+
+  /// Applies the pattern to every matching payment. [category] is required
+  /// when the candidate has none; it also overrides the suggested one.
+  Future<void> confirmPattern(String id, {String? category}) =>
+      _answerPattern(id, PatternStatus.confirmed, category: category);
+
+  /// Hides the pattern for 60 days or until its evidence doubles.
+  Future<void> dismissPattern(String id) =>
+      _answerPattern(id, PatternStatus.dismissed);
+
+  /// Stops applying a confirmed pattern and keeps it listed.
+  Future<void> turnOffPattern(String id) =>
+      _answerPattern(id, PatternStatus.off);
+
+  Future<void> _answerPattern(
+    String id,
+    PatternStatus status, {
+    String? category,
+  }) async {
+    await setPatternStatus(
+      _db,
+      id,
+      status,
+      category: category,
+      nowUtc: DateTime.now().toUtc(),
+    );
+    await reclassify();
+  }
+
   /// Re-derives every class, category and pattern candidate.
   Future<void> reclassify() => classifyAll(
     _db,
@@ -479,3 +559,16 @@ LedgerEntry _entryOf(
     looksRightConfirmed: looksRight,
   );
 }
+
+PatternCandidate _candidateOf(PatternRow row) => PatternCandidate(
+  id: row.id,
+  kind: PatternKind.values.byName(row.kind),
+  rule: row.ruleJson == null
+      ? null
+      : PatternRule.fromJson(jsonDecode(row.ruleJson!) as Map<String, Object?>),
+  category: row.category,
+  status: PatternStatus.values.byName(row.status),
+  evidence: row.evidence,
+  facts: (jsonDecode(row.factsJson) as Map<String, Object?>)
+      .cast<String, int>(),
+);
