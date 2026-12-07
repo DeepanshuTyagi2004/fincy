@@ -30,7 +30,6 @@ class ShortcutsPage extends ConsumerWidget {
     ];
     return FirstRunScaffold(
       hero: FirstRunHero(
-        centered: false,
         title: l10n.shortcutsTitle,
         subtitle: l10n.shortcutsBody,
         rings: Rings(

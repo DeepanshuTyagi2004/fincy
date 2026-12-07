@@ -565,7 +565,11 @@ void main() {
       f.signIn.hold = Completer<void>();
       await tester.tap(_button('Continue with Google'));
       await tester.pump();
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(
+        tester.widget<FincyButton>(_button('Continue with Google')).busy,
+        isTrue,
+        reason: 'the pressed button shows the progress',
+      );
       expect(
         tester.widget<FincyButton>(_button('Continue with Google')).onPressed,
         isNull,
@@ -588,9 +592,9 @@ void main() {
       await _sendOtp(tester);
       expect(f.signIn.sent, ['+919876543210']);
       expect(find.byType(OtpPage), findsOneWidget);
-      expect(find.text('Sent to +919876543210'), findsOneWidget);
+      expect(find.text('Sent to +91 98765 43210'), findsOneWidget);
       expect(find.text('Reading the code from SMS'), findsOneWidget);
-      expect(find.text('Resend code in 0:30'), findsOneWidget);
+      expect(find.bySemanticsLabel('Resend code in 0:30'), findsOneWidget);
     });
 
     shellTest('iPhone has no SMS auto-read note', (tester) async {
@@ -660,7 +664,13 @@ void main() {
       f.signIn.hold = Completer<void>();
       await tester.enterText(find.byType(TextField), '123456');
       await tester.pump();
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(
+        tester
+            .widget<FincyButton>(find.widgetWithText(FincyButton, 'Verify'))
+            .busy,
+        isTrue,
+        reason: 'the pressed button shows the progress',
+      );
       await f.container.read(signInControllerProvider.notifier).confirm('1');
       expect(f.signIn.confirmed, ['123456']);
       f.signIn.hold!.complete();
@@ -682,14 +692,14 @@ void main() {
       final f = await pumpFlow(tester);
       await _sendOtp(tester);
       await tester.pump(const Duration(seconds: 29));
-      expect(find.text('Resend code in 0:01'), findsOneWidget);
+      expect(find.bySemanticsLabel('Resend code in 0:01'), findsOneWidget);
       expect(find.text('Resend code'), findsNothing);
       await tester.pump(const Duration(seconds: 1));
       expect(_button('Resend code'), findsOneWidget);
       await tester.tap(_button('Resend code'));
       await tester.pumpAndSettle();
       expect(f.signIn.sent, ['+919876543210', '+919876543210']);
-      expect(find.text('Resend code in 0:30'), findsOneWidget);
+      expect(find.bySemanticsLabel('Resend code in 0:30'), findsOneWidget);
     });
 
     shellTest('a failed resend keeps the code screen and shows the error', (
@@ -750,7 +760,7 @@ void main() {
       await tester.tap(_button('Resend code'));
       await tester.pumpAndSettle();
       expect(depth(tester), 1);
-      expect(find.text('Sent to +919876543210'), findsOneWidget);
+      expect(find.text('Sent to +91 98765 43210'), findsOneWidget);
       await tester.tap(_button('Change number'));
       await tester.pumpAndSettle();
       expect(depth(tester), 0);

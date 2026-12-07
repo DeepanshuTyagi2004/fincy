@@ -51,13 +51,22 @@ class GlassPanel extends StatelessWidget {
       child: Stack(
         children: [
           Padding(padding: padding, child: child),
-          // The inner top highlight of the CSS `inset 0 1px 0 glass-hi`.
-          Positioned(
-            top: 0,
-            left: radius / 2,
-            right: radius / 2,
-            height: 1,
-            child: IgnorePointer(child: ColoredBox(color: colors.glassHi)),
+          // The inner top highlight of the CSS `inset 0 1px 0 glass-hi`,
+          // clipped to the rounded shape so it never pokes out of a corner.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ClipRRect(
+                borderRadius: shape,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 1,
+                    child: ColoredBox(color: colors.glassHi),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),

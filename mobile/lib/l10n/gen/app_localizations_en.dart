@@ -2636,4 +2636,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String addWhen(String date) {
     return 'Dated today, $date';
   }
+
+  @override
+  String get otpResendLabel => 'Resend code in';
+
+  @override
+  String get importDoneHead => 'You\'re all set';
+
+  @override
+  String get importDoneBody => 'Your payments are ready. Welcome to Fincy.';
+
+  @override
+  String get swipesOwedHead => 'Owed to you';
+
+  @override
+  String get swipesSampleDinner => 'Dinner';
+
+  @override
+  String get swipesSampleCab => 'Cab';
+
+  @override
+  String get swipesPrivacyHead => 'What stays private';
+
+  @override
+  String get swipesPrivacyRead => 'Message text';
+
+  @override
+  String get swipesPrivacyReadBody => 'Stays on this phone';
+
+  @override
+  String get swipesPrivacyHide => 'Amounts';
+
+  @override
+  String get swipesPrivacyHideBody => 'Hidden with one switch';
 }

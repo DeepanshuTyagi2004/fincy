@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/features/auth/otp_page.dart';
 import 'package:fincy/features/lock/app_lock.dart';
@@ -108,6 +110,46 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  });
+
+  group('tour fixes', () {
+    shellTest('the phone field is as tall as Get OTP beside it', (
+      tester,
+    ) async {
+      await pumpFlow(tester);
+      expect(
+        tester.getSize(find.byType(TextField).first).height,
+        moreOrLessEquals(
+          tester.getSize(find.widgetWithText(FincyButton, 'Get OTP')).height,
+          epsilon: 1,
+        ),
+      );
+      expect(find.byType(FirstRunWordmark), findsOneWidget);
+    });
+
+    shellTest('the swipe hero stays put from page to page', (tester) async {
+      await pumpFlow(tester, initial: const Onboarding(OnboardingStep.swipes));
+      final first = tester.getTopLeft(find.text('Tracks itself')).dy;
+      expect(find.text('Also sorted today'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FincyButton, 'Next'));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('Splits without typing')).dy, first);
+      expect(find.text('Owed to you'), findsOneWidget);
+    });
+
+    shellTest('Unlock shows its progress while the phone asks', (tester) async {
+      final hold = _Hold();
+      await pumpFlow(tester, initial: const Locked(), authenticator: hold);
+      expect(
+        tester
+            .widget<FincyButton>(find.widgetWithText(FincyButton, 'Unlock'))
+            .busy,
+        isTrue,
+      );
+      hold.done.complete(UnlockResult.failed);
+      await tester.pumpAndSettle();
+      expect(find.text('Could not unlock. Try again.'), findsOneWidget);
+    });
   });
 
   group('the keyboard', () {
@@ -264,4 +306,12 @@ void main() {
       });
     }
   });
+}
+
+/// An authenticator that answers only when the test says so.
+class _Hold extends FakeAuthenticator {
+  final done = Completer<UnlockResult>();
+
+  @override
+  Future<UnlockResult> authenticate(String reason) => done.future;
 }

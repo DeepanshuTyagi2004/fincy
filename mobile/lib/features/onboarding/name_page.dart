@@ -102,7 +102,8 @@ class _NamePageState extends ConsumerState<NamePage> {
         if (_failed) AuthError(l10n.nameSaveFailed),
         FincyButton(
           label: l10n.nameContinue,
-          onPressed: _busy || _name.text.trim().isEmpty
+          busy: _busy,
+          onPressed: _name.text.trim().isEmpty
               ? null
               : () => unawaited(_next()),
         ),

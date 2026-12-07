@@ -204,7 +204,8 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
         else
           FincyButton(
             label: l10n.disclosureAllow,
-            onPressed: _busy ? null : _allow,
+            busy: _busy,
+            onPressed: _allow,
           ),
         FincyButton(
           label: l10n.disclosureNotNow,

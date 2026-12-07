@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../app/theme/fincy_colors.dart';
+import '../app/theme/fincy_motion.dart';
 import '../app/theme/first_run_tokens.dart';
 import '../app/theme/tokens.dart';
 import 'fincy_scaffold.dart';
@@ -19,7 +20,9 @@ import 'satellite.dart';
 /// big hole. The action block scrolls on its own only when it would take more
 /// than [FirstRunTokens.actionsMaxShare] of the screen (a small phone at a
 /// large text scale, or the keyboard open): it stays reachable and the hero
-/// never overflows. [top] (a back button) stays fixed above the hero.
+/// never overflows. While the keyboard is open the hero drops its art and
+/// keeps the headline, so the field never sits under a cut-off picture. [top]
+/// (a back button) stays fixed above the hero.
 class FirstRunScaffold extends StatelessWidget {
   const FirstRunScaffold({
     super.key,
@@ -36,51 +39,98 @@ class FirstRunScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Read here: the frame's Scaffold hides the keyboard inset from its body.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return FincyScaffold(
-      body: LayoutBuilder(
-        builder: (context, box) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ?top,
-            Expanded(
-              child: FirstRunContent(hero: hero, body: body),
-            ),
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: box.maxHeight * FirstRunTokens.actionsMaxShare,
+      body: _KeyboardOpen(
+        open: keyboard,
+        child: LayoutBuilder(
+          builder: (context, box) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ?top,
+              Expanded(
+                child: FirstRunContent(hero: hero, body: body),
               ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  Space.screen,
-                  Space.s8,
-                  Space.screen,
-                  Space.s24,
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: box.maxHeight * FirstRunTokens.actionsMaxShare,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (i, action) in actions.indexed) ...[
-                      if (i > 0) const SizedBox(height: Space.s12),
-                      action,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(
+                    Space.screen,
+                    Space.s8,
+                    Space.screen,
+                    Space.s24,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, action) in actions.indexed) ...[
+                        if (i > 0) const SizedBox(height: Space.s12),
+                        action,
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+/// Whether the keyboard covers the screen, for the hero to drop its art.
+class _KeyboardOpen extends InheritedWidget {
+  const _KeyboardOpen({required this.open, required super.child});
+
+  final bool open;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_KeyboardOpen>()?.open ??
+      false;
+
+  @override
+  bool updateShouldNotify(_KeyboardOpen old) => open != old.open;
+}
+
+/// A first-run back button, at the same place on every screen that has one.
+class FirstRunBack extends StatelessWidget {
+  const FirstRunBack({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: Padding(
+      padding: const EdgeInsetsDirectional.only(start: Space.s8, top: Space.s8),
+      child: IconButton(
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        icon: const Icon(Icons.arrow_back),
+        onPressed: onPressed,
+      ),
+    ),
+  );
+}
+
 /// The scrolling part of a first-run screen: [hero] and [body] with spare
-/// height shared evenly around them. Also the page of a swipe screen.
+/// height shared evenly around them, and never less than [Space.s24] between
+/// the two. Also the page of a swipe screen, where [pinHero] holds the hero
+/// at the top so it stays put from page to page.
 class FirstRunContent extends StatelessWidget {
-  const FirstRunContent({super.key, required this.hero, this.body = const []});
+  const FirstRunContent({
+    super.key,
+    required this.hero,
+    this.body = const [],
+    this.pinHero = false,
+  });
 
   final Widget hero;
   final List<Widget> body;
+  final bool pinHero;
 
   static const _gutter = EdgeInsets.fromLTRB(
     Space.screen,
@@ -91,46 +141,86 @@ class FirstRunContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, area) => SingleChildScrollView(
-      padding: _gutter,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: math.max(0, area.maxHeight - _gutter.vertical),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            hero,
-            if (body.isNotEmpty)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: body,
-              ),
-          ],
+    builder: (context, area) => _EdgeFade(
+      child: SingleChildScrollView(
+        padding: _gutter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: math.max(0, area.maxHeight - _gutter.vertical),
+          ),
+          child: Column(
+            mainAxisAlignment: pinHero
+                ? MainAxisAlignment.start
+                : MainAxisAlignment.spaceEvenly,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              hero,
+              if (body.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: Space.s24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: body,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     ),
   );
 }
 
+/// Fades the content out over the gutter at the top and bottom edges, so
+/// content that scrolls (a small phone, a large text scale) slides under a
+/// soft edge instead of being cut by a hard line above the actions. When the
+/// content fits, only the empty gutter is faded.
+class _EdgeFade extends StatelessWidget {
+  const _EdgeFade({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final solid = context.fincyColors.bg;
+    final clear = solid.withValues(alpha: 0);
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (rect) {
+        final edge = math.min(
+          Space.s16 / math.max(rect.height, Space.s16),
+          FirstRunTokens.edgeFadeMaxShare,
+        );
+        return LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [clear, solid, solid, clear],
+          stops: [0, edge, 1 - edge, 1],
+        ).createShader(rect);
+      },
+      child: child,
+    );
+  }
+}
+
 /// Rings with a centre object and satellites, then the headline: the hero of
-/// a first-run screen. The rings shrink to fit a narrow screen. With
-/// [centered] false the headline starts at the leading edge (OTP, Shortcuts).
+/// a first-run screen, centred on the rings' axis. The rings shrink to fit a
+/// narrow screen, and fold away while the keyboard is open. [wordmark] puts
+/// the dot-matrix "fincy" above the rings (Welcome, Sign-in).
 class FirstRunHero extends StatelessWidget {
   const FirstRunHero({
     super.key,
     this.rings,
     required this.title,
     this.subtitle,
-    this.centered = true,
     this.titleStyle,
+    this.wordmark = false,
   });
 
   final Widget? rings;
   final String title;
   final String? subtitle;
-  final bool centered;
+  final bool wordmark;
 
   /// Replaces the headline style (the SMS screen's long title).
   final TextStyle? titleStyle;
@@ -138,33 +228,62 @@ class FirstRunHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final align = centered ? TextAlign.center : TextAlign.start;
+    final rings = this.rings;
+    final art = !_KeyboardOpen.of(context) && (rings != null || wordmark);
     return Column(
-      crossAxisAlignment: centered
-          ? CrossAxisAlignment.center
-          : CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        if (rings != null) ...[
-          Center(
-            child: FittedBox(fit: BoxFit.scaleDown, child: rings),
-          ),
-          const SizedBox(height: Space.s24),
-        ],
+        _Fold(
+          child: !art
+              ? const SizedBox(width: double.infinity)
+              : Column(
+                  children: [
+                    if (wordmark) ...[
+                      const FirstRunWordmark(),
+                      const SizedBox(height: Space.s12),
+                    ],
+                    if (rings != null) ...[
+                      Center(
+                        child: FittedBox(fit: BoxFit.scaleDown, child: rings),
+                      ),
+                      const SizedBox(height: Space.s24),
+                    ],
+                  ],
+                ),
+        ),
         Semantics(
           header: true,
           child: Text(
             title,
-            textAlign: align,
+            textAlign: TextAlign.center,
             style: titleStyle ?? text.headlineLarge,
           ),
         ),
         if (subtitle != null) ...[
           const SizedBox(height: Space.s8),
-          FirstRunText(subtitle!, centered: centered),
+          FirstRunText(subtitle!, centered: true),
         ],
       ],
     );
   }
+}
+
+/// Animates the hero art folding away and back; with reduced motion the
+/// change is instant (an [AnimatedSize] of zero length asserts on resize).
+class _Fold extends StatelessWidget {
+  const _Fold({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
+      ? child
+      : AnimatedSize(
+          duration: FincyDurations.m,
+          curve: FincyCurves.standard,
+          alignment: Alignment.topCenter,
+          child: child,
+        );
 }
 
 /// A paragraph in the secondary text colour.
@@ -191,6 +310,95 @@ class FirstRunText extends StatelessWidget {
       ).textTheme.bodyLarge!.copyWith(color: context.fincyColors.text2),
     ),
   );
+}
+
+/// The small heading over a group of rows ("Also sorted today").
+class FirstRunLabel extends StatelessWidget {
+  const FirstRunLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(
+      start: Space.s4,
+      bottom: Space.s8,
+    ),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: Theme.of(
+          context,
+        ).textTheme.labelMedium!.copyWith(color: context.fincyColors.text2),
+      ),
+    ),
+  );
+}
+
+/// "fincy" in the 5x7 dot font, lit dots only (prototype `.wm`). Decoration:
+/// the headline under it names the app for screen readers.
+class FirstRunWordmark extends StatelessWidget {
+  const FirstRunWordmark({super.key});
+
+  /// The prototype's `G` glyphs for f, i, n, c and y.
+  static const _letters = [
+    ['00110', '01001', '01000', '11100', '01000', '01000', '01000'],
+    ['00100', '00000', '01100', '00100', '00100', '00100', '01110'],
+    ['00000', '00000', '10110', '11001', '10001', '10001', '10001'],
+    ['00000', '00000', '01110', '10000', '10000', '10001', '01110'],
+    ['00000', '00000', '10001', '10001', '01111', '00001', '01110'],
+  ];
+
+  static List<Offset> _dots() {
+    const step = FirstRunTokens.wordmarkStep;
+    const r = FirstRunTokens.wordmarkDot;
+    final dots = <Offset>[];
+    var x = 0.0;
+    for (final glyph in _letters) {
+      for (final (row, bits) in glyph.indexed) {
+        for (var col = 0; col < bits.length; col++) {
+          if (bits[col] == '1') {
+            dots.add(Offset(x + col * step + r, row * step + r));
+          }
+        }
+      }
+      x += (glyph.first.length + 1) * step;
+    }
+    return dots;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const step = FirstRunTokens.wordmarkStep;
+    const r = FirstRunTokens.wordmarkDot;
+    final columns = _letters.fold(0, (n, g) => n + g.first.length + 1) - 1;
+    final rows = _letters.first.length;
+    return ExcludeSemantics(
+      child: CustomPaint(
+        size: Size((columns - 1) * step + r + r, (rows - 1) * step + r + r),
+        painter: _WordmarkPainter(_dots(), context.fincyColors.text),
+      ),
+    );
+  }
+}
+
+class _WordmarkPainter extends CustomPainter {
+  _WordmarkPainter(this.dots, this.color);
+
+  final List<Offset> dots;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    for (final dot in dots) {
+      canvas.drawCircle(dot, FirstRunTokens.wordmarkDot, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WordmarkPainter old) => old.color != color;
 }
 
 /// A satellite on a ring: the dot (teal for [teal]), [label] and [value].

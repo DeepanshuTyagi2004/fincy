@@ -119,14 +119,18 @@ void main() {
     expect(find.byType(ImportPage), findsOneWidget);
     expect(find.byType(DotArc), findsOneWidget);
     expect(find.text('Reading your messages'), findsOneWidget);
-    expect(find.text('Checked 0 messages · Found 0 payments'), findsOneWidget);
+    // The count tiles show at 0 from the first frame: no jump later.
+    expect(find.bySemanticsLabel('0 payments found'), findsOneWidget);
+    expect(find.text("You're all set"), findsNothing);
     // Importing is not finishing the first run: only its steps do that.
     expect(await readOnboarded(keys), isFalse);
 
     release.complete();
     await tester.pumpAndSettle();
     expect(find.text('Import finished'), findsOneWidget);
-    expect(find.text('Checked 5 messages · Found 5 payments'), findsOneWidget);
+    expect(find.bySemanticsLabel('5 payments found'), findsOneWidget);
+    expect(find.text("You're all set"), findsOneWidget);
+    expect(find.textContaining('You can leave this screen'), findsNothing);
     expect(await _ledger(tester, engine), hasLength(5));
     expect((await tester.runAsync(engine.importState))!.backfillDone, isTrue);
   });

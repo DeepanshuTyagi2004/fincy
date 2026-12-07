@@ -93,14 +93,18 @@ class _LockPageState extends ConsumerState<LockPage> {
       ),
       body: [
         const _TouchCard(),
-        if (_noLock) AuthError(l10n.lockUnavailable),
-        if (_failed) AuthError(l10n.lockFailed),
+        if (_noLock || _failed)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s12),
+            child: AuthError(_noLock ? l10n.lockUnavailable : l10n.lockFailed),
+          ),
       ],
       actions: [
         FincyButton(
           label: l10n.lockButton,
           icon: Icons.fingerprint,
-          onPressed: _busy ? null : () => unawaited(_unlock()),
+          busy: _busy,
+          onPressed: () => unawaited(_unlock()),
         ),
         FincyButton(
           label: l10n.lockUsePin,

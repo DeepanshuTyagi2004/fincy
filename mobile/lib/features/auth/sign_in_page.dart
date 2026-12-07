@@ -28,8 +28,12 @@ class SignInPage extends ConsumerStatefulWidget {
   ConsumerState<SignInPage> createState() => _SignInPageState();
 }
 
+/// The sign-in buttons; the one last pressed shows the spinner while busy.
+enum _Method { truecaller, otp, google, apple }
+
 class _SignInPageState extends ConsumerState<SignInPage> {
   final _phone = TextEditingController();
+  _Method? _pressed;
   final _referral = TextEditingController();
   bool _truecaller = false;
   bool _referralShown = false;
@@ -76,8 +80,39 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     final error = signInErrorText(l10n, state.error);
     final enabled = !state.busy;
     final apple = ref.watch(platformProvider) == TargetPlatform.iOS;
+    // The pressed button turns into its own progress; screen readers hear
+    // "Signing in" once.
+    Widget button(
+      _Method method,
+      String label,
+      VoidCallback action, {
+      IconData? icon,
+      FincyButtonKind kind = FincyButtonKind.secondary,
+      bool expand = true,
+    }) {
+      final busy = state.busy && _pressed == method;
+      return Semantics(
+        liveRegion: busy,
+        label: busy ? l10n.signInBusy : null,
+        child: FincyButton(
+          label: label,
+          icon: icon,
+          kind: kind,
+          expand: expand,
+          busy: busy,
+          onPressed: enabled
+              ? () {
+                  setState(() => _pressed = method);
+                  action();
+                }
+              : null,
+        ),
+      );
+    }
+
     return FirstRunScaffold(
       hero: FirstRunHero(
+        wordmark: true,
         title: l10n.signInTagline1,
         titleStyle: text.headlineMedium,
         subtitle: l10n.signInTagline2,
@@ -115,20 +150,21 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       ),
       actions: [
         if (_truecaller)
-          FincyButton(
-            label: l10n.signInTruecaller,
+          button(
+            _Method.truecaller,
+            l10n.signInTruecaller,
+            controller.truecaller,
             icon: Icons.smartphone_outlined,
-            onPressed: enabled ? controller.truecaller : null,
+            kind: FincyButtonKind.primary,
           ),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: AuthField(
                 controller: _phone,
                 hint: l10n.signInPhoneHint,
                 label: l10n.signInPhoneLabel,
-                prefix: '+91  ',
+                prefix: '+91',
                 maxLength: phoneDigits,
                 keyboardType: TextInputType.phone,
                 autofillHints: const [AutofillHints.telephoneNumberNational],
@@ -136,31 +172,34 @@ class _SignInPageState extends ConsumerState<SignInPage> {
               ),
             ),
             const SizedBox(width: Space.s8),
-            FincyButton(
-              label: l10n.signInGetOtp,
+            button(
+              _Method.otp,
+              l10n.signInGetOtp,
+              () => controller.sendOtp(_phone.text),
               expand: false,
-              kind: FincyButtonKind.secondary,
-              onPressed: enabled ? () => controller.sendOtp(_phone.text) : null,
             ),
           ],
         ),
-        Center(
-          child: Text(
-            l10n.signInOr,
-            style: text.bodyMedium!.copyWith(color: colors.text3),
-          ),
+        Row(
+          children: [
+            Expanded(child: Divider(color: colors.glassLine)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.s12),
+              child: Text(
+                l10n.signInOr,
+                style: text.bodyMedium!.copyWith(color: colors.text3),
+              ),
+            ),
+            Expanded(child: Divider(color: colors.glassLine)),
+          ],
         ),
-        FincyButton(
-          label: l10n.signInGoogle,
-          kind: FincyButtonKind.secondary,
-          onPressed: enabled ? controller.google : null,
-        ),
+        button(_Method.google, l10n.signInGoogle, controller.google),
         if (apple)
-          FincyButton(
-            label: l10n.signInApple,
+          button(
+            _Method.apple,
+            l10n.signInApple,
+            controller.apple,
             icon: Icons.apple,
-            kind: FincyButtonKind.secondary,
-            onPressed: enabled ? controller.apple : null,
           ),
         if (_referralShown)
           AuthField(
@@ -180,12 +219,6 @@ class _SignInPageState extends ConsumerState<SignInPage> {
             label: l10n.signInReferralToggle,
             kind: FincyButtonKind.text,
             onPressed: () => setState(() => _referralShown = true),
-          ),
-        if (state.busy)
-          Semantics(
-            liveRegion: true,
-            label: l10n.signInBusy,
-            child: const LinearProgressIndicator(),
           ),
         if (error != null) AuthError(error),
         Text(

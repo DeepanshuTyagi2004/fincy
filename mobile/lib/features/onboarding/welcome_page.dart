@@ -22,6 +22,7 @@ class WelcomePage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return FirstRunScaffold(
       hero: FirstRunHero(
+        wordmark: true,
         title: l10n.welcomeTitle,
         subtitle: l10n.welcomeBody,
         rings: Rings(

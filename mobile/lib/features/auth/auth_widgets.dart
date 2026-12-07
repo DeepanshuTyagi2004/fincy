@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -22,7 +24,9 @@ String? signInErrorText(AppLocalizations l10n, SignInFailureKind? kind) =>
       SignInFailureKind.failed => l10n.signInErrorFailed,
     };
 
-/// A glass text field in the Fincy look.
+/// A glass text field in the Fincy look, as tall as a [Sizes.button] so it
+/// lines up with a button beside it. [prefix] (the country code) shows at all
+/// times, not only once the field has focus.
 class AuthField extends StatelessWidget {
   const AuthField({
     super.key,
@@ -54,6 +58,13 @@ class AuthField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
+    final style = textStyle ?? Theme.of(context).textTheme.titleMedium!;
+    final prefix = this.prefix;
+    // Pad the line to a button's height; a larger text scale grows the field.
+    final line = MediaQuery.textScalerOf(
+      context,
+    ).scale(style.fontSize! * (style.height ?? 1));
+    final padY = math.max(Space.s8, (Sizes.phoneFieldHeight - line) / 2);
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(Radii.pill),
       borderSide: BorderSide(color: colors.glassLine),
@@ -69,12 +80,25 @@ class AuthField extends StatelessWidget {
         autofillHints: autofillHints,
         maxLength: maxLength,
         textAlign: textAlign,
+        textAlignVertical: TextAlignVertical.center,
         onChanged: onChanged,
-        style: textStyle ?? Theme.of(context).textTheme.titleMedium,
+        style: style,
         decoration: InputDecoration(
           hintText: hint,
           counterText: '',
-          prefixText: prefix,
+          prefixIcon: prefix == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: Space.s24,
+                    end: Space.s8,
+                  ),
+                  child: Text(
+                    prefix,
+                    style: style.copyWith(color: colors.text2),
+                  ),
+                ),
+          prefixIconConstraints: const BoxConstraints(),
           filled: true,
           fillColor: colors.glass,
           border: border,
@@ -82,10 +106,16 @@ class AuthField extends StatelessWidget {
           focusedBorder: border.copyWith(
             borderSide: BorderSide(color: colors.accent),
           ),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: Space.s24,
-            vertical: Space.s16,
-          ),
+          contentPadding:
+              EdgeInsetsDirectional.only(
+                end: Space.s24,
+                top: padY,
+                bottom: padY,
+              ).add(
+                prefix == null
+                    ? const EdgeInsetsDirectional.only(start: Space.s24)
+                    : EdgeInsets.zero,
+              ),
         ),
       ),
     );
