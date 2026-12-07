@@ -77,6 +77,12 @@ describe('summarise rounding', () => {
 });
 
 describe('POST /v1/registry/votes', () => {
+  it('accepts health and investments votes', async () => {
+    const u = await voter();
+    await vote(u.auth, HASH, 'health').expect(204);
+    await vote(u.auth, HASH, 'investments').expect(204);
+  });
+
   it('401 without token', async () => {
     await request(t.app).post('/v1/registry/votes').send({}).expect(401);
   });

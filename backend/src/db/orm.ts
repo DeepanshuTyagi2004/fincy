@@ -23,6 +23,7 @@ import {
 import { ReferralRedemptionSchema } from '../modules/referrals/referral.entity.js';
 import { RefreshTokenSchema, SecurityEventSchema } from '../modules/auth/auth.entity.js';
 import { RegistryVoteSchema } from '../modules/registry/registry.entity.js';
+import { BankRequestSchema } from '../modules/bank-requests/bank-request.entity.js';
 import { migrationsList } from './migrations/index.js';
 
 /** Entities for discovery. Feature modules append their schemas here. */
@@ -42,6 +43,7 @@ export const entities = [
   SplitTicketSchema,
   ReferralRedemptionSchema,
   RegistryVoteSchema,
+  BankRequestSchema,
   GroupInviteSchema,
   StorePurchaseSchema,
   EntitlementSchema,
