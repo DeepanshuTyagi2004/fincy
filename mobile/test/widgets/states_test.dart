@@ -29,6 +29,39 @@ void main() {
     expect(isStill(tester), isTrue);
   });
 
+  testWidgets('a slot shorter than the padding lays out without error', (
+    tester,
+  ) async {
+    await pumpFincy(
+      tester,
+      const Scaffold(
+        body: Column(
+          children: [
+            SizedBox(
+              height: 30,
+              child: EmptyState(title: 'Empty', message: 'Nothing here.'),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Empty'), findsOneWidget);
+  });
+
+  testWidgets('an unbounded height lays out without error', (tester) async {
+    await pumpFincy(
+      tester,
+      const Scaffold(
+        body: SingleChildScrollView(
+          child: EmptyState(title: 'Empty', message: 'Nothing.'),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Empty'), findsOneWidget);
+  });
+
   testWidgets('EmptyState with and without an action', (tester) async {
     var taps = 0;
     await pumpFincy(

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../app/theme/fincy_colors.dart';
@@ -188,7 +190,13 @@ class _StateLayout extends StatelessWidget {
       builder: (context, box) => SingleChildScrollView(
         padding: const EdgeInsets.all(Space.s24),
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: box.maxHeight - Space.s24 * 2),
+          // Fills a bounded parent so the content centres; never negative
+          // (a short slot, e.g. under the keyboard) and never infinite.
+          constraints: BoxConstraints(
+            minHeight: box.hasBoundedHeight
+                ? math.max(0, box.maxHeight - Space.s24 * 2)
+                : 0,
+          ),
           child: Center(
             child: Semantics(
               liveRegion: liveRegion,
