@@ -52,30 +52,30 @@ void main() {
 
   test('ingesting every fixture reports each outcome', () async {
     final report = await engine.ingest(allMessages());
-    expect(report.parsed, 9);
+    expect(report.parsed, 69);
     expect(report.duplicates, 0);
-    expect(report.nonFinancial, 13);
+    expect(report.nonFinancial, 33);
     expect(report.rejected, 2);
     expect(report.unknown, 2);
 
     final entries = await ledger();
-    expect(entries, hasLength(6));
+    expect(entries, hasLength(66));
     final times = entries.map((e) => e.occurredAt).toList();
     expect(times, [...times]..sort((a, b) => b.compareTo(a)));
     expect(times.every((t) => t.isUtc), isTrue);
-    final upi = entries.firstWhere((e) => e.counterparty == null);
+    final upi = entries.firstWhere((e) => e.amount.value == 10000000);
     expect(upi.bank, 'HDFC');
     expect(entries.map((e) => e.amount.value), contains(49900));
   });
 
   test('non-financial messages leave no event row, only a count', () async {
     await engine.ingest(allMessages());
-    expect(await countRows('source_events'), 13);
+    expect(await countRows('source_events'), 73);
     final stats = await engine.database
         .customSelect('SELECT kind, count FROM ingest_stats')
         .get();
     final total = stats.fold<int>(0, (sum, r) => sum + r.read<int>('count'));
-    expect(total, 13);
+    expect(total, 33);
     final otp = stats.firstWhere((r) => r.read<String>('kind') == 'otp');
     expect(otp.read<int>('count'), 1);
   });
@@ -83,10 +83,10 @@ void main() {
   test('re-ingesting the same batch only counts duplicates', () async {
     await engine.ingest(allMessages());
     final report = await engine.ingest(allMessages());
-    expect(report.duplicates, 13);
-    expect(report.nonFinancial, 13);
+    expect(report.duplicates, 73);
+    expect(report.nonFinancial, 33);
     expect(report.parsed, 0);
-    expect((await ledger()), hasLength(6));
+    expect((await ledger()), hasLength(66));
   });
 
   test('same inbox id and date is a duplicate even if the text differs, a '
@@ -187,7 +187,7 @@ void main() {
         ),
       ]);
       expect(later.parsed, 1);
-      expect(await ledger(), hasLength(6));
+      expect(await ledger(), hasLength(66));
       final links = await engine.database
           .customSelect(
             'SELECT COUNT(*) AS n FROM txn_events te '
@@ -202,8 +202,9 @@ void main() {
   test('month summary totals spend, income and review rows', () async {
     await engine.ingest(allMessages());
     final summary = await engine.monthSummary(2026, 12);
-    expect(summary.spend, const Paise(25000 + 49900 + 12000 + 149900 + 200000));
-    expect(summary.income, const Paise(10000000));
+    // The repeated HDFC and SBI fixtures merge into one payment each.
+    expect(summary.spend, const Paise(1470700));
+    expect(summary.income, const Paise(15145784));
     expect(summary.needsReview, 0);
   });
 

@@ -9,7 +9,7 @@
       "\\b\\d{4,8}\\b is (?:your|the) (?:otp|one time password)",
       "\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}"
     ],
-    "transactionVerb": "\\b(?:debited|credited|sent|spent|withdrawn|received)\\b",
+    "transactionVerb": "\\b(?:debited|credited|sent|spent|withdrawn|received|paid)\\b|\\btransaction of\\b",
     "loanAd": [
       "pre-?approved loan",
       "loan of (?:rs|inr|₹)"
@@ -346,6 +346,728 @@
       "direction": "debit",
       "method": "upi",
       "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) debited\\s*A/c no\\. [x*]*(?<account>\\d+)\\s*(?<day>\\d{2})-(?<month>\\d{2})-(?<year>\\d{2}),\\s*(?<hour>\\d{2}):(?<minute>\\d{2}):(?<second>\\d{2})\\s*UPI/P2[MP]/(?<ref>\\d+)/(?<counterparty>[^\\n]+)"
+    },
+    {
+      "id": "canara_debited",
+      "rev": 1,
+      "bank": "Canara",
+      "senders": [
+        "CANBNK"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "companion": true,
+      "pattern": "An amount of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited to your account [x*]*(?<account>\\d+) on"
+    },
+    {
+      "id": "canara_credited",
+      "rev": 1,
+      "bank": "Canara",
+      "senders": [
+        "CANBNK"
+      ],
+      "direction": "credit",
+      "method": "other",
+      "companion": true,
+      "pattern": "An amount of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been credited to your account [x*]*(?<account>\\d+) on"
+    },
+    {
+      "id": "canara_upi_paid",
+      "rev": 1,
+      "bank": "Canara",
+      "senders": [
+        "CANBNK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) paid thru A/C [x*]*(?<account>\\d+) on (?<day>\\d{1,2})-(?<month>\\d{1,2})-(?<year>\\d{2}) (?<hour>\\d{1,2}):(?<minute>\\d{2}):(?<second>\\d{2}) to (?<counterparty>[^\\n]+?), UPI Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "canara_upi_credit",
+      "rev": 1,
+      "bank": "Canara",
+      "senders": [
+        "CANBNK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "pattern": "Your a/c no\\. [x*]*(?<account>\\d+) has been credited with (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on [^\\n]*?\\(UPI Ref no (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "canara_neft_credit",
+      "rev": 1,
+      "bank": "Canara",
+      "senders": [
+        "CANBNK"
+      ],
+      "direction": "credit",
+      "method": "other",
+      "pattern": "An amount of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been credited to [x*]*(?<account>\\d+) on \\d{2}/\\d{2}/\\d{4} towards NEFT by Sender (?<counterparty>[^,]+?), .*?UTR (?<ref>[a-z0-9]+)"
+    },
+    {
+      "id": "slice_upi_sent",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLCBNK",
+        "SLCEIT"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) sent from a/c [x*]*(?<account>\\d+) on \\d{2}-[a-z]{3}-\\d{2} to (?<counterparty>[^\\n(]+?) \\(UPI Ref: (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "slice_upi_received",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLCBNK",
+        "SLCEIT"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) received in slice A/c [x*]*(?<account>\\d+) on \\d{2}-[a-z]{3}-\\d{2} from (?<counterparty>[^\\n(]+?) via UPI \\(Ref ID: (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "slice_upi_received_alt",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLCBNK",
+        "SLCEIT"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "pattern": "Received (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-[a-z]{3}-\\d{2} in your A/c [x*]*(?<account>\\d+) via UPI \\(Ref ID\\. (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "slice_card_spent",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLCBNK",
+        "SLCEIT"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent on your credit card [x*]*(?<account>\\d+) at (?<counterparty>[^\\n(]+?) on \\d{2}-[a-z]{3}-\\d{2} \\(UPI Ref: (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "slice_card_txn",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLCBNK",
+        "SLCEIT"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "pattern": "Your slice credit card transaction of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on (?<counterparty>[^\\n]+?) is successful"
+    },
+    {
+      "id": "slice_autopay",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLCBNK",
+        "SLCEIT"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "pattern": "Successfully paid (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) from slice a/c [x*]*(?<account>\\d+) to (?<counterparty>[^\\n]+?) on \\d{2}-[a-z]{3}-\\d{2} via UPI AutoPay"
+    },
+    {
+      "id": "slice_card_repayment",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLCBNK",
+        "SLCEIT"
+      ],
+      "direction": "credit",
+      "method": "card",
+      "kind": "cardPayment",
+      "pattern": "Repayment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) received for the slice credit card"
+    },
+    {
+      "id": "hdfc_upi_sent_v2",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK",
+        "HDFCBN"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "pattern": "Sent (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)\\s*From HDFC Bank A/C [x*]*(?<account>\\d+)\\s*To (?<counterparty>[^\\n]+?)\\s*On \\d{2}/\\d{2}/\\d{2}\\s*Ref(?: No\\.?)? (?<ref>\\d+)"
+    },
+    {
+      "id": "hdfc_upi_mandate_sent",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK",
+        "HDFCBN"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "pattern": "UPI Mandate:\\s*Sent (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)\\s*from HDFC Bank A/c [x*]*(?<account>\\d+)\\s*To (?<counterparty>[^\\n]+?)\\s*\\d{2}/\\d{2}/\\d{2}\\s*Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "hdfc_card_spent_debit",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK",
+        "HDFCBN"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "pattern": "Spent (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) From HDFC Bank Card [x*]*(?<account>\\d+) At (?<counterparty>[^\\n]+?) (?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2}):(?<hour>\\d{2}):(?<minute>\\d{2}):(?<second>\\d{2})"
+    },
+    {
+      "id": "hdfc_card_payment",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK",
+        "HDFCBN"
+      ],
+      "direction": "credit",
+      "method": "card",
+      "kind": "cardPayment",
+      "pattern": "PAYMENT OF (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH (?<account>\\d+)"
+    },
+    {
+      "id": "hdfc_card_payment_alt",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK",
+        "HDFCBN"
+      ],
+      "direction": "credit",
+      "method": "card",
+      "kind": "cardPayment",
+      "pattern": "Payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) was credited to your card ending (?<account>\\d+)"
+    },
+    {
+      "id": "sbi_upi_credit",
+      "rev": 1,
+      "bank": "SBI",
+      "senders": [
+        "SBIUPI"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "pattern": "Dear SBI UPI User, ur A/c\\s*[x*]*(?<account>\\d+) credited by (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}[a-z]{3}\\d{2} by\\s*\\(Ref no (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "sbi_transfer_credit",
+      "rev": 1,
+      "bank": "SBI",
+      "senders": [
+        "SBIUPI",
+        "SBIINB"
+      ],
+      "direction": "credit",
+      "method": "other",
+      "pattern": "Dear SBI User, your A/c\\s*[x*]*(?<account>\\d+)-credited by (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}[a-z]{3}\\d{2} transfer from (?<counterparty>.+?) Ref No (?<ref>\\d+)"
+    },
+    {
+      "id": "mobikwik_wallet_debit",
+      "rev": 1,
+      "bank": "MobiKwik",
+      "senders": [
+        "MOBIKW"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited from your MobiKwik wallet"
+    },
+    {
+      "id": "mobikwik_wallet_credit",
+      "rev": 1,
+      "bank": "MobiKwik",
+      "senders": [
+        "MOBIKW"
+      ],
+      "direction": "credit",
+      "method": "other",
+      "pattern": "You have received (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) in your MobiKwik wallet via [a-z ]*?UPI from (?<counterparty>.+?) updated wallet balance"
+    },
+    {
+      "id": "paytm_pb_credit",
+      "rev": 1,
+      "bank": "Paytm Payments Bank",
+      "senders": [
+        "PAYTMB"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been credited back to your account - (?<account>\\d+)\\. UPI Ref no: (?<ref>\\d+)"
+    },
+    {
+      "id": "icici_upi_credit",
+      "rev": 1,
+      "bank": "ICICI",
+      "senders": [
+        "ICICIB",
+        "ICICIT"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "Acct [x*]*(?<account>\\d+) is credited with (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-[a-z]{3}-\\d{2} from (?<counterparty>[^.\\n]+?)\\. UPI:(?<ref>\\d+)"
+    },
+    {
+      "id": "axis_upi_credit",
+      "rev": 1,
+      "bank": "AXIS",
+      "senders": [
+        "AXISBK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited\\s*A/c no\\. [x*]*(?<account>\\d+)\\s*(?<day>\\d{2})-(?<month>\\d{2})-(?<year>\\d{2}),\\s*(?<hour>\\d{2}):(?<minute>\\d{2}):(?<second>\\d{2})\\s*UPI/P2[AMP]/(?<ref>\\d+)/(?<counterparty>[^\\n]+)"
+    },
+    {
+      "id": "kotak_upi_debit",
+      "rev": 1,
+      "bank": "Kotak",
+      "senders": [
+        "KOTAKB"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "Sent (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) from Kotak Bank AC [x*]*(?<account>\\d+) to (?<upi>[\\w.\\-]+@[a-z0-9]+) on \\d{2}-\\d{2}-\\d{2}\\.\\s*UPI Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "kotak_upi_credit",
+      "rev": 1,
+      "bank": "Kotak",
+      "senders": [
+        "KOTAKB"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "Received (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) in your Kotak Bank AC [x*]*(?<account>\\d+) from (?<upi>[\\w.\\-]+@[a-z0-9]+) on \\d{2}-\\d{2}-\\d{2}\\.\\s*UPI Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "pnb_upi_debit",
+      "rev": 1,
+      "bank": "PNB",
+      "senders": [
+        "PNBSMS"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "A/c [x*]*(?<account>\\d+) debited (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4} and credited to (?<upi>[\\w.\\-]+@[a-z0-9]+)\\. UPI Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "pnb_upi_credit",
+      "rev": 1,
+      "bank": "PNB",
+      "senders": [
+        "PNBSMS"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "A/c [x*]*(?<account>\\d+) credited (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4} by (?<upi>[\\w.\\-]+@[a-z0-9]+)\\. UPI Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "bob_upi_debit",
+      "rev": 1,
+      "bank": "Bank of Baroda",
+      "senders": [
+        "BOBTXN",
+        "BOBSMS"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) debited from A/C [x*]*(?<account>\\d+) and credited to (?<upi>[\\w.\\-]+@[a-z0-9]+)\\.\\s*Ref:(?<ref>\\d+)"
+    },
+    {
+      "id": "bob_upi_credit",
+      "rev": 1,
+      "bank": "Bank of Baroda",
+      "senders": [
+        "BOBTXN",
+        "BOBSMS"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited to your A/C [x*]*(?<account>\\d+) from (?<upi>[\\w.\\-]+@[a-z0-9]+)\\.\\s*Ref:(?<ref>\\d+)"
+    },
+    {
+      "id": "union_upi_debit",
+      "rev": 1,
+      "bank": "Union Bank",
+      "senders": [
+        "UNIONB"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "A/c [x*]*(?<account>\\d+) debited for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4} by UPI ref no (?<ref>\\d+)"
+    },
+    {
+      "id": "union_upi_credit",
+      "rev": 1,
+      "bank": "Union Bank",
+      "senders": [
+        "UNIONB"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "A/c [x*]*(?<account>\\d+) credited for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4} by UPI ref no (?<ref>\\d+)"
+    },
+    {
+      "id": "indian_upi_debit",
+      "rev": 1,
+      "bank": "Indian Bank",
+      "senders": [
+        "INDBNK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "A/c [x*]*(?<account>\\d+) debited (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4} and credited to (?<upi>[\\w.\\-]+@[a-z0-9]+) \\(UPI Ref no (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "indian_upi_credit",
+      "rev": 1,
+      "bank": "Indian Bank",
+      "senders": [
+        "INDBNK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "A/c [x*]*(?<account>\\d+) credited (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4} by (?<upi>[\\w.\\-]+@[a-z0-9]+) \\(UPI Ref no (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "boi_upi_debit",
+      "rev": 1,
+      "bank": "BOI",
+      "senders": [
+        "BOIIND"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) debited A/c [x*]*(?<account>\\d+) and credited to (?<upi>[\\w.\\-]+@[a-z0-9]+) via UPI Ref No (?<ref>\\d+)"
+    },
+    {
+      "id": "boi_upi_credit",
+      "rev": 1,
+      "bank": "BOI",
+      "senders": [
+        "BOIIND"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited to your A/c [x*]*(?<account>\\d+) from (?<upi>[\\w.\\-]+@[a-z0-9]+) via UPI Ref No (?<ref>\\d+)"
+    },
+    {
+      "id": "central_upi_debit",
+      "rev": 1,
+      "bank": "Central Bank",
+      "senders": [
+        "CENTBK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "a/c no\\. [x*]*(?<account>\\d+) is debited for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4} and a/c linked to VPA (?<upi>[\\w.\\-]+@[a-z0-9]+) is credited \\(UPI Ref no (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "central_upi_credit",
+      "rev": 1,
+      "bank": "Central Bank",
+      "senders": [
+        "CENTBK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "a/c no\\. [x*]*(?<account>\\d+) is credited by (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4} from VPA (?<upi>[\\w.\\-]+@[a-z0-9]+) \\(UPI Ref no (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "idfc_upi_debit",
+      "rev": 1,
+      "bank": "IDFC First",
+      "senders": [
+        "IDFCFB"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "A/C [x*]*(?<account>\\d+) has been debited with (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4} towards UPI/(?<upi>[\\w.\\-]+@[a-z0-9]+)/(?<ref>\\d+)"
+    },
+    {
+      "id": "idfc_upi_credit",
+      "rev": 1,
+      "bank": "IDFC First",
+      "senders": [
+        "IDFCFB"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "A/C [x*]*(?<account>\\d+) has been credited with (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4} by UPI/(?<upi>[\\w.\\-]+@[a-z0-9]+)/(?<ref>\\d+)"
+    },
+    {
+      "id": "yes_upi_debit",
+      "rev": 1,
+      "bank": "Yes Bank",
+      "senders": [
+        "YESBNK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) debited from your A/c [x*]*(?<account>\\d+) on \\d{2}-\\d{2}-\\d{4} to VPA (?<upi>[\\w.\\-]+@[a-z0-9]+)\\. UPI Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "yes_upi_credit",
+      "rev": 1,
+      "bank": "Yes Bank",
+      "senders": [
+        "YESBNK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited to your A/c [x*]*(?<account>\\d+) on \\d{2}-\\d{2}-\\d{4} from VPA (?<upi>[\\w.\\-]+@[a-z0-9]+)\\. UPI Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "indusind_upi_debit",
+      "rev": 1,
+      "bank": "IndusInd",
+      "senders": [
+        "INDUSB"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "A/c [x*]*(?<account>\\d+) is debited by (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4} to VPA (?<upi>[\\w.\\-]+@[a-z0-9]+) \\(UPI Ref (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "indusind_upi_credit",
+      "rev": 1,
+      "bank": "IndusInd",
+      "senders": [
+        "INDUSB"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "A/c [x*]*(?<account>\\d+) is credited by (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4} from VPA (?<upi>[\\w.\\-]+@[a-z0-9]+) \\(UPI Ref (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "au_upi_debit",
+      "rev": 1,
+      "bank": "AU",
+      "senders": [
+        "AUBANK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) debited from AU A/c [x*]*(?<account>\\d+) on \\d{2}-\\d{2}-\\d{4} to (?<upi>[\\w.\\-]+@[a-z0-9]+) via UPI\\. Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "au_upi_credit",
+      "rev": 1,
+      "bank": "AU",
+      "senders": [
+        "AUBANK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited to AU A/c [x*]*(?<account>\\d+) on \\d{2}-\\d{2}-\\d{4} from (?<upi>[\\w.\\-]+@[a-z0-9]+) via UPI\\. Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "federal_upi_debit",
+      "rev": 1,
+      "bank": "Federal",
+      "senders": [
+        "FEDBNK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) debited from your Federal Bank A/c [x*]*(?<account>\\d+) on \\d{2}-\\d{2}-\\d{4} to VPA (?<upi>[\\w.\\-]+@[a-z0-9]+) \\(UPI Ref (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "federal_upi_credit",
+      "rev": 1,
+      "bank": "Federal",
+      "senders": [
+        "FEDBNK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited to your Federal Bank A/c [x*]*(?<account>\\d+) on \\d{2}-\\d{2}-\\d{4} from VPA (?<upi>[\\w.\\-]+@[a-z0-9]+) \\(UPI Ref (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "idbi_upi_debit",
+      "rev": 1,
+      "bank": "IDBI",
+      "senders": [
+        "IDBIBK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "A/c [x*]*(?<account>\\d+) debited for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4}; (?<upi>[\\w.\\-]+@[a-z0-9]+) credited\\. UPI Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "idbi_upi_credit",
+      "rev": 1,
+      "bank": "IDBI",
+      "senders": [
+        "IDBIBK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "A/c [x*]*(?<account>\\d+) credited for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4}; (?<upi>[\\w.\\-]+@[a-z0-9]+) debited\\. UPI Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "airtel_pb_upi_debit",
+      "rev": 1,
+      "bank": "Airtel Payments Bank",
+      "senders": [
+        "AIRBNK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) debited from your Airtel Payments Bank a/c [x*]*(?<account>\\d+) on \\d{2}-\\d{2}-\\d{2} to (?<upi>[\\w.\\-]+@[a-z0-9]+)\\. UPI Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "airtel_pb_upi_credit",
+      "rev": 1,
+      "bank": "Airtel Payments Bank",
+      "senders": [
+        "AIRBNK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited to your Airtel Payments Bank a/c [x*]*(?<account>\\d+) on \\d{2}-\\d{2}-\\d{2} from (?<upi>[\\w.\\-]+@[a-z0-9]+)\\. UPI Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "jio_pb_upi_debit",
+      "rev": 1,
+      "bank": "Jio Payments Bank",
+      "senders": [
+        "JIOPBS"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) sent from your Jio Payments Bank a/c [x*]*(?<account>\\d+) to (?<upi>[\\w.\\-]+@[a-z0-9]+) on \\d{2}-\\d{2}-\\d{2}\\. UPI Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "jio_pb_upi_credit",
+      "rev": 1,
+      "bank": "Jio Payments Bank",
+      "senders": [
+        "JIOPBS"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) received in your Jio Payments Bank a/c [x*]*(?<account>\\d+) from (?<upi>[\\w.\\-]+@[a-z0-9]+) on \\d{2}-\\d{2}-\\d{2}\\. UPI Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "sbicard_card_spent",
+      "rev": 1,
+      "bank": "SBI Card",
+      "senders": [
+        "SBICRD"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent on your SBI Credit Card ending (?<account>\\d+) at (?<counterparty>.+?) on \\d{2}/\\d{2}/\\d{2}"
+    },
+    {
+      "id": "sbicard_card_payment",
+      "rev": 1,
+      "bank": "SBI Card",
+      "senders": [
+        "SBICRD"
+      ],
+      "direction": "credit",
+      "method": "card",
+      "kind": "cardPayment",
+      "verified": false,
+      "pattern": "Payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) received on your SBI Credit Card ending (?<account>\\d+)"
+    },
+    {
+      "id": "amex_card_spent",
+      "rev": 1,
+      "bank": "Amex",
+      "senders": [
+        "AMEXIN"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "verified": false,
+      "pattern": "spent (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on your American Express Card ending (?<account>\\d+) at (?<counterparty>.+?) on \\d"
+    },
+    {
+      "id": "amex_card_payment",
+      "rev": 1,
+      "bank": "Amex",
+      "senders": [
+        "AMEXIN"
+      ],
+      "direction": "credit",
+      "method": "card",
+      "kind": "cardPayment",
+      "verified": false,
+      "pattern": "received your payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on your American Express Card ending (?<account>\\d+)"
+    },
+    {
+      "id": "onecard_card_spent",
+      "rev": 1,
+      "bank": "OneCard",
+      "senders": [
+        "ONECRD"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent on your OneCard ending (?<account>\\d+) at (?<counterparty>.+?) on \\d"
+    },
+    {
+      "id": "onecard_card_payment",
+      "rev": 1,
+      "bank": "OneCard",
+      "senders": [
+        "ONECRD"
+      ],
+      "direction": "credit",
+      "method": "card",
+      "kind": "cardPayment",
+      "verified": false,
+      "pattern": "received your payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on your OneCard ending (?<account>\\d+)"
     }
   ]
 }

@@ -52,6 +52,8 @@ void main() {
           expect(facts.upiId?.value, expected['upiId']);
           expect(facts.reference, expected['reference']);
           expect(facts.method.name, expected['method']);
+          final templateId = expected['templateId'];
+          if (templateId != null) expect(parsed.stamp.templateId, templateId);
         case 'rejected':
           expect(outcome, isA<Rejected>());
           final rejected = outcome as Rejected;
