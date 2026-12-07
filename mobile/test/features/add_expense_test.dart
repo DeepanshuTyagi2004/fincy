@@ -54,13 +54,12 @@ void main() {
       await tester.tap(_save);
       await _settle(tester);
 
-      // Riverpod 3.3 refreshes Home's month totals while Home resumes under
-      // the popped route and reports "markNeedsBuild during build" (debug
-      // only; COMMON_FOOTSHOTS.md). Not a failure of the Add flow.
-      expect(tester.takeException(), isA<FlutterError>());
+      expect(tester.takeException(), isNull);
       expect(find.byType(AddExpensePage), findsNothing);
       expect(find.byType(HomePage), findsOneWidget);
       expect(find.text('Added ₹486'), findsOneWidget);
+      // Home's list shows the new row.
+      expect(find.text('Groceries'), findsWidgets);
       final entry = (await _ledger(tester, engine)).single;
       expect(entry.amount, const Paise(48600));
       expect(entry.category, 'groceries');

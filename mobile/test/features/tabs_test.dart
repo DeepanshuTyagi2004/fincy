@@ -275,8 +275,8 @@ void main() {
         initialLocation: '/insights',
         reducedMotion: true,
         overrides: [
-          currentMonthSummaryProvider.overrideWith(
-            (ref) => Completer<MonthSummary>().future,
+          monthSummaryProvider.overrideWith(
+            (ref, _) => Completer<MonthSummary>().future,
           ),
         ],
       );
@@ -319,8 +319,8 @@ void main() {
                 textScale: scale,
                 size: smallPhone,
                 overrides: [
-                  currentMonthSummaryProvider.overrideWith(
-                    (ref) async => const MonthSummary(
+                  monthSummaryProvider.overrideWith(
+                    (ref, _) async => const MonthSummary(
                       spend: Paise(99999999999),
                       income: Paise(99999999999),
                       needsReview: 0,

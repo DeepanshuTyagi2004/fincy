@@ -41,9 +41,10 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final locale = Localizations.localeOf(context).toString();
-    final ist = istNow(ref.watch(nowProvider));
+    final now = ref.watch(nowProvider);
+    final ist = istNow(now);
     final month = monthName(ist.month, locale);
-    final summary = ref.watch(currentMonthSummaryProvider);
+    final summary = ref.watch(monthSummaryProvider(istYearMonth(now)));
 
     final received = _tab == _InsightTab.received;
     final cardTitle = received

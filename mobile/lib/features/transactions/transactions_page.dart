@@ -196,7 +196,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         SliverToBoxAdapter(
           child: _MonthCard(
             now: now,
-            summary: ref.watch(currentMonthSummaryProvider).value,
+            summary: ref.watch(monthSummaryProvider(istYearMonth(now))).value,
             count: [
               for (final e in entries)
                 if (!e.occurredAt.isBefore(istMonthStartUtc(now)) &&

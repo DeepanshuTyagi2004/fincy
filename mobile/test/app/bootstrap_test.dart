@@ -517,8 +517,10 @@ void main() {
         monthSummaryProvider((year: 2026, month: 12)).future,
       );
       expect(summary.spend, const Paise(25000));
-      final current = await container.read(currentMonthSummaryProvider.future);
-      expect(current.spend, const Paise(25000));
+      expect(istYearMonth(DateTime.utc(2026, 11, 30, 18, 30)), (
+        year: 2026,
+        month: 12,
+      ));
     });
   });
 }

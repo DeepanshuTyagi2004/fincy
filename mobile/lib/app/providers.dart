@@ -28,21 +28,24 @@ final keyStoreProvider = Provider<KeyStore>(
 
 typedef YearMonth = ({int year, int month});
 
+/// The IST calendar month of [nowUtc], the key for [monthSummaryProvider].
+YearMonth istYearMonth(DateTime nowUtc) {
+  final ist = istNow(nowUtc);
+  return (year: ist.year, month: ist.month);
+}
+
 /// Month totals; recomputed whenever the ledger changes.
+///
+/// Widgets watch it directly. Do not wrap it in another provider (such as one
+/// that watches its `.future`): a ledger change while the screen is paused
+/// under a pushed route would then make Riverpod 3.3 schedule a refresh in
+/// the middle of a build when the screen resumes (COMMON_FOOTSHOTS.md).
 final monthSummaryProvider = FutureProvider.family<MonthSummary, YearMonth>((
   ref,
   month,
 ) {
   ref.watch(ledgerProvider);
   return ref.watch(engineProvider).monthSummary(month.year, month.month);
-});
-
-/// [monthSummaryProvider] for the current IST month.
-final currentMonthSummaryProvider = FutureProvider<MonthSummary>((ref) {
-  final ist = istNow(ref.watch(nowProvider));
-  return ref.watch(
-    monthSummaryProvider((year: ist.year, month: ist.month)).future,
-  );
 });
 
 /// Spend per day of the current Monday-to-Sunday IST week.

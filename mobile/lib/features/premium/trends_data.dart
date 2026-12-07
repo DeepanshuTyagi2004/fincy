@@ -9,16 +9,22 @@ import '../../app/theme/premium_tokens.dart';
 typedef MonthTotals = ({int year, int month, Paise spend, Paise income});
 
 /// The last twelve IST months, oldest first, the current month last.
+/// Recomputed when the ledger changes.
+///
+/// Reads the engine itself rather than watching `monthSummaryProvider(..)
+/// .future`: a provider chained on that family trips Riverpod 3.3's
+/// "markNeedsBuild during build" when its screen resumes (COMMON_FOOTSHOTS.md).
 final trendsProvider = FutureProvider<List<MonthTotals>>((ref) async {
   final ist = istNow(ref.watch(nowProvider));
+  ref.watch(ledgerProvider);
+  final engine = ref.watch(engineProvider);
   final months = [
     for (var back = PremiumTokens.months - 1; back >= 0; back--)
       // DateTime normalises a month below 1 into the year before.
       DateTime.utc(ist.year, ist.month - back),
   ];
   final summaries = await Future.wait([
-    for (final m in months)
-      ref.watch(monthSummaryProvider((year: m.year, month: m.month)).future),
+    for (final m in months) engine.monthSummary(m.year, m.month),
   ]);
   return [
     for (final (i, m) in months.indexed)

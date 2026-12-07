@@ -210,7 +210,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final locale = Localizations.localeOf(context).toString();
     final month = monthName(ist.month, locale);
 
-    final summaryState = ref.watch(currentMonthSummaryProvider);
+    final summaryState = ref.watch(monthSummaryProvider(istYearMonth(now)));
     final summary = summaryState.value;
     // A failed read shows a dash and a retry, never a made-up zero.
     final summaryFailed = summaryState.hasError && summary == null;
