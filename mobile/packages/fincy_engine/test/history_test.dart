@@ -721,6 +721,37 @@ void main() {
       },
     );
 
+    test(
+      'a backfill begun under v1 and finished under v2 still owes a rescan',
+      () async {
+        var e = await openOn(v1Json);
+        await e.backfill(inbox(), pageLimit: 2).first; // then cancelled
+        await e.close();
+
+        e = await openOn(bundleJson());
+        await e.backfill(inbox(), pageLimit: 2).drain<void>();
+        expect((await e.importState()).backfillDone, isTrue);
+        expect(await e.needsRescan(), isTrue);
+        await e.rescan(inbox()).drain<void>();
+        expect(await e.needsRescan(), isFalse);
+        await e.close();
+      },
+    );
+
+    test('backfill over a finished install leaves a pending rescan', () async {
+      await backfillWithV1();
+      engine = await openOn(bundleJson());
+      await engine.backfill(inbox()).drain<void>();
+      expect(await engine.needsRescan(), isTrue);
+    });
+
+    test('an empty first page records no bundle version', () async {
+      engine = await openOn(bundleJson());
+      await engine.backfill(FakeArchive([])).drain<void>();
+      await engine.backfill(inbox()).drain<void>();
+      expect(await engine.needsRescan(), isFalse);
+    });
+
     test('a fresh catch-up marks the bundle as scanned', () async {
       engine = await openOn(bundleJson());
       await engine.catchUp(inbox()).drain<void>();

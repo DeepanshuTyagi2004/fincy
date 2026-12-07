@@ -187,7 +187,9 @@ Future<List<ConfirmedPattern>> _confirmedPatterns(FincyDatabase db) async {
 }
 
 /// Merges fresh detections into `pattern_candidates`. A confirmed or turned
-/// off row keeps its rule and category; a dismissed row stays dismissed until
+/// off row keeps its category (and, while its id holds, its rule); when the id
+/// drifts to another band step the row moves to the new id with its status,
+/// category and dismissal (see [_driftedRow]); a dismissed row stays dismissed until
 /// [dismissalPeriod] passes or its evidence doubles; a suggested or insight
 /// row that is no longer detected is deleted.
 Future<void> _savePatterns(
@@ -199,9 +201,13 @@ Future<void> _savePatterns(
     for (final p in await db.select(db.patternCandidates).get()) p.id: p,
   };
   final seen = <String>{};
+  final detectedIds = {for (final c in detected) c.id};
   for (final c in detected) {
     seen.add(c.id);
-    final old = stored[c.id];
+    final carried = stored.containsKey(c.id)
+        ? null
+        : _driftedRow(stored.values, detectedIds, c);
+    final old = stored[c.id] ?? carried;
     final facts = jsonEncode(c.facts);
     final fresh = PatternCandidatesCompanion.insert(
       id: c.id,
@@ -221,6 +227,24 @@ Future<void> _savePatterns(
     }
     final status = _statusOf(old, c, nowUtc);
     final back = status == PatternStatus.suggested.name;
+    if (carried != null) {
+      // The user's answer moves with the pattern to its new id.
+      stored.remove(carried.id);
+      await (db.delete(
+        db.patternCandidates,
+      )..where((p) => p.id.equals(carried.id))).go();
+      await db
+          .into(db.patternCandidates)
+          .insert(
+            fresh.copyWith(
+              status: Value(status),
+              category: Value(back ? c.category : carried.category),
+              dismissedAt: Value(back ? null : carried.dismissedAt),
+              dismissedEvidence: Value(back ? null : carried.dismissedEvidence),
+            ),
+          );
+      continue;
+    }
     await (db.update(
       db.patternCandidates,
     )..where((p) => p.id.equals(c.id))).write(
@@ -244,6 +268,39 @@ Future<void> _savePatterns(
   await (db.delete(db.patternCandidates)..where((p) => p.id.isIn(stale))).go();
 }
 
+/// What identifies a pattern across band steps: a rides pattern by its start
+/// hour, a regular-payee or recurring one by its payee. Null for the rest.
+String? _stableKey(PatternKind kind, PatternRule? rule) {
+  if (rule == null) return null;
+  return switch (kind) {
+    PatternKind.rides => '${kind.name}:${rule.startHour}',
+    PatternKind.regularPayee || PatternKind.recurring =>
+      rule.payeeKey == null ? null : '${kind.name}:${rule.payeeKey}',
+    _ => null,
+  };
+}
+
+/// A confirmed, dismissed or turned-off row of the same stable key as [c],
+/// whose own id is not detected any more.
+PatternRow? _driftedRow(
+  Iterable<PatternRow> stored,
+  Set<String> detectedIds,
+  PatternCandidate c,
+) {
+  final key = _stableKey(c.kind, c.rule);
+  if (key == null) return null;
+  const answered = {'confirmed', 'dismissed', 'off'};
+  for (final p in stored) {
+    if (!answered.contains(p.status) || detectedIds.contains(p.id)) continue;
+    if (p.kind != c.kind.name || p.ruleJson == null) continue;
+    final rule = PatternRule.fromJson(
+      jsonDecode(p.ruleJson!) as Map<String, Object?>,
+    );
+    if (_stableKey(c.kind, rule) == key) return p;
+  }
+  return null;
+}
+
 String _statusOf(PatternRow old, PatternCandidate c, DateTime nowUtc) {
   if (old.status != PatternStatus.dismissed.name) return old.status;
   final at = old.dismissedAt;
@@ -257,6 +314,8 @@ String _statusOf(PatternRow old, PatternCandidate c, DateTime nowUtc) {
 /// `pattern_candidates.status` besides [classifyAll]'s merge, which keeps a
 /// confirmed, dismissed or turned-off row as it is. Confirming needs a
 /// category, the given one or the candidate's own, and a rule to apply.
+/// Confirm and dismiss are allowed from suggested only, turning off from
+/// confirmed only; anything else throws [StateError].
 /// Dismissing stamps the time and the evidence the 60-day and doubling rules
 /// compare with. Throws [ArgumentError] for an unknown id or a missing
 /// category.
@@ -271,6 +330,12 @@ Future<void> setPatternStatus(
     db.patternCandidates,
   )..where((p) => p.id.equals(id))).getSingleOrNull();
   if (row == null) throw ArgumentError.value(id, 'id', 'no such pattern');
+  final from = status == PatternStatus.off
+      ? PatternStatus.confirmed
+      : PatternStatus.suggested;
+  if (row.status != from.name) {
+    throw StateError('cannot set ${status.name} on a ${row.status} pattern');
+  }
   final chosen = (category ?? row.category)?.trim().toLowerCase();
   if (status == PatternStatus.confirmed &&
       (row.ruleJson == null || chosen == null || chosen.isEmpty)) {

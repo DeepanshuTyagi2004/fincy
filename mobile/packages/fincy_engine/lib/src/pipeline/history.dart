@@ -115,10 +115,16 @@ final class _Run {
 
 /// Walks the inbox newest to oldest from the stored low cursor, until the
 /// archive runs dry. Marks the backfill done but emits no final `done`.
+///
+/// The first page of a first-ever walk records [bundleVersion] as the version
+/// the inbox was read with. The stored value only ever goes down here, so a
+/// walk that starts under an old bundle and ends under a new one still owes a
+/// rescan, and a walk over a finished backfill changes nothing.
 Stream<ImportProgress> _backfillPass(
   _Run run,
   SmsArchive archive,
   int limit,
+  int bundleVersion,
 ) async* {
   final db = run.db;
   while (true) {
@@ -138,6 +144,9 @@ Stream<ImportProgress> _backfillPass(
         throw StateError('backfill page did not move the cursor down');
       }
       // First page seeds the catch-up mark; later pages leave it alone.
+      if (low == null) {
+        await db.setCursorIfLower(bundleVersionScanned, bundleVersion);
+      }
       if (await db.cursor(smsCatchupHigh) == null) {
         await db.setCursor(smsCatchupHigh, page.highestId!);
       }
@@ -209,9 +218,8 @@ Stream<ImportProgress> runBackfill(
   int bundleVersion,
 ) async* {
   final run = _Run(db, parser, key);
-  yield* _backfillPass(run, archive, pageLimit);
+  yield* _backfillPass(run, archive, pageLimit, bundleVersion);
   await classify();
-  await db.setCursor(bundleVersionScanned, bundleVersion);
   yield run.progress(done: true);
 }
 
@@ -227,12 +235,11 @@ Stream<ImportProgress> runCatchUp(
   int bundleVersion,
 ) async* {
   final run = _Run(db, parser, key);
-  final fresh = (await db.cursor(smsBackfillDone)) != 1;
-  if (fresh) yield* _backfillPass(run, archive, pageLimit);
+  if ((await db.cursor(smsBackfillDone)) != 1) {
+    yield* _backfillPass(run, archive, pageLimit, bundleVersion);
+  }
   yield* _catchUpPass(run, archive, pageLimit);
   await classify();
-  // A backfill that ran under this bundle has read everything with it.
-  if (fresh) await db.setCursor(bundleVersionScanned, bundleVersion);
   yield run.progress(done: true);
 }
 
