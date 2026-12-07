@@ -32,6 +32,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Real SMS in fixtures.** Never commit real personal messages. Write synthetic fixtures.
 - **Hashing is not anonymisation.** UPI IDs and phone numbers are low-entropy. Plain hashes can be brute-forced. Use keyed HMAC plus cohort thresholds for anything shared.
 - **Uploading raw content "just for debugging".** The default is no raw SMS off-device, with no exceptions in production builds.
+- **UPI ID "verify" APIs to categorise payments (checked 2026-12-07).** Juspay Verify VPA 360, Decentro, Razorpay and Cashfree can return a merchant's MCC, which looks like a perfect category source. They all run on NPCI's Validate Address, and NPCI's UPI consolidated circular says it may be used "only when the User intends to pay" and that "stand-alone use of Validate Address is not permitted". Fincy sees payments after they happen, so every lookup would be non-compliant, and the provider would cut the account off. For a person's UPI ID the lookup also returns their bank name, a non-user's personal data under the DPDP Act, and sends SMS-derived data to a third party (Play SMS policy). Do not use them for enrichment. The compliant MCC source is a scanned merchant QR (`mc=`, `DECISIONS.md` #89).
 
 ## iOS
 - **An App Intent that returns a value.** iOS then asks "Allow … to output …?" on the first run, which a locked phone cannot answer, and the message is lost. The ingestion intent returns nothing (`IOS_INGESTION.md` §2).
