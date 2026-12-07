@@ -21,6 +21,7 @@ class FincyButton extends StatefulWidget {
     this.kind = FincyButtonKind.primary,
     this.icon,
     this.expand = true,
+    this.busy = false,
   });
 
   final String label;
@@ -32,6 +33,10 @@ class FincyButton extends StatefulWidget {
   /// row or any parent with unbounded width.
   final bool expand;
 
+  /// A running state: a spinner (none under reduced motion) before the label,
+  /// full strength, and no taps. Give [label] the "in progress" wording.
+  final bool busy;
+
   @override
   State<FincyButton> createState() => _FincyButtonState();
 }
@@ -42,7 +47,7 @@ class _FincyButtonState extends State<FincyButton> {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final enabled = widget.onPressed != null;
+    final enabled = widget.onPressed != null && !widget.busy;
     final reduced = MediaQuery.disableAnimationsOf(context);
 
     final (fill, foreground, border) = switch (widget.kind) {
@@ -73,7 +78,7 @@ class _FincyButtonState extends State<FincyButton> {
     );
 
     return Opacity(
-      opacity: enabled ? 1 : Opacities.disabled,
+      opacity: enabled || widget.busy ? 1 : Opacities.disabled,
       child: AnimatedScale(
         scale: _pressed && enabled && !reduced ? FincyMotion.pressScale : 1,
         duration: reduced ? Duration.zero : FincyDurations.xs,
@@ -86,7 +91,7 @@ class _FincyButtonState extends State<FincyButton> {
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: widget.onPressed,
+            onTap: enabled ? widget.onPressed : null,
             onHighlightChanged: (down) => setState(() => _pressed = down),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: Sizes.button),
@@ -101,7 +106,18 @@ class _FincyButtonState extends State<FincyButton> {
                       : MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    if (widget.icon != null) ...[
+                    if (widget.busy && !reduced) ...[
+                      ExcludeSemantics(
+                        child: SizedBox.square(
+                          dimension: Sizes.pillIcon,
+                          child: CircularProgressIndicator(
+                            strokeWidth: Sizes.spinnerStroke,
+                            color: foreground,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: Space.s8),
+                    ] else if (widget.icon != null) ...[
                       Icon(widget.icon, color: foreground),
                       const SizedBox(width: Space.s8),
                     ],

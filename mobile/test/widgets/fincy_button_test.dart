@@ -27,6 +27,7 @@ double _scale(WidgetTester tester) =>
     tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale;
 
 void main() {
+  _busyTests();
   testWidgets('destructive uses the error colour on a clear fill', (
     tester,
   ) async {
@@ -121,5 +122,35 @@ void main() {
       padding: notch,
     );
     expect(tester.takeException(), isNull);
+  });
+}
+
+void _busyTests() {
+  testWidgets('busy shows a spinner, full strength, and ignores taps', (
+    tester,
+  ) async {
+    var taps = 0;
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: FincyButton(label: 'Trying', busy: true, onPressed: () => taps++),
+      ),
+      settle: false,
+    );
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(find.text('Trying'));
+    expect(taps, 0);
+    expect(tester.widget<Opacity>(find.byType(Opacity).first).opacity, 1);
+  });
+
+  testWidgets('busy under reduced motion shows no spinner', (tester) async {
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: FincyButton(label: 'Trying', busy: true, onPressed: () {}),
+      ),
+      disableAnimations: true,
+    );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 }
