@@ -148,27 +148,6 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TextField(
-                    controller: _amount,
-                    autofocus: true,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                    ],
-                    style: text.headlineMedium,
-                    decoration: InputDecoration(
-                      labelText: l10n.budgetNewAmountLabel,
-                      prefixText: '₹ ',
-                      errorText: error,
-                    ),
-                    onChanged: (_) => setState(() {
-                      _invalid = false;
-                      _failed = false;
-                    }),
-                  ),
-                  const SizedBox(height: Space.s24),
                   Semantics(
                     header: true,
                     child: Text(
@@ -195,10 +174,19 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
                         ),
                     ],
                   ),
+                  if (!premium) ...[
+                    const SizedBox(height: Space.s12),
+                    Text(
+                      l10n.budgetNewCategoryHint,
+                      style: text.bodySmall!.copyWith(color: colors.text3),
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
+          // The amount and the action sit together at the bottom, so they
+          // end up right above the keyboard.
           Padding(
             padding: const EdgeInsets.fromLTRB(
               Space.screen,
@@ -206,9 +194,36 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
               Space.screen,
               Space.s24,
             ),
-            child: FincyButton(
-              label: l10n.budgetNewSave,
-              onPressed: _saving ? null : _save,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _amount,
+                  autofocus: true,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                  ],
+                  style: text.headlineMedium,
+                  decoration: InputDecoration(
+                    labelText: l10n.budgetNewAmountLabel,
+                    prefixText: '₹ ',
+                    errorText: error,
+                  ),
+                  onChanged: (_) => setState(() {
+                    _invalid = false;
+                    _failed = false;
+                  }),
+                ),
+                const SizedBox(height: Space.s16),
+                FincyButton(
+                  label: l10n.budgetNewSave,
+                  onPressed: _save,
+                  loading: _saving,
+                ),
+              ],
             ),
           ),
         ],

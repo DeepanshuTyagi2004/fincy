@@ -973,8 +973,56 @@ abstract class AppLocalizations {
   /// How far a budget is exceeded.
   ///
   /// In en, this message translates to:
-  /// **'Over by {amount}'**
+  /// **'{amount} over'**
   String budgetsOver(String amount);
+
+  /// Caption under the Budgets title: the month and how far through it we are, e.g. December · 26 of 31 days.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} · {day} of {days} days'**
+  String budgetsMonthProgress(String month, int day, int days);
+
+  /// Under the big amount in the gauge: what is left of the monthly limit.
+  ///
+  /// In en, this message translates to:
+  /// **'left of {limit}'**
+  String budgetsLeftOf(String limit);
+
+  /// Under the big amount in the gauge when the monthly limit is exceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'over your {limit} limit'**
+  String budgetsOverLimit(String limit);
+
+  /// Pill under the gauge: how much can be spent each remaining day.
+  ///
+  /// In en, this message translates to:
+  /// **'About {amount} a day for {days, plural, =1{1 day} other{{days} days}}'**
+  String budgetsPerDay(String amount, int days);
+
+  /// Pill under the gauge when the monthly limit is exceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Over budget'**
+  String get budgetsOverPill;
+
+  /// Locked card title on the Budgets tab for the free plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Category budgets are on Premium'**
+  String get budgetsLockedTitle;
+
+  /// Locked card benefit on the Budgets tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a limit for food, travel and more, and watch each one fill up.'**
+  String get budgetsLockedBenefit;
+
+  /// Helper line under the category choices on the new-budget screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall is free. Pick a category with Premium.'**
+  String get budgetNewCategoryHint;
 
   /// Title of the new-budget screen.
   ///
