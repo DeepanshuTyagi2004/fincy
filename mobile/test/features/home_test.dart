@@ -14,6 +14,7 @@ import 'package:fincy/features/home/hero_card.dart';
 import 'package:fincy/features/home/week_card.dart';
 import 'package:fincy/widgets/fluted_hero.dart';
 import 'package:fincy/features/home/recent_list.dart';
+import 'package:fincy/features/transaction/transaction_row.dart';
 import 'package:fincy/features/add/add_expense_page.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
@@ -430,6 +431,27 @@ void main() {
       expect(find.textContaining('Added by you'), findsOneWidget);
     });
 
+    shellTest('Recent shows only the newest five', (tester) async {
+      final engine = await openEngine(tester);
+      await tester.runAsync(() async {
+        for (var i = 1; i <= 7; i++) {
+          await engine.addManualExpense(
+            amount: Paise(i * 1000),
+            occurredAt: DateTime.utc(2026, 12, 9, i),
+            label: 'Item $i',
+            category: 'food',
+          );
+        }
+      });
+      await pumpApp(tester, engine, size: const Size(390, 4000));
+      final rows = tester.widget<RecentList>(find.byType(RecentList)).entries;
+      expect(rows, hasLength(RecentList.count));
+      expect(rows.map((e) => e.amount), [
+        for (var i = 7; i > 2; i--) Paise(i * 1000),
+      ]);
+      expect(find.byType(TransactionRow), findsNWidgets(RecentList.count));
+    });
+
     shellTest('Split opens the new split screen', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
@@ -567,7 +589,9 @@ void main() {
       expect(find.text('UPI · 10:00 am'), findsOneWidget);
     });
 
-    shellTest('builds rows lazily', (tester) async {
+    shellTest('a long history still shows only the newest five', (
+      tester,
+    ) async {
       final engine = await openEngine(tester);
       await pumpApp(
         tester,
@@ -579,14 +603,16 @@ void main() {
           ]),
         ],
       );
-      expect(find.byType(ListRow).evaluate().length, lessThan(20));
-      expect(find.text('Shop 200'), findsNothing);
       await tester.scrollUntilVisible(
-        find.text('Shop 100'),
+        find.text('Shop 5'),
         500,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Shop 100'), findsOneWidget);
+      expect(find.text('Shop 5'), findsOneWidget);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(find.text('Shop 6'), findsNothing);
+      expect(find.text('Shop 200'), findsNothing);
     });
 
     shellTest('a payee-less row says Unknown payee', (tester) async {
