@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/splits/countdown_page.dart';
 import 'package:fincy/features/splits/group_page.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
@@ -65,9 +66,48 @@ void main() {
       expect(find.byType(SplitsPage), findsOneWidget);
     });
 
+    shellTest('New group sits at the end of the Groups header; sections keep '
+        'one rhythm', (tester) async {
+      await openSplits(tester, splitsApi());
+      final action = tester.getRect(find.text('New group'));
+      final summary = tester.getRect(find.text('You owe').first);
+      expect(action.right, closeTo(390 - Space.screen, 1));
+      // Title to card the same under both headers.
+      final groups = tester.getRect(find.text('Groups'));
+      final flat = tester.getRect(find.text('Flat 302'));
+      final people = tester.getRect(find.text('People'));
+      final rohan = tester.getRect(find.text('Rohan Mehta'));
+      expect(
+        (flat.top - groups.bottom) - (rohan.top - people.bottom),
+        closeTo(0, Space.s4),
+      );
+      expect(summary.top, lessThan(groups.top));
+    });
+
+    shellTest('the error state centres above the nav bar', (tester) async {
+      await openSplits(
+        tester,
+        FakeApi()
+          ..on('GET', '/v1/me', (_) => const FakeReply(200, {'id': meId}))
+          ..on('GET', '/v1/groups', (_) => const FakeReply(500, {}))
+          ..on('GET', '/v1/balances', (_) => const FakeReply(500, {})),
+      );
+      final title = tester.getRect(find.text('Could not load your splits'));
+      // Above the middle of the screen: the floating nav bar is taken out.
+      expect(title.center.dy, lessThan(844 / 2));
+    });
+
     shellTest('shows the empty state with a way to start', (tester) async {
       await openSplits(tester, splitsApi(groups: [], balances: []));
       expect(find.text('No splits yet'), findsOneWidget);
+      // Nothing to get back or owe: plain ₹0, no + or − sign.
+      expect(find.text('₹0', findRichText: true), findsNWidgets(2));
+      expect(find.text('+₹0', findRichText: true), findsNothing);
+      expect(find.text('−₹0', findRichText: true), findsNothing);
+      // No groups: Join sits right under the Groups header, no empty band.
+      final header = tester.getRect(find.text('Groups'));
+      final join = tester.getRect(find.text('Join a group'));
+      expect(join.top - header.bottom, lessThan(Space.s48));
       await tester.tap(find.text('Split a bill'));
       await tester.pumpAndSettle();
       expect(find.byType(NewSplitPage), findsOneWidget);

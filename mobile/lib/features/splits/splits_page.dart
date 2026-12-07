@@ -90,7 +90,17 @@ class SplitsPage extends ConsumerWidget {
             ],
           ),
         ),
-        Expanded(child: body),
+        Expanded(
+          child: body is _Content
+              ? ScrollEdgeFade(child: body)
+              // Centred in what the floating nav bar leaves visible.
+              : Padding(
+                  padding: EdgeInsets.only(
+                    bottom: FincyContentInset.of(context),
+                  ),
+                  child: body,
+                ),
+        ),
       ],
     );
   }
@@ -132,8 +142,8 @@ class _Content extends StatelessWidget {
             index: 0,
             child: _Summary(getBack: getBack, owe: owe),
           ),
-          const SizedBox(height: Space.s24),
-          if (empty)
+          if (empty) ...[
+            const SizedBox(height: Space.s24),
             Entrance(
               index: 1,
               child: GlassPanel(
@@ -149,49 +159,48 @@ class _Content extends StatelessWidget {
                 ),
               ),
             ),
-          ...[
-            Entrance(
-              index: 1,
-              child: SplitsSectionHeader(
-                title: l10n.splitsGroups,
-                actionLabel: l10n.splitsNewGroup,
-                onAction: () => context.push(Routes.groupNew),
-              ),
+          ],
+          // The header's action is a 48 dp target, taller than the title: the
+          // gaps around it are smaller so the titles keep the 24/12 rhythm.
+          const SizedBox(height: Space.s12),
+          Entrance(
+            index: 1,
+            child: SectionHeader(
+              title: l10n.splitsGroups,
+              actionLabel: l10n.splitsNewGroup,
+              onAction: () => context.push(Routes.groupNew),
             ),
-            const SizedBox(height: Space.s12),
-            if (groups.isNotEmpty)
-              Entrance(
-                index: 2,
-                child: GlassPanel(
-                  child: Column(
-                    children: separated([
-                      for (final g in groups)
-                        OrbRow(
-                          leading: PersonOrb(
-                            id: g.id,
-                            size: SplitsTokens.rowOrb,
-                          ),
-                          title: g.name,
-                          subtitle: l10n.splitsMembersCount(g.memberCount),
-                          onTap: () => context.push(Routes.groupOf(g.id)),
-                        ),
-                    ]),
-                  ),
-                ),
-              ),
-            const SizedBox(height: Space.s8),
+          ),
+          if (groups.isNotEmpty) ...[
             Entrance(
               index: 2,
-              child: FincyButton(
-                label: l10n.splitsJoinGroup,
-                icon: Icons.login_rounded,
-                kind: FincyButtonKind.text,
-                onPressed: () => context.push(Routes.groupJoin),
+              child: GlassPanel(
+                child: Column(
+                  children: separated([
+                    for (final g in groups)
+                      OrbRow(
+                        leading: PersonOrb(id: g.id, size: SplitsTokens.rowOrb),
+                        title: g.name,
+                        subtitle: l10n.splitsMembersCount(g.memberCount),
+                        onTap: () => context.push(Routes.groupOf(g.id)),
+                      ),
+                  ]),
+                ),
               ),
             ),
-            const SizedBox(height: Space.s24),
+            const SizedBox(height: Space.s8),
           ],
+          Entrance(
+            index: 2,
+            child: FincyButton(
+              label: l10n.splitsJoinGroup,
+              icon: Icons.login_rounded,
+              kind: FincyButtonKind.text,
+              onPressed: () => context.push(Routes.groupJoin),
+            ),
+          ),
           if (balances.isNotEmpty || pending.members.isNotEmpty) ...[
+            const SizedBox(height: Space.s12),
             Entrance(index: 3, child: SectionHeader(title: l10n.splitsPeople)),
             const SizedBox(height: Space.s12),
             Entrance(
@@ -264,9 +273,18 @@ class _Summary extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            cell(l10n.splitsGetBack, Paise(getBack), AmountSign.income),
+            // ₹0 carries no sign: there is nothing to get back or owe.
+            cell(
+              l10n.splitsGetBack,
+              Paise(getBack),
+              getBack == 0 ? AmountSign.none : AmountSign.income,
+            ),
             VerticalDivider(width: 1, thickness: 1, color: colors.line),
-            cell(l10n.splitsYouOwe, Paise(owe), AmountSign.spend),
+            cell(
+              l10n.splitsYouOwe,
+              Paise(owe),
+              owe == 0 ? AmountSign.none : AmountSign.spend,
+            ),
           ],
         ),
       ),

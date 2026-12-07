@@ -289,36 +289,47 @@ class PinnedBody extends StatelessWidget {
     super.key,
     required this.body,
     required this.actions,
-    this.centre = false,
+    this.hero,
   });
 
   final Widget body;
   final Widget actions;
 
-  /// Centres a short [body] between the header and the actions instead of
-  /// leaving a gap under it.
-  final bool centre;
+  /// Kept at the top; a short [body] is then centred in the space between it
+  /// and the actions, so the room left splits into two even gaps instead of
+  /// one large one.
+  final Widget? hero;
 
   @override
   Widget build(BuildContext context) {
+    final hero = this.hero;
     return Column(
       children: [
         Expanded(
-          child: LayoutBuilder(
-            builder: (context, box) => SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s8,
-                Space.screen,
-                Space.s16,
-              ),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: centre
-                      ? math.max(0, box.maxHeight - Space.s8 - Space.s16)
-                      : 0,
+          child: ScrollEdgeFade(
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.screen,
+                  Space.s8,
+                  Space.screen,
+                  Space.s16,
                 ),
-                child: centre ? Center(child: body) : body,
+                child: hero == null
+                    ? body
+                    : ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: math.max(
+                            0,
+                            box.maxHeight - Space.s8 - Space.s16,
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [hero, body, const SizedBox.shrink()],
+                        ),
+                      ),
               ),
             ),
           ),
@@ -344,6 +355,68 @@ class PinnedBody extends StatelessWidget {
   }
 }
 
+/// Fades the top and bottom edges of the scroll view below it while there is
+/// more to scroll that way, so content slides out under the header and the
+/// pinned actions instead of being cut at a hard line.
+class ScrollEdgeFade extends StatefulWidget {
+  const ScrollEdgeFade({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<ScrollEdgeFade> createState() => _ScrollEdgeFadeState();
+}
+
+class _ScrollEdgeFadeState extends State<ScrollEdgeFade> {
+  bool _above = false;
+  bool _below = false;
+
+  /// Only the scroll view itself counts, not one nested in it (a text
+  /// field scrolls its own line).
+  bool _update(ScrollNotification n) => n.depth == 0 && _set(n.metrics);
+
+  bool _set(ScrollMetrics m) {
+    final above = m.extentBefore > 0;
+    final below = m.extentAfter > 0;
+    if (above != _above || below != _below) {
+      setState(() {
+        _above = above;
+        _below = below;
+      });
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = context.fincyColors.bg;
+    final clear = bg.withValues(alpha: 0);
+    // Always in the tree: swapping it in and out would rebuild the scroll
+    // view and lose its position and the focused field.
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => n.depth == 0 && _set(n.metrics),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _update,
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (bounds) {
+            final edge = bounds.height <= 0
+                ? 0.0
+                : math.min(.5, Space.s24 / bounds.height);
+            return LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [_above ? clear : bg, bg, bg, _below ? clear : bg],
+              stops: [0, edge, 1 - edge, 1],
+            ).createShader(bounds);
+          },
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
 /// Gate content (countdown, block) centred on the screen, scrolling when it
 /// outgrows it (large text, small phones).
 Widget centredGate(List<Widget> children) => LayoutBuilder(
@@ -360,56 +433,3 @@ Widget centredGate(List<Widget> children) => LayoutBuilder(
     ),
   ),
 );
-
-/// A section title with a text action pinned to the right edge. (The shared
-/// `SectionHeader` gives the action half the row, which floats it mid-row.)
-class SplitsSectionHeader extends StatelessWidget {
-  const SplitsSectionHeader({
-    super.key,
-    required this.title,
-    required this.actionLabel,
-    required this.onAction,
-  });
-
-  final String title;
-  final String actionLabel;
-  final VoidCallback onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Flexible(
-          child: Semantics(
-            header: true,
-            child: Text(title, style: text.titleLarge),
-          ),
-        ),
-        const SizedBox(width: Space.s12),
-        Flexible(
-          child: InkWell(
-          onTap: onAction,
-          borderRadius: BorderRadius.circular(Radii.small),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: Space.minTarget,
-              minWidth: Space.minTarget,
-            ),
-            child: Center(
-              widthFactor: 1,
-              child: Text(
-                actionLabel,
-                style: text.bodyMedium!.copyWith(
-                  color: context.fincyColors.text2,
-                ),
-              ),
-            ),
-          ),
-        ),
-        ),
-      ],
-    );
-  }
-}

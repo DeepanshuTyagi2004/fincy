@@ -1,4 +1,5 @@
 import 'package:fincy/app/theme/orb_tokens.dart';
+import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/splits/splits_widgets.dart';
 import 'package:fincy/widgets/orb.dart';
 import 'package:fincy/widgets/rings.dart';
@@ -51,10 +52,7 @@ void main() {
       tester,
     ) async {
       await openSplits(tester, splitsApi(), location: '/groups/join');
-      expect(
-        tester.getRect(find.text('Join')).bottom,
-        greaterThan(844 - 120),
-      );
+      expect(tester.getRect(find.text('Join')).bottom, greaterThan(844 - 120));
     });
 
     FakeApi waitApi() => splitsApi()
@@ -135,6 +133,75 @@ void main() {
         });
       }
     }
+
+    shellTest('person: rings on top, the balance centred below them', (
+      tester,
+    ) async {
+      await openSplits(tester, splitsApi(), location: '/person/$rohanId');
+      final rings = tester.getRect(find.byType(Rings));
+      final name = tester.getRect(find.text('Rohan Mehta'));
+      final button = tester.getRect(find.text('Settle up'));
+      // The hero right under the header, not floating mid-screen.
+      expect(rings.top, lessThan(844 / 4));
+      // The name and amount split the room left into two even gaps.
+      final amount = tester.getRect(
+        find.text('+₹1,240', findRichText: true).last,
+      );
+      final above = name.top - rings.bottom;
+      final below = button.top - amount.bottom;
+      expect(above, greaterThan(Space.s24));
+      expect((above - below).abs(), lessThan(Space.s48));
+    });
+
+    shellTest('settle: rings on top, the caption clear of them, the amount '
+        'live', (tester) async {
+      await openSplits(tester, splitsApi(), location: '/settle/$rohanId');
+      final rings = tester.getRect(find.byType(Rings));
+      final caption = tester.getRect(find.text('Rohan Mehta owes you ₹1,240'));
+      expect(rings.top, lessThan(844 / 4));
+      expect(caption.top - rings.bottom, greaterThanOrEqualTo(Space.s16));
+      await tester.enterText(find.byType(TextField), '1000');
+      await tester.pump();
+      expect(find.text('+₹1,000', findRichText: true), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pump();
+      expect(find.text('₹0', findRichText: true), findsOneWidget);
+    });
+
+    shellTest('group: scrolled content fades under the header', (tester) async {
+      await openSplits(tester, splitsApi(), location: '/group/$flatId');
+      final fade = find.byType(ScrollEdgeFade);
+      expect(fade, findsOneWidget);
+      final mask = find.descendant(of: fade, matching: find.byType(ShaderMask));
+      final scroll = find.descendant(
+        of: fade,
+        matching: find.byType(Scrollable),
+      );
+      Shader shaderAt() => tester
+          .widget<ShaderMask>(mask)
+          .shaderCallback(const Rect.fromLTWH(0, 0, 100, 400));
+      shaderAt();
+      await tester.drag(scroll.first, const Offset(0, -300));
+      await tester.pump();
+      expect(
+        tester.state<ScrollableState>(scroll.first).position.pixels,
+        greaterThan(0),
+      );
+      // Rebuilt with the top edge faded; the callback still paints.
+      shaderAt();
+      // An empty box (no layout yet) gives no fade band at all.
+      tester.widget<ShaderMask>(mask).shaderCallback(Rect.zero);
+      expect(tester.takeException(), isNull);
+    });
+
+    shellTest('join: the field label is centred over the code', (tester) async {
+      await openSplits(tester, splitsApi(), location: '/groups/join');
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(
+        field.decoration!.floatingLabelAlignment,
+        FloatingLabelAlignment.center,
+      );
+    });
 
     test('firstName keeps the first word', () {
       expect(firstName('Rohan Mehta'), 'Rohan');

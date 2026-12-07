@@ -503,7 +503,6 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
                                   ),
-                              textAlign: TextAlign.end,
                               onChanged: (_) => setState(() {}),
                               decoration: const InputDecoration(
                                 prefixText: '₹ ',

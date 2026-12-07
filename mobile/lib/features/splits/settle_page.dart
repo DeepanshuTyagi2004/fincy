@@ -303,8 +303,10 @@ class _FormState extends ConsumerState<_Form> {
     final person = widget.person;
     final net = person.net;
 
+    // The hero shows what is being recorded: the typed amount, live.
+    final typed = parsePaise(_amount.text) ?? 0;
+    // The hero on top; the room above the pinned amount stays below it.
     return PinnedBody(
-      centre: true,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -322,8 +324,10 @@ class _FormState extends ConsumerState<_Form> {
                     style: text.bodyMedium!.copyWith(color: colors.text2),
                   ),
                   AmountText(
-                    Paise(net.abs()),
-                    sign: _iOwe ? AmountSign.none : AmountSign.income,
+                    Paise(typed),
+                    sign: _iOwe || typed == 0
+                        ? AmountSign.none
+                        : AmountSign.income,
                     size: AmountSize.large,
                     alignment: Alignment.center,
                   ),
@@ -346,6 +350,8 @@ class _FormState extends ConsumerState<_Form> {
               ],
             ),
           ),
+          // Clear of the node travelling on the outer ring.
+          const SizedBox(height: Space.s16),
           Text(
             net == 0
                 ? l10n.splitsSettledWith(person.name)
@@ -361,7 +367,6 @@ class _FormState extends ConsumerState<_Form> {
             textAlign: TextAlign.center,
             style: text.bodyMedium!.copyWith(color: colors.text3),
           ),
-          const SizedBox(height: Space.s24),
         ],
       ),
       actions: Column(
@@ -375,6 +380,7 @@ class _FormState extends ConsumerState<_Form> {
               children: [
                 TextField(
                   controller: _amount,
+                  onChanged: (_) => setState(() {}),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
