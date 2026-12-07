@@ -49,6 +49,10 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] A credential-shape change has Dart and Kotlin gate-parity fixtures.
 - [ ] Unknown direction never merges by proximity, only by a strong reference.
 - [ ] Non-financial messages leave no row (counter only).
+- [ ] **New bank template:** a positive fixture, a promo or declined negative from the same sender, and the safety checks (amount not the balance, direction verb agrees); unconfirmed formats are `verified: false`; a no-reference, no-payee template is `companion: true`; the bundle version is bumped (it triggers the rescan).
+- [ ] **Merchant entry:** an alias that is a common name or word is `ambiguous: true`; the alias matches its own sample and no person's UPI ID; category is one of the 14 keys; no duplicate alias.
+- [ ] **Pattern or transfer detector:** pure and deterministic; covered by two synthetic users (one it must fire for, one it must not); a pattern's decision stays in `pattern_candidates`; account digits compared by suffix; the user's decision beats the rule.
+- [ ] Engine behaviour changes were checked against the full app suite as well as the engine suite.
 
 ## Android and platform
 - [ ] Platform channel contracts are typed and versioned, and both the Kotlin and Dart sides are updated. The contract changes only in `pigeons/platform_contract.dart`, and the generated output is regenerated (`dart run tool/gen_contract.dart --check` passes). `lib/platform/contract.g.dart` is never hand-edited or `dart format`ted.

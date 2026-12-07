@@ -79,6 +79,18 @@ For each supported bank or provider template:
 - [ ] **App lock (app):** locks on cold start, after sign-in, after 60 s and after a set-back clock; unavailable device check stays locked; unlock needs a successful check.
 - [ ] **Engine v3:** budget usage over the IST month boundary, rule normalisation (messy payee and UPI id), recurring needs 3 months within 10%, `wipe()` empties the ledger, v1 to v3 and v2 to v3 migrations.
 
+## Smart ledger (unit and integration tests)
+- [ ] **New template:** its positive fixture, a promo or declined negative, and the safety cases (amount equal to balance, wrong verb, amount of ₹1 crore or more fall back to the unsure reader). Gate fixtures include hyphenless senders and a 5-character hyphenless header (rejected).
+- [ ] **Generic fallback:** reads a directed message as unsure; no direction gives `needsReview`; promos and declines never reach it; "Looks right" clears the unsure mark and survives a rescan.
+- [ ] **Companion SMS:** `XXX773` and `XX2773` merge; different bank, amount, direction or more than 10 minutes do not; two real same-amount payments stay two rows.
+- [ ] **Rescan:** runs once after a bundle version rise; stored messages are skipped, skeletons that now parse are upgraded, transaction ids, decisions and budgets are unchanged.
+- [ ] **Merchant entry:** every alias matches its sample (data-driven test); ambiguous names (a common first name as a UPI ID) are not read as brands.
+- [ ] **Detector (transfers, patterns):** a fixture with two synthetic users, one that must trigger it and one that must not; arrival order does not change the result; a user decision wins and survives a re-run.
+- [ ] **Own-name rule:** off for a one-word name; a middle name never stands in for the surname.
+- [ ] **Engine `open`:** runs no query (a wrong key still fails at the bootstrap probe).
+- [ ] **Any engine change:** run the full app suite too (`flutter test` in `mobile/`), not only `dart test` in the engine.
+- [ ] **Bank requests (backend):** length 2-80, 5 per user per day, rows removed by account delete.
+
 ## UI (widget tests)
 - [ ] Each screen and shared component: safe-area padding, text scale 2.0, 320 × 568 dp, dark theme, keyboard open, every data state, long text and a very large amount — no overflow (`UI_RULES.md` §6).
 - [ ] Token test (`test/app/no_raw_style_test.dart`): no raw colours, font sizes, durations or numbers other than 0, 1 and infinity outside `lib/app/theme/`.

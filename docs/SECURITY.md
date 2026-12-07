@@ -285,6 +285,7 @@ Based on OWASP API Security Top 10 (2023) and ASVS 5.0.
 - **CERT-In directions (2022):** report listed cyber incidents to CERT-In within 6 hours of noticing them; keep ICT logs for 180 days; sync clocks to NIC/NPL time; name a point of contact.
 - **Play Data safety and Apple privacy labels** declare the security practices: encryption in transit, deletion on request, and what syncs.
 - Non-users' phone numbers for splits still wait for the legal check (#25, #43).
+- **Bank requests (built, #85):** the backend stores only the typed bank name (2-80 characters) and its lower-cased key with the account id. No message text, sender or other SMS-derived data. Deleted with the account (§6, "Deleted").
 
 ## 10. Operations
 
