@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../domain/accounts.dart';
 import '../domain/money.dart';
 import '../domain/transaction.dart';
 import '../ingest/event_identity.dart';
@@ -50,15 +51,21 @@ Future<IngestResult> ingestOne(
     switch (resolved) {
       case NonFinancial(:final kind):
         await db.countNonFinancial(kind.name);
+        final rawCode = parser.eventSenderCode(sms.sender);
+        if (kind == NonFinancialKind.notBankSender &&
+            rawCode != null &&
+            parser.hasTransactionVerb(sms.body.reveal())) {
+          await db.countUnreadSender(rawCode);
+        }
         return IngestResult.nonFinancial;
-      case Parsed(:final facts, :final stamp):
+      case Parsed(:final facts, :final stamp, :final companion):
         final eventId = await insertNew(
           kind: 'parsed',
           stamp: stamp,
           facts: facts,
         );
         if (eventId == null) return IngestResult.duplicate;
-        await _recordTransaction(db, eventId, facts);
+        await _recordTransaction(db, parser, eventId, facts, companion);
         return IngestResult.parsed;
       case Rejected(:final reason, :final stamp):
         final eventId = await insertNew(
@@ -121,8 +128,10 @@ Future<int?> _insertNewEvent(
 
 Future<void> _recordTransaction(
   FincyDatabase db,
+  Parser parser,
   int eventId,
   TransactionFacts facts,
+  bool companion,
 ) async {
   final reference = facts.reference;
   final candidates = reference == null
@@ -136,9 +145,16 @@ Future<void> _recordTransaction(
             ),
         ];
   final decision = reconcile(facts, candidates);
-  final txnId = switch (decision) {
-    LinkTo(:final txnId) => txnId,
-    CreateNew() =>
+  final linked = decision is LinkTo ? decision.txnId : null;
+  // A reference link is exact. Otherwise a companion SMS and its detailed SMS
+  // are the same payment (#6.2a), whichever arrived first.
+  final merged = linked != null && !companion
+      ? null
+      : await _mergePartner(db, parser, facts, companion);
+  if (merged != null && !companion) await _fillFrom(db, merged, facts);
+  final txnId =
+      linked ??
+      merged?.id ??
       await db
           .into(db.transactions)
           .insert(
@@ -154,9 +170,65 @@ Future<void> _recordTransaction(
               reference: Value(facts.reference),
               method: facts.method.name,
             ),
-          ),
-  };
+          );
   await db
       .into(db.txnEvents)
       .insert(TxnEventsCompanion.insert(txnId: txnId, eventId: eventId));
+}
+
+/// The nearest transaction that holds the other half of a companion pair: for
+/// a companion SMS one with a detailed event and no companion yet, for a
+/// detailed SMS one with a companion and no detailed event yet. Two detailed
+/// SMS, or two companions, are never merged.
+Future<TxnRow?> _mergePartner(
+  FincyDatabase db,
+  Parser parser,
+  TransactionFacts facts,
+  bool companion,
+) async {
+  final near = await db.transactionsNear(
+    bank: facts.bank,
+    amountPaise: facts.amount.value,
+    direction: facts.direction.name,
+    at: facts.occurredAt,
+    window: companionWindow,
+  );
+  int gap(TxnRow r) =>
+      r.occurredAt.difference(facts.occurredAt).inSeconds.abs();
+  near.sort((a, b) => gap(a).compareTo(gap(b)));
+  for (final row in near) {
+    if (!sameAccount(row.accountLast4, facts.accountLast4)) continue;
+    final ids = await db.templateIdsOf(row.id);
+    final hasCompanion = ids.any(
+      (id) => id != null && parser.isCompanionTemplate(id),
+    );
+    final hasDetailed = ids.any(
+      (id) => id != null && !parser.isCompanionTemplate(id),
+    );
+    if (companion
+        ? hasDetailed && !hasCompanion
+        : hasCompanion && !hasDetailed) {
+      return row;
+    }
+  }
+  return null;
+}
+
+/// Copies what the detailed SMS knows onto the row a companion created.
+Future<void> _fillFrom(FincyDatabase db, TxnRow row, TransactionFacts facts) {
+  final held = row.accountLast4;
+  final incoming = facts.accountLast4;
+  final longer =
+      held == null || (incoming != null && incoming.length > held.length)
+      ? incoming
+      : held;
+  return (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
+    TransactionsCompanion(
+      counterparty: Value(facts.counterparty?.value ?? row.counterparty),
+      upiId: Value(facts.upiId?.value ?? row.upiId),
+      reference: Value(facts.reference ?? row.reference),
+      accountLast4: Value(longer),
+      method: Value(facts.method.name),
+    ),
+  );
 }

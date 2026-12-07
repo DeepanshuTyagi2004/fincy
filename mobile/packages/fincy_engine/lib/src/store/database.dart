@@ -19,6 +19,9 @@ const bundleVersionScanned = 'bundleVersionScanned';
 /// When the classifier last ran over the ledger.
 const classifiedAt = 'classifiedAt';
 
+/// `ingest_stats.kind` prefix of the per-sender unread counters.
+const unreadPrefix = 'unread:';
+
 @DriftDatabase(
   tables: [
     SourceEvents,
@@ -131,7 +134,58 @@ class FincyDatabase extends _$FincyDatabase {
     return query.map((row) => row.readTable(transactions)).get();
   }
 
-  Future<void> countNonFinancial(String kind) => into(ingestStats).insert(
+  /// Transactions of [bank] with the same amount and direction within
+  /// [window] of [at].
+  Future<List<TxnRow>> transactionsNear({
+    required String bank,
+    required int amountPaise,
+    required String direction,
+    required DateTime at,
+    required Duration window,
+  }) =>
+      (select(transactions)..where(
+            (t) =>
+                t.bank.equals(bank) &
+                t.amountPaise.equals(amountPaise) &
+                t.direction.equals(direction) &
+                t.occurredAt.isBetweenValues(
+                  at.subtract(window),
+                  at.add(window),
+                ),
+          ))
+          .get();
+
+  /// The template id of every parsed event linked to [txnId].
+  Future<List<String?>> templateIdsOf(int txnId) {
+    final query = select(sourceEvents).join([
+      innerJoin(txnEvents, txnEvents.eventId.equalsExp(sourceEvents.id)),
+    ])..where(txnEvents.txnId.equals(txnId));
+    return query.map((row) => row.read(sourceEvents.templateId)).get();
+  }
+
+  /// Every `sender` value stored on an event, once each.
+  Future<List<String>> distinctSenders() async {
+    final query = selectOnly(sourceEvents, distinct: true)
+      ..addColumns([sourceEvents.sender]);
+    return query.map((row) => row.read(sourceEvents.sender)!).get();
+  }
+
+  Future<void> countNonFinancial(String kind) => _bump(kind);
+
+  /// Counts a message that moves money but comes from a sender the app has no
+  /// bank for. [code] is the sender code only, never any text of the message.
+  Future<void> countUnreadSender(String code) => _bump('$unreadPrefix$code');
+
+  /// How many distinct unread sender codes were counted.
+  Future<int> unreadSenderCount() async {
+    final count = countAll();
+    final query = selectOnly(ingestStats)
+      ..addColumns([count])
+      ..where(ingestStats.kind.like('$unreadPrefix%'));
+    return (await query.map((row) => row.read(count)!).getSingle());
+  }
+
+  Future<void> _bump(String kind) => into(ingestStats).insert(
     IngestStatsCompanion.insert(kind: kind, count: 1),
     onConflict: DoUpdate(
       (old) =>

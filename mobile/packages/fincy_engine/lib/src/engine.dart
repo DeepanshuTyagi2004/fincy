@@ -168,6 +168,15 @@ final class FincyEngine {
     }
   }
 
+  /// How many sender codes sent money messages the app could not read.
+  Future<int> unreadSenderCount() => _db.unreadSenderCount();
+
+  /// Ids of the banks that have messages in the inbox.
+  Future<Set<String>> seenBankIds() async => {
+    for (final sender in await _db.distinctSenders())
+      ?_parser.bankForSender(sender)?.id,
+  };
+
   Future<ImportState> importState() => readImportState(_db);
 
   /// Every transaction, newest first. Emits again whenever the ledger changes.

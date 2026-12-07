@@ -21,6 +21,10 @@ final class Parser {
 
   final ParserBundle _bundle;
   final Map<String, BankInfo> _bySender;
+  late final Set<String> _companionIds = {
+    for (final t in _bundle.templates)
+      if (t.companion) t.id,
+  };
 
   /// The upper-case bank code of [sender] (`HDFCBK` for `AD-HDFCBK` or
   /// `ADHDFCBKS`), or null if [sender] is not a bank sender or its code is not
@@ -50,6 +54,17 @@ final class Parser {
     final code = senderCode(sender);
     return code == null ? null : _bySender[code];
   }
+
+  /// True when [templateId] names a companion template (a short SMS that
+  /// repeats a payment a detailed SMS describes).
+  @internal
+  bool isCompanionTemplate(String templateId) =>
+      _companionIds.contains(templateId);
+
+  /// True when [text] reads like a money movement.
+  @internal
+  bool hasTransactionVerb(String text) =>
+      _bundle.transactionVerb.hasMatch(text);
 
   ParseOutcome parse(IncomingSms sms) {
     final code = senderCode(sms.sender);

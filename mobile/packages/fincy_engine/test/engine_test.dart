@@ -59,7 +59,8 @@ void main() {
     expect(report.unknown, 6);
 
     final entries = await ledger();
-    expect(entries, hasLength(77));
+    // 80 parsed; the Canara companion credit merges into its detailed twin.
+    expect(entries, hasLength(76));
     final times = entries.map((e) => e.occurredAt).toList();
     expect(times, [...times]..sort((a, b) => b.compareTo(a)));
     expect(times.every((t) => t.isUtc), isTrue);
@@ -86,7 +87,7 @@ void main() {
     expect(report.duplicates, 88);
     expect(report.nonFinancial, 39);
     expect(report.parsed, 0);
-    expect((await ledger()), hasLength(77));
+    expect((await ledger()), hasLength(76));
   });
 
   test('same inbox id and date is a duplicate even if the text differs, a '
@@ -187,7 +188,7 @@ void main() {
         ),
       ]);
       expect(later.parsed, 1);
-      expect(await ledger(), hasLength(77));
+      expect(await ledger(), hasLength(76));
       final links = await engine.database
           .customSelect(
             'SELECT COUNT(*) AS n FROM txn_events te '
@@ -204,7 +205,7 @@ void main() {
     final summary = await engine.monthSummary(2026, 12);
     // The repeated HDFC and SBI fixtures merge into one payment each.
     expect(summary.spend, const Paise(3351000));
-    expect(summary.income, const Paise(18257561));
+    expect(summary.income, const Paise(17257561));
     expect(summary.needsReview, 0);
   });
 
