@@ -19,6 +19,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'breakdown.dart';
 import 'category_breakdown.dart';
+import 'patterns_section.dart';
 import '../../widgets/fincy_segmented.dart';
 
 enum _InsightTab { overview, spent, received }
@@ -216,6 +217,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               ),
             ),
           ],
+          // Free for everyone (#66); independent of the ledger totals above.
+          const SizedBox(height: Space.s24),
+          const Entrance(index: 5, child: PatternsSection()),
         ],
       ),
     );

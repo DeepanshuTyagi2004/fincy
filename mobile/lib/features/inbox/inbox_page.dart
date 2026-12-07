@@ -11,6 +11,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/satellite.dart';
 import '../../widgets/screen_header.dart';
+import '../transaction/pattern_label.dart';
 import 'inbox_store.dart';
 
 /// The notifications inbox: payments, budget alerts, splits and security
@@ -172,18 +173,23 @@ class _InboxRow extends StatelessWidget {
     final colors = context.fincyColors;
     final amount = item.amount;
     final payee = item.payee ?? l10n.unknownPayee;
-    final title = item.kind == InboxKind.payment
-        ? (item.received
-              ? l10n.inboxPaymentReceived(formatRupees(amount!), payee)
-              : l10n.inboxPaymentSpent(formatRupees(amount!), payee))
-        : item.title!;
+    final pattern = item.pattern;
+    final title = switch (item.kind) {
+      InboxKind.payment =>
+        item.received
+            ? l10n.inboxPaymentReceived(formatRupees(amount!), payee)
+            : l10n.inboxPaymentSpent(formatRupees(amount!), payee),
+      InboxKind.pattern => l10n.inboxPatternTitle(patternTitle(l10n, pattern!)),
+      _ => item.title!,
+    };
     final when = '${formatIstDate(item.at)}, ${formatIstTime(item.at)}';
-    final body = item.body;
+    final body = pattern == null ? item.body : l10n.inboxPatternBody;
     final icon = switch (item.kind) {
       InboxKind.payment => Icons.north_east_rounded,
       InboxKind.budget => Icons.pie_chart_outline_rounded,
       InboxKind.split => Icons.call_split_rounded,
       InboxKind.security => Icons.lock_outline,
+      InboxKind.pattern => Icons.auto_awesome_outlined,
     };
     final text = Theme.of(context).textTheme;
     return Semantics(

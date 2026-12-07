@@ -72,6 +72,11 @@ class TransactionPage extends ConsumerWidget {
           entry: matches.first,
           all: entries,
           now: ref.watch(nowProvider),
+          pattern: ref
+              .watch(patternsProvider)
+              .value
+              ?.where((p) => p.id == matches.first.patternId)
+              .firstOrNull,
           onChangeCategory: _rulePattern(matches.first) == null
               ? null
               : () => _changeCategory(context, ref, matches.first),
@@ -243,6 +248,7 @@ class _Detail extends StatelessWidget {
     required this.entry,
     required this.all,
     required this.now,
+    required this.pattern,
     required this.onChangeCategory,
     required this.onLooksRight,
   });
@@ -253,6 +259,9 @@ class _Detail extends StatelessWidget {
   final LedgerEntry entry;
   final List<LedgerEntry> all;
   final DateTime now;
+
+  /// The pattern behind the category, when there is one.
+  final PatternCandidate? pattern;
 
   @override
   Widget build(BuildContext context) {
@@ -293,7 +302,9 @@ class _Detail extends StatelessWidget {
     final category = entry.ledgerClass == LedgerClass.spend
         ? categoryLabel(l10n, entry.category)
         : null;
-    final why = category == null ? null : entry.whyCategory(l10n);
+    final why = category == null
+        ? null
+        : entry.whyCategory(l10n, pattern: pattern);
 
     return Column(
       children: [

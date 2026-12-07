@@ -92,6 +92,12 @@ class NotificationsSection extends ConsumerWidget {
               l10n.notifySplitsSub,
             ),
             row(
+              InboxKind.pattern,
+              Icons.auto_awesome_outlined,
+              l10n.notifyPatterns,
+              l10n.notifyPatternsSub,
+            ),
+            row(
               InboxKind.security,
               Icons.shield_outlined,
               l10n.notifySecurity,

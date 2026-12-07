@@ -360,7 +360,7 @@ void main() {
     shellTest('switches are saved and filter the inbox', (tester) async {
       final keys = MemoryKeyStore();
       await _open(tester, '/settings/notifications', keys: keys);
-      expect(find.byType(Switch), findsNWidgets(4));
+      expect(find.byType(Switch), findsNWidgets(InboxKind.values.length));
       await tester.tap(
         find.descendant(
           of: find.widgetWithText(SwitchRow, 'Budget alerts'),
@@ -397,7 +397,11 @@ void main() {
       addTearDown(c.dispose);
       c.read(noticePrefsProvider);
       await Future<void>.delayed(Duration.zero);
-      expect(c.read(noticePrefsProvider), {InboxKind.budget, InboxKind.split});
+      expect(c.read(noticePrefsProvider), {
+        InboxKind.budget,
+        InboxKind.split,
+        InboxKind.pattern,
+      });
 
       final bad = ProviderContainer();
       addTearDown(bad.dispose);

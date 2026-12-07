@@ -2,9 +2,7 @@ import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
-import 'package:fincy/features/transaction/pattern_label.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
-import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -36,13 +34,17 @@ Future<FincyEngine> _open(
   WidgetTester tester,
   List<LedgerEntry> entries, {
   String location = '/txn/1',
+  List<PatternCandidate> patterns = const [],
 }) async {
   final engine = await openEngine(tester);
   await pumpApp(
     tester,
     engine,
     initialLocation: location,
-    overrides: <Override>[ledgerOf(entries)],
+    overrides: <Override>[
+      ledgerOf(entries),
+      patternsProvider.overrideWith((ref) => Stream.value(patterns)),
+    ],
   );
   return engine;
 }
@@ -573,14 +575,35 @@ void main() {
       shellTest('the detail names the pattern behind the category', (
         tester,
       ) async {
-        await _open(tester, [
-          entry(
-            category: 'transport',
-            categorySource: CategorySource.pattern,
-            patternId: 'rides:12345:8:2-6:',
-          ),
-        ]);
-        expect(find.text('Matches your rides'), findsOneWidget);
+        await _open(
+          tester,
+          [
+            entry(
+              category: 'transport',
+              categorySource: CategorySource.pattern,
+              patternId: 'rides:12345:8:2-6:',
+            ),
+          ],
+          patterns: [
+            const PatternCandidate(
+              id: 'rides:12345:8:2-6:',
+              kind: PatternKind.rides,
+              rule: PatternRule(
+                weekdays: {1, 2, 3, 4, 5},
+                startHour: 8,
+                endHour: 11,
+                minPaise: 10000,
+                maxPaise: 30000,
+                scope: PayeeScope.newPayees,
+              ),
+              category: 'transport',
+              status: PatternStatus.confirmed,
+              evidence: 12,
+              facts: {},
+            ),
+          ],
+        );
+        expect(find.text('Matches your weekday morning rides'), findsOneWidget);
       });
 
       shellTest('the detail says when the category is your rule', (
@@ -622,14 +645,6 @@ void main() {
           findsOneWidget,
         );
       });
-    });
-
-    test('pattern names cover every kind and ignore an unknown one', () async {
-      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-      expect({
-        for (final k in PatternKind.values) patternName(l10n, '${k.name}:1:2'),
-      }, hasLength(PatternKind.values.length));
-      expect(patternName(l10n, 'other:1'), isNull);
     });
   });
 }

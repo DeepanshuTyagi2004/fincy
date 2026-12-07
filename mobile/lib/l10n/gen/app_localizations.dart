@@ -4912,47 +4912,179 @@ abstract class AppLocalizations {
   /// **'Unsure'**
   String get transactionsUnsureOnly;
 
-  /// Pattern name in a why line.
-  ///
-  /// In en, this message translates to:
-  /// **'rides'**
-  String get patternNameRides;
-
-  /// Pattern name in a why line.
-  ///
-  /// In en, this message translates to:
-  /// **'regular payments'**
-  String get patternNameRegularPayee;
-
-  /// Pattern name in a why line.
-  ///
-  /// In en, this message translates to:
-  /// **'recurring payments'**
-  String get patternNameRecurring;
-
-  /// Pattern name in a why line.
-  ///
-  /// In en, this message translates to:
-  /// **'food orders'**
-  String get patternNameFoodDelivery;
-
-  /// Pattern name in a why line.
-  ///
-  /// In en, this message translates to:
-  /// **'quick delivery orders'**
-  String get patternNameQuickCommerce;
-
-  /// Pattern name in a why line.
-  ///
-  /// In en, this message translates to:
-  /// **'daily routine'**
-  String get patternNameDayParts;
-
   /// Shown when saving a transfer or looks-right decision failed.
   ///
   /// In en, this message translates to:
   /// **'Could not save that. Try again.'**
   String get txnSaveFailed;
+
+  /// Pattern name: rides in a window of the day, e.g. Weekday morning rides.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, select, weekday{Weekday} weekend{Weekend} daily{Daily} other{Regular}} {part, select, morning{morning} other{evening}} rides'**
+  String patternTitleRides(String days, String part);
+
+  /// Pattern name: the same person paid again and again.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular payments'**
+  String get patternTitleRegularPayee;
+
+  /// Pattern name: a payment that repeats every month.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring payments'**
+  String get patternTitleRecurring;
+
+  /// Pattern name: food delivery habit.
+  ///
+  /// In en, this message translates to:
+  /// **'Food delivery'**
+  String get patternTitleFoodDelivery;
+
+  /// Pattern name: quick-commerce habit.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick delivery'**
+  String get patternTitleQuickCommerce;
+
+  /// Pattern name: spending by time of day.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily routine'**
+  String get patternTitleDayParts;
+
+  /// Pattern facts: how many payments, the usual amounts and the hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} payment} other{{count} payments}} · usually {range} · {hours}'**
+  String patternFactsPayments(int count, String range, String hours);
+
+  /// Pattern facts: a recurring payment's count and usual amounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} payment} other{{count} payments}} · usually {range}'**
+  String patternFactsRecurring(int count, String range);
+
+  /// Pattern facts: food orders a week and the busiest hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Food delivery: {orders} {unit, select, one{order} other{orders}} a week, mostly {hours}'**
+  String patternFactsFood(String orders, String unit, String hours);
+
+  /// Pattern facts: quick-delivery orders a week and the usual basket.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick delivery: {orders} {unit, select, one{order} other{orders}} a week, usually {amount} each'**
+  String patternFactsQuick(String orders, String unit, String amount);
+
+  /// Pattern facts: the busiest part of the day and the weekend share.
+  ///
+  /// In en, this message translates to:
+  /// **'Most of your spending is in the {part, select, morning{morning} afternoon{afternoon} evening{evening} other{night}}: {percent}% of it. {weekend}% falls on weekends.'**
+  String patternFactsDayParts(String part, int percent, int weekend);
+
+  /// Insights: heading of the habits Fincy noticed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your patterns'**
+  String get patternsTitle;
+
+  /// Insights: patterns are loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for your patterns'**
+  String get patternsLoading;
+
+  /// Insights: no habits found yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No patterns yet'**
+  String get patternsEmptyTitle;
+
+  /// Insights: why there are no patterns yet.
+  ///
+  /// In en, this message translates to:
+  /// **'As you spend, Fincy learns your routines. When it spots one, it asks you here.'**
+  String get patternsEmptyMessage;
+
+  /// Insights: patterns failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your patterns'**
+  String get patternsErrorTitle;
+
+  /// Insights: patterns failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on this phone. Try again.'**
+  String get patternsErrorMessage;
+
+  /// Pattern card status: waiting for Yes or Not this.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs your OK'**
+  String get patternStatusSuggested;
+
+  /// Pattern card status: the pattern is applied.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-categorising'**
+  String get patternStatusConfirmed;
+
+  /// Pattern card status: the pattern is no longer applied.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned off'**
+  String get patternStatusOff;
+
+  /// Pattern card: the category its payments get.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes to {category}'**
+  String patternGoesTo(String category);
+
+  /// Pattern card button: apply this pattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get patternYes;
+
+  /// Pattern card button: dismiss this pattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Not this'**
+  String get patternNotThis;
+
+  /// Pattern card button: stop applying this pattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get patternTurnOff;
+
+  /// Inbox: Fincy noticed a routine.
+  ///
+  /// In en, this message translates to:
+  /// **'New pattern: {pattern}'**
+  String inboxPatternTitle(String pattern);
+
+  /// Inbox: what to do about a new pattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Insights to say yes or no.'**
+  String get inboxPatternBody;
+
+  /// No description provided for @notifyPatterns.
+  ///
+  /// In en, this message translates to:
+  /// **'Your patterns'**
+  String get notifyPatterns;
+
+  /// No description provided for @notifyPatternsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'A routine Fincy wants you to confirm'**
+  String get notifyPatternsSub;
 }
 
 class _AppLocalizationsDelegate

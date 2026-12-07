@@ -40,16 +40,17 @@ extension EntryDisplay on LedgerEntry {
       : l10n.txnSelfTransfer;
 
   /// Why the row has its category, or null when there is nothing to say.
-  String? whyCategory(AppLocalizations l10n) {
-    final id = this.patternId;
+  /// [pattern] is the candidate behind [patternId], when it is still listed.
+  String? whyCategory(AppLocalizations l10n, {PatternCandidate? pattern}) {
     return switch (categorySource) {
       CategorySource.userRule => l10n.txnWhyRule,
       CategorySource.merchant when merchantName != null => l10n.txnWhyMerchant(
         merchantName!,
         categoryLabel(l10n, category),
       ),
-      CategorySource.pattern when id != null && patternName(l10n, id) != null =>
-        l10n.txnWhyPattern(patternName(l10n, id)!),
+      CategorySource.pattern when pattern != null => l10n.txnWhyPattern(
+        patternTitle(l10n, pattern).toLowerCase(),
+      ),
       _ => null,
     };
   }

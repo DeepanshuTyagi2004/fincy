@@ -3302,32 +3302,108 @@
   "@transactionsUnsureOnly": {
     "description": "Filter pill: only payments Fincy is unsure about."
   },
-  "patternNameRides": "rides",
-  "@patternNameRides": {
-    "description": "Pattern name in a why line."
-  },
-  "patternNameRegularPayee": "regular payments",
-  "@patternNameRegularPayee": {
-    "description": "Pattern name in a why line."
-  },
-  "patternNameRecurring": "recurring payments",
-  "@patternNameRecurring": {
-    "description": "Pattern name in a why line."
-  },
-  "patternNameFoodDelivery": "food orders",
-  "@patternNameFoodDelivery": {
-    "description": "Pattern name in a why line."
-  },
-  "patternNameQuickCommerce": "quick delivery orders",
-  "@patternNameQuickCommerce": {
-    "description": "Pattern name in a why line."
-  },
-  "patternNameDayParts": "daily routine",
-  "@patternNameDayParts": {
-    "description": "Pattern name in a why line."
-  },
   "txnSaveFailed": "Could not save that. Try again.",
   "@txnSaveFailed": {
     "description": "Shown when saving a transfer or looks-right decision failed."
-  }
+  },
+  "patternTitleRides": "{days, select, weekday{Weekday} weekend{Weekend} daily{Daily} other{Regular}} {part, select, morning{morning} other{evening}} rides",
+  "@patternTitleRides": {
+    "description": "Pattern name: rides in a window of the day, e.g. Weekday morning rides.",
+    "placeholders": {
+      "days": {"type": "String"},
+      "part": {"type": "String"}
+    }
+  },
+  "patternTitleRegularPayee": "Regular payments",
+  "@patternTitleRegularPayee": {"description": "Pattern name: the same person paid again and again."},
+  "patternTitleRecurring": "Recurring payments",
+  "@patternTitleRecurring": {"description": "Pattern name: a payment that repeats every month."},
+  "patternTitleFoodDelivery": "Food delivery",
+  "@patternTitleFoodDelivery": {"description": "Pattern name: food delivery habit."},
+  "patternTitleQuickCommerce": "Quick delivery",
+  "@patternTitleQuickCommerce": {"description": "Pattern name: quick-commerce habit."},
+  "patternTitleDayParts": "Daily routine",
+  "@patternTitleDayParts": {"description": "Pattern name: spending by time of day."},
+  "patternFactsPayments": "{count, plural, one{{count} payment} other{{count} payments}} · usually {range} · {hours}",
+  "@patternFactsPayments": {
+    "description": "Pattern facts: how many payments, the usual amounts and the hours.",
+    "placeholders": {
+      "count": {"type": "int"},
+      "range": {"type": "String"},
+      "hours": {"type": "String"}
+    }
+  },
+  "patternFactsRecurring": "{count, plural, one{{count} payment} other{{count} payments}} · usually {range}",
+  "@patternFactsRecurring": {
+    "description": "Pattern facts: a recurring payment's count and usual amounts.",
+    "placeholders": {
+      "count": {"type": "int"},
+      "range": {"type": "String"}
+    }
+  },
+  "patternFactsFood": "Food delivery: {orders} {unit, select, one{order} other{orders}} a week, mostly {hours}",
+  "@patternFactsFood": {
+    "description": "Pattern facts: food orders a week and the busiest hours.",
+    "placeholders": {
+      "orders": {"type": "String"},
+      "unit": {"type": "String"},
+      "hours": {"type": "String"}
+    }
+  },
+  "patternFactsQuick": "Quick delivery: {orders} {unit, select, one{order} other{orders}} a week, usually {amount} each",
+  "@patternFactsQuick": {
+    "description": "Pattern facts: quick-delivery orders a week and the usual basket.",
+    "placeholders": {
+      "orders": {"type": "String"},
+      "unit": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "patternFactsDayParts": "Most of your spending is in the {part, select, morning{morning} afternoon{afternoon} evening{evening} other{night}}: {percent}% of it. {weekend}% falls on weekends.",
+  "@patternFactsDayParts": {
+    "description": "Pattern facts: the busiest part of the day and the weekend share.",
+    "placeholders": {
+      "part": {"type": "String"},
+      "percent": {"type": "int"},
+      "weekend": {"type": "int"}
+    }
+  },
+  "patternsTitle": "Your patterns",
+  "@patternsTitle": {"description": "Insights: heading of the habits Fincy noticed."},
+  "patternsLoading": "Looking for your patterns",
+  "@patternsLoading": {"description": "Insights: patterns are loading."},
+  "patternsEmptyTitle": "No patterns yet",
+  "@patternsEmptyTitle": {"description": "Insights: no habits found yet."},
+  "patternsEmptyMessage": "As you spend, Fincy learns your routines. When it spots one, it asks you here.",
+  "@patternsEmptyMessage": {"description": "Insights: why there are no patterns yet."},
+  "patternsErrorTitle": "Could not load your patterns",
+  "@patternsErrorTitle": {"description": "Insights: patterns failed to load."},
+  "patternsErrorMessage": "Something went wrong on this phone. Try again.",
+  "@patternsErrorMessage": {"description": "Insights: patterns failed to load."},
+  "patternStatusSuggested": "Needs your OK",
+  "@patternStatusSuggested": {"description": "Pattern card status: waiting for Yes or Not this."},
+  "patternStatusConfirmed": "Auto-categorising",
+  "@patternStatusConfirmed": {"description": "Pattern card status: the pattern is applied."},
+  "patternStatusOff": "Turned off",
+  "@patternStatusOff": {"description": "Pattern card status: the pattern is no longer applied."},
+  "patternGoesTo": "Goes to {category}",
+  "@patternGoesTo": {
+    "description": "Pattern card: the category its payments get.",
+    "placeholders": {"category": {"type": "String"}}
+  },
+  "patternYes": "Yes",
+  "@patternYes": {"description": "Pattern card button: apply this pattern."},
+  "patternNotThis": "Not this",
+  "@patternNotThis": {"description": "Pattern card button: dismiss this pattern."},
+  "patternTurnOff": "Turn off",
+  "@patternTurnOff": {"description": "Pattern card button: stop applying this pattern."},
+  "inboxPatternTitle": "New pattern: {pattern}",
+  "@inboxPatternTitle": {
+    "description": "Inbox: Fincy noticed a routine.",
+    "placeholders": {"pattern": {"type": "String"}}
+  },
+  "inboxPatternBody": "Open Insights to say yes or no.",
+  "@inboxPatternBody": {"description": "Inbox: what to do about a new pattern."},
+  "notifyPatterns": "Your patterns",
+  "notifyPatternsSub": "A routine Fincy wants you to confirm"
 }

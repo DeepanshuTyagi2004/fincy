@@ -123,7 +123,8 @@ void main() {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, initialLocation: '/insights');
       expect(find.text('Nothing to show yet'), findsOneWidget);
-      expect(find.byType(EmptyState), findsOneWidget);
+      // The second is "Your patterns", which has nothing yet either.
+      expect(find.byType(EmptyState), findsNWidgets(2));
       expect(find.byType(CategoryBreakdown), findsNothing);
     });
 

@@ -72,21 +72,58 @@ Future<CategoryChoice?> showCategorySheet(
               style: text.bodySmall!.copyWith(color: colors.text3),
             ),
             const SizedBox(height: Space.s8),
-            for (final category in kCategories)
-              ListRow(
-                key: ValueKey('cat-$category'),
-                icon: categoryIcon(category),
-                title: categoryLabel(l10n, category),
-                trailing: category == entry.category
-                    ? Icon(Icons.radio_button_checked, color: colors.accent)
-                    : Icon(Icons.radio_button_unchecked, color: colors.text3),
-                onTap: () => Navigator.of(
-                  sheet,
-                ).pop((category: category, always: always)),
-              ),
+            _CategoryRows(
+              current: entry.category,
+              onPick: (category) =>
+                  Navigator.of(sheet).pop((category: category, always: always)),
+            ),
           ],
         );
       },
     ),
   );
+}
+
+/// Lets the user pick one category when there is no payment to show, such as
+/// for a pattern with no suggested category. Resolves with the category key,
+/// or null when dismissed.
+Future<String?> showCategoryPicker(BuildContext context) {
+  final l10n = AppLocalizations.of(context);
+  return showFincyBottomSheet<String>(
+    context,
+    title: l10n.splitsCategoryTitle,
+    builder: (sheet) => _CategoryRows(
+      current: null,
+      onPick: (category) => Navigator.of(sheet).pop(category),
+    ),
+  );
+}
+
+/// One row per category, [current] marked.
+class _CategoryRows extends StatelessWidget {
+  const _CategoryRows({required this.current, required this.onPick});
+
+  final String? current;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final category in kCategories)
+          ListRow(
+            key: ValueKey('cat-$category'),
+            icon: categoryIcon(category),
+            title: categoryLabel(l10n, category),
+            trailing: category == current
+                ? Icon(Icons.radio_button_checked, color: colors.accent)
+                : Icon(Icons.radio_button_unchecked, color: colors.text3),
+            onTap: () => onPick(category),
+          ),
+      ],
+    );
+  }
 }

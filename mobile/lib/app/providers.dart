@@ -21,6 +21,13 @@ final ledgerProvider = StreamProvider<List<LedgerEntry>>(
   retry: (_, _) => null,
 );
 
+/// The behaviour patterns Fincy noticed, with the user's answers (never the
+/// dismissed ones). No automatic retry, like [ledgerProvider].
+final patternsProvider = StreamProvider<List<PatternCandidate>>(
+  (ref) => ref.watch(engineProvider).watchPatterns(),
+  retry: (_, _) => null,
+);
+
 /// Where the first-run flag and the keys live. Overridden at start.
 final keyStoreProvider = Provider<KeyStore>(
   (ref) => throw UnimplementedError('keyStoreProvider must be overridden'),

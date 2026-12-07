@@ -2848,23 +2848,143 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionsUnsureOnly => 'Unsure';
 
   @override
-  String get patternNameRides => 'rides';
-
-  @override
-  String get patternNameRegularPayee => 'regular payments';
-
-  @override
-  String get patternNameRecurring => 'recurring payments';
-
-  @override
-  String get patternNameFoodDelivery => 'food orders';
-
-  @override
-  String get patternNameQuickCommerce => 'quick delivery orders';
-
-  @override
-  String get patternNameDayParts => 'daily routine';
-
-  @override
   String get txnSaveFailed => 'Could not save that. Try again.';
+
+  @override
+  String patternTitleRides(String days, String part) {
+    String _temp0 = intl.Intl.selectLogic(days, {
+      'weekday': 'Weekday',
+      'weekend': 'Weekend',
+      'daily': 'Daily',
+      'other': 'Regular',
+    });
+    String _temp1 = intl.Intl.selectLogic(part, {
+      'morning': 'morning',
+      'other': 'evening',
+    });
+    return '$_temp0 $_temp1 rides';
+  }
+
+  @override
+  String get patternTitleRegularPayee => 'Regular payments';
+
+  @override
+  String get patternTitleRecurring => 'Recurring payments';
+
+  @override
+  String get patternTitleFoodDelivery => 'Food delivery';
+
+  @override
+  String get patternTitleQuickCommerce => 'Quick delivery';
+
+  @override
+  String get patternTitleDayParts => 'Daily routine';
+
+  @override
+  String patternFactsPayments(int count, String range, String hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '$count payment',
+    );
+    return '$_temp0 · usually $range · $hours';
+  }
+
+  @override
+  String patternFactsRecurring(int count, String range) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '$count payment',
+    );
+    return '$_temp0 · usually $range';
+  }
+
+  @override
+  String patternFactsFood(String orders, String unit, String hours) {
+    String _temp0 = intl.Intl.selectLogic(unit, {
+      'one': 'order',
+      'other': 'orders',
+    });
+    return 'Food delivery: $orders $_temp0 a week, mostly $hours';
+  }
+
+  @override
+  String patternFactsQuick(String orders, String unit, String amount) {
+    String _temp0 = intl.Intl.selectLogic(unit, {
+      'one': 'order',
+      'other': 'orders',
+    });
+    return 'Quick delivery: $orders $_temp0 a week, usually $amount each';
+  }
+
+  @override
+  String patternFactsDayParts(String part, int percent, int weekend) {
+    String _temp0 = intl.Intl.selectLogic(part, {
+      'morning': 'morning',
+      'afternoon': 'afternoon',
+      'evening': 'evening',
+      'other': 'night',
+    });
+    return 'Most of your spending is in the $_temp0: $percent% of it. $weekend% falls on weekends.';
+  }
+
+  @override
+  String get patternsTitle => 'Your patterns';
+
+  @override
+  String get patternsLoading => 'Looking for your patterns';
+
+  @override
+  String get patternsEmptyTitle => 'No patterns yet';
+
+  @override
+  String get patternsEmptyMessage =>
+      'As you spend, Fincy learns your routines. When it spots one, it asks you here.';
+
+  @override
+  String get patternsErrorTitle => 'Could not load your patterns';
+
+  @override
+  String get patternsErrorMessage =>
+      'Something went wrong on this phone. Try again.';
+
+  @override
+  String get patternStatusSuggested => 'Needs your OK';
+
+  @override
+  String get patternStatusConfirmed => 'Auto-categorising';
+
+  @override
+  String get patternStatusOff => 'Turned off';
+
+  @override
+  String patternGoesTo(String category) {
+    return 'Goes to $category';
+  }
+
+  @override
+  String get patternYes => 'Yes';
+
+  @override
+  String get patternNotThis => 'Not this';
+
+  @override
+  String get patternTurnOff => 'Turn off';
+
+  @override
+  String inboxPatternTitle(String pattern) {
+    return 'New pattern: $pattern';
+  }
+
+  @override
+  String get inboxPatternBody => 'Open Insights to say yes or no.';
+
+  @override
+  String get notifyPatterns => 'Your patterns';
+
+  @override
+  String get notifyPatternsSub => 'A routine Fincy wants you to confirm';
 }
