@@ -14,6 +14,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import 'budget_amount.dart';
 import 'budget_providers.dart';
+import '../../widgets/fincy_card.dart';
 
 /// The new-budget screen: a monthly limit in rupees and what it applies to.
 /// Free users can set the overall budget only; a category choice opens the
@@ -121,12 +122,8 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
                     padding: const EdgeInsets.symmetric(vertical: Space.s8),
                     child: Row(
                       children: [
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: colors.glass,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: colors.glassLine),
-                          ),
+                        FincyCard(
+                          radius: Radii.pill,
                           child: SizedBox.square(
                             dimension: Space.minTarget,
                             child: BackButton(onPressed: _leave),
@@ -188,49 +185,45 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
           // end up right above the keyboard. The line on top marks where the
           // choices scroll under, so a half-shown chip reads as scrolled,
           // not clipped.
-          DecoratedBox(
+          FincyCard(
             key: const ValueKey('budget-new-bar'),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: colors.glassLine)),
+            flatBottom: true,
+            padding: const EdgeInsets.fromLTRB(
+              Space.screen,
+              Space.s12,
+              Space.screen,
+              Space.s24,
             ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s12,
-                Space.screen,
-                Space.s24,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: _amount,
-                    autofocus: true,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                    ],
-                    style: text.headlineMedium,
-                    decoration: InputDecoration(
-                      labelText: l10n.budgetNewAmountLabel,
-                      prefixText: '₹ ',
-                      errorText: error,
-                    ),
-                    onChanged: (_) => setState(() {
-                      _invalid = false;
-                      _failed = false;
-                    }),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _amount,
+                  autofocus: true,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                  const SizedBox(height: Space.s16),
-                  FincyButton(
-                    label: l10n.budgetNewSave,
-                    onPressed: _save,
-                    loading: _saving,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                  ],
+                  style: text.headlineMedium,
+                  decoration: InputDecoration(
+                    labelText: l10n.budgetNewAmountLabel,
+                    prefixText: '₹ ',
+                    errorText: error,
                   ),
-                ],
-              ),
+                  onChanged: (_) => setState(() {
+                    _invalid = false;
+                    _failed = false;
+                  }),
+                ),
+                const SizedBox(height: Space.s16),
+                FincyButton(
+                  label: l10n.budgetNewSave,
+                  onPressed: _save,
+                  loading: _saving,
+                ),
+              ],
             ),
           ),
         ],
@@ -264,39 +257,32 @@ class _Choice extends StatelessWidget {
       excludeSemantics: true,
       label: label,
       onTap: onTap,
-      child: Material(
-        color: selected ? colors.accent : colors.glass,
-        shape: StadiumBorder(
-          side: BorderSide(color: selected ? colors.accent : colors.glassLine),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Space.minTarget),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.s16),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (locked) ...[
-                    Icon(
-                      Icons.lock_outline,
-                      size: Sizes.pillIcon,
-                      color: colors.text3,
-                    ),
-                    const SizedBox(width: Space.s8),
-                  ],
-                  Flexible(
-                    child: Text(
-                      label,
-                      style: text.labelLarge!.copyWith(
-                        color: selected ? colors.onAccent : colors.text,
-                      ),
-                    ),
+      child: FincyCard(
+        radius: Radii.pill,
+        selected: selected,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.minTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.s16),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (locked) ...[
+                  Icon(
+                    Icons.lock_outline,
+                    size: Sizes.pillIcon,
+                    color: colors.text3,
                   ),
+                  const SizedBox(width: Space.s8),
                 ],
-              ),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: text.labelLarge!.copyWith(color: colors.text),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

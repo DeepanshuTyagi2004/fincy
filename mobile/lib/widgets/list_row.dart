@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/tokens.dart';
+import 'fincy_card.dart';
 
 /// A list row (the prototype's `.tx`): round icon tile, title and subtitle that
 /// truncate with an ellipsis, and a trailing widget (usually an `AmountText`)
@@ -41,12 +42,8 @@ class ListRow extends StatelessWidget {
           builder: (context, box) => Row(
             children: [
               if (icon != null) ...[
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.surface2,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.line),
-                  ),
+                FincyCard(
+                  radius: Radii.pill,
                   child: SizedBox.square(
                     dimension: Sizes.tile,
                     child: Icon(icon, color: colors.text, size: Sizes.tileIcon),

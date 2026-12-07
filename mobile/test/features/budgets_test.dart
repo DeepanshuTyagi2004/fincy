@@ -6,7 +6,7 @@ import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/budgets/budget_amount.dart';
 import 'package:fincy/features/budgets/budget_providers.dart';
 import 'package:fincy/app/theme/tokens.dart';
-import 'package:fincy/widgets/glass_panel.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -99,11 +99,11 @@ void main() {
       final panel = tester.getRect(
         find.ancestor(
           of: find.text('Groceries'),
-          matching: find.byType(GlassPanel),
+          matching: find.byType(FincyCard),
         ),
       );
-      // Panel padding is 16: the amount ends at the inner edge.
-      expect(panel.right - left.right, lessThanOrEqualTo(Space.s16 + 1));
+      // Panel padding is 20 (#80): the amount ends at the inner edge.
+      expect(panel.right - left.right, lessThanOrEqualTo(LitTokens.padX + 1));
       final title = find.byTooltip('Add a budget');
       final top = tester.getTopLeft(title).dy;
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -100));
@@ -337,10 +337,11 @@ void main() {
       expect(780 - 300 - save.bottom, lessThan(80));
       // The chips scroll under a lined bar; the back button scrolls with
       // them instead of pinning a second clip edge at the top.
-      final bar = tester.widget<DecoratedBox>(
+      // The bar is a lit surface (#80) whose ring lines its top edge.
+      final bar = tester.widget<FincyCard>(
         find.byKey(const ValueKey('budget-new-bar')),
       );
-      expect((bar.decoration as BoxDecoration).border, isNotNull);
+      expect(bar.flatBottom, isTrue);
       expect(
         find.ancestor(
           of: find.byType(BackButton),

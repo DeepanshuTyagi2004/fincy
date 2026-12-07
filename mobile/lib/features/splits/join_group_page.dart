@@ -8,7 +8,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import 'invites.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
@@ -87,8 +87,8 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  GlassPanel(
-                    padding: const EdgeInsets.all(Space.s16),
+                  FincyCard(
+                    padding: FincyCard.inset,
                     child: TextField(
                       controller: _code,
                       autofocus: true,

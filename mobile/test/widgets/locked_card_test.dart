@@ -119,13 +119,15 @@ void main() {
   });
 
   for (final dark in [true, false]) {
-    testWidgets('veil scales the glass alpha (dark: $dark)', (tester) async {
+    testWidgets('veil is the card colour over the preview (dark: $dark)', (
+      tester,
+    ) async {
       await pumpFincy(tester, _card(), dark: dark, disableAnimations: true);
-      final glass = (dark ? FincyColors.dark : FincyColors.light).glass;
+      final card = (dark ? FincyColors.dark : FincyColors.light).litCard.top;
       final veil = tester
           .widgetList<ColoredBox>(find.byType(ColoredBox))
           .map((b) => b.color)
-          .where((c) => c.a == glass.a * .55 && c.r == glass.r);
+          .where((c) => c == card.withValues(alpha: .55));
       expect(veil, isNotEmpty);
     });
   }

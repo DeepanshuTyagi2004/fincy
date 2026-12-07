@@ -12,7 +12,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/satellite.dart';
 import '../../widgets/section_header.dart';
@@ -152,7 +152,7 @@ class _Content extends StatelessWidget {
             const SizedBox(height: Space.s24),
             SectionHeader(title: l10n.splitsHistory),
             const SizedBox(height: Space.s12),
-            GlassPanel(
+            FincyCard(
               child: Column(
                 children: separated([
                   for (final e in person.history)

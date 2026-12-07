@@ -12,7 +12,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
@@ -154,7 +154,7 @@ class _Content extends StatelessWidget {
           const SizedBox(height: Space.s24),
           SectionHeader(title: l10n.splitsMembers),
           const SizedBox(height: Space.s12),
-          GlassPanel(
+          FincyCard(
             child: Column(
               children: separated([
                 for (final m in others)
@@ -187,10 +187,10 @@ class _Content extends StatelessWidget {
           const SizedBox(height: Space.s24),
           SectionHeader(title: l10n.splitsExpenses),
           const SizedBox(height: Space.s12),
-          GlassPanel(
+          FincyCard(
             child: group.expenses.isEmpty
                 ? Padding(
-                    padding: const EdgeInsets.all(Space.s16),
+                    padding: FincyCard.inset,
                     child: Text(
                       l10n.splitsNoExpenses,
                       style: text.bodyMedium!.copyWith(color: colors.text3),
@@ -200,12 +200,8 @@ class _Content extends StatelessWidget {
                     children: separated([
                       for (final e in group.expenses)
                         OrbRow(
-                          leading: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: colors.surface2,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: colors.line),
-                            ),
+                          leading: FincyCard(
+                            radius: Radii.pill,
                             child: SizedBox.square(
                               dimension: SplitsTokens.rowOrb,
                               child: Icon(

@@ -13,7 +13,7 @@ import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/states.dart';
@@ -117,86 +117,88 @@ class _RulesPageState extends ConsumerState<RulesPage> {
       builder: (rules) {
         final fromYou = rules.where((r) => r.source == 'you').length;
         return ProfileFrame(
-        title: l10n.rulesTitle,
-        children: [
-          DotRingHero(
-            total: ProfileTokens.ringDots,
-            lit: rules.length.clamp(0, ProfileTokens.ringDots),
-            value: '${rules.length}',
-            caption: l10n.profileRulesRing,
-          ),
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.rulesHead,
-              textAlign: TextAlign.center,
-              style: text.headlineMedium,
+          title: l10n.rulesTitle,
+          children: [
+            DotRingHero(
+              total: ProfileTokens.ringDots,
+              lit: rules.length.clamp(0, ProfileTokens.ringDots),
+              value: '${rules.length}',
+              caption: l10n.profileRulesRing,
             ),
-          ),
-          Text(
-            l10n.rulesIntro,
-            textAlign: TextAlign.center,
-            style: text.bodyMedium!.copyWith(color: colors.text2),
-          ),
-          const SizedBox(height: Space.s12),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: Space.s8,
-            runSpacing: Space.s8,
-            children: [
-              FincyPill(label: l10n.rulesCount(rules.length)),
-              FincyPill(label: l10n.rulesFromYou(fromYou)),
-              FincyPill(label: l10n.rulesSharedCount(rules.length - fromYou)),
-            ],
-          ),
-          const SizedBox(height: Space.s16),
-          if (rules.isEmpty)
-            GlassPanel(
-              padding: const EdgeInsets.all(Space.s16),
-              child: Text(l10n.rulesEmpty, style: text.bodyMedium),
-            )
-          else
-            for (final r in rules) ...[
-              _RuleCard(
-                rule: r,
-                onEdit: () => _edit(r),
-                onRemove: () async {
-                  final ok = await runGuarded(
-                    context,
-                    () => ref.read(engineProvider).removeRule(r.pattern),
-                  );
-                  if (ok) ref.invalidate(rulesProvider);
-                },
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.rulesHead,
+                textAlign: TextAlign.center,
+                style: text.headlineMedium,
               ),
-              const SizedBox(height: Space.s12),
-            ],
-          const SizedBox(height: Space.s24),
-          Semantics(
-            header: true,
-            child: Text(l10n.rulesAddTitle, style: text.titleMedium),
-          ),
-          const SizedBox(height: Space.s8),
-          TextField(
-            controller: _pattern,
-            decoration: InputDecoration(labelText: l10n.rulesPatternLabel),
-          ),
-          const SizedBox(height: Space.s12),
-          Wrap(
-            spacing: Space.s8,
-            runSpacing: Space.s8,
-            children: [
-              for (final key in kCategories)
-                ChoiceChip(
-                  label: Text(categoryLabel(AppLocalizations.of(context), key)),
-                  selected: key == _category,
-                  onSelected: (_) => setState(() => _category = key),
+            ),
+            Text(
+              l10n.rulesIntro,
+              textAlign: TextAlign.center,
+              style: text.bodyMedium!.copyWith(color: colors.text2),
+            ),
+            const SizedBox(height: Space.s12),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: Space.s8,
+              runSpacing: Space.s8,
+              children: [
+                FincyPill(label: l10n.rulesCount(rules.length)),
+                FincyPill(label: l10n.rulesFromYou(fromYou)),
+                FincyPill(label: l10n.rulesSharedCount(rules.length - fromYou)),
+              ],
+            ),
+            const SizedBox(height: Space.s16),
+            if (rules.isEmpty)
+              FincyCard(
+                padding: FincyCard.inset,
+                child: Text(l10n.rulesEmpty, style: text.bodyMedium),
+              )
+            else
+              for (final r in rules) ...[
+                _RuleCard(
+                  rule: r,
+                  onEdit: () => _edit(r),
+                  onRemove: () async {
+                    final ok = await runGuarded(
+                      context,
+                      () => ref.read(engineProvider).removeRule(r.pattern),
+                    );
+                    if (ok) ref.invalidate(rulesProvider);
+                  },
                 ),
-            ],
-          ),
-          const SizedBox(height: Space.s16),
-          FincyButton(label: l10n.rulesAdd, onPressed: _add),
-        ],
-      );
+                const SizedBox(height: Space.s12),
+              ],
+            const SizedBox(height: Space.s24),
+            Semantics(
+              header: true,
+              child: Text(l10n.rulesAddTitle, style: text.titleMedium),
+            ),
+            const SizedBox(height: Space.s8),
+            TextField(
+              controller: _pattern,
+              decoration: InputDecoration(labelText: l10n.rulesPatternLabel),
+            ),
+            const SizedBox(height: Space.s12),
+            Wrap(
+              spacing: Space.s8,
+              runSpacing: Space.s8,
+              children: [
+                for (final key in kCategories)
+                  ChoiceChip(
+                    label: Text(
+                      categoryLabel(AppLocalizations.of(context), key),
+                    ),
+                    selected: key == _category,
+                    onSelected: (_) => setState(() => _category = key),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Space.s16),
+            FincyButton(label: l10n.rulesAdd, onPressed: _add),
+          ],
+        );
       },
     );
   }
@@ -221,8 +223,8 @@ class _RuleCard extends StatelessWidget {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final mine = rule.source == 'you';
-    return GlassPanel(
-      padding: const EdgeInsets.all(Space.s16),
+    return FincyCard(
+      padding: FincyCard.inset,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -300,120 +302,122 @@ class YearPage extends ConsumerWidget {
       title: l10n.yearTitle,
       provider: ledgerProvider,
       builder: (entries) => asyncFrame(
-      context,
-      ref,
-      title: l10n.yearTitle,
-      provider: overallBudgetProvider,
-      builder: (budget) {
-        if (budget <= 0) {
-          return ProfileFrame.state(
+        context,
+        ref,
+        title: l10n.yearTitle,
+        provider: overallBudgetProvider,
+        builder: (budget) {
+          if (budget <= 0) {
+            return ProfileFrame.state(
+              title: l10n.yearTitle,
+              state: EmptyState(
+                icon: Icons.grid_view_outlined,
+                title: l10n.yearEmptyTitle,
+                message: l10n.yearEmptyMessage,
+                actionLabel: l10n.yearEmptyAction,
+                onAction: () => context.go(Routes.budgets),
+              ),
+            );
+          }
+          final data = yearData(entries, budget, ref.watch(nowProvider));
+          Color colour(DayState s) => switch (s) {
+            DayState.under => colors.accent,
+            DayState.over => colors.text2,
+            DayState.untracked || DayState.future => colors.dmOff,
+          };
+          return ProfileFrame(
             title: l10n.yearTitle,
-            state: EmptyState(
-              icon: Icons.grid_view_outlined,
-              title: l10n.yearEmptyTitle,
-              message: l10n.yearEmptyMessage,
-              actionLabel: l10n.yearEmptyAction,
-              onAction: () => context.go(Routes.budgets),
-            ),
-          );
-        }
-        final data = yearData(entries, budget, ref.watch(nowProvider));
-        Color colour(DayState s) => switch (s) {
-          DayState.under => colors.accent,
-          DayState.over => colors.text2,
-          DayState.untracked || DayState.future => colors.dmOff,
-        };
-        return ProfileFrame(
-          title: l10n.yearTitle,
-          children: [
-            DotRingHero(
-              total: ProfileTokens.ringDots,
-              lit: data.trackedDays == 0
-                  ? 0
-                  : (ProfileTokens.ringDots *
-                            data.underDays /
-                            data.trackedDays)
-                        .ceil(),
-              value: '${data.underDays}',
-              caption: l10n.profileRingOf(data.trackedDays),
-            ),
-            Semantics(
-              container: true,
-              child: Text(
-                l10n.yearUnder(data.underDays, data.trackedDays),
-                textAlign: TextAlign.center,
-                style: text.headlineMedium,
+            children: [
+              DotRingHero(
+                total: ProfileTokens.ringDots,
+                lit: data.trackedDays == 0
+                    ? 0
+                    : (ProfileTokens.ringDots *
+                              data.underDays /
+                              data.trackedDays)
+                          .ceil(),
+                value: '${data.underDays}',
+                caption: l10n.profileRingOf(data.trackedDays),
               ),
-            ),
-            const SizedBox(height: Space.s16),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _StatTile(
-                      label: l10n.yearBestMonthLabel,
-                      value: l10n.yearBestMonthValue(
-                        _monthName(context, data.bestMonth),
-                        data.bestMonthUnder,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: Space.s12),
-                  Expanded(
-                    child: _StatTile(
-                      label: l10n.yearLongestStreakLabel,
-                      value: l10n.yearStreakValue(data.longestStreak),
-                    ),
-                  ),
-                ],
+              Semantics(
+                container: true,
+                child: Text(
+                  l10n.yearUnder(data.underDays, data.trackedDays),
+                  textAlign: TextAlign.center,
+                  style: text.headlineMedium,
+                ),
               ),
-            ),
-            const SizedBox(height: Space.s12),
-            ExcludeSemantics(
-              child: GlassPanel(
-                padding: const EdgeInsets.all(Space.s16),
+              const SizedBox(height: Space.s16),
+              IntrinsicHeight(
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final m in data.months)
-                      Column(
-                        children: [
-                          Text(
-                            DateFormat.MMM(
-                              Localizations.localeOf(context).toString(),
-                            ).format(DateTime.utc(m.year, m.month)),
-                            style: text.labelSmall,
-                          ),
-                          const SizedBox(height: Space.s4),
-                          for (final d in m.days)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: Space.s4),
-                              child: SizedBox.square(
-                                dimension: ProfileTokens.yearDot,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: colour(d),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
+                    Expanded(
+                      child: _StatTile(
+                        label: l10n.yearBestMonthLabel,
+                        value: l10n.yearBestMonthValue(
+                          _monthName(context, data.bestMonth),
+                          data.bestMonthUnder,
+                        ),
                       ),
+                    ),
+                    const SizedBox(width: Space.s12),
+                    Expanded(
+                      child: _StatTile(
+                        label: l10n.yearLongestStreakLabel,
+                        value: l10n.yearStreakValue(data.longestStreak),
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: Space.s12),
-            Text(
-              l10n.yearLegend,
-              style: text.bodySmall!.copyWith(color: colors.text3),
-            ),
-          ],
-        );
-      },
+              const SizedBox(height: Space.s12),
+              ExcludeSemantics(
+                child: FincyCard(
+                  padding: FincyCard.inset,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final m in data.months)
+                        Column(
+                          children: [
+                            Text(
+                              DateFormat.MMM(
+                                Localizations.localeOf(context).toString(),
+                              ).format(DateTime.utc(m.year, m.month)),
+                              style: text.labelSmall,
+                            ),
+                            const SizedBox(height: Space.s4),
+                            for (final d in m.days)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: Space.s4,
+                                ),
+                                child: SizedBox.square(
+                                  dimension: ProfileTokens.yearDot,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: colour(d),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: Space.s12),
+              Text(
+                l10n.yearLegend,
+                style: text.bodySmall!.copyWith(color: colors.text3),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -430,8 +434,8 @@ class _StatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return MergeSemantics(
-      child: GlassPanel(
-        padding: const EdgeInsets.all(Space.s16),
+      child: FincyCard(
+        padding: FincyCard.inset,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

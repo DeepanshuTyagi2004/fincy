@@ -11,7 +11,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import 'invites.dart';
@@ -179,8 +179,8 @@ class _Code extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Space.s16),
-          GlassPanel(
-            padding: const EdgeInsets.all(Space.s24),
+          FincyCard(
+            padding: FincyCard.inset,
             child: SizedBox(
               width: double.infinity,
               child: Column(

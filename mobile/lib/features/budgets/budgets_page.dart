@@ -18,7 +18,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/section_header.dart';
@@ -72,12 +72,8 @@ class BudgetsPage extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: Space.s12),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.glass,
-                shape: BoxShape.circle,
-                border: Border.all(color: colors.glassLine),
-              ),
+            FincyCard(
+              radius: Radii.pill,
               child: IconButton(
                 tooltip: l10n.budgetsAdd,
                 constraints: const BoxConstraints(
@@ -173,8 +169,8 @@ class _BudgetList extends StatelessWidget {
             const SizedBox(height: Space.s8),
             Entrance(
               index: 2,
-              child: GlassPanel(
-                padding: const EdgeInsets.symmetric(horizontal: Space.s16),
+              child: FincyCard(
+                padding: const EdgeInsets.symmetric(horizontal: LitTokens.padX),
                 child: Column(
                   children: [
                     for (var i = 0; i < categories.length; i++) ...[
@@ -242,8 +238,8 @@ class _OverallGauge extends StatelessWidget {
           '${l10n.budgetsOverallTitle}, ${_spentOfLimit(l10n, usage)}, '
           '$remaining',
       excludeSemantics: true,
-      child: GlassPanel(
-        padding: const EdgeInsets.all(Space.s16),
+      child: FincyCard(
+        padding: FincyCard.inset,
         child: Column(
           children: [
             _Gauge(
@@ -479,12 +475,8 @@ class _CategoryRow extends StatelessWidget {
             LayoutBuilder(
               builder: (context, box) => Row(
                 children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.surface2,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: colors.line),
-                    ),
+                  FincyCard(
+                    radius: Radii.pill,
                     child: SizedBox.square(
                       dimension: Sizes.tile,
                       child: Icon(
@@ -507,7 +499,10 @@ class _CategoryRow extends StatelessWidget {
                         ),
                         Text(
                           _spentOfLimit(l10n, usage),
-                          style: text.bodySmall!.copyWith(color: colors.text2),
+                          style: text.bodySmall!.copyWith(
+                            color: colors.text2,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ],
                     ),
@@ -538,6 +533,9 @@ class _CategoryRow extends StatelessWidget {
                             textAlign: TextAlign.end,
                             style: text.titleSmall!.copyWith(
                               color: over ? colors.error : colors.text,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ),

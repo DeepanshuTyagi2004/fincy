@@ -9,7 +9,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'pending_people.dart';
@@ -153,8 +153,8 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            GlassPanel(
-              padding: const EdgeInsets.all(Space.s16),
+            FincyCard(
+              padding: FincyCard.inset,
               child: TextField(
                 controller: _group,
                 textCapitalization: TextCapitalization.sentences,
@@ -188,8 +188,8 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
             ],
             if (_adding) ...[
               const SizedBox(height: Space.s12),
-              GlassPanel(
-                padding: const EdgeInsets.all(Space.s16),
+              FincyCard(
+                padding: FincyCard.inset,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

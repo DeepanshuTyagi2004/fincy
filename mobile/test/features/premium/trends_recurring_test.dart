@@ -5,7 +5,7 @@ import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/premium/recurring_page.dart';
 import 'package:fincy/features/premium/trends_data.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
-import 'package:fincy/widgets/glass_panel.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/widgets/locked_card.dart';
 import 'package:fincy/widgets/rings.dart';
 import 'package:fincy/widgets/states.dart';
@@ -311,7 +311,13 @@ void main() {
       expect(find.text('No recurring payments yet'), findsOneWidget);
       // The rings hero keeps its place; the message is not a boxed card.
       expect(find.byType(Rings), findsOneWidget);
-      expect(find.byType(GlassPanel), findsNothing);
+      expect(
+        find.ancestor(
+          of: find.text('No recurring payments yet'),
+          matching: find.byType(FincyCard),
+        ),
+        findsNothing,
+      );
     });
 
     shellTest('loading and error with retry', (tester) async {

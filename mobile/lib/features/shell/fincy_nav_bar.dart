@@ -4,7 +4,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 
 const int _slots = 5;
 const int _plusSlot = 2;
@@ -32,7 +32,6 @@ class FincyNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.fincyColors;
     final l10n = AppLocalizations.of(context);
     final reduced = MediaQuery.disableAnimationsOf(context);
     final tabs = [
@@ -52,9 +51,8 @@ class FincyNavBar extends StatelessWidget {
         Space.s16,
         Space.s16,
       ),
-      child: GlassPanel(
+      child: FincyCard(
         radius: Radii.pill,
-        fill: colors.navGlass,
         child: LayoutBuilder(
           builder: (context, box) {
             // Space.s4 inset on each side of the track.
@@ -75,12 +73,10 @@ class FincyNavBar extends StatelessWidget {
                       slotOf(currentIndex) * slot +
                       (slot - width) / 2,
                   width: width,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.glass,
-                      borderRadius: BorderRadius.circular(Radii.pill),
-                      border: Border.all(color: colors.glassLine),
-                    ),
+                  child: const FincyCard(
+                    radius: Radii.pill,
+                    selected: true,
+                    child: SizedBox.expand(),
                   ),
                 ),
                 ConstrainedBox(
@@ -205,18 +201,9 @@ class _PlusButton extends StatelessWidget {
           onTap: onTap,
           child: RotationTransition(
             turns: turns,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.accent,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: colors.accent.withValues(alpha: Opacities.navGlow),
-                    blurRadius: Space.s24,
-                    offset: const Offset(0, Space.s8),
-                  ),
-                ],
-              ),
+            child: FincyCard(
+              radius: Radii.pill,
+              style: colors.litButton,
               child: SizedBox.square(
                 dimension: Sizes.fab,
                 child: Icon(Icons.add_rounded, color: colors.onAccent),

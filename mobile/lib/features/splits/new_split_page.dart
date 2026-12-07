@@ -12,7 +12,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../../app/format.dart';
@@ -21,6 +21,7 @@ import 'split_math.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
+import '../../widgets/fincy_segmented.dart';
 
 /// What the new-split screen starts with: a payment to split, or a group.
 class SplitNewArgs {
@@ -346,8 +347,8 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          GlassPanel(
-            padding: const EdgeInsets.all(Space.s16),
+          FincyCard(
+            padding: FincyCard.inset,
             child: Column(
               children: [
                 TextField(
@@ -432,8 +433,8 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
           ),
           if (_adding) ...[
             const SizedBox(height: Space.s12),
-            GlassPanel(
-              padding: const EdgeInsets.all(Space.s16),
+            FincyCard(
+              padding: FincyCard.inset,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -464,20 +465,19 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
             ),
           ],
           const SizedBox(height: Space.s24),
-          SegmentedButton<bool>(
-            segments: [
-              ButtonSegment(value: false, label: Text(l10n.splitsEqually)),
-              ButtonSegment(value: true, label: Text(l10n.splitsCustom)),
-            ],
-            selected: {_isCustom},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => setState(() {
-              _isCustom = s.first;
+          FincySegmented(
+            keyPrefix: 'split-mode',
+            labels: [l10n.splitsEqually, l10n.splitsCustom],
+            selected: _isCustom ? 1 : 0,
+            onChanged: (i) => setState(() {
+              final custom = i == 1;
+              if (custom == _isCustom) return;
+              _isCustom = custom;
               if (_isCustom) _resetCustom(people);
             }),
           ),
           const SizedBox(height: Space.s12),
-          GlassPanel(
+          FincyCard(
             child: Column(
               children: separated([
                 for (var i = 0; i < everyone.length; i++)

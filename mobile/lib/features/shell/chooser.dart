@@ -6,7 +6,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 
 /// Opening runs the card for 520 ms with the bottom row starting 40 ms later;
 /// closing is a 200 ms accelerate (MOTION.md §3). Durations are tokens.
@@ -76,8 +76,7 @@ class _ChooserState extends State<Chooser> {
         animation: _card,
         rise: Sizes.chooserCardRise,
         scaled: true,
-        child: GlassPanel(
-          kind: GlassKind.solid,
+        child: FincyCard(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -204,7 +203,6 @@ class _PayChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.fincyColors;
     final l10n = AppLocalizations.of(context);
     final payee = entry.counterparty ?? l10n.chooserUnknownPayee;
     final amount = formatRupees(entry.amount);
@@ -212,28 +210,21 @@ class _PayChip extends StatelessWidget {
       button: true,
       label: l10n.chooserRecentLabel(payee, amount),
       excludeSemantics: true,
-      child: Material(
-        color: colors.surface2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.tile),
-          side: BorderSide(color: colors.line),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Space.minTarget),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Space.s16,
-                vertical: Space.s12,
-              ),
-              child: Text(
-                '$payee · $amount',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
+      child: FincyCard(
+        radius: Radii.card,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.minTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: LitTokens.padX,
+              vertical: Space.s12,
+            ),
+            child: Text(
+              '$payee · $amount',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleSmall,
             ),
           ),
         ),
@@ -260,36 +251,29 @@ class _ActionPill extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: Material(
-        color: colors.surface2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.pill),
-          side: BorderSide(color: colors.line),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Space.minTarget),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Space.s12,
-                vertical: Space.s8,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: Space.s16, color: colors.text),
-                  const SizedBox(width: Space.s8),
-                  Flexible(
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
+      child: FincyCard(
+        radius: Radii.pill,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.minTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.s12,
+              vertical: Space.s8,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: Space.s16, color: colors.text),
+                const SizedBox(width: Space.s8),
+                Flexible(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleSmall,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

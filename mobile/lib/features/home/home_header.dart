@@ -12,6 +12,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/orb.dart';
 import '../inbox/inbox_store.dart';
 import 'ripple_pulse.dart';
+import '../../widgets/fincy_card.dart';
 
 /// The top of Home (prototype): the profile orb, the greeting and the user's
 /// name on the left, search and the inbox bell on the right. The orb pulses
@@ -117,32 +118,28 @@ class _HeaderButton extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: Material(
-        color: colors.glass,
-        shape: CircleBorder(side: BorderSide(color: colors.glassLine)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: SizedBox.square(
-            dimension: Space.minTarget,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Icon(icon, color: colors.text),
-                if (badge)
-                  Positioned(
-                    top: Space.s12,
-                    right: Space.s12,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.accent,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const SizedBox.square(dimension: Sizes.badgeDot),
+      child: FincyCard(
+        radius: Radii.pill,
+        onTap: onPressed,
+        child: SizedBox.square(
+          dimension: Space.minTarget,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(icon, color: colors.text),
+              if (badge)
+                Positioned(
+                  top: Space.s12,
+                  right: Space.s12,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.accent,
+                      shape: BoxShape.circle,
                     ),
+                    child: const SizedBox.square(dimension: Sizes.badgeDot),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         ),
       ),

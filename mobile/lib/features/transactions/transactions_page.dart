@@ -16,7 +16,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/dot_arc.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/rings.dart';
@@ -252,7 +252,7 @@ class _Filters extends StatelessWidget {
     final colors = context.fincyColors;
     final field = OutlineInputBorder(
       borderRadius: BorderRadius.circular(TxInboxTokens.searchRadius),
-      borderSide: BorderSide(color: colors.glassLine),
+      borderSide: BorderSide(color: colors.bg.withValues(alpha: 0)),
     );
 
     Widget pills(List<Widget> children) => SingleChildScrollView(
@@ -270,25 +270,24 @@ class _Filters extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-          child: TextField(
-            key: const ValueKey('transactions-search'),
-            controller: search,
-            autofocus: autofocus,
-            textInputAction: TextInputAction.search,
-            onChanged: onQuery,
-            decoration: InputDecoration(
-              hintText: l10n.transactionsSearchHint,
-              prefixIcon: Icon(Icons.search_rounded, color: colors.text3),
-              // A glass box (prototype `.sp-search`), not an underline.
-              filled: true,
-              fillColor: colors.glass,
-              border: field,
-              enabledBorder: field,
-              focusedBorder: field.copyWith(
-                borderSide: BorderSide(color: colors.accent),
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                vertical: Space.s12,
+          // A lit box (#80, prototype `.sp-search`), not an underline.
+          child: FincyCard(
+            radius: TxInboxTokens.searchRadius,
+            child: TextField(
+              key: const ValueKey('transactions-search'),
+              controller: search,
+              autofocus: autofocus,
+              textInputAction: TextInputAction.search,
+              onChanged: onQuery,
+              decoration: InputDecoration(
+                hintText: l10n.transactionsSearchHint,
+                prefixIcon: Icon(Icons.search_rounded, color: colors.text3),
+                border: field,
+                enabledBorder: field,
+                focusedBorder: field.copyWith(
+                  borderSide: BorderSide(color: colors.accent),
+                ),
+                contentPadding: const EdgeInsets.symmetric(vertical: Space.s12),
               ),
             ),
           ),
@@ -395,9 +394,9 @@ class _MonthCard extends StatelessWidget {
         right: Space.screen,
         top: Space.s8,
       ),
-      child: GlassPanel(
+      child: FincyCard(
         key: const ValueKey('transactions-month-card'),
-        padding: const EdgeInsets.all(Space.s16),
+        padding: FincyCard.inset,
         child: Row(
           children: [
             Semantics(
@@ -411,7 +410,8 @@ class _MonthCard extends StatelessWidget {
                   children: [
                     DotArc(
                       total: TxInboxTokens.monthArcDots,
-                      lit: (TxInboxTokens.monthArcDots * ist.day / days).round(),
+                      lit: (TxInboxTokens.monthArcDots * ist.day / days)
+                          .round(),
                       teal: 1,
                       radius: TxInboxTokens.monthArcRadius,
                     ),
@@ -476,7 +476,9 @@ class _InPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.accent.withValues(alpha: TxInboxTokens.inFillAlpha),
         borderRadius: BorderRadius.circular(Radii.pill),
-        border: Border.all(color: colors.accent.withValues(alpha: TxInboxTokens.inLineAlpha)),
+        border: Border.all(
+          color: colors.accent.withValues(alpha: TxInboxTokens.inLineAlpha),
+        ),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: Sizes.pillHeight),

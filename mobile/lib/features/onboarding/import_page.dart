@@ -18,7 +18,7 @@ import '../../widgets/dot_arc.dart';
 import '../../widgets/dot_digits.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../auth/auth_widgets.dart';
 import 'onboarding_flow.dart';
@@ -280,10 +280,9 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return GlassPanel(
-      kind: GlassKind.solid,
+    return FincyCard(
       radius: Radii.tile,
-      padding: const EdgeInsets.all(Space.s16),
+      padding: FincyCard.inset,
       child: Semantics(
         container: true,
         label: '$value $label',

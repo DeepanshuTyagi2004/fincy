@@ -9,7 +9,7 @@ import '../app/theme/tokens.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'dot_matrix.dart';
 import 'fincy_button.dart';
-import 'glass_panel.dart';
+import 'fincy_card.dart';
 import 'rings.dart';
 
 /// A Premium feature teaser (prototype `lockedCard`): a blurred [preview] of
@@ -40,12 +40,9 @@ class LockedCard extends StatelessWidget {
     final theme = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
     final compare = this.compare;
-    // Scale the glass alpha (prototype color-mix 55%); replacing it washes
-    // dark cards grey and hides the benefit text.
-    final veil = colors.glass.withValues(
-      alpha: colors.glass.a * LockTokens.veilAlpha,
-    );
-    return GlassPanel(
+    // The card's own colour over the blurred preview, so the text reads.
+    final veil = colors.litCard.top.withValues(alpha: LockTokens.veilAlpha);
+    return FincyCard(
       child: Stack(
         children: [
           Positioned.fill(
@@ -79,9 +76,7 @@ class LockedCard extends StatelessWidget {
               ),
             ),
           ),
-          Positioned.fill(
-            child: ColoredBox(color: veil),
-          ),
+          Positioned.fill(child: ColoredBox(color: veil)),
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: LockTokens.minHeight),
             child: Center(
@@ -96,12 +91,8 @@ class LockedCard extends StatelessWidget {
                       // The lock on its own dark tile (prototype `.tc`), so
                       // it reads over the rings and the blurred preview.
                       center: ExcludeSemantics(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: colors.surface2,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: colors.line),
-                          ),
+                        child: FincyCard(
+                          radius: Radii.pill,
                           child: SizedBox.square(
                             dimension: Sizes.tile,
                             child: Icon(
@@ -186,32 +177,27 @@ class _CompareChip extends StatelessWidget {
     return Semantics(
       label: '$label $value',
       excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.glass,
-          borderRadius: BorderRadius.circular(PremiumLockTokens.chipRadius),
-          border: Border.all(color: premium ? colors.accent : colors.glassLine),
+      child: FincyCard(
+        radius: PremiumLockTokens.chipRadius,
+        selected: premium,
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s12,
+          vertical: Space.s8,
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Space.s12,
-            vertical: Space.s8,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: theme.labelSmall!.copyWith(color: colors.text2),
+        // Label and value share one left edge (#80).
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: theme.labelSmall!.copyWith(color: colors.text2)),
+            Text(
+              value,
+              style: theme.titleMedium!.copyWith(
+                color: tint,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
-              Text(
-                value,
-                textAlign: TextAlign.center,
-                style: theme.titleMedium!.copyWith(color: tint),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

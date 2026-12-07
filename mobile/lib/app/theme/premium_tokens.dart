@@ -22,7 +22,6 @@ abstract final class PremiumTokens {
   static const double radio = 24;
   static const double radioDot = 10;
   static const double radioBorder = 2;
-  static const double planBorder = 1.5;
 
   /// Monthly dot chart on Trends.
   static const int barRows = 6;

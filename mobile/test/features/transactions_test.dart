@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/entries.dart';
 import '../support/pump_fincy.dart' show smallPhone;
 import '../support/shell_harness.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 
 const _tall = Size(390, 2000);
 final _premium = entitlementProvider.overrideWithValue(
@@ -245,12 +246,15 @@ void main() {
       expect(card, findsOneWidget);
     });
 
-    shellTest('the search is a glass box and the header scrolls away', (
+    shellTest('the search is a lit box and the header scrolls away', (
       tester,
     ) async {
       await open(tester);
+      expect(
+        find.ancestor(of: _search, matching: find.byType(FincyCard)),
+        findsOneWidget,
+      );
       final field = tester.widget<TextField>(_search);
-      expect(field.decoration!.filled, isTrue);
       expect(field.decoration!.enabledBorder, isA<OutlineInputBorder>());
       expect(
         find.ancestor(

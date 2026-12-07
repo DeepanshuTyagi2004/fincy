@@ -14,7 +14,7 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/dot_matrix.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/rings.dart';
@@ -89,9 +89,8 @@ class _TrendsBody extends ConsumerWidget {
               onAction: () => ref.invalidate(trendsProvider),
             ),
           ),
-          data: (months) => months.every(
-                (m) => m.spend.value == 0 && m.income.value == 0,
-              )
+          data: (months) =>
+              months.every((m) => m.spend.value == 0 && m.income.value == 0)
               ? const _TrendsEmpty()
               : _TrendsData(months: months),
         );
@@ -173,8 +172,8 @@ class _TrendsData extends StatelessWidget {
         const SizedBox(height: Space.s16),
         Entrance(
           index: 1,
-          child: GlassPanel(
-            padding: const EdgeInsets.all(Space.s16),
+          child: FincyCard(
+            padding: FincyCard.inset,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -247,8 +246,8 @@ class _TrendsData extends StatelessWidget {
         const SizedBox(height: Space.s16),
         Entrance(
           index: 2,
-          child: GlassPanel(
-            padding: const EdgeInsets.all(Space.s16),
+          child: FincyCard(
+            padding: FincyCard.inset,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -265,14 +264,22 @@ class _TrendsData extends StatelessWidget {
                   amount: current.income,
                   sign: AmountSign.income,
                   icon: Icons.south_west_rounded,
-                  lit: flowLitDots(current.income.value, flowMax, PremiumTokens.flowDots),
+                  lit: flowLitDots(
+                    current.income.value,
+                    flowMax,
+                    PremiumTokens.flowDots,
+                  ),
                 ),
                 _FlowRow(
                   label: l10n.trendsMoneyOut,
                   amount: current.spend,
                   sign: AmountSign.spend,
                   icon: Icons.north_east_rounded,
-                  lit: flowLitDots(current.spend.value, flowMax, PremiumTokens.flowDots),
+                  lit: flowLitDots(
+                    current.spend.value,
+                    flowMax,
+                    PremiumTokens.flowDots,
+                  ),
                 ),
                 _LeftOverRow(
                   label: l10n.trendsLeftOver,
@@ -415,9 +422,9 @@ class _LeftOverRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-              color: context.fincyColors.text2,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
           ),
         ),
         Flexible(

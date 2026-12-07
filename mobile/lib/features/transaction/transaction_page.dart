@@ -14,7 +14,7 @@ import '../../widgets/dot_matrix.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/states.dart';
 import '../../app/routes.dart';
@@ -34,7 +34,6 @@ class TransactionPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final ledger = ref.watch(ledgerProvider);
     // The More menu acts on the payment, so it shows only once there is one.
     final found = ledger.value?.where((e) => e.id == id).firstOrNull;
@@ -90,12 +89,8 @@ class TransactionPage extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.glass,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.glassLine),
-                  ),
+                FincyCard(
+                  radius: Radii.pill,
                   child: SizedBox.square(
                     dimension: Space.minTarget,
                     child: BackButton(
@@ -119,12 +114,8 @@ class TransactionPage extends ConsumerWidget {
                   ),
                 ),
                 if (found != null)
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.glass,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: colors.glassLine),
-                    ),
+                  FincyCard(
+                    radius: Radii.pill,
                     child: SizedBox.square(
                       dimension: Space.minTarget,
                       child: IconButton(
@@ -271,12 +262,8 @@ class _Detail extends StatelessWidget {
                   index: 0,
                   child: Column(
                     children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colors.surface2,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: colors.line),
-                        ),
+                      FincyCard(
+                        radius: Radii.pill,
                         child: SizedBox.square(
                           dimension: Sizes.heroTile,
                           child: Icon(
@@ -319,7 +306,7 @@ class _Detail extends StatelessWidget {
                 const SizedBox(height: Space.s24),
                 Entrance(
                   index: 1,
-                  child: GlassPanel(
+                  child: FincyCard(
                     child: Column(
                       children: [
                         _DetailRow(
@@ -454,7 +441,7 @@ class _DetailRow extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: Space.s16,
+            horizontal: LitTokens.padX,
             vertical: Space.s12,
           ),
           child: LayoutBuilder(
@@ -543,8 +530,8 @@ class _PayeeMonth extends StatelessWidget {
         : l10n.txnPayeeInMonth(payee, monthName(when.month, locale));
     final summary = l10n.txnPayeeSummary(formatRupees(total), count);
 
-    return GlassPanel(
-      padding: const EdgeInsets.all(Space.s16),
+    return FincyCard(
+      padding: FincyCard.inset,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -10,7 +10,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/count_up.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/pill.dart';
 
 /// The placeholder for an amount that could not be read.
@@ -52,9 +52,8 @@ class HeroCard extends StatelessWidget {
         ? ''
         : formatRupees(shown, paise: true).replaceFirst('₹', '');
 
-    return GlassPanel(
-      radius: Radii.hero,
-      fill: colors.heroGlass,
+    return FincyCard(
+      selected: true,
       padding: const EdgeInsets.symmetric(
         vertical: Space.s24,
         horizontal: Space.s16,

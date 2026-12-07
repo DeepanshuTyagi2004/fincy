@@ -4,7 +4,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import 'premium_header.dart';
 
 /// In-app terms: static placeholder text, labelled as such, until the legal
@@ -29,8 +29,8 @@ class TermsPage extends StatelessWidget {
                 Space.screen,
                 FincyContentInset.of(context) + Space.s16,
               ),
-              child: GlassPanel(
-                padding: const EdgeInsets.all(Space.s16),
+              child: FincyCard(
+                padding: FincyCard.inset,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

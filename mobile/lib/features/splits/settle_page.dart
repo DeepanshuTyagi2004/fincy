@@ -13,7 +13,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import '../lock/app_lock.dart';
@@ -373,8 +373,8 @@ class _FormState extends ConsumerState<_Form> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          GlassPanel(
-            padding: const EdgeInsets.all(Space.s16),
+          FincyCard(
+            padding: FincyCard.inset,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

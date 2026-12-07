@@ -4,11 +4,10 @@ import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/profile/profile_frame.dart';
-import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/features/profile/profile_strips.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/fincy_scaffold.dart';
-import 'package:fincy/widgets/glass_panel.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/widgets/rings.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -96,7 +95,10 @@ void main() {
       await see(tester, find.byType(MilestoneStrip));
       final tiles = find.descendant(
         of: find.byType(MilestoneStrip),
-        matching: find.byType(GlassPanel),
+        // The tiles, not the round badges inside them.
+        matching: find.byWidgetPredicate(
+          (w) => w is FincyCard && w.radius == Radii.card,
+        ),
       );
       final heights = {
         for (final e in tiles.evaluate())
@@ -122,22 +124,40 @@ void main() {
   });
 
   group('settings', () {
-    shellTest('phone grouped, chosen theme filled, switch rows wrap', (
+    shellTest('phone grouped, chosen theme lit, switch rows wrap', (
       tester,
     ) async {
       await _open(tester, '/settings');
       expect(find.text('+91 98765 43210'), findsOneWidget);
 
+      // The chosen theme is the selected lit pill (#80), its label in text.
       final colors = _colors(tester);
-      final style = tester
-          .widget<SegmentedButton<ThemeChoice>>(
-            find.byType(SegmentedButton<ThemeChoice>),
+      final pill = tester.getRect(find.byKey(const ValueKey('theme-pill')));
+      expect(pill.overlaps(tester.getRect(find.text('System'))), isTrue);
+      expect(
+        tester
+            .widget<FincyCard>(
+              find.descendant(
+                of: find.byKey(const ValueKey('theme-pill')),
+                matching: find.byType(FincyCard),
+              ),
+            )
+            .selected,
+        isTrue,
+      );
+      Color? colourOf(String label) => tester
+          .widget<DefaultTextStyle>(
+            find
+                .ancestor(
+                  of: find.text(label),
+                  matching: find.byType(DefaultTextStyle),
+                )
+                .first,
           )
-          .style!;
-      const on = {WidgetState.selected};
-      expect(style.backgroundColor!.resolve(on), colors.text);
-      expect(style.foregroundColor!.resolve(on), colors.bg);
-      expect(style.foregroundColor!.resolve({}), colors.text2);
+          .style
+          .color;
+      expect(colourOf('System'), colors.text);
+      expect(colourOf('Dark'), colors.text2);
 
       final sub = tester.widget<Text>(
         find.text('Shows ₹ •••• until you tap the total'),

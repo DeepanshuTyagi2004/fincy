@@ -17,6 +17,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../shell/fincy_snack.dart';
+import '../../widgets/fincy_card.dart';
 
 const _paisePerRupee = 100;
 
@@ -220,26 +221,18 @@ class _CategoryChips extends StatelessWidget {
               selected: on,
               excludeSemantics: true,
               label: categoryLabel(l10n, category),
-              child: Material(
-                color: on ? colors.text : colors.surface2,
-                shape: StadiumBorder(
-                  side: BorderSide(color: on ? colors.text : colors.line),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  key: ValueKey('add-cat-$category'),
-                  onTap: () => onChanged(category),
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Space.s16,
-                      ),
-                      child: Text(
-                        categoryLabel(l10n, category),
-                        style: text.titleSmall!.copyWith(
-                          color: on ? colors.bg : colors.text,
-                        ),
-                      ),
+              child: FincyCard(
+                key: ValueKey('add-cat-$category'),
+                radius: Radii.pill,
+                selected: on,
+                onTap: () => onChanged(category),
+                child: Center(
+                  widthFactor: 1,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.s16),
+                    child: Text(
+                      categoryLabel(l10n, category),
+                      style: text.titleSmall!.copyWith(color: colors.text),
                     ),
                   ),
                 ),
@@ -318,24 +311,16 @@ class _Key extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.fincyColors;
     return Semantics(
       button: true,
       label: semantics,
       excludeSemantics: true,
-      child: Material(
-        color: colors.surface2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.tile),
-          side: BorderSide(color: colors.line),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            height: AddTokens.keyHeight,
-            child: Center(child: child),
-          ),
+      child: FincyCard(
+        radius: Radii.card,
+        onTap: onTap,
+        child: SizedBox(
+          height: AddTokens.keyHeight,
+          child: Center(child: child),
         ),
       ),
     );

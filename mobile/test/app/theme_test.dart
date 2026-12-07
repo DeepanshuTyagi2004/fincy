@@ -29,7 +29,7 @@ void main() {
   group('values', () {
     test('dark tokens match the README', () {
       final c = FincyTheme.dark().extension<FincyColors>()!;
-      expect(c.bg, const Color(0xFF0B0B0C));
+      expect(c.bg, const Color(0xFF08080A));
       expect(c.surface, const Color(0xFF151517));
       expect(c.surface3, const Color(0xFF2A2A2E));
       expect(c.text, const Color(0xFFF4F4F5));
@@ -37,8 +37,6 @@ void main() {
       expect(c.accent, const Color(0xFF5CC8B2));
       expect(c.onAccent, const Color(0xFF04211C));
       expect(c.error, const Color(0xFFFF8A80));
-      expect(c.glass, const Color.fromRGBO(255, 255, 255, .06));
-      expect(c.heroGlass, const Color.fromRGBO(14, 14, 16, .42));
     });
 
     test('light tokens match the README', () {
@@ -51,8 +49,6 @@ void main() {
       expect(c.accentSoft, const Color(0xFFDDF0EB));
       expect(c.ink, const Color(0xFF121214));
       expect(c.error, const Color(0xFFB3261E));
-      expect(c.glass, const Color.fromRGBO(255, 255, 255, .82));
-      expect(c.heroGlass, const Color.fromRGBO(255, 255, 255, .66));
     });
 
     test('colour scheme and brightness follow the tokens', () {
@@ -111,11 +107,7 @@ void main() {
         onAccent: const Color(0xFF00000A),
         accentSoft: const Color(0xFF00000B),
         ink: const Color(0xFF00000C),
-        glass: const Color(0xFF00000D),
         glassLine: const Color(0xFF00000E),
-        glassHi: const Color(0xFF00000F),
-        heroGlass: const Color(0xFF000010),
-        navGlass: const Color(0xFF000011),
         dmOn: const Color(0xFF000012),
         dmOff: const Color(0xFF000013),
         catA: const Color(0xFF000014),
@@ -177,8 +169,8 @@ void main() {
         [4, 8, 12, 16, 24, 32, 48],
       );
       expect(
-        [Radii.hero, Radii.card, Radii.tile, Radii.small],
-        [30, 26, 14, 12],
+        [Radii.hero, Radii.card, Radii.tile, Radii.small, Radii.button],
+        [30, 18, 14, 12, 14],
       );
       expect(Radii.pill, greaterThan(100));
       expect(FincyDurations.xs.inMilliseconds, 120);

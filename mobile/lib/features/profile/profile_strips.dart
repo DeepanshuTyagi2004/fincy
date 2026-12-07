@@ -8,7 +8,7 @@ import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/dot_matrix.dart';
-import '../../widgets/glass_panel.dart';
+import '../../widgets/fincy_card.dart';
 import 'data_pages.dart' show milestoneTitle;
 import 'ledger_insights.dart';
 
@@ -130,9 +130,7 @@ class YearStrip extends StatelessWidget {
             // A month's label sits under the middle of its dot columns.
             final labelWidth = (ProfileTokens.stripCols - 1) * step + 2 * r;
             Widget label(int i, int month, int year) => SizedBox(
-              width: i == last
-                  ? labelWidth
-                  : ProfileTokens.stripCols * step,
+              width: i == last ? labelWidth : ProfileTokens.stripCols * step,
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: SizedBox(
@@ -216,8 +214,7 @@ class MilestoneStrip extends StatelessWidget {
           final minWidth = MediaQuery.textScalerOf(
             context,
           ).scale(ProfileTokens.milestoneMinWidth);
-          final fourAcross =
-              (box.maxWidth - Space.s8 * 3) / 4 >= minWidth;
+          final fourAcross = (box.maxWidth - Space.s8 * 3) / 4 >= minWidth;
           final columns = fourAcross ? 4 : 2;
           Widget tile(MilestoneState m) => _TapPanel(
             onTap: onTap,
@@ -228,11 +225,9 @@ class MilestoneStrip extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: m.done ? colors.accent : colors.surface2,
-                  ),
+                FincyCard(
+                  radius: Radii.pill,
+                  style: m.done ? colors.litButton : null,
                   child: SizedBox.square(
                     dimension: ProfileTokens.milestoneBadge,
                     child: Icon(
@@ -296,7 +291,7 @@ class _TapPanel extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => GlassPanel(
+  Widget build(BuildContext context) => FincyCard(
     child: Material(
       type: MaterialType.transparency,
       child: InkWell(
