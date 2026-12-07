@@ -2,6 +2,7 @@ import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 
 import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/tokens.dart';
@@ -47,7 +48,7 @@ class HeroCard extends StatelessWidget {
     final reduced = MediaQuery.disableAnimationsOf(context);
     final duration = reduced ? Duration.zero : FincyDurations.s;
     final shown = amount;
-    final spoken = shown == null
+    final spoken = shown == null || AmountMask.of(context)
         ? ''
         : formatRupees(shown, paise: true).replaceFirst('₹', '');
 
@@ -67,7 +68,9 @@ class HeroCard extends StatelessWidget {
           label: label,
           // Loading is neutral; only a failed read says it could not be read.
           value: shown != null
-              ? l10n.amountLabel(spoken)
+              ? (spoken.isEmpty
+                    ? l10n.amountHiddenLabel
+                    : l10n.amountLabel(spoken))
               : onRetry == null
               ? l10n.heroLoading
               : l10n.heroUnavailable,
@@ -101,6 +104,7 @@ class HeroCard extends StatelessWidget {
                       size: AmountSize.hero,
                       paise: true,
                       alignment: Alignment.center,
+                      peekable: true,
                     ),
                   ),
                 // No pill and no retry: no empty row (and no gap) under the

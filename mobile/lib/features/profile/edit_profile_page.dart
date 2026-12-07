@@ -42,6 +42,10 @@ class _EditFormState extends ConsumerState<_EditForm> {
   bool _saving = false;
   bool _invalid = false;
 
+  /// A failed save, shown right above the pinned Save button: a snackbar
+  /// would cover it.
+  String? _error;
+
   @override
   void dispose() {
     _name.dispose();
@@ -55,7 +59,10 @@ class _EditFormState extends ConsumerState<_EditForm> {
     final bad = name.isEmpty || (email.isNotEmpty && !email.contains('@'));
     setState(() => _invalid = bad);
     if (bad) return;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     final ok = await runGuarded(
       context,
       () => ref.read(profileProvider.notifier).save({
@@ -65,6 +72,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
           'email': email.isEmpty ? null : email,
         'orbHue': _hue.name,
       }),
+      onError: (message) => _error = message,
     );
     if (!mounted) return;
     setState(() => _saving = false);
@@ -103,9 +111,29 @@ class _EditFormState extends ConsumerState<_EditForm> {
     final perRow = (hues.length / 2).ceil();
     return ProfileFrame(
       title: l10n.editProfileTitle,
-      bottom: FincyButton(
-        label: _saving ? l10n.editProfileSaving : l10n.editProfileSave,
-        onPressed: _saving ? null : _save,
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  _error!,
+                  key: const ValueKey('edit-profile-error'),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium!.copyWith(color: colors.error),
+                ),
+              ),
+            ),
+          FincyButton(
+            label: _saving ? l10n.editProfileSaving : l10n.editProfileSave,
+            onPressed: _saving ? null : _save,
+          ),
+        ],
       ),
       children: [
         PageHero(

@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
 import '../../app/import_controller.dart';
+import '../../app/mask_amounts.dart';
+import '../../app/premium/purchase_controller.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/profile_tokens.dart';
@@ -16,10 +18,10 @@ import '../../widgets/list_row.dart';
 import '../../widgets/orb.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/rings.dart';
-import '../../widgets/states.dart';
 import '../shell/not_found_page.dart';
 import '../splits/upi.dart';
 import 'profile_frame.dart';
+import 'settings_extra_pages.dart';
 import 'profile_providers.dart';
 
 /// The sections of `/settings/:section`.
@@ -53,6 +55,7 @@ class SettingsPage extends ConsumerWidget {
     final lock = ref.watch(appLockSettingsProvider);
     final user = ref.watch(profileProvider).value;
     final premium = ref.watch(entitlementProvider).premium;
+    final hidden = ref.watch(maskAmountsProvider);
     Widget nav(IconData icon, String title, String section) => navRow(
       context,
       icon: icon,
@@ -133,11 +136,25 @@ class SettingsPage extends ConsumerWidget {
                       ),
                       onSelectionChanged: (s) => runGuarded(
                         context,
-                        () => ref.read(themeChoiceProvider.notifier).set(s.first),
+                        () =>
+                            ref.read(themeChoiceProvider.notifier).set(s.first),
                       ),
                     ),
                   ),
                 ],
+              ),
+            ),
+            ListRow(
+              icon: Icons.visibility_off_outlined,
+              title: l10n.settingsHideAmounts,
+              subtitle: l10n.settingsHideAmountsSub,
+              semanticsLabel: l10n.settingsHideAmounts,
+              trailing: Switch(
+                value: hidden,
+                onChanged: (v) => runGuarded(
+                  context,
+                  () => ref.read(maskAmountsProvider.notifier).set(v),
+                ),
               ),
             ),
           ],
@@ -179,6 +196,7 @@ class SettingsPage extends ConsumerWidget {
             nav(Icons.star_outline, l10n.settingsPlan, SettingsSections.plan),
           ],
         ),
+        RowGroup(title: l10n.settingsAbout, rows: aboutRows(context, ref)),
         RowGroup(
           title: l10n.settingsAccount,
           rows: [
@@ -246,49 +264,18 @@ class SettingsSectionPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
     return switch (section) {
-      SettingsSections.notifications => _InfoSection(
-        title: l10n.settingsNotifications,
-        icon: Icons.notifications_outlined,
-        message: l10n.notificationsBody,
-      ),
+      SettingsSections.notifications => const NotificationsSection(),
       SettingsSections.privacy => const _PrivacySection(),
       SettingsSections.categories => const _CategoriesSection(),
       SettingsSections.plan => const _PlanSection(),
-      SettingsSections.statementImport => _InfoSection(
-        title: l10n.settingsImport,
-        icon: Icons.receipt_long_outlined,
-        message: l10n.importSectionBody,
-      ),
-      SettingsSections.export => _InfoSection(
-        title: l10n.settingsExport,
-        icon: Icons.ios_share,
-        message: l10n.exportSectionBody,
-      ),
+      SettingsSections.statementImport => const ImportSection(),
+      SettingsSections.export => const ExportSection(),
       SettingsSections.signOut => const _SignOutSection(),
       SettingsSections.deleteAccount => const _DeleteSection(),
       _ => const NotFoundPage(),
     };
   }
-}
-
-class _InfoSection extends StatelessWidget {
-  const _InfoSection({
-    required this.title,
-    required this.icon,
-    required this.message,
-  });
-
-  final String title;
-  final IconData icon;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) => ProfileFrame.state(
-    title: title,
-    state: EmptyState(icon: icon, title: title, message: message),
-  );
 }
 
 class _PrivacySection extends ConsumerWidget {
@@ -366,34 +353,123 @@ class _CategoriesSection extends StatelessWidget {
   }
 }
 
-class _PlanSection extends ConsumerWidget {
+/// Google Play's page for managing one subscription.
+String playSubscriptionsUrl(String productId) =>
+    'https://play.google.com/store/account/subscriptions'
+    '?sku=$productId&package=com.fincy.fincy';
+
+class _PlanSection extends ConsumerStatefulWidget {
   const _PlanSection();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PlanSection> createState() => _PlanSectionState();
+}
+
+class _PlanSectionState extends ConsumerState<_PlanSection> {
+  /// A restore was asked for in this visit, so its result shows.
+  bool _asked = false;
+  bool _calling = false;
+  bool _manageFailed = false;
+
+  Future<void> _manage() async {
+    final ios = ref.read(platformProvider) == TargetPlatform.iOS;
+    final url = ios
+        ? _manageSubscriptionsUrl
+        : playSubscriptionsUrl(
+            ref.read(purchaseControllerProvider).plan.productId,
+          );
+    var ok = false;
+    try {
+      ok = await ref.read(urlOpenerProvider)(Uri.parse(url));
+    } on Object {
+      ok = false;
+    }
+    if (mounted) setState(() => _manageFailed = !ok);
+  }
+
+  Future<void> _restore() async {
+    setState(() {
+      _asked = true;
+      _calling = true;
+      _manageFailed = false;
+    });
+    await ref.read(purchaseControllerProvider.notifier).restore();
+    if (mounted) setState(() => _calling = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
     final premium = ref.watch(entitlementProvider).premium;
+    final purchase = ref.watch(purchaseControllerProvider);
+    final restoring = _calling || (_asked && purchase.busy);
+    final (String? note, bool isError) = !_asked || restoring
+        ? (_manageFailed ? (l10n.planManageFailed, true) : (null, false))
+        : switch (purchase.progress) {
+            PurchaseProgress.success => (l10n.planRestoreSuccess, false),
+            PurchaseProgress.error || PurchaseProgress.accountLinkMissing => (
+              l10n.planRestoreError,
+              true,
+            ),
+            PurchaseProgress.owned => (l10n.planRestoreOwned, true),
+            _ => (l10n.planRestoreNone, false),
+          };
     return ProfileFrame(
       title: l10n.settingsPlan,
+      bottom: premium
+          ? null
+          : FincyButton(
+              label: l10n.planUpgrade,
+              onPressed: () => context.push(Routes.paywall),
+            ),
       children: [
         Text(
           premium ? l10n.planPremium : l10n.planFree,
-          style: Theme.of(context).textTheme.headlineMedium,
+          style: text.headlineMedium,
         ),
         const SizedBox(height: Space.s8),
         Text(
           premium ? l10n.planPremiumBody : l10n.planFreeBody,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
+          style: text.bodyMedium!.copyWith(color: colors.text2),
         ),
-        if (!premium) ...[
-          const SizedBox(height: Space.s24),
-          FincyButton(
-            label: l10n.planUpgrade,
-            onPressed: () => context.push(Routes.paywall),
+        RowGroup(
+          rows: [
+            ListRow(
+              icon: Icons.credit_card_outlined,
+              title: l10n.planManage,
+              trailing: Icon(Icons.open_in_new, color: colors.text3),
+              onTap: _manage,
+            ),
+            ListRow(
+              icon: Icons.restore,
+              title: restoring ? l10n.planRestoring : l10n.planRestore,
+              trailing: restoring
+                  ? const SizedBox.square(
+                      dimension: Space.s24,
+                      child: CircularProgressIndicator(
+                        strokeWidth: Sizes.spinnerStroke,
+                      ),
+                    )
+                  : null,
+              onTap: restoring ? null : _restore,
+            ),
+          ],
+        ),
+        if (note != null)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s16),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                note,
+                style: text.bodyMedium!.copyWith(
+                  color: isError ? colors.error : colors.text2,
+                ),
+              ),
+            ),
           ),
-        ],
       ],
     );
   }
@@ -430,9 +506,19 @@ class _ConfirmScreen extends StatefulWidget {
 class _ConfirmScreenState extends State<_ConfirmScreen> {
   bool _busy = false;
 
+  /// The failure, shown above the pinned buttons: a snackbar would cover them.
+  String? _error;
+
   Future<void> _run(Future<void> Function() action) async {
-    setState(() => _busy = true);
-    final ok = await runGuarded(context, action);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final ok = await runGuarded(
+      context,
+      action,
+      onError: (message) => _error = message,
+    );
     if (mounted && !ok) setState(() => _busy = false);
   }
 
@@ -449,9 +535,7 @@ class _ConfirmScreenState extends State<_ConfirmScreen> {
               size: ProfileTokens.pageRings,
               ringCount: 2,
               center: Icon(
-                widget.destructive
-                    ? Icons.warning_amber_rounded
-                    : Icons.logout,
+                widget.destructive ? Icons.warning_amber_rounded : Icons.logout,
                 size: ProfileTokens.pageOrb / 2,
                 color: widget.destructive
                     ? context.fincyColors.error
@@ -467,6 +551,19 @@ class _ConfirmScreenState extends State<_ConfirmScreen> {
             style: text.bodyMedium!.copyWith(color: context.fincyColors.text2),
           ),
           ...widget.extra,
+          if (_error != null) ...[
+            const SizedBox(height: Space.s16),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _error!,
+                key: const ValueKey('confirm-error'),
+                style: text.bodyMedium!.copyWith(
+                  color: context.fincyColors.error,
+                ),
+              ),
+            ),
+          ],
         ],
         bottom: [
           FincyButton(

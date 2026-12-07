@@ -2,6 +2,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/ripple.dart';
+import 'notice_prefs.dart';
 
 enum InboxKind { payment, budget, split, security }
 
@@ -96,6 +97,8 @@ class InboxNotifier extends Notifier<List<InboxItem>> {
     String? title,
     String? body,
   }) {
+    // A type the user turned off in Settings never reaches the inbox.
+    if (!ref.read(noticePrefsProvider).contains(kind)) return;
     final item = InboxItem(
       id: ++_lastId,
       kind: kind,

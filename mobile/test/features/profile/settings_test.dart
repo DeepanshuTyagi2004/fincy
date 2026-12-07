@@ -1,5 +1,6 @@
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/app/fincy_config.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/onboarding_flag.dart';
@@ -23,6 +24,11 @@ Future<void> _seedPending(KeyStore keys) => PendingStore(keys, 'u1').write(
   const PendingState(
     members: [PendingMember(id: 'p-1', name: 'Kabir', phone: '1')],
   ),
+);
+
+final _lockSwitch = find.descendant(
+  of: find.widgetWithText(ListRow, 'App lock'),
+  matching: find.byType(Switch),
 );
 
 const _failed = 'That did not work. Try again.';
@@ -52,7 +58,7 @@ void main() {
         location: '/settings',
         overrides: [appLockSettingsProvider.overrideWithValue(lock)],
       );
-      final toggle = find.byType(Switch);
+      final toggle = _lockSwitch;
       await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(lock.on, isTrue);
@@ -70,10 +76,10 @@ void main() {
           appLockSettingsProvider.overrideWithValue(FakeAppLock(fail: true)),
         ],
       );
-      await tester.tap(find.byType(Switch));
+      await tester.tap(_lockSwitch);
       await tester.pumpAndSettle();
       expect(find.text(_failed), findsOneWidget);
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      expect(tester.widget<Switch>(_lockSwitch).value, isFalse);
     });
 
     shellTest('theme save failure is shown', (tester) async {
@@ -95,11 +101,11 @@ void main() {
       final engine = await openEngine(tester);
       await rig.pump(tester, engine, location: '/settings');
       for (final (row, title) in [
-        ('Notifications', 'Fincy reads payment notifications'),
+        ('Notifications', 'Choose which notices'),
         ('Data and privacy', 'Share category votes'),
         ('Categories', 'Groceries'),
-        ('Import a statement', 'Statement import is coming'),
-        ('Export data', 'Data export is coming'),
+        ('Import a statement', 'Fincy reads your bank messages'),
+        ('Export data', 'Save your ledger as a CSV file'),
         ('Plan', 'You are on the Free plan.'),
         ('Sign out', 'Sign out?'),
         ('Delete account', 'Delete your account?'),
@@ -114,21 +120,29 @@ void main() {
       }
     });
 
-    shellTest('fits 320 dp at 200% text, light theme', (tester) async {
-      final rig = ProfileRig(FakeApi());
-      final engine = await openEngine(tester);
-      await rig.pump(
-        tester,
-        engine,
-        location: '/settings',
-        size: const Size(320, 568),
-        textScale: 2,
-        dark: false,
-        overrides: [
-          appLockSettingsProvider.overrideWithValue(FakeAppLock(on: true)),
-        ],
-      );
-      await see(tester, find.text('Delete account'));
+    shellTest('fits 320 dp at 200% text in both themes', (tester) async {
+      for (final dark in [true, false]) {
+        // A fresh tree: the last run's scroll offset is not kept.
+        await tester.pumpWidget(const SizedBox());
+        final rig = ProfileRig(FakeApi());
+        final engine = await openEngine(tester);
+        await rig.pump(
+          tester,
+          engine,
+          location: '/settings',
+          size: const Size(320, 568),
+          textScale: 2,
+          dark: dark,
+          overrides: [
+            appLockSettingsProvider.overrideWithValue(FakeAppLock(on: true)),
+            appVersionProvider.overrideWithValue('1.0.0'),
+          ],
+        );
+        await see(tester, find.text('Hide amounts on Home'));
+        await see(tester, find.text('Terms of use'));
+        await see(tester, find.text('Delete account'));
+        expect(tester.takeException(), isNull);
+      }
     });
   });
 
