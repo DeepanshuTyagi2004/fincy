@@ -2,6 +2,7 @@ import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 
 import '../app/format.dart';
+import '../app/mask_amounts.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_type.dart';
 import '../l10n/gen/app_localizations.dart';
@@ -20,6 +21,7 @@ class AmountText extends StatelessWidget {
     this.paise = false,
     this.size = AmountSize.medium,
     this.alignment = AlignmentDirectional.centerEnd,
+    this.peekable = false,
   });
 
   final Paise amount;
@@ -32,6 +34,10 @@ class AmountText extends StatelessWidget {
   /// Where the text sits when it is scaled down to fit a narrow slot.
   final AlignmentGeometry alignment;
 
+  /// While Home hides amounts ([AmountMask]), a tap shows this one for
+  /// [peekDuration]. Set on the Home hero only.
+  final bool peekable;
+
   TextStyle _style(TextTheme t) => switch (size) {
     AmountSize.small => t.titleSmall!,
     AmountSize.medium => FincyType.amount,
@@ -40,20 +46,29 @@ class AmountText extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      peekable ? PeekMask(child: Builder(builder: _build)) : _build(context);
+
+  Widget _build(BuildContext context) {
     final colors = context.fincyColors;
     final l10n = AppLocalizations.of(context);
-    final text = formatRupees(amount, paise: paise, sign: sign);
+    final masked = AmountMask.of(context);
+    final text = masked
+        ? maskedAmount
+        : formatRupees(amount, paise: paise, sign: sign);
 
     final spoken = text.replaceFirst('₹', '').replaceFirst(RegExp('^[−+]'), '');
-    final label = text.startsWith('−')
+    final label = masked
+        ? l10n.amountHiddenLabel
+        : text.startsWith('−')
         ? l10n.amountSpentLabel(spoken)
         : text.startsWith('+')
         ? l10n.amountReceivedLabel(spoken)
         : l10n.amountLabel(spoken);
 
-    final fraction = paise ? text.substring(text.lastIndexOf('.')) : '';
-    final whole = paise
+    final showPaise = paise && !masked;
+    final fraction = showPaise ? text.substring(text.lastIndexOf('.')) : '';
+    final whole = showPaise
         ? text.substring(0, text.length - fraction.length)
         : text;
     final color = switch (sign) {
@@ -77,7 +92,7 @@ class AmountText extends StatelessWidget {
               style: style,
               children: [
                 TextSpan(text: whole),
-                if (paise)
+                if (showPaise)
                   TextSpan(
                     text: fraction,
                     style: TextStyle(color: colors.text3),

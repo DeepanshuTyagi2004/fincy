@@ -2,6 +2,7 @@ import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 
 import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
@@ -42,7 +43,7 @@ class WeekCard extends StatelessWidget {
     final summary = total.value == 0
         ? l10n.weekEmpty
         : l10n.weekSummary(
-            formatRupees(total),
+            AmountMask.of(context) ? maskedAmount : formatRupees(total),
             weekdayName(DateTime.monday + peakDay, locale, full: true),
           );
 

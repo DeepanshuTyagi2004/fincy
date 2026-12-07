@@ -23,6 +23,9 @@ const _excluded = {
   'lib/features/splits/share_text.dart':
       'one call into the share_plus plugin, which needs a device; the sharer '
       'is faked at the platform boundary in tests',
+  'lib/features/profile/share_csv.dart':
+      'one call into the share_plus plugin, which needs a device; the CSV '
+      'sharer is faked at the platform boundary in tests',
   // Only `static const` fields (abstract final classes): nothing to execute.
   'lib/app/theme/splits_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
@@ -37,6 +40,10 @@ const _excluded = {
   'lib/app/theme/first_run_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/premium_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/first_run_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/budgets_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
 };
 

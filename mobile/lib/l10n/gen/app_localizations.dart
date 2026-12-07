@@ -1768,23 +1768,221 @@ abstract class AppLocalizations {
   /// **'Delete account'**
   String get settingsDelete;
 
-  /// No description provided for @notificationsBody.
+  /// No description provided for @amountHiddenLabel.
   ///
   /// In en, this message translates to:
-  /// **'Fincy reads payment notifications only when you allow it in your phone settings.'**
-  String get notificationsBody;
+  /// **'Amount hidden'**
+  String get amountHiddenLabel;
 
-  /// No description provided for @importSectionBody.
+  /// No description provided for @settingsHideAmounts.
   ///
   /// In en, this message translates to:
-  /// **'Statement import is coming in a later update.'**
-  String get importSectionBody;
+  /// **'Hide amounts on Home'**
+  String get settingsHideAmounts;
 
-  /// No description provided for @exportSectionBody.
+  /// No description provided for @settingsHideAmountsSub.
   ///
   /// In en, this message translates to:
-  /// **'Data export is coming in a later update.'**
-  String get exportSectionBody;
+  /// **'Shows ₹ •••• until you tap the total'**
+  String get settingsHideAmountsSub;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get aboutVersion;
+
+  /// No description provided for @aboutLicences.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licences'**
+  String get aboutLicences;
+
+  /// No description provided for @aboutPrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get aboutPrivacyPolicy;
+
+  /// No description provided for @aboutTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get aboutTerms;
+
+  /// No description provided for @aboutLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the link.'**
+  String get aboutLinkFailed;
+
+  /// No description provided for @planManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get planManage;
+
+  /// No description provided for @planManageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the store page.'**
+  String get planManageFailed;
+
+  /// No description provided for @planRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get planRestore;
+
+  /// No description provided for @planRestoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring...'**
+  String get planRestoring;
+
+  /// No description provided for @planRestoreSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium restored.'**
+  String get planRestoreSuccess;
+
+  /// No description provided for @planRestoreNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchases found for this store account.'**
+  String get planRestoreNone;
+
+  /// No description provided for @planRestoreError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore. Try again.'**
+  String get planRestoreError;
+
+  /// No description provided for @planRestoreOwned.
+  ///
+  /// In en, this message translates to:
+  /// **'That purchase belongs to another Fincy account.'**
+  String get planRestoreOwned;
+
+  /// No description provided for @notifyIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which notices Fincy puts in your inbox. Alerts on your lock screen follow your phone settings.'**
+  String get notifyIntro;
+
+  /// No description provided for @notifyPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get notifyPayments;
+
+  /// No description provided for @notifyPaymentsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Money in and out, as Fincy reads it'**
+  String get notifyPaymentsSub;
+
+  /// No description provided for @notifyBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget alerts'**
+  String get notifyBudgets;
+
+  /// No description provided for @notifyBudgetsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'When a budget is close or over'**
+  String get notifyBudgetsSub;
+
+  /// No description provided for @notifySplits.
+  ///
+  /// In en, this message translates to:
+  /// **'Splits'**
+  String get notifySplits;
+
+  /// No description provided for @notifySplitsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests, reminders and settle-ups'**
+  String get notifySplitsSub;
+
+  /// No description provided for @notifySecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get notifySecurity;
+
+  /// No description provided for @notifySecuritySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-ins and changes to your account'**
+  String get notifySecuritySub;
+
+  /// No description provided for @importSectionIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads your bank messages on this phone and adds the payments it finds.'**
+  String get importSectionIntro;
+
+  /// No description provided for @importSectionIos.
+  ///
+  /// In en, this message translates to:
+  /// **'An iPhone has no SMS inbox to read. Add payments by hand or with Shortcuts.'**
+  String get importSectionIos;
+
+  /// No description provided for @importSectionIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'No import has run in this session.'**
+  String get importSectionIdle;
+
+  /// No description provided for @importSectionRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing...'**
+  String get importSectionRunning;
+
+  /// No description provided for @importAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Import again'**
+  String get importAgain;
+
+  /// No description provided for @exportIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your ledger as a CSV file for a spreadsheet. Amounts are in rupees and dates are in IST.'**
+  String get exportIntro;
+
+  /// No description provided for @exportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as CSV'**
+  String get exportAction;
+
+  /// No description provided for @exportBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing...'**
+  String get exportBusy;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export. Try again.'**
+  String get exportFailed;
+
+  /// How many transactions the CSV export holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No transactions to export} =1{1 transaction} other{{count} transactions}}'**
+  String exportCount(int count);
 
   /// No description provided for @privacyBody.
   ///

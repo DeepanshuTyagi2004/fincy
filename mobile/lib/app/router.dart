@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'auth/auth_redirect.dart';
 import 'auth/auth_state.dart';
+import 'mask_amounts.dart';
 import 'routes.dart';
 
 import '../features/auth/otp_page.dart';
@@ -117,7 +118,13 @@ GoRouter createRouter({
           FadeThroughBranches(index: shell.currentIndex, children: children),
       branches: [
         StatefulShellBranch(
-          routes: [GoRoute(path: '/home', builder: (_, _) => const HomePage())],
+          routes: [
+            GoRoute(
+              path: '/home',
+              // Hide amounts on Home (Settings) applies to Home only.
+              builder: (_, _) => const AmountMaskScope(child: HomePage()),
+            ),
+          ],
         ),
         StatefulShellBranch(
           routes: [

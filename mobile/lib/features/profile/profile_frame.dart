@@ -315,11 +315,14 @@ Widget asyncFrame<T>(
       );
 }
 
-/// Runs [action]; on failure shows a short message and returns false.
+/// Runs [action]; on failure shows a short message and returns false. The
+/// message goes to [onError] when given (for a screen with pinned actions,
+/// which a snackbar would cover); otherwise to a floating snackbar.
 Future<bool> runGuarded(
   BuildContext context,
-  Future<void> Function() action,
-) async {
+  Future<void> Function() action, {
+  void Function(String message)? onError,
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
   try {
@@ -329,7 +332,13 @@ Future<bool> runGuarded(
     final message = e is ReauthNeedsPhone
         ? l10n.profileReauthPhone
         : l10n.profileActionFailed;
-    messenger.showSnackBar(SnackBar(content: Text(message)));
+    if (onError != null) {
+      onError(message);
+    } else {
+      messenger.showSnackBar(
+        SnackBar(behavior: SnackBarBehavior.floating, content: Text(message)),
+      );
+    }
     return false;
   }
 }

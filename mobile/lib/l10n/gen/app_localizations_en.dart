@@ -976,15 +976,130 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDelete => 'Delete account';
 
   @override
-  String get notificationsBody =>
-      'Fincy reads payment notifications only when you allow it in your phone settings.';
+  String get amountHiddenLabel => 'Amount hidden';
 
   @override
-  String get importSectionBody =>
-      'Statement import is coming in a later update.';
+  String get settingsHideAmounts => 'Hide amounts on Home';
 
   @override
-  String get exportSectionBody => 'Data export is coming in a later update.';
+  String get settingsHideAmountsSub => 'Shows ₹ •••• until you tap the total';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get aboutVersion => 'Version';
+
+  @override
+  String get aboutLicences => 'Open-source licences';
+
+  @override
+  String get aboutPrivacyPolicy => 'Privacy policy';
+
+  @override
+  String get aboutTerms => 'Terms of use';
+
+  @override
+  String get aboutLinkFailed => 'Could not open the link.';
+
+  @override
+  String get planManage => 'Manage subscription';
+
+  @override
+  String get planManageFailed => 'Could not open the store page.';
+
+  @override
+  String get planRestore => 'Restore purchases';
+
+  @override
+  String get planRestoring => 'Restoring...';
+
+  @override
+  String get planRestoreSuccess => 'Premium restored.';
+
+  @override
+  String get planRestoreNone => 'No purchases found for this store account.';
+
+  @override
+  String get planRestoreError => 'Could not restore. Try again.';
+
+  @override
+  String get planRestoreOwned =>
+      'That purchase belongs to another Fincy account.';
+
+  @override
+  String get notifyIntro =>
+      'Choose which notices Fincy puts in your inbox. Alerts on your lock screen follow your phone settings.';
+
+  @override
+  String get notifyPayments => 'Payments';
+
+  @override
+  String get notifyPaymentsSub => 'Money in and out, as Fincy reads it';
+
+  @override
+  String get notifyBudgets => 'Budget alerts';
+
+  @override
+  String get notifyBudgetsSub => 'When a budget is close or over';
+
+  @override
+  String get notifySplits => 'Splits';
+
+  @override
+  String get notifySplitsSub => 'Requests, reminders and settle-ups';
+
+  @override
+  String get notifySecurity => 'Security';
+
+  @override
+  String get notifySecuritySub => 'Sign-ins and changes to your account';
+
+  @override
+  String get importSectionIntro =>
+      'Fincy reads your bank messages on this phone and adds the payments it finds.';
+
+  @override
+  String get importSectionIos =>
+      'An iPhone has no SMS inbox to read. Add payments by hand or with Shortcuts.';
+
+  @override
+  String get importSectionIdle => 'No import has run in this session.';
+
+  @override
+  String get importSectionRunning => 'Importing...';
+
+  @override
+  String get importAgain => 'Import again';
+
+  @override
+  String get exportIntro =>
+      'Save your ledger as a CSV file for a spreadsheet. Amounts are in rupees and dates are in IST.';
+
+  @override
+  String get exportAction => 'Export as CSV';
+
+  @override
+  String get exportBusy => 'Preparing...';
+
+  @override
+  String get exportFailed => 'Could not export. Try again.';
+
+  @override
+  String exportCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString transactions',
+      one: '1 transaction',
+      zero: 'No transactions to export',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get privacyBody =>

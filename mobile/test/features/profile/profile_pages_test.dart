@@ -203,6 +203,13 @@ void main() {
       await tapText(tester, 'Save');
       expect(find.text('That did not work. Try again.'), findsOneWidget);
       expect(find.text('Orb colour'), findsOneWidget);
+      // Shown right above the pinned Save, never as a snackbar over it.
+      expect(find.byType(SnackBar), findsNothing);
+      final error = tester.getRect(find.text('That did not work. Try again.'));
+      expect(
+        error.bottom,
+        lessThanOrEqualTo(tester.getRect(find.text('Save')).top),
+      );
     });
   });
 
