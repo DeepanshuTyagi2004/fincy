@@ -206,7 +206,9 @@ void main() {
     final summary = await engine.monthSummary(2026, 12);
     // The repeated HDFC and SBI fixtures merge into one payment each.
     expect(summary.spend, const Paise(3351000));
-    expect(summary.income, const Paise(17257561));
+    // Without the 7 card-bill payment credits (₹20,726.29), which are
+    // transfers.
+    expect(summary.income, const Paise(15184932));
     expect(summary.needsReview, 0);
   });
 

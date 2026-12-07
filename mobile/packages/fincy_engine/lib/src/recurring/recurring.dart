@@ -33,9 +33,10 @@ const _istShift = Duration(hours: 5, minutes: 30);
 /// Debits to one payee in at least [_minMonths] distinct IST months, counting
 /// only amounts within 10% of the median. Soonest next date first.
 Future<List<RecurringPayment>> detectRecurring(FincyDatabase db) async {
-  final rows = await (db.select(
-    db.transactions,
-  )..where((t) => t.direction.equals(Direction.debit.name))).get();
+  final rows = [
+    for (final (txn, cls) in await db.classifiedTransactions())
+      if (effectiveClassOf(txn, cls) == LedgerClass.spend) txn,
+  ];
   final groups = <String, List<TxnRow>>{};
   for (final row in rows) {
     final upi = row.upiId?.toLowerCase();

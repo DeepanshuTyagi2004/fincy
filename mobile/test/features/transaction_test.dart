@@ -194,7 +194,7 @@ void main() {
     shellTest('the category sheet shows the payment and its category', (
       tester,
     ) async {
-      final engine = await openEngine(tester, messages: sampleMessages);
+      final engine = await openEngine(tester, messages: unbrandedMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/3');
       await tester.tap(find.text('Change category'));
       await tester.pumpAndSettle();

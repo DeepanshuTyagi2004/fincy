@@ -133,7 +133,10 @@ String? keywordCategory(String cleaned) {
 
 /// The bundled list of Indian brands, matched by name alias or UPI handle.
 final class MerchantDirectory {
-  MerchantDirectory._(this._byAlias, this._byHint);
+  MerchantDirectory._(this._byAlias, this._byHint)
+    : _byId = {
+        for (final m in [..._byAlias.values, ..._byHint.values]) m.id: m,
+      };
 
   /// Throws [FormatException] on bad JSON, a missing or mistyped key, an
   /// unknown category or an alias that two entries share.
@@ -170,6 +173,10 @@ final class MerchantDirectory {
 
   final Map<String, Merchant> _byAlias;
   final Map<String, Merchant> _byHint;
+  final Map<String, Merchant> _byId;
+
+  /// The merchant with this directory id, or null.
+  Merchant? byId(String id) => _byId[id];
 
   /// The merchant for a payee. A person must never read as a merchant, so
   /// both checks are strict.

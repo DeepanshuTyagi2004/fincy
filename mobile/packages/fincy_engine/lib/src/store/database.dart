@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../domain/transaction.dart';
 import 'tables.dart';
 
 part 'database.g.dart';
@@ -21,6 +22,10 @@ const classifiedAt = 'classifiedAt';
 
 /// `ingest_stats.kind` prefix of the per-sender unread counters.
 const unreadPrefix = 'unread:';
+
+/// The class of a row: the classifier's, else the one ingest stored.
+LedgerClass effectiveClassOf(TxnRow row, ClassRow? cls) =>
+    LedgerClass.values.byName(cls?.ledgerClass ?? row.ledgerClass);
 
 @DriftDatabase(
   tables: [
@@ -154,6 +159,28 @@ class FincyDatabase extends _$FincyDatabase {
                 ),
           ))
           .get();
+
+  /// Every transaction with its classification row (null before the first
+  /// classification run), in one query.
+  Future<List<(TxnRow, ClassRow?)>> classifiedTransactions({
+    Expression<bool> Function($TransactionsTable t)? where,
+  }) {
+    final query = select(transactions).join([
+      leftOuterJoin(
+        txnClassification,
+        txnClassification.txnId.equalsExp(transactions.id),
+      ),
+    ]);
+    if (where != null) query.where(where(transactions));
+    return query
+        .map(
+          (row) => (
+            row.readTable(transactions),
+            row.readTableOrNull(txnClassification),
+          ),
+        )
+        .get();
+  }
 
   /// The template id of every parsed event linked to [txnId].
   Future<List<String?>> templateIdsOf(int txnId) {

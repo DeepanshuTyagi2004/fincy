@@ -78,27 +78,24 @@ Future<List<BudgetUsage>> budgetUsage(
   final budgets = await listBudgets(db);
   if (budgets.isEmpty) return const [];
   final range = istMonthRangeUtc(year, month);
-  final rows =
-      await (db.select(db.transactions)..where(
-            (t) =>
-                t.occurredAt.isBiggerOrEqualValue(range.fromUtc) &
-                t.occurredAt.isSmallerThanValue(range.toUtc) &
-                t.direction.equals(Direction.debit.name),
-          ))
-          .get();
+  final rows = await db.classifiedTransactions(
+    where: (t) =>
+        t.occurredAt.isBiggerOrEqualValue(range.fromUtc) &
+        t.occurredAt.isSmallerThanValue(range.toUtc),
+  );
   final resolver = await loadResolver(db);
   var total = 0;
   final byCategory = <String, int>{};
-  for (final row in rows) {
-    total += row.amountPaise;
-    final category = resolver.categoryOf(
-      upiId: row.upiId,
-      counterparty: row.counterparty,
-    );
+  for (final (txn, cls) in rows) {
+    if (effectiveClassOf(txn, cls) != LedgerClass.spend) continue;
+    total += txn.amountPaise;
+    final category =
+        cls?.category ??
+        resolver.categoryOf(upiId: txn.upiId, counterparty: txn.counterparty);
     byCategory.update(
       category,
-      (n) => n + row.amountPaise,
-      ifAbsent: () => row.amountPaise,
+      (n) => n + txn.amountPaise,
+      ifAbsent: () => txn.amountPaise,
     );
   }
   return [

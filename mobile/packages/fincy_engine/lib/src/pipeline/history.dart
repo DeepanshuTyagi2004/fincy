@@ -194,16 +194,19 @@ Stream<ImportProgress> _catchUpPass(
   }
 }
 
-/// Walks the inbox newest to oldest from the stored low cursor.
+/// Walks the inbox newest to oldest from the stored low cursor, then
+/// [classify]s the ledger before the final `done`.
 Stream<ImportProgress> runBackfill(
   FincyDatabase db,
   Parser parser,
   List<int> key,
   SmsArchive archive,
   int pageLimit,
+  Future<void> Function() classify,
 ) async* {
   final run = _Run(db, parser, key);
   yield* _backfillPass(run, archive, pageLimit);
+  await classify();
   yield run.progress(done: true);
 }
 
@@ -215,11 +218,13 @@ Stream<ImportProgress> runCatchUp(
   List<int> key,
   SmsArchive archive,
   int pageLimit,
+  Future<void> Function() classify,
 ) async* {
   final run = _Run(db, parser, key);
   if ((await db.cursor(smsBackfillDone)) != 1) {
     yield* _backfillPass(run, archive, pageLimit);
   }
   yield* _catchUpPass(run, archive, pageLimit);
+  await classify();
   yield run.progress(done: true);
 }
