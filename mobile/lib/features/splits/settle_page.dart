@@ -69,7 +69,7 @@ class SettlePage extends ConsumerWidget {
           SplitsHeader(
             title: person.value == null
                 ? l10n.splitsSettleUp
-                : l10n.splitsSettleTitle(person.value!.name),
+                : l10n.splitsSettleTitle(firstName(person.value!.name)),
           ),
           Expanded(child: body),
         ],
@@ -303,16 +303,13 @@ class _FormState extends ConsumerState<_Form> {
     final person = widget.person;
     final net = person.net;
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        Space.screen,
-        Space.s8,
-        Space.screen,
-        FincyContentInset.of(context) + Space.s16,
-      ),
-      child: Column(
+    return PinnedBody(
+      centre: true,
+      body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // The orb on the outer ring sticks out above the rings' box.
+          const SizedBox(height: Space.s24),
           Center(
             child: Rings(
               size: SplitsTokens.settleRings,
@@ -365,6 +362,12 @@ class _FormState extends ConsumerState<_Form> {
             style: text.bodyMedium!.copyWith(color: colors.text3),
           ),
           const SizedBox(height: Space.s24),
+        ],
+      ),
+      actions: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
           GlassPanel(
             padding: const EdgeInsets.all(Space.s16),
             child: Column(

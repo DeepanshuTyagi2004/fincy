@@ -152,7 +152,7 @@ class _Content extends StatelessWidget {
           ...[
             Entrance(
               index: 1,
-              child: SectionHeader(
+              child: SplitsSectionHeader(
                 title: l10n.splitsGroups,
                 actionLabel: l10n.splitsNewGroup,
                 onAction: () => context.push(Routes.groupNew),
