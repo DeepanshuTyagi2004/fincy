@@ -18,7 +18,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/orb.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/rings.dart';
-import '../shell/not_found_page.dart';
+import '../../widgets/states.dart';
 import '../splits/upi.dart';
 import 'profile_frame.dart';
 import 'settings_extra_pages.dart';
@@ -53,7 +53,8 @@ class SettingsPage extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final choice = ref.watch(themeChoiceProvider);
     final lock = ref.watch(appLockSettingsProvider);
-    final user = ref.watch(profileProvider).value;
+    final profile = ref.watch(profileProvider);
+    final user = profile.value;
     final premium = ref.watch(entitlementProvider).premium;
     final hidden = ref.watch(maskAmountsProvider);
     Widget nav(IconData icon, String title, String section) => navRow(
@@ -82,17 +83,35 @@ class SettingsPage extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    user?.name ?? '',
-                    maxLines: ProfileTokens.nameMaxLines,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleLarge,
-                  ),
-                  if (user?.phone != null)
+                  if (user != null) ...[
                     Text(
-                      user!.phone!,
-                      style: text.bodyMedium!.copyWith(color: colors.text3),
+                      user.name,
+                      maxLines: ProfileTokens.nameMaxLines,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.titleLarge,
                     ),
+                    if (user.phone != null)
+                      Text(
+                        displayPhone(user.phone!),
+                        style: text.bodyMedium!.copyWith(color: colors.text3),
+                      ),
+                  ] else if (profile.hasError) ...[
+                    // The rest of Settings works without the profile: say it
+                    // did not load and offer the retry, instead of a blank.
+                    Text(
+                      l10n.profileLoadErrorTitle,
+                      style: text.titleMedium!.copyWith(color: colors.text2),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(0, Space.minTarget),
+                        alignment: AlignmentDirectional.centerStart,
+                      ),
+                      onPressed: () => ref.invalidate(profileProvider),
+                      child: Text(l10n.profileRetry),
+                    ),
+                  ],
                   const SizedBox(height: Space.s8),
                   FincyPill(label: premium ? l10n.planPremium : l10n.planFree),
                 ],
@@ -129,9 +148,24 @@ class SettingsPage extends ConsumerWidget {
                       ],
                       selected: {choice},
                       showSelectedIcon: false,
-                      style: const ButtonStyle(
-                        padding: WidgetStatePropertyAll(
+                      // The chosen theme is a filled pill (prototype `.seg
+                      // .on`); Material's default tint barely shows on glass.
+                      style: ButtonStyle(
+                        padding: const WidgetStatePropertyAll(
                           EdgeInsets.symmetric(horizontal: Space.s4),
+                        ),
+                        backgroundColor: WidgetStateProperty.resolveWith(
+                          (s) => s.contains(WidgetState.selected)
+                              ? colors.text
+                              : colors.bg.withValues(alpha: 0),
+                        ),
+                        foregroundColor: WidgetStateProperty.resolveWith(
+                          (s) => s.contains(WidgetState.selected)
+                              ? colors.bg
+                              : colors.text2,
+                        ),
+                        side: WidgetStatePropertyAll(
+                          BorderSide(color: colors.line),
                         ),
                       ),
                       onSelectionChanged: (s) => runGuarded(
@@ -144,17 +178,14 @@ class SettingsPage extends ConsumerWidget {
                 ],
               ),
             ),
-            ListRow(
+            SwitchRow(
               icon: Icons.visibility_off_outlined,
               title: l10n.settingsHideAmounts,
               subtitle: l10n.settingsHideAmountsSub,
-              semanticsLabel: l10n.settingsHideAmounts,
-              trailing: Switch(
-                value: hidden,
-                onChanged: (v) => runGuarded(
-                  context,
-                  () => ref.read(maskAmountsProvider.notifier).set(v),
-                ),
+              value: hidden,
+              onChanged: (v) => runGuarded(
+                context,
+                () => ref.read(maskAmountsProvider.notifier).set(v),
               ),
             ),
           ],
@@ -236,22 +267,19 @@ class _AppLockRowState extends State<_AppLockRow> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return ListRow(
+    return SwitchRow(
       icon: Icons.lock_outline,
       title: l10n.settingsAppLock,
-      semanticsLabel: l10n.settingsAppLock,
-      trailing: Switch(
-        value: _on ?? false,
-        onChanged: _on == null
-            ? null
-            : (v) async {
-                final ok = await runGuarded(
-                  context,
-                  () => widget.settings.setEnabled(v),
-                );
-                if (ok && mounted) setState(() => _on = v);
-              },
-      ),
+      value: _on ?? false,
+      onChanged: _on == null
+          ? null
+          : (v) async {
+              final ok = await runGuarded(
+                context,
+                () => widget.settings.setEnabled(v),
+              );
+              if (ok && mounted) setState(() => _on = v);
+            },
     );
   }
 }
@@ -273,7 +301,16 @@ class SettingsSectionPage extends ConsumerWidget {
       SettingsSections.export => const ExportSection(),
       SettingsSections.signOut => const _SignOutSection(),
       SettingsSections.deleteAccount => const _DeleteSection(),
-      _ => const NotFoundPage(),
+      // Inside the settings frame, so the back button is there too.
+      _ => ProfileFrame.state(
+        title: AppLocalizations.of(context).settingsTitle,
+        state: ErrorState(
+          title: AppLocalizations.of(context).notFoundTitle,
+          message: AppLocalizations.of(context).notFoundMessage,
+          actionLabel: AppLocalizations.of(context).notFoundAction,
+          onAction: () => context.go(Routes.home),
+        ),
+      ),
     };
   }
 }
@@ -301,18 +338,14 @@ class _PrivacySection extends ConsumerWidget {
           ),
           RowGroup(
             rows: [
-              ListRow(
+              SwitchRow(
                 icon: Icons.groups_outlined,
                 title: l10n.privacyRegistryTitle,
                 subtitle: l10n.privacyRegistrySubtitle,
-                semanticsLabel: l10n.privacyRegistryTitle,
-                trailing: Switch(
-                  value: user.registryOptIn,
-                  onChanged: (v) => runGuarded(
-                    context,
-                    () =>
-                        ref.read(profileProvider.notifier).setRegistryOptIn(v),
-                  ),
+                value: user.registryOptIn,
+                onChanged: (v) => runGuarded(
+                  context,
+                  () => ref.read(profileProvider.notifier).setRegistryOptIn(v),
                 ),
               ),
             ],

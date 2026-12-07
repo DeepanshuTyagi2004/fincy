@@ -27,7 +27,17 @@ class BanksPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final banks = bankAccounts(ref.watch(ledgerProvider).value ?? const []);
+    return asyncFrame(
+      context,
+      ref,
+      title: l10n.banksTitle,
+      provider: ledgerProvider,
+      builder: (entries) => _banks(context, bankAccounts(entries)),
+    );
+  }
+
+  Widget _banks(BuildContext context, List<BankAccount> banks) {
+    final l10n = AppLocalizations.of(context);
     if (banks.isEmpty) {
       return ProfileFrame.state(
         title: l10n.banksTitle,
@@ -485,13 +495,36 @@ class _HelpPageState extends State<HelpPage> {
             ])
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: Space.s12),
-                child: Column(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(t, style: text.titleMedium),
-                    Text(
-                      b,
-                      style: text.bodyMedium!.copyWith(color: colors.text2),
+                    // A teal bullet, centred on the title's first line.
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        top: Space.s8,
+                        right: Space.s12,
+                      ),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.accent,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const SizedBox.square(dimension: Space.s8),
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(t, style: text.titleMedium),
+                          Text(
+                            b,
+                            style: text.bodyMedium!.copyWith(
+                              color: colors.text2,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),

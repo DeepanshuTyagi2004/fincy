@@ -1197,13 +1197,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String yearBestMonth(String month, int days) {
-    return 'Best month: $month, $days days';
+  String get yearBestMonthLabel => 'Best month';
+
+  @override
+  String yearBestMonthValue(String month, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$month · $_temp0';
   }
 
   @override
-  String yearLongestStreak(int days) {
-    return 'Longest streak: $days days';
+  String get yearLongestStreakLabel => 'Longest streak';
+
+  @override
+  String yearStreakValue(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$_temp0';
   }
 
   @override

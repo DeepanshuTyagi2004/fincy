@@ -52,17 +52,14 @@ class NotificationsSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final on = ref.watch(noticePrefsProvider);
     Widget row(InboxKind kind, IconData icon, String title, String sub) =>
-        ListRow(
+        SwitchRow(
           icon: icon,
           title: title,
           subtitle: sub,
-          semanticsLabel: title,
-          trailing: Switch(
-            value: on.contains(kind),
-            onChanged: (v) => runGuarded(
-              context,
-              () => ref.read(noticePrefsProvider.notifier).set(kind, v),
-            ),
+          value: on.contains(kind),
+          onChanged: (v) => runGuarded(
+            context,
+            () => ref.read(noticePrefsProvider.notifier).set(kind, v),
           ),
         );
     return ProfileFrame(
@@ -296,10 +293,10 @@ List<Widget> aboutRows(BuildContext context, WidgetRef ref) {
       icon: Icons.description_outlined,
       title: l10n.aboutLicences,
       trailing: Icon(Icons.chevron_right, color: colors.text3),
-      onTap: () => showLicensePage(
-        context: context,
-        applicationName: 'Fincy',
-        applicationVersion: version.isEmpty ? null : version,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => _ThemedLicences(version: version),
+        ),
       ),
     ),
     link(
@@ -314,4 +311,34 @@ List<Widget> aboutRows(BuildContext context, WidgetRef ref) {
       onTap: () => context.push(Routes.terms),
     ),
   ];
+}
+
+/// Flutter's licence page on the app's own background: it paints its list
+/// and app bar with the card colour, which is a lighter grey than every other
+/// screen.
+class _ThemedLicences extends StatelessWidget {
+  const _ThemedLicences({required this.version});
+
+  final String version;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.fincyColors;
+    return Theme(
+      data: theme.copyWith(
+        cardColor: colors.bg,
+        scaffoldBackgroundColor: colors.bg,
+        appBarTheme: theme.appBarTheme.copyWith(
+          backgroundColor: colors.bg,
+          surfaceTintColor: colors.bg,
+          centerTitle: true,
+        ),
+      ),
+      child: LicensePage(
+        applicationName: 'Fincy',
+        applicationVersion: version.isEmpty ? null : version,
+      ),
+    );
+  }
 }

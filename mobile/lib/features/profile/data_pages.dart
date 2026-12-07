@@ -298,6 +298,11 @@ class YearPage extends ConsumerWidget {
       context,
       ref,
       title: l10n.yearTitle,
+      provider: ledgerProvider,
+      builder: (entries) => asyncFrame(
+      context,
+      ref,
+      title: l10n.yearTitle,
       provider: overallBudgetProvider,
       builder: (budget) {
         if (budget <= 0) {
@@ -312,11 +317,7 @@ class YearPage extends ConsumerWidget {
             ),
           );
         }
-        final data = yearData(
-          ref.watch(ledgerProvider).value ?? const <LedgerEntry>[],
-          budget,
-          ref.watch(nowProvider),
-        );
+        final data = yearData(entries, budget, ref.watch(nowProvider));
         Color colour(DayState s) => switch (s) {
           DayState.under => colors.accent,
           DayState.over => colors.text2,
@@ -347,32 +348,26 @@ class YearPage extends ConsumerWidget {
             const SizedBox(height: Space.s16),
             IntrinsicHeight(
               child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: GlassPanel(
-                    padding: const EdgeInsets.all(Space.s16),
-                    child: Text(
-                      l10n.yearBestMonth(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _StatTile(
+                      label: l10n.yearBestMonthLabel,
+                      value: l10n.yearBestMonthValue(
                         _monthName(context, data.bestMonth),
                         data.bestMonthUnder,
                       ),
-                      style: text.bodyMedium!.copyWith(color: colors.text2),
                     ),
                   ),
-                ),
-                const SizedBox(width: Space.s12),
-                Expanded(
-                  child: GlassPanel(
-                    padding: const EdgeInsets.all(Space.s16),
-                    child: Text(
-                      l10n.yearLongestStreak(data.longestStreak),
-                      style: text.bodyMedium!.copyWith(color: colors.text2),
+                  const SizedBox(width: Space.s12),
+                  Expanded(
+                    child: _StatTile(
+                      label: l10n.yearLongestStreakLabel,
+                      value: l10n.yearStreakValue(data.longestStreak),
                     ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
             ),
             const SizedBox(height: Space.s12),
             ExcludeSemantics(
@@ -419,6 +414,36 @@ class YearPage extends ConsumerWidget {
           ],
         );
       },
+      ),
+    );
+  }
+}
+
+/// A small caption over a bold value, in a glass tile (prototype `.yr-stat`).
+class _StatTile extends StatelessWidget {
+  const _StatTile({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: GlassPanel(
+        padding: const EdgeInsets.all(Space.s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: text.bodySmall!.copyWith(color: context.fincyColors.text3),
+            ),
+            const SizedBox(height: Space.s4),
+            Text(value, style: text.titleMedium),
+          ],
+        ),
+      ),
     );
   }
 }

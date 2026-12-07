@@ -121,7 +121,7 @@ class ProfilePage extends ConsumerWidget {
             ),
             if (user.phone != null)
               Text(
-                user.phone!,
+                displayPhone(user.phone!),
                 textAlign: TextAlign.center,
                 style: text.bodyMedium!.copyWith(color: colors.text3),
               ),
