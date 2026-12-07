@@ -3031,7 +3031,7 @@ abstract class AppLocalizations {
   /// Caption in the middle of the Trends rings.
   ///
   /// In en, this message translates to:
-  /// **'Spent in the last 12 months'**
+  /// **'Last 12 months'**
   String get trendsSpentInYear;
 
   /// Title of the monthly bar card.
@@ -3087,6 +3087,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your payments are safe. Try again in a moment.'**
   String get trendsErrorMessage;
+
+  /// Trends title when the last 12 months have no payments.
+  ///
+  /// In en, this message translates to:
+  /// **'No spending to chart yet'**
+  String get trendsEmptyTitle;
+
+  /// Trends message when the last 12 months have no payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Your months fill in here as Fincy finds your payments.'**
+  String get trendsEmptyMessage;
 
   /// Title of the Recurring screen.
   ///

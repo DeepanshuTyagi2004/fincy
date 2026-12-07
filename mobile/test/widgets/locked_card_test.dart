@@ -1,4 +1,5 @@
 import 'package:fincy/app/theme/fincy_colors.dart';
+import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/locked_card.dart';
@@ -36,8 +37,21 @@ void main() {
       expect(find.byType(Rings), findsOneWidget);
       expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
       expect(find.byType(ImageFiltered), findsOneWidget);
+      // The lock sits on its own dark 46 dp tile (prototype `.tc`).
+      final palette = dark ? FincyColors.dark : FincyColors.light;
       final icon = tester.widget<Icon>(find.byIcon(Icons.lock_outline_rounded));
-      expect(icon.color, (dark ? FincyColors.dark : FincyColors.light).accent);
+      expect(icon.color, palette.text);
+      expect(
+        tester.getSize(
+          find
+              .ancestor(
+                of: find.byIcon(Icons.lock_outline_rounded),
+                matching: find.byType(SizedBox),
+              )
+              .first,
+        ),
+        const Size.square(Sizes.tile),
+      );
       await tester.tap(find.byType(FincyButton));
       expect(taps, 1);
       expect(find.text('Unlock with Premium'), findsOneWidget);

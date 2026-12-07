@@ -2,17 +2,23 @@
 abstract final class PremiumTokens {
   static const double paywallRings = 168;
   static const double paywallOrb = 64;
-  static const double trendsRings = 176;
+
+  /// Wide enough that the "Last 12 months" caption sits inside the inner
+  /// ring ([trendsCentre]) instead of crossing it.
+  static const double trendsRings = 208;
+  static const double trendsCentre = 128;
   static const double recurringRings = 240;
 
-  /// Plan option radio and its border.
+  /// Paywall satellites on the outer ring. At 50 degrees the wide "Unlimited
+  /// splits" chip clears the orb (at 70 it covered the orb's edge).
   static const double satelliteAngle = 300;
-  static const double splitsSatelliteAngle = 70;
+  static const double splitsSatelliteAngle = 50;
   static const double spinnerStroke = 2.5;
 
   static const int maxSatellites = 5;
   static const int satelliteRing = 3;
 
+  /// Plan option radio and its border.
   static const double radio = 24;
   static const double radioDot = 10;
   static const double radioBorder = 2;

@@ -11,7 +11,6 @@ import '../../widgets/glass_panel.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/satellite.dart';
 import '../../widgets/screen_header.dart';
-import '../../widgets/states.dart';
 import 'inbox_store.dart';
 
 /// The notifications inbox: payments, budget alerts, splits and security
@@ -27,48 +26,61 @@ class InboxPage extends ConsumerWidget {
     final unread = ref.watch(inboxUnreadProvider);
     final inset = FincyContentInset.of(context);
     final colors = context.fincyColors;
-    return FincyScaffold(
-      body: Column(
-        children: [
-          FincyScreenHeader(
-            title: l10n.inboxTitle,
-            action: items.isEmpty
-                ? null
-                : PopupMenuButton<bool>(
-                    key: const ValueKey('inbox-menu'),
-                    icon: Icon(Icons.more_horiz_rounded, color: colors.text),
-                    onSelected: (all) =>
-                        all ? notifier.markAllRead() : notifier.clear(),
-                    itemBuilder: (_) => [
-                      if (unread > 0)
-                        PopupMenuItem(
-                          value: true,
-                          child: Text(l10n.inboxMarkAllRead),
-                        ),
-                      PopupMenuItem(value: false, child: Text(l10n.inboxClear)),
-                    ],
+    final text = Theme.of(context).textTheme;
+    final header = FincyScreenHeader(
+      title: l10n.inboxTitle,
+      action: items.isEmpty
+          ? null
+          : PopupMenuButton<bool>(
+              key: const ValueKey('inbox-menu'),
+              icon: Icon(Icons.more_horiz_rounded, color: colors.text),
+              onSelected: (all) =>
+                  all ? notifier.markAllRead() : notifier.clear(),
+              itemBuilder: (_) => [
+                if (unread > 0)
+                  PopupMenuItem(
+                    value: true,
+                    child: Text(l10n.inboxMarkAllRead),
                   ),
-          ),
-          Expanded(
+                PopupMenuItem(value: false, child: Text(l10n.inboxClear)),
+              ],
+            ),
+    );
+    // The header scrolls with the list (prototype), so rows never slide
+    // under a fixed bar and get cut off.
+    return FincyScaffold(
+      body: ListView(
+        padding: EdgeInsets.only(bottom: inset + Space.s16),
+        children: [
+          header,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.screen),
             child: items.isEmpty
+                // Nothing to read: the hero with the message right under
+                // it, no second bell and no "0 new" chip.
                 ? Column(
+                    key: const ValueKey('inbox-empty'),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _Hero(unread: unread, total: 0),
-                      Expanded(
-                        child: EmptyState(
-                          icon: Icons.notifications_none_rounded,
-                          title: l10n.inboxEmptyTitle,
-                          message: l10n.inboxEmptyMessage,
+                      const _Hero(unread: 0, total: 0),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          l10n.inboxEmptyTitle,
+                          textAlign: TextAlign.center,
+                          style: text.titleLarge,
                         ),
+                      ),
+                      const SizedBox(height: Space.s8),
+                      Text(
+                        l10n.inboxEmptyMessage,
+                        textAlign: TextAlign.center,
+                        style: text.bodyMedium!.copyWith(color: colors.text2),
                       ),
                     ],
                   )
-                : ListView(
-                    padding: EdgeInsets.only(
-                      left: Space.screen,
-                      right: Space.screen,
-                      bottom: inset + Space.s16,
-                    ),
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _Hero(unread: unread, total: items.length),
                       GlassPanel(
@@ -133,11 +145,12 @@ class _Hero extends StatelessWidget {
             ),
           ),
           satellites: [
-            RingSatellite(
-              angle: TxInboxTokens.newAngle,
-              ring: 2,
-              child: Satellite(label: l10n.inboxNewCount(unread)),
-            ),
+            if (total > 0)
+              RingSatellite(
+                angle: TxInboxTokens.newAngle,
+                ring: 2,
+                child: Satellite(label: l10n.inboxNewCount(unread)),
+              ),
             if (total > 0)
               RingSatellite(
                 angle: TxInboxTokens.totalAngle,

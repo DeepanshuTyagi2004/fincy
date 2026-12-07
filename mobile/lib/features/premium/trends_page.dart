@@ -33,30 +33,35 @@ class TrendsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final premium = ref.watch(entitlementProvider).premium;
+    // The header scrolls with the content (prototype), so the rings never
+    // slide under a fixed bar and get cut off.
     return FincyScaffold(
-      body: Column(
-        children: [
-          PremiumHeader(title: l10n.trendsTitle),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s16,
-                Space.screen,
-                FincyContentInset.of(context) + Space.s16,
-              ),
-              child: premium
-                  ? const _TrendsBody()
-                  : LockedCard(
-                      title: l10n.trendsLockedTitle,
-                      benefit: l10n.trendsLockedBenefit,
-                      onUnlock: () => context.push(Routes.paywall),
-                      preview: const TrendsLockPreview(),
-                      compare: (l10n.trendsCompareFree, l10n.trendsComparePremium),
-                    ),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          left: Space.screen,
+          right: Space.screen,
+          bottom: FincyContentInset.of(context) + Space.s16,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PremiumHeader(
+              title: l10n.trendsTitle,
+              padding: PremiumHeader.scrollPadding,
             ),
-          ),
-        ],
+            const SizedBox(height: Space.s16),
+            if (premium)
+              const _TrendsBody()
+            else
+              LockedCard(
+                title: l10n.trendsLockedTitle,
+                benefit: l10n.trendsLockedBenefit,
+                onUnlock: () => context.push(Routes.paywall),
+                preview: const TrendsLockPreview(),
+                compare: (l10n.trendsCompareFree, l10n.trendsComparePremium),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -84,7 +89,11 @@ class _TrendsBody extends ConsumerWidget {
               onAction: () => ref.invalidate(trendsProvider),
             ),
           ),
-          data: (months) => _TrendsData(months: months),
+          data: (months) => months.every(
+                (m) => m.spend.value == 0 && m.income.value == 0,
+              )
+              ? const _TrendsEmpty()
+              : _TrendsData(months: months),
         );
   }
 }
@@ -128,25 +137,33 @@ class _TrendsData extends StatelessWidget {
             child: Rings(
               size: PremiumTokens.trendsRings,
               ringCount: 2,
-              center: Padding(
-                padding: const EdgeInsets.all(Space.s16),
+              // Held inside the inner ring: the caption wraps and the amount
+              // shrinks rather than cross the dashed line.
+              center: SizedBox(
+                width: PremiumTokens.trendsCentre,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        l10n.trendsSpentInYear,
-                        textAlign: TextAlign.center,
-                        style: text.bodySmall!.copyWith(color: colors.text2),
-                      ),
-                      AmountText(
-                        total,
-                        sign: AmountSign.spend,
-                        size: AmountSize.large,
-                        alignment: Alignment.center,
-                      ),
-                    ],
+                  child: SizedBox(
+                    width: PremiumTokens.trendsCentre,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.trendsSpentInYear,
+                          textAlign: TextAlign.center,
+                          style: text.bodySmall!.copyWith(color: colors.text2),
+                        ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AmountText(
+                            total,
+                            sign: _signOf(total, AmountSign.spend),
+                            size: AmountSize.large,
+                            alignment: Alignment.center,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -217,7 +234,7 @@ class _TrendsData extends StatelessWidget {
                         alignment: AlignmentDirectional.centerEnd,
                         child: AmountText(
                           current.spend,
-                          sign: AmountSign.spend,
+                          sign: _signOf(current.spend, AmountSign.spend),
                         ),
                       ),
                     ),
@@ -260,13 +277,70 @@ class _TrendsData extends StatelessWidget {
                 _LeftOverRow(
                   label: l10n.trendsLeftOver,
                   amount: Paise(left.abs()),
-                  sign: left >= 0 ? AmountSign.income : AmountSign.spend,
+                  sign: _signOf(
+                    Paise(left),
+                    left > 0 ? AmountSign.income : AmountSign.spend,
+                  ),
                 ),
               ],
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// [sign] for a non-zero [amount]; none for zero, which is neither spent
+/// nor received ("₹0", never "−₹0").
+AmountSign _signOf(Paise amount, AmountSign sign) =>
+    amount.value == 0 ? AmountSign.none : sign;
+
+/// No spending or income in the last twelve months: the rings hero with a
+/// chart icon and what will fill the screen, in place of empty charts.
+class _TrendsEmpty extends StatelessWidget {
+  const _TrendsEmpty();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final colors = context.fincyColors;
+    return Entrance(
+      index: 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Rings(
+              size: PremiumTokens.trendsRings,
+              ringCount: 2,
+              center: ExcludeSemantics(
+                child: Icon(
+                  Icons.bar_chart_rounded,
+                  size: Sizes.heroTileIcon,
+                  color: colors.accent,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.s24),
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.trendsEmptyTitle,
+              textAlign: TextAlign.center,
+              style: text.titleLarge,
+            ),
+          ),
+          const SizedBox(height: Space.s8),
+          Text(
+            l10n.trendsEmptyMessage,
+            textAlign: TextAlign.center,
+            style: text.bodyMedium!.copyWith(color: colors.text2),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -300,7 +374,7 @@ class _FlowRow extends StatelessWidget {
         ListRow(
           icon: icon,
           title: label,
-          trailing: AmountText(amount, sign: sign),
+          trailing: AmountText(amount, sign: _signOf(amount, sign)),
         ),
         Align(
           alignment: AlignmentDirectional.centerStart,

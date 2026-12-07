@@ -33,29 +33,34 @@ class RecurringPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final premium = ref.watch(entitlementProvider).premium;
+    // The header scrolls with the content (prototype), so the rings and
+    // their chips never slide under a fixed bar and get cut off.
     return FincyScaffold(
-      body: Column(
-        children: [
-          PremiumHeader(title: l10n.recurringTitle),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s16,
-                Space.screen,
-                FincyContentInset.of(context) + Space.s16,
-              ),
-              child: premium
-                  ? const _RecurringBody()
-                  : LockedCard(
-                      title: l10n.recurringLockedTitle,
-                      benefit: l10n.recurringLockedBenefit,
-                      onUnlock: () => context.push(Routes.paywall),
-                      preview: const RecurringLockPreview(),
-                    ),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          left: Space.screen,
+          right: Space.screen,
+          bottom: FincyContentInset.of(context) + Space.s16,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PremiumHeader(
+              title: l10n.recurringTitle,
+              padding: PremiumHeader.scrollPadding,
             ),
-          ),
-        ],
+            const SizedBox(height: Space.s16),
+            if (premium)
+              const _RecurringBody()
+            else
+              LockedCard(
+                title: l10n.recurringLockedTitle,
+                benefit: l10n.recurringLockedBenefit,
+                onUnlock: () => context.push(Routes.paywall),
+                preview: const RecurringLockPreview(),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -163,7 +168,10 @@ class _RecurringData extends StatelessWidget {
                     angle: i * 360 / PremiumTokens.maxSatellites,
                     ring: PremiumTokens.satelliteRing,
                     child: Satellite(
-                      leading: const Icon(Icons.autorenew_rounded),
+                      leading: const Icon(
+                        Icons.autorenew_rounded,
+                        size: Sizes.pillIcon,
+                      ),
                       label: r.payee.split(' ').first,
                     ),
                   ),
