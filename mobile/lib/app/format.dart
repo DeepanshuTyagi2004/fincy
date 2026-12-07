@@ -107,6 +107,10 @@ String formatIstTime(DateTime utc) {
 String monthName(int month, String locale) =>
     DateFormat.MMMM(locale).format(DateTime.utc(_nameYear, month));
 
+/// Short month name (`Nov`) for [month] 1-12 in [locale].
+String monthShort(int month, String locale) =>
+    DateFormat.MMM(locale).format(DateTime.utc(_nameYear, month));
+
 /// Short month and year (`Dec 2026`) of an IST date.
 String monthYear(DateTime ist, String locale) =>
     DateFormat.yMMM(locale).format(DateTime.utc(ist.year, ist.month));

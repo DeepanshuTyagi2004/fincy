@@ -2,26 +2,62 @@ import 'tokens.dart';
 
 /// Sizes for the Insights category breakdown and the Add screen (Home area).
 abstract final class InsightsTokens {
-  /// Outer diameter and stroke of the category ring.
-  static const double ringSize = 184;
-  static const double ringStroke = 22;
-
-  /// Gap between two ring segments, in radians.
-  static const double ringGap = .05;
-
   /// Most slices drawn; the rest join "Other".
   static const int maxSlices = 6;
 
-  /// Opacity of the first non-selected slice and how much each next one fades.
-  static const double sliceAlphaFirst = .7;
-  static const double sliceAlphaStep = .1;
-  static const double sliceAlphaFloor = .25;
+  /// The pie cluster is drawn at the prototype's size, 318 by 306, and scaled
+  /// down to narrower cards (never up). The sizes below are at that width.
+  static const double pieDesignWidth = 318;
+  static const double pieDesignHeight = 306;
 
-  /// Colour swatch beside a row.
-  static const double swatch = 10;
+  /// A pie's radius is this times the square root of its share of the month,
+  /// and never below [pieMinRadius] so its labels fit.
+  static const double pieRadiusPerRoot = 102;
+  static const double pieMinRadius = 24;
 
-  /// The ring's centre figure.
-  static const double ringInnerShare = .6;
+  /// The two rows of the dot ring, measured out from the pie's edge, and the
+  /// dot radius. The rows sit [pieDotSpacing] dot diameters apart, centre to
+  /// centre, so dots of the two rows never touch.
+  static const double pieRingInner = 7;
+  static const double pieRingOuter = 14;
+  static const double pieDot = 2.3;
+
+  /// Least centre-to-centre distance between two dots, in dot diameters:
+  /// one diameter plus a half-diameter gap.
+  static const double pieDotSpacing = 1.5;
+
+  /// Clear space between the outer dots of two neighbouring pies, in dp at
+  /// any scale, so no two rings touch.
+  static const double pieClearGap = 10;
+
+  /// Pies at least this big also show the category icon and the amount.
+  static const double pieFullRadius = 42;
+
+  /// Labels keep this far in from a pie's edge, side to side and top to
+  /// bottom.
+  static const double pieLabelInset = 10;
+
+  /// Lines a pie's name may wrap to.
+  static const int pieLabelLines = 2;
+
+  /// The icon chip in a big pie, and its glyph.
+  static const double pieIcon = 28;
+  static const double pieIconGlyph = 15;
+  static const double pieIconGap = 3;
+
+  /// How much the selected pie grows.
+  static const double pieSelectedScale = 1.04;
+
+  /// The detail row under the chart: corner radius, vertical padding, the
+  /// icon circle and its glyph.
+  static const double detailRadius = 18;
+  static const double detailPadV = 10;
+  static const double detailIcon = 34;
+  static const double detailGlyph = 16;
+
+  /// The change-vs-last-month chip: vertical padding and its arrow.
+  static const double changePadV = 2;
+  static const double changeArrow = 12;
 }
 
 abstract final class AddTokens {

@@ -2,16 +2,17 @@ import 'package:fincy/features/insights/breakdown.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-LedgerEntry _spend(int id, int paise, String category) => LedgerEntry(
-  id: id,
-  amount: Paise(paise),
-  direction: Direction.debit,
-  ledgerClass: LedgerClass.spend,
-  occurredAt: DateTime.utc(2026, 12, 8, 6),
-  bank: 'HDFC',
-  method: PaymentMethod.upi,
-  category: category,
-);
+LedgerEntry _spend(int id, int paise, String category, {DateTime? at}) =>
+    LedgerEntry(
+      id: id,
+      amount: Paise(paise),
+      direction: Direction.debit,
+      ledgerClass: LedgerClass.spend,
+      occurredAt: at ?? DateTime.utc(2026, 12, 8, 6),
+      bank: 'HDFC',
+      method: PaymentMethod.upi,
+      category: category,
+    );
 
 void main() {
   test('sums a category, ties by name, and folds the tail into Other', () {
@@ -54,5 +55,63 @@ void main() {
     // Utilities and subscriptions: the five largest keep their slices.
     expect(slices.last.isOther, isTrue);
     expect(slices.last.amount, const Paise(150));
+  });
+
+  test('each slice carries last month, Other the same set of keys', () {
+    final nov = DateTime.utc(2026, 11, 10);
+    final slices = breakdown(
+      [
+        for (final (i, c) in [
+          'food',
+          'fuel',
+          'rent',
+          'travel',
+          'shopping',
+          'utilities',
+        ].indexed)
+          _spend(i, 1000 - i * 100, c),
+        _spend(10, 50, 'other'),
+        _spend(11, 700, 'food', at: nov),
+        _spend(12, 30, 'utilities', at: nov),
+        _spend(13, 20, 'other', at: nov),
+        // In last month, but not in the five largest this month: not Other's.
+        _spend(14, 999, 'groceries', at: nov),
+      ],
+      year: 2026,
+      month: 12,
+      spent: true,
+    );
+    expect(slices.first.key, 'food');
+    expect(slices.first.previous, const Paise(700));
+    expect(slices[1].previous, const Paise(0));
+    expect(slices.last.isOther, isTrue);
+    // Utilities (500) and uncategorised (50) now; 30 + 20 last month.
+    expect(slices.last.amount, const Paise(550));
+    expect(slices.last.previous, const Paise(50));
+  });
+
+  test('January compares with December of the year before', () {
+    final slices = breakdown(
+      [
+        _spend(1, 400, 'food', at: DateTime.utc(2027, 1, 5)),
+        _spend(2, 300, 'food', at: DateTime.utc(2026, 12, 5)),
+      ],
+      year: 2027,
+      month: 1,
+      spent: true,
+    );
+    expect(slices.single.previous, const Paise(300));
+  });
+
+  test('an empty month has no slices, even with last month spent', () {
+    expect(
+      breakdown(
+        [_spend(1, 300, 'food', at: DateTime.utc(2026, 11, 5))],
+        year: 2026,
+        month: 12,
+        spent: true,
+      ),
+      isEmpty,
+    );
   });
 }

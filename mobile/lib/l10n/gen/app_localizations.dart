@@ -4438,12 +4438,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 category} other{{count} categories}}'**
   String insightsSliceCount(int count);
 
-  /// Spoken value of the Insights ring: the lit slice.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, {percent} percent'**
-  String insightsRingLabel(String name, int percent);
-
   /// Spoken label of one Insights slice row.
   ///
   /// In en, this message translates to:
@@ -4617,6 +4611,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hidden with one switch'**
   String get swipesPrivacyHideBody;
+
+  /// Insights detail row: the lit slice's share of the month.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of {month}'**
+  String insightsShareOfMonth(int percent, String month);
+
+  /// Insights detail row: change against last month (short month name), after an arrow.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% vs {month}'**
+  String insightsChange(int percent, String month);
+
+  /// Insights detail row: the slice had nothing last month (short month name).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in {month}'**
+  String insightsChangeNone(String month);
+
+  /// Spoken change: more than last month (full month name).
+  ///
+  /// In en, this message translates to:
+  /// **'Up {percent} percent on {month}'**
+  String insightsChangeUp(int percent, String month);
+
+  /// Spoken change: less than last month (full month name).
+  ///
+  /// In en, this message translates to:
+  /// **'Down {percent} percent on {month}'**
+  String insightsChangeDown(int percent, String month);
+
+  /// Spoken change: about the same as last month (full month name).
+  ///
+  /// In en, this message translates to:
+  /// **'Same as {month}'**
+  String insightsChangeSame(String month);
+
+  /// Spoken name of the Insights pie cluster on the Spent tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending by category'**
+  String get insightsPiesSpent;
+
+  /// Spoken name of the Insights pie cluster on the Received tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Income by payer'**
+  String get insightsPiesReceived;
 }
 
 class _AppLocalizationsDelegate
