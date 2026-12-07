@@ -12,8 +12,7 @@ bool stackButtons(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) >= TextScaling.stackButtons;
 
 /// The Fincy button: a pill (`Sizes.button` tall) that scales on press
-/// (MOTION.md §2, none under reduced motion). A null [onPressed] disables it;
-/// [loading] shows progress and ignores taps.
+/// (MOTION.md §2, none under reduced motion). A null [onPressed] disables it.
 class FincyButton extends StatefulWidget {
   const FincyButton({
     super.key,
@@ -22,6 +21,7 @@ class FincyButton extends StatefulWidget {
     this.kind = FincyButtonKind.primary,
     this.icon,
     this.expand = true,
+    this.busy = false,
     this.loading = false,
   });
 
@@ -34,8 +34,11 @@ class FincyButton extends StatefulWidget {
   /// row or any parent with unbounded width.
   final bool expand;
 
-  /// Shows a spinner in place of the icon and ignores taps, so an action can
-  /// show progress. The button keeps its size and is not dimmed.
+  /// A running state: a spinner (none under reduced motion) before the label,
+  /// full strength, and no taps. Give [label] the "in progress" wording.
+  final bool busy;
+
+  /// Same as [busy]; kept for callers written against the earlier name.
   final bool loading;
 
   @override
@@ -48,7 +51,8 @@ class _FincyButtonState extends State<FincyButton> {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final enabled = widget.onPressed != null;
+    final busy = widget.busy || widget.loading;
+    final enabled = widget.onPressed != null && !busy;
     final reduced = MediaQuery.disableAnimationsOf(context);
 
     final (fill, foreground, border) = switch (widget.kind) {
@@ -79,7 +83,7 @@ class _FincyButtonState extends State<FincyButton> {
     );
 
     return Opacity(
-      opacity: enabled ? 1 : Opacities.disabled,
+      opacity: enabled || busy ? 1 : Opacities.disabled,
       child: AnimatedScale(
         scale: _pressed && enabled && !reduced ? FincyMotion.pressScale : 1,
         duration: reduced ? Duration.zero : FincyDurations.xs,
@@ -92,7 +96,7 @@ class _FincyButtonState extends State<FincyButton> {
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: widget.loading ? null : widget.onPressed,
+            onTap: enabled ? widget.onPressed : null,
             onHighlightChanged: (down) => setState(() => _pressed = down),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: Sizes.button),
@@ -107,12 +111,14 @@ class _FincyButtonState extends State<FincyButton> {
                       : MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    if (widget.loading) ...[
-                      SizedBox.square(
-                        dimension: Sizes.buttonSpinner,
-                        child: CircularProgressIndicator(
-                          strokeWidth: Sizes.buttonSpinnerStroke,
-                          color: foreground,
+                    if (busy && !reduced) ...[
+                      ExcludeSemantics(
+                        child: SizedBox.square(
+                          dimension: Sizes.pillIcon,
+                          child: CircularProgressIndicator(
+                            strokeWidth: Sizes.spinnerStroke,
+                            color: foreground,
+                          ),
                         ),
                       ),
                       const SizedBox(width: Space.s8),

@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/auth/auth_state.dart';
-import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/tokens.dart';
+import '../../app/providers.dart';
+import '../../app/theme/first_run_tokens.dart';
+import '../../app/theme/rings_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/first_run_scaffold.dart';
+import '../../widgets/rings.dart';
 import 'onboarding_flow.dart';
-import 'onboarding_layout.dart';
 
 /// iPhone only: how a Shortcut hands each bank SMS to Fincy
 /// (`IOS_INGESTION.md`). Instructions only; the App Intent is a later task.
@@ -26,48 +28,32 @@ class ShortcutsPage extends ConsumerWidget {
       (l10n.shortcutsStep2, l10n.shortcutsStep2Body),
       (l10n.shortcutsStep3, l10n.shortcutsStep3Body),
     ];
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    return OnboardingLayout(
-      title: l10n.shortcutsTitle,
-      content: [
-        OnboardingText(l10n.shortcutsBody),
-        const SizedBox(height: Space.s16),
-        for (final (i, (title, body)) in steps.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.s16),
-            child: Semantics(
-              container: true,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ExcludeSemantics(
-                    child: CircleAvatar(
-                      radius: Space.s12,
-                      backgroundColor: colors.accentSoft,
-                      child: Text(
-                        '${i + 1}',
-                        style: text.labelLarge!.copyWith(color: colors.accent),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: Space.s12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title, style: text.titleMedium),
-                        Text(
-                          body,
-                          style: text.bodyMedium!.copyWith(color: colors.text2),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    return FirstRunScaffold(
+      hero: FirstRunHero(
+        centered: false,
+        title: l10n.shortcutsTitle,
+        subtitle: l10n.shortcutsBody,
+        rings: Rings(
+          animate: ref.watch(ambientMotionProvider),
+          size: FirstRunTokens.shortcutsRings,
+          ringCount: RingTokens.minCount,
+          center: const FirstRunDisc(
+            icon: Icons.swap_horiz,
+            diameter: FirstRunTokens.discShortcuts,
           ),
+          satellites: [
+            firstRunSatellite(
+              FirstRunTokens.pairAngles[0],
+              l10n.shortcutsChipSms,
+              teal: true,
+            ),
+            firstRunSatellite(FirstRunTokens.pairAngles[1], l10n.appName),
+          ],
+        ),
+      ),
+      body: [
+        for (final (i, (title, body)) in steps.indexed)
+          FirstRunRow(number: i + 1, title: title, body: body),
       ],
       actions: [
         FincyButton(

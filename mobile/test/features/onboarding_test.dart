@@ -8,6 +8,7 @@ import 'package:fincy/features/onboarding/import_page.dart';
 import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
 import 'package:fincy/features/onboarding/welcome_page.dart';
 import 'package:fincy/platform/contract.g.dart';
+import 'package:fincy/widgets/dot_arc.dart';
 import 'package:fincy_engine/fincy_engine.dart' show FincyEngine, LedgerEntry;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PlatformException;
@@ -116,7 +117,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(host.requests, 1);
     expect(find.byType(ImportPage), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(DotArc), findsOneWidget);
     expect(find.text('Reading your messages'), findsOneWidget);
     expect(find.text('Checked 0 messages · Found 0 payments'), findsOneWidget);
     // Importing is not finishing the first run: only its steps do that.

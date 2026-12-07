@@ -7,12 +7,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/import_controller.dart';
 import '../../app/routes.dart';
+import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/first_run_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/first_run_scaffold.dart';
 import '../../widgets/orb.dart';
+import '../../widgets/rings.dart';
 import 'auth_widgets.dart';
 import 'sign_in_controller.dart';
 
@@ -73,131 +76,124 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     final error = signInErrorText(l10n, state.error);
     final enabled = !state.busy;
     final apple = ref.watch(platformProvider) == TargetPlatform.iOS;
-    return FincyScaffold(
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(Space.screen),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: Space.s32),
-            Center(
-              child: Orb(id: 'guest', size: Sizes.heroOrb, label: l10n.appName),
+    return FirstRunScaffold(
+      hero: FirstRunHero(
+        title: l10n.signInTagline1,
+        titleStyle: text.headlineMedium,
+        subtitle: l10n.signInTagline2,
+        rings: Rings(
+          animate: ref.watch(ambientMotionProvider),
+          size: FirstRunTokens.signInRings,
+          center: Orb(
+            id: 'guest',
+            size: FirstRunTokens.signInOrb,
+            label: l10n.appName,
+          ),
+          satellites: [
+            firstRunSatellite(
+              FirstRunTokens.signInAngles[0],
+              l10n.firstRunSampleBank,
+              ring: 2,
             ),
-            const SizedBox(height: Space.s24),
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.signInTagline1,
-                textAlign: TextAlign.center,
-                style: text.headlineMedium,
-              ),
+            firstRunSatellite(
+              FirstRunTokens.signInAngles[1],
+              l10n.firstRunSampleSpend,
+              value: l10n.firstRunSampleSpendAmount,
             ),
-            Text(
-              l10n.signInTagline2,
-              textAlign: TextAlign.center,
-              style: text.headlineMedium!.copyWith(color: colors.text2),
+            firstRunSatellite(
+              FirstRunTokens.signInAngles[2],
+              l10n.firstRunSampleFriend,
+              value: l10n.firstRunSampleFriendAmount,
+              teal: true,
             ),
-            const SizedBox(height: Space.s32),
-            if (_truecaller) ...[
-              FincyButton(
-                label: l10n.signInTruecaller,
-                icon: Icons.smartphone_outlined,
-                onPressed: enabled ? controller.truecaller : null,
-              ),
-              const SizedBox(height: Space.s12),
-            ],
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: AuthField(
-                    controller: _phone,
-                    hint: l10n.signInPhoneHint,
-                    label: l10n.signInPhoneLabel,
-                    prefix: '+91  ',
-                    maxLength: phoneDigits,
-                    keyboardType: TextInputType.phone,
-                    autofillHints: const [
-                      AutofillHints.telephoneNumberNational,
-                    ],
-                    formatters: [FilteringTextInputFormatter.digitsOnly],
-                  ),
-                ),
-                const SizedBox(width: Space.s8),
-                FincyButton(
-                  label: l10n.signInGetOtp,
-                  expand: false,
-                  kind: FincyButtonKind.secondary,
-                  onPressed: enabled
-                      ? () => controller.sendOtp(_phone.text)
-                      : null,
-                ),
-              ],
-            ),
-            const SizedBox(height: Space.s16),
-            Center(
-              child: Text(
-                l10n.signInOr,
-                style: text.bodyMedium!.copyWith(color: colors.text3),
-              ),
-            ),
-            const SizedBox(height: Space.s16),
-            FincyButton(
-              label: l10n.signInGoogle,
-              kind: FincyButtonKind.secondary,
-              onPressed: enabled ? controller.google : null,
-            ),
-            if (apple) ...[
-              const SizedBox(height: Space.s12),
-              FincyButton(
-                label: l10n.signInApple,
-                icon: Icons.apple,
-                kind: FincyButtonKind.secondary,
-                onPressed: enabled ? controller.apple : null,
-              ),
-            ],
-            const SizedBox(height: Space.s8),
-            if (_referralShown)
-              AuthField(
-                controller: _referral,
-                hint: l10n.signInReferralField,
-                label: l10n.signInReferralField,
-                maxLength: 16,
-                formatters: [
-                  FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
-                ],
-                textStyle: text.bodyLarge,
-                onChanged: ref.read(referralInputProvider.notifier).set,
-              )
-            else
-              FincyButton(
-                key: const ValueKey('signin-referral-toggle'),
-                label: l10n.signInReferralToggle,
-                kind: FincyButtonKind.text,
-                onPressed: () => setState(() => _referralShown = true),
-              ),
-            if (state.busy)
-              Semantics(
-                liveRegion: true,
-                label: l10n.signInBusy,
-                child: const Padding(
-                  padding: EdgeInsets.only(top: Space.s16),
-                  child: LinearProgressIndicator(),
-                ),
-              ),
-            if (error != null) ...[
-              const SizedBox(height: Space.s16),
-              AuthError(error),
-            ],
-            const SizedBox(height: Space.s16),
-            Text(
-              l10n.signInTerms,
-              textAlign: TextAlign.center,
-              style: text.bodySmall!.copyWith(color: colors.text3),
+            firstRunSatellite(
+              FirstRunTokens.signInAngles[3],
+              l10n.firstRunSampleSplit,
             ),
           ],
         ),
       ),
+      actions: [
+        if (_truecaller)
+          FincyButton(
+            label: l10n.signInTruecaller,
+            icon: Icons.smartphone_outlined,
+            onPressed: enabled ? controller.truecaller : null,
+          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: AuthField(
+                controller: _phone,
+                hint: l10n.signInPhoneHint,
+                label: l10n.signInPhoneLabel,
+                prefix: '+91  ',
+                maxLength: phoneDigits,
+                keyboardType: TextInputType.phone,
+                autofillHints: const [AutofillHints.telephoneNumberNational],
+                formatters: [FilteringTextInputFormatter.digitsOnly],
+              ),
+            ),
+            const SizedBox(width: Space.s8),
+            FincyButton(
+              label: l10n.signInGetOtp,
+              expand: false,
+              kind: FincyButtonKind.secondary,
+              onPressed: enabled ? () => controller.sendOtp(_phone.text) : null,
+            ),
+          ],
+        ),
+        Center(
+          child: Text(
+            l10n.signInOr,
+            style: text.bodyMedium!.copyWith(color: colors.text3),
+          ),
+        ),
+        FincyButton(
+          label: l10n.signInGoogle,
+          kind: FincyButtonKind.secondary,
+          onPressed: enabled ? controller.google : null,
+        ),
+        if (apple)
+          FincyButton(
+            label: l10n.signInApple,
+            icon: Icons.apple,
+            kind: FincyButtonKind.secondary,
+            onPressed: enabled ? controller.apple : null,
+          ),
+        if (_referralShown)
+          AuthField(
+            controller: _referral,
+            hint: l10n.signInReferralField,
+            label: l10n.signInReferralField,
+            maxLength: 16,
+            formatters: [
+              FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+            ],
+            textStyle: text.bodyLarge,
+            onChanged: ref.read(referralInputProvider.notifier).set,
+          )
+        else
+          FincyButton(
+            key: const ValueKey('signin-referral-toggle'),
+            label: l10n.signInReferralToggle,
+            kind: FincyButtonKind.text,
+            onPressed: () => setState(() => _referralShown = true),
+          ),
+        if (state.busy)
+          Semantics(
+            liveRegion: true,
+            label: l10n.signInBusy,
+            child: const LinearProgressIndicator(),
+          ),
+        if (error != null) AuthError(error),
+        Text(
+          l10n.signInTerms,
+          textAlign: TextAlign.center,
+          style: text.bodySmall!.copyWith(color: colors.text3),
+        ),
+      ],
     );
   }
 }

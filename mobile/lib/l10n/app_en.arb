@@ -2358,5 +2358,213 @@
   "splitsNotConnectedAction": "Invite with a code",
   "@splitsNotConnectedAction": {
     "description": "Splits: opens the invite-code flow after not_connected."
+  },
+  "firstRunSampleBank": "HDFC ••4821",
+  "@firstRunSampleBank": {
+    "description": "Sample bank account chip on a first-run ring."
+  },
+  "firstRunSampleSpend": "Swiggy",
+  "@firstRunSampleSpend": {
+    "description": "Sample merchant chip on a first-run ring."
+  },
+  "firstRunSampleSpendAmount": "−₹486",
+  "@firstRunSampleSpendAmount": {
+    "description": "Sample spend amount chip on a first-run ring."
+  },
+  "firstRunSampleFriend": "Rohan",
+  "@firstRunSampleFriend": {
+    "description": "Sample friend chip on a first-run ring."
+  },
+  "firstRunSampleFriend2": "Priya",
+  "@firstRunSampleFriend2": {
+    "description": "Second sample friend chip on a first-run ring."
+  },
+  "firstRunSampleFriendAmount": "+₹1,240",
+  "@firstRunSampleFriendAmount": {
+    "description": "Sample amount a friend owes, on a first-run ring."
+  },
+  "firstRunSampleSplit": "Split 3 ways",
+  "@firstRunSampleSplit": {
+    "description": "Sample split chip on a first-run ring."
+  },
+  "firstRunSampleBank2": "ICICI",
+  "@firstRunSampleBank2": {
+    "description": "Second sample bank chip on a first-run ring."
+  },
+  "swipesSmsSource": "HDFCBK · SMS",
+  "@swipesSmsSource": {
+    "description": "First swipe page: the sample bank SMS header."
+  },
+  "swipesSmsTime": "8:42 PM",
+  "@swipesSmsTime": {
+    "description": "First swipe page: the sample SMS time."
+  },
+  "swipesSmsText": "HDFC: Rs 486 debited from a/c ••4821 to VPA swiggy@icici.",
+  "@swipesSmsText": {
+    "description": "First swipe page: the sample bank SMS text."
+  },
+  "swipesParsedMeta": "Food · HDFC ••4821",
+  "@swipesParsedMeta": {
+    "description": "First swipe page: category and account of the sample parsed payment."
+  },
+  "swipesCatFuel": "Fuel",
+  "@swipesCatFuel": {
+    "description": "First swipe page: sample category chip."
+  },
+  "swipesCatTravel": "Travel",
+  "@swipesCatTravel": {
+    "description": "First swipe page: sample category chip."
+  },
+  "swipesCatShopping": "Shopping",
+  "@swipesCatShopping": {
+    "description": "First swipe page: sample category chip."
+  },
+  "swipesCatBills": "Bills",
+  "@swipesCatBills": {
+    "description": "First swipe page: sample category chip."
+  },
+  "swipesAlsoSorted": "Also sorted today",
+  "@swipesAlsoSorted": {
+    "description": "First swipe page: heading above two more sample payments."
+  },
+  "swipesSampleUber": "Uber",
+  "@swipesSampleUber": {
+    "description": "First swipe page: sample merchant."
+  },
+  "swipesSampleUberMeta": "Transport",
+  "@swipesSampleUberMeta": {
+    "description": "First swipe page: sample category."
+  },
+  "swipesSampleUberAmount": "−₹212",
+  "@swipesSampleUberAmount": {
+    "description": "First swipe page: sample amount."
+  },
+  "swipesSampleBescom": "BESCOM",
+  "@swipesSampleBescom": {
+    "description": "First swipe page: sample merchant."
+  },
+  "swipesSampleBescomMeta": "Bills",
+  "@swipesSampleBescomMeta": {
+    "description": "First swipe page: sample category."
+  },
+  "swipesSampleBescomAmount": "−₹2,430",
+  "@swipesSampleBescomAmount": {
+    "description": "First swipe page: sample amount."
+  },
+  "swipesOnPhone": "On this phone",
+  "@swipesOnPhone": {
+    "description": "Third swipe page: privacy chip."
+  },
+  "swipesAmountsHidden": "Amounts hidden",
+  "@swipesAmountsHidden": {
+    "description": "Third swipe page: privacy chip."
+  },
+  "swipesNeverUploaded": "Never uploaded",
+  "@swipesNeverUploaded": {
+    "description": "Third swipe page: privacy chip."
+  },
+  "disclosureChipBank": "Bank alerts",
+  "@disclosureChipBank": {
+    "description": "SMS disclosure: ring chip for the messages that are read."
+  },
+  "disclosureChipOtp": "OTPs",
+  "@disclosureChipOtp": {
+    "description": "SMS disclosure: ring chip for the messages that are not read."
+  },
+  "disclosureChipChats": "Chats",
+  "@disclosureChipChats": {
+    "description": "SMS disclosure: ring chip for the messages that are not read."
+  },
+  "disclosureReadsHead": "Reads",
+  "@disclosureReadsHead": {
+    "description": "SMS disclosure: heading of what is read."
+  },
+  "disclosureNeverHead": "Never reads",
+  "@disclosureNeverHead": {
+    "description": "SMS disclosure: heading of what is not read."
+  },
+  "shortcutsChipSms": "Bank SMS",
+  "@shortcutsChipSms": {
+    "description": "Shortcuts screen: ring chip."
+  },
+  "notifChipSplit": "Split prompts",
+  "@notifChipSplit": {
+    "description": "Notifications screen: ring chip."
+  },
+  "importMessagesRead": "messages read",
+  "@importMessagesRead": {
+    "description": "Import screen: label under the count in the ring."
+  },
+  "importPaymentsFound": "payments found",
+  "@importPaymentsFound": {
+    "description": "Import screen: label of the payments tile."
+  },
+  "importAlreadySaved": "already saved",
+  "@importAlreadySaved": {
+    "description": "Import screen: label of the duplicates tile."
+  },
+  "importFailedChipSaved": "Saved so far",
+  "@importFailedChipSaved": {
+    "description": "Import failed: ring chip."
+  },
+  "importFailedChipRetry": "Retries on open",
+  "@importFailedChipRetry": {
+    "description": "Import failed: ring chip."
+  },
+  "importRetrying": "Trying again",
+  "@importRetrying": {
+    "description": "Import failed: the retry button while it runs."
+  },
+  "importStillFailed": "Still couldn't read your messages",
+  "@importStillFailed": {
+    "description": "Import failed: shown again after a retry fails."
+  },
+  "importStillFailedAt": "{message} · {time}",
+  "@importStillFailedAt": {
+    "description": "Import failed: the repeated failure line with the clock time of the attempt.",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "importChipOff": "SMS off",
+  "@importChipOff": {
+    "description": "SMS access off: ring chip."
+  },
+  "importChipAndroid": "Android",
+  "@importChipAndroid": {
+    "description": "SMS access off: ring chip."
+  },
+  "importStillWorks": "Still works without SMS",
+  "@importStillWorks": {
+    "description": "SMS access off: heading of what still works."
+  },
+  "importWorksAdd": "Add payments yourself",
+  "@importWorksAdd": {
+    "description": "SMS access off: what still works."
+  },
+  "importWorksAddBody": "Cash and card, in a few taps.",
+  "@importWorksAddBody": {
+    "description": "SMS access off: what still works."
+  },
+  "importWorksSplit": "Split with friends",
+  "@importWorksSplit": {
+    "description": "SMS access off: what still works."
+  },
+  "importWorksSplitBody": "Groups and balances as usual.",
+  "@importWorksSplitBody": {
+    "description": "SMS access off: what still works."
+  },
+  "importWorksBudgets": "Budgets",
+  "@importWorksBudgets": {
+    "description": "SMS access off: what still works."
+  },
+  "importWorksBudgetsBody": "Set limits and track them.",
+  "@importWorksBudgetsBody": {
+    "description": "SMS access off: what still works."
   }
 }

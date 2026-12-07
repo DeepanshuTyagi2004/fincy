@@ -2054,4 +2054,157 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsNotConnectedAction => 'Invite with a code';
+
+  @override
+  String get firstRunSampleBank => 'HDFC ••4821';
+
+  @override
+  String get firstRunSampleSpend => 'Swiggy';
+
+  @override
+  String get firstRunSampleSpendAmount => '−₹486';
+
+  @override
+  String get firstRunSampleFriend => 'Rohan';
+
+  @override
+  String get firstRunSampleFriend2 => 'Priya';
+
+  @override
+  String get firstRunSampleFriendAmount => '+₹1,240';
+
+  @override
+  String get firstRunSampleSplit => 'Split 3 ways';
+
+  @override
+  String get firstRunSampleBank2 => 'ICICI';
+
+  @override
+  String get swipesSmsSource => 'HDFCBK · SMS';
+
+  @override
+  String get swipesSmsTime => '8:42 PM';
+
+  @override
+  String get swipesSmsText =>
+      'HDFC: Rs 486 debited from a/c ••4821 to VPA swiggy@icici.';
+
+  @override
+  String get swipesParsedMeta => 'Food · HDFC ••4821';
+
+  @override
+  String get swipesCatFuel => 'Fuel';
+
+  @override
+  String get swipesCatTravel => 'Travel';
+
+  @override
+  String get swipesCatShopping => 'Shopping';
+
+  @override
+  String get swipesCatBills => 'Bills';
+
+  @override
+  String get swipesAlsoSorted => 'Also sorted today';
+
+  @override
+  String get swipesSampleUber => 'Uber';
+
+  @override
+  String get swipesSampleUberMeta => 'Transport';
+
+  @override
+  String get swipesSampleUberAmount => '−₹212';
+
+  @override
+  String get swipesSampleBescom => 'BESCOM';
+
+  @override
+  String get swipesSampleBescomMeta => 'Bills';
+
+  @override
+  String get swipesSampleBescomAmount => '−₹2,430';
+
+  @override
+  String get swipesOnPhone => 'On this phone';
+
+  @override
+  String get swipesAmountsHidden => 'Amounts hidden';
+
+  @override
+  String get swipesNeverUploaded => 'Never uploaded';
+
+  @override
+  String get disclosureChipBank => 'Bank alerts';
+
+  @override
+  String get disclosureChipOtp => 'OTPs';
+
+  @override
+  String get disclosureChipChats => 'Chats';
+
+  @override
+  String get disclosureReadsHead => 'Reads';
+
+  @override
+  String get disclosureNeverHead => 'Never reads';
+
+  @override
+  String get shortcutsChipSms => 'Bank SMS';
+
+  @override
+  String get notifChipSplit => 'Split prompts';
+
+  @override
+  String get importMessagesRead => 'messages read';
+
+  @override
+  String get importPaymentsFound => 'payments found';
+
+  @override
+  String get importAlreadySaved => 'already saved';
+
+  @override
+  String get importFailedChipSaved => 'Saved so far';
+
+  @override
+  String get importFailedChipRetry => 'Retries on open';
+
+  @override
+  String get importRetrying => 'Trying again';
+
+  @override
+  String get importStillFailed => 'Still couldn\'t read your messages';
+
+  @override
+  String importStillFailedAt(String message, String time) {
+    return '$message · $time';
+  }
+
+  @override
+  String get importChipOff => 'SMS off';
+
+  @override
+  String get importChipAndroid => 'Android';
+
+  @override
+  String get importStillWorks => 'Still works without SMS';
+
+  @override
+  String get importWorksAdd => 'Add payments yourself';
+
+  @override
+  String get importWorksAddBody => 'Cash and card, in a few taps.';
+
+  @override
+  String get importWorksSplit => 'Split with friends';
+
+  @override
+  String get importWorksSplitBody => 'Groups and balances as usual.';
+
+  @override
+  String get importWorksBudgets => 'Budgets';
+
+  @override
+  String get importWorksBudgetsBody => 'Set limits and track them.';
 }
