@@ -7,6 +7,7 @@ import '../domain/transaction.dart';
 import '../ingest/incoming_sms.dart';
 import 'banks.dart';
 import 'bundle.dart';
+import 'generic.dart';
 import 'outcome.dart';
 import 'safety.dart';
 
@@ -26,10 +27,21 @@ final class Parser {
   /// in the bank list. A `bankSender` pattern with no capture group never
   /// matches a bank.
   String? senderCode(String sender) {
+    final raw = _rawCode(sender);
+    return raw == null ? null : resolveBankCode(raw, _bySender);
+  }
+
+  /// The code an event is filed under: [senderCode], or the raw code of an
+  /// unlisted sender read by the generic fallback (#85).
+  @internal
+  String? eventSenderCode(String sender) =>
+      senderCode(sender) ?? _rawCode(sender);
+
+  /// The upper-case code the `bankSender` pattern captures, listed or not.
+  String? _rawCode(String sender) {
     final match = _bundle.bankSender.firstMatch(sender);
     if (match == null || match.groupCount < 1) return null;
-    final raw = match.group(1)?.toUpperCase();
-    return raw == null ? null : resolveBankCode(raw, _bySender);
+    return match.group(1)?.toUpperCase();
   }
 
   /// The bank [sender] belongs to, or null if unknown.
@@ -41,10 +53,15 @@ final class Parser {
 
   ParseOutcome parse(IncomingSms sms) {
     final code = senderCode(sms.sender);
-    if (code == null) {
+    final text = sms.body.reveal();
+    // An unlisted sender is read only when the body clearly moves money (#85).
+    final unlisted = code == null ? _rawCode(sms.sender) : null;
+    if (code == null &&
+        (unlisted == null ||
+            !_bundle.transactionVerb.hasMatch(text) ||
+            !hasAccountMask(text))) {
       return const NonFinancial(NonFinancialKind.notBankSender);
     }
-    final text = sms.body.reveal();
     if (_matchesAny(_bundle.otp, text)) {
       return const NonFinancial(NonFinancialKind.otp);
     }
@@ -53,7 +70,9 @@ final class Parser {
       return const NonFinancial(NonFinancialKind.notCompleted);
     }
     if (_bundle.transactionVerb.hasMatch(text)) {
-      return _matchTemplates(code, sms.receivedAt, text);
+      return code == null
+          ? _readFallback(unlisted!, sms.receivedAt, text)
+          : _matchTemplates(code, sms.receivedAt, text);
     }
     return NonFinancial(_nonTransactionKind(text));
   }
@@ -67,7 +86,20 @@ final class Parser {
         return _extract(template, match, receivedAt, normalised);
       }
     }
-    return const Unknown(UnknownReason.noTemplate);
+    return _readFallback(_bySender[code]!.id.toUpperCase(), receivedAt, text);
+  }
+
+  /// The generic reading (#85), for text no template read safely. Promotional,
+  /// reminder and not-completed text is never read as a payment.
+  ParseOutcome _readFallback(String bank, DateTime receivedAt, String text) {
+    final promo = _promoKind(text);
+    if (promo != null) return NonFinancial(promo);
+    final facts = _matchesAny(_bundle.notCompleted, text)
+        ? null
+        : readGeneric(text, bank: bank, receivedAt: receivedAt);
+    return facts == null
+        ? const Unknown(UnknownReason.noTemplate)
+        : Parsed(facts, ParserStamp(_bundle.version, genericTemplateId, 1));
   }
 
   ParseOutcome _extract(
@@ -84,9 +116,8 @@ final class Parser {
     if (amount == null || amount.value <= 0) {
       return Rejected(RejectReason.invalidAmount, stamp);
     }
-    // Task 4 routes a failed check to the fallback parser.
     if (!passesSafety(template, amount, text)) {
-      return const Unknown(UnknownReason.noTemplate);
+      return _readFallback(template.bank, receivedAt, text);
     }
     final occurredAt = template.hasDate ? _istInstant(group) : receivedAt;
     if (occurredAt == null) return Rejected(RejectReason.invalidDate, stamp);
@@ -155,10 +186,16 @@ final class Parser {
     );
   }
 
-  NonFinancialKind _nonTransactionKind(String text) {
+  NonFinancialKind? _promoKind(String text) {
     if (_matchesAny(_bundle.loanAd, text)) return NonFinancialKind.loanAd;
     if (_matchesAny(_bundle.promo, text)) return NonFinancialKind.promo;
     if (_matchesAny(_bundle.reminder, text)) return NonFinancialKind.reminder;
+    return null;
+  }
+
+  NonFinancialKind _nonTransactionKind(String text) {
+    final promo = _promoKind(text);
+    if (promo != null) return promo;
     if (_matchesAny(_bundle.balanceOnly, text)) {
       return NonFinancialKind.balanceOnly;
     }

@@ -103,7 +103,7 @@ void main() {
     await controller().start();
     host.inbox.addAll([
       inboxRow(60, 'hdfc_card_spent', DateTime.utc(2026, 12, 10)),
-      inboxRow(70, 'kotak_no_template', DateTime.utc(2026, 12, 11)),
+      inboxRow(70, 'hdfc_refund_for_failed', DateTime.utc(2026, 12, 11)),
     ]);
     host.calls.clear();
     seen.clear();

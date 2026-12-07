@@ -29,7 +29,7 @@ Future<IngestResult> ingestOne(
 }) {
   final resolved = outcome ?? parser.parse(sms);
   // Only bank senders reach an event insert, so the code is never null there.
-  final senderCode = parser.senderCode(sms.sender);
+  final senderCode = parser.eventSenderCode(sms.sender);
   Future<int?> insertNew({
     required String kind,
     String? reason,
