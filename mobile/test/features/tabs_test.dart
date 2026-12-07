@@ -4,7 +4,9 @@ import 'package:flutter/rendering.dart';
 
 import 'package:fincy/features/insights/category_breakdown.dart';
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
+import 'package:fincy/widgets/pill.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -191,6 +193,57 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(CategoryBreakdown), findsOneWidget);
+    });
+
+    shellTest('a failed ledger shows one error, not one per section', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/insights',
+        overrides: [
+          ledgerProvider.overrideWith(
+            (ref) => Stream<List<LedgerEntry>>.error(StateError('boom')),
+          ),
+          monthSummaryProvider.overrideWith(
+            (ref, m) => Future<MonthSummary>.error(StateError('boom')),
+          ),
+        ],
+      );
+      expect(find.byType(ErrorState), findsOneWidget);
+      expect(find.text('Spending overview'), findsNothing);
+    });
+
+    shellTest('the month pill ends at the screen edge', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/insights');
+      expect(
+        tester.getTopRight(find.byType(FincyPill)).dx,
+        moreOrLessEquals(390 - Space.screen, epsilon: 0.5),
+      );
+    });
+
+    shellTest('the lit slice row keeps the text size of the others', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/insights');
+      final label = tester.renderObject<RenderParagraph>(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('slice-0')),
+              matching: find.byType(RichText),
+            )
+            .first,
+      );
+      final context = tester.element(find.byType(CategoryBreakdown));
+      expect(
+        label.text.style!.fontSize,
+        Theme.of(context).textTheme.bodyMedium!.fontSize,
+      );
+      expect(label.text.style!.fontWeight, FontWeight.w600);
     });
 
     shellTest('the selected pill slides to the tapped tab', (tester) async {

@@ -213,7 +213,10 @@ class _SliceRow extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: selected ? text.titleSmall : text.bodyMedium,
+                    // Same size either way; the lit row is only bolder.
+                    style: text.bodyMedium!.copyWith(
+                      fontWeight: selected ? FontWeight.w600 : null,
+                    ),
                   ),
                 ),
                 const SizedBox(width: Space.s12),

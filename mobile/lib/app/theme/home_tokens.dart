@@ -1,3 +1,5 @@
+import 'tokens.dart';
+
 /// Sizes for the Insights category breakdown and the Add screen (Home area).
 abstract final class InsightsTokens {
   /// Outer diameter and stroke of the category ring.
@@ -33,4 +35,10 @@ abstract final class AddTokens {
 
   /// Most digits of rupees the amount takes (below the 64-bit paise limit).
   static const int maxRupeeDigits = 9;
+}
+
+abstract final class ShellTokens {
+  /// How far a snackbar floats above the bottom inset: clear of the floating
+  /// nav bar (its height and padding) and of a screen's pinned bottom buttons.
+  static const double snackLift = Sizes.navBarMinHeight + Space.s32;
 }

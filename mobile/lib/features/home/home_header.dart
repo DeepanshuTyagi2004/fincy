@@ -82,6 +82,7 @@ class HomeHeader extends ConsumerWidget {
           // The search box opens focused.
           onPressed: () => context.push(Routes.transactions, extra: true),
         ),
+        const SizedBox(width: Space.s8),
         _HeaderButton(
           key: const ValueKey('home-bell'),
           label: unread == 0 ? l10n.homeBellLabel : l10n.homeBellUnread(unread),
@@ -116,28 +117,32 @@ class _HeaderButton extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: InkResponse(
-        onTap: onPressed,
-        radius: Space.minTarget / 2,
-        child: SizedBox.square(
-          dimension: Space.minTarget,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Icon(icon, color: colors.text),
-              if (badge)
-                Positioned(
-                  top: Space.s12,
-                  right: Space.s12,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.accent,
-                      shape: BoxShape.circle,
+      child: Material(
+        color: colors.glass,
+        shape: CircleBorder(side: BorderSide(color: colors.glassLine)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox.square(
+            dimension: Space.minTarget,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(icon, color: colors.text),
+                if (badge)
+                  Positioned(
+                    top: Space.s12,
+                    right: Space.s12,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.accent,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const SizedBox.square(dimension: Sizes.badgeDot),
                     ),
-                    child: const SizedBox.square(dimension: Sizes.badgeDot),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
