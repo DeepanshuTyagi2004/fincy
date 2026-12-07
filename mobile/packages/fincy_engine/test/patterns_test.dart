@@ -50,8 +50,8 @@ void main() {
       expect(c.status, PatternStatus.suggested);
       expect(c.evidence, 12);
       expect(c.rule!.weekdays, {1, 2, 3, 4, 5});
-      // The earliest window that holds the whole cluster starts at 7.
-      expect(c.rule!.startHour, 7);
+      // Payments run 08:10 to 09:40, so the hours are 8 up to 10.
+      expect(c.rule!.startHour, 8);
       expect(c.rule!.endHour, 10);
       expect(c.rule!.scope, PayeeScope.newPayees);
       // The band is exactly the cluster's lowest and highest payment.
@@ -65,7 +65,7 @@ void main() {
     test('a different user with evening rides gets an evening window', () {
       final txns = _rides(hour: 18, minute: 0, base: 20000);
       final c = _only(detectPatterns(txns, nowUtc: _now), PatternKind.rides);
-      expect(c.rule!.startHour, 17);
+      expect(c.rule!.startHour, 18);
       expect(c.rule!.endHour, 20);
       expect(c.rule!.minPaise, 20000);
       expect(c.rule!.maxPaise, 31000);
@@ -84,7 +84,7 @@ void main() {
         txns,
         nowUtc: _now,
       ).where((c) => c.kind == PatternKind.rides).toList();
-      expect(rides.map((c) => c.rule!.startHour), [7, 17]);
+      expect(rides.map((c) => c.rule!.startHour), [8, 18]);
     });
 
     test('fewer than 8 payments or under 3 weeks gives nothing', () {
@@ -452,7 +452,10 @@ void main() {
         PatternKind.recurring,
       );
       for (final t in txns) {
-        expect(matchesRule(c.rule!, t, const {}), isTrue);
+        expect(
+          matchesRule(PatternKind.recurring, c.rule!, t, const {}),
+          isTrue,
+        );
       }
       final other = _txn(
         DateTime(2026, 11, 5, 9),
@@ -460,7 +463,37 @@ void main() {
         p2p: false,
         merchantId: 'hotstar',
       );
-      expect(matchesRule(c.rule!, other, const {}), isFalse);
+      expect(
+        matchesRule(PatternKind.recurring, c.rule!, other, const {}),
+        isFalse,
+      );
+    });
+  });
+
+  group('rule kinds', () {
+    test('only a recurring rule matches a merchant payment', () {
+      const rule = PatternRule(
+        weekdays: {1, 2, 3, 4, 5, 6, 7},
+        startHour: 0,
+        endHour: 24,
+        minPaise: 0,
+        maxPaise: 99999999,
+        scope: PayeeScope.onePayee,
+        payeeKey: 'netflix',
+      );
+      final t = _txn(
+        DateTime(2026, 11, 5, 9),
+        19900,
+        p2p: false,
+        merchantId: 'netflix',
+      );
+      bool match(PatternKind kind) => matchesRule(kind, rule, t, const {});
+      expect(match(PatternKind.recurring), isTrue);
+      expect(match(PatternKind.rides), isFalse);
+      expect(match(PatternKind.regularPayee), isFalse);
+      expect(match(PatternKind.foodDelivery), isFalse);
+      expect(match(PatternKind.quickCommerce), isFalse);
+      expect(match(PatternKind.dayParts), isFalse);
     });
   });
 
@@ -595,7 +628,7 @@ void main() {
         PatternKind.rides,
       );
       expect(a.id, b.id);
-      expect(a.id, 'rides:12345:7:1-3:');
+      expect(a.id, 'rides:12345:8:1-3:');
       expect(patternId(PatternKind.dayParts, null), 'dayParts::::');
     });
 
@@ -629,12 +662,13 @@ void main() {
       );
       final monday = DateTime(2026, 11, 2, 9);
       final counts = {'new': 1, 'old': 5};
-      bool ok(PatternTxn t) => matchesRule(ride, t, counts);
+      bool ok(PatternTxn t) => matchesRule(PatternKind.rides, ride, t, counts);
       expect(ok(_txn(monday, 10000, payee: 'new')), isTrue);
       expect(ok(_txn(monday, 10000)), isTrue);
       expect(ok(_txn(monday, 10000, payee: 'old')), isFalse);
       expect(
         matchesRule(
+          PatternKind.rides,
           ride,
           _txn(monday, 10000, payee: 'old'),
           counts,
@@ -657,9 +691,22 @@ void main() {
         scope: PayeeScope.onePayee,
         payeeKey: 'tutor',
       );
-      expect(matchesRule(one, _txn(monday, 5, payee: 'tutor'), counts), isTrue);
       expect(
-        matchesRule(one, _txn(monday, 5, payee: 'other'), counts),
+        matchesRule(
+          PatternKind.regularPayee,
+          one,
+          _txn(monday, 5, payee: 'tutor'),
+          counts,
+        ),
+        isTrue,
+      );
+      expect(
+        matchesRule(
+          PatternKind.regularPayee,
+          one,
+          _txn(monday, 5, payee: 'other'),
+          counts,
+        ),
         isFalse,
       );
     });

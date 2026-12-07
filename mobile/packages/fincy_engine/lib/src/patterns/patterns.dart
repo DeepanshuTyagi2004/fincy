@@ -176,18 +176,25 @@ String patternId(PatternKind kind, PatternRule? rule) {
   return '${kind.name}:$days:${rule.startHour}:$band:${rule.payeeKey ?? ''}';
 }
 
-/// True when [t] is a P2P payment this rule covers. [payeeCounts] is the
+/// True when [t] is covered by a stored rule of [kind]. [payeeCounts] is the
 /// number of payments per payee key, for the new-payee scope.
 ///
-/// A recurring rule (all week, all day) matches merchant payments too, by
-/// merchant id when there is no payee key. Other rules need a P2P payment.
+/// Only a recurring rule matches merchant payments, by merchant id when there
+/// is no payee key. Rides and regular-payee rules need a P2P payment. Insight
+/// kinds have no rule and never match.
 bool matchesRule(
+  PatternKind kind,
   PatternRule rule,
   PatternTxn t,
   Map<String, int> payeeCounts, {
   int newPayeeMaxSeen = _defaultNewPayeeMaxSeen,
 }) {
-  final recurring = _isRecurringShape(rule);
+  final recurring = kind == PatternKind.recurring;
+  if (!recurring &&
+      kind != PatternKind.rides &&
+      kind != PatternKind.regularPayee) {
+    return false;
+  }
   if (!(t.p2p || recurring) || !rule.weekdays.contains(t.atIst.weekday)) {
     return false;
   }
@@ -201,9 +208,6 @@ bool matchesRule(
     PayeeScope.newPayees => _isNewPayee(t, payeeCounts, newPayeeMaxSeen),
   };
 }
-
-bool _isRecurringShape(PatternRule rule) =>
-    rule.weekdays.length == 7 && rule.startHour == 0 && rule.endHour == 24;
 
 /// Runs every detector over the debits of the last six months.
 List<PatternCandidate> detectPatterns(
@@ -257,7 +261,7 @@ List<PatternCandidate> _rides(
   ];
   final daytime = fresh.where((t) => t.atIst.hour >= 6).length;
   final expected = daytime * policy.windowHours / 18;
-  final best = <bool, ({int start, List<PatternTxn> kept})>{};
+  final best = <bool, List<PatternTxn>>{};
   for (var start = 6; start <= 20; start++) {
     final cluster = _densestCluster([
       for (final t in fresh)
@@ -271,13 +275,13 @@ List<PatternCandidate> _rides(
       continue;
     }
     final current = best[start < 12];
-    if (current == null || cluster.length > current.kept.length) {
-      best[start < 12] = (start: start, kept: cluster);
+    if (current == null || cluster.length > current.length) {
+      best[start < 12] = cluster;
     }
   }
   return [
     for (final morning in [true, false])
-      if (best[morning] case final b?) _ridesCandidate(b.kept, b.start, policy),
+      if (best[morning] case final b?) _ridesCandidate(b),
   ];
 }
 
@@ -301,16 +305,13 @@ List<PatternTxn> _densestCluster(List<PatternTxn> txns, int ratio) {
   return sorted.sublist(bestFrom, bestFrom + bestLength);
 }
 
-PatternCandidate _ridesCandidate(
-  List<PatternTxn> kept,
-  int start,
-  PatternPolicy policy,
-) {
+PatternCandidate _ridesCandidate(List<PatternTxn> kept) {
   final amounts = _sortedPaise(kept);
+  final hours = [for (final t in kept) t.atIst.hour]..sort();
   final rule = PatternRule(
     weekdays: const {1, 2, 3, 4, 5},
-    startHour: start,
-    endHour: start + policy.windowHours,
+    startHour: hours.first,
+    endHour: hours.last + 1,
     minPaise: amounts.first,
     maxPaise: amounts.last,
     scope: PayeeScope.newPayees,
