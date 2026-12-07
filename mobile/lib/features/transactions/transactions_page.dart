@@ -2,16 +2,24 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
+import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/theme/txinbox_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/amount_text.dart';
+import '../../widgets/dot_arc.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/glass_panel.dart';
 import '../../widgets/locked_card.dart';
+import '../../widgets/pill.dart';
+import '../../widgets/rings.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import '../transaction/transaction_row.dart';
@@ -85,6 +93,29 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     );
   }
 
+  /// Entries with a day label (a [String]) before each new IST day.
+  List<Object> _rows(List<LedgerEntry> entries, DateTime now) {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final today = istNow(now);
+    final out = <Object>[];
+    DateTime? day;
+    for (final e in entries) {
+      final ist = istNow(e.occurredAt);
+      final d = DateTime.utc(ist.year, ist.month, ist.day);
+      if (d != day) {
+        day = d;
+        out.add(
+          d == DateTime.utc(today.year, today.month, today.day)
+              ? l10n.transactionsToday
+              : DateFormat('EEE d MMM', locale).format(d),
+        );
+      }
+      out.add(e);
+    }
+    return out;
+  }
+
   Widget _content(List<LedgerEntry> entries) {
     final l10n = AppLocalizations.of(context);
     if (entries.isEmpty) {
@@ -119,24 +150,31 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         ),
       );
     } else {
+      final rows = _rows(visible, now);
       results = SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: Space.screen),
         sliver: SliverList.builder(
-          itemCount: visible.length + (locked ? 1 : 0),
-          itemBuilder: (context, i) => i == visible.length
-              ? Padding(
-                  padding: const EdgeInsets.only(top: Space.s16),
-                  child: LockedCard(
-                    title: l10n.transactionsLockedTitle,
-                    benefit: l10n.transactionsLockedBenefit,
-                    onUnlock: () => context.push(Routes.paywall),
-                  ),
-                )
-              : TransactionRow(
-                  key: ValueKey('txn-row-${visible[i].id}'),
-                  entry: visible[i],
-                  now: now,
+          itemCount: rows.length + (locked ? 1 : 0),
+          itemBuilder: (context, i) {
+            if (i == rows.length) {
+              return Padding(
+                padding: const EdgeInsets.only(top: Space.s16),
+                child: LockedCard(
+                  title: l10n.transactionsLockedTitle,
+                  benefit: l10n.transactionsLockedBenefit,
+                  onUnlock: () => context.push(Routes.paywall),
                 ),
+              );
+            }
+            final row = rows[i];
+            return row is String
+                ? _DayHeader(label: row)
+                : TransactionRow(
+                    key: ValueKey('txn-row-${(row as LedgerEntry).id}'),
+                    entry: row,
+                    now: now,
+                  );
+          },
         ),
       );
     }
@@ -153,6 +191,18 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
             onCategory: (c) => _set(category: () => c),
             onDirection: (d) => _set(direction: () => d),
             onDate: (d) => _set(date: d),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: _MonthCard(
+            now: now,
+            summary: ref.watch(currentMonthSummaryProvider).value,
+            count: [
+              for (final e in entries)
+                if (!e.occurredAt.isBefore(istMonthStartUtc(now)) &&
+                    (premium || !e.occurredAt.isBefore(cutoff)))
+                  e,
+            ].length,
           ),
         ),
         results,
@@ -186,11 +236,6 @@ class _Filters extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
 
-    Widget wrapped(List<Widget> children) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-      child: Wrap(spacing: Space.s8, children: children),
-    );
-
     Widget pills(List<Widget> children) => SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: Space.screen),
@@ -218,7 +263,8 @@ class _Filters extends StatelessWidget {
             ),
           ),
         ),
-        wrapped([
+        const SizedBox(height: Space.s4),
+        pills([
           FilterPill(
             label: l10n.transactionsDirectionAll,
             selected: filter.direction == null,
@@ -234,8 +280,6 @@ class _Filters extends StatelessWidget {
             selected: filter.direction == Direction.credit,
             onSelected: () => onDirection(Direction.credit),
           ),
-        ]),
-        wrapped([
           for (final (preset, label) in [
             (DatePreset.any, l10n.transactionsDateAny),
             (DatePreset.week, l10n.transactionsDateWeek),
@@ -264,6 +308,161 @@ class _Filters extends StatelessWidget {
         ]),
         const SizedBox(height: Space.s8),
       ],
+    );
+  }
+}
+
+/// The day label over a group of rows (prototype `.dayh`).
+class _DayHeader extends StatelessWidget {
+  const _DayHeader({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.s16, bottom: Space.s4),
+    child: Semantics(
+      header: true,
+      child: Text(
+        label,
+        style: Theme.of(
+          context,
+        ).textTheme.bodySmall!.copyWith(color: context.fincyColors.text3),
+      ),
+    ),
+  );
+}
+
+/// The month at a glance: rings around the month and a dot arc of how far
+/// through it we are, the spent total, what came in and how many payments
+/// (prototype `.txsum`).
+class _MonthCard extends StatelessWidget {
+  const _MonthCard({
+    required this.now,
+    required this.summary,
+    required this.count,
+  });
+
+  final DateTime now;
+
+  /// Null while the totals load or could not be read.
+  final MonthSummary? summary;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final locale = Localizations.localeOf(context).toString();
+    final ist = istNow(now);
+    final days = DateUtils.getDaysInMonth(ist.year, ist.month);
+    final month = DateFormat.MMM(locale).format(ist);
+    final s = summary;
+    return Padding(
+      padding: const EdgeInsets.only(
+        left: Space.screen,
+        right: Space.screen,
+        top: Space.s8,
+      ),
+      child: GlassPanel(
+        key: const ValueKey('transactions-month-card'),
+        padding: const EdgeInsets.all(Space.s16),
+        child: Row(
+          children: [
+            Semantics(
+              label: l10n.transactionsMonthLabel(month, ist.day, days),
+              excludeSemantics: true,
+              child: Rings(
+                size: TxInboxTokens.monthRings,
+                ringCount: 2,
+                center: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    DotArc(
+                      total: TxInboxTokens.monthArcDots,
+                      lit: (TxInboxTokens.monthArcDots * ist.day / days).round(),
+                      teal: 1,
+                      radius: TxInboxTokens.monthArcRadius,
+                    ),
+                    Text(month, style: text.labelLarge),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: Space.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.transactionsMonthTotal,
+                    style: text.bodySmall!.copyWith(color: colors.text2),
+                  ),
+                  const SizedBox(height: Space.s4),
+                  if (s == null)
+                    Text('—', style: text.headlineMedium)
+                  else
+                    AmountText(
+                      s.spend,
+                      sign: AmountSign.spend,
+                      size: AmountSize.large,
+                      alignment: AlignmentDirectional.centerStart,
+                    ),
+                  const SizedBox(height: Space.s8),
+                  Wrap(
+                    spacing: Space.s8,
+                    runSpacing: Space.s8,
+                    children: [
+                      if (s != null && s.income.value > 0)
+                        _InPill(
+                          label: l10n.transactionsMonthIn(
+                            formatRupees(s.income, sign: AmountSign.income),
+                          ),
+                        ),
+                      FincyPill(label: l10n.transactionsMonthPayments(count)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The teal "+amount in" pill (prototype `.pill.ac`).
+class _InPill extends StatelessWidget {
+  const _InPill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.accent.withValues(alpha: TxInboxTokens.inFillAlpha),
+        borderRadius: BorderRadius.circular(Radii.pill),
+        border: Border.all(color: colors.accent.withValues(alpha: TxInboxTokens.inLineAlpha)),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Sizes.pillHeight),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.s12,
+            vertical: Space.s4,
+          ),
+          child: Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium!.copyWith(color: colors.accent),
+          ),
+        ),
+      ),
     );
   }
 }

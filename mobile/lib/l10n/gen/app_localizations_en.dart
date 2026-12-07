@@ -1204,6 +1204,43 @@ class AppLocalizationsEn extends AppLocalizations {
       'Free shows the last 3 months. Premium keeps your full history.';
 
   @override
+  String inboxNewCount(int count) {
+    return '$count new';
+  }
+
+  @override
+  String inboxTotalCount(int count) {
+    return '$count total';
+  }
+
+  @override
+  String get transactionsMonthTotal => 'Month total';
+
+  @override
+  String transactionsMonthIn(String amount) {
+    return '$amount in';
+  }
+
+  @override
+  String transactionsMonthPayments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get transactionsToday => 'Today';
+
+  @override
+  String transactionsMonthLabel(String month, int day, int days) {
+    return '$month, day $day of $days';
+  }
+
+  @override
   String get inboxTitle => 'Inbox';
 
   @override

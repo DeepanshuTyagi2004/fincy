@@ -1196,6 +1196,65 @@
   "@transactionsLockedBenefit": {
     "description": "Text of the locked card for older transactions."
   },
+  "inboxNewCount": "{count} new",
+  "@inboxNewCount": {
+    "description": "Satellite chip on the inbox rings: how many notifications are unread.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxTotalCount": "{count} total",
+  "@inboxTotalCount": {
+    "description": "Satellite chip on the inbox rings: how many notifications there are.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transactionsMonthTotal": "Month total",
+  "@transactionsMonthTotal": {
+    "description": "Label above the month's spent total on the All transactions summary card."
+  },
+  "transactionsMonthIn": "{amount} in",
+  "@transactionsMonthIn": {
+    "description": "Pill on the summary card: money received this month, amount with a plus sign.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionsMonthPayments": "{count, plural, =1{1 payment} other{{count} payments}}",
+  "@transactionsMonthPayments": {
+    "description": "Pill on the summary card: how many payments this month.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transactionsToday": "Today",
+  "@transactionsToday": {
+    "description": "Day header over today's transactions."
+  },
+  "transactionsMonthLabel": "{month}, day {day} of {days}",
+  "@transactionsMonthLabel": {
+    "description": "Spoken label of the month ring on the summary card.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "inboxTitle": "Inbox",
   "@inboxTitle": {
     "description": "Title of the notifications screen."
