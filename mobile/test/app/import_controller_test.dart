@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:fincy/app/engine_user_name.dart';
 import 'package:fincy/app/import_controller.dart';
+import 'package:fincy/app/user_name.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/app/providers.dart';
@@ -122,6 +124,78 @@ void main() {
     );
     expect(host.calls.where((c) => c != 'policy'), everyElement('page-after'));
     expect(await ledger(), hasLength(6));
+  });
+
+  Future<void> markBundleUpdated() => engine.database.customStatement(
+    "UPDATE cursors SET value = 0 WHERE name = 'bundleVersionScanned'",
+  );
+
+  test(
+    'after a finished import, a bundle update runs one rescan and shows it',
+    () async {
+      await controller().start();
+      await markBundleUpdated();
+      expect(await engine.needsRescan(), isTrue);
+      seen.clear();
+      await controller().start();
+      final rescans = seen.whereType<ImportRescanning>().toList();
+      expect(rescans, isNotEmpty);
+      // Added to the first run's totals; never back to zero.
+      expect(
+        rescans.map((s) => s.progress.scanned),
+        everyElement(greaterThanOrEqualTo(5)),
+      );
+      final done = status() as ImportDone;
+      expect(done.progress.scanned, greaterThan(5));
+      expect(await engine.needsRescan(), isFalse);
+      expect(await ledger(), hasLength(5));
+    },
+  );
+
+  test('a rescan that fails ends failed', () async {
+    await controller().start();
+    await markBundleUpdated();
+    host.failFromPage = 1;
+    host.pageError = PlatformException(code: 'read-failed');
+    // The catch-up before the rescan reads page 1 and fails.
+    await controller().start();
+    expect(status(), isA<ImportFailed>());
+  });
+
+  test('no rescan when the bundle did not change', () async {
+    await controller().start();
+    seen.clear();
+    await controller().start();
+    expect(seen.whereType<ImportRescanning>(), isEmpty);
+    expect(await engine.needsRescan(), isFalse);
+  });
+
+  test('the user name reaches the engine and updates on change', () async {
+    await engine.ingest([
+      fixtureSms(
+        'hdfc_upi_sent',
+        receivedAt: DateTime.utc(2026, 12, 6),
+        rename: {'SWIGGY': 'ASHA DEVI RAO'},
+      ),
+    ]);
+    Future<LedgerClass> klass() async => (await ledger()).single.ledgerClass;
+    final name = NotifierProvider<_Name, String>(_Name.new);
+    final c = ProviderContainer(
+      overrides: [
+        engineProvider.overrideWithValue(engine),
+        userNameProvider.overrideWith((ref) => ref.watch(name)),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.listen(engineUserNameProvider, (_, _) {});
+    await pumpEventQueue();
+    expect(await klass(), LedgerClass.spend);
+    c.read(name.notifier).rename('Asha Rao');
+    await pumpEventQueue();
+    expect(await klass(), LedgerClass.transfer);
+    c.read(name.notifier).rename('');
+    await pumpEventQueue();
+    expect(await klass(), LedgerClass.spend);
   });
 
   test('an unfinished backfill resumes from its cursor', () async {
@@ -375,4 +449,11 @@ class _BrokenPermission extends FakeHostApi {
   @override
   Future<SmsPermissionStateMsg> smsPermissionState() =>
       throw PlatformException(code: 'channel-error');
+}
+
+class _Name extends Notifier<String> {
+  @override
+  String build() => '';
+
+  void rename(String value) => state = value;
 }

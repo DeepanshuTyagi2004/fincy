@@ -71,7 +71,9 @@ class _ImportPageState extends ConsumerState<ImportPage> {
     final failed = status is ImportFailed || _retrying;
     final denied = status is ImportPermissionMissing;
     final progress = switch (status) {
-      ImportRunning(:final progress) || ImportDone(:final progress) => progress,
+      ImportRunning(:final progress) ||
+      ImportRescanning(:final progress) ||
+      ImportDone(:final progress) => progress,
       _ => null,
     };
 
@@ -84,10 +86,12 @@ class _ImportPageState extends ConsumerState<ImportPage> {
             _deniedRings(l10n),
           )
         : (
-            status is ImportDone
-                ? l10n.importTitleDone
-                : l10n.importTitleRunning,
-            null,
+            switch (status) {
+              ImportDone() => l10n.importTitleDone,
+              ImportRescanning() => l10n.importRescanTitle,
+              _ => l10n.importTitleRunning,
+            },
+            status is ImportRescanning ? l10n.importRescanBody : null,
             _progressRings(l10n, progress, status is ImportDone),
           );
 

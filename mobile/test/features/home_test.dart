@@ -834,6 +834,15 @@ void main() {
             text: 'Checked 40 messages · Found 3 payments',
             action: null,
           ),
+          'import rescanning': (
+            granted: true,
+            platform: null,
+            overrides: [
+              importControllerProvider.overrideWith(_RescanningImport.new),
+            ],
+            text: 'Checked 40 messages · Found 3 payments',
+            action: null,
+          ),
           'import done, still empty': (
             granted: true,
             platform: null,
@@ -1043,4 +1052,20 @@ class _RunningImport extends ImportController {
 class _FailedImport extends ImportController {
   @override
   ImportStatus build() => const ImportFailed('read-failed');
+}
+
+class _RescanningImport extends ImportController {
+  @override
+  ImportStatus build() => const ImportRescanning(
+    ImportProgress(
+      scanned: 40,
+      admitted: 3,
+      parsed: 3,
+      duplicates: 0,
+      rejected: 0,
+      unknown: 0,
+      nonFinancial: 0,
+      done: false,
+    ),
+  );
 }

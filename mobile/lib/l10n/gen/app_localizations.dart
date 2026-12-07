@@ -778,6 +778,18 @@ abstract class AppLocalizations {
   /// **'Reading your messages'**
   String get importTitleRunning;
 
+  /// Title of the import screen while the inbox is read again after a parser update.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your past SMS again'**
+  String get importRescanTitle;
+
+  /// Explains why the inbox is being read again.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy learned new bank formats.'**
+  String get importRescanBody;
+
   /// Title of the import screen when it is done.
   ///
   /// In en, this message translates to:
@@ -1125,6 +1137,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Personal transfer'**
   String get categoryPersonalTransfer;
+
+  /// Name of the health spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get categoryHealth;
+
+  /// Name of the investments category.
+  ///
+  /// In en, this message translates to:
+  /// **'Investments'**
+  String get categoryInvestments;
 
   /// Name of the other spending category.
   ///

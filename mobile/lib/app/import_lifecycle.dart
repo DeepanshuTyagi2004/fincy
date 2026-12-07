@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'auth/auth_state.dart';
+import 'engine_user_name.dart';
 import 'format.dart';
 import 'import_controller.dart';
 import 'providers.dart';
@@ -69,6 +70,7 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(engineUserNameProvider);
     // A start while signed out does nothing, so the first moment the user is
     // ready (sign-in, unlock, end of setup) starts the import.
     ref.listen(authStateProvider, (prev, next) {

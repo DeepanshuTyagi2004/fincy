@@ -412,6 +412,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importTitleRunning => 'Reading your messages';
 
   @override
+  String get importRescanTitle => 'Reading your past SMS again';
+
+  @override
+  String get importRescanBody => 'Fincy learned new bank formats.';
+
+  @override
   String get importTitleDone => 'Import finished';
 
   @override
@@ -635,6 +641,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoryPersonalTransfer => 'Personal transfer';
+
+  @override
+  String get categoryHealth => 'Health';
+
+  @override
+  String get categoryInvestments => 'Investments';
 
   @override
   String get categoryOther => 'Other';

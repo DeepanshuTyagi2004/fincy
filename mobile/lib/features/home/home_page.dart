@@ -222,7 +222,9 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
       );
     }
-    if (status case ImportRunning(:final progress)) {
+    if (status
+        case ImportRunning(:final progress) ||
+            ImportRescanning(:final progress)) {
       return _EmptyRecent(
         title: l10n.homeLoading,
         message: l10n.importProgress(progress.scanned, progress.parsed),

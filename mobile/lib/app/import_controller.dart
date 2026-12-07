@@ -25,6 +25,14 @@ final class ImportRunning extends ImportStatus {
   final ImportProgress progress;
 }
 
+/// A parser update is re-reading the inbox once. Counts are the earlier
+/// totals plus this pass.
+final class ImportRescanning extends ImportStatus {
+  const ImportRescanning(this.progress);
+
+  final ImportProgress progress;
+}
+
 /// The last run reached the end of the inbox.
 final class ImportDone extends ImportStatus {
   const ImportDone(this.progress);
@@ -209,6 +217,8 @@ class ImportController extends Notifier<ImportStatus> {
       } else {
         await _backfill(engine, bridge, epoch);
       }
+      if (!ref.mounted || epoch != _epoch || state is! ImportDone) return;
+      if (await engine.needsRescan()) await _rescan(engine, bridge, epoch);
     } on SmsPermissionRevoked {
       if (epoch == _epoch) _set(const ImportPermissionMissing());
     } on Object catch (e, st) {
@@ -238,6 +248,23 @@ class ImportController extends Notifier<ImportStatus> {
       await Future<void>.delayed(waits[i]);
       if (!ref.mounted || epoch != _epoch) return;
     }
+  }
+
+  /// Re-reads the inbox once after a parser update, on top of the finished
+  /// import's totals, and ends done again.
+  Future<void> _rescan(
+    FincyEngine engine,
+    AndroidBridge bridge,
+    int epoch,
+  ) async {
+    final base = (state as ImportDone).progress;
+    var last = _noProgress;
+    await for (final p in engine.rescan(bridge)) {
+      if (!ref.mounted || epoch != _epoch) return;
+      last = p;
+      _set(ImportRescanning(_plus(base, p)));
+    }
+    if (epoch == _epoch) _set(ImportDone(_plus(base, last)));
   }
 
   /// A permission that cannot be read counts as not granted: Home then offers

@@ -114,13 +114,17 @@ class ImportSection extends ConsumerWidget {
     final status = ref.watch(importControllerProvider);
     final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
-    final running = status is ImportRunning;
+    final running = status is ImportRunning || status is ImportRescanning;
     String progress(ImportProgress p) =>
         l10n.importProgress(p.scanned, p.parsed);
     final (String title, String? detail) = switch (status) {
       ImportIdle() => (l10n.importSectionIdle, null),
       ImportRunning(:final progress) => (
         l10n.importTitleRunning,
+        l10n.importProgress(progress.scanned, progress.parsed),
+      ),
+      ImportRescanning(:final progress) => (
+        l10n.importRescanTitle,
         l10n.importProgress(progress.scanned, progress.parsed),
       ),
       ImportDone(progress: final p) => (l10n.importTitleDone, progress(p)),

@@ -568,6 +568,14 @@
   "@importTitleRunning": {
     "description": "Title of the import screen while it runs."
   },
+  "importRescanTitle": "Reading your past SMS again",
+  "@importRescanTitle": {
+    "description": "Title of the import screen while the inbox is read again after a parser update."
+  },
+  "importRescanBody": "Fincy learned new bank formats.",
+  "@importRescanBody": {
+    "description": "Explains why the inbox is being read again."
+  },
   "importTitleDone": "Import finished",
   "@importTitleDone": {
     "description": "Title of the import screen when it is done."
@@ -856,6 +864,14 @@
   "categoryPersonalTransfer": "Personal transfer",
   "@categoryPersonalTransfer": {
     "description": "Name of the personal transfer spending category."
+  },
+  "categoryHealth": "Health",
+  "@categoryHealth": {
+    "description": "Name of the health spending category."
+  },
+  "categoryInvestments": "Investments",
+  "@categoryInvestments": {
+    "description": "Name of the investments category."
   },
   "categoryOther": "Other",
   "@categoryOther": {

@@ -485,6 +485,21 @@ void main() {
       expect(fake.starts, 1);
     });
 
+    shellTest('a rescan shows its title and a busy, disabled button', (
+      tester,
+    ) async {
+      final fake = await openImport(tester, const ImportIdle());
+      fake.onStart = const ImportRescanning(progress);
+      await tester.tap(find.text('Import again'));
+      await tester.pump();
+      expect(find.text('Reading your past SMS again'), findsOneWidget);
+      expect(find.textContaining('Checked 120 messages'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.tap(find.text('Importing...'));
+      await tester.pump();
+      expect(fake.starts, 1);
+    });
+
     shellTest('iPhone has no button and says why', (tester) async {
       await openImport(tester, const ImportUnsupported());
       expect(find.textContaining('no SMS inbox'), findsOneWidget);
