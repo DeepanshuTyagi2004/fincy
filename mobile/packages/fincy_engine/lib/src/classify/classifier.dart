@@ -9,6 +9,7 @@ enum CategorySource {
   userTxn,
   userRule,
   transfer,
+  scan,
   merchant,
   pattern,
   keyword,
@@ -52,6 +53,7 @@ final class ClassInput {
     this.mark,
     this.merchant,
     this.ruleCategory,
+    this.scanCategory,
   });
 
   final int id;
@@ -80,6 +82,27 @@ final class ClassInput {
 
   /// The category of the user's payee rule, if one matches.
   final String? ruleCategory;
+
+  /// The category from the MCC of a scan that matched this payment.
+  final String? scanCategory;
+
+  /// This input with [scanCategory] set.
+  ClassInput withScanCategory(String? category) => ClassInput(
+    id: id,
+    amount: amount,
+    direction: direction,
+    ingestClass: ingestClass,
+    occurredAt: occurredAt,
+    counterparty: counterparty,
+    upiId: upiId,
+    userCategory: userCategory,
+    userTransfer: userTransfer,
+    excluded: excluded,
+    mark: mark,
+    merchant: merchant,
+    ruleCategory: ruleCategory,
+    scanCategory: category,
+  );
 }
 
 /// The verdict for one transaction.
@@ -154,7 +177,8 @@ PatternTxn? patternTxnOf(ClassInput i) {
 
 /// Classifies one transaction. Category precedence, highest first: the
 /// user's category for this payment, the user's payee rule, transfer,
-/// merchant, a confirmed pattern (P2P spend only), a name keyword, `other`.
+/// the category of a matching scan, merchant, a confirmed pattern (P2P spend
+/// only), a name keyword, `other`.
 /// Credits get a category only from the first two.
 ClassResult classify(
   ClassInput i, {
@@ -184,6 +208,10 @@ ClassResult classify(
   if (ledgerClass != LedgerClass.spend) {
     return result(_otherCategory, CategorySource.none);
   }
+  // The scan comes from this very payment, so its category beats the
+  // directory's guess from the payee name.
+  final scan = i.scanCategory;
+  if (scan != null) return result(scan, CategorySource.scan);
   if (merchant != null) {
     return result(merchant.category, CategorySource.merchant);
   }

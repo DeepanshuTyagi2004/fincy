@@ -11,6 +11,8 @@ import '../parse/bundle.dart';
 import '../parse/generic.dart';
 import '../patterns/patterns.dart';
 import '../rules/rules.dart';
+import '../scan/mcc.dart';
+import '../scan/scan_match.dart';
 import '../store/database.dart';
 
 /// A dismissed pattern may come back after this long.
@@ -81,7 +83,7 @@ Future<void> classifyAll(
       ),
   ], userName: userName);
 
-  final inputs = [
+  final unscanned = [
     for (final r in rows)
       ClassInput(
         id: r.id,
@@ -105,6 +107,8 @@ Future<void> classifyAll(
         ),
       ),
   ];
+
+  final inputs = await _withScans(db, unscanned, nowUtc);
 
   final patternTxns = [for (final i in inputs) ?patternTxnOf(i)];
   final detected = detectPatterns(patternTxns, nowUtc: nowUtc);
@@ -147,6 +151,63 @@ Future<void> classifyAll(
     nowUtc.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond,
   );
 });
+
+/// Matches the stored scans to payments, records each match in
+/// `scan_intents.matchedTxnId`, and gives every matched payment the category
+/// of its scan's MCC. Also deletes scans past [scanRetention]. Only a debit
+/// that counts as spend can match: not a transfer, a held guess or an
+/// excluded row.
+Future<List<ClassInput>> _withScans(
+  FincyDatabase db,
+  List<ClassInput> inputs,
+  DateTime nowUtc,
+) async {
+  await (db.delete(db.scanIntents)..where(
+        (s) => s.scannedAt.isSmallerThanValue(nowUtc.subtract(scanRetention)),
+      ))
+      .go();
+  final rows = await db.select(db.scanIntents).get();
+  if (rows.isEmpty) return inputs;
+  final matches = matchScans(
+    [
+      for (final s in rows)
+        ScanIntent(
+          id: s.id,
+          payeeAddress: s.pa,
+          payeeName: s.pn,
+          amount: s.amountPaise == null ? null : Paise(s.amountPaise!),
+          scannedAt: s.scannedAt.toUtc(),
+          matchedTxnId: s.matchedTxnId,
+        ),
+    ],
+    [
+      for (final i in inputs)
+        if (i.direction == Direction.debit &&
+            effectiveClass(i) == LedgerClass.spend)
+          ScanCandidate(
+            id: i.id,
+            amount: i.amount,
+            at: i.occurredAt,
+            upiId: i.upiId,
+            counterparty: i.counterparty,
+          ),
+    ],
+    nowUtc: nowUtc,
+  );
+  final categoryOf = <int, String?>{};
+  for (final s in rows) {
+    final txnId = matches[s.id];
+    if (txnId != null) {
+      categoryOf[txnId] = s.mc == null ? null : categoryForMcc(s.mc!);
+    }
+    if (s.matchedTxnId != txnId) {
+      await (db.update(db.scanIntents)..where((r) => r.id.equals(s.id))).write(
+        ScanIntentsCompanion(matchedTxnId: Value(txnId)),
+      );
+    }
+  }
+  return [for (final i in inputs) i.withScanCategory(categoryOf[i.id])];
+}
 
 /// The class ingest stored. A guessed read from a sender the bank list does
 /// not know is stored as `needsReview`; once the user says it looks right it

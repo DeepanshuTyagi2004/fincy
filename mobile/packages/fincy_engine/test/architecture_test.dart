@@ -10,6 +10,7 @@ const _pureDirs = [
   'ingest',
   'classify',
   'patterns',
+  'scan',
 ];
 
 void main() {

@@ -39,13 +39,14 @@ LedgerClass effectiveClassOf(TxnRow row, ClassRow? cls) =>
     TxnClassification,
     UserDecisions,
     PatternCandidates,
+    ScanIntents,
   ],
 )
 class FincyDatabase extends _$FincyDatabase {
   FincyDatabase(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -60,6 +61,7 @@ class FincyDatabase extends _$FincyDatabase {
         await m.createTable(userDecisions);
         await m.createTable(patternCandidates);
       }
+      if (from < 5) await m.createTable(scanIntents);
     },
   );
 

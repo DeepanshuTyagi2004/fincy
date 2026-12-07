@@ -28,3 +28,5 @@ export 'src/pipeline/history.dart'
 export 'src/ports.dart' show SmsArchive, SmsPage;
 export 'src/recurring/recurring.dart' show RecurringPayment;
 export 'src/rules/rules.dart' show CategoryRule, defaultCategory;
+export 'src/scan/mcc.dart' show categoryForMcc;
+export 'src/scan/upi_qr.dart' show UpiQr, parseUpiQr;

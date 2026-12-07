@@ -144,3 +144,18 @@ class PatternCandidates extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+/// One QR the user scanned before paying. Stays on the phone. [matchedTxnId]
+/// is the debit it was matched to; only `classifyAll` writes it.
+@DataClassName('ScanRow')
+class ScanIntents extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// The payee's UPI ID.
+  TextColumn get pa => text()();
+  TextColumn get pn => text().nullable()();
+  TextColumn get mc => text().nullable()();
+  IntColumn get amountPaise => integer().nullable()();
+  DateTimeColumn get scannedAt => dateTime()();
+  IntColumn get matchedTxnId => integer().nullable()();
+}

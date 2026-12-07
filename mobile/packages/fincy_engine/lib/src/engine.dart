@@ -22,6 +22,7 @@ import 'pipeline/ingest.dart';
 import 'ports.dart';
 import 'recurring/recurring.dart';
 import 'rules/rules.dart' as rules_;
+import 'scan/upi_qr.dart';
 import 'store/database.dart';
 
 /// The `bank` of an entry the user typed in rather than read from a message.
@@ -302,6 +303,7 @@ final class FincyEngine {
             _db.txnClassification,
             _db.userDecisions,
             _db.categoryRules,
+            _db.scanIntents,
           },
         )
         .watch()
@@ -315,6 +317,10 @@ final class FincyEngine {
           final excluded = {
             for (final d in decisions)
               if (d.kind == decisionExclude) d.txnId,
+          };
+          final scans = {
+            for (final s in await _db.select(_db.scanIntents).get())
+              if (s.matchedTxnId != null) s.matchedTxnId!: s,
           };
           final rows = await _db.classifiedTransactions();
           rows.sort((a, b) {
@@ -330,6 +336,7 @@ final class FincyEngine {
                 _merchants,
                 looksRight: confirmed.contains(txn.id),
                 excluded: excluded.contains(txn.id),
+                scan: scans[txn.id],
               ),
           ];
         });
@@ -551,6 +558,24 @@ final class FincyEngine {
     await reclassify();
   }
 
+  /// Remembers a QR the user scanned just before paying, so the payment's SMS
+  /// can take the payee's name, UPI ID and category from it. Stored on the
+  /// phone only.
+  Future<void> recordScan(UpiQr qr) async {
+    await _db
+        .into(_db.scanIntents)
+        .insert(
+          ScanIntentsCompanion.insert(
+            pa: qr.payeeAddress,
+            pn: Value(qr.payeeName),
+            mc: Value(qr.mcc),
+            amountPaise: Value(qr.amount?.value),
+            scannedAt: DateTime.now().toUtc(),
+          ),
+        );
+    await reclassify();
+  }
+
   /// Re-derives every class, category and pattern candidate.
   Future<void> reclassify() => classifyAll(
     _db,
@@ -578,6 +603,7 @@ LedgerEntry _entryOf(
   MerchantDirectory merchants, {
   required bool looksRight,
   required bool excluded,
+  ScanRow? scan,
 }) {
   final ruleCategory = resolver.ruleCategoryOf(
     upiId: row.upiId,
@@ -593,8 +619,9 @@ LedgerEntry _entryOf(
     occurredAt: row.occurredAt.toUtc(),
     bank: row.bank,
     accountLast4: row.accountLast4,
-    counterparty: row.counterparty,
-    upiId: row.upiId,
+    // A matched scan names the payee when the message did not.
+    counterparty: row.counterparty ?? scan?.pn,
+    upiId: row.upiId ?? scan?.pa,
     method: PaymentMethod.values.byName(row.method),
     category: cls?.category ?? ruleCategory ?? rules_.defaultCategory,
     categorySource: cls == null

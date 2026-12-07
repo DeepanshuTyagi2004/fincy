@@ -4357,6 +4357,450 @@ class PatternCandidatesCompanion extends UpdateCompanion<PatternRow> {
   }
 }
 
+class $ScanIntentsTable extends ScanIntents
+    with TableInfo<$ScanIntentsTable, ScanRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ScanIntentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _paMeta = const VerificationMeta('pa');
+  @override
+  late final GeneratedColumn<String> pa = GeneratedColumn<String>(
+    'pa',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pnMeta = const VerificationMeta('pn');
+  @override
+  late final GeneratedColumn<String> pn = GeneratedColumn<String>(
+    'pn',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mcMeta = const VerificationMeta('mc');
+  @override
+  late final GeneratedColumn<String> mc = GeneratedColumn<String>(
+    'mc',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountPaiseMeta = const VerificationMeta(
+    'amountPaise',
+  );
+  @override
+  late final GeneratedColumn<int> amountPaise = GeneratedColumn<int>(
+    'amount_paise',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scannedAtMeta = const VerificationMeta(
+    'scannedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> scannedAt = GeneratedColumn<DateTime>(
+    'scanned_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _matchedTxnIdMeta = const VerificationMeta(
+    'matchedTxnId',
+  );
+  @override
+  late final GeneratedColumn<int> matchedTxnId = GeneratedColumn<int>(
+    'matched_txn_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    pa,
+    pn,
+    mc,
+    amountPaise,
+    scannedAt,
+    matchedTxnId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'scan_intents';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ScanRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('pa')) {
+      context.handle(_paMeta, pa.isAcceptableOrUnknown(data['pa']!, _paMeta));
+    } else if (isInserting) {
+      context.missing(_paMeta);
+    }
+    if (data.containsKey('pn')) {
+      context.handle(_pnMeta, pn.isAcceptableOrUnknown(data['pn']!, _pnMeta));
+    }
+    if (data.containsKey('mc')) {
+      context.handle(_mcMeta, mc.isAcceptableOrUnknown(data['mc']!, _mcMeta));
+    }
+    if (data.containsKey('amount_paise')) {
+      context.handle(
+        _amountPaiseMeta,
+        amountPaise.isAcceptableOrUnknown(
+          data['amount_paise']!,
+          _amountPaiseMeta,
+        ),
+      );
+    }
+    if (data.containsKey('scanned_at')) {
+      context.handle(
+        _scannedAtMeta,
+        scannedAt.isAcceptableOrUnknown(data['scanned_at']!, _scannedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scannedAtMeta);
+    }
+    if (data.containsKey('matched_txn_id')) {
+      context.handle(
+        _matchedTxnIdMeta,
+        matchedTxnId.isAcceptableOrUnknown(
+          data['matched_txn_id']!,
+          _matchedTxnIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ScanRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ScanRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      pa: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pa'],
+      )!,
+      pn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pn'],
+      ),
+      mc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mc'],
+      ),
+      amountPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_paise'],
+      ),
+      scannedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}scanned_at'],
+      )!,
+      matchedTxnId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}matched_txn_id'],
+      ),
+    );
+  }
+
+  @override
+  $ScanIntentsTable createAlias(String alias) {
+    return $ScanIntentsTable(attachedDatabase, alias);
+  }
+}
+
+class ScanRow extends DataClass implements Insertable<ScanRow> {
+  final int id;
+
+  /// The payee's UPI ID.
+  final String pa;
+  final String? pn;
+  final String? mc;
+  final int? amountPaise;
+  final DateTime scannedAt;
+  final int? matchedTxnId;
+  const ScanRow({
+    required this.id,
+    required this.pa,
+    this.pn,
+    this.mc,
+    this.amountPaise,
+    required this.scannedAt,
+    this.matchedTxnId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['pa'] = Variable<String>(pa);
+    if (!nullToAbsent || pn != null) {
+      map['pn'] = Variable<String>(pn);
+    }
+    if (!nullToAbsent || mc != null) {
+      map['mc'] = Variable<String>(mc);
+    }
+    if (!nullToAbsent || amountPaise != null) {
+      map['amount_paise'] = Variable<int>(amountPaise);
+    }
+    map['scanned_at'] = Variable<DateTime>(scannedAt);
+    if (!nullToAbsent || matchedTxnId != null) {
+      map['matched_txn_id'] = Variable<int>(matchedTxnId);
+    }
+    return map;
+  }
+
+  ScanIntentsCompanion toCompanion(bool nullToAbsent) {
+    return ScanIntentsCompanion(
+      id: Value(id),
+      pa: Value(pa),
+      pn: pn == null && nullToAbsent ? const Value.absent() : Value(pn),
+      mc: mc == null && nullToAbsent ? const Value.absent() : Value(mc),
+      amountPaise: amountPaise == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountPaise),
+      scannedAt: Value(scannedAt),
+      matchedTxnId: matchedTxnId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(matchedTxnId),
+    );
+  }
+
+  factory ScanRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ScanRow(
+      id: serializer.fromJson<int>(json['id']),
+      pa: serializer.fromJson<String>(json['pa']),
+      pn: serializer.fromJson<String?>(json['pn']),
+      mc: serializer.fromJson<String?>(json['mc']),
+      amountPaise: serializer.fromJson<int?>(json['amountPaise']),
+      scannedAt: serializer.fromJson<DateTime>(json['scannedAt']),
+      matchedTxnId: serializer.fromJson<int?>(json['matchedTxnId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'pa': serializer.toJson<String>(pa),
+      'pn': serializer.toJson<String?>(pn),
+      'mc': serializer.toJson<String?>(mc),
+      'amountPaise': serializer.toJson<int?>(amountPaise),
+      'scannedAt': serializer.toJson<DateTime>(scannedAt),
+      'matchedTxnId': serializer.toJson<int?>(matchedTxnId),
+    };
+  }
+
+  ScanRow copyWith({
+    int? id,
+    String? pa,
+    Value<String?> pn = const Value.absent(),
+    Value<String?> mc = const Value.absent(),
+    Value<int?> amountPaise = const Value.absent(),
+    DateTime? scannedAt,
+    Value<int?> matchedTxnId = const Value.absent(),
+  }) => ScanRow(
+    id: id ?? this.id,
+    pa: pa ?? this.pa,
+    pn: pn.present ? pn.value : this.pn,
+    mc: mc.present ? mc.value : this.mc,
+    amountPaise: amountPaise.present ? amountPaise.value : this.amountPaise,
+    scannedAt: scannedAt ?? this.scannedAt,
+    matchedTxnId: matchedTxnId.present ? matchedTxnId.value : this.matchedTxnId,
+  );
+  ScanRow copyWithCompanion(ScanIntentsCompanion data) {
+    return ScanRow(
+      id: data.id.present ? data.id.value : this.id,
+      pa: data.pa.present ? data.pa.value : this.pa,
+      pn: data.pn.present ? data.pn.value : this.pn,
+      mc: data.mc.present ? data.mc.value : this.mc,
+      amountPaise: data.amountPaise.present
+          ? data.amountPaise.value
+          : this.amountPaise,
+      scannedAt: data.scannedAt.present ? data.scannedAt.value : this.scannedAt,
+      matchedTxnId: data.matchedTxnId.present
+          ? data.matchedTxnId.value
+          : this.matchedTxnId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScanRow(')
+          ..write('id: $id, ')
+          ..write('pa: $pa, ')
+          ..write('pn: $pn, ')
+          ..write('mc: $mc, ')
+          ..write('amountPaise: $amountPaise, ')
+          ..write('scannedAt: $scannedAt, ')
+          ..write('matchedTxnId: $matchedTxnId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, pa, pn, mc, amountPaise, scannedAt, matchedTxnId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ScanRow &&
+          other.id == this.id &&
+          other.pa == this.pa &&
+          other.pn == this.pn &&
+          other.mc == this.mc &&
+          other.amountPaise == this.amountPaise &&
+          other.scannedAt == this.scannedAt &&
+          other.matchedTxnId == this.matchedTxnId);
+}
+
+class ScanIntentsCompanion extends UpdateCompanion<ScanRow> {
+  final Value<int> id;
+  final Value<String> pa;
+  final Value<String?> pn;
+  final Value<String?> mc;
+  final Value<int?> amountPaise;
+  final Value<DateTime> scannedAt;
+  final Value<int?> matchedTxnId;
+  const ScanIntentsCompanion({
+    this.id = const Value.absent(),
+    this.pa = const Value.absent(),
+    this.pn = const Value.absent(),
+    this.mc = const Value.absent(),
+    this.amountPaise = const Value.absent(),
+    this.scannedAt = const Value.absent(),
+    this.matchedTxnId = const Value.absent(),
+  });
+  ScanIntentsCompanion.insert({
+    this.id = const Value.absent(),
+    required String pa,
+    this.pn = const Value.absent(),
+    this.mc = const Value.absent(),
+    this.amountPaise = const Value.absent(),
+    required DateTime scannedAt,
+    this.matchedTxnId = const Value.absent(),
+  }) : pa = Value(pa),
+       scannedAt = Value(scannedAt);
+  static Insertable<ScanRow> custom({
+    Expression<int>? id,
+    Expression<String>? pa,
+    Expression<String>? pn,
+    Expression<String>? mc,
+    Expression<int>? amountPaise,
+    Expression<DateTime>? scannedAt,
+    Expression<int>? matchedTxnId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (pa != null) 'pa': pa,
+      if (pn != null) 'pn': pn,
+      if (mc != null) 'mc': mc,
+      if (amountPaise != null) 'amount_paise': amountPaise,
+      if (scannedAt != null) 'scanned_at': scannedAt,
+      if (matchedTxnId != null) 'matched_txn_id': matchedTxnId,
+    });
+  }
+
+  ScanIntentsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? pa,
+    Value<String?>? pn,
+    Value<String?>? mc,
+    Value<int?>? amountPaise,
+    Value<DateTime>? scannedAt,
+    Value<int?>? matchedTxnId,
+  }) {
+    return ScanIntentsCompanion(
+      id: id ?? this.id,
+      pa: pa ?? this.pa,
+      pn: pn ?? this.pn,
+      mc: mc ?? this.mc,
+      amountPaise: amountPaise ?? this.amountPaise,
+      scannedAt: scannedAt ?? this.scannedAt,
+      matchedTxnId: matchedTxnId ?? this.matchedTxnId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (pa.present) {
+      map['pa'] = Variable<String>(pa.value);
+    }
+    if (pn.present) {
+      map['pn'] = Variable<String>(pn.value);
+    }
+    if (mc.present) {
+      map['mc'] = Variable<String>(mc.value);
+    }
+    if (amountPaise.present) {
+      map['amount_paise'] = Variable<int>(amountPaise.value);
+    }
+    if (scannedAt.present) {
+      map['scanned_at'] = Variable<DateTime>(scannedAt.value);
+    }
+    if (matchedTxnId.present) {
+      map['matched_txn_id'] = Variable<int>(matchedTxnId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScanIntentsCompanion(')
+          ..write('id: $id, ')
+          ..write('pa: $pa, ')
+          ..write('pn: $pn, ')
+          ..write('mc: $mc, ')
+          ..write('amountPaise: $amountPaise, ')
+          ..write('scannedAt: $scannedAt, ')
+          ..write('matchedTxnId: $matchedTxnId')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$FincyDatabase extends GeneratedDatabase {
   _$FincyDatabase(QueryExecutor e) : super(e);
   $FincyDatabaseManager get managers => $FincyDatabaseManager(this);
@@ -4372,6 +4816,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
   late final $UserDecisionsTable userDecisions = $UserDecisionsTable(this);
   late final $PatternCandidatesTable patternCandidates =
       $PatternCandidatesTable(this);
+  late final $ScanIntentsTable scanIntents = $ScanIntentsTable(this);
   late final Index sourceEventsInboxId = Index(
     'source_events_inbox_id',
     'CREATE INDEX source_events_inbox_id ON source_events (inbox_id)',
@@ -4403,6 +4848,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     txnClassification,
     userDecisions,
     patternCandidates,
+    scanIntents,
     sourceEventsInboxId,
     sourceEventsFingerprint,
     sourceEventsReference,
@@ -6782,6 +7228,248 @@ typedef $$PatternCandidatesTableProcessedTableManager =
       PatternRow,
       PrefetchHooks Function()
     >;
+typedef $$ScanIntentsTableCreateCompanionBuilder =
+    ScanIntentsCompanion Function({
+      Value<int> id,
+      required String pa,
+      Value<String?> pn,
+      Value<String?> mc,
+      Value<int?> amountPaise,
+      required DateTime scannedAt,
+      Value<int?> matchedTxnId,
+    });
+typedef $$ScanIntentsTableUpdateCompanionBuilder =
+    ScanIntentsCompanion Function({
+      Value<int> id,
+      Value<String> pa,
+      Value<String?> pn,
+      Value<String?> mc,
+      Value<int?> amountPaise,
+      Value<DateTime> scannedAt,
+      Value<int?> matchedTxnId,
+    });
+
+class $$ScanIntentsTableFilterComposer
+    extends Composer<_$FincyDatabase, $ScanIntentsTable> {
+  $$ScanIntentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pa => $composableBuilder(
+    column: $table.pa,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pn => $composableBuilder(
+    column: $table.pn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mc => $composableBuilder(
+    column: $table.mc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get scannedAt => $composableBuilder(
+    column: $table.scannedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get matchedTxnId => $composableBuilder(
+    column: $table.matchedTxnId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ScanIntentsTableOrderingComposer
+    extends Composer<_$FincyDatabase, $ScanIntentsTable> {
+  $$ScanIntentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pa => $composableBuilder(
+    column: $table.pa,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pn => $composableBuilder(
+    column: $table.pn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mc => $composableBuilder(
+    column: $table.mc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get scannedAt => $composableBuilder(
+    column: $table.scannedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get matchedTxnId => $composableBuilder(
+    column: $table.matchedTxnId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ScanIntentsTableAnnotationComposer
+    extends Composer<_$FincyDatabase, $ScanIntentsTable> {
+  $$ScanIntentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get pa =>
+      $composableBuilder(column: $table.pa, builder: (column) => column);
+
+  GeneratedColumn<String> get pn =>
+      $composableBuilder(column: $table.pn, builder: (column) => column);
+
+  GeneratedColumn<String> get mc =>
+      $composableBuilder(column: $table.mc, builder: (column) => column);
+
+  GeneratedColumn<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get scannedAt =>
+      $composableBuilder(column: $table.scannedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get matchedTxnId => $composableBuilder(
+    column: $table.matchedTxnId,
+    builder: (column) => column,
+  );
+}
+
+class $$ScanIntentsTableTableManager
+    extends
+        RootTableManager<
+          _$FincyDatabase,
+          $ScanIntentsTable,
+          ScanRow,
+          $$ScanIntentsTableFilterComposer,
+          $$ScanIntentsTableOrderingComposer,
+          $$ScanIntentsTableAnnotationComposer,
+          $$ScanIntentsTableCreateCompanionBuilder,
+          $$ScanIntentsTableUpdateCompanionBuilder,
+          (
+            ScanRow,
+            BaseReferences<_$FincyDatabase, $ScanIntentsTable, ScanRow>,
+          ),
+          ScanRow,
+          PrefetchHooks Function()
+        > {
+  $$ScanIntentsTableTableManager(_$FincyDatabase db, $ScanIntentsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ScanIntentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ScanIntentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ScanIntentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> pa = const Value.absent(),
+                Value<String?> pn = const Value.absent(),
+                Value<String?> mc = const Value.absent(),
+                Value<int?> amountPaise = const Value.absent(),
+                Value<DateTime> scannedAt = const Value.absent(),
+                Value<int?> matchedTxnId = const Value.absent(),
+              }) => ScanIntentsCompanion(
+                id: id,
+                pa: pa,
+                pn: pn,
+                mc: mc,
+                amountPaise: amountPaise,
+                scannedAt: scannedAt,
+                matchedTxnId: matchedTxnId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String pa,
+                Value<String?> pn = const Value.absent(),
+                Value<String?> mc = const Value.absent(),
+                Value<int?> amountPaise = const Value.absent(),
+                required DateTime scannedAt,
+                Value<int?> matchedTxnId = const Value.absent(),
+              }) => ScanIntentsCompanion.insert(
+                id: id,
+                pa: pa,
+                pn: pn,
+                mc: mc,
+                amountPaise: amountPaise,
+                scannedAt: scannedAt,
+                matchedTxnId: matchedTxnId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ScanIntentsTable, ScanRow>(table),
+                  BaseReferences<_$FincyDatabase, $ScanIntentsTable, ScanRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ScanIntentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FincyDatabase,
+      $ScanIntentsTable,
+      ScanRow,
+      $$ScanIntentsTableFilterComposer,
+      $$ScanIntentsTableOrderingComposer,
+      $$ScanIntentsTableAnnotationComposer,
+      $$ScanIntentsTableCreateCompanionBuilder,
+      $$ScanIntentsTableUpdateCompanionBuilder,
+      (ScanRow, BaseReferences<_$FincyDatabase, $ScanIntentsTable, ScanRow>),
+      ScanRow,
+      PrefetchHooks Function()
+    >;
 
 class $FincyDatabaseManager {
   final _$FincyDatabase _db;
@@ -6806,4 +7494,6 @@ class $FincyDatabaseManager {
       $$UserDecisionsTableTableManager(_db, _db.userDecisions);
   $$PatternCandidatesTableTableManager get patternCandidates =>
       $$PatternCandidatesTableTableManager(_db, _db.patternCandidates);
+  $$ScanIntentsTableTableManager get scanIntents =>
+      $$ScanIntentsTableTableManager(_db, _db.scanIntents);
 }
