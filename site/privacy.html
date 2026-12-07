@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · Fincy</title>
+  <link rel="icon" href="assets/fincy-logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <img src="assets/fincy-logo-512.png" alt="">
+      <a href="./">Fincy</a>
+    </header>
+
+    <h1>Privacy policy</h1>
+    <p class="meta">Draft · last updated 7 December 2026</p>
+
+    <div class="draft"><strong>Draft.</strong> Fincy is in development and not yet released. This policy describes the app as it is built today and will be reviewed before launch. Where a feature is not built yet, we say so.</div>
+
+    <h2>Who we are</h2>
+    <p>Fincy is a personal finance app for people in India. It tracks your spending from the bank and payment messages on your phone and helps you split shared costs. Fincy is read-only: it does not make payments, hold money or offer loans.</p>
+
+    <h2>The short version</h2>
+    <ul>
+      <li>Your bank messages are read and kept <strong>on your phone</strong>. Message text never leaves the device.</li>
+      <li>Fincy ignores OTPs and personal messages. It does not store them.</li>
+      <li>Our server holds only what your account needs: who you are, your splits with other Fincy users, and your subscription.</li>
+      <li>We do not sell your data, show ads, or use analytics or ad trackers.</li>
+    </ul>
+
+    <h2>What Fincy reads on your phone</h2>
+    <h3>SMS (Android)</h3>
+    <p>With your permission (<code>READ_SMS</code>), Fincy reads your SMS inbox to find bank and payment messages: those from business senders that mention an amount in rupees. From each one it keeps the transaction details (amount, debit or credit, date, bank, the last digits of the account, the merchant or person). It does not keep the message text. Messages that look like one-time passwords, and all other messages, are skipped and not stored.</p>
+    <p>You can turn the permission off at any time in Android settings. Fincy then stops reading messages.</p>
+    <h3>iPhone</h3>
+    <p>iPhone apps cannot read SMS. A later version will let you pass bank messages to Fincy with an iOS Shortcut that you set up yourself. This is not built yet.</p>
+    <h3>Not built yet</h3>
+    <p>Reading new messages as they arrive, reading bank app notifications, and picking split people from your contacts are planned. Each will ask for its own permission and be added to this policy before it ships.</p>
+
+    <h2>What stays on your phone</h2>
+    <ul>
+      <li>Your transactions, budgets, categories and rules, in an encrypted database. The key is kept in the phone's secure storage (Android Keystore, iOS Keychain).</li>
+      <li>People you added to a split who have not joined Fincy.</li>
+      <li>App lock settings. If you turn on app lock, your fingerprint or face check is done by the phone; Fincy never sees it.</li>
+    </ul>
+    <p>The database is excluded from cloud backups.</p>
+
+    <h2>What we keep on our server</h2>
+    <ul>
+      <li><strong>Account:</strong> your phone number, name and, if you sign in with Google or Apple, your email. Identifiers from the sign-in provider (Firebase, Google, Apple or Truecaller).</li>
+      <li><strong>Devices and sessions:</strong> a device identifier, platform and sign-in sessions, so you stay signed in and can sign out other devices.</li>
+      <li><strong>Profile:</strong> language and display preferences.</li>
+      <li><strong>Splits and groups</strong> with other Fincy users: amounts, who paid, who owes, settlements and notes.</li>
+      <li><strong>Subscription:</strong> purchase and renewal records from Google Play or the App Store.</li>
+      <li><strong>Referrals:</strong> your referral code and, for redeemed codes, a one-way hash so a code is not used twice.</li>
+      <li><strong>Merchant registry (optional, off by default):</strong> if you opt in, a one-way hash of a UPI ID with the category you gave it, so other users get better categories. Nothing that identifies you.</li>
+    </ul>
+    <p>Your bank transactions are <strong>not</strong> uploaded. A future option to sync them between your devices would be opt-in and described here first.</p>
+
+    <h2>Sign-in and other services</h2>
+    <p>Fincy uses these services, each under its own privacy policy:</p>
+    <ul>
+      <li><strong>Firebase Authentication</strong> (Google) for phone number sign-in with a one-time code, and for Google and Apple sign-in.</li>
+      <li><strong>Google Sign-In</strong> and <strong>Sign in with Apple</strong>, if you choose them.</li>
+      <li><strong>Truecaller</strong>, if you choose one-tap login: Truecaller shares your verified phone number and name with Fincy after you agree on its screen.</li>
+      <li><strong>Google Play Billing</strong> and the <strong>App Store</strong> for subscriptions. We never see your card or bank details.</li>
+    </ul>
+    <p>No SMS data is shared with any of them.</p>
+
+    <h2>Security</h2>
+    <p>All traffic between the app and our server is encrypted (HTTPS). Data on the phone is encrypted as described above. Sign-in tokens are kept only in the phone's secure storage.</p>
+
+    <h2>Your choices and deletion</h2>
+    <ul>
+      <li><strong>Sign out:</strong> removes your data from the phone after a warning.</li>
+      <li><strong>Delete account</strong> (in the app's settings): removes your data from the phone and deletes or anonymises your account on our server. Your share of splits with other people stays, without your name, so their balances still add up.</li>
+      <li>We keep subscription purchase records after deletion, as financial records, and security logs for 180 days, as Indian law requires. How long purchase records are kept will be stated here before launch.</li>
+    </ul>
+
+    <h2>Children</h2>
+    <p>Fincy is meant for adults managing their own money and is not directed at children.</p>
+
+    <h2>Changes</h2>
+    <p>We will update this page when the app changes what it collects, and show the date at the top.</p>
+
+    <h2>Contact</h2>
+    <p>A contact email and grievance officer will be listed here before launch.</p>
+
+    <footer>
+      <a href="./">Home</a>
+      <a href="terms.html">Terms of service</a>
+    </footer>
+  </main>
+</body>
+</html>
