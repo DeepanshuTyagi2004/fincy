@@ -11,6 +11,7 @@ Widget _button({
   String label = 'Allow SMS access',
   IconData? icon,
   bool expand = true,
+  bool loading = false,
 }) => Scaffold(
   body: Center(
     child: FincyButton(
@@ -19,6 +20,7 @@ Widget _button({
       kind: kind,
       icon: icon,
       expand: expand,
+      loading: loading,
     ),
   ),
 );
@@ -121,5 +123,33 @@ void main() {
       padding: notch,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('loading shows a spinner, swaps the icon and ignores taps', (
+    tester,
+  ) async {
+    var taps = 0;
+    await pumpFincy(
+      tester,
+      _button(
+        onPressed: () => taps++,
+        icon: Icons.check,
+        loading: true,
+      ),
+      settle: false,
+    );
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsNothing);
+    await tester.tap(find.text('Allow SMS access'));
+    expect(taps, 0);
+  });
+
+  testWidgets('not loading has no spinner and taps work', (tester) async {
+    var taps = 0;
+    await pumpFincy(tester, _button(onPressed: () => taps++));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.tap(find.text('Allow SMS access'));
+    expect(taps, 1);
   });
 }

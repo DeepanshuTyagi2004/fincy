@@ -71,4 +71,18 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the action sits at the end of the row', (tester) async {
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: SectionHeader(
+          title: 'Recent',
+          actionLabel: 'See all',
+          onAction: () {},
+        ),
+      ),
+    );
+    expect(tester.getTopRight(find.text('See all')).dx, closeTo(390, 1));
+  });
 }
