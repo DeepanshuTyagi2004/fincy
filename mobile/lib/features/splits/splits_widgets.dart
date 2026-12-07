@@ -279,7 +279,7 @@ List<Widget> separated(List<Widget> rows) => [
 String firstName(String name) => name.trim().split(RegExp(r'\s+')).first;
 
 /// The most of the screen the pinned actions may take.
-const double _actionsShare = .5;
+const double actionsShare = .5;
 
 /// A full-screen body: [body] scrolls, [actions] stay pinned at the bottom
 /// above the gesture bar and the keyboard (inputs and actions at the bottom,
@@ -327,7 +327,7 @@ class PinnedBody extends StatelessWidget {
         // instead of overflowing.
         ConstrainedBox(
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * _actionsShare,
+            maxHeight: MediaQuery.sizeOf(context).height * actionsShare,
           ),
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
