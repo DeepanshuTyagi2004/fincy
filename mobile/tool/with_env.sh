@@ -7,6 +7,8 @@
 set -eu
 MOBILE_DIR=$(cd "$(dirname "$0")/.." && pwd)
 ROOT_DIR=$(dirname "$MOBILE_DIR")
+# Absolute, so the re-run below works after the cd whatever path called us.
+SELF="$MOBILE_DIR/tool/$(basename "$0")"
 DOTENVX_VERSION=2.38.2
 
 if [ "${1:-}" = "--inner" ]; then
@@ -34,6 +36,6 @@ if [ "$mode" = production ]; then envfile=.env.production; else envfile=.env; fi
 
 cd "$MOBILE_DIR"
 if [ -x "$ROOT_DIR/backend/node_modules/.bin/dotenvx" ]; then
-  exec "$ROOT_DIR/backend/node_modules/.bin/dotenvx" run -q -f "$envfile" -- "$0" --inner "$@"
+  exec "$ROOT_DIR/backend/node_modules/.bin/dotenvx" run -q -f "$envfile" -- "$SELF" --inner "$@"
 fi
-exec npx --yes "@dotenvx/dotenvx@$DOTENVX_VERSION" run -q -f "$envfile" -- "$0" --inner "$@"
+exec npx --yes "@dotenvx/dotenvx@$DOTENVX_VERSION" run -q -f "$envfile" -- "$SELF" --inner "$@"

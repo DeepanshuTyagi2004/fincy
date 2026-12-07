@@ -199,9 +199,11 @@ class _SignInPageState extends ConsumerState<SignInPage> {
         ),
       ),
       actions: [
+        phone,
+        divider,
         // One-tap and Google share a row so the block stays short and the
         // hero above never has to scroll.
-        if (_truecaller) ...[
+        if (_truecaller)
           Row(
             children: [
               Expanded(
@@ -223,19 +225,14 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                 expand: false,
               ),
             ],
-          ),
-          divider,
-          phone,
-        ] else ...[
-          phone,
-          divider,
+          )
+        else
           button(
             _Method.google,
             l10n.signInGoogle,
             controller.google,
             leading: const GoogleMark(),
           ),
-        ],
         if (apple)
           button(
             _Method.apple,
