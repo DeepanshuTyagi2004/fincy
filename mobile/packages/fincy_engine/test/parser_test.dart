@@ -37,7 +37,7 @@ void main() {
           expect(outcome, isA<Parsed>());
           final parsed = outcome as Parsed;
           final facts = parsed.facts;
-          expect(parsed.stamp.bundleVersion, 1);
+          expect(parsed.stamp.bundleVersion, 2);
           expect(facts.amount.value, expected['amountPaise']);
           expect(facts.direction.name, expected['direction']);
           expect(
@@ -56,7 +56,7 @@ void main() {
           final rejected = outcome as Rejected;
           expect(rejected.reason.name, expected['reason']);
           expect(rejected.stamp.templateId, expected['templateId']);
-          expect(rejected.stamp.bundleVersion, 1);
+          expect(rejected.stamp.bundleVersion, 2);
           expect(rejected.stamp.templateRev, 1);
         case 'unknown':
           expect(outcome, isA<Unknown>());
@@ -230,6 +230,21 @@ void main() {
     });
   });
 
+  test('a hyphenless sender resolves to its bank code', () {
+    final parser = Parser(loadBundle());
+    expect(parser.bankForSender('ADHDFCBKS')?.id, 'hdfc');
+    expect(parser.bankForSender('VMCANBNK')?.id, 'canara');
+    expect(parser.bankForSender('JD-SLCEIT-S')?.id, 'slice');
+    expect(parser.bankForSender('AD-ZZZZZZ'), isNull);
+  });
+
+  test('the bundle lists banks with unique sender codes', () {
+    final banks = loadBundle().banks;
+    expect(banks.length, greaterThanOrEqualTo(25));
+    final codes = [for (final b in banks) ...b.senders];
+    expect(codes.toSet().length, codes.length);
+  });
+
   group('bundle shapes that load but could break parsing', () {
     Parser parserFor({
       String bankSender = r'^[A-Z]{2}-([A-Z0-9]{3,9})$',
@@ -245,6 +260,7 @@ void main() {
               ...(good['classifier'] as Map<String, Object?>),
               'bankSender': bankSender,
             },
+            'banks': good['banks'],
             'templates': [
               {
                 'id': 't',
@@ -298,7 +314,7 @@ void main() {
 
   group('bundle loading', () {
     test('exposes the version', () {
-      expect(loadBundle().version, 1);
+      expect(loadBundle().version, 2);
     });
 
     test('rejects an invalid regex', () {

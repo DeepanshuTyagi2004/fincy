@@ -6,6 +6,7 @@ import 'domain/money.dart';
 import 'domain/time.dart';
 import 'domain/transaction.dart';
 import 'ingest/incoming_sms.dart';
+import 'parse/banks.dart';
 import 'parse/bundle.dart';
 import 'parse/gate_policy.dart';
 import 'parse/parser.dart';
@@ -81,11 +82,18 @@ final class MonthSummary {
 
 /// The one entry point the app uses: SMS in, ledger out.
 final class FincyEngine {
-  FincyEngine._(this._db, this._parser, this._gatePolicy, this._key);
+  FincyEngine._(
+    this._db,
+    this._parser,
+    this._gatePolicy,
+    this._banks,
+    this._key,
+  );
 
   final FincyDatabase _db;
   final Parser _parser;
   final GatePolicy _gatePolicy;
+  final List<BankInfo> _banks;
   final List<int> _key;
 
   static Future<FincyEngine> open({
@@ -106,9 +114,13 @@ final class FincyEngine {
       FincyDatabase(executor),
       Parser(bundle),
       GatePolicy.fromBundle(bundle),
+      List.unmodifiable(bundle.banks),
       List.unmodifiable(fingerprintKey),
     );
   }
+
+  /// Every institution whose SMS the app can read.
+  List<BankInfo> get supportedBanks => _banks;
 
   /// Which messages are worth reading at all; see [GatePolicy].
   GatePolicy get gatePolicy => _gatePolicy;

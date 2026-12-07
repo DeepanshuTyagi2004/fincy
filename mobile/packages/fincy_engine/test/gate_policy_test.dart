@@ -29,6 +29,24 @@ void main() {
     }
   });
 
+  test('senders with or without hyphens pass; numeric codes do not', () {
+    final gate = GatePolicy.fromBundle(loadBundle());
+    final body = RawText('Rs.250.00 debited from a/c XX1234');
+    for (final s in [
+      'VM-HDFCBK',
+      'VMHDFCBK',
+      'AD-HDFCBK-S',
+      'ADHDFCBKS',
+      'JD-SLCBNK-T',
+      'VMCANBNK',
+    ]) {
+      expect(gate.admits(s, body), isTrue, reason: s);
+    }
+    for (final s in ['JD620016', '916358740371', '+919999900000', 'HDFCBK']) {
+      expect(gate.admits(s, body), isFalse, reason: s);
+    }
+  });
+
   test("toWire carries the bundle's patterns", () {
     final bundle = loadBundle();
     final wire = policy.toWire();
@@ -47,5 +65,6 @@ void main() {
       engine.gatePolicy.admits('AD-HDFCBK', RawText('Rs.10 debited')),
       isTrue,
     );
+    expect(engine.supportedBanks.map((b) => b.id), contains('hdfc'));
   });
 }

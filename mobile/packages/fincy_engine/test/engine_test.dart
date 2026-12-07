@@ -272,7 +272,7 @@ void main() {
         .getSingle();
     expect(row.read<String>('outcome'), 'rejected');
     expect(row.read<String>('template_id'), 'hdfc_upi_sent');
-    expect(row.read<int>('bundle_version'), 1);
+    expect(row.read<int>('bundle_version'), 2);
     expect(row.read<int?>('amount_paise'), isNull);
   });
 

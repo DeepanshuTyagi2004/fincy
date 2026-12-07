@@ -1,24 +1,41 @@
+import 'package:meta/meta.dart';
+
 import '../domain/counterparty.dart';
 import '../domain/money.dart';
 import '../domain/time.dart';
 import '../domain/transaction.dart';
 import '../ingest/incoming_sms.dart';
+import 'banks.dart';
 import 'bundle.dart';
 import 'outcome.dart';
 
 /// Turns one SMS into a [ParseOutcome]. Pure: same input, same outcome.
 final class Parser {
-  Parser(this._bundle);
+  Parser(this._bundle)
+    : _bySender = {
+        for (final b in _bundle.banks)
+          for (final s in b.senders) s: b,
+      };
 
   final ParserBundle _bundle;
+  final Map<String, BankInfo> _bySender;
 
-  /// The upper-case bank code of [sender] (`HDFCBK` for `AD-HDFCBK`), or null
-  /// if [sender] is not a bank sender. A `bankSender` pattern with no capture
-  /// group never matches a bank.
+  /// The upper-case bank code of [sender] (`HDFCBK` for `AD-HDFCBK` or
+  /// `ADHDFCBKS`), or null if [sender] is not a bank sender or its code is not
+  /// in the bank list. A `bankSender` pattern with no capture group never
+  /// matches a bank.
   String? senderCode(String sender) {
     final match = _bundle.bankSender.firstMatch(sender);
     if (match == null || match.groupCount < 1) return null;
-    return match.group(1)?.toUpperCase();
+    final raw = match.group(1)?.toUpperCase();
+    return raw == null ? null : resolveBankCode(raw, _bySender);
+  }
+
+  /// The bank [sender] belongs to, or null if unknown.
+  @internal
+  BankInfo? bankForSender(String sender) {
+    final code = senderCode(sender);
+    return code == null ? null : _bySender[code];
   }
 
   ParseOutcome parse(IncomingSms sms) {

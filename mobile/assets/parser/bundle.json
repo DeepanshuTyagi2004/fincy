@@ -1,23 +1,342 @@
 {
-  "version": 1,
+  "version": 2,
   "gate": {
     "currency": "(?:rs\\.?|inr|₹)\\s?\\d"
   },
   "classifier": {
-    "bankSender": "^[A-Z]{2}-([A-Z0-9]{3,9})(?:-[A-Z])?$",
-    "otp": ["\\b\\d{4,8}\\b is (?:your|the) (?:otp|one time password)", "\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}"],
+    "bankSender": "^[A-Z]{2}(?:-|(?=[A-Z0-9]{6}))((?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,9})(?:-[A-Z])?$",
+    "otp": [
+      "\\b\\d{4,8}\\b is (?:your|the) (?:otp|one time password)",
+      "\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}"
+    ],
     "transactionVerb": "\\b(?:debited|credited|sent|spent|withdrawn|received)\\b",
-    "loanAd": ["pre-?approved loan", "loan of (?:rs|inr|₹)"],
-    "promo": ["cashback", "\\boffer\\b", "t&c", "apply now"],
-    "reminder": ["\\bis due\\b", "\\bdue on\\b"],
-    "balanceOnly": ["avl\\.? bal", "available balance"]
+    "loanAd": [
+      "pre-?approved loan",
+      "loan of (?:rs|inr|₹)"
+    ],
+    "promo": [
+      "cashback",
+      "\\boffer\\b",
+      "t&c",
+      "apply now"
+    ],
+    "reminder": [
+      "\\bis due\\b",
+      "\\bdue on\\b"
+    ],
+    "balanceOnly": [
+      "avl\\.? bal",
+      "available balance"
+    ]
   },
+  "banks": [
+    {
+      "id": "hdfc",
+      "name": "HDFC Bank",
+      "kind": "bank",
+      "senders": [
+        "HDFCBK",
+        "HDFCBN"
+      ],
+      "verified": true
+    },
+    {
+      "id": "canara",
+      "name": "Canara Bank",
+      "kind": "bank",
+      "senders": [
+        "CANBNK"
+      ],
+      "verified": true
+    },
+    {
+      "id": "slice",
+      "name": "Slice",
+      "kind": "smallFinanceBank",
+      "senders": [
+        "SLCBNK",
+        "SLCEIT"
+      ],
+      "verified": true
+    },
+    {
+      "id": "sbi",
+      "name": "State Bank of India",
+      "kind": "bank",
+      "senders": [
+        "SBIUPI",
+        "SBIINB",
+        "ATMSBI"
+      ],
+      "verified": true
+    },
+    {
+      "id": "mobikwik",
+      "name": "MobiKwik",
+      "kind": "wallet",
+      "senders": [
+        "MOBIKW"
+      ],
+      "verified": true
+    },
+    {
+      "id": "paytm_pb",
+      "name": "Paytm Payments Bank",
+      "kind": "paymentsBank",
+      "senders": [
+        "PAYTMB"
+      ],
+      "verified": true
+    },
+    {
+      "id": "icici",
+      "name": "ICICI Bank",
+      "kind": "bank",
+      "senders": [
+        "ICICIB",
+        "ICICIT"
+      ],
+      "verified": false
+    },
+    {
+      "id": "axis",
+      "name": "Axis Bank",
+      "kind": "bank",
+      "senders": [
+        "AXISBK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "kotak",
+      "name": "Kotak Mahindra Bank",
+      "kind": "bank",
+      "senders": [
+        "KOTAKB"
+      ],
+      "verified": false
+    },
+    {
+      "id": "pnb",
+      "name": "Punjab National Bank",
+      "kind": "bank",
+      "senders": [
+        "PNBSMS"
+      ],
+      "verified": false
+    },
+    {
+      "id": "bob",
+      "name": "Bank of Baroda",
+      "kind": "bank",
+      "senders": [
+        "BOBTXN",
+        "BOBSMS"
+      ],
+      "verified": false
+    },
+    {
+      "id": "union",
+      "name": "Union Bank of India",
+      "kind": "bank",
+      "senders": [
+        "UNIONB"
+      ],
+      "verified": false
+    },
+    {
+      "id": "indian",
+      "name": "Indian Bank",
+      "kind": "bank",
+      "senders": [
+        "INDBNK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "boi",
+      "name": "Bank of India",
+      "kind": "bank",
+      "senders": [
+        "BOIIND"
+      ],
+      "verified": false
+    },
+    {
+      "id": "central",
+      "name": "Central Bank of India",
+      "kind": "bank",
+      "senders": [
+        "CENTBK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "idfc",
+      "name": "IDFC First Bank",
+      "kind": "bank",
+      "senders": [
+        "IDFCFB"
+      ],
+      "verified": false
+    },
+    {
+      "id": "yes",
+      "name": "Yes Bank",
+      "kind": "bank",
+      "senders": [
+        "YESBNK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "indusind",
+      "name": "IndusInd Bank",
+      "kind": "bank",
+      "senders": [
+        "INDUSB"
+      ],
+      "verified": false
+    },
+    {
+      "id": "au",
+      "name": "AU Small Finance Bank",
+      "kind": "smallFinanceBank",
+      "senders": [
+        "AUBANK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "federal",
+      "name": "Federal Bank",
+      "kind": "bank",
+      "senders": [
+        "FEDBNK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "idbi",
+      "name": "IDBI Bank",
+      "kind": "bank",
+      "senders": [
+        "IDBIBK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "sbicard",
+      "name": "SBI Card",
+      "kind": "card",
+      "senders": [
+        "SBICRD"
+      ],
+      "verified": false
+    },
+    {
+      "id": "amex",
+      "name": "American Express",
+      "kind": "card",
+      "senders": [
+        "AMEXIN"
+      ],
+      "verified": false
+    },
+    {
+      "id": "onecard",
+      "name": "OneCard",
+      "kind": "card",
+      "senders": [
+        "ONECRD"
+      ],
+      "verified": false
+    },
+    {
+      "id": "airtel_pb",
+      "name": "Airtel Payments Bank",
+      "kind": "paymentsBank",
+      "senders": [
+        "AIRBNK"
+      ],
+      "verified": false
+    },
+    {
+      "id": "jio_pb",
+      "name": "Jio Payments Bank",
+      "kind": "paymentsBank",
+      "senders": [
+        "JIOPBS"
+      ],
+      "verified": false
+    }
+  ],
   "templates": [
-    {"id": "hdfc_upi_sent", "rev": 1, "bank": "HDFC", "senders": ["HDFCBK"], "direction": "debit", "method": "upi", "pattern": "Sent (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)\\s*From HDFC Bank A/C [x*]*(?<account>\\d+)\\s*To (?<counterparty>[^\\n]+?)\\s*On \\d{2}/\\d{2}/\\d{2}\\s*Ref (?<ref>\\d+)"},
-    {"id": "hdfc_upi_credit", "rev": 1, "bank": "HDFC", "senders": ["HDFCBK"], "direction": "credit", "method": "upi", "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited to HDFC Bank A/c [x*]*(?<account>\\d+) on \\d{2}-\\d{2}-\\d{2} from VPA (?<upi>\\S+) \\(UPI (?<ref>\\d+)\\)"},
-    {"id": "hdfc_card_spent", "rev": 1, "bank": "HDFC", "senders": ["HDFCBK"], "direction": "debit", "method": "card", "pattern": "Spent (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) On HDFC Bank Card (?<account>\\d+) At (?<counterparty>[^\\n]+?) On (?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2}):(?<hour>\\d{2}):(?<minute>\\d{2}):(?<second>\\d{2})"},
-    {"id": "sbi_upi_debit", "rev": 1, "bank": "SBI", "senders": ["SBIUPI"], "direction": "debit", "method": "upi", "pattern": "A/C [x*]*(?<account>\\d+) debited by (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on date \\d{2}[a-z]{3}\\d{2} trf to (?<counterparty>[^\\n]+?) Refno (?<ref>\\d+)"},
-    {"id": "icici_upi_debit", "rev": 1, "bank": "ICICI", "senders": ["ICICIT"], "direction": "debit", "method": "upi", "pattern": "Acct [x*]*(?<account>\\d+) debited for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-[a-z]{3}-\\d{2}; (?<counterparty>[^;\\n]+?) credited\\. UPI:(?<ref>\\d+)"},
-    {"id": "axis_upi_debit", "rev": 1, "bank": "AXIS", "senders": ["AXISBK"], "direction": "debit", "method": "upi", "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) debited\\s*A/c no\\. [x*]*(?<account>\\d+)\\s*(?<day>\\d{2})-(?<month>\\d{2})-(?<year>\\d{2}),\\s*(?<hour>\\d{2}):(?<minute>\\d{2}):(?<second>\\d{2})\\s*UPI/P2[MP]/(?<ref>\\d+)/(?<counterparty>[^\\n]+)"}
+    {
+      "id": "hdfc_upi_sent",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "pattern": "Sent (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)\\s*From HDFC Bank A/C [x*]*(?<account>\\d+)\\s*To (?<counterparty>[^\\n]+?)\\s*On \\d{2}/\\d{2}/\\d{2}\\s*Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "hdfc_upi_credit",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited to HDFC Bank A/c [x*]*(?<account>\\d+) on \\d{2}-\\d{2}-\\d{2} from VPA (?<upi>\\S+) \\(UPI (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "hdfc_card_spent",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "pattern": "Spent (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) On HDFC Bank Card (?<account>\\d+) At (?<counterparty>[^\\n]+?) On (?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2}):(?<hour>\\d{2}):(?<minute>\\d{2}):(?<second>\\d{2})"
+    },
+    {
+      "id": "sbi_upi_debit",
+      "rev": 1,
+      "bank": "SBI",
+      "senders": [
+        "SBIUPI"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "pattern": "A/C [x*]*(?<account>\\d+) debited by (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on date \\d{2}[a-z]{3}\\d{2} trf to (?<counterparty>[^\\n]+?) Refno (?<ref>\\d+)"
+    },
+    {
+      "id": "icici_upi_debit",
+      "rev": 1,
+      "bank": "ICICI",
+      "senders": [
+        "ICICIT"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "pattern": "Acct [x*]*(?<account>\\d+) debited for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-[a-z]{3}-\\d{2}; (?<counterparty>[^;\\n]+?) credited\\. UPI:(?<ref>\\d+)"
+    },
+    {
+      "id": "axis_upi_debit",
+      "rev": 1,
+      "bank": "AXIS",
+      "senders": [
+        "AXISBK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) debited\\s*A/c no\\. [x*]*(?<account>\\d+)\\s*(?<day>\\d{2})-(?<month>\\d{2})-(?<year>\\d{2}),\\s*(?<hour>\\d{2}):(?<minute>\\d{2}):(?<second>\\d{2})\\s*UPI/P2[MP]/(?<ref>\\d+)/(?<counterparty>[^\\n]+)"
+    }
   ]
 }

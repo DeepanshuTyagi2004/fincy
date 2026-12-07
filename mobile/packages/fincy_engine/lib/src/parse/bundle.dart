@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:meta/meta.dart';
 
 import '../domain/transaction.dart';
+import 'banks.dart';
 
 /// The parser's data: classifier patterns and bank templates.
 /// Loaded once; a bad bundle fails here, never while parsing a message.
@@ -17,6 +18,7 @@ final class ParserBundle {
     required this.promo,
     required this.reminder,
     required this.balanceOnly,
+    required this.banks,
     required this.templates,
   });
 
@@ -39,6 +41,10 @@ final class ParserBundle {
       promo: _regexes(classifier, 'promo'),
       reminder: _regexes(classifier, 'reminder'),
       balanceOnly: _regexes(classifier, 'balanceOnly'),
+      banks: [
+        for (final b in _expect<List<Object?>>(root['banks'], 'banks'))
+          _bankFromJson(_expect<Map<String, Object?>>(b, 'bank')),
+      ],
       templates: [
         for (final t in _expect<List<Object?>>(root['templates'], 'templates'))
           BankTemplate._fromJson(_expect<Map<String, Object?>>(t, 'template')),
@@ -66,10 +72,24 @@ final class ParserBundle {
   @internal
   final List<RegExp> balanceOnly;
 
+  /// Every institution the app knows, with its sender codes.
+  final List<BankInfo> banks;
+
   /// Tried in file order; the first match wins.
   @internal
   final List<BankTemplate> templates;
 }
+
+BankInfo _bankFromJson(Map<String, Object?> json) => BankInfo(
+  id: _expect<String>(json['id'], 'id'),
+  name: _expect<String>(json['name'], 'name'),
+  kind: _enumValue(BankKind.values, json['kind'], 'kind'),
+  senders: [
+    for (final s in _expect<List<Object?>>(json['senders'], 'senders'))
+      _expect<String>(s, 'senders').toUpperCase(),
+  ],
+  verified: _expect<bool>(json['verified'], 'verified'),
+);
 
 const _dateGroups = ['day', 'month', 'year', 'hour', 'minute', 'second'];
 
