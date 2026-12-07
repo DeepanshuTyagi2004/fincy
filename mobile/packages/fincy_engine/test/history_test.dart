@@ -765,6 +765,9 @@ void main() {
       await engine.close();
 
       engine = await openOn(bundleJson());
+      // Opening runs no query; the first month summary classifies.
+      expect(await engine.database.hasUnclassified(), isTrue);
+      await engine.monthSummary(2026, 3);
       expect(await engine.database.hasUnclassified(), isFalse);
       expect(await engine.watchLedger().first, isNotEmpty);
     });

@@ -154,7 +154,7 @@ final class FincyEngine {
     // Parse first: bad data must throw before the executor is used.
     final bundle = ParserBundle.fromJson(parserBundleJson);
     final merchants = MerchantDirectory.fromJson(merchantsJson);
-    final engine = FincyEngine._(
+    return FincyEngine._(
       FincyDatabase(executor),
       Parser(bundle),
       GatePolicy.fromBundle(bundle),
@@ -164,9 +164,18 @@ final class FincyEngine {
       List.unmodifiable(fingerprintKey),
       bundle.version,
     );
-    // An import that was cancelled or failed skipped its classify.
-    if (await engine._db.hasUnclassified()) await engine.reclassify();
-    return engine;
+  }
+
+  bool _classifiedChecked = false;
+
+  /// An import that was cancelled or failed skipped its classify, so before
+  /// the first read or write after open, classify when a transaction has no
+  /// classification row. Not in [open]: that must stay free of queries, so a
+  /// wrong database key fails where the app's bootstrap expects it.
+  Future<void> _ensureClassified() async {
+    if (_classifiedChecked) return;
+    if (await _db.hasUnclassified()) await reclassify();
+    _classifiedChecked = true;
   }
 
   /// Every institution whose SMS the app can read.
@@ -183,6 +192,7 @@ final class FincyEngine {
   FincyDatabase get database => _db;
 
   Future<IngestReport> ingest(List<IncomingSms> messages) async {
+    await _ensureClassified();
     final counts = <IngestResult, int>{};
     for (final sms in messages) {
       final result = await ingestOne(_db, _parser, _key, sms);
@@ -256,6 +266,7 @@ final class FincyEngine {
     if (_historyRunning) throw StateError('history import already running');
     _historyRunning = true;
     try {
+      await _ensureClassified();
       yield* start();
     } finally {
       _historyRunning = false;
@@ -398,6 +409,7 @@ final class FincyEngine {
       throw ArgumentError.value(month, 'month', 'must be 1..12');
     }
     final range = istMonthRangeUtc(year, month);
+    await _ensureClassified();
     final rows = await _db.classifiedTransactions(
       where: (t) =>
           t.occurredAt.isBiggerOrEqualValue(range.fromUtc) &
