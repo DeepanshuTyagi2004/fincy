@@ -131,6 +131,9 @@ void main() {
     expect(find.text('Import finished'), findsOneWidget);
     expect(find.bySemanticsLabel('5 payments found'), findsOneWidget);
     expect(find.text("You're all set"), findsOneWidget);
+    expect(find.text('Found on your phone'), findsOneWidget);
+    expect(find.text('HDFC Bank'), findsOneWidget);
+    expect(find.text('Slice'), findsNothing);
     expect(find.textContaining('You can leave this screen'), findsNothing);
     expect(await _ledger(tester, engine), hasLength(5));
     expect((await tester.runAsync(engine.importState))!.backfillDone, isTrue);

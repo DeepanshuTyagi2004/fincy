@@ -4683,6 +4683,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Income by payer'**
   String get insightsPiesReceived;
+
+  /// Title of the supported-banks step in the first run.
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure your bank is listed'**
+  String get banksSupportedTitle;
+
+  /// Subtitle of the supported-banks step.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads messages from these. Search for yours.'**
+  String get banksSupportedBody;
+
+  /// Profile row and screen title for the list of banks Fincy can read.
+  ///
+  /// In en, this message translates to:
+  /// **'Supported banks'**
+  String get banksSupportedRow;
+
+  /// Hint of the search field on the supported-banks screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Search banks'**
+  String get banksSearchHint;
+
+  /// Button that ends the supported-banks step.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get banksContinue;
+
+  /// Heading over the banks whose messages were found in the inbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Found on your phone'**
+  String get banksFoundOnPhone;
+
+  /// Spoken label of a bank row that has a tick.
+  ///
+  /// In en, this message translates to:
+  /// **'{bank}, found on your phone'**
+  String banksFoundTick(String bank);
+
+  /// Shown when the inbox has bank-like senders that no bank covers.
+  ///
+  /// In en, this message translates to:
+  /// **'We saw messages from {count} senders we can\'t read yet.'**
+  String banksUnread(int count);
+
+  /// Button on the unread-senders card; opens the request sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Request your bank'**
+  String get banksRequestUnread;
+
+  /// Button that opens the sheet to request a bank.
+  ///
+  /// In en, this message translates to:
+  /// **'My bank isn\'t listed'**
+  String get banksRequest;
+
+  /// Label and hint of the bank name field in the request sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank name'**
+  String get banksRequestField;
+
+  /// Button that sends the bank request.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get banksRequestSend;
+
+  /// Shown after a bank request was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks. We\'ll add {bank} soon.'**
+  String banksRequestSent(String bank);
+
+  /// Button that closes the request sheet after it was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get banksRequestDone;
+
+  /// Shown when the bank request could not be sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send. Try again when you\'re online.'**
+  String get banksRequestFailed;
+
+  /// Empty state title when the search finds no bank.
+  ///
+  /// In en, this message translates to:
+  /// **'No bank matches'**
+  String get banksNoMatchTitle;
+
+  /// Empty state message when the search finds no bank.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the spelling, or tell us which bank to add.'**
+  String get banksNoMatchBody;
+
+  /// Group heading for banks.
+  ///
+  /// In en, this message translates to:
+  /// **'Banks'**
+  String get banksKindBank;
+
+  /// Group heading for small finance banks.
+  ///
+  /// In en, this message translates to:
+  /// **'Small finance banks'**
+  String get banksKindSmallFinance;
+
+  /// Group heading for payments banks.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments banks'**
+  String get banksKindPayments;
+
+  /// Group heading for wallets.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallets'**
+  String get banksKindWallet;
+
+  /// Group heading for card issuers.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards'**
+  String get banksKindCard;
 }
 
 class _AppLocalizationsDelegate

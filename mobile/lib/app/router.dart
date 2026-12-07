@@ -9,6 +9,7 @@ import 'routes.dart';
 import '../features/add/add_expense_page.dart';
 import '../features/auth/otp_page.dart';
 import '../features/auth/sign_in_page.dart';
+import '../features/banks/supported_banks_page.dart';
 import '../features/budgets/budget_new_page.dart';
 import '../features/budgets/budgets_page.dart';
 import '../features/home/home_page.dart';
@@ -78,6 +79,10 @@ GoRouter createRouter({
       path: Routes.sms,
       builder: (_, _) => const SmsDisclosurePage(step: OnboardingStep.sms),
     ),
+    GoRoute(
+      path: Routes.supportedBanksStep,
+      builder: (_, _) => const SupportedBanksPage(step: OnboardingStep.banks),
+    ),
     GoRoute(path: Routes.shortcuts, builder: (_, _) => const ShortcutsPage()),
     GoRoute(path: Routes.notif, builder: (_, _) => const NotificationsPage()),
     GoRoute(
@@ -91,6 +96,10 @@ GoRouter createRouter({
       builder: (_, _) => const EditProfilePage(),
     ),
     GoRoute(path: Routes.banks, builder: (_, _) => const BanksPage()),
+    GoRoute(
+      path: Routes.supportedBanks,
+      builder: (_, _) => const SupportedBanksPage(),
+    ),
     GoRoute(path: Routes.settings, builder: (_, _) => const SettingsPage()),
     GoRoute(
       path: Routes.settingsSection,

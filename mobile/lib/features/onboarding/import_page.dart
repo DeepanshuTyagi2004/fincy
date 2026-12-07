@@ -21,6 +21,7 @@ import '../../widgets/first_run_scaffold.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../auth/auth_widgets.dart';
+import '../banks/supported_banks_page.dart';
 import 'onboarding_flow.dart';
 
 /// Progress of the history import right after SMS access is granted. The
@@ -141,6 +142,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
             )
           else
             FirstRunText(l10n.importHint, centered: true),
+          if (status is ImportDone) ..._foundBanks(l10n),
         ],
       ],
       actions: [
@@ -167,6 +169,20 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         ),
       ],
     );
+  }
+
+  /// The banks whose messages the import found, ticked; none when the inbox
+  /// read has no answer yet or fails.
+  List<Widget> _foundBanks(AppLocalizations l10n) {
+    final seen = ref.watch(seenBankIdsProvider).value ?? const <String>{};
+    final found = [
+      for (final b in ref.watch(engineProvider).supportedBanks)
+        if (seen.contains(b.id)) b.name,
+    ];
+    return [
+      if (found.isNotEmpty) FirstRunLabel(l10n.banksFoundOnPhone),
+      for (final name in found) FirstRunRow(icon: Icons.check, title: name),
+    ];
   }
 
   Rings _failedRings(AppLocalizations l10n) => Rings(

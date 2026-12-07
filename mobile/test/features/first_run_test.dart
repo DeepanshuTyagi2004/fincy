@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/onboarding_flag.dart';
+import 'package:fincy/features/banks/supported_banks_page.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/onboarding/import_page.dart';
 import 'package:fincy/features/onboarding/name_page.dart';
@@ -144,10 +147,12 @@ void main() {
       expect(f.host.requests, 0);
       await _tap(tester, 'Not now');
       expect(f.host.requests, 0);
+      expect(find.byType(SupportedBanksPage), findsOneWidget);
+      await _tap(tester, 'Continue');
       expect(find.byType(NotificationsPage), findsOneWidget);
     });
 
-    shellTest('Allow goes to notifications, then the import, then Home', (
+    shellTest('Allow goes to the banks, notifications, the import, then Home', (
       tester,
     ) async {
       final f = await pumpFlow(
@@ -156,6 +161,8 @@ void main() {
       );
       await _tap(tester, 'Allow SMS access');
       expect(f.host.requests, 1);
+      expect(find.byType(SupportedBanksPage), findsOneWidget);
+      await _tap(tester, 'Continue');
       expect(find.byType(NotificationsPage), findsOneWidget);
       await _tap(tester, 'Allow notifications');
       expect(f.notifications.asked, 1);
@@ -186,7 +193,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(SmsDisclosurePage), findsNothing);
-      expect(find.byType(NotificationsPage), findsOneWidget);
+      expect(find.byType(SupportedBanksPage), findsOneWidget);
     });
 
     shellTest('import with the permission missing offers the disclosure', (
@@ -265,11 +272,31 @@ void main() {
         expect(await readOnboardingStep(keys), OnboardingStep.name);
         keys.values['onboarding_step'] = [99];
         expect(await readOnboardingStep(keys), OnboardingStep.name);
-        keys.values['onboarding_step'] = [OnboardingStep.notif.index];
-        expect(await readOnboardingStep(keys), OnboardingStep.notif);
+        keys.values['onboarding_step'] = utf8.encode(OnboardingStep.banks.name);
+        expect(await readOnboardingStep(keys), OnboardingStep.banks);
+        keys.values['onboarding_step'] = utf8.encode('gone');
+        expect(await readOnboardingStep(keys), OnboardingStep.name);
         expect(await readOnboardingStep(_Broken()), OnboardingStep.name);
       },
     );
+
+    test('a legacy one-byte index still resumes at the same step', () async {
+      // Stored by a build before the banks step: the index in the old order
+      // (name, swipes, sms, shortcuts, notif, import).
+      final keys = MemoryKeyStore();
+      const legacy = {
+        0: OnboardingStep.name,
+        1: OnboardingStep.swipes,
+        2: OnboardingStep.sms,
+        3: OnboardingStep.shortcuts,
+        4: OnboardingStep.notif,
+        5: OnboardingStep.import,
+      };
+      for (final MapEntry(:key, :value) in legacy.entries) {
+        keys.values['onboarding_step'] = [key];
+        expect(await readOnboardingStep(keys), value);
+      }
+    });
 
     shellTest('a store that cannot write does not stop the flow', (
       tester,

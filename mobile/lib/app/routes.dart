@@ -28,6 +28,10 @@ abstract final class Routes {
   static const profile = '/profile';
   static const profileEdit = '/profile/edit';
   static const banks = '/banks';
+  static const supportedBanks = '/banks/supported';
+
+  /// The supported-banks screen as a first-run step.
+  static const supportedBanksStep = '/banks-step';
   static const settings = '/settings';
   static const settingsSection = '/settings/:section';
   static String settingsOf(String section) => '/settings/$section';

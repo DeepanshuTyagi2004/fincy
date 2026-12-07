@@ -3106,5 +3106,108 @@
   "insightsPiesReceived": "Income by payer",
   "@insightsPiesReceived": {
     "description": "Spoken name of the Insights pie cluster on the Received tab."
+  },
+  "banksSupportedTitle": "Make sure your bank is listed",
+  "@banksSupportedTitle": {
+    "description": "Title of the supported-banks step in the first run."
+  },
+  "banksSupportedBody": "Fincy reads messages from these. Search for yours.",
+  "@banksSupportedBody": {
+    "description": "Subtitle of the supported-banks step."
+  },
+  "banksSupportedRow": "Supported banks",
+  "@banksSupportedRow": {
+    "description": "Profile row and screen title for the list of banks Fincy can read."
+  },
+  "banksSearchHint": "Search banks",
+  "@banksSearchHint": {
+    "description": "Hint of the search field on the supported-banks screen."
+  },
+  "banksContinue": "Continue",
+  "@banksContinue": {
+    "description": "Button that ends the supported-banks step."
+  },
+  "banksFoundOnPhone": "Found on your phone",
+  "@banksFoundOnPhone": {
+    "description": "Heading over the banks whose messages were found in the inbox."
+  },
+  "banksFoundTick": "{bank}, found on your phone",
+  "@banksFoundTick": {
+    "description": "Spoken label of a bank row that has a tick.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "banksUnread": "We saw messages from {count} senders we can't read yet.",
+  "@banksUnread": {
+    "description": "Shown when the inbox has bank-like senders that no bank covers.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "banksRequestUnread": "Request your bank",
+  "@banksRequestUnread": {
+    "description": "Button on the unread-senders card; opens the request sheet."
+  },
+  "banksRequest": "My bank isn't listed",
+  "@banksRequest": {
+    "description": "Button that opens the sheet to request a bank."
+  },
+  "banksRequestField": "Bank name",
+  "@banksRequestField": {
+    "description": "Label and hint of the bank name field in the request sheet."
+  },
+  "banksRequestSend": "Send request",
+  "@banksRequestSend": {
+    "description": "Button that sends the bank request."
+  },
+  "banksRequestSent": "Thanks. We'll add {bank} soon.",
+  "@banksRequestSent": {
+    "description": "Shown after a bank request was sent.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "banksRequestDone": "Done",
+  "@banksRequestDone": {
+    "description": "Button that closes the request sheet after it was sent."
+  },
+  "banksRequestFailed": "Could not send. Try again when you're online.",
+  "@banksRequestFailed": {
+    "description": "Shown when the bank request could not be sent."
+  },
+  "banksNoMatchTitle": "No bank matches",
+  "@banksNoMatchTitle": {
+    "description": "Empty state title when the search finds no bank."
+  },
+  "banksNoMatchBody": "Check the spelling, or tell us which bank to add.",
+  "@banksNoMatchBody": {
+    "description": "Empty state message when the search finds no bank."
+  },
+  "banksKindBank": "Banks",
+  "@banksKindBank": {
+    "description": "Group heading for banks."
+  },
+  "banksKindSmallFinance": "Small finance banks",
+  "@banksKindSmallFinance": {
+    "description": "Group heading for small finance banks."
+  },
+  "banksKindPayments": "Payments banks",
+  "@banksKindPayments": {
+    "description": "Group heading for payments banks."
+  },
+  "banksKindWallet": "Wallets",
+  "@banksKindWallet": {
+    "description": "Group heading for wallets."
+  },
+  "banksKindCard": "Cards",
+  "@banksKindCard": {
+    "description": "Group heading for card issuers."
   }
 }

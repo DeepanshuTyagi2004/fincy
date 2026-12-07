@@ -2712,4 +2712,79 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get insightsPiesReceived => 'Income by payer';
+
+  @override
+  String get banksSupportedTitle => 'Make sure your bank is listed';
+
+  @override
+  String get banksSupportedBody =>
+      'Fincy reads messages from these. Search for yours.';
+
+  @override
+  String get banksSupportedRow => 'Supported banks';
+
+  @override
+  String get banksSearchHint => 'Search banks';
+
+  @override
+  String get banksContinue => 'Continue';
+
+  @override
+  String get banksFoundOnPhone => 'Found on your phone';
+
+  @override
+  String banksFoundTick(String bank) {
+    return '$bank, found on your phone';
+  }
+
+  @override
+  String banksUnread(int count) {
+    return 'We saw messages from $count senders we can\'t read yet.';
+  }
+
+  @override
+  String get banksRequestUnread => 'Request your bank';
+
+  @override
+  String get banksRequest => 'My bank isn\'t listed';
+
+  @override
+  String get banksRequestField => 'Bank name';
+
+  @override
+  String get banksRequestSend => 'Send request';
+
+  @override
+  String banksRequestSent(String bank) {
+    return 'Thanks. We\'ll add $bank soon.';
+  }
+
+  @override
+  String get banksRequestDone => 'Done';
+
+  @override
+  String get banksRequestFailed =>
+      'Could not send. Try again when you\'re online.';
+
+  @override
+  String get banksNoMatchTitle => 'No bank matches';
+
+  @override
+  String get banksNoMatchBody =>
+      'Check the spelling, or tell us which bank to add.';
+
+  @override
+  String get banksKindBank => 'Banks';
+
+  @override
+  String get banksKindSmallFinance => 'Small finance banks';
+
+  @override
+  String get banksKindPayments => 'Payments banks';
+
+  @override
+  String get banksKindWallet => 'Wallets';
+
+  @override
+  String get banksKindCard => 'Cards';
 }
