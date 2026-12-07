@@ -121,6 +121,10 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Trap:** running an integration test with `flutter drive` (or `flutter test integration_test`) on a real phone uninstalls the app when it ends. Android deletes the app's data with it: the session, the local ledger, device-only pending people and settings. Files the test wrote into the app's cache or files dir vanish too.
 - **Fix:** never run integration tests on a phone that holds real data. If you must, pass `--keep-app-running`, and send screenshots to the host with `integrationDriver(onScreenshot: ...)` instead of writing them on the device (`mobile/tool/screen_tour.sh`).
 
+### Release builds rename what plugins read by reflection (2026-12-07)
+
+Truecaller one-tap worked up to the consent sheet, then failed in the release APK only, and no request reached the backend. `truecaller_sdk` 1.2.0 sends `TcOAuthData` to Dart as Gson JSON keyed by Java field names; R8 renamed the fields, so Dart found no `authorizationCode`. Fix: keep rules in `mobile/android/app/proguard-rules.pro` (`-keep class com.truecaller.android.sdk.** { *; }`). After adding a plugin that serialises native objects (Gson, reflection), test the flow on a release build, and check `build/app/outputs/mapping/release/mapping.txt` for renamed members.
+
 ## `truecaller_sdk` 1.2.0 never answers some calls (2026-12-07)
 
 - **Trap:** the plugin's Android handler never calls `result.success` for `initializeSDK`, `setLocale`, `setTheme`, `setCodeChallenge`, `setOAuthScopes` and `setOAuthState`. Awaiting any of them waits for ever: the Truecaller button never appeared, and the SIM number hint (checked after it) never filled in. Tests use a fake `SignInService`, so they cannot see it.
