@@ -1386,6 +1386,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockBody => 'Use your fingerprint, face or phone PIN to continue.';
 
   @override
+  String get lockWelcome => 'Welcome back';
+
+  @override
+  String get lockCardTitle => 'Touch to unlock';
+
+  @override
   String get lockButton => 'Unlock';
 
   @override

@@ -28,6 +28,26 @@ void _foreground(WidgetTester tester) {
 
 void main() {
   group('lock screen', () {
+    for (final dark in [true, false]) {
+      shellTest('actions sit below the card; no overflow small and large '
+          '(dark: $dark)', (tester) async {
+        await pumpFlow(
+          tester,
+          initial: const Locked(),
+          authenticator: FakeAuthenticator(UnlockResult.failed),
+          size: const Size(320, 568),
+          textScale: 2,
+          dark: dark,
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.text('Touch to unlock'), findsOneWidget);
+        expect(
+          tester.getTopLeft(_button('Unlock')).dy,
+          greaterThan(tester.getBottomLeft(find.text('Touch to unlock')).dy),
+        );
+      });
+    }
+
     shellTest('asks on open; a pass opens Home', (tester) async {
       final f = await pumpFlow(tester, initial: const Locked());
       expect(f.lock.reasons, ['Unlock Fincy']);

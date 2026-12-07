@@ -1466,6 +1466,14 @@
   "@lockBody": {
     "description": "Lock screen body."
   },
+  "lockWelcome": "Welcome back",
+  "@lockWelcome": {
+    "description": "Lock screen line under the title."
+  },
+  "lockCardTitle": "Touch to unlock",
+  "@lockCardTitle": {
+    "description": "Lock screen card title above the unlock instructions."
+  },
   "lockButton": "Unlock",
   "@lockButton": {
     "description": "Lock screen unlock button."

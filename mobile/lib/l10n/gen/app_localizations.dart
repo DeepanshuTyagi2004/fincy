@@ -2452,6 +2452,18 @@ abstract class AppLocalizations {
   /// **'Use your fingerprint, face or phone PIN to continue.'**
   String get lockBody;
 
+  /// Lock screen line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get lockWelcome;
+
+  /// Lock screen card title above the unlock instructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch to unlock'**
+  String get lockCardTitle;
+
   /// Lock screen unlock button.
   ///
   /// In en, this message translates to:

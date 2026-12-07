@@ -10,6 +10,9 @@ abstract final class ProfileTokens {
 
   /// The orb beside the name on Settings, and the swatches in the hue picker.
   static const double smallOrb = 56;
+
+  /// Rings around the small orb on Settings (prototype `.st-hero`).
+  static const double settingsRings = 132;
   static const double swatchOrb = 44;
 
   /// Orb inside the rings of the smaller pages.
@@ -26,4 +29,16 @@ abstract final class ProfileTokens {
   /// Longest name and email the edit page accepts.
   static const int nameMaxLength = 60;
   static const int emailMaxLength = 120;
+}
+
+/// Lock screen (prototype `lock`).
+abstract final class LockPageTokens {
+  static const double ringsSize = 272;
+  static const double orb = 128;
+  static const double cardIcon = 64;
+
+  /// Where the three chips sit on the outer ring (degrees, 0 = top).
+  static const double lockedAngle = 322;
+  static const double phoneAngle = 50;
+  static const double hiddenAngle = 214;
 }
