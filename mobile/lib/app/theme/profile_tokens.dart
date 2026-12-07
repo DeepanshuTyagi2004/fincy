@@ -13,6 +13,8 @@ abstract final class ProfileTokens {
 
   /// Rings around the small orb on Settings (prototype `.st-hero`).
   static const double settingsRings = 132;
+  static const int nameMaxLines = 2;
+  static const int segmentMaxLines = 1;
   static const double swatchOrb = 44;
 
   /// Orb inside the rings of the smaller pages.

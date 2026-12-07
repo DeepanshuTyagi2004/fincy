@@ -81,7 +81,7 @@ class SettingsPage extends ConsumerWidget {
                 children: [
                   Text(
                     user?.name ?? '',
-                    maxLines: 2,
+                    maxLines: ProfileTokens.nameMaxLines,
                     overflow: TextOverflow.ellipsis,
                     style: text.titleLarge,
                   ),
