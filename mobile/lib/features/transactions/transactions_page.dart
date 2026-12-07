@@ -360,11 +360,10 @@ class _MonthCard extends StatelessWidget {
     final month = DateFormat.MMM(locale).format(ist);
     final s = summary;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Space.screen,
-        Space.s8,
-        Space.screen,
-        0,
+      padding: const EdgeInsets.only(
+        left: Space.screen,
+        right: Space.screen,
+        top: Space.s8,
       ),
       child: GlassPanel(
         key: const ValueKey('transactions-month-card'),

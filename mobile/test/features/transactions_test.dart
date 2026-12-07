@@ -52,6 +52,30 @@ final _entries = [
 ];
 
 void main() {
+  shellTest('summary card shows received and a Today header', (tester) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      reducedMotion: true,
+      initialLocation: '/transactions',
+      size: _tall,
+      overrides: [
+        ledgerOf([entry(id: 1, at: DateTime.utc(2026, 12, 9, 5))]),
+        currentMonthSummaryProvider.overrideWith(
+          (ref) async => const MonthSummary(
+            spend: Paise(48600),
+            income: Paise(8500000),
+            needsReview: 0,
+          ),
+        ),
+      ],
+    );
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('+₹85,000 in'), findsOneWidget);
+    expect(find.text('1 payment'), findsOneWidget);
+  });
+
   shellTest('lists every transaction newest first from the ledger', (
     tester,
   ) async {
