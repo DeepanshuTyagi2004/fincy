@@ -1336,6 +1336,24 @@ abstract class AppLocalizations {
   /// **'Save'**
   String get editProfileSave;
 
+  /// No description provided for @editProfileSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get editProfileSaving;
+
+  /// No description provided for @profileRingOf.
+  ///
+  /// In en, this message translates to:
+  /// **'of {total}'**
+  String profileRingOf(int total);
+
+  /// No description provided for @profileRulesRing.
+  ///
+  /// In en, this message translates to:
+  /// **'rules'**
+  String get profileRulesRing;
+
   /// No description provided for @banksEmptyTitle.
   ///
   /// In en, this message translates to:

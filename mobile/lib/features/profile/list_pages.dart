@@ -10,8 +10,8 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/list_row.dart';
-import '../../widgets/orb.dart';
 import '../../widgets/rings.dart';
+import '../../widgets/satellite.dart';
 import '../../widgets/states.dart';
 import 'ledger_insights.dart';
 import 'profile_frame.dart';
@@ -38,6 +38,22 @@ class BanksPage extends ConsumerWidget {
     return ProfileFrame(
       title: l10n.banksTitle,
       children: [
+        PageHero(
+          center: Icon(
+            Icons.account_balance_outlined,
+            size: ProfileTokens.heroIcon,
+            color: context.fincyColors.text,
+          ),
+          satellites: [
+            for (final (i, b) in banks.take(2).indexed)
+              RingSatellite(
+                angle: i == 0
+                    ? ProfileTokens.outerAngle
+                    : ProfileTokens.innerAngle,
+                child: Satellite(label: b.bank),
+              ),
+          ],
+        ),
         RowGroup(
           rows: [
             for (final b in banks)
@@ -63,13 +79,26 @@ class UpiPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return ProfileFrame.state(
+    final text = Theme.of(context).textTheme;
+    return ProfileFrame(
       title: l10n.upiTitle,
-      state: EmptyState(
-        icon: Icons.phone_android_outlined,
-        title: l10n.upiEmptyTitle,
-        message: l10n.upiEmptyMessage,
-      ),
+      children: [
+        const PageHero(),
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.upiEmptyTitle,
+            textAlign: TextAlign.center,
+            style: text.headlineMedium,
+          ),
+        ),
+        const SizedBox(height: Space.s8),
+        Text(
+          l10n.upiEmptyMessage,
+          textAlign: TextAlign.center,
+          style: text.bodyMedium!.copyWith(color: context.fincyColors.text2),
+        ),
+      ],
     );
   }
 }
@@ -100,6 +129,7 @@ class LanguagePage extends ConsumerWidget {
       builder: (user) => ProfileFrame(
         title: l10n.languageTitle,
         children: [
+          const PageHero(),
           RowGroup(
             rows: [
               for (final lang in appLanguages)
@@ -151,17 +181,7 @@ class InvitePage extends ConsumerWidget {
       builder: (referral) => ProfileFrame(
         title: l10n.inviteTitle,
         children: [
-          Center(
-            child: Rings(
-              size: ProfileTokens.pageRings,
-              center: Orb(
-                id: 'me',
-                hue: ref.watch(profileProvider).value?.orbHue,
-                size: ProfileTokens.pageOrb,
-                label: l10n.profileOrbLabel,
-              ),
-            ),
-          ),
+          const PageHero(),
           Text(
             l10n.inviteBody,
             textAlign: TextAlign.center,
@@ -245,6 +265,7 @@ class _HelpPageState extends State<HelpPage> {
     return ProfileFrame(
       title: l10n.helpTitle,
       children: [
+        const PageHero(),
         RowGroup(
           title: l10n.helpWhatsNew,
           rows: [

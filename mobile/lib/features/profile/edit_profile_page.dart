@@ -75,65 +75,52 @@ class _EditFormState extends ConsumerState<_EditForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
+    Widget hueSwatch(OrbHue hue) => Semantics(
+      button: true,
+      selected: hue == _hue,
+      label: hue.name,
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Radii.pill),
+        onTap: () => setState(() => _hue = hue),
+        child: Container(
+          width: Space.minTarget,
+          height: Space.minTarget,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: hue == _hue ? colors.accent : colors.bg.withValues(alpha: 0),
+            ),
+          ),
+          child: ExcludeSemantics(
+            child: Orb(id: 'me', hue: hue, size: ProfileTokens.swatchOrb),
+          ),
+        ),
+      ),
+    );
+    final hues = OrbHue.values;
+    final perRow = (hues.length / 2).ceil();
     return ProfileFrame(
       title: l10n.editProfileTitle,
+      bottom: FincyButton(
+        label: _saving ? l10n.editProfileSaving : l10n.editProfileSave,
+        onPressed: _saving ? null : _save,
+      ),
       children: [
-        Center(
-          child: Orb(
+        PageHero(
+          size: ProfileTokens.editRings,
+          center: Orb(
             id: 'me',
             hue: _hue,
-            size: ProfileTokens.orbSize,
+            size: ProfileTokens.editOrb,
             label: l10n.profileOrbLabel,
           ),
         ),
-        const SizedBox(height: Space.s16),
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.editProfileOrbColour,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ),
-        const SizedBox(height: Space.s8),
-        Wrap(
-          spacing: Space.s8,
-          runSpacing: Space.s8,
-          children: [
-            for (final hue in OrbHue.values)
-              Semantics(
-                button: true,
-                selected: hue == _hue,
-                label: hue.name,
-                excludeSemantics: true,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(Radii.pill),
-                  onTap: () => setState(() => _hue = hue),
-                  child: Container(
-                    width: Space.minTarget,
-                    height: Space.minTarget,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: hue == _hue ? colors.accent : colors.line,
-                      ),
-                    ),
-                    child: ExcludeSemantics(
-                      child: Orb(
-                        id: 'me',
-                        hue: hue,
-                        size: ProfileTokens.swatchOrb,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: Space.s24),
         TextField(
           controller: _name,
           maxLength: ProfileTokens.nameMaxLength,
+          buildCounter: _noCounter,
           textCapitalization: TextCapitalization.words,
           decoration: InputDecoration(
             labelText: l10n.editProfileName,
@@ -146,6 +133,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
         TextField(
           controller: _email,
           maxLength: ProfileTokens.emailMaxLength,
+          buildCounter: _noCounter,
           keyboardType: TextInputType.emailAddress,
           decoration: InputDecoration(
             labelText: l10n.editProfileEmail,
@@ -158,11 +146,32 @@ class _EditFormState extends ConsumerState<_EditForm> {
           ),
         ),
         const SizedBox(height: Space.s24),
-        FincyButton(
-          label: l10n.editProfileSave,
-          onPressed: _saving ? null : _save,
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.editProfileOrbColour,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         ),
+        const SizedBox(height: Space.s8),
+        for (var r = 0; r < 2; r++) ...[
+          if (r > 0) const SizedBox(height: Space.s8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final hue in hues.skip(r * perRow).take(perRow))
+                hueSwatch(hue),
+            ],
+          ),
+        ],
       ],
     );
   }
 }
+
+Widget? _noCounter(
+  BuildContext context, {
+  required int currentLength,
+  required bool isFocused,
+  required int? maxLength,
+}) => null;

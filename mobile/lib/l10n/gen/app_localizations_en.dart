@@ -731,6 +731,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editProfileSave => 'Save';
 
   @override
+  String get editProfileSaving => 'Saving…';
+
+  @override
+  String profileRingOf(int total) {
+    return 'of $total';
+  }
+
+  @override
+  String get profileRulesRing => 'rules';
+
+  @override
   String get banksEmptyTitle => 'No accounts yet';
 
   @override
