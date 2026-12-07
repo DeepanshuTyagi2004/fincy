@@ -13,14 +13,6 @@ abstract final class FincyConfig {
     'FINCY_PRIVACY_URL',
     defaultValue: 'https://fincy.app/privacy',
   );
-
-  /// `--dart-define=FINCY_TERMS_URL=...`. Placeholder, as above. The
-  /// integration branch has an in-app Terms page (`/terms`); once this branch
-  /// is merged there, the Terms row should open that route instead.
-  static const termsUrl = String.fromEnvironment(
-    'FINCY_TERMS_URL',
-    defaultValue: 'https://fincy.app/terms',
-  );
 }
 
 /// The version About shows; empty hides the row. Tests override it.

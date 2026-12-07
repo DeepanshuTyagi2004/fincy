@@ -284,15 +284,10 @@ void main() {
       await see(tester, find.text('Privacy policy'));
       await tester.tap(find.text('Privacy policy'));
       await settleReal(tester);
-      await tester.tap(find.text('Terms of use'));
-      await settleReal(tester);
-      expect(opened.map((u) => u.toString()), [
-        FincyConfig.privacyUrl,
-        FincyConfig.termsUrl,
-      ]);
+      expect(opened.map((u) => u.toString()), [FincyConfig.privacyUrl]);
       expect(find.text('Could not open the link.'), findsNothing);
       ok = false;
-      await tester.tap(find.text('Terms of use'));
+      await tester.tap(find.text('Privacy policy'));
       await tester.pump();
       expect(find.text('Could not open the link.'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));

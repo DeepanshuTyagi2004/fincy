@@ -1,10 +1,12 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/fincy_config.dart';
 import '../../app/import_controller.dart';
 import '../../app/providers.dart';
+import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -305,6 +307,11 @@ List<Widget> aboutRows(BuildContext context, WidgetRef ref) {
       l10n.aboutPrivacyPolicy,
       FincyConfig.privacyUrl,
     ),
-    link(Icons.gavel_outlined, l10n.aboutTerms, FincyConfig.termsUrl),
+    ListRow(
+      icon: Icons.gavel_outlined,
+      title: l10n.aboutTerms,
+      trailing: Icon(Icons.chevron_right, color: colors.text3),
+      onTap: () => context.push(Routes.terms),
+    ),
   ];
 }
