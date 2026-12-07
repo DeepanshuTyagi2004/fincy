@@ -6,6 +6,8 @@
     "install:all": "cd mobile && flutter pub get && cd packages/fincy_engine && dart pub get && cd ../../../backend && npm install",
     "mobile": "cd mobile && flutter run",
     "backend": "npm --prefix backend run dev",
+    "tunnel": "sh tool/tunnel.sh",
+    "tunnel:apk": "sh tool/tunnel.sh --apk",
     "check:env": "sh tool/check-env-encrypted.sh",
     "analyze": "sh tool/check-env-encrypted.sh && cd mobile && flutter analyze --fatal-infos && cd packages/fincy_engine && dart analyze --fatal-infos",
     "typecheck": "npm --prefix backend run typecheck",

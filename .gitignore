@@ -31,3 +31,6 @@ docs/design/fincy-theme/.baseline/
 # Owner-provided Firebase config (docs/SIGN_IN_SETUP.md)
 google-services.json
 GoogleService-Info.plist
+
+# Cloudflare Tunnel logs and current URL (tool/tunnel.sh).
+.tunnel/
