@@ -16,8 +16,18 @@ abstract final class ProfileTokens {
   static const double pageOrb = 64;
   static const double pageRings = 200;
 
+  /// The rings and orb on the edit page.
+  static const double editRings = 170;
+  static const double editOrb = 96;
+
+  /// The bank glyph in the Banks hero, and the dot ring in Year, Milestones
+  /// and Rules.
+  static const double heroIcon = 28;
+  static const double dotRingRadius = 54;
+  static const int ringDots = 36;
+
   /// Narrowest a stat tile gets before the row drops to fewer columns.
-  static const double tileMinWidth = 110;
+  static const double tileMinWidth = 96;
   static const int tileMaxColumns = 3;
 
   /// A day in the year grid.
