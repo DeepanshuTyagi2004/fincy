@@ -50,12 +50,13 @@ void main() {
       expect(c.status, PatternStatus.suggested);
       expect(c.evidence, 12);
       expect(c.rule!.weekdays, {1, 2, 3, 4, 5});
-      expect(c.rule!.startHour, 8);
-      expect(c.rule!.endHour, 11);
+      // The earliest window that holds the whole cluster starts at 7.
+      expect(c.rule!.startHour, 7);
+      expect(c.rule!.endHour, 10);
       expect(c.rule!.scope, PayeeScope.newPayees);
-      // Nearest-rank p10 and p90 of 8000..19000 step 1000.
-      expect(c.rule!.minPaise, 9000);
-      expect(c.rule!.maxPaise, 18000);
+      // The band is exactly the cluster's lowest and highest payment.
+      expect(c.rule!.minPaise, 8000);
+      expect(c.rule!.maxPaise, 19000);
       expect(c.facts['count'], 12);
       expect(c.facts['medianPaise'], 13500);
       expect(c.id, patternId(PatternKind.rides, c.rule));
@@ -64,10 +65,10 @@ void main() {
     test('a different user with evening rides gets an evening window', () {
       final txns = _rides(hour: 18, minute: 0, base: 20000);
       final c = _only(detectPatterns(txns, nowUtc: _now), PatternKind.rides);
-      expect(c.rule!.startHour, 18);
-      expect(c.rule!.endHour, 21);
-      expect(c.rule!.minPaise, 21000);
-      expect(c.rule!.maxPaise, 30000);
+      expect(c.rule!.startHour, 17);
+      expect(c.rule!.endHour, 20);
+      expect(c.rule!.minPaise, 20000);
+      expect(c.rule!.maxPaise, 31000);
     });
 
     test('a user with both morning and evening rides gets two candidates', () {
@@ -83,7 +84,7 @@ void main() {
         txns,
         nowUtc: _now,
       ).where((c) => c.kind == PatternKind.rides).toList();
-      expect(rides.map((c) => c.rule!.startHour), [8, 18]);
+      expect(rides.map((c) => c.rule!.startHour), [7, 17]);
     });
 
     test('fewer than 8 payments or under 3 weeks gives nothing', () {
@@ -157,27 +158,98 @@ void main() {
       );
     });
 
-    test('ISO weeks across a year boundary count as separate weeks', () {
-      // 2025-12-29 (Mon, ISO 2026-W01), 2026-01-05, 2026-01-12, 2025-12-22.
+    test('days in one ISO week across New Year count as one week', () {
+      // 2025-12-29 (Mon) and 2026-01-01 (Thu) are both in ISO 2026-W01.
       final txns = [
-        for (final d in [
-          DateTime(2025, 12, 22),
-          DateTime(2025, 12, 29),
-          DateTime(2026, 1, 5),
-          DateTime(2026, 1, 12),
+        for (final (d, n) in [
+          (DateTime(2025, 12, 22), 3),
+          (DateTime(2025, 12, 29), 2),
+          (DateTime(2026, 1, 1), 2),
+          (DateTime(2026, 1, 5), 3),
         ])
-          for (var i = 0; i < 3; i++)
+          for (var i = 0; i < n; i++)
             _txn(
               d.add(Duration(hours: 8, minutes: i)),
               9000,
               payee: 'y$i${d.day}',
             ),
       ];
-      final found = detectPatterns(
+      final now = DateTime.utc(2026, 2, 1);
+      bool rides(PatternPolicy p) => detectPatterns(
         txns,
-        nowUtc: DateTime.utc(2026, 2, 1),
-      ).where((c) => c.kind == PatternKind.rides);
-      expect(found, hasLength(1));
+        nowUtc: now,
+        policy: p,
+      ).any((c) => c.kind == PatternKind.rides);
+      expect(rides(const PatternPolicy()), isTrue);
+      expect(rides(const PatternPolicy(minWeeks: 4)), isFalse);
+    });
+
+    test('scattered one-off daytime payments are not rides', () {
+      var seed = 7;
+      int next(int n) {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        return (seed >> 8) % n;
+      }
+
+      final txns = [
+        for (var i = 0; i < 300; i++)
+          _txn(
+            DateTime(2026, 6, 8 + next(180), 6 + next(17), next(60)),
+            1000 + next(299000),
+            payee: 'once$i',
+          ),
+      ];
+      expect(
+        detectPatterns(
+          txns,
+          nowUtc: _now,
+        ).where((c) => c.kind == PatternKind.rides),
+        isEmpty,
+      );
+    });
+
+    test('big one-off payments in the window stay out of the band', () {
+      final txns = [
+        ..._rides(hour: 8, minute: 10, base: 8000),
+        _txn(_day(0, 1, 9), 1342800, payee: 'big1'),
+        _txn(_day(1, 2, 9), 500000, payee: 'big2'),
+        _txn(_day(2, 3, 9), 90000, payee: 'big3'),
+      ];
+      final c = _only(detectPatterns(txns, nowUtc: _now), PatternKind.rides);
+      expect(c.rule!.minPaise, 8000);
+      expect(c.rule!.maxPaise, 19000);
+      expect(c.facts['count'], 12);
+      expect(c.facts['maxPaise'], 19000);
+    });
+
+    test('a cluster too thin inside a busy window is not a ride', () {
+      // 8 payments of Rs 100 among 40 spread-out payments in the same window.
+      final txns = [
+        for (var i = 0; i < 8; i++)
+          _txn(_day(i % 4, 1 + i % 5, 8, i), 10000, payee: 'c$i'),
+        for (var i = 0; i < 40; i++)
+          _txn(
+            _day(i % 4, 1 + i % 5, 6 + i % 17, 30),
+            1000 + i * 40000,
+            payee: 's$i',
+          ),
+      ];
+      expect(
+        detectPatterns(
+          txns,
+          nowUtc: _now,
+        ).where((c) => c.kind == PatternKind.rides),
+        isEmpty,
+      );
+    });
+
+    test('an extra in-window payment keeps the same id', () {
+      final txns = _rides(hour: 8, minute: 10, base: 8000);
+      final more = [...txns, _txn(_day(1, 3, 9, 30), 12500, payee: 'extra')];
+      expect(
+        _only(detectPatterns(more, nowUtc: _now), PatternKind.rides).id,
+        _only(detectPatterns(txns, nowUtc: _now), PatternKind.rides).id,
+      );
     });
   });
 
@@ -259,6 +331,20 @@ void main() {
       );
     });
 
+    test('eight payments on one day are not a regular payee', () {
+      final txns = [
+        for (var i = 0; i < 8; i++)
+          _txn(_day(0, 2, 13, i), 4000, payee: 'once'),
+      ];
+      expect(
+        detectPatterns(
+          txns,
+          nowUtc: _now,
+        ).where((c) => c.kind == PatternKind.regularPayee),
+        isEmpty,
+      );
+    });
+
     test('payments with no payee key are not grouped', () {
       final txns = [
         for (var i = 0; i < 10; i++) _txn(_day(i % 4, 1, 13), 4000),
@@ -313,6 +399,92 @@ void main() {
       expect(found.map((c) => c.rule!.payeeKey), ['maid', 'netflix']);
       expect(found[0].category, isNull);
       expect(found[1].category, 'subscriptions');
+    });
+  });
+
+  group('recurring dedupe', () {
+    test('a regular payee is not also recurring', () {
+      final txns = [
+        for (var m = 7; m <= 11; m++)
+          for (final d in [3, 17])
+            _txn(DateTime(2026, m, d, 13), 4000, payee: 'lunch'),
+      ];
+      final found = detectPatterns(txns, nowUtc: _now);
+      expect(
+        found.where((c) => c.kind == PatternKind.regularPayee),
+        hasLength(1),
+      );
+      expect(found.where((c) => c.kind == PatternKind.recurring), isEmpty);
+    });
+
+    test('frequent payees are not subscriptions', () {
+      final txns = [
+        for (var m = 9; m <= 11; m++)
+          for (var d = 1; d <= 3; d++)
+            _txn(
+              DateTime(2026, m, d, 20),
+              30000,
+              p2p: false,
+              merchantId: 'swiggy',
+            ),
+      ];
+      expect(
+        detectPatterns(
+          txns,
+          nowUtc: _now,
+        ).where((c) => c.kind == PatternKind.recurring),
+        isEmpty,
+      );
+    });
+
+    test('a merchant recurring candidate matches its own payments', () {
+      final txns = [
+        for (var m = 9; m <= 11; m++)
+          _txn(
+            DateTime(2026, m, 5, 9),
+            19900,
+            p2p: false,
+            merchantId: 'netflix',
+          ),
+      ];
+      final c = _only(
+        detectPatterns(txns, nowUtc: _now),
+        PatternKind.recurring,
+      );
+      for (final t in txns) {
+        expect(matchesRule(c.rule!, t, const {}), isTrue);
+      }
+      final other = _txn(
+        DateTime(2026, 11, 5, 9),
+        19900,
+        p2p: false,
+        merchantId: 'hotstar',
+      );
+      expect(matchesRule(c.rule!, other, const {}), isFalse);
+    });
+  });
+
+  group('edges', () {
+    test('nothing in, nothing out, even with zero floors', () {
+      expect(
+        detectPatterns(
+          const [],
+          nowUtc: _now,
+          policy: const PatternPolicy(minCount: 0, regularMinCount: 0),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('the 183-day cutoff keeps the edge and drops one minute before', () {
+      // now is 2026-12-07 11:30 IST; 183 days earlier is 2026-06-07 11:30.
+      List<PatternCandidate> run(DateTime at) => detectPatterns(
+        [_txn(at, 100, payee: 'a')],
+        nowUtc: _now,
+        policy: const PatternPolicy(minCount: 1),
+      );
+      expect(run(DateTime(2026, 6, 7, 11, 30)), hasLength(1));
+      expect(run(DateTime(2026, 6, 7, 11, 29)), isEmpty);
     });
   });
 
@@ -423,7 +595,7 @@ void main() {
         PatternKind.rides,
       );
       expect(a.id, b.id);
-      expect(a.id, 'rides:12345:8:1-3:');
+      expect(a.id, 'rides:12345:7:1-3:');
       expect(patternId(PatternKind.dayParts, null), 'dayParts::::');
     });
 
@@ -461,6 +633,15 @@ void main() {
       expect(ok(_txn(monday, 10000, payee: 'new')), isTrue);
       expect(ok(_txn(monday, 10000)), isTrue);
       expect(ok(_txn(monday, 10000, payee: 'old')), isFalse);
+      expect(
+        matchesRule(
+          ride,
+          _txn(monday, 10000, payee: 'old'),
+          counts,
+          newPayeeMaxSeen: 5,
+        ),
+        isTrue,
+      );
       expect(ok(_txn(monday, 10000, payee: 'new', p2p: false)), isFalse);
       expect(ok(_txn(DateTime(2026, 11, 7, 9), 10000)), isFalse);
       expect(ok(_txn(DateTime(2026, 11, 2, 7), 10000)), isFalse);

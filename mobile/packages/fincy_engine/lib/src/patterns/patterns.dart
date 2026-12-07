@@ -146,6 +146,8 @@ final class PatternPolicy {
     this.regularMinCount = 8,
     this.foodMaxPaise = 20000,
     this.rentMinPaise = 300000,
+    this.maxBandRatio = 3,
+    this.minConcentration = 1.5,
   });
 
   final int minCount;
@@ -155,6 +157,13 @@ final class PatternPolicy {
   final int regularMinCount;
   final int foodMaxPaise;
   final int rentMinPaise;
+
+  /// A ride amount band never spans more than this ratio (max <= ratio * min).
+  final int maxBandRatio;
+
+  /// A ride window must hold this many times the payments an evenly spread
+  /// day would put in it.
+  final double minConcentration;
 }
 
 /// Stable id: it only changes when the rule moves to another 50-rupee band
@@ -169,21 +178,32 @@ String patternId(PatternKind kind, PatternRule? rule) {
 
 /// True when [t] is a P2P payment this rule covers. [payeeCounts] is the
 /// number of payments per payee key, for the new-payee scope.
-bool matchesRule(PatternRule rule, PatternTxn t, Map<String, int> payeeCounts) {
-  if (!t.p2p || !rule.weekdays.contains(t.atIst.weekday)) return false;
+///
+/// A recurring rule (all week, all day) matches merchant payments too, by
+/// merchant id when there is no payee key. Other rules need a P2P payment.
+bool matchesRule(
+  PatternRule rule,
+  PatternTxn t,
+  Map<String, int> payeeCounts, {
+  int newPayeeMaxSeen = _defaultNewPayeeMaxSeen,
+}) {
+  final recurring = _isRecurringShape(rule);
+  if (!(t.p2p || recurring) || !rule.weekdays.contains(t.atIst.weekday)) {
+    return false;
+  }
   if (t.atIst.hour < rule.startHour || t.atIst.hour >= rule.endHour) {
     return false;
   }
   if (t.paise < rule.minPaise || t.paise > rule.maxPaise) return false;
   return switch (rule.scope) {
-    PayeeScope.onePayee => t.payeeKey == rule.payeeKey,
-    PayeeScope.newPayees => _isNewPayee(
-      t,
-      payeeCounts,
-      _defaultNewPayeeMaxSeen,
-    ),
+    PayeeScope.onePayee =>
+      (recurring ? t.payeeKey ?? t.merchantId : t.payeeKey) == rule.payeeKey,
+    PayeeScope.newPayees => _isNewPayee(t, payeeCounts, newPayeeMaxSeen),
   };
 }
+
+bool _isRecurringShape(PatternRule rule) =>
+    rule.weekdays.length == 7 && rule.startHour == 0 && rule.endHour == 24;
 
 /// Runs every detector over the debits of the last six months.
 List<PatternCandidate> detectPatterns(
@@ -197,7 +217,7 @@ List<PatternCandidate> detectPatterns(
       .subtract(const Duration(days: _lookbackDays));
   final recent = [
     for (final t in txns)
-      if (!t.atIst.isBefore(cutoff)) t,
+      if (!_wall(t.atIst).isBefore(cutoff)) t,
   ];
   final p2p = [
     for (final t in recent)
@@ -208,10 +228,11 @@ List<PatternCandidate> detectPatterns(
     final key = t.payeeKey;
     if (key != null) counts[key] = (counts[key] ?? 0) + 1;
   }
+  final regular = _regularPayees(p2p, policy);
   return [
     ..._rides(p2p, counts, policy),
-    ..._regularPayees(p2p, policy),
-    ..._recurring(recent, policy),
+    ...regular,
+    ..._recurring(recent, policy, {for (final c in regular) c.rule!.payeeKey!}),
     ..._habit(recent, PatternKind.foodDelivery, _foodDeliveryIds, policy),
     ..._habit(recent, PatternKind.quickCommerce, _quickCommerceIds, policy),
     ..._dayParts(recent, policy),
@@ -234,41 +255,64 @@ List<PatternCandidate> _rides(
           _isNewPayee(t, counts, policy.newPayeeMaxSeen))
         t,
   ];
-  List<PatternTxn>? bestMorning;
-  List<PatternTxn>? bestAfternoon;
+  final daytime = fresh.where((t) => t.atIst.hour >= 6).length;
+  final expected = daytime * policy.windowHours / 18;
+  final best = <bool, ({int start, List<PatternTxn> kept})>{};
   for (var start = 6; start <= 20; start++) {
-    final kept = [
+    final cluster = _densestCluster([
       for (final t in fresh)
         if (t.atIst.hour >= start && t.atIst.hour < start + policy.windowHours)
           t,
-    ];
-    if (kept.length < policy.minCount ||
-        _isoWeeks(kept).length < policy.minWeeks) {
+    ], policy.maxBandRatio);
+    if (cluster.isEmpty ||
+        cluster.length < policy.minCount ||
+        _isoWeeks(cluster).length < policy.minWeeks ||
+        cluster.length < policy.minConcentration * expected) {
       continue;
     }
-    if (start < 12) {
-      if (bestMorning == null || kept.length > bestMorning.length) {
-        bestMorning = kept;
-      }
-    } else if (bestAfternoon == null || kept.length > bestAfternoon.length) {
-      bestAfternoon = kept;
+    final current = best[start < 12];
+    if (current == null || cluster.length > current.kept.length) {
+      best[start < 12] = (start: start, kept: cluster);
     }
   }
   return [
-    for (final kept in [bestMorning, bestAfternoon])
-      if (kept != null) _ridesCandidate(kept, policy),
+    for (final morning in [true, false])
+      if (best[morning] case final b?) _ridesCandidate(b.kept, b.start, policy),
   ];
 }
 
-PatternCandidate _ridesCandidate(List<PatternTxn> kept, PatternPolicy policy) {
+/// The largest set of payments with max <= ratio * min; lowest amounts win a
+/// tie.
+List<PatternTxn> _densestCluster(List<PatternTxn> txns, int ratio) {
+  final sorted = [...txns]..sort((a, b) => a.paise.compareTo(b.paise));
+  var bestFrom = 0;
+  var bestLength = 0;
+  var to = 0;
+  for (var from = 0; from < sorted.length; from++) {
+    while (to < sorted.length &&
+        sorted[to].paise <= ratio * sorted[from].paise) {
+      to++;
+    }
+    if (to - from > bestLength) {
+      bestFrom = from;
+      bestLength = to - from;
+    }
+  }
+  return sorted.sublist(bestFrom, bestFrom + bestLength);
+}
+
+PatternCandidate _ridesCandidate(
+  List<PatternTxn> kept,
+  int start,
+  PatternPolicy policy,
+) {
   final amounts = _sortedPaise(kept);
-  final startHour = kept.map((t) => t.atIst.hour).reduce(_min);
   final rule = PatternRule(
-    weekdays: {for (final t in kept) t.atIst.weekday},
-    startHour: startHour,
-    endHour: startHour + policy.windowHours,
-    minPaise: _percentile(amounts, 10),
-    maxPaise: _percentile(amounts, 90),
+    weekdays: const {1, 2, 3, 4, 5},
+    startHour: start,
+    endHour: start + policy.windowHours,
+    minPaise: amounts.first,
+    maxPaise: amounts.last,
     scope: PayeeScope.newPayees,
   );
   return _candidate(
@@ -293,7 +337,10 @@ List<PatternCandidate> _regularPayees(
       for (final t in group)
         if ((t.paise - median).abs() * 2 <= median) t,
     ];
-    if (kept.length < policy.regularMinCount) continue;
+    if (kept.length < policy.regularMinCount ||
+        _isoWeeks(kept).length < policy.minWeeks) {
+      continue;
+    }
     final amounts = _sortedPaise(kept);
     final hours = [for (final t in kept) t.atIst.hour]..sort();
     final modeHour = _mode(hours);
@@ -324,6 +371,7 @@ List<PatternCandidate> _regularPayees(
 List<PatternCandidate> _recurring(
   List<PatternTxn> recent,
   PatternPolicy policy,
+  Set<String> regularPayees,
 ) {
   final found = <PatternCandidate>[];
   final groups = _groupBy([
@@ -331,13 +379,14 @@ List<PatternCandidate> _recurring(
       if (t.p2p || t.merchantId != null) t,
   ], (t) => t.payeeKey ?? t.merchantId);
   for (final entry in groups.entries) {
+    if (regularPayees.contains(entry.key)) continue;
     final median = _median(_sortedPaise(entry.value));
     final near = [
       for (final t in entry.value)
         if ((t.paise - median).abs() * 10 <= median) t,
     ];
     final months = {for (final t in near) t.atIst.year * 12 + t.atIst.month};
-    if (months.length < 3) continue;
+    if (months.length < 3 || near.length > 2 * months.length) continue;
     final amounts = _sortedPaise(near);
     final isP2p = near.first.merchantId == null;
     final rule = PatternRule(
@@ -375,8 +424,8 @@ List<PatternCandidate> _habit(
     for (final t in recent)
       if (merchantIds.contains(t.merchantId)) t,
   ];
-  if (orders.length < policy.minCount) return const [];
-  final times = [for (final t in orders) t.atIst]..sort();
+  if (orders.isEmpty || orders.length < policy.minCount) return const [];
+  final times = [for (final t in orders) _wall(t.atIst)]..sort();
   final spanDays = times.last.difference(times.first).inDays;
   final weeks = _max(1, spanDays / 7);
   final amounts = _sortedPaise(orders);
@@ -494,6 +543,11 @@ int _mode(List<int> sorted) {
   }
   return best;
 }
+
+/// The same wall-clock reading as a UTC value, so comparisons ignore the
+/// device time zone.
+DateTime _wall(DateTime d) =>
+    DateTime.utc(d.year, d.month, d.day, d.hour, d.minute, d.second);
 
 T _min<T extends num>(T a, T b) => a < b ? a : b;
 T _max<T extends num>(T a, T b) => a > b ? a : b;
