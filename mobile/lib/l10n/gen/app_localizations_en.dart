@@ -545,8 +545,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String budgetsOver(String amount) {
-    return 'Over by $amount';
+    return '$amount over';
   }
+
+  @override
+  String budgetsMonthProgress(String month, int day, int days) {
+    return '$month · $day of $days days';
+  }
+
+  @override
+  String budgetsLeftOf(String limit) {
+    return 'left of $limit';
+  }
+
+  @override
+  String budgetsOverLimit(String limit) {
+    return 'over your $limit limit';
+  }
+
+  @override
+  String budgetsPerDay(String amount, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'About $amount a day for $_temp0';
+  }
+
+  @override
+  String get budgetsOverPill => 'Over budget';
+
+  @override
+  String get budgetsLockedTitle => 'Category budgets are on Premium';
+
+  @override
+  String get budgetsLockedBenefit =>
+      'Set a limit for food, travel and more, and watch each one fill up.';
+
+  @override
+  String get budgetNewCategoryHint =>
+      'Overall is free. Pick a category with Premium.';
 
   @override
   String get budgetNewTitle => 'New budget';

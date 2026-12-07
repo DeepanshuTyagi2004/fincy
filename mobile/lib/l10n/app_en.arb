@@ -724,7 +724,7 @@
       }
     }
   },
-  "budgetsOver": "Over by {amount}",
+  "budgetsOver": "{amount} over",
   "@budgetsOver": {
     "description": "How far a budget is exceeded.",
     "placeholders": {
@@ -732,6 +732,46 @@
         "type": "String"
       }
     }
+  },
+  "budgetsMonthProgress": "{month} · {day} of {days} days",
+  "@budgetsMonthProgress": {
+    "description": "Caption under the Budgets title: the month and how far through it we are, e.g. December · 26 of 31 days.",
+    "placeholders": {
+      "month": {"type": "String"},
+      "day": {"type": "int"},
+      "days": {"type": "int"}
+    }
+  },
+  "budgetsLeftOf": "left of {limit}",
+  "@budgetsLeftOf": {
+    "description": "Under the big amount in the gauge: what is left of the monthly limit.",
+    "placeholders": {"limit": {"type": "String"}}
+  },
+  "budgetsOverLimit": "over your {limit} limit",
+  "@budgetsOverLimit": {
+    "description": "Under the big amount in the gauge when the monthly limit is exceeded.",
+    "placeholders": {"limit": {"type": "String"}}
+  },
+  "budgetsPerDay": "About {amount} a day for {days, plural, =1{1 day} other{{days} days}}",
+  "@budgetsPerDay": {
+    "description": "Pill under the gauge: how much can be spent each remaining day.",
+    "placeholders": {"amount": {"type": "String"}, "days": {"type": "int"}}
+  },
+  "budgetsOverPill": "Over budget",
+  "@budgetsOverPill": {
+    "description": "Pill under the gauge when the monthly limit is exceeded."
+  },
+  "budgetsLockedTitle": "Category budgets are on Premium",
+  "@budgetsLockedTitle": {
+    "description": "Locked card title on the Budgets tab for the free plan."
+  },
+  "budgetsLockedBenefit": "Set a limit for food, travel and more, and watch each one fill up.",
+  "@budgetsLockedBenefit": {
+    "description": "Locked card benefit on the Budgets tab."
+  },
+  "budgetNewCategoryHint": "Overall is free. Pick a category with Premium.",
+  "@budgetNewCategoryHint": {
+    "description": "Helper line under the category choices on the new-budget screen."
   },
   "budgetNewTitle": "New budget",
   "@budgetNewTitle": {

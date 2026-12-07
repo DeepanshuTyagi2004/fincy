@@ -1,28 +1,34 @@
+import 'dart:math' as math;
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
+import '../../app/providers.dart';
 import '../../app/routes.dart';
+import '../../app/theme/budgets_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/dot_arc.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/glass_panel.dart';
-import '../../widgets/list_row.dart';
+import '../../widgets/locked_card.dart';
+import '../../widgets/pill.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'budget_providers.dart';
 
-/// Dots in the overall gauge.
-const int _gaugeDots = 36;
-
-/// The Budgets tab: the overall budget as a dot gauge, then one row per
-/// category budget with spent, limit and what is left (or how far over).
+/// The Budgets tab: the overall budget as a dot gauge with what is left and
+/// a daily allowance, then one row per category budget with spent, limit,
+/// what is left (or how far over) and a dot bar. Free shows a locked card in
+/// place of the category rows.
 class BudgetsPage extends ConsumerWidget {
   const BudgetsPage({super.key});
 
@@ -30,7 +36,10 @@ class BudgetsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
+    final colors = context.fincyColors;
     final usage = ref.watch(budgetUsageProvider);
+    final ist = istNow(ref.watch(nowProvider));
+    final daysInMonth = DateUtils.getDaysInMonth(ist.year, ist.month);
     void add() => context.push(Routes.budgetNew);
 
     final Widget body = usage.when(
@@ -49,7 +58,11 @@ class BudgetsPage extends ConsumerWidget {
               actionLabel: l10n.budgetsEmptyAction,
               onAction: add,
             )
-          : _BudgetList(list),
+          : _BudgetList(
+              list,
+              daysLeft: daysInMonth - ist.day,
+              premium: ref.watch(entitlementProvider).premium,
+            ),
     );
 
     return Column(
@@ -59,26 +72,47 @@ class BudgetsPage extends ConsumerWidget {
           padding: const EdgeInsetsDirectional.only(
             start: Space.screen,
             top: Space.s16,
-            end: Space.s8,
+            end: Space.screen,
           ),
           child: Entrance(
             index: 0,
             child: Row(
               children: [
                 Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(l10n.tabBudgets, style: text.headlineLarge),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(l10n.tabBudgets, style: text.headlineLarge),
+                      ),
+                      Text(
+                        l10n.budgetsMonthProgress(
+                          DateFormat.MMMM().format(ist),
+                          ist.day,
+                          daysInMonth,
+                        ),
+                        style: text.bodySmall!.copyWith(color: colors.text2),
+                      ),
+                    ],
                   ),
                 ),
-                IconButton(
-                  tooltip: l10n.budgetsAdd,
-                  constraints: const BoxConstraints(
-                    minWidth: Space.minTarget,
-                    minHeight: Space.minTarget,
+                const SizedBox(width: Space.s12),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.glass,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: colors.glassLine),
                   ),
-                  onPressed: add,
-                  icon: const Icon(Icons.add_rounded),
+                  child: IconButton(
+                    tooltip: l10n.budgetsAdd,
+                    constraints: const BoxConstraints(
+                      minWidth: Space.minTarget,
+                      minHeight: Space.minTarget,
+                    ),
+                    onPressed: add,
+                    icon: const Icon(Icons.add_rounded),
+                  ),
                 ),
               ],
             ),
@@ -91,15 +125,22 @@ class BudgetsPage extends ConsumerWidget {
 }
 
 class _BudgetList extends StatelessWidget {
-  const _BudgetList(this.usage);
+  const _BudgetList(
+    this.usage, {
+    required this.daysLeft,
+    required this.premium,
+  });
 
   final List<BudgetUsage> usage;
+  final int daysLeft;
+  final bool premium;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final overall = usage.where((u) => u.category == null).firstOrNull;
     final categories = usage.where((u) => u.category != null).toList();
+    final colors = context.fincyColors;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         Space.screen,
@@ -111,7 +152,10 @@ class _BudgetList extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (overall != null)
-            Entrance(index: 1, child: _OverallGauge(overall)),
+            Entrance(
+              index: 1,
+              child: _OverallGauge(overall, daysLeft: daysLeft),
+            ),
           if (categories.isNotEmpty) ...[
             const SizedBox(height: Space.s24),
             SectionHeader(title: l10n.budgetsCategoriesTitle),
@@ -121,8 +165,23 @@ class _BudgetList extends StatelessWidget {
               child: GlassPanel(
                 padding: const EdgeInsets.symmetric(horizontal: Space.s16),
                 child: Column(
-                  children: [for (final u in categories) _CategoryRow(u)],
+                  children: [
+                    for (var i = 0; i < categories.length; i++) ...[
+                      if (i > 0) Divider(height: 1, color: colors.line),
+                      _CategoryRow(categories[i]),
+                    ],
+                  ],
                 ),
+              ),
+            ),
+          ] else if (!premium) ...[
+            const SizedBox(height: Space.s16),
+            Entrance(
+              index: 2,
+              child: LockedCard(
+                title: l10n.budgetsLockedTitle,
+                benefit: l10n.budgetsLockedBenefit,
+                onUnlock: () => context.push(Routes.paywall),
               ),
             ),
           ],
@@ -139,20 +198,33 @@ String _remaining(AppLocalizations l10n, BudgetUsage u) => u.isOver
 String _spentOfLimit(AppLocalizations l10n, BudgetUsage u) =>
     l10n.budgetsOfLimit(formatRupees(u.spent), formatRupees(u.limit));
 
+/// How much of [u]'s limit is used, 0 to 1.
+double _fraction(BudgetUsage u) => u.isOver ? 1 : u.spent.value / u.limit.value;
+
 class _OverallGauge extends StatelessWidget {
-  const _OverallGauge(this.usage);
+  const _OverallGauge(this.usage, {required this.daysLeft});
 
   final BudgetUsage usage;
+  final int daysLeft;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
-    final lit = usage.isOver
-        ? _gaugeDots
-        : usage.spent.value * _gaugeDots ~/ usage.limit.value;
+    final over = usage.isOver;
     final remaining = _remaining(l10n, usage);
+    final limit = formatRupees(usage.limit);
+    final big = formatRupees(
+      over ? Paise(-usage.remaining.value) : usage.remaining,
+    );
+    final perDay = daysLeft > 0 && !over
+        ? l10n.budgetsPerDay(
+            formatRupees(Paise(usage.remaining.value ~/ daysLeft)),
+            daysLeft,
+          )
+        : null;
+    final pill = over ? l10n.budgetsOverPill : perDay;
     return Semantics(
       container: true,
       label:
@@ -160,30 +232,220 @@ class _OverallGauge extends StatelessWidget {
           '$remaining',
       excludeSemantics: true,
       child: GlassPanel(
-        padding: const EdgeInsets.all(Space.s24),
+        padding: const EdgeInsets.all(Space.s16),
         child: Column(
           children: [
-            DotArc(total: _gaugeDots, lit: lit, teal: usage.isOver ? 0 : lit),
-            const SizedBox(height: Space.s16),
-            Text(l10n.budgetsOverallTitle, style: text.titleLarge),
-            Text(
-              _spentOfLimit(l10n, usage),
-              textAlign: TextAlign.center,
-              style: text.bodyMedium!.copyWith(color: colors.text2),
-            ),
-            Text(
-              remaining,
-              textAlign: TextAlign.center,
-              style: text.titleMedium!.copyWith(
-                color: usage.isOver ? colors.error : colors.text,
+            _Gauge(
+              fraction: _fraction(usage),
+              over: over,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    big,
+                    maxLines: 1,
+                    style: text.displaySmall!.copyWith(
+                      color: over ? colors.error : colors.text,
+                    ),
+                  ),
+                  Text(
+                    over
+                        ? l10n.budgetsOverLimit(limit)
+                        : l10n.budgetsLeftOf(limit),
+                    maxLines: 1,
+                    style: text.bodyMedium!.copyWith(color: colors.text2),
+                  ),
+                ],
               ),
             ),
+            if (pill != null) ...[
+              const SizedBox(height: Space.s16),
+              FincyPill(label: pill),
+            ],
           ],
         ),
       ),
     );
   }
 }
+
+/// The half-ring of dots (prototype `dmArc()`) with [child] in its hollow.
+/// The lit dots fill in on first show, at once under reduced motion.
+class _Gauge extends StatelessWidget {
+  const _Gauge({
+    required this.fraction,
+    required this.over,
+    required this.child,
+  });
+
+  final double fraction;
+  final bool over;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final scale = math.min(1.0, box.maxWidth / BudgetGaugeTokens.width);
+        final width = BudgetGaugeTokens.width * scale;
+        final height = BudgetGaugeTokens.height * scale;
+        return Center(
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: Stack(
+              alignment: Alignment.bottomCenter,
+              children: [
+                ExcludeSemantics(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: fraction),
+                    duration: reduced ? Duration.zero : FincyDurations.l,
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, _) => CustomPaint(
+                      size: Size(width, height),
+                      painter: _GaugePainter(
+                        fraction: value,
+                        scale: scale,
+                        off: colors.dmOff,
+                        on: over ? colors.text : colors.accent,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: BudgetGaugeTokens.innerWidth * scale,
+                  child: FittedBox(fit: BoxFit.scaleDown, child: child),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _GaugePainter extends CustomPainter {
+  const _GaugePainter({
+    required this.fraction,
+    required this.scale,
+    required this.off,
+    required this.on,
+  });
+
+  final double fraction;
+  final double scale;
+  final Color off;
+  final Color on;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint();
+    for (final radius in BudgetGaugeTokens.radii) {
+      final n = (math.pi * radius / BudgetGaugeTokens.pitch).round();
+      for (var i = 0; i <= n; i++) {
+        final along = i / n;
+        final angle = math.pi * (1 - along);
+        paint.color = fraction > 0 && along <= fraction ? on : off;
+        canvas.drawCircle(
+          Offset(
+            (BudgetGaugeTokens.width / 2 + radius * math.cos(angle)) * scale,
+            (BudgetGaugeTokens.baseline - radius * math.sin(angle)) * scale,
+          ),
+          BudgetGaugeTokens.dotRadius * scale,
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GaugePainter old) =>
+      old.fraction != fraction ||
+      old.scale != scale ||
+      old.off != off ||
+      old.on != on;
+}
+
+/// One row of [BudgetGaugeTokens.rowDots] dots (prototype `dmRow()`).
+class _DotBar extends StatelessWidget {
+  const _DotBar({required this.fraction, required this.over});
+
+  final double fraction;
+  final bool over;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return ExcludeSemantics(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: fraction),
+        duration: reduced ? Duration.zero : FincyDurations.l,
+        curve: Curves.easeOutCubic,
+        builder: (context, value, _) => SizedBox(
+          width: double.infinity,
+          height: BudgetGaugeTokens.rowDotRadius * 2,
+          child: CustomPaint(
+            painter: _BarPainter(
+              lit: (value * BudgetGaugeTokens.rowDots).round(),
+              off: colors.dmOff,
+              on: over ? colors.text : colors.dmOn,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BarPainter extends CustomPainter {
+  const _BarPainter({required this.lit, required this.off, required this.on});
+
+  final int lit;
+  final Color off;
+  final Color on;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint();
+    final span = size.width - 2 * BudgetGaugeTokens.rowDotRadius;
+    for (var i = 0; i < BudgetGaugeTokens.rowDots; i++) {
+      paint.color = i < lit ? on : off;
+      canvas.drawCircle(
+        Offset(
+          BudgetGaugeTokens.rowDotRadius +
+              span * i / (BudgetGaugeTokens.rowDots - 1),
+          size.height / 2,
+        ),
+        BudgetGaugeTokens.rowDotRadius,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BarPainter old) =>
+      old.lit != lit || old.off != off || old.on != on;
+}
+
+/// A tile icon per category; unknown categories get a generic one.
+IconData _categoryIcon(String category) => switch (category) {
+  'food' => Icons.restaurant_rounded,
+  'groceries' => Icons.shopping_basket_outlined,
+  'transport' => Icons.directions_bus_outlined,
+  'fuel' => Icons.local_gas_station_outlined,
+  'shopping' => Icons.shopping_bag_outlined,
+  'rent' => Icons.home_outlined,
+  'utilities' => Icons.bolt_rounded,
+  'subscriptions' => Icons.autorenew_rounded,
+  'entertainment' => Icons.movie_outlined,
+  'travel' => Icons.flight_takeoff_rounded,
+  'personal_transfer' => Icons.swap_horiz_rounded,
+  _ => Icons.sell_outlined,
+};
 
 class _CategoryRow extends StatelessWidget {
   const _CategoryRow(this.usage);
@@ -194,20 +456,84 @@ class _CategoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
     final name = categoryLabel(l10n, usage.category!);
     final remaining = _remaining(l10n, usage);
-    return ListRow(
-      title: name,
-      subtitle: _spentOfLimit(l10n, usage),
-      icon: usage.isOver
-          ? Icons.warning_amber_rounded
-          : Icons.track_changes_rounded,
-      semanticsLabel: '$name, ${_spentOfLimit(l10n, usage)}, $remaining',
-      trailing: Text(
-        remaining,
-        textAlign: TextAlign.end,
-        style: Theme.of(context).textTheme.titleSmall!.copyWith(
-          color: usage.isOver ? colors.error : colors.text,
+    final over = usage.isOver;
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: '$name, ${_spentOfLimit(l10n, usage)}, $remaining',
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.surface2,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: colors.line),
+                  ),
+                  child: SizedBox.square(
+                    dimension: Sizes.tile,
+                    child: Icon(
+                      _categoryIcon(usage.category!),
+                      color: colors.text,
+                      size: Sizes.tileIcon,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Space.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: Sizes.payeeMaxLines,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleMedium,
+                      ),
+                      Text(
+                        _spentOfLimit(l10n, usage),
+                        style: text.bodySmall!.copyWith(color: colors.text3),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: Space.s12),
+                Flexible(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (over) ...[
+                        Icon(
+                          Icons.error_outline_rounded,
+                          size: Sizes.pillIcon,
+                          color: colors.error,
+                        ),
+                        const SizedBox(width: Space.s4),
+                      ],
+                      Flexible(
+                        child: Text(
+                          remaining,
+                          textAlign: TextAlign.end,
+                          style: text.titleSmall!.copyWith(
+                            color: over ? colors.error : colors.text,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: BudgetGaugeTokens.rowGap),
+            _DotBar(fraction: _fraction(usage), over: over),
+          ],
         ),
       ),
     );
