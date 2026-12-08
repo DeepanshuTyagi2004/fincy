@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
 Object? _extractReplyValueOrThrow(
-  List<Object?>? replyList,
-  String channelName, {
-  required bool isNullValid,
+    List<Object?>? replyList,
+    String channelName, {
+    required bool isNullValid,
 }) {
   if (replyList == null) {
     throw PlatformException(
@@ -46,9 +46,8 @@ bool _deepEquals(Object? a, Object? b) {
   }
   if (a is List && b is List) {
     return a.length == b.length &&
-        a.indexed.every(
-          ((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]),
-        );
+        a.indexed
+            .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) {
@@ -97,11 +96,20 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
+
 /// State of the SMS read permission. `unsupported` on iOS.
-enum SmsPermissionStateMsg { granted, denied, permanentlyDenied, unsupported }
+enum SmsPermissionStateMsg {
+  granted,
+  denied,
+  permanentlyDenied,
+  unsupported,
+}
 
 /// Result of handing a `upi://pay` URI to the phone's UPI apps.
-enum OpenUpiResultMsg { opened, noUpiApp }
+enum OpenUpiResultMsg {
+  opened,
+  noUpiApp,
+}
 
 /// The gate's patterns, pushed down from the Dart parser bundle. Matched
 /// case-insensitively with dot-matches-all.
@@ -119,12 +127,15 @@ class GatePolicyWireMsg {
   List<String> credentialPatterns;
 
   List<Object?> _toList() {
-    return <Object?>[senderPattern, currencyPattern, credentialPatterns];
+    return <Object?>[
+      senderPattern,
+      currencyPattern,
+      credentialPatterns,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static GatePolicyWireMsg decode(Object result) {
     result as List<Object?>;
@@ -144,9 +155,7 @@ class GatePolicyWireMsg {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(senderPattern, other.senderPattern) &&
-        _deepEquals(currencyPattern, other.currencyPattern) &&
-        _deepEquals(credentialPatterns, other.credentialPatterns);
+    return _deepEquals(senderPattern, other.senderPattern) && _deepEquals(currencyPattern, other.currencyPattern) && _deepEquals(credentialPatterns, other.credentialPatterns);
   }
 
   @override
@@ -177,12 +186,16 @@ class InboxSmsMsg {
   int receivedAtMillis;
 
   List<Object?> _toList() {
-    return <Object?>[id, sender, body, receivedAtMillis];
+    return <Object?>[
+      id,
+      sender,
+      body,
+      receivedAtMillis,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static InboxSmsMsg decode(Object result) {
     result as List<Object?>;
@@ -203,10 +216,7 @@ class InboxSmsMsg {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) &&
-        _deepEquals(sender, other.sender) &&
-        _deepEquals(body, other.body) &&
-        _deepEquals(receivedAtMillis, other.receivedAtMillis);
+    return _deepEquals(id, other.id) && _deepEquals(sender, other.sender) && _deepEquals(body, other.body) && _deepEquals(receivedAtMillis, other.receivedAtMillis);
   }
 
   @override
@@ -238,12 +248,16 @@ class InboxPageMsg {
   int? highestId;
 
   List<Object?> _toList() {
-    return <Object?>[admitted, scanned, lowestId, highestId];
+    return <Object?>[
+      admitted,
+      scanned,
+      lowestId,
+      highestId,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static InboxPageMsg decode(Object result) {
     result as List<Object?>;
@@ -264,10 +278,7 @@ class InboxPageMsg {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(admitted, other.admitted) &&
-        _deepEquals(scanned, other.scanned) &&
-        _deepEquals(lowestId, other.lowestId) &&
-        _deepEquals(highestId, other.highestId);
+    return _deepEquals(admitted, other.admitted) && _deepEquals(scanned, other.scanned) && _deepEquals(lowestId, other.lowestId) && _deepEquals(highestId, other.highestId);
   }
 
   @override
@@ -285,7 +296,11 @@ class InboxPageMsg {
 /// (and the text null) when the message is gone, the id now holds a different
 /// message, or the SMS permission is missing. Always false on iOS.
 class SmsBodyMsg {
-  SmsBodyMsg({this.body, this.sender, required this.found});
+  SmsBodyMsg({
+    this.body,
+    this.sender,
+    required this.found,
+  });
 
   String? body;
 
@@ -294,12 +309,15 @@ class SmsBodyMsg {
   bool found;
 
   List<Object?> _toList() {
-    return <Object?>[body, sender, found];
+    return <Object?>[
+      body,
+      sender,
+      found,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static SmsBodyMsg decode(Object result) {
     result as List<Object?>;
@@ -319,9 +337,7 @@ class SmsBodyMsg {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(body, other.body) &&
-        _deepEquals(sender, other.sender) &&
-        _deepEquals(found, other.found);
+    return _deepEquals(body, other.body) && _deepEquals(sender, other.sender) && _deepEquals(found, other.found);
   }
 
   @override
@@ -350,12 +366,15 @@ class UpiAppMsg {
   Uint8List icon;
 
   List<Object?> _toList() {
-    return <Object?>[packageName, label, icon];
+    return <Object?>[
+      packageName,
+      label,
+      icon,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static UpiAppMsg decode(Object result) {
     result as List<Object?>;
@@ -375,9 +394,7 @@ class UpiAppMsg {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(packageName, other.packageName) &&
-        _deepEquals(label, other.label) &&
-        _deepEquals(icon, other.icon);
+    return _deepEquals(packageName, other.packageName) && _deepEquals(label, other.label) && _deepEquals(icon, other.icon);
   }
 
   @override
@@ -390,6 +407,75 @@ class UpiAppMsg {
   }
 }
 
+/// One payment-app notification the listener queued. Carries text: wrap in
+/// `RawText` on arrival. [key] is the system notification key; [postedAtMillis]
+/// is UTC epoch milliseconds.
+class NotificationMsg {
+  NotificationMsg({
+    required this.key,
+    required this.packageName,
+    required this.title,
+    required this.text,
+    required this.postedAtMillis,
+  });
+
+  String key;
+
+  String packageName;
+
+  String title;
+
+  String text;
+
+  int postedAtMillis;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      key,
+      packageName,
+      title,
+      text,
+      postedAtMillis,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static NotificationMsg decode(Object result) {
+    result as List<Object?>;
+    return NotificationMsg(
+      key: result[0]! as String,
+      packageName: result[1]! as String,
+      title: result[2]! as String,
+      text: result[3]! as String,
+      postedAtMillis: result[4]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! NotificationMsg || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(key, other.key) && _deepEquals(packageName, other.packageName) && _deepEquals(title, other.title) && _deepEquals(text, other.text) && _deepEquals(postedAtMillis, other.postedAtMillis);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'NotificationMsg(key: $key, packageName: $packageName, title: $title, text: $text, postedAtMillis: $postedAtMillis)';
+  }
+}
+
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -397,26 +483,29 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    } else if (value is SmsPermissionStateMsg) {
+    }    else if (value is SmsPermissionStateMsg) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    } else if (value is OpenUpiResultMsg) {
+    }    else if (value is OpenUpiResultMsg) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    } else if (value is GatePolicyWireMsg) {
+    }    else if (value is GatePolicyWireMsg) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    } else if (value is InboxSmsMsg) {
+    }    else if (value is InboxSmsMsg) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    } else if (value is InboxPageMsg) {
+    }    else if (value is InboxPageMsg) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    } else if (value is SmsBodyMsg) {
+    }    else if (value is SmsBodyMsg) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    } else if (value is UpiAppMsg) {
+    }    else if (value is UpiAppMsg) {
       buffer.putUint8(135);
+      writeValue(buffer, value.encode());
+    }    else if (value is NotificationMsg) {
+      buffer.putUint8(136);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -442,6 +531,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return SmsBodyMsg.decode(readValue(buffer)!);
       case 135:
         return UpiAppMsg.decode(readValue(buffer)!);
+      case 136:
+        return NotificationMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -452,13 +543,9 @@ class FincyHostApi {
   /// Constructor for [FincyHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  FincyHostApi({
-    BinaryMessenger? binaryMessenger,
-    String messageChannelSuffix = '',
-  }) : pigeonVar_binaryMessenger = binaryMessenger,
-       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-           ? '.$messageChannelSuffix'
-           : '';
+  FincyHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
 
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
@@ -466,28 +553,25 @@ class FincyHostApi {
   final String pigeonVar_messageChannelSuffix;
 
   Future<void> applyGatePolicy(GatePolicyWireMsg policy) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.fincy.FincyHostApi.applyGatePolicy$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.applyGatePolicy$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[policy],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[policy]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<SmsPermissionStateMsg> smsPermissionState() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.fincy.FincyHostApi.smsPermissionState$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.smsPermissionState$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -497,16 +581,16 @@ class FincyHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as SmsPermissionStateMsg;
   }
 
   Future<SmsPermissionStateMsg> requestSmsPermission() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.fincy.FincyHostApi.requestSmsPermission$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.requestSmsPermission$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -516,16 +600,16 @@ class FincyHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as SmsPermissionStateMsg;
   }
 
   Future<void> openAppSettings() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.fincy.FincyHostApi.openAppSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.openAppSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -535,74 +619,69 @@ class FincyHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// iOS: excludes the file at [path] from iCloud and iTunes backup. A missing
   /// file is ignored. Android: no-op (`allowBackup` is off). Errors carry a
   /// code only, never the path.
   Future<void> excludeFromBackup(String path) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.fincy.FincyHostApi.excludeFromBackup$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.excludeFromBackup$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[path],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[path]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<InboxPageMsg> inboxPageBefore(int? beforeId, int limit) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.fincy.FincyHostApi.inboxPageBefore$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.inboxPageBefore$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[beforeId, limit],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[beforeId, limit]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as InboxPageMsg;
   }
 
   Future<InboxPageMsg> inboxPageAfter(int afterId, int limit) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.fincy.FincyHostApi.inboxPageAfter$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.inboxPageAfter$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[afterId, limit],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[afterId, limit]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as InboxPageMsg;
   }
 
@@ -610,31 +689,28 @@ class FincyHostApi {
   /// within 1 s of [receivedAtMillis] (Android reuses ids, #59). Display only.
   /// iOS: not found.
   Future<SmsBodyMsg> readSmsBody(int inboxId, int receivedAtMillis) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.fincy.FincyHostApi.readSmsBody$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.readSmsBody$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[inboxId, receivedAtMillis],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[inboxId, receivedAtMillis]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as SmsBodyMsg;
   }
 
   /// The UPI apps that can open `upi://pay`, sorted by label. Android only;
   /// iOS cannot list apps and answers an empty list.
   Future<List<UpiAppMsg>> listUpiApps() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.fincy.FincyHostApi.listUpiApps$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.listUpiApps$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -644,10 +720,11 @@ class FincyHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return (pigeonVar_replyValue! as List<Object?>).cast<UpiAppMsg>();
   }
 
@@ -655,27 +732,22 @@ class FincyHostApi {
   /// Android: in [packageName] when given, else the system chooser unless the
   /// user has a default app. iOS: `UIApplication.open`, [packageName] ignored.
   /// `noUpiApp` when nothing (or that package) on the phone handles it.
-  Future<OpenUpiResultMsg> openUpiPayment(
-    String uri,
-    String? packageName,
-  ) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.fincy.FincyHostApi.openUpiPayment$pigeonVar_messageChannelSuffix';
+  Future<OpenUpiResultMsg> openUpiPayment(String uri, String? packageName) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.openUpiPayment$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[uri, packageName],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[uri, packageName]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as OpenUpiResultMsg;
   }
 
@@ -683,8 +755,7 @@ class FincyHostApi {
   /// the home-screen widget, the app shortcut or the iOS App Intent;
   /// null otherwise and after it has been read.
   Future<String?> consumeLaunchRoute() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.fincy.FincyHostApi.consumeLaunchRoute$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.consumeLaunchRoute$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -694,10 +765,72 @@ class FincyHostApi {
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
     return pigeonVar_replyValue as String?;
+  }
+
+  /// Android: whether the user has switched Fincy on under Notification
+  /// access. iOS: always false.
+  Future<bool> notificationAccessState() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.notificationAccessState$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// Android: opens the system Notification access screen. iOS: no-op.
+  Future<void> openNotificationAccessSettings() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.openNotificationAccessSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Android: up to [limit] queued payment-app notifications, oldest first,
+  /// removed from the queue as they are returned. iOS: empty.
+  Future<List<NotificationMsg>> drainNotifications(int limit) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.drainNotifications$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[limit]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return (pigeonVar_replyValue! as List<Object?>).cast<NotificationMsg>();
   }
 }

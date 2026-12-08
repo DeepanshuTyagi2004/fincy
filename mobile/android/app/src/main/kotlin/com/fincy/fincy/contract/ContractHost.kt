@@ -3,6 +3,7 @@ package com.fincy.fincy.contract
 import com.fincy.fincy.gate.IngestGate
 import com.fincy.fincy.inbox.InboxPage
 import com.fincy.fincy.inbox.InboxReader
+import com.fincy.fincy.notify.NotificationPort
 import com.fincy.fincy.permission.PermissionState
 import com.fincy.fincy.permission.SmsPermissionPort
 import com.fincy.fincy.scan.UpiHandoff
@@ -24,10 +25,12 @@ class ContractHost(
     private val permissions: SmsPermissionPort,
     private val upi: UpiHandoff,
     private val launchRoute: LaunchRoutePort,
+    private val notifications: NotificationPort = NotificationPort.None,
 ) : FincyHostApi {
     override fun applyGatePolicy(policy: GatePolicyWireMsg) {
         try {
             gate.apply(policy.senderPattern, policy.currencyPattern, policy.credentialPatterns)
+            notifications.savePolicy(policy.senderPattern, policy.currencyPattern, policy.credentialPatterns)
         } catch (e: IllegalArgumentException) {
             throw FlutterError("bad-gate-policy", "gate pattern does not compile", null)
         }
@@ -49,6 +52,23 @@ class ContractHost(
 
     override fun openUpiPayment(uri: String, packageName: String?): OpenUpiResultMsg =
         if (upi.open(uri, packageName)) OpenUpiResultMsg.OPENED else OpenUpiResultMsg.NO_UPI_APP
+
+    override fun notificationAccessState(): Boolean = notifications.accessEnabled()
+
+    override fun openNotificationAccessSettings() = notifications.openAccessSettings()
+
+    // The only other place text-carrying DTOs are built, for the same reason as
+    // the inbox ones above.
+    override fun drainNotifications(limit: Long): List<NotificationMsg> =
+        notifications.drain(limit.coerceIn(0L, 500L).toInt()).map {
+            NotificationMsg(
+                key = it.key,
+                packageName = it.packageName,
+                title = it.title,
+                text = it.text,
+                postedAtMillis = it.postedAtMillis,
+            )
+        }
 
     override fun consumeLaunchRoute(): String? = launchRoute.consume()
 

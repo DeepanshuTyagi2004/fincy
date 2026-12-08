@@ -54,7 +54,7 @@ Future<void> _writeStep(KeyStore keys, OnboardingStep step) async {
 }
 
 /// Moves the first run from step to step. Steps that do not apply are
-/// skipped: the SMS, banks and import steps are Android only, Shortcuts is iPhone
+/// skipped: the SMS, banks, notification-access and import steps are Android only, Shortcuts is iPhone
 /// only, and import also needs the SMS permission.
 class OnboardingFlow {
   OnboardingFlow(this._ref);
@@ -64,7 +64,9 @@ class OnboardingFlow {
   bool _applies(OnboardingStep step) {
     final android = _ref.read(platformProvider) == TargetPlatform.android;
     return switch (step) {
-      OnboardingStep.sms || OnboardingStep.banks => android,
+      OnboardingStep.sms ||
+      OnboardingStep.banks ||
+      OnboardingStep.notifAccess => android,
       OnboardingStep.shortcuts => !android,
       OnboardingStep.import =>
         android && _ref.read(smsPermissionGrantedProvider) == true,

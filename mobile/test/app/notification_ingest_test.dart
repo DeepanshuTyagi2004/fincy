@@ -1,0 +1,164 @@
+import 'package:fincy/app/app.dart';
+import 'package:fincy/app/auth/auth_state.dart';
+import 'package:fincy/app/notification_ingest.dart';
+import 'package:fincy/platform/contract.g.dart';
+import 'package:fincy_engine/fincy_engine.dart' show FincyEngine, LedgerEntry;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_host_api.dart';
+import '../support/shell_harness.dart';
+
+NotificationMsg _gpay(String key) => NotificationMsg(
+  key: key,
+  packageName: 'com.google.android.apps.nbu.paisa.user',
+  title: 'Paid ₹499 to Swiggy',
+  text: 'Payment successful',
+  postedAtMillis: DateTime.utc(2026, 12, 8, 4, 30).millisecondsSinceEpoch,
+);
+
+Future<List<LedgerEntry>> _ledger(
+  WidgetTester tester,
+  FincyEngine engine,
+) async => (await tester.runAsync(() => engine.watchLedger().first))!;
+
+Future<void> _real(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 150)),
+  );
+  await tester.pump(const Duration(seconds: 1));
+}
+
+void _resume(WidgetTester tester) {
+  for (final s in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(s);
+  }
+}
+
+ProviderContainer _container(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(FincyApp)));
+
+void main() {
+  shellTest('drain on resume ingests and clears', (tester) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: [])
+      ..notificationAccess = true
+      ..notificationQueue.add(_gpay('k1'));
+    await pumpApp(tester, engine, host: host, importOnOpen: true);
+    await _real(tester);
+    expect(host.notificationQueue, isEmpty);
+    expect(host.drainLimits, isNotEmpty);
+    expect(await _ledger(tester, engine), hasLength(1));
+    expect(_container(tester).read(notificationAccessProvider), true);
+
+    host.notificationQueue.add(
+      NotificationMsg(
+        key: 'k2',
+        packageName: 'com.google.android.apps.nbu.paisa.user',
+        title: 'Paid ₹120 to Cafe',
+        text: 'Payment successful',
+        postedAtMillis: DateTime.utc(2026, 12, 8, 6).millisecondsSinceEpoch,
+      ),
+    );
+    _resume(tester);
+    await _real(tester);
+    expect(host.notificationQueue, isEmpty);
+    // The gate patterns went down so the listener can use them while closed.
+    expect(host.policies, isNotEmpty);
+    expect(await _ledger(tester, engine), hasLength(2));
+  });
+
+  shellTest('a queue bigger than one batch is drained in batches', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: [])
+      ..notificationAccess = true
+      ..notificationQueue.addAll([for (var i = 0; i < 120; i++) _gpay('k$i')]);
+    await pumpApp(tester, engine, host: host, importOnOpen: true);
+    await _real(tester);
+    expect(host.notificationQueue, isEmpty);
+    expect(host.drainLimits.length, greaterThanOrEqualTo(2));
+  });
+
+  shellTest('no access shows nothing and leaves the queue alone', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: [])..notificationQueue.add(_gpay('k1'));
+    await pumpApp(tester, engine, host: host, importOnOpen: true);
+    await _real(tester);
+    expect(host.drainLimits, isEmpty);
+    expect(await _ledger(tester, engine), isEmpty);
+    expect(_container(tester).read(notificationAccessProvider), false);
+  });
+
+  shellTest('iPhone never asks the host', (tester) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: [])..notificationAccess = true;
+    await pumpApp(
+      tester,
+      engine,
+      host: host,
+      importOnOpen: true,
+      platform: TargetPlatform.iOS,
+    );
+    await _real(tester);
+    final c = _container(tester);
+    expect(c.read(notificationAccessProvider), false);
+    await c.read(notificationAccessProvider.notifier).sync();
+    expect(host.drainLimits, isEmpty);
+    expect(host.policies, isEmpty);
+  });
+
+  shellTest('nothing is read while signed out', (tester) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: [])
+      ..notificationAccess = true
+      ..notificationQueue.add(_gpay('k1'));
+    await pumpApp(
+      tester,
+      engine,
+      host: host,
+      importOnOpen: true,
+      initialLocation: '/signin',
+      settle: false,
+      overrides: [
+        initialAuthStateProvider.overrideWithValue(const SignedOut()),
+      ],
+    );
+    await _real(tester);
+    expect(host.drainLimits, isEmpty);
+    expect(host.notificationQueue, hasLength(1));
+  });
+
+  shellTest('a host failure is swallowed', (tester) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: [])
+      ..notificationAccess = true
+      ..drainFails = true
+      ..notificationQueue.add(_gpay('k1'));
+    await pumpApp(tester, engine, host: host, importOnOpen: true);
+    await _real(tester);
+    expect(tester.takeException(), isNull);
+    expect(host.notificationQueue, hasLength(1));
+  });
+
+  shellTest('openSettings goes to the host', (tester) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: []);
+    await pumpApp(tester, engine, host: host, importOnOpen: true);
+    await _container(
+      tester,
+    ).read(notificationAccessProvider.notifier).openSettings();
+    expect(host.notificationSettingsOpened, 1);
+  });
+}

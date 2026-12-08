@@ -4917,5 +4917,77 @@
         "type": "String"
       }
     }
+  },
+  "notifAccessTitle": "Read payment app notifications",
+  "@notifAccessTitle": {
+    "description": "Title of the notification-access disclosure screen shown before the system Notification access screen."
+  },
+  "notifAccessReadsHead": "Reads",
+  "@notifAccessReadsHead": {
+    "description": "Notification-access disclosure: heading of what is read."
+  },
+  "notifAccessReads": "Fincy reads notifications from payment and bank apps on this phone, such as Google Pay, PhonePe, Paytm and your bank's app, to catch payments that have no SMS.",
+  "@notifAccessReads": {
+    "description": "Notification-access disclosure: what is read."
+  },
+  "notifAccessNeverHead": "Never reads",
+  "@notifAccessNeverHead": {
+    "description": "Notification-access disclosure: heading of what is not read."
+  },
+  "notifAccessIgnores": "It ignores every other app, your chats, and one-time passwords (OTPs). It does not read SMS this way.",
+  "@notifAccessIgnores": {
+    "description": "Notification-access disclosure: what is ignored."
+  },
+  "notifAccessStays": "The text of notifications never leaves your phone. You can switch this off any time in Android settings.",
+  "@notifAccessStays": {
+    "description": "Notification-access disclosure: where the text stays and how to stop."
+  },
+  "notifAccessAllow": "Allow notification access",
+  "@notifAccessAllow": {
+    "description": "Notification-access disclosure: the button that opens Android Notification access."
+  },
+  "notifAccessNotNow": "Not now",
+  "@notifAccessNotNow": {
+    "description": "Notification-access disclosure: the button that skips the step."
+  },
+  "notifAccessOpenNote": "Android opens a settings screen. Switch Fincy on there, then come back.",
+  "@notifAccessOpenNote": {
+    "description": "Notification-access disclosure: what happens after the button."
+  },
+  "notifAccessChipPay": "Payment apps",
+  "@notifAccessChipPay": {
+    "description": "Notification-access disclosure: ring chip for what is read."
+  },
+  "notifAccessChipBank": "Bank apps",
+  "@notifAccessChipBank": {
+    "description": "Notification-access disclosure: ring chip for what is read."
+  },
+  "settingsPaymentNotifications": "Payment app notifications",
+  "@settingsPaymentNotifications": {
+    "description": "Settings row and screen title for reading payment-app notifications."
+  },
+  "settingsPaymentNotificationsOn": "On",
+  "@settingsPaymentNotificationsOn": {
+    "description": "Settings row: notification access is on."
+  },
+  "settingsPaymentNotificationsOff": "Off",
+  "@settingsPaymentNotificationsOff": {
+    "description": "Settings row: notification access is off."
+  },
+  "settingsPaymentNotificationsIntro": "Fincy can read notifications from payment and bank apps on this phone, such as Google Pay, PhonePe and your bank, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.",
+  "@settingsPaymentNotificationsIntro": {
+    "description": "Settings screen: what notification access does."
+  },
+  "settingsPaymentNotificationsStatusOn": "Notification access is on",
+  "@settingsPaymentNotificationsStatusOn": {
+    "description": "Settings screen: status row when access is on."
+  },
+  "settingsPaymentNotificationsStatusOff": "Notification access is off",
+  "@settingsPaymentNotificationsStatusOff": {
+    "description": "Settings screen: status row when access is off."
+  },
+  "settingsPaymentNotificationsOpen": "Open Android settings",
+  "@settingsPaymentNotificationsOpen": {
+    "description": "Settings screen: button that opens Android Notification access."
   }
 }
