@@ -186,3 +186,11 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 
 - **Trap:** `m.createTable(txnClassification)` in the `from < 4` step creates the table with every column the code has today. A later step that adds a column to it (`from < 8`) then fails on a real upgrade from v3 or older with `duplicate column name`, and the `to = 4` migration test fails with "Schema does not match".
 - **Fix:** a table that a later step alters is created in its old step from the SQL of the version it was introduced in (see the `from < 4` step in `database.dart`). A table no later step alters can use `createTable`. The `v1 to vN` migration test catches this.
+
+## Google Sign-In 7.x: disconnect after a restart and the account-less client (2026-12-08)
+
+- **Trap 1:** `GoogleSignIn.instance.disconnect()` on Android revokes only the accounts the plugin has cached in memory this run. After an app restart nothing is cached, so unlink revoked nothing and the error looked like success.
+- **Fix 1:** `GoogleGmailAuthorizer.revoke` first rebuilds the account with `attemptLightweightAuthentication()` (the picker via `authenticate` only on the Unlink screen), checks its address is the linked one, then `disconnect()`. If that cannot be confirmed, unlink still clears local state and the app tells the user to remove Fincy at myaccount.google.com/permissions. Never promise a revoke the app cannot confirm.
+- **Trap 2:** `GoogleSignIn.instance.authorizationClient` has no account. With several Google accounts on the phone it can return null or a token for another mailbox, and a sync would read the wrong one.
+- **Fix 2:** get the account (`attemptLightweightAuthentication()`), compare its address with the stored linked one without case, then use `account.authorizationClient`. `GmailAuthorizer.silentToken(email)` returns the grant with its address and `GmailSync` checks it again; a mismatch is "Reconnect Gmail", never a sync.
+- **Also:** `ensureGoogleSignIn` forgets a failed `initialize()`, so a later call retries; a 403 `accessNotConfigured` or `insufficientPermissions` is the `Unreachable` state, not a reconnect loop.

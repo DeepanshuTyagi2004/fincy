@@ -230,4 +230,59 @@ void main() {
       expect(again.parsed, 1);
     },
   );
+
+  Future<int> emailEventCount() async =>
+      (await engine.database
+              .customSelect(
+                "SELECT COUNT(*) AS n FROM source_events WHERE channel = 'email'",
+              )
+              .getSingle())
+          .read<int>('n');
+
+  test('unlinking forgets email events that no transaction uses', () async {
+    final fixtures = loadEmailFixtures();
+    final emailOnly = fixtures.firstWhere(
+      (f) => f['name'] == 'hdfc_email_upi_debit',
+    );
+    await engine.ingestEmails([
+      emailFromFixture(emailOnly),
+      // A bank sender, a payment word, nothing a template reads: unknown.
+      emailOf(
+        id: 'odd',
+        body:
+            'UPI Payment of Rs. 105 to ACME has failed. Any debited amount has been refunded to A/c XX4321.',
+        at: at,
+      ),
+    ]);
+    await engine.ingest([
+      smsOf(
+        'Rs.77 spent on HDFC Bank Card x4321 at CAFE on 2026-12-08:09:50:00.',
+        DateTime.utc(2026, 12, 8, 4, 20),
+      ),
+    ]);
+    expect(await emailEventCount(), greaterThan(1));
+
+    await engine.deleteEmailOnlyTransactions();
+
+    expect(await emailEventCount(), 0);
+    expect(await ledger(), hasLength(1));
+    final again = await engine.ingestEmails([emailFromFixture(emailOnly)]);
+    expect(again.parsed, 1);
+  });
+
+  test('knownEmailIds lists the ids already read, only email ones', () async {
+    final fixtures = loadEmailFixtures();
+    await engine.ingestEmails([
+      emailFromFixture(fixtures[0], id: 'a'),
+      emailFromFixture(fixtures[1], id: 'b'),
+    ]);
+    await engine.ingest([
+      smsOf(
+        'Rs.77 spent on HDFC Bank Card x4321 at CAFE on 2026-12-08:09:50:00.',
+        DateTime.utc(2026, 12, 8, 4, 20),
+      ),
+    ]);
+    expect(await engine.knownEmailIds(['a', 'b', 'c']), {'a', 'b'});
+    expect(await engine.knownEmailIds(const []), isEmpty);
+  });
 }

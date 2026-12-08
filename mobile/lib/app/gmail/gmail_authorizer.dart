@@ -18,13 +18,17 @@ abstract interface class GmailAuthorizer {
   /// [GmailLinkCancelled] when they back out.
   Future<GmailGrant> link();
 
-  /// An access token without any screen, or null when Google needs the user
-  /// again (consent revoked or expired).
-  Future<String?> silentToken();
+  /// A short-lived access token for the mailbox [email] without any screen,
+  /// with the address it belongs to. Null when Google needs the user again
+  /// (consent revoked or expired, or [email] is not signed in on the phone).
+  Future<GmailGrant?> silentToken(String email);
 
   /// Drops a token Gmail refused from Google's local cache.
   Future<void> invalidate(String token);
 
-  /// Revokes the consent at Google and signs the account out of the plugin.
-  Future<void> revoke();
+  /// Revokes the consent of [email] at Google and signs the plugin out.
+  /// Rebuilds the account first, since a restarted app has none cached; with
+  /// [interactive] it may show the account picker when that fails. True only
+  /// when Google confirmed the revoke.
+  Future<bool> revoke(String email, {required bool interactive});
 }

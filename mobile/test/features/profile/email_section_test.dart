@@ -144,6 +144,18 @@ void main() {
       expect(rig.auth.links, 1);
     });
 
+    shellTest('a Gmail the app cannot use is not a reconnect', (tester) async {
+      final rig = await _open(tester);
+      rig
+          .container(tester)
+          .read(gmailStateProvider.notifier)
+          .set(Unreachable('asha@example.com', _lastSync));
+      await tester.pumpAndSettle();
+      expect(find.textContaining("can't be reached right now"), findsOneWidget);
+      expect(_button('Reconnect Gmail'), findsNothing);
+      expect(_button('Sync now'), findsOneWidget);
+    });
+
     shellTest('offline says it will retry', (tester) async {
       final rig = await _open(tester);
       rig
@@ -234,6 +246,25 @@ void main() {
       expect(
         await tester.runAsync(() => rig.engine.watchLedger().first),
         hasLength(1),
+      );
+    });
+
+    shellTest('an unconfirmed revoke tells the user to finish it', (
+      tester,
+    ) async {
+      final rig = await _open(tester);
+      rig.auth.revoked = false;
+      await tester.ensureVisible(_button('Unlink Gmail'));
+      await tester.tap(_button('Unlink Gmail'));
+      await tester.pumpAndSettle();
+      await tester.tap(_button('Unlink'));
+      await _real(tester);
+      await tester.pump();
+      expect(rig.state(tester), isA<NotLinked>());
+      expect(rig.auth.revokeInteractive, isTrue);
+      expect(
+        find.textContaining('myaccount.google.com/permissions'),
+        findsOneWidget,
       );
     });
 

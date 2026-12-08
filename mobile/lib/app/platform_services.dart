@@ -23,8 +23,17 @@ Future<void>? _googleInit;
 
 /// Starts the Google Sign-In plugin once for the process. Sign-in and the
 /// Gmail link share it: `initialize` must not run twice.
-Future<void> ensureGoogleSignIn() =>
-    _googleInit ??= GoogleSignIn.instance.initialize();
+Future<void> ensureGoogleSignIn() => _googleInit ??= _initGoogle();
+
+/// A failed `initialize` is forgotten, so the next call tries again.
+Future<void> _initGoogle() async {
+  try {
+    await GoogleSignIn.instance.initialize();
+  } on Object {
+    _googleInit = null;
+    rethrow;
+  }
+}
 
 /// The real sign-in providers. Platform glue only: every call needs a device
 /// and the owner's Firebase and Truecaller config, so it is not unit tested;
@@ -327,13 +336,36 @@ class GoogleGmailAuthorizer implements GmailAuthorizer {
     }
   }
 
-  @override
-  Future<String?> silentToken() async {
+  /// The signed-in account whose address is [email] (any case), or null.
+  /// The plugin's account-less authorization client may answer for another
+  /// Google account on the phone, so the account is rebuilt first and
+  /// checked. With [interactive] the picker may show when that finds none.
+  Future<GoogleSignInAccount?> _account(
+    String email, {
+    required bool interactive,
+  }) async {
     await ensureGoogleSignIn();
+    bool same(GoogleSignInAccount? a) =>
+        a != null && a.email.toLowerCase() == email.toLowerCase();
+    final quiet = await GoogleSignIn.instance
+        .attemptLightweightAuthentication();
+    if (same(quiet)) return quiet;
+    if (!interactive) return null;
+    final asked = await GoogleSignIn.instance.authenticate(scopeHint: _scopes);
+    return same(asked) ? asked : null;
+  }
+
+  @override
+  Future<GmailGrant?> silentToken(String email) async {
     try {
-      final authz = await GoogleSignIn.instance.authorizationClient
-          .authorizationForScopes(_scopes);
-      return authz?.accessToken;
+      final account = await _account(email, interactive: false);
+      if (account == null) return null;
+      final authz = await account.authorizationClient.authorizationForScopes(
+        _scopes,
+      );
+      return authz == null
+          ? null
+          : GmailGrant(account.email, authz.accessToken);
     } on GoogleSignInException {
       return null;
     }
@@ -348,8 +380,16 @@ class GoogleGmailAuthorizer implements GmailAuthorizer {
   }
 
   @override
-  Future<void> revoke() async {
-    await ensureGoogleSignIn();
-    await GoogleSignIn.instance.disconnect();
+  Future<bool> revoke(String email, {required bool interactive}) async {
+    try {
+      // After an app restart the plugin has no account cached, and on Android
+      // `disconnect` only revokes cached accounts: rebuild it first.
+      final account = await _account(email, interactive: interactive);
+      if (account == null) return false;
+      await GoogleSignIn.instance.disconnect();
+      return true;
+    } on Object {
+      return false;
+    }
   }
 }

@@ -283,6 +283,15 @@ class FincyDatabase extends _$FincyDatabase {
       if (entry.value.every((c) => c == Channel.email)) entry.key,
   ];
 
+  /// Deletes the email events that no transaction uses.
+  Future<void> deleteUnusedEmailEvents() async {
+    final used = selectOnly(txnEvents)..addColumns([txnEvents.eventId]);
+    await (delete(sourceEvents)..where(
+          (e) => e.channel.equals(Channel.email.name) & e.id.isNotInQuery(used),
+        ))
+        .go();
+  }
+
   /// Deletes [ids] with their events, classification, decisions and scan
   /// match. An event is only deleted with the transaction it belongs to.
   Future<void> deleteTransactions(List<int> ids) async {
