@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/profile_harness.dart' show containerOf;
 import '../support/shell_harness.dart';
 
 PeriodSummary _sum(int spend, List<int> days) => PeriodSummary(
@@ -93,6 +94,10 @@ Future<void> _open(
   List<PatternCandidate> patterns = const [],
   DateTime? now,
   List<Override> overrides = const [],
+  Future<CompareResult> Function()? compareRead,
+  Future<List<TopSpend>> Function()? topRead,
+  Future<SavingsReport> Function()? reportRead,
+  Future<List<List<Paise>>> Function()? heatRead,
 }) async {
   final engine = await openEngine(tester);
   await pumpApp(
@@ -102,13 +107,21 @@ Future<void> _open(
     now: now,
     overrides: [
       compareProvider.overrideWith(
-        (ref, q) async => compare ?? _compare(800000, 1000000),
+        (ref, q) =>
+            compareRead?.call() ??
+            Future.value(compare ?? _compare(800000, 1000000)),
       ),
       topSpendsProvider.overrideWith(
-        (ref) async => top ?? [_top('Swiggy', 40000, 1, 7)],
+        (ref) =>
+            topRead?.call() ??
+            Future.value(top ?? [_top('Swiggy', 40000, 1, 7)]),
       ),
-      savingsReportProvider.overrideWith((ref) async => report ?? _report()),
-      spendHeatmapProvider.overrideWith((ref) async => heat ?? _heat()),
+      savingsReportProvider.overrideWith(
+        (ref) => reportRead?.call() ?? Future.value(report ?? _report()),
+      ),
+      spendHeatmapProvider.overrideWith(
+        (ref) => heatRead?.call() ?? Future.value(heat ?? _heat()),
+      ),
       patternsProvider.overrideWith((ref) => Stream.value(patterns)),
       ...overrides,
     ],
@@ -286,5 +299,73 @@ void main() {
     expect(find.byKey(const ValueKey('pace-pill')), findsNothing);
     expect(find.text('SAVE MORE'), findsNothing);
     expect(find.byKey(const ValueKey('entry-compare')), findsNothing);
+  });
+
+  shellTest('top spends: a failed read offers a retry that reads again', (
+    tester,
+  ) async {
+    var calls = 0;
+    await _open(
+      tester,
+      topRead: () async {
+        if (calls++ == 0) throw StateError('read failed');
+        return [_top('Swiggy', 40000, 1, 7)];
+      },
+    );
+    await _see(tester, find.text('Could not add up this month'));
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not add up this month'), findsNothing);
+    expect(find.byKey(const ValueKey('pace-pill')), findsOneWidget);
+  });
+
+  shellTest('entry tiles: a failed read offers a retry that reads again', (
+    tester,
+  ) async {
+    var calls = 0;
+    await _open(
+      tester,
+      reportRead: () async {
+        if (calls++ == 0) throw StateError('read failed');
+        return _report();
+      },
+    );
+    final error = find.text('Could not add up this month');
+    await _see(tester, error);
+    await tester.tap(find.text('Try again').last);
+    await tester.pumpAndSettle();
+    expect(error, findsNothing);
+    await _see(tester, find.byKey(const ValueKey('entry-habits')));
+    expect(find.text('No savings tips yet'), findsOneWidget);
+  });
+
+  shellTest('entry tiles: a saving rate with no reach shows the rate alone', (
+    tester,
+  ) async {
+    await _open(tester, report: _report(tips: 1, monthly: 100000, rate: 12));
+    await _see(tester, find.byKey(const ValueKey('entry-habits')));
+    expect(find.text('12%'), findsOneWidget);
+  });
+
+  shellTest('entry tiles: the pictures repaint when the data changes', (
+    tester,
+  ) async {
+    var days = [100000, 0, 770000];
+    var heat = _heat();
+    await _open(
+      tester,
+      compareRead: () async => _compare(870000, 1000000, days: days),
+      heatRead: () async => heat,
+    );
+    final tile = find.byKey(const ValueKey('entry-compare'));
+    await _see(tester, tile);
+    days = [5000, 900000, 0];
+    heat = _heat(spent: false);
+    containerOf(tester)
+      ..invalidate(compareProvider)
+      ..invalidate(spendHeatmapProvider);
+    await tester.pumpAndSettle();
+    expect(find.text('No payments to chart yet'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

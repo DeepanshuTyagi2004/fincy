@@ -51,6 +51,12 @@ const _excluded = {
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/scan_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/insights_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/txn_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/save_more_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
 };
 
 /// Generated output left out of the gate, by path prefix, each with its reason.

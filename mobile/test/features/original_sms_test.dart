@@ -39,7 +39,9 @@ void main() {
         tester,
         engine,
         initialLocation: '/txn/1',
-        overrides: [ledgerOf([e])],
+        overrides: [
+          ledgerOf([e]),
+        ],
       );
     }
 
@@ -48,7 +50,9 @@ void main() {
     ) async {
       await show(
         tester,
-        bare(peer: const TransferPeer(bank: 'HDFC', last4: '6033')),
+        bare(
+          peer: const TransferPeer(bank: 'HDFC', last4: '6033'),
+        ),
       );
       expect(find.text('From your HDFC account ••6033'), findsOneWidget);
     });

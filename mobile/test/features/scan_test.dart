@@ -10,7 +10,8 @@ import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/lock/app_lock.dart';
 import 'package:fincy/features/lock/lock_page.dart';
 import 'package:fincy/features/profile/profile_frame.dart';
-import 'package:fincy/features/profile/settings_extra_pages.dart' show ScanSection;
+import 'package:fincy/features/profile/settings_extra_pages.dart'
+    show ScanSection;
 import 'package:fincy/features/scan/gesture_guide_page.dart';
 import 'package:fincy/features/shell/chooser.dart';
 import 'package:fincy/features/scan/scan_camera.dart';

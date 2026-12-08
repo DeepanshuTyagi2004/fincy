@@ -12,6 +12,7 @@ import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/widgets/list_row.dart';
+import 'package:fincy/widgets/pill.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -204,6 +205,23 @@ void main() {
       );
       expect(find.text('You have Premium.'), findsOneWidget);
       expect(find.text('Upgrade to Premium'), findsNothing);
+    });
+
+    shellTest('Settings shows the Premium plan pill', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(
+        tester,
+        engine,
+        location: '/settings',
+        overrides: [
+          entitlementProvider.overrideWithValue(
+            const Entitlement(premium: true),
+          ),
+        ],
+      );
+      expect(find.widgetWithText(FincyPill, 'Premium'), findsOneWidget);
+      expect(find.text('Free'), findsNothing);
     });
 
     shellTest('an unknown section is not found', (tester) async {

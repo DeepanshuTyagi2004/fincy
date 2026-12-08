@@ -418,9 +418,7 @@ void main() {
         initialLocation: '/insights/save',
         reducedMotion: true,
         size: const Size(390, 1600),
-        overrides: [
-          settledProvider.overrideWith((ref) => Stream.value(true)),
-        ],
+        overrides: [settledProvider.overrideWith((ref) => Stream.value(true))],
       );
       expect(find.text('Fewer food delivery orders'), findsOneWidget);
       await tester.tap(find.text('Not for me'));

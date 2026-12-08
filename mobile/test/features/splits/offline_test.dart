@@ -262,6 +262,43 @@ void main() {
       expect(((saved as Map)['entries']! as List).single['paise'], 30000);
     });
 
+    shellTest('a group split retries the group after a failed read', (
+      tester,
+    ) async {
+      final api = splitsApi()
+        ..reply('GET', '/v1/groups/$flatId', [
+          const FakeReply(500, {}),
+          FakeReply(200, groupDetail()),
+        ]);
+      await openSplits(tester, api, location: '/split/new');
+      await _tap(tester, _chip('Flat 302'));
+      expect(find.byType(UnreachableState), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.byType(UnreachableState), findsNothing);
+      expect(find.text('Save split'), findsOneWidget);
+    });
+
+    shellTest('the Splits tab retries the server part beside device '
+        'balances', (tester) async {
+      var down = true;
+      final api = splitsApi()
+        ..on(
+          'GET',
+          '/v1/balances',
+          (_) => down
+              ? const FakeReply(500, {'error': 'x'})
+              : const FakeReply(200, []),
+        );
+      await openSplits(tester, api, keys: await keysWithKabir());
+      expect(find.text('Kabir Shah'), findsOneWidget);
+      expect(find.byType(UnreachableState), findsOneWidget);
+      down = false;
+      await _tap(tester, find.text('Try again'));
+      expect(find.byType(UnreachableState), findsNothing);
+      expect(find.text('Kabir Shah'), findsOneWidget);
+    });
+
     shellTest('a group split needs the group: its failure shows the state '
         'alone', (tester) async {
       final api = splitsApi()

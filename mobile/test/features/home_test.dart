@@ -22,6 +22,8 @@ import 'package:fincy/widgets/pill.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show AsyncData, AsyncError, AsyncLoading;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -698,6 +700,59 @@ void main() {
         overrides: [ledgerProvider.overrideWith((ref) => const Stream.empty())],
       );
       expect(find.text('Loading your transactions'), findsOneWidget);
+    });
+
+    shellTest('the week card waits in a card of its own', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        overrides: [weekSpendProvider.overrideWithValue(const AsyncLoading())],
+      );
+      expect(find.text('Loading your transactions'), findsOneWidget);
+      expect(find.byType(WeekCard), findsNothing);
+    });
+
+    shellTest('a failed week offers a retry that reads the ledger again', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      var calls = 0;
+      await pumpApp(
+        tester,
+        engine,
+        size: _tall,
+        overrides: [
+          weekSpendProvider.overrideWith((ref) {
+            ref.watch(ledgerProvider);
+            return calls++ == 0
+                ? AsyncError<WeekSpend>(StateError('boom'), StackTrace.empty)
+                : const AsyncData<WeekSpend>((
+                    perDay: [
+                      Paise(0),
+                      Paise(0),
+                      Paise(0),
+                      Paise(0),
+                      Paise(0),
+                      Paise(0),
+                      Paise(0),
+                    ],
+                    todayIndex: 1,
+                    lastWeekSoFar: Paise(0),
+                    peakPayees: <String>[],
+                  ));
+          }),
+        ],
+      );
+      expect(find.text('Could not load your transactions'), findsOneWidget);
+      expect(find.byType(WeekCard), findsNothing);
+      await tester.ensureVisible(find.text('Try again'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Could not load your transactions'), findsNothing);
+      expect(find.byType(WeekCard), findsOneWidget);
     });
 
     shellTest('empty on Android without SMS access offers to allow it', (
