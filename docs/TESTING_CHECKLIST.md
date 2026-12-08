@@ -91,6 +91,13 @@ For each supported bank or provider template:
 - [ ] **Any engine change:** run the full app suite too (`flutter test` in `mobile/`), not only `dart test` in the engine.
 - [ ] **Bank requests (backend):** length 2-80, 5 per user per day, rows removed by account delete.
 
+## Scan to pay (unit and integration tests)
+- [ ] **QR tampering:** UPI URI with a repeated key, mixed-case key, control character, userinfo or a non-`upi` scheme is rejected; Bharat QR with a bad or missing CRC is rejected; a valid one parses and the original URI is forwarded byte for byte.
+- [ ] **Scan retention:** matched scans are kept; unmatched scans expire after 2 hours and are deleted after 90 days; precedence userTxn > userRule > transfer > scan > merchant > pattern > keyword; schema v4 to v5 upgrade.
+- [ ] **Lock path:** while locked, the scan route opens and every other route redirects to `/lock`; closing the scanner while locked goes to `/lock`, not Home.
+- [ ] **Hand-off:** Android `openUpiPayment` and the iOS handler accept only `upi://` (and show a chooser when there is no default UPI app); the tile and shortcut launch the scan route once and do not reopen it on activity recreation.
+- [ ] **Permission states:** camera granted, denied, permanently denied and no camera hardware each show the right screen; the gallery route works without any permission.
+
 ## UI (widget tests)
 - [ ] Each screen and shared component: safe-area padding, text scale 2.0, 320 × 568 dp, dark theme, keyboard open, every data state, long text and a very large amount — no overflow (`UI_RULES.md` §6).
 - [ ] Token test (`test/app/no_raw_style_test.dart`): no raw colours, font sizes, durations or numbers other than 0, 1 and infinity outside `lib/app/theme/`.
@@ -123,6 +130,7 @@ These behaviours depend on real OS and OEM behaviour that unit and integration t
 - [ ] Large inbox (10k+ SMS): scan time, memory, and no ANR.
 - [ ] Dual-SIM device.
 - [ ] Minimum supported Android version and the latest version.
+- [ ] Scan to pay: the side-key binding (Samsung, Nothing), the Quick Settings tile and the `fincy://scan` shortcut each open the scanner; camera permission prompt (grant, deny, don't ask again, revoke in settings); the system photo picker with a UPI QR screenshot; a real UPI QR hands off to the default UPI app and to the chooser when none is set; locked phone and locked app both go to the lock on close.
 
 
 ### iOS

@@ -30,7 +30,7 @@ String? authRedirect(AuthState auth, String location) => switch (auth) {
         ? null
         : step.path,
   // The scanner shows no financial data, so it opens behind the lock; it
-  // reaches nothing else (closing it goes home, and home goes to the lock).
+  // reaches nothing else (closing it while locked goes straight to the lock).
   Locked() =>
     location == Routes.lock || location == Routes.scan ? null : Routes.lock,
   Ready() =>

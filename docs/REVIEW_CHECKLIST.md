@@ -54,6 +54,13 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] **Pattern or transfer detector:** pure and deterministic; covered by two synthetic users (one it must fire for, one it must not); a pattern's decision stays in `pattern_candidates`; account digits compared by suffix; the user's decision beats the rule.
 - [ ] Engine behaviour changes were checked against the full app suite as well as the engine suite.
 
+## Scan to pay (`GOOGLE_PLAY_COMPLIANCE.md` §3.2, `SECURITY.md` §8)
+- [ ] **Lock path:** the scan route is the only route open while locked, shows no financial data, and every way out while locked lands on `/lock` (never Home).
+- [ ] **QR parsing:** tampered QRs are rejected (repeated keys, control characters, userinfo, bad or missing CRC); the original URI is forwarded unchanged; the payee name is never taken from anything but the parsed QR.
+- [ ] **Hand-off:** only `upi://` leaves the app, guarded on the native side (Android and iOS), not only in Dart.
+- [ ] **Permissions:** `CAMERA` asked at the first scan only; `uses-feature camera required=false`; no storage or media permission added; gallery goes through the system photo picker.
+- [ ] **Privacy:** no image is stored, logged or sent; `scan_intents` stays on the phone and is covered by the retention rule and `wipe()`.
+
 ## Android and platform
 - [ ] Platform channel contracts are typed and versioned, and both the Kotlin and Dart sides are updated. The contract changes only in `pigeons/platform_contract.dart`, and the generated output is regenerated (`dart run tool/gen_contract.dart --check` passes). `lib/platform/contract.g.dart` is never hand-edited or `dart format`ted.
 - [ ] The BroadcastReceiver does minimal work and hands off to WorkManager.
