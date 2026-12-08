@@ -125,7 +125,7 @@ void main() {
         of(const ApiException(429, code: 'rate_limited')),
         InviteFailure.rateLimited,
       );
-      expect(of(const ApiException.network()), InviteFailure.offline);
+      expect(of(const ApiException.offline()), InviteFailure.offline);
       expect(
         of(const ApiException(404, code: 'not_found')),
         InviteFailure.failed,

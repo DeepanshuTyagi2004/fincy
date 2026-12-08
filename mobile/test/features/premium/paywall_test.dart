@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/premium/store_service.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
@@ -7,6 +9,8 @@ import 'package:fincy/widgets/orb.dart';
 import 'package:fincy/widgets/satellite.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/premium_support.dart';
@@ -19,12 +23,14 @@ Future<PremiumRig> _open(
   WidgetTester tester, {
   bool storeUp = true,
   bool premium = false,
+  Entitlement? plan,
+  http.Client? client,
   bool dark = true,
   bool reduced = true,
   double textScale = 1,
   Size size = const Size(390, 844),
 }) async {
-  final rig = await PremiumRig.create();
+  final rig = await PremiumRig.create(client: client);
   rig.store.available = storeUp;
   final engine = await openEngine(tester);
   await pumpApp(
@@ -40,6 +46,7 @@ Future<PremiumRig> _open(
     overrides: [
       ...rig.screenOverrides(),
       if (premium) entitlementProvider.overrideWithValue(_premium),
+      if (plan != null) entitlementProvider.overrideWithValue(plan),
     ],
   );
   return rig;
@@ -245,6 +252,33 @@ void main() {
       await shows(
         StorePurchaseStatus.error,
         'The purchase did not go through. Try again, or restore purchases.',
+      );
+    });
+
+    shellTest('offline buy says No internet', (tester) async {
+      final rig = await _open(
+        tester,
+        client: MockClient((_) async => throw const SocketException('off')),
+      );
+      await tester.tap(find.byKey(const ValueKey('paywall-buy')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('No internet. Connect to the internet and try again.'),
+        findsOneWidget,
+      );
+      expect(rig.store.bought, isEmpty);
+    });
+
+    shellTest('Free only because Premium cannot be confirmed says so', (
+      tester,
+    ) async {
+      await _open(tester, plan: Entitlement.unconfirmedFree);
+      expect(
+        find.text(
+          "Fincy can't confirm your Premium right now. "
+          'Connect to the internet to check.',
+        ),
+        findsOneWidget,
       );
     });
 

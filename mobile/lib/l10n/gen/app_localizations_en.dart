@@ -1721,6 +1721,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paywallCancelled => 'Purchase cancelled. You were not charged.';
 
   @override
+  String get stateReadingTitle => 'Reading your messages';
+
+  @override
+  String get stateReadingMessage =>
+      'Totals appear when Fincy has read them all.';
+
+  @override
+  String get stateOfflineTitle => 'No internet';
+
+  @override
+  String get stateOfflineMessage => 'Connect to the internet and try again.';
+
+  @override
+  String get stateUnreachableTitle => 'Can\'t reach Fincy';
+
+  @override
+  String get stateUnreachableMessage =>
+      'Fincy\'s servers aren\'t answering. Try again in a little while.';
+
+  @override
+  String get stateRetry => 'Try again';
+
+  @override
+  String get paywallOffline =>
+      'No internet. Connect to the internet and try again.';
+
+  @override
+  String get paywallUnconfirmed =>
+      'Fincy can\'t confirm your Premium right now. Connect to the internet to check.';
+
+  @override
   String get paywallError =>
       'The purchase did not go through. Try again, or restore purchases.';
 

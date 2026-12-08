@@ -1,3 +1,4 @@
+import 'package:fincy/app/api/api_exception.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -186,6 +187,9 @@ void main() {
           actionLabel: 'Allow SMS access',
           onAction: _noop,
         ),
+        const ReadingState(),
+        const OfflineState(onRetry: _noop),
+        const UnreachableState(onRetry: _noop),
       ];
       for (final state in states) {
         await pumpFincy(
@@ -202,6 +206,69 @@ void main() {
       }
     });
   }
+
+  group('network states', () {
+    Future<int> retries(WidgetTester tester, Object error) async {
+      var n = 0;
+      await pumpFincy(
+        tester,
+        Scaffold(
+          body: networkErrorStateFor(
+            error,
+            onRetry: () => n++,
+            fallbackTitle: 'Could not load',
+            fallbackMessage: 'Something went wrong.',
+          ),
+        ),
+      );
+      await tester.tap(find.text('Try again'));
+      return n;
+    }
+
+    testWidgets('offline shows No internet', (tester) async {
+      expect(await retries(tester, const ApiException.offline()), 1);
+      expect(find.text('No internet'), findsOneWidget);
+      expect(
+        find.text('Connect to the internet and try again.'),
+        findsOneWidget,
+      );
+      expect(find.text("Can't reach Fincy"), findsNothing);
+    });
+
+    testWidgets("a timeout and a 500 show Can't reach Fincy", (tester) async {
+      for (final e in const [ApiException.unreachable(), ApiException(500)]) {
+        expect(await retries(tester, e), 1);
+        expect(find.text("Can't reach Fincy"), findsOneWidget);
+        expect(
+          find.text(
+            "Fincy's servers aren't answering. Try again in a little while.",
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('No internet'), findsNothing);
+      }
+    });
+
+    testWidgets("anything else falls back to the caller's words", (
+      tester,
+    ) async {
+      for (final e in [const ApiException(401), StateError('x')]) {
+        expect(await retries(tester, e), 1);
+        expect(find.text('Could not load'), findsOneWidget);
+        expect(find.text('No internet'), findsNothing);
+        expect(find.text("Can't reach Fincy"), findsNothing);
+      }
+    });
+
+    testWidgets('ReadingState explains the wait', (tester) async {
+      await pumpFincy(tester, Scaffold(body: ReadingState(key: UniqueKey())));
+      expect(find.text('Reading your messages'), findsOneWidget);
+      expect(
+        find.text('Totals appear when Fincy has read them all.'),
+        findsOneWidget,
+      );
+    });
+  });
 }
 
 void _noop() {}

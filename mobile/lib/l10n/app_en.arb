@@ -1789,6 +1789,42 @@
   "@paywallCancelled": {
     "description": "Status after the user cancelled."
   },
+  "stateReadingTitle": "Reading your messages",
+  "@stateReadingTitle": {
+    "description": "Title shown instead of a total while Fincy is still reading the user's messages."
+  },
+  "stateReadingMessage": "Totals appear when Fincy has read them all.",
+  "@stateReadingMessage": {
+    "description": "Explains why a total is not shown yet."
+  },
+  "stateOfflineTitle": "No internet",
+  "@stateOfflineTitle": {
+    "description": "Title when the phone has no connection."
+  },
+  "stateOfflineMessage": "Connect to the internet and try again.",
+  "@stateOfflineMessage": {
+    "description": "Message when the phone has no connection."
+  },
+  "stateUnreachableTitle": "Can't reach Fincy",
+  "@stateUnreachableTitle": {
+    "description": "Title when the phone is online but the server fails or times out."
+  },
+  "stateUnreachableMessage": "Fincy's servers aren't answering. Try again in a little while.",
+  "@stateUnreachableMessage": {
+    "description": "Message when the server does not answer."
+  },
+  "stateRetry": "Try again",
+  "@stateRetry": {
+    "description": "Button that retries a failed load."
+  },
+  "paywallOffline": "No internet. Connect to the internet and try again.",
+  "@paywallOffline": {
+    "description": "Status after a purchase or restore failed because the phone is offline."
+  },
+  "paywallUnconfirmed": "Fincy can't confirm your Premium right now. Connect to the internet to check.",
+  "@paywallUnconfirmed": {
+    "description": "Note on the paywall when Premium was held but the offline grace ended before it could be confirmed."
+  },
   "paywallError": "The purchase did not go through. Try again, or restore purchases.",
   "@paywallError": {
     "description": "Status after a purchase failed."

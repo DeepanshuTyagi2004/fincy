@@ -31,6 +31,9 @@ enum PurchaseProgress {
   cancelled,
   error,
 
+  /// The purchase or its hand-over failed because the phone has no internet.
+  offline,
+
   /// The backend answered 409 `purchase_owned`: another Fincy account holds it.
   owned,
 
@@ -139,9 +142,9 @@ class PurchaseController extends Notifier<PurchaseState> {
         accountId: id,
         trial: state.trialOffered,
       );
-    } on Object {
+    } on Object catch (e) {
       // Includes /v1/me failing, so no purchase starts unlinked.
-      state = state.copyWith(progress: PurchaseProgress.error);
+      state = state.copyWith(progress: _failureOf(e));
     }
   }
 
@@ -202,7 +205,7 @@ class PurchaseController extends Notifier<PurchaseState> {
         state = state.copyWith(progress: PurchaseProgress.accountLinkMissing);
       } else {
         // Not completed: the store redelivers it on a later start.
-        state = state.copyWith(progress: PurchaseProgress.error);
+        state = state.copyWith(progress: _failureOf(e));
       }
       return;
     }
@@ -214,6 +217,12 @@ class PurchaseController extends Notifier<PurchaseState> {
           : PurchaseProgress.error,
     );
   }
+
+  /// "No internet" when the phone is offline, the generic failure otherwise.
+  static PurchaseProgress _failureOf(Object e) =>
+      e is ApiException && e.kind == ApiErrorKind.offline
+      ? PurchaseProgress.offline
+      : PurchaseProgress.error;
 
   Future<void> _complete(StorePurchase p) async {
     try {

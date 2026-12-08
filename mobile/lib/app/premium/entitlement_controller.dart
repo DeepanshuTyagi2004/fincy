@@ -52,9 +52,13 @@ class EntitlementController extends Notifier<Entitlement> {
     await _store(_userKey, '');
   }
 
-  /// Never throws: any failure leaves the cached-token rule to decide.
+  /// Never throws: any failure leaves the cached-token rule to decide. The
+  /// cached token counts first, before any network call, so a paying user is
+  /// not shown Free while a slow request is pending.
   Future<void> refresh() async {
     final epoch = _epoch;
+    final first = await _fromCache();
+    if (epoch == _epoch && first.premium && !state.premium) state = first;
     try {
       final api = ref.read(apiClientProvider);
       final me = (await api.get('/v1/me') as Map<String, Object?>)['id'];
@@ -124,7 +128,9 @@ class EntitlementController extends Notifier<Entitlement> {
         return Entitlement.free;
       }
       final seen = await _seen();
-      if (!seen.isBefore(verified.graceEndsAt)) return Entitlement.free;
+      if (!seen.isBefore(verified.graceEndsAt)) {
+        return Entitlement.unconfirmedFree;
+      }
       return Entitlement(premium: true, expiresAt: verified.expiresAt);
     } on Object {
       return Entitlement.free;

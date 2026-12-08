@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fincy/app/api/api_exception.dart';
 import 'package:fincy/app/api/session_store.dart';
@@ -83,15 +84,92 @@ void main() {
     );
   });
 
-  test('no response is a network error', () async {
-    final off = ApiHarness(
-      api,
-      http: MockClient((_) async => throw Exception()),
+  group('offline vs unreachable', () {
+    Future<ApiException> failWith(Object error) async {
+      final h2 = ApiHarness(api, http: MockClient((_) async => throw error));
+      try {
+        await h2.client.get('/v1/me');
+      } on ApiException catch (e) {
+        return e;
+      }
+      throw StateError('did not throw');
+    }
+
+    test('a socket failure is offline', () async {
+      final e = await failWith(const SocketException('no route'));
+      expect(e.kind, ApiErrorKind.offline);
+      expect(e.isNetwork, isTrue);
+      expect(e.noAnswer, isTrue);
+    });
+
+    test('a ClientException wrapping a socket failure is offline', () async {
+      final e = await failWith(
+        http.ClientException('SocketException: Failed host lookup'),
+      );
+      expect(e.kind, ApiErrorKind.offline);
+    });
+
+    test('a timeout is unreachable', () async {
+      final e = await failWith(TimeoutException('slow'));
+      expect(e.kind, ApiErrorKind.unreachable);
+      expect(e.isNetwork, isTrue);
+      expect(e.noAnswer, isTrue);
+    });
+
+    test(
+      'a failed TLS handshake or any other failure is unreachable',
+      () async {
+        expect(
+          (await failWith(const HandshakeException('bad cert'))).kind,
+          ApiErrorKind.unreachable,
+        );
+        expect((await failWith(Exception())).kind, ApiErrorKind.unreachable);
+      },
     );
-    await expectLater(
-      off.client.get('/v1/me'),
-      throwsA(isA<ApiException>().having((e) => e.isNetwork, 'network', true)),
-    );
+
+    test('a hanging request times out as unreachable', () async {
+      final slow = ApiHarness(
+        api,
+        http: MockClient((_) => Completer<http.Response>().future),
+      );
+      await expectLater(
+        slow.client.get('/v1/me'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.unreachable,
+          ),
+        ),
+      );
+    });
+
+    test('a 503 is unreachable but did get an answer', () async {
+      api.on('GET', '/v1/me', (_) => const FakeReply(503));
+      await expectLater(
+        h.client.get('/v1/me'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.unreachable)
+              .having((e) => e.isNetwork, 'net', true)
+              .having((e) => e.noAnswer, 'noAnswer', false),
+        ),
+      );
+    });
+
+    test('a 4xx and a failed session read are neither', () async {
+      api.on('GET', '/v1/me', (_) => const FakeReply(404));
+      await expectLater(
+        h.client.get('/v1/me'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.kind, 'kind', ApiErrorKind.other)
+              .having((e) => e.isNetwork, 'net', false),
+        ),
+      );
+      expect(const ApiException.storage().kind, ApiErrorKind.other);
+      expect(const ApiException.storage().isNetwork, isFalse);
+    });
   });
 
   group('refresh on 401', () {
@@ -224,7 +302,7 @@ void main() {
       flaky.failReads = true;
       await expectLater(
         c.client.get('/v1/me'),
-        throwsA(isA<ApiException>().having((e) => e.isNetwork, 'net', true)),
+        throwsA(isA<ApiException>().having((e) => e.code, 'code', 'storage')),
       );
       expect(c.signedOut, 0);
       flaky.failReads = false;
@@ -236,7 +314,7 @@ void main() {
       });
       await expectLater(
         c.client.get('/v1/me'),
-        throwsA(isA<ApiException>().having((e) => e.isNetwork, 'net', true)),
+        throwsA(isA<ApiException>().having((e) => e.code, 'code', 'storage')),
       );
       flaky.failReads = false;
       expect(c.signedOut, 0);
@@ -266,7 +344,7 @@ void main() {
       });
       await expectLater(
         c.client.get('/v1/me'),
-        throwsA(isA<ApiException>().having((e) => e.isNetwork, 'net', true)),
+        throwsA(isA<ApiException>().having((e) => e.code, 'code', 'storage')),
       );
     });
 

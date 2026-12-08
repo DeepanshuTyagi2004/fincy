@@ -2986,6 +2986,60 @@ abstract class AppLocalizations {
   /// **'Purchase cancelled. You were not charged.'**
   String get paywallCancelled;
 
+  /// Title shown instead of a total while Fincy is still reading the user's messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your messages'**
+  String get stateReadingTitle;
+
+  /// Explains why a total is not shown yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Totals appear when Fincy has read them all.'**
+  String get stateReadingMessage;
+
+  /// Title when the phone has no connection.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet'**
+  String get stateOfflineTitle;
+
+  /// Message when the phone has no connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet and try again.'**
+  String get stateOfflineMessage;
+
+  /// Title when the phone is online but the server fails or times out.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach Fincy'**
+  String get stateUnreachableTitle;
+
+  /// Message when the server does not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy\'s servers aren\'t answering. Try again in a little while.'**
+  String get stateUnreachableMessage;
+
+  /// Button that retries a failed load.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get stateRetry;
+
+  /// Status after a purchase or restore failed because the phone is offline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Connect to the internet and try again.'**
+  String get paywallOffline;
+
+  /// Note on the paywall when Premium was held but the offline grace ended before it could be confirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy can\'t confirm your Premium right now. Connect to the internet to check.'**
+  String get paywallUnconfirmed;
+
   /// Status after a purchase failed.
   ///
   /// In en, this message translates to:

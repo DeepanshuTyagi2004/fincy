@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -98,7 +99,7 @@ class ApiClient {
     try {
       return await _sessions.read();
     } on Object {
-      throw const ApiException.network();
+      throw const ApiException.storage();
     }
   }
 
@@ -135,10 +136,19 @@ class ApiClient {
       return await http.Response.fromStream(
         await _http.send(request).timeout(timeout),
       );
-    } on Object {
-      throw const ApiException.network();
+    } on Object catch (e) {
+      throw _isOffline(e)
+          ? const ApiException.offline()
+          : const ApiException.unreachable();
     }
   }
+
+  /// No connection (socket, DNS), as against a timeout or a failed TLS
+  /// handshake. `package:http` wraps a socket failure in a `ClientException`,
+  /// so its message is read as well.
+  static bool _isOffline(Object e) =>
+      e is SocketException ||
+      (e is http.ClientException && e.message.contains('SocketException'));
 
   Object? _decode(http.Response res) {
     final text = res.body;
@@ -199,7 +209,7 @@ class ApiClient {
     try {
       await _sessions.write(fresh);
     } on Object {
-      throw const ApiException.network();
+      throw const ApiException.storage();
     }
     return true;
   }
