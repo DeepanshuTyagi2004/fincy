@@ -14,6 +14,7 @@ import '../features/auth/sign_in_page.dart';
 import '../features/banks/supported_banks_page.dart';
 import '../features/budgets/budget_new_page.dart';
 import '../features/budgets/budgets_page.dart';
+import '../features/calendar/calendar_page.dart';
 import '../features/home/home_page.dart';
 import '../features/inbox/inbox_page.dart';
 import '../features/insights/compare_page.dart';
@@ -143,6 +144,19 @@ GoRouter createRouter({
         focusSearch: state.extra == true,
         unsureOnly: state.uri.queryParameters['unsure'] == '1',
       ),
+    ),
+    GoRoute(
+      path: Routes.calendar,
+      builder: (_, state) {
+        final m = RegExp(
+          r'^(\d{4})-(0[1-9]|1[0-2])$',
+        ).firstMatch(state.uri.queryParameters['m'] ?? '');
+        return CalendarPage(
+          year: m == null ? null : int.parse(m[1]!),
+          month: m == null ? null : int.parse(m[2]!),
+          day: int.tryParse(state.uri.queryParameters['d'] ?? ''),
+        );
+      },
     ),
     GoRoute(path: Routes.saveMore, builder: (_, _) => const SaveMorePage()),
     GoRoute(

@@ -475,36 +475,6 @@ void main() {
       await app.engine.close();
     });
 
-    test("weekSpendProvider sums only this IST week's debits", () async {
-      await app.engine.ingest([
-        // Sunday 2026-12-06 23:59 IST: previous week.
-        _sms('hdfc_upi_sent', receivedAt: DateTime.utc(2026, 12, 6, 18, 29)),
-        // Monday 2026-12-07 00:00 IST: first day of this week.
-        _sms('sbi_upi_debit', receivedAt: DateTime.utc(2026, 12, 6, 18, 30)),
-        // Wednesday 2026-12-09 IST.
-        _sms('icici_upi_debit', receivedAt: DateTime.utc(2026, 12, 9, 4)),
-        // Credit: ignored.
-        _sms('hdfc_upi_credit', receivedAt: DateTime.utc(2026, 12, 8, 4)),
-        // Next Monday 00:00 IST: next week.
-        _sms(
-          'sbi_upi_debit_upper',
-          receivedAt: DateTime.utc(2026, 12, 13, 18, 30),
-        ),
-        // Body date wins over receipt time: Saturday 2026-12-05 IST.
-        _sms('axis_upi_debit'),
-      ]);
-      container.listen(ledgerProvider, (_, _) {});
-      await container.read(ledgerProvider.future);
-      final week = container.read(weekSpendProvider).requireValue;
-      expect(week.todayIndex, 2);
-      expect(week.perDay.map((p) => p.value), [12000, 0, 149900, 0, 0, 0, 0]);
-    });
-
-    test('weekSpendProvider is loading, not zero, before the ledger loads', () {
-      expect(container.read(weekSpendProvider).isLoading, isTrue);
-      expect(container.read(weekSpendProvider).hasValue, isFalse);
-    });
-
     test('recentDebitsProvider returns the three newest debits', () async {
       await app.engine.ingest([
         _sms('hdfc_upi_sent', receivedAt: DateTime.utc(2026, 12, 6)),

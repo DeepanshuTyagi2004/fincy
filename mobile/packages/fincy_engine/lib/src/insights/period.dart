@@ -293,6 +293,26 @@ List<List<Paise>> summarizeHeatmap(
   ];
 }
 
+/// Spend per IST day, keyed by that day's first instant (IST midnight as a UTC
+/// instant). Days with no spend are absent. Effective spend rows only.
+Map<DateTime, Paise> summarizeDailySpend(
+  List<PeriodRow> rows, {
+  required Set<int> excluded,
+}) {
+  final days = <DateTime, int>{};
+  for (final (txn, cls) in rows) {
+    if (_countedClass(txn, cls, excluded) != LedgerClass.spend) continue;
+    final wall = _ist(txn.occurredAt);
+    final key = DateTime.utc(
+      wall.year,
+      wall.month,
+      wall.day,
+    ).subtract(_istOffset);
+    days[key] = (days[key] ?? 0) + txn.amountPaise;
+  }
+  return {for (final e in days.entries) e.key: Paise(e.value)};
+}
+
 /// Day 1 to today's day of the previous IST month, for "same days last
 /// month". Today's day is clamped to the length of that month (31st vs 30).
 ({DateTime fromUtc, DateTime toUtc}) sameDaysLastMonth(DateTime nowUtc) {

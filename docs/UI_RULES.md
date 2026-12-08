@@ -51,9 +51,9 @@ Start with: `FincyScaffold` (safe areas, app bar, background), `AmountText` (mon
 - **All user-facing text goes through Flutter localisation** (`flutter gen-l10n`, ARB files), English only for now. No string literals in widgets. This keeps text consistent and makes Indian languages possible later.
 - **Tone:** plain, short, specific. Same word for the same thing everywhere (one term per concept, e.g. always "Spent", never sometimes "Debited").
 
-## 4a. Transaction rows and the week graph (#100, #101)
+## 4a. Transaction rows and the month calendar (#101, #106)
 
-One shared row, `TransactionRow` (`features/transaction/transaction_row.dart`), is used by Home Recent, the transactions list and search results. Mockups: `docs/design/home/transactions-colour-coded.html`, `docs/design/home/week-graph-a.html`.
+One shared row, `TransactionRow` (`features/transaction/transaction_row.dart`), is used by Home Recent, the transactions list and search results. Mockup: `docs/design/home/transactions-colour-coded.html`.
 
 **Type colours** are tokens in `FincyColors.txn` (`TxnColors`), one set per theme. Each is used as text on the page and card surfaces and meets 4.5:1 there in both themes (`test/features/transaction_row_test.dart` asserts it).
 
@@ -69,7 +69,7 @@ One shared row, `TransactionRow` (`features/transaction/transaction_row.dart`), 
 
 **Tile fallback for a spend:** the merchant's bundled logo (`merchantLogoAsset`), an SVG glyph (`TxnTokens.tileLogo`, padded inside the tile) tinted with the same ink colour as the initial (`ColorFilter.mode(ink, BlendMode.srcIn)`) on the brand tile, never a full-colour or fetched image; a file that fails to load falls back to the initial at once then its initial on `merchantColor` (white or near-black initial, whichever has more contrast) then its initial on a neutral colour from `TxnColors.neutralTiles`, chosen by `stableHash` (FNV-1a, never `String.hashCode`) of the payee so a payee keeps its colour. A name with no letter shows the type icon.
 
-**Week graph (Home "This week"):** total and a "vs last week" chip (same weekdays last week; hidden when last week had nothing), 7 columns of 2 dots by 10 rows lit in proportion to the day's spend with the amount above (`₹1.2k`), a dashed average line labelled "avg ₹x" (total over the days so far), the day pill under each column (today filled), days still to come dimmed and unlabelled, and the biggest day in teal with a glowing top dot and a caption naming its payees. While the import is reading, Home shows the reading state instead (#95).
+**Month calendar (Home card, #106):** `MonthCalendarCard` (`features/calendar/`) shows the month name and its spend, a Mon-Sun label row, then one dot per day in square cells (`MonthGrid`, no fixed heights, so nothing clips). A dot is lit in the five habits heat levels (`heatLevelColors`, `heatLevel`) by its share of the month's busiest day; today has a ring, days still to come are dimmed. The whole card is one button that opens `/calendar` on this month. **Full-screen calendar:** `CalendarPage` fills the width with the same grid, each cell showing the date, a dot and a compact amount (`₹1.2k`) inside a `FittedBox(scaleDown)`, so 320 dp at 200% text scale never overflows. Swipe or use the arrows to change month (back to 120 months, never past the current one); tap a day to ring it and list its transactions below with `TransactionRow` ("No spending" when the day is empty); the current month opens with today chosen. `/calendar?m=YYYY-MM&d=DD` opens a month and day. Both wait for the settled ledger and show the reading state until then (#95); the Home card also hides its figure while amounts are hidden. Colours come from `context.fincyColors`; sizes from `CalendarTokens`.
 
 **Top spends (Insights):** each row uses `TxnTile` (built from the `TopSpend`'s `merchantId`, `merchantColor` and payee, so the tile falls back exactly as above) and the spend amount in `txn.spend`. A tap opens the payment when there is one, else the transactions list.
 

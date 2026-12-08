@@ -764,6 +764,16 @@ final class FincyEngine {
     excluded: await _excludedIds(),
   );
 
+  /// Spend per IST day from [fromUtc] to [toUtc] (exclusive), keyed by the
+  /// day's IST midnight as a UTC instant. Days with no spend are absent.
+  Future<Map<DateTime, Paise>> dailySpend(
+    DateTime fromUtc,
+    DateTime toUtc,
+  ) async => summarizeDailySpend(
+    await _periodRows(fromUtc, toUtc),
+    excluded: await _excludedIds(),
+  );
+
   Future<Set<int>> _excludedIds() async => {
     for (final d in await (_db.select(
       _db.userDecisions,

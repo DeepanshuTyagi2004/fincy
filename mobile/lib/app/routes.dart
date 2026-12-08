@@ -19,6 +19,16 @@ abstract final class Routes {
   static const splits = '/splits';
   static String txn(int id) => '/txn/$id';
 
+  /// The full-screen month calendar (#106): `?m=YYYY-MM` is the month shown
+  /// and `&d=DD` the day chosen in it. Both are optional.
+  static const calendar = '/calendar';
+  static String calendarOf(int year, int month, {int? day}) {
+    final m = '$year-${month.toString().padLeft(2, '0')}';
+    return day == null
+        ? '$calendar?m=$m'
+        : '$calendar?m=$m&d=${day.toString().padLeft(2, '0')}';
+  }
+
   /// First-run screens that exist since milestone 1.
   static const onboarding = '/onboarding';
   static const onboardingSms = '/onboarding/sms';

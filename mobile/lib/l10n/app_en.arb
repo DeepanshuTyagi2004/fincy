@@ -247,14 +247,6 @@
   "@homeSplit": {
     "description": "Home action that splits a payment."
   },
-  "weekTitle": "This week",
-  "@weekTitle": {
-    "description": "Title of the weekly spending card."
-  },
-  "weekEmpty": "Nothing spent this week yet",
-  "@weekEmpty": {
-    "description": "Caption of the weekly card with no spending."
-  },
   "recentTitle": "Recent",
   "@recentTitle": {
     "description": "Title of the recent transactions list."
@@ -4832,75 +4824,27 @@
       }
     }
   },
-  "weekVsLess": "−{percent}% vs last week",
-  "@weekVsLess": {
-    "description": "Chip on the week card: spending so far is lower than the same days last week.",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
+  "calendarTitle": "Calendar",
+  "@calendarTitle": {
+    "description": "Title of the full-screen month calendar."
   },
-  "weekVsMore": "+{percent}% vs last week",
-  "@weekVsMore": {
-    "description": "Chip on the week card: spending so far is higher than the same days last week.",
+  "calendarMonthTitle": "{month} {year}",
+  "@calendarMonthTitle": {
+    "description": "Month and year heading of the calendar, for example December 2026.",
     "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "weekVsSame": "Same as last week",
-  "@weekVsSame": {
-    "description": "Chip on the week card: spending so far equals the same days last week."
-  },
-  "weekAverage": "avg {amount}",
-  "@weekAverage": {
-    "description": "Label of the dashed average line on the week chart.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "weekPeak": "{day} was your biggest day",
-  "@weekPeak": {
-    "description": "Caption of the week card: the day with the most spending.",
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
-  "weekPeakWith": "{day} was your biggest day · {payees}",
-  "@weekPeakWith": {
-    "description": "Caption of the week card with the biggest payees of that day.",
-    "placeholders": {
-      "day": {
+      "month": {
         "type": "String"
       },
-      "payees": {
+      "year": {
         "type": "String"
       }
     }
   },
-  "weekPayeesTwo": "{first} and {second}",
-  "@weekPayeesTwo": {
-    "description": "Two payees joined in the week card caption.",
+  "calendarCardLabel": "{month}, {amount} spent. Opens the calendar",
+  "@calendarCardLabel": {
+    "description": "Screen reader label of the Home month card: the month, what was spent and what a tap does.",
     "placeholders": {
-      "first": {
-        "type": "String"
-      },
-      "second": {
-        "type": "String"
-      }
-    }
-  },
-  "weekDaySpent": "{day} {amount}",
-  "@weekDaySpent": {
-    "description": "Spoken: the amount spent on a past day of the week.",
-    "placeholders": {
-      "day": {
+      "month": {
         "type": "String"
       },
       "amount": {
@@ -4908,20 +4852,47 @@
       }
     }
   },
-  "weekDayNone": "{day} nothing",
-  "@weekDayNone": {
-    "description": "Spoken: nothing was spent on a past day of the week.",
+  "calendarCardLabelMasked": "{month}. Opens the calendar",
+  "@calendarCardLabelMasked": {
+    "description": "Screen reader label of the Home month card while amounts are hidden.",
     "placeholders": {
-      "day": {
+      "month": {
         "type": "String"
       }
     }
   },
-  "weekDayTodaySpent": "{day} {amount} so far",
-  "@weekDayTodaySpent": {
-    "description": "Spoken: the amount spent so far today.",
+  "calendarPrevMonth": "Previous month",
+  "@calendarPrevMonth": {
+    "description": "Tooltip of the button that shows the previous month."
+  },
+  "calendarNextMonth": "Next month",
+  "@calendarNextMonth": {
+    "description": "Tooltip of the button that shows the next month."
+  },
+  "calendarNoSpending": "No spending",
+  "@calendarNoSpending": {
+    "description": "Shown under the calendar when the chosen day has no transactions."
+  },
+  "calendarDayTitle": "{weekday}, {day} {month}",
+  "@calendarDayTitle": {
+    "description": "Heading above the chosen day's transactions, for example Tuesday, 8 December.",
     "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
       "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarDaySpent": "{date}, {amount} spent",
+  "@calendarDaySpent": {
+    "description": "Screen reader label of a calendar day with spending.",
+    "placeholders": {
+      "date": {
         "type": "String"
       },
       "amount": {
@@ -4929,11 +4900,20 @@
       }
     }
   },
-  "weekDayTodayNone": "{day} nothing so far",
-  "@weekDayTodayNone": {
-    "description": "Spoken: nothing spent so far today.",
+  "calendarDayNone": "{date}, no spending",
+  "@calendarDayNone": {
+    "description": "Screen reader label of a calendar day with no spending.",
     "placeholders": {
-      "day": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarDayHidden": "{date}",
+  "@calendarDayHidden": {
+    "description": "Screen reader label of a calendar day while amounts are hidden.",
+    "placeholders": {
+      "date": {
         "type": "String"
       }
     }
