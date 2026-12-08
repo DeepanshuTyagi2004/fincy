@@ -97,7 +97,21 @@ final class TopSpend {
   final Paise total;
   final int count;
   final int latestTxnId;
+
+  /// What this group is keyed by; [spendGroupKey] of its payments.
+  String get key => spendGroupKey(merchantId: merchantId, counterparty: payee);
 }
+
+/// The key top spends groups a spend by: the merchant id, else the payee
+/// (name, else UPI id, else "Unknown") trimmed and lower-cased. A ledger
+/// filter uses the same key to find a group's own payments.
+String spendGroupKey({
+  String? merchantId,
+  String? counterparty,
+  String? upiId,
+}) => merchantId != null
+    ? 'm:$merchantId'
+    : 'p:${(counterparty ?? upiId ?? 'Unknown').trim().toLowerCase()}';
 
 /// A stored row with its classification, as read by the period queries.
 typedef PeriodRow = (TxnRow, ClassRow?);
@@ -219,9 +233,7 @@ List<TopSpend> summarizeTopSpends(
     if (_countedClass(txn, cls, excluded) != LedgerClass.spend) continue;
     final payee = txn.counterparty ?? txn.upiId ?? 'Unknown';
     final merchantId = cls?.merchantId;
-    final key = merchantId != null
-        ? 'm:$merchantId'
-        : 'p:${payee.trim().toLowerCase()}';
+    final key = spendGroupKey(merchantId: merchantId, counterparty: payee);
     groups.putIfAbsent(key, () => _Group(merchantId)).add(txn, cls, payee);
   }
   final sorted = groups.values.toList()

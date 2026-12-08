@@ -17,6 +17,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/states.dart';
 import '../transaction/entry_display.dart';
 import '../transaction/txn_tile.dart';
+import 'compare_periods.dart';
 import 'insights_providers.dart';
 
 /// Under the Spending overview amount (#98): the pace pill (this month so far
@@ -64,7 +65,7 @@ class SpendInsights extends ConsumerWidget {
           PacePill(comparison: result.comparison, now: now),
           const SizedBox(height: Space.s16),
         ],
-        _TopSpends(spends: spends),
+        _TopSpends(spends: spends, now: now),
       ],
     );
   }
@@ -152,9 +153,10 @@ class PacePill extends StatelessWidget {
 }
 
 class _TopSpends extends StatelessWidget {
-  const _TopSpends({required this.spends});
+  const _TopSpends({required this.spends, required this.now});
 
   final List<TopSpend> spends;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
@@ -184,7 +186,7 @@ class _TopSpends extends StatelessWidget {
             ),
           )
         else
-          for (final s in spends) _TopSpendRow(spend: s),
+          for (final s in spends) _TopSpendRow(spend: s, now: now),
       ],
     );
   }
@@ -208,9 +210,19 @@ LedgerEntry _tileEntry(TopSpend s) => LedgerEntry(
 );
 
 class _TopSpendRow extends StatelessWidget {
-  const _TopSpendRow({required this.spend});
+  const _TopSpendRow({required this.spend, required this.now});
 
   final TopSpend spend;
+  final DateTime now;
+
+  String _groupRoute() {
+    final range = monthSoFarRange(now);
+    return periodListRoute(
+      range,
+      merchantId: spend.merchantId,
+      payee: spend.payee.trim().toLowerCase(),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -230,10 +242,10 @@ class _TopSpendRow extends StatelessWidget {
         size: AmountSize.medium,
         color: tone,
       ),
-      // One payment opens it; several open the list (there is no payee
-      // filter route yet).
+      // One payment opens it; several open just that group's payments, over
+      // the month so far Top spends covers.
       onTap: () => context.push(
-        spend.count == 1 ? Routes.txn(spend.latestTxnId) : Routes.transactions,
+        spend.count == 1 ? Routes.txn(spend.latestTxnId) : _groupRoute(),
       ),
     );
   }
