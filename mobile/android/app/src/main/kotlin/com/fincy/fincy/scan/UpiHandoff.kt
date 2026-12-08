@@ -1,7 +1,25 @@
 package com.fincy.fincy.scan
 
 /** What the phone has for a `upi://` URI. */
-enum class UpiResolution { NONE, SYSTEM_RESOLVER, APP }
+enum class UpiResolution {
+    NONE,
+    SYSTEM_RESOLVER,
+    APP;
+
+    companion object {
+        /**
+         * [apps] is how many activities can open the URI; [defaultPackage] is
+         * what resolveActivity answered (null, the system resolver "android",
+         * or the user's default app).
+         */
+        fun of(apps: Int, defaultPackage: String?): UpiResolution = when {
+            apps == 0 -> NONE
+            defaultPackage != null && defaultPackage != "android" -> APP
+            apps == 1 -> APP
+            else -> SYSTEM_RESOLVER
+        }
+    }
+}
 
 /** The Android side of the hand-off, so the decision logic runs without a device. */
 interface UpiLauncher {

@@ -16,6 +16,26 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ScanLaunchTest {
+    // Owner's phone (Android 16, 12 UPI apps, no default): resolveActivity
+    // returned null, which read as "no UPI app". The list decides now.
+    @Test
+    fun `many UPI apps and no default open the chooser`() {
+        assertEquals(UpiResolution.SYSTEM_RESOLVER, UpiResolution.of(12, null))
+        assertEquals(UpiResolution.SYSTEM_RESOLVER, UpiResolution.of(12, "android"))
+    }
+
+    @Test
+    fun `a default app or a single app opens directly`() {
+        assertEquals(UpiResolution.APP, UpiResolution.of(12, "com.google.android.apps.nbu.paisa.user"))
+        assertEquals(UpiResolution.APP, UpiResolution.of(1, null))
+    }
+
+    @Test
+    fun `no UPI app is none`() {
+        assertEquals(UpiResolution.NONE, UpiResolution.of(0, null))
+        assertEquals(UpiResolution.NONE, UpiResolution.of(0, "android"))
+    }
+
     private class FakeLauncher(private val resolution: UpiResolution, private val startResult: Boolean = true) : UpiLauncher {
         val started = mutableListOf<Pair<String, Boolean>>()
         override fun resolve(uri: String) = resolution

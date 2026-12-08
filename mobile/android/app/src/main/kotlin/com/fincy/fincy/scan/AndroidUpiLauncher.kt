@@ -10,12 +10,18 @@ import android.net.Uri
 class AndroidUpiLauncher(private val context: Context) : UpiLauncher {
     private fun viewIntent(uri: String) = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
 
+    /**
+     * Lists the apps first: with several UPI apps and no default,
+     * resolveActivity(MATCH_DEFAULT_ONLY) returns null on Android 16 (the
+     * system ResolverActivity is not a default handler), which read as "no
+     * UPI app" while a dozen were installed.
+     */
     override fun resolve(uri: String): UpiResolution {
-        val info = context.packageManager
-            .resolveActivity(viewIntent(uri), PackageManager.MATCH_DEFAULT_ONLY)
-            ?.activityInfo ?: return UpiResolution.NONE
-        // With no default, resolveActivity returns the system ResolverActivity.
-        return if (info.packageName == "android") UpiResolution.SYSTEM_RESOLVER else UpiResolution.APP
+        val pm = context.packageManager
+        val intent = viewIntent(uri)
+        val apps = pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        val default = pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
+        return UpiResolution.of(apps.size, default?.packageName)
     }
 
     // [context] is the Activity, so no NEW_TASK flag: the UPI app opens on top of Fincy.
