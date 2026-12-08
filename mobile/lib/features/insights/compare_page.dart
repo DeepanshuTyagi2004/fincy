@@ -407,9 +407,8 @@ class _ComparePageState extends ConsumerState<ComparePage> {
                   result: result,
                   nowLabel: now,
                   thenLabel: then,
-                  // No category-and-period filter route exists yet: the
-                  // transactions list opens unfiltered.
-                  onCategory: (_) => context.push(Routes.transactions),
+                  onCategory: (c) =>
+                      context.push(periodListRoute(result.a, category: c)),
                 );
               },
             );
