@@ -1,6 +1,6 @@
 # Insights as a money coach — design
 
-**Date:** 2026-12-08 · **Decisions:** #95 (never show wrong data), #96 (patterns design A), #97 (free/Premium split), #98 (approved screens) · **Mockups:** `docs/design/insights/` (`insights-home.html`, `compare.html`, `save-more.html`, `your-habits.html`) and `docs/design/patterns/option-a-compact-list.html`. All numbers and names in the mockups are samples.
+**Date:** 2026-12-08 · **Decisions:** #95 (never show wrong data), #96 (patterns design A), #97 (free/Premium split), #98 (approved screens), #99 (tip total includes Premium tips) · **Mockups:** `docs/design/insights/` (`insights-home.html`, `compare.html`, `save-more.html`, `your-habits.html`) and `docs/design/patterns/option-a-compact-list.html`. All numbers and names in the mockups are samples.
 
 ## Intent
 
@@ -27,7 +27,7 @@ Insights today shows where the month's money went (dot pies) and the month total
 |---|---|
 | Month so far vs the same days of last month; this month vs last month | vs 3- or 6-month average, vs the same month last year, custom ranges |
 | Top spends this month, biggest changes | — |
-| Top 3 Save more tips, the total a month figure, savings-rate gauge | The full tip list (shown blurred with an unlock) |
+| Top 3 Save more tips (highest monthly saving first), the total a month figure and the savings-rate gauge, both counting every tip (#99) | The other tips: shown blurred, with their count and combined monthly amount, behind Unlock |
 | Your habits heatmap, after-salary split, patterns, habit tiles | — |
 | Compare filters on free periods | The same filters on Premium periods |
 
@@ -54,6 +54,18 @@ New read-only engine queries, all over effective classes (transfers, card bills 
 - Visual language: the mockups; dot-matrix digits reuse `DotDigits`, rings reuse the dot-ring painting already used by the pies; tokens only (`UI_RULES.md`), both themes.
 - Premium gates use the existing `premium_gate.dart` patterns (blurred teaser + unlock).
 - Every number: loading, not-settled, empty (too little data, with a reason) and error states.
+
+## Settled after the builder check (Claude's calls unless marked)
+
+- **Tip total (owner, #99):** the headline and "could reach" sum every tip, Premium included.
+- **Dismissed tips:** a new engine table `tip_dismissals` (schema v6) keyed by tip kind + subject (payee, category or the rule's own key) and the time it was dismissed; `savingsTips` filters them out itself; a dismissed tip does not return.
+- **History:** tips, heatmap, salary cycles and averages may use all ledger data on the phone; the free 3-month limit (#66) applies to what screens let the user browse (period choices, lists). Premium periods are locked tabs, not clamped silently.
+- **Time:** all grouping uses the transaction's own time (`occurredAt`) in IST. Heatmap: 7 days × 12 two-hour bands from 06:00. Time-of-day filter: morning 06-12, afternoon 12-18, evening 18-24, night 00-06.
+- **Filters:** bank and account last 4 and method come from `LedgerEntry` fields that exist today; a value missing on a row matches only "All".
+- **Salary cycles:** a credit counts as salary when the same payer sent at least 2 credits 25-35 days apart, each within ±20% of their median, median at least ₹10,000. No cycle found → the after-salary card shows "Fincy hasn't spotted a regular salary yet."
+- **Income for savings rate:** effective `income` class only (transfers and refunds of own payments excluded); last complete IST month; hidden when income is 0 or the ledger is not settled.
+- **Top spends tap:** one payment → that transaction; several → the transactions list filtered to that payee.
+- **Patterns cap:** Insights home shows at most 5 rows in total across the design A groups (questions first), then View all → `/insights/patterns` with the full grouped list (same widgets).
 
 ## Left to the builder
 
