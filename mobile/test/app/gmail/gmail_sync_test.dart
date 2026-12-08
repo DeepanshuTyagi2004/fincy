@@ -6,6 +6,7 @@ import 'package:fincy/app/gmail/gmail_link.dart';
 import 'package:fincy/app/gmail/gmail_providers.dart';
 import 'package:fincy/app/gmail/gmail_state.dart';
 import 'package:fincy/app/gmail/gmail_sync.dart';
+import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/local_data.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../support/fake_host_api.dart';
 import '../../support/gmail_fakes.dart';
 import '../../support/memory_key_store.dart';
 import '../../support/shell_harness.dart';
@@ -386,6 +388,54 @@ void main() {
     expect(await container.read(gmailStoreProvider).email(), isNull);
   });
 
+  test('a wipe ends Gmail and empties the queue before the ledger', () async {
+    await engine.ingestEmails([emailOf('m1', debitBody)]);
+    final order = <String>[];
+    Future<String> ledgerNow() async =>
+        (await engine.knownEmailIds(['m1'])).isEmpty ? 'wiped' : 'full';
+    final recording = _RecordingKeys((name) async {
+      if (name == 'gmail_email') order.add('gmail ${await ledgerNow()}');
+    })..values['gmail_email'] = 'asha@example.com'.codeUnits;
+    gmail.hold = (u) async {
+      if (u.host == 'oauth2.googleapis.com') {
+        order.add('revoke ${await ledgerNow()}');
+      }
+    };
+    final c = ProviderContainer(
+      overrides: [
+        engineProvider.overrideWithValue(engine),
+        keyStoreProvider.overrideWithValue(recording),
+        gmailAuthorizerProvider.overrideWithValue(auth),
+        gmailClientProvider.overrideWithValue(GmailClient(gmail.client)),
+        hostApiProvider.overrideWithValue(
+          _RecordingHost(() async => order.add('queue ${await ledgerNow()}')),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    await wipeLocalData(c.read(Provider<Ref>((ref) => ref)));
+    // A resume between the steps finds no link and no queue to read into
+    // the fresh ledger; Google is told last.
+    expect(order, ['gmail full', 'queue full', 'revoke wiped']);
+    expect(c.read(gmailStateProvider), isA<NotLinked>());
+  });
+
+  test('a Gmail store that fails does not fail the wipe', () async {
+    await engine.ingestEmails([emailOf('m1', debitBody)]);
+    final c = ProviderContainer(
+      overrides: [
+        engineProvider.overrideWithValue(engine),
+        keyStoreProvider.overrideWithValue(_NoGmailKeys()),
+        gmailAuthorizerProvider.overrideWithValue(auth),
+        hostApiProvider.overrideWithValue(FakeHostApi()),
+      ],
+    );
+    addTearDown(c.dispose);
+    await wipeLocalData(c.read(Provider<Ref>((ref) => ref)));
+    expect(await engine.knownEmailIds(['m1']), isEmpty);
+    expect(auth.tokenRequests, 0);
+  });
+
   test('a second run does not fetch mail already read', () async {
     await linkStore();
     // Gmail lists 100 ids a page: the first page is read, the second fails.
@@ -633,4 +683,34 @@ void main() {
 class _ThrowingKeys extends MemoryKeyStore {
   @override
   Future<List<int>?> read(String name) => throw StateError('keystore');
+}
+
+class _RecordingKeys extends MemoryKeyStore {
+  _RecordingKeys(this.onWrite);
+
+  final Future<void> Function(String name) onWrite;
+
+  @override
+  Future<void> write(String name, List<int> value) async {
+    await onWrite(name);
+    await super.write(name, value);
+  }
+}
+
+class _RecordingHost extends FakeHostApi {
+  _RecordingHost(this.onClear);
+
+  final Future<void> Function() onClear;
+
+  @override
+  Future<void> clearNotifications() async {
+    await onClear();
+    await super.clearNotifications();
+  }
+}
+
+class _NoGmailKeys extends MemoryKeyStore {
+  @override
+  Future<List<int>?> read(String name) =>
+      name == 'gmail_email' ? throw StateError('keystore') : super.read(name);
 }

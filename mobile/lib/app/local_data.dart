@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/splits/pending_people.dart';
 import 'gmail/gmail_link.dart';
-import 'gmail/gmail_sync.dart';
 import 'import_controller.dart';
 import 'key_store.dart';
 import 'onboarding_flag.dart';
@@ -19,13 +18,15 @@ class LocalWipeFailed implements Exception {
 
 /// Erases what this phone keeps for the signed-in user: the ledger, budgets
 /// and rules (the engine), pending split people, the entitlement cache, the
-/// first-run flag and the Gmail link. A running import is stopped first, or
-/// it would insert again after the wipe. Throws [LocalWipeFailed] when the
-/// engine fails.
+/// first-run flag, the Gmail link and the notification queue. A running
+/// import is stopped first, or it would insert again after the wipe. Throws
+/// [LocalWipeFailed] when the engine fails.
 Future<void> wipeLocalData(Ref ref) async {
   await ref.read(importControllerProvider.notifier).stop();
-  // A Gmail run would ingest into the ledger after the wipe.
-  await ref.read(gmailSyncProvider).cancel();
+  // Gmail and the notification queue end before the ledger is wiped: a
+  // resume in between would read them into the fresh database.
+  final gmail = await _detachGmail(ref);
+  await _clearNotificationQueue(ref);
   try {
     await ref.read(engineProvider).wipe();
   } on Object {
@@ -36,8 +37,7 @@ Future<void> wipeLocalData(Ref ref) async {
   await ref.read(entitlementControllerProvider.notifier).clear();
   await clearOnboarded(keys);
   await _wipeLegacyPendingSettle(keys);
-  await _unlinkGmail(ref);
-  await _clearNotificationQueue(ref);
+  if (gmail != null) await _revokeGmail(ref, gmail);
 }
 
 /// How long a wipe waits for Google or the host before moving on.
@@ -45,16 +45,25 @@ final wipeStepTimeoutProvider = Provider<Duration>(
   (ref) => const Duration(seconds: 5),
 );
 
-/// The ledger is gone: end the Gmail link too (no-op when not linked). Best
-/// effort, non-interactive and time-boxed: a revoke that Google cannot answer
-/// must not hold up or fail sign-out or account deletion. The phone is
-/// unlinked either way; the unconfirmed revoke is left to the user's Google
-/// account page.
-Future<void> _unlinkGmail(Ref ref) async {
+/// Stops a running Gmail sync and forgets the link (no-op when not linked).
+/// Returns the address that was linked. A store that fails does not fail
+/// the wipe: the ledger the sync would write to is wiped next.
+Future<String?> _detachGmail(Ref ref) async {
+  try {
+    return await ref.read(gmailLinkProvider).detach();
+  } on Object {
+    return null;
+  }
+}
+
+/// Best effort, never a screen and time-boxed: a revoke that Google cannot
+/// answer must not hold up or fail sign-out or account deletion. The
+/// unconfirmed revoke is left to the user's Google account page.
+Future<void> _revokeGmail(Ref ref, String email) async {
   try {
     await ref
         .read(gmailLinkProvider)
-        .unlink(removeEmailOnly: false)
+        .revokeQuietly(email)
         .timeout(ref.read(wipeStepTimeoutProvider));
   } on Object {
     // Timeout or error: carry on.

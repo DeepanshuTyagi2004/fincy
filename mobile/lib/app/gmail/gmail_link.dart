@@ -48,22 +48,13 @@ class GmailLink {
     required bool removeEmailOnly,
     bool interactive = false,
   }) async {
-    final store = _ref.read(gmailStoreProvider);
-    final email = await store.email();
+    final email = await detach();
     if (email == null) return true;
-    final sync = _ref.read(gmailSyncProvider);
-    // The run must end before anything is cleared or deleted, or it would
-    // write after.
-    await sync.cancel();
-    await store.clear();
-    _ref.read(gmailStateProvider.notifier).set(const NotLinked());
-    // A run that began while the store was being cleared ends too.
-    await sync.cancel();
     var revoked = false;
     try {
       revoked = interactive
           ? await _ref.read(gmailAuthorizerProvider).revoke(email)
-          : await _revokeQuietly(email);
+          : await revokeQuietly(email);
     } on Object {
       // See above: unlink anyway.
     }
@@ -73,9 +64,28 @@ class GmailLink {
     return revoked;
   }
 
-  /// Revokes the grant of [email] with no screen. A token for another
-  /// account on the phone is left alone.
-  Future<bool> _revokeQuietly(String email) async {
+  /// Stops a running sync and forgets the link on the phone (address, last
+  /// sync time, state), without asking Google. Returns the address that was
+  /// linked, or null when none was.
+  Future<String?> detach() async {
+    final store = _ref.read(gmailStoreProvider);
+    final email = await store.email();
+    if (email == null) return null;
+    final sync = _ref.read(gmailSyncProvider);
+    // The run must end before anything is cleared or deleted, or it would
+    // write after.
+    await sync.cancel();
+    await store.clear();
+    _ref.read(gmailStateProvider.notifier).set(const NotLinked());
+    // A run that began while the store was being cleared ends too.
+    await sync.cancel();
+    return email;
+  }
+
+  /// Revokes the grant of [email] with no screen: the account-less token,
+  /// only when it opens that mailbox. A token for another account on the
+  /// phone is left alone. False when Google has no token or did not confirm.
+  Future<bool> revokeQuietly(String email) async {
     final token = await _ref.read(gmailAuthorizerProvider).silentToken();
     if (token == null) return false;
     final client = _ref.read(gmailClientProvider);
