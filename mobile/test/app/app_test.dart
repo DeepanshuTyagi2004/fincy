@@ -90,7 +90,13 @@ void main() {
     ).read(engineProvider);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
-    await tester.runAsync(engine.close);
+    // Drift's close waits for any query the disposed screens left on the
+    // test's fake clock, which can no longer advance here; cap the wait so a
+    // leftover query cannot hang the run (COMMON_FOOTSHOTS.md).
+    await tester.runAsync(
+      () =>
+          engine.close().timeout(const Duration(seconds: 2), onTimeout: () {}),
+    );
   }
 
   testWidgets('no session starts on sign-in, even with a finished first run', (
