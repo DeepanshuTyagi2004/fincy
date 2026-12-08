@@ -54,7 +54,7 @@ jobs:
       - run: flutter analyze --fatal-infos
       # Fails if the committed Pigeon output is stale. Never `dart format` lib/platform/contract.g.dart.
       - run: dart run tool/gen_contract.dart --check
-      - run: flutter test --coverage
+      - run: flutter test --coverage --timeout 60s
       - run: dart run tool/check_coverage.dart
       # gradlew is git-ignored (Flutter template); --config-only generates it.
       - run: flutter build apk --config-only

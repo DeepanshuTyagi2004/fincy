@@ -173,3 +173,9 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 
 - **Trap:** a `upi://pay` intent that Fincy sends is refused by the UPI app for P2P payments and for payments to non-verified merchants (NPCI circular OC-76A, in force since 2024-04-01). The owner saw this on a device with several UPI apps. The hand-off cannot be fixed on Fincy's side.
 - **Fix:** Fincy starts no payment (#92, #93). Scan to pay is switched off and Settle up is a manual record. Categories come only from sources that add no step to the payment (`docs/research/2026-12-08-payment-categorisation-strategy.md`).
+
+## Widget tests hang on the real settled stream (2026-12-08)
+
+`settledProvider` watches the engine's `watchSettled()`, whose values come from Drift queries that never complete inside `testWidgets`' fake-async zone. A widget test that builds screens with the real engine and no override therefore waits forever (it looked like 10-minute hangs, Flutter's default per-test timeout).
+
+**Fix:** every test harness (`shell_harness.dart`, `flow_harness.dart`, `ProfileRig`, `pump_fincy`-style helpers) overrides `settledProvider` with `Stream.value(true)` unless the test passes its own; `startApp` takes `overrides` for the startup tests. New helpers must do the same. `npm test` and CI run `flutter test --timeout 60s`, so a new hang fails in a minute instead of blocking the run.
