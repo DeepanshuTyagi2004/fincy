@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/splits/pending_people.dart';
 import 'gmail/gmail_link.dart';
+import 'gmail/gmail_sync.dart';
 import 'import_controller.dart';
 import 'key_store.dart';
 import 'onboarding_flag.dart';
@@ -23,6 +24,8 @@ class LocalWipeFailed implements Exception {
 /// engine fails.
 Future<void> wipeLocalData(Ref ref) async {
   await ref.read(importControllerProvider.notifier).stop();
+  // A Gmail run would ingest into the ledger after the wipe.
+  await ref.read(gmailSyncProvider).cancel();
   try {
     await ref.read(engineProvider).wipe();
   } on Object {

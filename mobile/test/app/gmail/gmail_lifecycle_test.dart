@@ -84,6 +84,8 @@ void main() {
     final refProvider = Provider<Ref>((ref) => ref);
     await tester.runAsync(() => wipeLocalData(container.read(refProvider)));
     expect(auth.revokes, 1);
+    // No Google screen while the app wipes itself.
+    expect(auth.revokeInteractive, isFalse);
     expect(await container.read(gmailStoreProvider).email(), isNull);
   });
 }

@@ -55,61 +55,98 @@ class GmailSync {
   final Ref _ref;
   Future<void>? _running;
 
+  /// Bumped by [cancel]; a run that started under an older number stops
+  /// writing anything.
+  int _generation = 0;
+
+  /// A rescan came in while a run was going: that run saves no sync time and
+  /// a fresh run follows it.
+  bool _rerun = false;
+
   /// The first run (12 months, newest first) or a catch-up from the last
   /// run minus a day. Never throws: the outcome is the [GmailState].
   Future<void> catchUp() =>
-      _running ??= _guarded().whenComplete(() => _running = null);
+      _running ??= _loop().whenComplete(() => _running = null);
 
   /// A new sender needs its own history: forget the last run and read the
-  /// whole 12 months again (mail already read is skipped by message id).
+  /// whole 12 months again (mail already read is skipped by message id). A run
+  /// that is going does not count: another follows it.
   Future<void> rescan() async {
+    if (_running != null) _rerun = true;
     await _ref.read(gmailStoreProvider).clearLastSync();
     await catchUp();
   }
 
-  Future<void> _guarded() async {
+  /// Stops the run that is going, if any, and waits until it has ended. From
+  /// then on it ingests nothing and writes no state.
+  Future<void> cancel() async {
+    _generation++;
+    _rerun = false;
+    final running = _running;
+    if (running != null) await running;
+  }
+
+  Future<void> _loop() async {
+    final generation = _generation;
+    do {
+      _rerun = false;
+      await _guarded(generation);
+    } while (_rerun && generation == _generation);
+  }
+
+  Future<void> _guarded(int generation) async {
     try {
-      await _run();
+      await _run(generation);
     } on Object {
       // A store or engine failure: leave the state as it is, try next open.
     }
   }
 
-  void _set(GmailState s) => _ref.read(gmailStateProvider.notifier).set(s);
+  Future<void> _run(int generation) async {
+    bool cancelled() => generation != _generation;
+    void set(GmailState s) {
+      if (!cancelled()) _ref.read(gmailStateProvider.notifier).set(s);
+    }
 
-  Future<void> _run() async {
     final store = _ref.read(gmailStoreProvider);
     final email = await store.email();
-    if (email == null) return;
+    if (email == null || cancelled()) return;
     final last = await store.lastSync();
     final started = _ref.read(nowProvider);
     final since = last == null
         ? started.subtract(gmailBackfillWindow)
         : last.subtract(gmailOverlap);
     final auth = _ref.read(gmailAuthorizerProvider);
-    _set(Syncing(email, last, 0));
+    set(Syncing(email, last, 0));
     try {
       for (var attempt = 0; attempt < 2; attempt++) {
-        final token = await auth.silentToken();
-        if (token == null) return _set(NeedsReconnect(email, last));
+        final grant = await auth.silentToken(email);
+        if (cancelled()) return;
+        // A token for another Google account would read another mailbox.
+        if (grant == null || grant.email.toLowerCase() != email.toLowerCase()) {
+          return set(NeedsReconnect(email, last));
+        }
+        final token = grant.accessToken;
         try {
-          final done = await _read(token, email, last, since);
-          // Unlinked while it ran: keep nothing.
-          if (!done) return;
+          final done = await _read(token, email, last, since, cancelled, set);
+          // Unlinked or rescanned while it ran: save nothing.
+          if (!done || _rerun || cancelled()) return;
           await store.saveLastSync(started);
-          _set(Linked(email, started));
+          set(Linked(email, started));
           return;
         } on GmailAuthError {
           // An expired cached token: drop it and ask once more.
           await auth.invalidate(token);
         }
       }
-      _set(NeedsReconnect(email, last));
+      set(NeedsReconnect(email, last));
     } on GmailQuotaStop {
-      _set(Linked(email, last));
+      set(Linked(email, last));
+    } on GmailConfigError {
+      set(Unreachable(email, last));
     } on Object {
       // Offline, or any other failure: the next open or resume tries again.
-      _set(Offline(email, last));
+      set(Offline(email, last));
     }
   }
 
@@ -118,6 +155,8 @@ class GmailSync {
     String email,
     DateTime? last,
     DateTime since,
+    bool Function() cancelled,
+    void Function(GmailState) set,
   ) async {
     final client = _ref.read(gmailClientProvider);
     final engine = _ref.read(engineProvider);
@@ -128,20 +167,28 @@ class GmailSync {
       do {
         final ids = await client.list(token, q, pageToken: page);
         page = ids.nextPageToken;
-        final fresh = [
+        final listed = [
           for (final id in ids.ids)
             if (seen.add(id)) id,
+        ];
+        // Mail an earlier (failed) run already read is not fetched again.
+        final known = await engine.knownEmailIds(listed);
+        final fresh = [
+          for (final id in listed)
+            if (!known.contains(id)) id,
         ];
         for (var i = 0; i < fresh.length; i += _fetchBatch) {
           final batch = fresh.skip(i).take(_fetchBatch);
           final mails = await Future.wait([
             for (final id in batch) client.get(token, id),
           ]);
+          // Unlinked mid-run: ingest nothing more.
+          if (cancelled() || _ref.read(gmailStateProvider) is NotLinked) {
+            return false;
+          }
           await engine.ingestEmails([...mails.nonNulls]);
           fetched += mails.length;
-          // Unlinked mid-run: stop reading.
-          if (_ref.read(gmailStateProvider) is NotLinked) return false;
-          _set(Syncing(email, last, fetched));
+          set(Syncing(email, last, fetched));
         }
       } while (page != null);
     }

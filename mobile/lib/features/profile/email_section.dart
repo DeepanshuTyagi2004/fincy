@@ -64,10 +64,22 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
       builder: (sheet) => const _UnlinkSheet(),
     );
     if (choice == null || !mounted) return;
-    await runGuarded(
-      context,
-      () => ref.read(gmailLinkProvider).unlink(removeEmailOnly: choice),
-    );
+    final messenger = ScaffoldMessenger.of(context);
+    var revoked = true;
+    final ok = await runGuarded(context, () async {
+      revoked = await ref
+          .read(gmailLinkProvider)
+          .unlink(removeEmailOnly: choice, interactive: true);
+    });
+    if (ok && !revoked) {
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 10),
+          content: Text(l10n.emailUnlinkUnconfirmed),
+        ),
+      );
+    }
   }
 
   @override
@@ -122,6 +134,7 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
                 icon: switch (state) {
                   NeedsReconnect() => Icons.sync_problem_outlined,
                   Offline() => Icons.wifi_off_rounded,
+                  Unreachable() => Icons.cloud_off_outlined,
                   _ => Icons.mail_outline,
                 },
                 title: l10n.emailLinkedAs(state.email),
@@ -138,12 +151,13 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
             ],
           ),
         ),
-        if (reconnect || state is Offline) ...[
+        if (reconnect || state is Offline || state is Unreachable) ...[
           const SizedBox(height: Space.s12),
-          Text(
-            reconnect ? l10n.emailReconnectNote : l10n.emailOfflineNote,
-            style: muted,
-          ),
+          Text(switch (state) {
+            NeedsReconnect() => l10n.emailReconnectNote,
+            Unreachable() => l10n.emailUnreachableNote,
+            _ => l10n.emailOfflineNote,
+          }, style: muted),
         ],
         RowGroup(
           title: l10n.emailSendersTitle,

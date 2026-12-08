@@ -35,22 +35,40 @@ class GmailLink {
     return true;
   }
 
-  /// Revokes the consent, forgets the address and the last sync time, and,
-  /// with [removeEmailOnly], deletes transactions found only in email. Does
-  /// nothing when no account is linked. A revoke that fails (offline) still
-  /// unlinks here: the user can remove the grant in their Google account.
-  Future<void> unlink({required bool removeEmailOnly}) async {
+  /// Stops a running sync, revokes the consent, forgets the address and the
+  /// last sync time, and, with [removeEmailOnly], deletes transactions found
+  /// only in email (and every other trace of email). Does nothing when no
+  /// account is linked. [interactive] lets Google show the account picker, for
+  /// when the user is on the Unlink screen. Returns false when Google did not
+  /// confirm the revoke (offline, or the account could not be rebuilt): the
+  /// phone is unlinked all the same, and the caller must tell the user to
+  /// remove Fincy at myaccount.google.com/permissions.
+  Future<bool> unlink({
+    required bool removeEmailOnly,
+    bool interactive = false,
+  }) async {
     final store = _ref.read(gmailStoreProvider);
-    if (await store.email() == null) return;
+    final email = await store.email();
+    if (email == null) return true;
+    final sync = _ref.read(gmailSyncProvider);
+    // The run must end before anything is cleared or deleted, or it would
+    // write after.
+    await sync.cancel();
+    await store.clear();
+    _ref.read(gmailStateProvider.notifier).set(const NotLinked());
+    // A run that began while the store was being cleared ends too.
+    await sync.cancel();
+    var revoked = false;
     try {
-      await _ref.read(gmailAuthorizerProvider).revoke();
+      revoked = await _ref
+          .read(gmailAuthorizerProvider)
+          .revoke(email, interactive: interactive);
     } on Object {
       // See above: unlink anyway.
     }
-    await store.clear();
-    _ref.read(gmailStateProvider.notifier).set(const NotLinked());
     if (removeEmailOnly) {
       await _ref.read(engineProvider).deleteEmailOnlyTransactions();
     }
+    return revoked;
   }
 }

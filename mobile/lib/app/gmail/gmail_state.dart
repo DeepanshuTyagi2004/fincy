@@ -51,6 +51,12 @@ final class Offline extends GmailAccount {
   const Offline(super.email, super.lastSync);
 }
 
+/// Gmail answers but cannot be used (the API is off for the app, or the grant
+/// lacks the scope). Reconnecting would not help, so it is no reconnect state.
+final class Unreachable extends GmailAccount {
+  const Unreachable(super.email, super.lastSync);
+}
+
 const _emailKey = 'gmail_email';
 const _syncKey = 'gmail_last_sync';
 

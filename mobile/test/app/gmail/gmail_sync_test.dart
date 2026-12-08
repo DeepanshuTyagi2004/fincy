@@ -6,6 +6,7 @@ import 'package:fincy/app/gmail/gmail_link.dart';
 import 'package:fincy/app/gmail/gmail_providers.dart';
 import 'package:fincy/app/gmail/gmail_state.dart';
 import 'package:fincy/app/gmail/gmail_sync.dart';
+import 'package:fincy/app/local_data.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -166,6 +167,23 @@ void main() {
     expect(gmail.requests, isEmpty);
   });
 
+  test('token for a different account is refused', () async {
+    await linkStore();
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    auth.signedInAs = 'other@example.com';
+    await sync().catchUp();
+    expect(state(), isA<NeedsReconnect>());
+    expect(gmail.requests, isEmpty);
+    expect(await ledger(), isEmpty);
+  });
+
+  test('the account address is compared without case', () async {
+    await linkStore();
+    auth.signedInAs = 'ASHA@Example.com';
+    await sync().catchUp();
+    expect(state(), isA<Linked>());
+  });
+
   test('a token Gmail refuses is dropped and asked for once more', () async {
     await linkStore();
     auth.token = 'stale';
@@ -270,6 +288,110 @@ void main() {
     expect(await container.read(gmailStoreProvider).lastSync(), isNull);
   });
 
+  test('a rescan during a run is not lost to the old run', () async {
+    await linkStore(lastSync: DateTime.utc(2026, 12, 6));
+    gmail.add(gmailMessage('m1', plain: 'Newsletter'));
+    final gate = Completer<void>();
+    gmail.hold = (u) => u.pathSegments.last == 'messages' && !gate.isCompleted
+        ? gate.future
+        : Future<void>.value();
+    final run = sync().catchUp();
+    await pumpEventQueue();
+    final again = sync().rescan();
+    await pumpEventQueue();
+    gate.complete();
+    await run;
+    await again;
+    expect(gmail.lists, hasLength(2));
+    final whole = _now.subtract(gmailBackfillWindow).millisecondsSinceEpoch;
+    expect(
+      gmail.lists.last.queryParameters['q'],
+      endsWith(' after:${whole ~/ 1000}'),
+    );
+    expect(await container.read(gmailStoreProvider).lastSync(), _now);
+    expect(state(), isA<Linked>());
+  });
+
+  test('unlinking during a run ingests nothing and keeps no state', () async {
+    await linkStore();
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    final gate = Completer<void>();
+    gmail.hold = (u) =>
+        u.pathSegments.last == 'm1' ? gate.future : Future<void>.value();
+    final run = sync().catchUp();
+    await pumpEventQueue();
+    final unlinked = container
+        .read(gmailLinkProvider)
+        .unlink(removeEmailOnly: true);
+    await pumpEventQueue();
+    gate.complete();
+    await unlinked;
+    await run;
+    expect(state(), isA<NotLinked>());
+    expect(await container.read(gmailStoreProvider).email(), isNull);
+    expect(await container.read(gmailStoreProvider).lastSync(), isNull);
+    expect(await ledger(), isEmpty);
+    expect(await engine.knownEmailIds(['m1']), isEmpty);
+  });
+
+  test('wiping local data stops a running sync first', () async {
+    await linkStore();
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    final gate = Completer<void>();
+    gmail.hold = (u) =>
+        u.pathSegments.last == 'm1' ? gate.future : Future<void>.value();
+    final run = sync().catchUp();
+    await pumpEventQueue();
+    final wiped = wipeLocalData(container.read(Provider<Ref>((ref) => ref)));
+    await pumpEventQueue();
+    gate.complete();
+    await wiped;
+    await run;
+    expect(await ledger(), isEmpty);
+    expect(await container.read(gmailStoreProvider).email(), isNull);
+  });
+
+  test('a second run does not fetch mail already read', () async {
+    await linkStore();
+    for (var i = 0; i < 9; i++) {
+      gmail.add(
+        gmailMessage(
+          'm$i',
+          plain: debitBody
+              .replaceFirst('499.00', '${100 + i}.00')
+              .replaceFirst('634512345678', '63451234567$i'),
+        ),
+      );
+    }
+    gmail.override = (u) =>
+        u.pathSegments.last == 'm8' ? http.Response('{}', 500) : null;
+    await sync().catchUp();
+    expect(state(), isA<Offline>());
+    expect(await ledger(), hasLength(8));
+
+    gmail.override = null;
+    gmail.requests.clear();
+    await sync().catchUp();
+    final fetched = [
+      for (final u in gmail.requests)
+        if (u.pathSegments.last != 'messages') u.pathSegments.last,
+    ];
+    expect(fetched, ['m8']);
+    expect(await ledger(), hasLength(9));
+  });
+
+  test('a disabled Gmail API is not a reconnect loop', () async {
+    await linkStore();
+    gmail.override = (_) => http.Response(
+      '{"error":{"errors":[{"reason":"accessNotConfigured"}]}}',
+      403,
+    );
+    await sync().catchUp();
+    expect(state(), isA<Unreachable>());
+    expect(auth.invalidated, isEmpty);
+    expect(gmail.requests, hasLength(1));
+  });
+
   test('the state loads from the store at start', () async {
     await linkStore(lastSync: _now);
     final fresh = open();
@@ -321,9 +443,33 @@ void main() {
       await container.read(gmailLinkProvider).link();
       await sync().catchUp();
       auth.revokeError = StateError('offline');
-      await container.read(gmailLinkProvider).unlink(removeEmailOnly: false);
+      final revoked = await container
+          .read(gmailLinkProvider)
+          .unlink(removeEmailOnly: false);
+      expect(revoked, isFalse);
       expect(state(), isA<NotLinked>());
       expect(await ledger(), hasLength(1));
+    });
+
+    test('asks Google for the linked address on the Unlink screen', () async {
+      await container.read(gmailLinkProvider).link();
+      final revoked = await container
+          .read(gmailLinkProvider)
+          .unlink(removeEmailOnly: false, interactive: true);
+      expect(revoked, isTrue);
+      expect(auth.revokeFor, 'asha@example.com');
+      expect(auth.revokeInteractive, isTrue);
+    });
+
+    test('an unconfirmed revoke still clears local state', () async {
+      await container.read(gmailLinkProvider).link();
+      auth.revoked = false;
+      final revoked = await container
+          .read(gmailLinkProvider)
+          .unlink(removeEmailOnly: false);
+      expect(revoked, isFalse);
+      expect(state(), isA<NotLinked>());
+      expect(await container.read(gmailStoreProvider).email(), isNull);
     });
 
     test('does nothing when nothing is linked', () async {

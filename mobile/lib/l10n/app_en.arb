@@ -5123,6 +5123,14 @@
   "@emailOfflineNote": {
     "description": "Settings: the last Gmail run could not connect."
   },
+  "emailUnreachableNote": "Gmail can't be reached right now. Fincy tries again the next time you open it.",
+  "@emailUnreachableNote": {
+    "description": "Settings: Gmail refuses the app for a reason reconnecting does not fix."
+  },
+  "emailUnlinkUnconfirmed": "Gmail is unlinked on this phone, but Google could not confirm it. Also remove Fincy at myaccount.google.com/permissions.",
+  "@emailUnlinkUnconfirmed": {
+    "description": "Settings: shown after unlink when Google's revoke was not confirmed."
+  },
   "emailSendersTitle": "Bank senders",
   "@emailSendersTitle": {
     "description": "Settings: heading of the list of sender addresses that are read."

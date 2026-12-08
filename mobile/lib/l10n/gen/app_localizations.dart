@@ -6746,6 +6746,18 @@ abstract class AppLocalizations {
   /// **'Could not reach Gmail. Fincy tries again the next time you open it.'**
   String get emailOfflineNote;
 
+  /// Settings: Gmail refuses the app for a reason reconnecting does not fix.
+  ///
+  /// In en, this message translates to:
+  /// **'Gmail can\'t be reached right now. Fincy tries again the next time you open it.'**
+  String get emailUnreachableNote;
+
+  /// Settings: shown after unlink when Google's revoke was not confirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Gmail is unlinked on this phone, but Google could not confirm it. Also remove Fincy at myaccount.google.com/permissions.'**
+  String get emailUnlinkUnconfirmed;
+
   /// Settings: heading of the list of sender addresses that are read.
   ///
   /// In en, this message translates to:

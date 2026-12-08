@@ -4077,6 +4077,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not reach Gmail. Fincy tries again the next time you open it.';
 
   @override
+  String get emailUnreachableNote =>
+      'Gmail can\'t be reached right now. Fincy tries again the next time you open it.';
+
+  @override
+  String get emailUnlinkUnconfirmed =>
+      'Gmail is unlinked on this phone, but Google could not confirm it. Also remove Fincy at myaccount.google.com/permissions.';
+
+  @override
   String get emailSendersTitle => 'Bank senders';
 
   @override
