@@ -8,6 +8,10 @@ abstract final class TxnTokens {
 
   /// A merchant logo glyph, padded inside the round tile.
   static const double tileLogo = 28;
+
+  /// An original full-colour logo (#114): the square that fits inside the
+  /// round tile.
+  static const double tileFullLogo = 38;
   static const double tileGap = 14;
   static const double rowMinHeight = 76;
 

@@ -35,8 +35,69 @@ void main() {
   test('no logo file is left unlisted', () {
     final files = Directory('assets/merchants/logos')
         .listSync()
+        .whereType<File>()
         .map((f) => f.uri.pathSegments.last.replaceAll('.svg', ''))
         .toSet();
     expect(files, bundledMerchantLogos);
+  });
+
+  test('full logo asset path, and it needs a bundled id', () {
+    const bundled = {
+      'blinkit': (ext: 'svg', bg: 0xFFF8CB46, bleed: false),
+      'district': (ext: 'png', bg: null, bleed: true),
+    };
+    expect(
+      merchantFullLogoAsset('blinkit', bundled: bundled),
+      'assets/merchants/logos/full/blinkit.svg',
+    );
+    expect(
+      merchantFullLogoAsset('district', bundled: bundled),
+      'assets/merchants/logos/full/district.png',
+    );
+    expect(merchantFullLogoAsset('swiggy', bundled: bundled), isNull);
+    expect(merchantFullLogoAsset(null, bundled: bundled), isNull);
+  });
+
+  test('every full logo is a known merchant with a file of its kind', () {
+    final merchants =
+        (jsonDecode(File('assets/parser/merchants.json').readAsStringSync())
+                as Map<String, dynamic>)['merchants']
+            as List<dynamic>;
+    final known = {for (final m in merchants) (m as Map)['id'] as String};
+    expect(bundledFullLogos, isNotEmpty);
+    for (final MapEntry(:key, :value) in bundledFullLogos.entries) {
+      expect(known, contains(key));
+      expect(
+        File('assets/merchants/logos/full/$key.${value.ext}').existsSync(),
+        isTrue,
+        reason: key,
+      );
+    }
+    for (final id in ['blinkit', 'dineout', 'district']) {
+      expect(bundledFullLogos, contains(id));
+    }
+  });
+
+  test('no full logo file is left unlisted, and none is over 30 KB', () {
+    final files = Directory('assets/merchants/logos/full').listSync();
+    final names = files.map((f) => f.uri.pathSegments.last).toSet();
+    expect(names, {
+      for (final e in bundledFullLogos.entries) '${e.key}.${e.value.ext}',
+    });
+    for (final f in files.whereType<File>()) {
+      expect(f.lengthSync(), lessThanOrEqualTo(30 * 1024), reason: f.path);
+    }
+  });
+
+  test('a bundled SVG holds nothing active or external', () {
+    final unsafe = RegExp(
+      r'<script|<foreignObject|<image|\son[a-z]+\s*=|javascript:|https?://[^"\s]*\.(png|jpg|svg)',
+      caseSensitive: false,
+    );
+    for (final f in Directory('assets/merchants/logos/full').listSync()) {
+      if (f is File && f.path.endsWith('.svg')) {
+        expect(unsafe.hasMatch(f.readAsStringSync()), isFalse, reason: f.path);
+      }
+    }
   });
 }

@@ -30,12 +30,20 @@ Color txnKindColor(TxnColors colors, TxnKind kind) => switch (kind) {
 /// initials, a transfer, a card bill and a linked group an icon, and a row
 /// to check a dashed ring with a question mark.
 class TxnTile extends StatelessWidget {
-  const TxnTile({super.key, required this.entry, this.bundledLogos});
+  const TxnTile({
+    super.key,
+    required this.entry,
+    this.bundledLogos,
+    this.fullLogos,
+  });
 
   final LedgerEntry entry;
 
   /// Merchants with a bundled logo; a test passes its own.
   final Set<String>? bundledLogos;
+
+  /// Merchants with an original full-colour logo; a test passes its own.
+  final Map<String, FullLogo>? fullLogos;
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +113,8 @@ class TxnTile extends StatelessWidget {
     String? name,
     Widget Function(Color) glyph,
   ) {
-    final brand = entry.merchantColor;
+    final full = (fullLogos ?? bundledFullLogos)[entry.merchantId];
+    final brand = full?.bg ?? entry.merchantColor;
     final Color fill;
     final Color ink;
     final Border? ring;
@@ -147,6 +156,13 @@ class TxnTile extends StatelessWidget {
       ),
     );
     final initial = tile(glyph(ink));
+    final fullAsset = merchantFullLogoAsset(
+      entry.merchantId,
+      bundled: fullLogos ?? bundledFullLogos,
+    );
+    if (full != null && fullAsset != null) {
+      return _fullLogo(tile, fullAsset, full, () => glyph(ink));
+    }
     final logo = merchantLogoAsset(
       entry.merchantId,
       bundled: bundledLogos ?? bundledMerchantLogos,
@@ -162,6 +178,35 @@ class TxnTile extends StatelessWidget {
         errorBuilder: (_, _, _) => glyph(ink),
       ),
     );
+  }
+
+  /// The merchant's own logo, untinted (#114): inside the circle with room
+  /// around it, or filling it for an opaque square app icon. A file that
+  /// fails to load shows the initial.
+  Widget _fullLogo(
+    Widget Function(Widget) tile,
+    String asset,
+    FullLogo full,
+    Widget Function() fallback,
+  ) {
+    final size = full.bleed ? TxnTokens.tile : TxnTokens.tileFullLogo;
+    final Widget picture = full.ext == 'svg'
+        ? SvgPicture.asset(
+            asset,
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => fallback(),
+          )
+        : Image.asset(
+            asset,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => fallback(),
+          );
+    // A tight box: SvgPicture alone grows to the tile's width.
+    final boxed = SizedBox.square(dimension: size, child: picture);
+    return tile(full.bleed ? ClipOval(child: boxed) : boxed);
   }
 }
 

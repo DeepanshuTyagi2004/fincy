@@ -34,8 +34,11 @@ void main(List<String> args) {
           as Map<String, dynamic>;
 
   final out = Directory('assets/merchants/logos');
-  if (out.existsSync()) out.deleteSync(recursive: true);
   out.createSync(recursive: true);
+  // Only the one-colour files: `full/` belongs to gen_full_logos.dart.
+  for (final f in out.listSync().whereType<File>()) {
+    f.deleteSync();
+  }
 
   final ids = slugs.keys.toList()..sort();
   for (final id in ids) {
