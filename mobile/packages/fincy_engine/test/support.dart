@@ -53,6 +53,11 @@ List<Map<String, Object?>> loadEmailFixtures() => _fixtures('email.json');
 List<Map<String, Object?>> loadNotificationFixtures() =>
     _fixtures('notifications.json');
 
+/// Bank mail that must never become a ledger row: `name`, `from`, `subject`,
+/// `body`, `note`, `receivedAt`.
+List<Map<String, Object?>> loadEmailRejects() =>
+    _fixtures('email_rejects.json');
+
 IncomingEmail emailOf({
   String id = 'm1',
   String from = 'alerts@hdfcbank.net',

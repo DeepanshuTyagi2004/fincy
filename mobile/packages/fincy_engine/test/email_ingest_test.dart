@@ -39,7 +39,7 @@ void main() {
 
   test('parses HDFC UPI debit email', () async {
     final fixture = loadEmailFixtures().firstWhere(
-      (f) => f['name'] == 'hdfc_email_upi_debit',
+      (f) => f['name'] == 'hdfc_email_upi_debit_old_2',
     );
     await engine.ingestEmails([emailFromFixture(fixture)]);
     final entry = (await ledger()).single;
@@ -131,6 +131,36 @@ void main() {
     expect(await ledger(), hasLength(1));
   });
 
+  group('mail that is not a payment creates no row', () {
+    for (final f in loadEmailRejects()) {
+      test(f['name'] as String, () async {
+        final report = await engine.ingestEmails([emailFromFixture(f)]);
+        expect(report.parsed, 0);
+        expect(await ledger(), isEmpty);
+      });
+    }
+  });
+
+  test('email templates do not read SMS', () async {
+    final cases = {
+      'hdfc_email_cc_purchase': 'AD-HDFCBK',
+      'axis_email_upi_debit': 'AD-AXISBK',
+      'icici_email_cc_purchase': 'AD-ICICIT',
+    };
+    for (final f in loadEmailFixtures()) {
+      final sender = cases[f['name']];
+      if (sender == null) continue;
+      final id = f['name'] as String;
+      await engine.ingest([
+        smsFromFixture({
+          ...f,
+          'sender': sender,
+        }, body: '${f['subject']}\n${f['body']}'),
+      ]);
+      expect(await storedTemplateIds(engine), isNot(contains(id)));
+    }
+  });
+
   test('OTP, promo and wordless bank emails are not payments', () async {
     final report = await engine.ingestEmails([
       emailOf(
@@ -204,10 +234,14 @@ void main() {
     () async {
       final fixtures = loadEmailFixtures();
       final emailOnly = fixtures.firstWhere(
-        (f) => f['name'] == 'hdfc_email_upi_debit',
+        (f) => f['name'] == 'hdfc_email_upi_debit_old_2',
       );
-      final cardEmail = fixtures.firstWhere(
-        (f) => f['name'] == 'hdfc_email_card_debit',
+      final cardEmail = emailOf(
+        id: 'card',
+        body:
+            'Rs.1299.00 is debited from your HDFC Bank Credit Card ending 4321 '
+            'towards AMAZON PAY on 08 Dec, 2026 at 10:15:00.',
+        at: DateTime.utc(2026, 12, 8, 4, 30),
       );
       await engine.ingestEmails([emailFromFixture(emailOnly)]);
       // An SMS and the email for the same card payment: one row, two channels.
@@ -217,7 +251,7 @@ void main() {
           DateTime.utc(2026, 12, 8, 4, 20),
         ),
       ]);
-      await engine.ingestEmails([emailFromFixture(cardEmail)]);
+      await engine.ingestEmails([cardEmail]);
       expect(await ledger(), hasLength(2));
 
       expect(await engine.deleteEmailOnlyTransactions(), 1);
@@ -242,7 +276,7 @@ void main() {
   test('unlinking forgets email events that no transaction uses', () async {
     final fixtures = loadEmailFixtures();
     final emailOnly = fixtures.firstWhere(
-      (f) => f['name'] == 'hdfc_email_upi_debit',
+      (f) => f['name'] == 'hdfc_email_upi_debit_old_2',
     );
     await engine.ingestEmails([
       emailFromFixture(emailOnly),
@@ -274,7 +308,7 @@ void main() {
     'unlinking but keeping the rows forgets only unused email events',
     () async {
       final emailOnly = loadEmailFixtures().firstWhere(
-        (f) => f['name'] == 'hdfc_email_upi_debit',
+        (f) => f['name'] == 'hdfc_email_upi_debit_old_2',
       );
       await engine.ingestEmails([
         emailFromFixture(emailOnly, id: 'kept'),
