@@ -31,6 +31,8 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 ## In progress
 
+Branch `chore/remove-scan-to-pay` (#91-#102) merged into `main` through PR #17 on 2026-12-08: full suite green (app 1,696 tests at 100% coverage, engine 543 at 100%, backend 386, Gradle), release build on the owner's phone. Next: owner device check of the new Insights screens, rows and week graph.
+
 Branch `chore/remove-scan-to-pay` (#92-#94, plan `docs/superpowers/plans/2026-12-08-scan-off-settle-manual.md`): scan to pay switched off and Settle up manual, with the docs and site updated. Awaiting the final review, the PR and the owner's OK to push and merge. Not tested on a device.
 
 Smart ledger and scan to pay are merged into `main` (PR #15, 2026-12-08, merge commit `6b8101b`): smart ledger Tasks 1-17 (spec `docs/superpowers/specs/2026-12-07-smart-ledger-design.md`), scan to pay Tasks 18-21 and #90 (spec `docs/superpowers/specs/2026-12-07-scan-to-pay-design.md`), plan `docs/superpowers/plans/2026-12-07-smart-ledger.md`. Installed on the owner's phone as a release build. Scan to pay was later switched off (#92, #94) after device tests.
