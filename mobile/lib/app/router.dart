@@ -61,6 +61,7 @@ import '../features/splits/settle_page.dart';
 import '../features/splits/splits_page.dart';
 import '../features/transaction/container_transform.dart';
 import '../features/transaction/transaction_page.dart';
+import '../features/transactions/transaction_filter.dart';
 import '../features/transactions/transactions_page.dart';
 
 /// Sends the scan routes to Home while Scan to pay is switched off (#92, #94),
@@ -152,7 +153,7 @@ GoRouter createRouter({
       path: Routes.transactions,
       builder: (_, state) => TransactionsPage(
         focusSearch: state.extra == true,
-        unsureOnly: state.uri.queryParameters['unsure'] == '1',
+        initial: TransactionFilter.fromQuery(state.uri.queryParameters),
       ),
     ),
     GoRoute(

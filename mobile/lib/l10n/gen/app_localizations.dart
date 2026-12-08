@@ -2350,6 +2350,30 @@ abstract class AppLocalizations {
   /// **'Clear filters'**
   String get transactionsClearFilters;
 
+  /// A date range on the filter chip of a chart's slice, e.g. 1 Oct to 9 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String transactionsRangeChip(String from, String to);
+
+  /// Screen reader label of the chart-slice chip, which clears it.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filter {filter}'**
+  String transactionsClearChip(String filter);
+
+  /// Screen reader hint of a chart that opens the matching transactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens these payments'**
+  String get chartOpensPayments;
+
+  /// Screen reader hint of a chart that opens the month calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the calendar'**
+  String get chartOpensCalendar;
+
   /// Title of the locked card under the last three months for Free users.
   ///
   /// In en, this message translates to:

@@ -1320,6 +1320,35 @@
   "@transactionsClearFilters": {
     "description": "Button that resets the search and filters."
   },
+  "transactionsRangeChip": "{from} to {to}",
+  "@transactionsRangeChip": {
+    "description": "A date range on the filter chip of a chart's slice, e.g. 1 Oct to 9 Dec.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionsClearChip": "Clear filter {filter}",
+  "@transactionsClearChip": {
+    "description": "Screen reader label of the chart-slice chip, which clears it.",
+    "placeholders": {
+      "filter": {
+        "type": "String"
+      }
+    }
+  },
+  "chartOpensPayments": "Opens these payments",
+  "@chartOpensPayments": {
+    "description": "Screen reader hint of a chart that opens the matching transactions."
+  },
+  "chartOpensCalendar": "Opens the calendar",
+  "@chartOpensCalendar": {
+    "description": "Screen reader hint of a chart that opens the month calendar."
+  },
   "transactionsLockedTitle": "Older transactions",
   "@transactionsLockedTitle": {
     "description": "Title of the locked card under the last three months for Free users."
