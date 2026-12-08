@@ -37,7 +37,7 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] **Registry privacy:** the stored key is the pepper HMAC, never the client hash; reads and writes need opt-in; a result needs 5 or more distinct opted-in voters; nothing below that threshold leaks a count.
 - [ ] **Account deletion:** a new table or column that holds user data is added to `cleanupDeletedAccount` and to the deletion table in `SECURITY.md` §6 (deleted, anonymised or kept, with the reason); background jobs skip deleted users.
 - [ ] **Offline premium:** grace is judged against the backend-raised high-water time, the token `sub` must match the signed-in user, and sign-out clears the cache.
-- [ ] **App lock:** the lock covers cold start, sign-in, 60 s in the background and a set-back clock; a phone that cannot check stays locked; export and delete set `lockSuspendedProvider`.
+- [ ] **App lock:** the lock covers cold start, sign-in, 60 s in the background and a set-back clock; a phone that cannot check stays locked.
 
 ## Ingestion and parsing
 - [ ] New or changed templates have regression fixtures, both positive and negative.

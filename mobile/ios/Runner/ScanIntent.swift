@@ -36,11 +36,13 @@ struct ScanToPayIntent: AppIntent {
   }
 }
 
-@available(iOS 16.0, *)
-struct FincyShortcuts: AppShortcutsProvider {
-  // Off with Scan to pay (#94). Was:
-  //   AppShortcut(intent: ScanToPayIntent(),
-  //     phrases: ["Scan to pay with \(.applicationName)"],
-  //     shortTitle: "Scan to pay", systemImageName: "qrcode.viewfinder")
-  static var appShortcuts: [AppShortcut] { [] }
-}
+// The App Shortcuts provider is removed while Scan to pay is off (#94); an
+// empty provider may not build. To turn it back on, add:
+//   @available(iOS 16.0, *)
+//   struct FincyShortcuts: AppShortcutsProvider {
+//     static var appShortcuts: [AppShortcut] {
+//       AppShortcut(intent: ScanToPayIntent(),
+//         phrases: ["Scan to pay with \(.applicationName)"],
+//         shortTitle: "Scan to pay", systemImageName: "qrcode.viewfinder")
+//     }
+//   }
