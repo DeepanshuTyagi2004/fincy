@@ -1379,6 +1379,30 @@
   "@transactionsMonthTotal": {
     "description": "Label above the month's spent total on the All transactions summary card."
   },
+  "transactionsSummaryRange": "{from}-{to}",
+  "@transactionsSummaryRange": {
+    "description": "Days a filtered summary covers, e.g. 1-7 Dec or 28 Nov-4 Dec.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionsSummarySlice": "{kind, select, spent{Spent {range}} received{Received {range}} other{Matching {range}}}",
+  "@transactionsSummarySlice": {
+    "description": "Label above the total on the All transactions summary while a filter narrows the list, e.g. Spent 1-7 Dec.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
   "transactionsMonthIn": "{amount} in",
   "@transactionsMonthIn": {
     "description": "Pill on the summary card: money received this month, amount with a plus sign.",

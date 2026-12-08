@@ -2404,6 +2404,18 @@ abstract class AppLocalizations {
   /// **'Month total'**
   String get transactionsMonthTotal;
 
+  /// Days a filtered summary covers, e.g. 1-7 Dec or 28 Nov-4 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{from}-{to}'**
+  String transactionsSummaryRange(String from, String to);
+
+  /// Label above the total on the All transactions summary while a filter narrows the list, e.g. Spent 1-7 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, spent{Spent {range}} received{Received {range}} other{Matching {range}}}'**
+  String transactionsSummarySlice(String kind, String range);
+
   /// Pill on the summary card: money received this month, amount with a plus sign.
   ///
   /// In en, this message translates to:

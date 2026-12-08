@@ -1402,6 +1402,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionsMonthTotal => 'Month total';
 
   @override
+  String transactionsSummaryRange(String from, String to) {
+    return '$from-$to';
+  }
+
+  @override
+  String transactionsSummarySlice(String kind, String range) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'spent': 'Spent $range',
+      'received': 'Received $range',
+      'other': 'Matching $range',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String transactionsMonthIn(String amount) {
     return '$amount in';
   }
