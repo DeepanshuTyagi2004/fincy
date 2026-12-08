@@ -68,7 +68,7 @@ class _Scanner extends ConsumerStatefulWidget {
 }
 
 class _ScannerState extends ConsumerState<_Scanner> {
-  late final ScanCamera _camera = ref.read(scanCameraProvider);
+  late final ScanCamera _camera = ref.read(scanCameraFactoryProvider)();
   StreamSubscription<String>? _codes;
   String? _lastCode;
   DateTime? _lastAt;
@@ -83,6 +83,10 @@ class _ScannerState extends ConsumerState<_Scanner> {
   @override
   void dispose() {
     unawaited(_codes?.cancel());
+    // After the whole subtree is gone: the torch button below still listens
+    // to the camera while this state is being disposed.
+    final camera = _camera;
+    scheduleMicrotask(camera.dispose);
     super.dispose();
   }
 

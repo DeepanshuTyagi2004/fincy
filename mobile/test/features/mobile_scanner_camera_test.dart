@@ -190,11 +190,12 @@ void main() {
     expect(root.existsSync(), isTrue);
   });
 
-  test('the provider builds the real camera and frees it with the screen', () {
+  test('the factory builds the real camera', () {
     final container = ProviderContainer();
-    final sub = container.listen(scanCameraProvider, (_, _) {});
-    expect(sub.read(), isA<MobileScannerCamera>());
-    container.dispose();
+    addTearDown(container.dispose);
+    final camera = container.read(scanCameraFactoryProvider)();
+    addTearDown(camera.dispose);
+    expect(camera, isA<MobileScannerCamera>());
   });
 
   Widget preview() => camera.preview(

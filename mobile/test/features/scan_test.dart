@@ -63,7 +63,7 @@ Future<_Rig> _open(
     platform: platform,
     authenticator: authenticator,
     overrides: [
-      scanCameraProvider.overrideWith((ref) => cam),
+      scanCameraFactoryProvider.overrideWithValue(() => cam),
       initialScanToPayProvider.overrideWithValue(scanOn),
     ],
   );
@@ -97,6 +97,21 @@ Future<void> _see(WidgetTester tester, FakeScanCamera cam, String raw) async {
 }
 
 void main() {
+  // The real camera must live as long as the scanner screen: freeing it early
+  // left the preview on "Starting the camera" for good (2026-12-08, device).
+  shellTest('the camera stays alive while the scanner is open', (
+    tester,
+  ) async {
+    final rig = await _open(tester, route: Routes.scan);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(ScanPage), findsOneWidget);
+    expect(rig.camera.disposed, isFalse);
+
+    await _go(tester, Routes.home);
+    await tester.pump();
+    expect(rig.camera.disposed, isTrue);
+  });
+
   group('scanner', () {
     shellTest('a UPI QR is recorded and handed over unchanged, then closes', (
       tester,
@@ -114,7 +129,7 @@ void main() {
         initial: const Ready(),
         host: host,
         engine: engine,
-        overrides: [scanCameraProvider.overrideWith((ref) => cam)],
+        overrides: [scanCameraFactoryProvider.overrideWithValue(() => cam)],
       );
       await _go(tester, Routes.scan);
       expect(find.byType(ScanPage), findsOneWidget);
@@ -149,7 +164,7 @@ void main() {
         initial: const Ready(),
         host: host,
         engine: engine,
-        overrides: [scanCameraProvider.overrideWith((ref) => cam)],
+        overrides: [scanCameraFactoryProvider.overrideWithValue(() => cam)],
       );
       await _go(tester, Routes.scan);
       // A transaction that never ends holds every other statement back.
@@ -206,7 +221,7 @@ void main() {
         initial: const Ready(),
         host: host,
         overrides: [
-          scanCameraProvider.overrideWith((ref) => cam),
+          scanCameraFactoryProvider.overrideWithValue(() => cam),
           clockSourceProvider.overrideWithValue(() => now),
         ],
       );
@@ -391,7 +406,7 @@ void main() {
         reducedMotion: true,
         host: host,
         overrides: [
-          scanCameraProvider.overrideWith((ref) => cam),
+          scanCameraFactoryProvider.overrideWithValue(() => cam),
           authenticatorProvider.overrideWithValue(
             FakeAuthenticator(UnlockResult.failed),
           ),

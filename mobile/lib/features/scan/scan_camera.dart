@@ -33,9 +33,9 @@ abstract interface class ScanCamera {
   void dispose();
 }
 
-/// One camera per scanner screen; released when the screen closes.
-final scanCameraProvider = Provider.autoDispose<ScanCamera>((ref) {
-  final camera = MobileScannerCamera();
-  ref.onDispose(camera.dispose);
-  return camera;
-});
+/// Makes the camera for one scanner screen. The screen owns what it makes and
+/// frees it when it closes: an autoDispose provider read once freed the camera
+/// while the screen was still open (the preview hung on "Starting").
+final scanCameraFactoryProvider = Provider<ScanCamera Function()>(
+  (ref) => MobileScannerCamera.new,
+);
