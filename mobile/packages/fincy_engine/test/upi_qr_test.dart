@@ -75,6 +75,23 @@ void main() {
       expect(parseUpiQr('upi://pay?pa=evil@bank&PA=a.b@bank'), isNull);
     });
 
+    test('a fragment hides nothing: the URI is refused', () {
+      expect(parseUpiQr('upi://pay?pa=good@okaxis#&pa=evil@ybl'), isNull);
+      expect(parseUpiQr('upi://pay?pa=good@okaxis#x'), isNull);
+    });
+
+    test('a key that is not letters and digits is refused', () {
+      expect(parseUpiQr('upi://pay?pa=good@okaxis&pa%20=evil@ybl'), isNull);
+      expect(parseUpiQr('upi://pay?pa=good@okaxis&p+a=evil@ybl'), isNull);
+      expect(parseUpiQr('upi://pay?pa=good@okaxis&p-a=1'), isNull);
+    });
+
+    test('a signed merchant QR is accepted unchanged', () {
+      const raw =
+          'upi://pay?pa=shop@okaxis&pn=Shop&mc=5411&mid=M1&tid=T1&sign=Ab%2Bc%3D';
+      expect(parseUpiQr(raw)!.uri, raw);
+    });
+
     test('a control character in a value is refused', () {
       expect(parseUpiQr('upi://pay?pa=a.b@bank&pn=Demo%0AStore'), isNull);
       expect(parseUpiQr('upi://pay?pa=a.b@bank&pn=Demo%7FStore'), isNull);
@@ -160,6 +177,12 @@ void main() {
       expect(parseUpiQr('000201zz04abcd'), isNull);
       expect(parseUpiQr('0002015299'), isNull);
       expect(parseUpiQr(_bharat([_tlv('52', '5411')])), isNull);
+    });
+
+    test('a signed or non-digit length is refused, never thrown', () {
+      expect(parseUpiQr('00020126-1abc6304ABCD'), isNull);
+      expect(parseUpiQr('00020126+4abcd6304ABCD'), isNull);
+      expect(parseUpiQr('000201 2604abcd'), isNull);
     });
 
     test('an unlabelled sub-field is ignored when 62 is malformed', () {

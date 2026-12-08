@@ -60,13 +60,18 @@ void main() {
   Future<LedgerEntry> entry(int id) async =>
       (await engine.watchLedger().first).singleWhere((e) => e.id == id);
 
+  Future<void> record(UpiQr qr) async {
+    await engine.recordScan(qr);
+    await engine.reclassify();
+  }
+
   DateTime soon(int minutes) =>
       DateTime.now().toUtc().add(Duration(minutes: minutes));
 
   group('matching in classifyAll', () {
     test('a UPI id match gives the MCC category, payee and UPI id', () async {
       final id = await payment(at: soon(2), upiId: 'demo.shop@okbank');
-      await engine.recordScan(_qr(pa: 'Demo.Shop@OkBank'));
+      await record(_qr(pa: 'Demo.Shop@OkBank'));
       final e = await entry(id);
       expect(e.category, 'groceries');
       expect(e.categorySource, CategorySource.scan);
@@ -77,7 +82,7 @@ void main() {
 
     test('mc 0000 gives no category but still fills the payee', () async {
       final id = await payment(at: soon(2), upiId: 'demo.shop@okbank');
-      await engine.recordScan(_qr(mc: '0000'));
+      await record(_qr(mc: '0000'));
       final e = await entry(id);
       expect(e.categorySource, CategorySource.none);
       expect(e.category, 'other');
@@ -86,7 +91,7 @@ void main() {
 
     test('a scan with no mc and no name still matches by UPI id', () async {
       final id = await payment(at: soon(2), upiId: 'demo.shop@okbank');
-      await engine.recordScan(_qr(mc: null, pn: null));
+      await record(_qr(mc: null, pn: null));
       final e = await entry(id);
       expect(e.categorySource, CategorySource.none);
       expect(e.counterparty, isNull);
@@ -99,7 +104,7 @@ void main() {
         upiId: 'demo.shop@okbank',
         counterparty: 'DEMO STORE PVT',
       );
-      await engine.recordScan(_qr(pn: 'Other Name'));
+      await record(_qr(pn: 'Other Name'));
       final e = await entry(id);
       expect(e.counterparty, 'DEMO STORE PVT');
       expect(e.upiId, 'demo.shop@okbank');
@@ -112,7 +117,7 @@ void main() {
         counterparty: 'demo store',
         paise: 10000,
       );
-      await engine.recordScan(_qr(amount: const Paise(25000)));
+      await record(_qr(amount: const Paise(25000)));
       expect((await entry(wrong)).categorySource, CategorySource.none);
       final right = await payment(
         at: soon(3),
@@ -125,7 +130,7 @@ void main() {
 
     test('a name match without a known amount needs no amount', () async {
       final id = await payment(at: soon(2), counterparty: 'Demo Store');
-      await engine.recordScan(_qr());
+      await record(_qr());
       final e = await entry(id);
       expect(e.category, 'groceries');
       expect(e.upiId, 'demo.shop@okbank');
@@ -137,7 +142,7 @@ void main() {
         counterparty: 'Someone Else',
         upiId: 'other@okbank',
       );
-      await engine.recordScan(_qr());
+      await record(_qr());
       expect((await entry(id)).categorySource, CategorySource.none);
       final bare = await payment(at: soon(3));
       await engine.reclassify();
@@ -150,20 +155,20 @@ void main() {
         final id = await payment(at: soon(2), counterparty: 'SWIGGY');
         await engine.reclassify();
         expect((await entry(id)).categorySource, CategorySource.merchant);
-        await engine.recordScan(_qr(pn: 'Swiggy', mc: '5411'));
+        await record(_qr(pn: 'Swiggy', mc: '5411'));
         final e = await entry(id);
         expect(e.categorySource, CategorySource.scan);
         expect(e.category, 'groceries');
         expect(e.merchantName, isNotNull);
         await db.delete(db.scanIntents).go();
-        await engine.recordScan(_qr(pn: 'Swiggy', mc: '0000'));
+        await record(_qr(pn: 'Swiggy', mc: '0000'));
         expect((await entry(id)).categorySource, CategorySource.merchant);
       },
     );
 
     test('a user category and a payee rule still win', () async {
       final id = await payment(at: soon(2), upiId: 'demo.shop@okbank');
-      await engine.recordScan(_qr());
+      await record(_qr());
       await engine.setCategory(id, 'health');
       var e = await entry(id);
       expect(
@@ -173,7 +178,7 @@ void main() {
       expect(e.counterparty, 'Demo Store');
       final other = await payment(at: soon(5), upiId: 'rule.me@okbank');
       await engine.upsertRule('rule.me@okbank', 'food');
-      await engine.recordScan(_qr(pa: 'rule.me@okbank'));
+      await record(_qr(pa: 'rule.me@okbank'));
       e = await entry(other);
       expect((e.category, e.categorySource), ('food', CategorySource.userRule));
     });
@@ -194,7 +199,7 @@ void main() {
         ledgerClass: 'income',
         direction: 'credit',
       );
-      await engine.recordScan(_qr());
+      await record(_qr());
       expect((await entry(transfer)).categorySource, CategorySource.transfer);
       expect((await entry(held)).categorySource, CategorySource.none);
       expect((await entry(excluded)).categorySource, CategorySource.none);
@@ -210,7 +215,7 @@ void main() {
       () async {
         final before = await payment(at: soon(-10), upiId: 'demo.shop@okbank');
         final late = await payment(at: soon(40), upiId: 'demo.shop@okbank');
-        await engine.recordScan(_qr());
+        await record(_qr());
         expect((await entry(before)).categorySource, CategorySource.none);
         expect((await entry(late)).categorySource, CategorySource.none);
       },
@@ -221,21 +226,21 @@ void main() {
       () async {
         final far = await payment(at: soon(20), upiId: 'demo.shop@okbank');
         final near = await payment(at: soon(5), upiId: 'demo.shop@okbank');
-        await engine.recordScan(_qr());
+        await record(_qr());
         expect((await entry(near)).categorySource, CategorySource.scan);
         expect((await entry(far)).categorySource, CategorySource.none);
       },
     );
 
     test('wipe clears the scans', () async {
-      await engine.recordScan(_qr());
+      await record(_qr());
       expect(await db.select(db.scanIntents).get(), hasLength(1));
       await engine.wipe();
       expect(await db.select(db.scanIntents).get(), isEmpty);
     });
   });
 
-  group('expiry and retention', () {
+  group('late messages and retention', () {
     Future<void> storedScan(Duration age, {int? matched}) => db
         .into(db.scanIntents)
         .insert(
@@ -247,31 +252,41 @@ void main() {
           ),
         );
 
-    test('an unmatched scan expires after 2 hours', () async {
-      final scanned = DateTime.now().toUtc().subtract(const Duration(hours: 3));
+    test('a payment read 5 hours after the scan still matches', () async {
+      final scanned = DateTime.now().toUtc().subtract(const Duration(hours: 5));
       final id = await payment(
-        at: scanned.add(const Duration(minutes: 5)),
+        at: scanned.add(const Duration(minutes: 10)),
         upiId: 'demo.shop@okbank',
       );
-      await storedScan(const Duration(hours: 3));
-      await engine.reclassify();
-      expect((await entry(id)).categorySource, CategorySource.none);
-    });
-
-    test('a scan inside 2 hours still matches a late-read message', () async {
-      final scanned = DateTime.now().toUtc().subtract(
-        const Duration(minutes: 90),
-      );
-      final id = await payment(
-        at: scanned.add(const Duration(minutes: 5)),
-        upiId: 'demo.shop@okbank',
-      );
-      await storedScan(const Duration(minutes: 90));
+      await storedScan(const Duration(hours: 5));
       await engine.reclassify();
       expect((await entry(id)).categorySource, CategorySource.scan);
     });
 
-    test('a matched scan keeps its payment after 2 hours', () async {
+    test('a payment made long after the scan does not match', () async {
+      final scanned = DateTime.now().toUtc().subtract(const Duration(hours: 5));
+      final id = await payment(
+        at: scanned.add(const Duration(hours: 3)),
+        upiId: 'demo.shop@okbank',
+      );
+      await storedScan(const Duration(hours: 5));
+      await engine.reclassify();
+      expect((await entry(id)).categorySource, CategorySource.none);
+    });
+
+    test('recordScan only stores; the next reclassify matches', () async {
+      final id = await payment(at: soon(2), upiId: 'demo.shop@okbank');
+      await engine.recordScan(_qr());
+      expect((await entry(id)).categorySource, CategorySource.none);
+      expect(
+        (await db.select(db.scanIntents).get()).single.matchedTxnId,
+        isNull,
+      );
+      await engine.reclassify();
+      expect((await entry(id)).categorySource, CategorySource.scan);
+    });
+
+    test('a matched scan keeps its payment after 3 hours', () async {
       final scanned = DateTime.now().toUtc().subtract(const Duration(hours: 3));
       final id = await payment(
         at: scanned.add(const Duration(minutes: 5)),
@@ -284,7 +299,7 @@ void main() {
 
     test('a match is dropped when its payment stops being spend', () async {
       final id = await payment(at: soon(2), upiId: 'demo.shop@okbank');
-      await engine.recordScan(_qr());
+      await record(_qr());
       await engine.setTransfer(id, isTransfer: true);
       expect(
         (await db.select(db.scanIntents).get()).single.matchedTxnId,
@@ -338,24 +353,18 @@ void main() {
           pay(10, t0.add(const Duration(minutes: 2))),
           pay(11, t0.add(const Duration(minutes: 3))),
         ],
-        nowUtc: t0.add(const Duration(minutes: 5)),
       );
       expect(m, {1: 10, 2: 11});
     });
 
     test('a payment up to 60 s before the scan matches, 61 s does not', () {
       final scans = [scan(1, t0)];
-      final now = t0.add(const Duration(minutes: 1));
       expect(
-        matchScans(scans, [
-          pay(10, t0.subtract(const Duration(seconds: 60))),
-        ], nowUtc: now),
+        matchScans(scans, [pay(10, t0.subtract(const Duration(seconds: 60)))]),
         {1: 10},
       );
       expect(
-        matchScans(scans, [
-          pay(10, t0.subtract(const Duration(seconds: 61))),
-        ], nowUtc: now),
+        matchScans(scans, [pay(10, t0.subtract(const Duration(seconds: 61)))]),
         isEmpty,
       );
     });
@@ -369,17 +378,9 @@ void main() {
       );
       ScanIntent scanNamed(String n) =>
           ScanIntent(id: 1, payeeAddress: 'a@b.c', payeeName: n, scannedAt: t0);
-      expect(
-        matchScans([scanNamed('Ab')], [named('Abhishek')], nowUtc: t0),
-        isEmpty,
-      );
-      expect(
-        matchScans([scanNamed('Abhishek')], [named('Ab')], nowUtc: t0),
-        isEmpty,
-      );
-      expect(matchScans([scanNamed('Abh')], [named('Abhishek')], nowUtc: t0), {
-        1: 10,
-      });
+      expect(matchScans([scanNamed('Ab')], [named('Abhishek')]), isEmpty);
+      expect(matchScans([scanNamed('Abhishek')], [named('Ab')]), isEmpty);
+      expect(matchScans([scanNamed('Abh')], [named('Abhishek')]), {1: 10});
     });
 
     test('equal times go to the lower id', () {
@@ -389,7 +390,6 @@ void main() {
           pay(12, t0.add(const Duration(minutes: 2))),
           pay(11, t0.add(const Duration(minutes: 2))),
         ],
-        nowUtc: t0,
       );
       expect(m, {1: 11});
     });
@@ -398,7 +398,6 @@ void main() {
       final m = matchScans(
         [scan(2, t0), scan(1, t0)],
         [pay(10, t0.add(const Duration(minutes: 2)))],
-        nowUtc: t0,
       );
       expect(m, {1: 10});
     });

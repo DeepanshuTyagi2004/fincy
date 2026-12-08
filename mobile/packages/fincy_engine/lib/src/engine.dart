@@ -560,7 +560,8 @@ final class FincyEngine {
 
   /// Remembers a QR the user scanned just before paying, so the payment's SMS
   /// can take the payee's name, UPI ID and category from it. Stored on the
-  /// phone only.
+  /// phone only. Only stores the scan, so the hand-off to the UPI app stays
+  /// fast; the next import or [reclassify] matches it.
   Future<void> recordScan(UpiQr qr) async {
     await _db
         .into(_db.scanIntents)
@@ -573,7 +574,6 @@ final class FincyEngine {
             scannedAt: DateTime.now().toUtc(),
           ),
         );
-    await reclassify();
   }
 
   /// Re-derives every class, category and pattern candidate.

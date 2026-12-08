@@ -31,10 +31,13 @@ final _upiId = RegExp(r'^[A-Za-z0-9.\-_]{2,256}@[A-Za-z][A-Za-z0-9]{2,64}$');
 bool _isControl(int rune) => rune < 0x20 || rune == 0x7F;
 
 final _fourDigits = RegExp(r'^\d{4}$');
+final _twoDigits = RegExp(r'^\d\d$');
+final _paramKey = RegExp(r'^[A-Za-z0-9]+$');
 
 /// Reads a UPI URI (`upi://pay?pa=...`, any scheme case, URL-encoded) or a
 /// Bharat QR (EMV) string. Null for anything else, for an invalid UPI ID or
-/// MCC, for a repeated parameter or a control character in a UPI URI, and
+/// MCC, for a fragment, a repeated parameter, a parameter name that is not
+/// letters and digits, or a control character in a UPI URI, and
 /// for a Bharat QR whose CRC is missing or does not match.
 UpiQr? parseUpiQr(String raw) {
   final text = raw.trim();
@@ -52,10 +55,12 @@ UpiQr? _fromUri(String text) {
   }
   if (uri.host.toLowerCase() != 'pay' || uri.userInfo.isNotEmpty) return null;
   // The scanned text is forwarded unchanged, so what Fincy records must be
-  // what the UPI app reads: a repeated key (in any case) or a control
-  // character is refused rather than resolved.
+  // what the UPI app reads: a fragment, an odd key, a repeated key (in any
+  // case) or a control character is refused rather than resolved.
+  if (uri.hasFragment) return null;
   final params = <String, String>{};
   for (final e in uri.queryParametersAll.entries) {
+    if (!_paramKey.hasMatch(e.key)) return null;
     final key = e.key.toLowerCase();
     if (e.value.length > 1 || params.containsKey(key)) return null;
     if (e.value.single.runes.any(_isControl)) return null;
@@ -157,8 +162,10 @@ Map<String, String>? _readTlv(String text) {
   while (i < text.length) {
     if (i + 4 > text.length) return null;
     final tag = text.substring(i, i + 2);
-    final length = int.tryParse(text.substring(i + 2, i + 4));
-    if (length == null || i + 4 + length > text.length) return null;
+    final digits = text.substring(i + 2, i + 4);
+    if (!_twoDigits.hasMatch(digits)) return null;
+    final length = int.parse(digits);
+    if (i + 4 + length > text.length) return null;
     out.putIfAbsent(tag, () => text.substring(i + 4, i + 4 + length));
     i += 4 + length;
   }

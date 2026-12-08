@@ -180,7 +180,6 @@ Future<List<ClassInput>> _withScans(
           payeeName: s.pn,
           amount: s.amountPaise == null ? null : Paise(s.amountPaise!),
           scannedAt: s.scannedAt.toUtc(),
-          matchedTxnId: s.matchedTxnId,
         ),
     ],
     [
@@ -195,7 +194,6 @@ Future<List<ClassInput>> _withScans(
             counterparty: i.counterparty,
           ),
     ],
-    nowUtc: nowUtc,
   );
   final categoryOf = <int, String?>{};
   for (final s in rows) {

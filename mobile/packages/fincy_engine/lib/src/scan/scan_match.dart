@@ -8,9 +8,6 @@ const scanMatchWindow = Duration(minutes: 30);
 /// than the scan.
 const scanMatchGrace = Duration(seconds: 60);
 
-/// A scan that matched nothing is ignored after this long.
-const scanExpiry = Duration(hours: 2);
-
 /// Scan rows older than this are deleted.
 const scanRetention = Duration(days: 90);
 
@@ -22,7 +19,6 @@ final class ScanIntent {
     required this.scannedAt,
     this.payeeName,
     this.amount,
-    this.matchedTxnId,
   });
 
   final int id;
@@ -30,7 +26,6 @@ final class ScanIntent {
   final String? payeeName;
   final Paise? amount;
   final DateTime scannedAt;
-  final int? matchedTxnId;
 }
 
 /// A debit that counts as spend, which a scan may claim.
@@ -58,13 +53,13 @@ final class ScanCandidate {
 /// the scan's, cleaned to at least 3 characters, are equal or one starts the
 /// other and the amount
 /// agrees whenever the scan fixed one. A scan takes the nearest later
-/// payment, a payment serves one scan, and scans are served oldest first. A
-/// scan that has no stored match and is older than [scanExpiry] is skipped.
+/// payment, a payment serves one scan, and scans are served oldest first.
+/// The payment's own time decides, not when its message was read, so a late
+/// message still matches.
 Map<int, int> matchScans(
   List<ScanIntent> intents,
-  List<ScanCandidate> candidates, {
-  required DateTime nowUtc,
-}) {
+  List<ScanCandidate> candidates,
+) {
   final taken = <int>{};
   final matches = <int, int>{};
   final ordered = [...intents]
@@ -73,10 +68,6 @@ Map<int, int> matchScans(
       return byTime != 0 ? byTime : a.id.compareTo(b.id);
     });
   for (final scan in ordered) {
-    final expired =
-        scan.matchedTxnId == null &&
-        nowUtc.difference(scan.scannedAt) > scanExpiry;
-    if (expired) continue;
     final start = scan.scannedAt.subtract(scanMatchGrace);
     final end = scan.scannedAt.add(scanMatchWindow);
     ScanCandidate? best;
