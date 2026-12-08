@@ -441,7 +441,7 @@ class _Filters extends StatelessWidget {
             selected: filter.category == null,
             onSelected: () => onCategory(null),
           ),
-          for (final c in kCategories)
+          for (final c in allCategories())
             FilterPill(
               key: ValueKey('category-$c'),
               label: categoryLabel(l10n, c),

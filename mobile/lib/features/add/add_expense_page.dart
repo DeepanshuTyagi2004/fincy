@@ -16,6 +16,7 @@ import '../../widgets/dot_matrix.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
+import '../categories/category_editor.dart';
 import '../shell/fincy_snack.dart';
 import '../../widgets/fincy_card.dart';
 
@@ -202,6 +203,7 @@ class _CategoryChips extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    final categories = allCategories();
     return Semantics(
       label: l10n.addCategoryLabel,
       container: true,
@@ -211,10 +213,50 @@ class _CategoryChips extends StatelessWidget {
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,
-          itemCount: kCategories.length,
+          itemCount: categories.length + 1,
           separatorBuilder: (_, _) => const SizedBox(width: Space.s8),
           itemBuilder: (context, i) {
-            final category = kCategories[i];
+            if (i == categories.length) {
+              return Semantics(
+                button: true,
+                excludeSemantics: true,
+                label: l10n.categoryNew,
+                child: FincyCard(
+                  key: const ValueKey('add-cat-new'),
+                  radius: Radii.pill,
+                  onTap: () async {
+                    final made = await showCategoryEditor(context);
+                    if (made != null && context.mounted) onChanged(made.id);
+                  },
+                  child: Center(
+                    widthFactor: 1,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Space.s16,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.add_rounded,
+                            size: Sizes.tileIcon,
+                            color: colors.text,
+                          ),
+                          const SizedBox(width: Space.s4),
+                          Text(
+                            l10n.categoryNew,
+                            style: text.titleSmall!.copyWith(
+                              color: colors.text,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+            final category = categories[i];
             final on = category == selected;
             return Semantics(
               button: true,

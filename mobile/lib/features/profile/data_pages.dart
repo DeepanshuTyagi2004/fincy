@@ -17,6 +17,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/states.dart';
+import '../categories/category_editor.dart';
 import 'ledger_insights.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';
@@ -83,12 +84,23 @@ class _RulesPageState extends ConsumerState<RulesPage> {
                 spacing: Space.s8,
                 runSpacing: Space.s8,
                 children: [
-                  for (final key in kCategories)
+                  for (final key in allCategories())
                     ChoiceChip(
                       label: Text(categoryLabel(l10n, key)),
                       selected: key == rule.category,
                       onSelected: (_) => Navigator.of(context).pop(key),
                     ),
+                  ActionChip(
+                    key: const ValueKey('rule-edit-new-category'),
+                    avatar: const Icon(Icons.add_rounded),
+                    label: Text(l10n.categoryNew),
+                    onPressed: () async {
+                      final made = await showCategoryEditor(context);
+                      if (made != null && context.mounted) {
+                        Navigator.of(context).pop(made.id);
+                      }
+                    },
+                  ),
                 ],
               ),
             ],
@@ -185,7 +197,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
               spacing: Space.s8,
               runSpacing: Space.s8,
               children: [
-                for (final key in kCategories)
+                for (final key in allCategories())
                   ChoiceChip(
                     label: Text(
                       categoryLabel(AppLocalizations.of(context), key),
@@ -193,6 +205,17 @@ class _RulesPageState extends ConsumerState<RulesPage> {
                     selected: key == _category,
                     onSelected: (_) => setState(() => _category = key),
                   ),
+                ActionChip(
+                  key: const ValueKey('rule-new-category'),
+                  avatar: const Icon(Icons.add_rounded),
+                  label: Text(l10n.categoryNew),
+                  onPressed: () async {
+                    final made = await showCategoryEditor(context);
+                    if (made != null && mounted) {
+                      setState(() => _category = made.id);
+                    }
+                  },
+                ),
               ],
             ),
             const SizedBox(height: Space.s16),

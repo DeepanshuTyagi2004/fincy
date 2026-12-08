@@ -230,3 +230,18 @@ class TxnGroupMembers extends Table {
   @override
   Set<Column<Object>> get primaryKey => {groupId, txnId};
 }
+
+/// A category the user made. [id] is `custom:<uuid>`; [icon] is a key the app
+/// maps to an icon and [colorIndex] a slot of the app's category palette. It
+/// stays on the phone and is never shared.
+@DataClassName('CustomCategoryRow')
+class CustomCategories extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get icon => text()();
+  IntColumn get colorIndex => integer()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
