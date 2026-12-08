@@ -77,6 +77,28 @@ void main() {
     expect(find.text('1 payment'), findsOneWidget);
   });
 
+  shellTest('payments count follows the Spent view', (tester) async {
+    final engine = await openEngine(tester);
+    final at = DateTime.utc(2026, 12, 9, 5);
+    await pumpApp(
+      tester,
+      engine,
+      reducedMotion: true,
+      initialLocation: '/transactions',
+      size: _tall,
+      overrides: [
+        ledgerOf([
+          entry(id: 1, at: at),
+          entry(id: 2, at: at, ledgerClass: LedgerClass.transfer),
+        ]),
+      ],
+    );
+    expect(find.text('2 payments'), findsOneWidget);
+    await tester.tap(find.text('Spent'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 payment'), findsOneWidget);
+  });
+
   shellTest('lists every transaction newest first from the ledger', (
     tester,
   ) async {

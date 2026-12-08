@@ -228,6 +228,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
             count: [
               for (final e in entries)
                 if (!e.occurredAt.isBefore(istMonthStartUtc(now)) &&
+                    matchesDirection(e, _filter.direction) &&
                     (premium || !e.occurredAt.isBefore(cutoff)))
                   e,
             ].length,

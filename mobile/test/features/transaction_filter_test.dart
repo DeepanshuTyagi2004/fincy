@@ -115,4 +115,36 @@ void main() {
   test('the Free window is this IST month and the two before', () {
     expect(freeHistoryStartUtc(_now), DateTime.utc(2026, 9, 30, 18, 30));
   });
+
+  group('spent and received are by effective class', () {
+    final mixed = [
+      entry(id: 1),
+      entry(id: 2, direction: Direction.credit),
+      entry(id: 3, ledgerClass: LedgerClass.transfer),
+      entry(
+        id: 4,
+        direction: Direction.credit,
+        ledgerClass: LedgerClass.transfer,
+      ),
+      entry(id: 5, ledgerClass: LedgerClass.transfer),
+    ];
+    List<int> by(Direction? d) =>
+        _ids(filterEntries(mixed, TransactionFilter(direction: d), _now));
+
+    test('Spent leaves out a transfer and a card bill', () {
+      expect(by(Direction.debit), [1]);
+    });
+
+    test('Received leaves out a transfer credit', () {
+      expect(by(Direction.credit), [2]);
+    });
+
+    test('an unknown direction matches nothing', () {
+      expect(by(Direction.unknown), isEmpty);
+    });
+
+    test('All keeps them', () {
+      expect(by(null), [1, 2, 3, 4, 5]);
+    });
+  });
 }

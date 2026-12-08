@@ -75,10 +75,14 @@ final weekSpendProvider = Provider<WeekSpend>((ref) {
   return (perDay: perDay, todayIndex: istNow(now).weekday - DateTime.monday);
 });
 
-/// The three newest debits, for the chooser.
+/// The three newest spend entries, for the chooser. Transfers, card bills,
+/// rows to review and excluded rows are not payments worth splitting.
 final recentDebitsProvider = Provider<List<LedgerEntry>>((ref) {
   final entries = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
-  return entries.where((e) => e.direction == Direction.debit).take(3).toList();
+  return entries
+      .where((e) => e.ledgerClass == LedgerClass.spend)
+      .take(3)
+      .toList();
 });
 
 /// Whether ambient motion (the hero sculpture's drift) runs. Overridden off

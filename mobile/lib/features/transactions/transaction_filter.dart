@@ -24,7 +24,9 @@ class TransactionFilter {
   /// Null for every category.
   final String? category;
 
-  /// [Direction.debit] or [Direction.credit]; null for both.
+  /// [Direction.debit] shows spend only and [Direction.credit] income only, by
+  /// the entry's effective class, so transfers and card bills (and rows still
+  /// to review) appear under neither; null shows everything.
   final Direction? direction;
   final DatePreset date;
 
@@ -66,6 +68,16 @@ bool _inDate(LedgerEntry e, DatePreset preset, DateTime nowUtc) {
   };
 }
 
+/// Whether [e] belongs under the Spent ([Direction.debit]) or Received
+/// ([Direction.credit]) chip; always true for null (All).
+bool matchesDirection(LedgerEntry e, Direction? direction) =>
+    switch (direction) {
+      null => true,
+      Direction.debit => e.ledgerClass == LedgerClass.spend,
+      Direction.credit => e.ledgerClass == LedgerClass.income,
+  Direction.unknown => false,
+    };
+
 /// The entries that pass [filter], in their order. [nowUtc] anchors the date
 /// presets.
 List<LedgerEntry> filterEntries(
@@ -75,7 +87,7 @@ List<LedgerEntry> filterEntries(
 ) => [
   for (final e in entries)
     if ((filter.category == null || e.category == filter.category) &&
-        (filter.direction == null || e.direction == filter.direction) &&
+        matchesDirection(e, filter.direction) &&
         (!filter.unsureOnly || e.showsUnsure) &&
         _inDate(e, filter.date, nowUtc) &&
         _matchesQuery(e, filter.query))
