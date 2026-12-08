@@ -4801,6 +4801,224 @@ class ScanIntentsCompanion extends UpdateCompanion<ScanRow> {
   }
 }
 
+class $TipDismissalsTable extends TipDismissals
+    with TableInfo<$TipDismissalsTable, TipDismissalRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TipDismissalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dismissedAtMeta = const VerificationMeta(
+    'dismissedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dismissedAt = GeneratedColumn<DateTime>(
+    'dismissed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, dismissedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'tip_dismissals';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TipDismissalRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('dismissed_at')) {
+      context.handle(
+        _dismissedAtMeta,
+        dismissedAt.isAcceptableOrUnknown(
+          data['dismissed_at']!,
+          _dismissedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dismissedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TipDismissalRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TipDismissalRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      dismissedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}dismissed_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TipDismissalsTable createAlias(String alias) {
+    return $TipDismissalsTable(attachedDatabase, alias);
+  }
+}
+
+class TipDismissalRow extends DataClass implements Insertable<TipDismissalRow> {
+  final String id;
+  final DateTime dismissedAt;
+  const TipDismissalRow({required this.id, required this.dismissedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['dismissed_at'] = Variable<DateTime>(dismissedAt);
+    return map;
+  }
+
+  TipDismissalsCompanion toCompanion(bool nullToAbsent) {
+    return TipDismissalsCompanion(
+      id: Value(id),
+      dismissedAt: Value(dismissedAt),
+    );
+  }
+
+  factory TipDismissalRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TipDismissalRow(
+      id: serializer.fromJson<String>(json['id']),
+      dismissedAt: serializer.fromJson<DateTime>(json['dismissedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'dismissedAt': serializer.toJson<DateTime>(dismissedAt),
+    };
+  }
+
+  TipDismissalRow copyWith({String? id, DateTime? dismissedAt}) =>
+      TipDismissalRow(
+        id: id ?? this.id,
+        dismissedAt: dismissedAt ?? this.dismissedAt,
+      );
+  TipDismissalRow copyWithCompanion(TipDismissalsCompanion data) {
+    return TipDismissalRow(
+      id: data.id.present ? data.id.value : this.id,
+      dismissedAt: data.dismissedAt.present
+          ? data.dismissedAt.value
+          : this.dismissedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TipDismissalRow(')
+          ..write('id: $id, ')
+          ..write('dismissedAt: $dismissedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, dismissedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TipDismissalRow &&
+          other.id == this.id &&
+          other.dismissedAt == this.dismissedAt);
+}
+
+class TipDismissalsCompanion extends UpdateCompanion<TipDismissalRow> {
+  final Value<String> id;
+  final Value<DateTime> dismissedAt;
+  final Value<int> rowid;
+  const TipDismissalsCompanion({
+    this.id = const Value.absent(),
+    this.dismissedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TipDismissalsCompanion.insert({
+    required String id,
+    required DateTime dismissedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       dismissedAt = Value(dismissedAt);
+  static Insertable<TipDismissalRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? dismissedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dismissedAt != null) 'dismissed_at': dismissedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TipDismissalsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? dismissedAt,
+    Value<int>? rowid,
+  }) {
+    return TipDismissalsCompanion(
+      id: id ?? this.id,
+      dismissedAt: dismissedAt ?? this.dismissedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (dismissedAt.present) {
+      map['dismissed_at'] = Variable<DateTime>(dismissedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TipDismissalsCompanion(')
+          ..write('id: $id, ')
+          ..write('dismissedAt: $dismissedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$FincyDatabase extends GeneratedDatabase {
   _$FincyDatabase(QueryExecutor e) : super(e);
   $FincyDatabaseManager get managers => $FincyDatabaseManager(this);
@@ -4817,6 +5035,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
   late final $PatternCandidatesTable patternCandidates =
       $PatternCandidatesTable(this);
   late final $ScanIntentsTable scanIntents = $ScanIntentsTable(this);
+  late final $TipDismissalsTable tipDismissals = $TipDismissalsTable(this);
   late final Index sourceEventsInboxId = Index(
     'source_events_inbox_id',
     'CREATE INDEX source_events_inbox_id ON source_events (inbox_id)',
@@ -4849,6 +5068,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     userDecisions,
     patternCandidates,
     scanIntents,
+    tipDismissals,
     sourceEventsInboxId,
     sourceEventsFingerprint,
     sourceEventsReference,
@@ -7470,6 +7690,166 @@ typedef $$ScanIntentsTableProcessedTableManager =
       ScanRow,
       PrefetchHooks Function()
     >;
+typedef $$TipDismissalsTableCreateCompanionBuilder =
+    TipDismissalsCompanion Function({
+      required String id,
+      required DateTime dismissedAt,
+      Value<int> rowid,
+    });
+typedef $$TipDismissalsTableUpdateCompanionBuilder =
+    TipDismissalsCompanion Function({
+      Value<String> id,
+      Value<DateTime> dismissedAt,
+      Value<int> rowid,
+    });
+
+class $$TipDismissalsTableFilterComposer
+    extends Composer<_$FincyDatabase, $TipDismissalsTable> {
+  $$TipDismissalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dismissedAt => $composableBuilder(
+    column: $table.dismissedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TipDismissalsTableOrderingComposer
+    extends Composer<_$FincyDatabase, $TipDismissalsTable> {
+  $$TipDismissalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dismissedAt => $composableBuilder(
+    column: $table.dismissedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TipDismissalsTableAnnotationComposer
+    extends Composer<_$FincyDatabase, $TipDismissalsTable> {
+  $$TipDismissalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dismissedAt => $composableBuilder(
+    column: $table.dismissedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$TipDismissalsTableTableManager
+    extends
+        RootTableManager<
+          _$FincyDatabase,
+          $TipDismissalsTable,
+          TipDismissalRow,
+          $$TipDismissalsTableFilterComposer,
+          $$TipDismissalsTableOrderingComposer,
+          $$TipDismissalsTableAnnotationComposer,
+          $$TipDismissalsTableCreateCompanionBuilder,
+          $$TipDismissalsTableUpdateCompanionBuilder,
+          (
+            TipDismissalRow,
+            BaseReferences<
+              _$FincyDatabase,
+              $TipDismissalsTable,
+              TipDismissalRow
+            >,
+          ),
+          TipDismissalRow,
+          PrefetchHooks Function()
+        > {
+  $$TipDismissalsTableTableManager(
+    _$FincyDatabase db,
+    $TipDismissalsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TipDismissalsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TipDismissalsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TipDismissalsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> dismissedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TipDismissalsCompanion(
+                id: id,
+                dismissedAt: dismissedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime dismissedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => TipDismissalsCompanion.insert(
+                id: id,
+                dismissedAt: dismissedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TipDismissalsTable, TipDismissalRow>(table),
+                  BaseReferences<
+                    _$FincyDatabase,
+                    $TipDismissalsTable,
+                    TipDismissalRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TipDismissalsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FincyDatabase,
+      $TipDismissalsTable,
+      TipDismissalRow,
+      $$TipDismissalsTableFilterComposer,
+      $$TipDismissalsTableOrderingComposer,
+      $$TipDismissalsTableAnnotationComposer,
+      $$TipDismissalsTableCreateCompanionBuilder,
+      $$TipDismissalsTableUpdateCompanionBuilder,
+      (
+        TipDismissalRow,
+        BaseReferences<_$FincyDatabase, $TipDismissalsTable, TipDismissalRow>,
+      ),
+      TipDismissalRow,
+      PrefetchHooks Function()
+    >;
 
 class $FincyDatabaseManager {
   final _$FincyDatabase _db;
@@ -7496,4 +7876,6 @@ class $FincyDatabaseManager {
       $$PatternCandidatesTableTableManager(_db, _db.patternCandidates);
   $$ScanIntentsTableTableManager get scanIntents =>
       $$ScanIntentsTableTableManager(_db, _db.scanIntents);
+  $$TipDismissalsTableTableManager get tipDismissals =>
+      $$TipDismissalsTableTableManager(_db, _db.tipDismissals);
 }

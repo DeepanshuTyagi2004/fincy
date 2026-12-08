@@ -159,3 +159,14 @@ class ScanIntents extends Table {
   DateTimeColumn get scannedAt => dateTime()();
   IntColumn get matchedTxnId => integer().nullable()();
 }
+
+/// A savings tip the user marked "Not for me". [id] is `kind:subject`; the
+/// tip never comes back.
+@DataClassName('TipDismissalRow')
+class TipDismissals extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get dismissedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}

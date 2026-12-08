@@ -35,6 +35,8 @@ export 'src/insights/period.dart'
         sameDaysLastMonth;
 export 'src/pipeline/history.dart'
     show ImportProgress, ImportState, catchUpOverlap;
+export 'src/insights/salary.dart' show SalaryCycle;
+export 'src/insights/tips.dart' show SavingsReport, SavingsTip, TipKind;
 export 'src/ports.dart' show SmsArchive, SmsPage;
 export 'src/recurring/recurring.dart' show RecurringPayment;
 export 'src/rules/rules.dart' show CategoryRule, defaultCategory;

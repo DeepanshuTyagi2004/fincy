@@ -13,6 +13,8 @@ import 'domain/time.dart';
 import 'domain/transaction.dart';
 import 'ingest/incoming_sms.dart';
 import 'insights/period.dart';
+import 'insights/salary.dart';
+import 'insights/tips.dart';
 import 'parse/banks.dart';
 import 'parse/bundle.dart';
 import 'parse/gate_policy.dart';
@@ -413,6 +415,44 @@ final class FincyEngine {
       budgets_.budgetUsage(_db, year, month);
 
   Future<List<RecurringPayment>> recurring() => detectRecurring(_db);
+
+  /// Regular salary credits with the four weeks of spend after each. A cycle
+  /// is listed only once its four weeks are over by [nowUtc] (default now).
+  Future<List<SalaryCycle>> salaryCycles({DateTime? nowUtc}) async {
+    await _ensureClassified();
+    return findSalaryCycles(
+      await _db.classifiedTransactions(),
+      await _excludedIds(),
+      nowUtc ?? DateTime.now().toUtc(),
+    );
+  }
+
+  /// Tips the last four weeks support, biggest first, without the ones the
+  /// user dismissed. No tips while the ledger is not settled.
+  Future<SavingsReport> savingsTips(DateTime nowUtc) async {
+    await _ensureClassified();
+    return buildSavingsReport(
+      rows: await _db.classifiedTransactions(),
+      excluded: await _excludedIds(),
+      recurring: await recurring(),
+      dismissed: {
+        for (final d in await _db.select(_db.tipDismissals).get()) d.id,
+      },
+      nowUtc: nowUtc,
+      settled: await isSettled(),
+    );
+  }
+
+  /// "Not for me": [id] (`SavingsTip.id`) never comes back.
+  Future<void> dismissTip(String id) => _db
+      .into(_db.tipDismissals)
+      .insert(
+        TipDismissalsCompanion.insert(
+          id: id,
+          dismissedAt: DateTime.now().toUtc(),
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
 
   Future<List<rules_.CategoryRule>> rules() => rules_.listRules(_db);
 
