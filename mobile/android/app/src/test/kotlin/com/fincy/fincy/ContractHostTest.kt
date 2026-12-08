@@ -133,17 +133,21 @@ class ContractHostTest {
     private fun host() = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route)
 
     @Test
-    fun `notification methods go through the port and drain is capped`() {
+    fun `notification methods go through the port and peek is capped and ack goes through`() {
         val saved = mutableListOf<String>()
         var opened = 0
         var asked = -1
+        var acked = emptyList<String>()
+        var cleared = 0
         val port = object : NotificationPort {
             override fun accessEnabled() = true
             override fun openAccessSettings() { opened++ }
-            override fun drain(limit: Int): List<QueuedNotification> {
+            override fun peek(limit: Int): List<QueuedNotification> {
                 asked = limit
                 return listOf(QueuedNotification("k", "com.phonepe.app", "T", "X", 7L))
             }
+            override fun ack(keys: List<String>) { acked = keys }
+            override fun clear() { cleared++ }
             override fun savePolicy(senderPattern: String, currencyPattern: String, credentialPatterns: List<String>) {
                 saved += senderPattern
             }
@@ -153,9 +157,13 @@ class ContractHostTest {
         assertEquals(true, h.notificationAccessState())
         h.openNotificationAccessSettings()
         assertEquals(1, opened)
-        val m = h.drainNotifications(10_000).single()
+        val m = h.peekNotifications(10_000).single()
         assertEquals(500, asked)
         assertEquals(listOf("k", "com.phonepe.app", "T", "X", 7L), listOf(m.key, m.packageName, m.title, m.text, m.postedAtMillis))
+        h.ackNotifications(listOf("k"))
+        assertEquals(listOf("k"), acked)
+        h.clearNotifications()
+        assertEquals(1, cleared)
         val p = TestBundle.policy()
         h.applyGatePolicy(com.fincy.fincy.contract.GatePolicyWireMsg(p.senderPattern, p.currencyPattern, p.credentialPatterns))
         assertEquals(listOf(p.senderPattern), saved)
@@ -166,6 +174,8 @@ class ContractHostTest {
         val h = host()
         assertEquals(false, h.notificationAccessState())
         h.openNotificationAccessSettings()
-        assertEquals(0, h.drainNotifications(10).size)
+        assertEquals(0, h.peekNotifications(10).size)
+        h.ackNotifications(listOf("k"))
+        h.clearNotifications()
     }
 }

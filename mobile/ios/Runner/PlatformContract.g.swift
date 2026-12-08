@@ -622,8 +622,14 @@ protocol FincyHostApi {
   /// Android: opens the system Notification access screen. iOS: no-op.
   func openNotificationAccessSettings() throws
   /// Android: up to [limit] queued payment-app notifications, oldest first,
-  /// removed from the queue as they are returned. iOS: empty.
-  func drainNotifications(limit: Int64) throws -> [NotificationMsg]
+  /// left in the queue until [ackNotifications]. iOS: empty.
+  func peekNotifications(limit: Int64) throws -> [NotificationMsg]
+  /// Android: removes the queued notifications with these keys, once the app
+  /// has ingested them. Unknown keys are ignored. iOS: no-op.
+  func ackNotifications(keys: [String]) throws
+  /// Android: empties the notification queue (access switched off, or the
+  /// user's data wiped). iOS: no-op.
+  func clearNotifications() throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -849,23 +855,59 @@ class FincyHostApiSetup {
       openNotificationAccessSettingsChannel.setMessageHandler(nil)
     }
     /// Android: up to [limit] queued payment-app notifications, oldest first,
-    /// removed from the queue as they are returned. iOS: empty.
-    let drainNotificationsChannel = taskQueue == nil
-      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.drainNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.drainNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    /// left in the queue until [ackNotifications]. iOS: empty.
+    let peekNotificationsChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.peekNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.peekNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
-      drainNotificationsChannel.setMessageHandler { message, reply in
+      peekNotificationsChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let limitArg = args[0] as! Int64
         do {
-          let result = try api.drainNotifications(limit: limitArg)
+          let result = try api.peekNotifications(limit: limitArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
         }
       }
     } else {
-      drainNotificationsChannel.setMessageHandler(nil)
+      peekNotificationsChannel.setMessageHandler(nil)
+    }
+    /// Android: removes the queued notifications with these keys, once the app
+    /// has ingested them. Unknown keys are ignored. iOS: no-op.
+    let ackNotificationsChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.ackNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.ackNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      ackNotificationsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let keysArg = args[0] as! [String]
+        do {
+          try api.ackNotifications(keys: keysArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      ackNotificationsChannel.setMessageHandler(nil)
+    }
+    /// Android: empties the notification queue (access switched off, or the
+    /// user's data wiped). iOS: no-op.
+    let clearNotificationsChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.clearNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.clearNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      clearNotificationsChannel.setMessageHandler { _, reply in
+        do {
+          try api.clearNotifications()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      clearNotificationsChannel.setMessageHandler(nil)
     }
   }
 }

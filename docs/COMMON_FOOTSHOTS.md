@@ -111,6 +111,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Java `\s` and `\d` are ASCII, Dart's are Unicode.** A no-break space ("Rs.\u00a0250") matches in Dart but not in Java. `IngestGate` compiles with `UNICODE_CHARACTER_CLASS`, and `gate_fixtures.json` has an NBSP case read by both the Dart and the Kotlin tests. Keep new gate patterns and fixtures in step.
 - **No `LIMIT` in a ContentResolver `sortOrder`.** Providers with strict SQL grammar throw `IllegalArgumentException`. Use `_id ASC|DESC` and cap the page in `InboxReader`.
 - **`gradlew` is git-ignored** (Flutter template), so a fresh clone or CI has no wrapper and `./gradlew` fails with exit 127. Run `flutter build apk --config-only` first; CI and `npm test` do.
+- **A delete-on-read queue loses data when the consumer fails (2026-12-08).** `drainNotifications` removed entries as it returned them, so a throwing `ingestNotifications` lost the batch. Use two phases: `peekNotifications` (no delete), ingest, then `ackNotifications(keys)`. Duplicates are safe because the engine dedupes. Also: the queue's lock must be process-wide (the listener and each Pigeon call build their own instance over one file) and writes go through a temp file and atomic rename.
 
 ## Process
 - **`git stash` is shared across worktrees.** All worktrees of a repo share one stash list, so a stash and pop in one can apply to or take another's changes (this happened in milestone 2). Commit work in progress on the branch instead, and never `git stash` in a worktree setup.

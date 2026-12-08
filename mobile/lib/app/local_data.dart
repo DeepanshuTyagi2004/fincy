@@ -35,6 +35,17 @@ Future<void> wipeLocalData(Ref ref) async {
   await _wipeLegacyPendingSettle(keys);
   // The ledger is gone: end the Gmail link too (no-op when not linked).
   await ref.read(gmailLinkProvider).unlink(removeEmailOnly: false);
+  await _clearNotificationQueue(ref);
+}
+
+/// Best effort: the queue holds payment-app text, so it is emptied with the
+/// rest, but a host that cannot answer must not fail the wipe.
+Future<void> _clearNotificationQueue(Ref ref) async {
+  try {
+    await ref.read(hostApiProvider).clearNotifications();
+  } on Object {
+    // The next sync with access off clears it again.
+  }
 }
 
 /// Older builds kept a person's name and amount under `pending_settle` for

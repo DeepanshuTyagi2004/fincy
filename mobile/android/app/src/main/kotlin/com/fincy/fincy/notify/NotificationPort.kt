@@ -11,8 +11,14 @@ interface NotificationPort {
 
     fun openAccessSettings()
 
-    /** Removes and returns up to [limit] queued notifications, oldest first. */
-    fun drain(limit: Int): List<QueuedNotification>
+    /** Up to [limit] queued notifications, oldest first, left in the queue. */
+    fun peek(limit: Int): List<QueuedNotification>
+
+    /** Removes the queued notifications with these keys. */
+    fun ack(keys: List<String>)
+
+    /** Empties the queue. */
+    fun clear()
 
     /** Keeps the gate patterns for the listener to use while the app is closed. */
     fun savePolicy(senderPattern: String, currencyPattern: String, credentialPatterns: List<String>)
@@ -21,7 +27,9 @@ interface NotificationPort {
     object None : NotificationPort {
         override fun accessEnabled() = false
         override fun openAccessSettings() {}
-        override fun drain(limit: Int) = emptyList<QueuedNotification>()
+        override fun peek(limit: Int) = emptyList<QueuedNotification>()
+        override fun ack(keys: List<String>) {}
+        override fun clear() {}
         override fun savePolicy(senderPattern: String, currencyPattern: String, credentialPatterns: List<String>) {}
     }
 }
@@ -40,7 +48,11 @@ class AndroidNotificationPort(private val context: Context) : NotificationPort {
         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    override fun drain(limit: Int): List<QueuedNotification> = NotificationQueue(dir).drain(limit)
+    override fun peek(limit: Int): List<QueuedNotification> = NotificationQueue(dir).peek(limit)
+
+    override fun ack(keys: List<String>) = NotificationQueue(dir).ack(keys)
+
+    override fun clear() = NotificationQueue(dir).clear()
 
     override fun savePolicy(senderPattern: String, currencyPattern: String, credentialPatterns: List<String>) =
         GatePolicyStore(dir).save(senderPattern, currencyPattern, credentialPatterns)
