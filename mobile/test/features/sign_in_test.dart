@@ -12,7 +12,6 @@ import 'package:fincy/features/onboarding/name_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/splits/pending_people.dart';
-import 'package:fincy/features/splits/pending_settle.dart';
 import 'package:fincy_engine/fincy_engine.dart' show FincyEngine;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
@@ -357,9 +356,6 @@ void main() {
             members: [PendingMember(id: 'p-1', name: 'Kabir', phone: '1')],
           ),
         );
-        await PendingSettleStore(
-          f.keys,
-        ).write(const PendingSettle(personId: 'p', name: 'Kabir', paise: 100));
         await f.keys.write('entitlement_token', [1, 2, 3]);
         await f.keys.write('entitlement_user', 'uA'.codeUnits);
         // The session expired: a forced sign-out keeps the data.
@@ -388,7 +384,6 @@ void main() {
         expect(await f.keys.read('entitlement_token'), isEmpty);
         expect(await f.keys.read('entitlement_user'), isEmpty);
         expect(await readOnboarded(f.keys), isFalse);
-        expect(await PendingSettleStore(f.keys).read(), isNull);
         expect(f.container.read(dataClearedNoticeProvider), isTrue);
         expect(f.auth, isA<Onboarding>());
         expect(String.fromCharCodes((await f.keys.read('data_owner'))!), 'uB');
@@ -403,7 +398,6 @@ void main() {
         expect(await tester.runAsync(engine.budgets), isNotEmpty);
         expect(await tester.runAsync(engine.rules), isNotEmpty);
         expect((await PendingStore(f.keys, 'uA').read()).members, isNotEmpty);
-        expect((await PendingSettleStore(f.keys).read())?.personId, 'p');
         expect(f.container.read(dataClearedNoticeProvider), isFalse);
         expect(f.auth, isA<Ready>());
       });

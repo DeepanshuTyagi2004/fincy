@@ -3430,29 +3430,11 @@ abstract class AppLocalizations {
   /// **'Record a payment I received'**
   String get splitsRecordReceived;
 
-  /// Splits: Pay with UPI
-  ///
-  /// In en, this message translates to:
-  /// **'Pay via UPI'**
-  String get splitsPayUpi;
-
   /// Splits: I already paid
   ///
   /// In en, this message translates to:
   /// **'Record a payment'**
   String get splitsRecordPaid;
-
-  /// Splits: Their UPI ID (optional)
-  ///
-  /// In en, this message translates to:
-  /// **'Their UPI ID'**
-  String get splitsUpiId;
-
-  /// Splits: No UPI app found. Pay another way, then tap "I already paid"
-  ///
-  /// In en, this message translates to:
-  /// **'No UPI app found. Pay another way, then tap \"Record a payment\".'**
-  String get splitsNoUpiApp;
 
   /// Splits: Enter an amount above zero.
   ///
@@ -3465,12 +3447,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not record this. Try again.'**
   String get splitsSettleFailed;
-
-  /// Splits: Fincy settle up
-  ///
-  /// In en, this message translates to:
-  /// **'Fincy settle up'**
-  String get splitsUpiNote;
 
   /// Splits: Split the bill
   ///
@@ -3687,30 +3663,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More'**
   String get splitsMoreLabel;
-
-  /// Splits: Enter their UPI ID, like name@bank, to pay in your UPI app.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter their UPI ID, like name@bank, to pay in your UPI app.'**
-  String get splitsUpiHint;
-
-  /// Splits: Did you pay {amount} to {name}?
-  ///
-  /// In en, this message translates to:
-  /// **'Did you pay {amount} to {name}?'**
-  String splitsPaidConfirmTitle(String amount, String name);
-
-  /// Splits: Yes, I paid
-  ///
-  /// In en, this message translates to:
-  /// **'Yes, I paid'**
-  String get splitsPaidYes;
-
-  /// Splits: No, not yet
-  ///
-  /// In en, this message translates to:
-  /// **'No, not yet'**
-  String get splitsPaidNo;
 
   /// Splits: New group
   ///

@@ -1986,26 +1986,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsRecordReceived => 'Record a payment I received';
 
   @override
-  String get splitsPayUpi => 'Pay via UPI';
-
-  @override
   String get splitsRecordPaid => 'Record a payment';
-
-  @override
-  String get splitsUpiId => 'Their UPI ID';
-
-  @override
-  String get splitsNoUpiApp =>
-      'No UPI app found. Pay another way, then tap \"Record a payment\".';
 
   @override
   String get splitsAmountInvalid => 'Enter an amount above zero.';
 
   @override
   String get splitsSettleFailed => 'Could not record this. Try again.';
-
-  @override
-  String get splitsUpiNote => 'Fincy settle up';
 
   @override
   String get splitsNewTitle => 'Split the bill';
@@ -2127,21 +2114,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsMoreLabel => 'More';
-
-  @override
-  String get splitsUpiHint =>
-      'Enter their UPI ID, like name@bank, to pay in your UPI app.';
-
-  @override
-  String splitsPaidConfirmTitle(String amount, String name) {
-    return 'Did you pay $amount to $name?';
-  }
-
-  @override
-  String get splitsPaidYes => 'Yes, I paid';
-
-  @override
-  String get splitsPaidNo => 'No, not yet';
 
   @override
   String get splitsNewGroup => 'New group';

@@ -2149,21 +2149,9 @@
   "@splitsRecordReceived": {
     "description": "Splits: Record a payment I received"
   },
-  "splitsPayUpi": "Pay via UPI",
-  "@splitsPayUpi": {
-    "description": "Splits: Pay with UPI"
-  },
   "splitsRecordPaid": "Record a payment",
   "@splitsRecordPaid": {
     "description": "Splits: I already paid"
-  },
-  "splitsUpiId": "Their UPI ID",
-  "@splitsUpiId": {
-    "description": "Splits: Their UPI ID (optional)"
-  },
-  "splitsNoUpiApp": "No UPI app found. Pay another way, then tap \"Record a payment\".",
-  "@splitsNoUpiApp": {
-    "description": "Splits: No UPI app found. Pay another way, then tap \"I already paid\""
   },
   "splitsAmountInvalid": "Enter an amount above zero.",
   "@splitsAmountInvalid": {
@@ -2172,10 +2160,6 @@
   "splitsSettleFailed": "Could not record this. Try again.",
   "@splitsSettleFailed": {
     "description": "Splits: Could not record this. Try again."
-  },
-  "splitsUpiNote": "Fincy settle up",
-  "@splitsUpiNote": {
-    "description": "Splits: Fincy settle up"
   },
   "splitsNewTitle": "Split the bill",
   "@splitsNewTitle": {
@@ -2335,30 +2319,6 @@
   "splitsMoreLabel": "More",
   "@splitsMoreLabel": {
     "description": "Splits: More"
-  },
-  "splitsUpiHint": "Enter their UPI ID, like name@bank, to pay in your UPI app.",
-  "@splitsUpiHint": {
-    "description": "Splits: Enter their UPI ID, like name@bank, to pay in your UPI app."
-  },
-  "splitsPaidConfirmTitle": "Did you pay {amount} to {name}?",
-  "@splitsPaidConfirmTitle": {
-    "description": "Splits: Did you pay {amount} to {name}?",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "splitsPaidYes": "Yes, I paid",
-  "@splitsPaidYes": {
-    "description": "Splits: Yes, I paid"
-  },
-  "splitsPaidNo": "No, not yet",
-  "@splitsPaidNo": {
-    "description": "Splits: No, not yet"
   },
   "splitsNewGroup": "New group",
   "@splitsNewGroup": {

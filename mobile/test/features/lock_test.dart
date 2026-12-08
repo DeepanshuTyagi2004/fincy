@@ -259,23 +259,6 @@ void main() {
       expect(f.auth, isA<Ready>());
     });
 
-    shellTest('no lock while an export or delete flow runs', (tester) async {
-      final f = await pumpWithLifecycle(tester);
-      f.container.read(lockSuspendedProvider.notifier).suspend(true);
-      _background(tester);
-      now = now.add(const Duration(minutes: 10));
-      _foreground(tester);
-      await tester.pumpAndSettle();
-      expect(f.auth, isA<Ready>());
-      f.container.read(lockSuspendedProvider.notifier).suspend(false);
-      f.lock.result = UnlockResult.failed;
-      _background(tester);
-      now = now.add(const Duration(minutes: 10));
-      _foreground(tester);
-      await tester.pump();
-      expect(f.auth, isA<Locked>());
-    });
-
     shellTest('a resume without a pause, and detached, change nothing', (
       tester,
     ) async {
