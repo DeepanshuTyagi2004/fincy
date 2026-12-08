@@ -15,6 +15,7 @@ import 'package:fincy/platform/contract.g.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/list_row.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -305,6 +306,77 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(LockPage), findsOneWidget);
       expect(find.byType(ScanPage), findsNothing);
+    });
+
+    /// Home, then the scanner pushed from the chooser, then the app locks.
+    /// The router has no auth redirect here: a pop does not re-run it either,
+    /// so this is the state a pop must not turn into a view of Home.
+    Future<(FakeScanCamera, FakeHostApi)> lockedUnderScanner(
+      WidgetTester tester,
+    ) async {
+      final engine = await openEngine(tester);
+      final cam = FakeScanCamera();
+      final host = FakeHostApi();
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        host: host,
+        overrides: [
+          scanCameraProvider.overrideWith((ref) => cam),
+          authenticatorProvider.overrideWithValue(
+            FakeAuthenticator(UnlockResult.failed),
+          ),
+        ],
+      );
+      await tester.tap(find.byKey(const ValueKey('nav-plus')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Chooser),
+          matching: find.text('Scan to pay'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      ProviderScope.containerOf(
+        tester.element(find.byType(ScanPage)),
+      ).read(authStateProvider.notifier).lock();
+      await tester.pumpAndSettle();
+      expect(find.byType(ScanPage), findsOneWidget);
+      return (cam, host);
+    }
+
+    void expectLockNotHome() {
+      expect(find.byType(LockPage), findsOneWidget);
+      expect(find.byType(HomePage), findsNothing);
+      expect(find.byType(ScanPage), findsNothing);
+    }
+
+    shellTest('closing a scanner pushed over Home goes to the lock', (
+      tester,
+    ) async {
+      await lockedUnderScanner(tester);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expectLockNotHome();
+    });
+
+    shellTest('system back from a locked scanner goes to the lock', (
+      tester,
+    ) async {
+      await lockedUnderScanner(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expectLockNotHome();
+    });
+
+    shellTest('a hand-off from a locked scanner closes into the lock', (
+      tester,
+    ) async {
+      final (cam, host) = await lockedUnderScanner(tester);
+      await _see(tester, cam, _upi);
+      expect(host.upiUris, [_upi]);
+      expectLockNotHome();
     });
 
     shellTest('a signed-out user gets sign-in, not the scanner', (

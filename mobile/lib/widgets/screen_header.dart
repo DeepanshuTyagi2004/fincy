@@ -9,13 +9,22 @@ import 'fincy_card.dart';
 /// optional [action] on the right. A deep link opens the screen as the only
 /// route, so back then goes home.
 class FincyScreenHeader extends StatelessWidget {
-  const FincyScreenHeader({super.key, required this.title, this.action});
+  const FincyScreenHeader({
+    super.key,
+    required this.title,
+    this.action,
+    this.onBack,
+  });
 
   final String title;
 
   /// A 48 dp control for the right edge; an empty box of that size when null,
   /// so the title stays centred.
   final Widget? action;
+
+  /// Replaces the back button's own pop-or-home (a screen that must decide
+  /// where back goes, such as the scanner behind the app lock).
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -31,8 +40,11 @@ class FincyScreenHeader extends StatelessWidget {
             child: SizedBox.square(
               dimension: Space.minTarget,
               child: BackButton(
-                onPressed: () =>
-                    context.canPop() ? context.pop() : context.go(Routes.home),
+                onPressed:
+                    onBack ??
+                    () => context.canPop()
+                        ? context.pop()
+                        : context.go(Routes.home),
               ),
             ),
           ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/auth/auth_state.dart';
 import '../../app/clock.dart';
 import '../../app/import_controller.dart' show hostApiProvider;
 import '../../app/providers.dart';
@@ -85,10 +86,18 @@ class _ScannerState extends ConsumerState<_Scanner> {
     super.dispose();
   }
 
-  /// Ends the scanner. It never leaves Home under a scan that came from an
-  /// entry point: with nothing to go back to, it goes to Home, and the router
-  /// sends a locked app on to the lock.
-  void _close() => context.canPop() ? context.pop() : context.go(Routes.home);
+  /// Ends the scanner. A locked app goes to the lock: a pop would show the
+  /// screen under the scanner (Home), and the router does not re-check a pop.
+  /// Otherwise it goes back, or to Home when nothing is under it.
+  void _close() {
+    if (ref.read(authStateProvider) is Locked) {
+      context.go(Routes.lock);
+    } else if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(Routes.home);
+    }
+  }
 
   /// A code the camera keeps seeing is handled once per [ScanTokens.repeatWindow];
   /// while one is being handled, every other is ignored.
@@ -165,54 +174,62 @@ class _ScannerState extends ConsumerState<_Scanner> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    return FincyScaffold(
-      body: Column(
-        children: [
-          FincyScreenHeader(
-            title: l10n.scanTitle,
-            action: _TorchButton(camera: _camera),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Space.screen,
-                vertical: Space.s8,
-              ),
-              child: _preview(l10n),
+    final locked = ref.watch(authStateProvider) is Locked;
+    return PopScope(
+      canPop: !locked,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _close();
+      },
+      child: FincyScaffold(
+        body: Column(
+          children: [
+            FincyScreenHeader(
+              title: l10n.scanTitle,
+              onBack: _close,
+              action: _TorchButton(camera: _camera),
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              Space.screen,
-              Space.s8,
-              Space.screen,
-              MediaQuery.paddingOf(context).bottom + Space.s16,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // At large text the hint would squeeze the camera away; the
-                // screen explains itself without it.
-                if (!stackButtons(context)) ...[
-                  Text(
-                    l10n.scanHint,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium!.copyWith(color: colors.text2),
-                  ),
-                  const SizedBox(height: Space.s12),
-                ],
-                FincyButton(
-                  label: l10n.scanGallery,
-                  icon: Icons.photo_library_outlined,
-                  kind: FincyButtonKind.secondary,
-                  onPressed: () => unawaited(_pickFromGallery()),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Space.screen,
+                  vertical: Space.s8,
                 ),
-              ],
+                child: _preview(l10n),
+              ),
             ),
-          ),
-        ],
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s8,
+                Space.screen,
+                MediaQuery.paddingOf(context).bottom + Space.s16,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // At large text the hint would squeeze the camera away; the
+                  // screen explains itself without it.
+                  if (!stackButtons(context)) ...[
+                    Text(
+                      l10n.scanHint,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodyMedium!.copyWith(color: colors.text2),
+                    ),
+                    const SizedBox(height: Space.s12),
+                  ],
+                  FincyButton(
+                    label: l10n.scanGallery,
+                    icon: Icons.photo_library_outlined,
+                    kind: FincyButtonKind.secondary,
+                    onPressed: () => unawaited(_pickFromGallery()),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
