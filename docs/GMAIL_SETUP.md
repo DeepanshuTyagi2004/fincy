@@ -6,6 +6,8 @@ Gmail REST API with a short-lived access token. There is no Fincy server in
 this path and no client secret in the app (`DECISIONS.md` #103). The code is
 built; it needs the Google Cloud project below before "Link Gmail" works.
 
+Which bank senders and email wordings the app reads: `research/2026-12-09-bank-email-formats.md`.
+
 Do not commit client IDs or `GoogleService-Info.plist` as files; see
 `SIGN_IN_SETUP.md` for how the other Google config is supplied.
 
