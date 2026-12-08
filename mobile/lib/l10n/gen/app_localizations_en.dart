@@ -3274,4 +3274,195 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get guideIphoneBody =>
       'Settings › Accessibility › Touch › Back Tap, then pick the Scan to pay shortcut. Or set the Action button to Shortcuts › Scan to pay.';
+
+  @override
+  String get compareTitle => 'Compare';
+
+  @override
+  String get compareTabMonthSoFar => 'Month so far';
+
+  @override
+  String get compareTabFullMonth => 'Full month';
+
+  @override
+  String get compareTabMore => 'More';
+
+  @override
+  String get comparePeriodAverage3 => '3-month average';
+
+  @override
+  String get comparePeriodAverage6 => '6-month average';
+
+  @override
+  String get comparePeriodLastYear => 'Same month last year';
+
+  @override
+  String get comparePeriodCustom => 'Custom';
+
+  @override
+  String get compareCustomHelp => 'Pick the dates';
+
+  @override
+  String get compareLockedTitle => 'More ways to compare are on Premium';
+
+  @override
+  String get compareLockedBenefit =>
+      'Set this month against a 3 or 6-month average, the same month last year, or dates you pick.';
+
+  @override
+  String get compareChipFree => 'Last month';
+
+  @override
+  String get compareChipPremium => 'Averages and dates';
+
+  @override
+  String get compareFilterCategories => 'All categories';
+
+  @override
+  String get compareFilterPayee => 'People and shops';
+
+  @override
+  String get compareFilterBank => 'All banks';
+
+  @override
+  String get compareFilterMethod => 'UPI and cards';
+
+  @override
+  String get compareFilterDay => 'Every day';
+
+  @override
+  String get compareFilterTime => 'Any time';
+
+  @override
+  String get compareSheetCategory => 'Category';
+
+  @override
+  String get compareSheetPayee => 'Paid to';
+
+  @override
+  String get compareSheetBank => 'Bank';
+
+  @override
+  String get compareSheetMethod => 'Paid with';
+
+  @override
+  String get compareSheetDay => 'Days';
+
+  @override
+  String get compareSheetTime => 'Time of day';
+
+  @override
+  String get comparePayeePeople => 'People';
+
+  @override
+  String get comparePayeeShops => 'Shops';
+
+  @override
+  String get compareDayWeekdays => 'Weekdays';
+
+  @override
+  String get compareDayWeekends => 'Weekends';
+
+  @override
+  String get compareTimeMorning => 'Morning, 6am to 12pm';
+
+  @override
+  String get compareTimeAfternoon => 'Afternoon, 12pm to 6pm';
+
+  @override
+  String get compareTimeEvening => 'Evening, 6pm to 12am';
+
+  @override
+  String get compareTimeNight => 'Night, 12am to 6am';
+
+  @override
+  String compareRangeDays(String from, String to, String month) {
+    return '$from–$to $month';
+  }
+
+  @override
+  String compareRangeAcross(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String compareSoFar(String month) {
+    return '$month so far';
+  }
+
+  @override
+  String compareAverageLabel(String count) {
+    return '$count-month average';
+  }
+
+  @override
+  String compareRingVs(String then) {
+    return 'vs $then';
+  }
+
+  @override
+  String get compareNoEarlier => 'No earlier spending to compare';
+
+  @override
+  String compareRingUp(String now, String percent, String then) {
+    return '$now now, $percent percent more than $then before';
+  }
+
+  @override
+  String compareRingDown(String now, String percent, String then) {
+    return '$now now, $percent percent less than $then before';
+  }
+
+  @override
+  String compareRingSame(String now, String then) {
+    return '$now now, the same as $then before';
+  }
+
+  @override
+  String compareRingNoThen(String now) {
+    return '$now now, with nothing to compare against before';
+  }
+
+  @override
+  String get compareDayTitle => 'Day by day';
+
+  @override
+  String compareDayDot(String amount) {
+    return 'each dot $amount';
+  }
+
+  @override
+  String get compareDaySemantics =>
+      'Daily spend, this period and the earlier one';
+
+  @override
+  String get compareCategoryTitle => 'By category';
+
+  @override
+  String get compareNew => 'New';
+
+  @override
+  String compareNowThen(String now, String then) {
+    return '$now now · $then before';
+  }
+
+  @override
+  String compareRowSemantics(
+    String category,
+    String change,
+    String now,
+    String then,
+  ) {
+    return '$category, $change, $now now, $then before';
+  }
+
+  @override
+  String get compareEmptyTitle => 'Nothing to compare yet';
+
+  @override
+  String get compareEmptyMessage =>
+      'There is no spending in either period with these filters.';
+
+  @override
+  String get compareLoading => 'Comparing your spending';
 }

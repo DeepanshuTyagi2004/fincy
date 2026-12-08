@@ -5565,6 +5565,329 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings › Accessibility › Touch › Back Tap, then pick the Scan to pay shortcut. Or set the Action button to Shortcuts › Scan to pay.'**
   String get guideIphoneBody;
+
+  /// Title of the Compare screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get compareTitle;
+
+  /// Compare tab: this month's days so far against the same days of last month.
+  ///
+  /// In en, this message translates to:
+  /// **'Month so far'**
+  String get compareTabMonthSoFar;
+
+  /// Compare tab: this month so far against all of last month.
+  ///
+  /// In en, this message translates to:
+  /// **'Full month'**
+  String get compareTabFullMonth;
+
+  /// Compare tab for the Premium periods.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get compareTabMore;
+
+  /// Compare period chip (Premium).
+  ///
+  /// In en, this message translates to:
+  /// **'3-month average'**
+  String get comparePeriodAverage3;
+
+  /// Compare period chip (Premium).
+  ///
+  /// In en, this message translates to:
+  /// **'6-month average'**
+  String get comparePeriodAverage6;
+
+  /// Compare period chip (Premium).
+  ///
+  /// In en, this message translates to:
+  /// **'Same month last year'**
+  String get comparePeriodLastYear;
+
+  /// Compare period chip (Premium): the user picks dates.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get comparePeriodCustom;
+
+  /// Title of the date range picker for a custom Compare period.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the dates'**
+  String get compareCustomHelp;
+
+  /// Title of the locked card on the More tab of Compare.
+  ///
+  /// In en, this message translates to:
+  /// **'More ways to compare are on Premium'**
+  String get compareLockedTitle;
+
+  /// Benefit line of the locked card on the More tab of Compare.
+  ///
+  /// In en, this message translates to:
+  /// **'Set this month against a 3 or 6-month average, the same month last year, or dates you pick.'**
+  String get compareLockedBenefit;
+
+  /// Free side of the comparison chips on the locked Compare card.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get compareChipFree;
+
+  /// Premium side of the comparison chips on the locked Compare card.
+  ///
+  /// In en, this message translates to:
+  /// **'Averages and dates'**
+  String get compareChipPremium;
+
+  /// Compare filter chip when no category is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get compareFilterCategories;
+
+  /// Compare filter chip when payees are not narrowed.
+  ///
+  /// In en, this message translates to:
+  /// **'People and shops'**
+  String get compareFilterPayee;
+
+  /// Compare filter chip when no bank is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'All banks'**
+  String get compareFilterBank;
+
+  /// Compare filter chip when the payment method is not narrowed.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI and cards'**
+  String get compareFilterMethod;
+
+  /// Compare filter chip when weekdays and weekends both count.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get compareFilterDay;
+
+  /// Compare filter chip when every time of day counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time'**
+  String get compareFilterTime;
+
+  /// Title of the category filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get compareSheetCategory;
+
+  /// Title of the payee filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid to'**
+  String get compareSheetPayee;
+
+  /// Title of the bank filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get compareSheetBank;
+
+  /// Title of the payment method filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid with'**
+  String get compareSheetMethod;
+
+  /// Title of the weekday or weekend filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get compareSheetDay;
+
+  /// Title of the time of day filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Time of day'**
+  String get compareSheetTime;
+
+  /// Filter choice: payments to people.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get comparePayeePeople;
+
+  /// Filter choice: payments to shops.
+  ///
+  /// In en, this message translates to:
+  /// **'Shops'**
+  String get comparePayeeShops;
+
+  /// Filter choice: Monday to Friday.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekdays'**
+  String get compareDayWeekdays;
+
+  /// Filter choice: Saturday and Sunday.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekends'**
+  String get compareDayWeekends;
+
+  /// Filter choice: time of day.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning, 6am to 12pm'**
+  String get compareTimeMorning;
+
+  /// Filter choice: time of day.
+  ///
+  /// In en, this message translates to:
+  /// **'Afternoon, 12pm to 6pm'**
+  String get compareTimeAfternoon;
+
+  /// Filter choice: time of day.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening, 6pm to 12am'**
+  String get compareTimeEvening;
+
+  /// Filter choice: time of day.
+  ///
+  /// In en, this message translates to:
+  /// **'Night, 12am to 6am'**
+  String get compareTimeNight;
+
+  /// Days of one month, for example 1–8 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{from}–{to} {month}'**
+  String compareRangeDays(String from, String to, String month);
+
+  /// Dates in two months, for example 28 Nov – 5 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} – {to}'**
+  String compareRangeAcross(String from, String to);
+
+  /// Label of this month's days so far, for example December so far.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} so far'**
+  String compareSoFar(String month);
+
+  /// Label of an average of several months.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}-month average'**
+  String compareAverageLabel(String count);
+
+  /// Under the change in the ring: what it is against.
+  ///
+  /// In en, this message translates to:
+  /// **'vs {then}'**
+  String compareRingVs(String then);
+
+  /// Shown in the ring when the earlier period has no spending.
+  ///
+  /// In en, this message translates to:
+  /// **'No earlier spending to compare'**
+  String get compareNoEarlier;
+
+  /// Spoken summary of the ring when spending went up.
+  ///
+  /// In en, this message translates to:
+  /// **'{now} now, {percent} percent more than {then} before'**
+  String compareRingUp(String now, String percent, String then);
+
+  /// Spoken summary of the ring when spending went down.
+  ///
+  /// In en, this message translates to:
+  /// **'{now} now, {percent} percent less than {then} before'**
+  String compareRingDown(String now, String percent, String then);
+
+  /// Spoken summary of the ring when spending is unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{now} now, the same as {then} before'**
+  String compareRingSame(String now, String then);
+
+  /// Spoken summary of the ring when the earlier period has no spending.
+  ///
+  /// In en, this message translates to:
+  /// **'{now} now, with nothing to compare against before'**
+  String compareRingNoThen(String now);
+
+  /// Heading of the daily dot columns.
+  ///
+  /// In en, this message translates to:
+  /// **'Day by day'**
+  String get compareDayTitle;
+
+  /// What one dot stands for in the daily columns.
+  ///
+  /// In en, this message translates to:
+  /// **'each dot {amount}'**
+  String compareDayDot(String amount);
+
+  /// Spoken label of the daily dot columns.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily spend, this period and the earlier one'**
+  String get compareDaySemantics;
+
+  /// Heading of the category rows.
+  ///
+  /// In en, this message translates to:
+  /// **'By category'**
+  String get compareCategoryTitle;
+
+  /// Change shown for a category with no spending in the earlier period.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get compareNew;
+
+  /// Amounts under a category row.
+  ///
+  /// In en, this message translates to:
+  /// **'{now} now · {then} before'**
+  String compareNowThen(String now, String then);
+
+  /// Spoken label of a category row.
+  ///
+  /// In en, this message translates to:
+  /// **'{category}, {change}, {now} now, {then} before'**
+  String compareRowSemantics(
+    String category,
+    String change,
+    String now,
+    String then,
+  );
+
+  /// Empty state of Compare.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to compare yet'**
+  String get compareEmptyTitle;
+
+  /// Empty state of Compare: why.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no spending in either period with these filters.'**
+  String get compareEmptyMessage;
+
+  /// Loading message of Compare.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparing your spending'**
+  String get compareLoading;
 }
 
 class _AppLocalizationsDelegate

@@ -76,6 +76,11 @@ DateTime istMonthStartUtc(DateTime nowUtc, {int monthsBack = 0}) {
   return DateTime.utc(ist.year, ist.month - monthsBack).subtract(_istOffset);
 }
 
+/// The first instant of the IST calendar day [year]-[month]-[day], as a UTC
+/// instant. A day past the month's end rolls over into the next month.
+DateTime istDayStartUtc(int year, int month, int day) =>
+    DateTime.utc(year, month, day).subtract(_istOffset);
+
 /// `6 Dec 2026`, in IST.
 String formatIstDate(DateTime utc) {
   final ist = istNow(utc);

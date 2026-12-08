@@ -3690,5 +3690,313 @@
   "guideIphoneTitle": "iPhone",
   "@guideIphoneTitle": {"description": "Gesture guide section title."},
   "guideIphoneBody": "Settings › Accessibility › Touch › Back Tap, then pick the Scan to pay shortcut. Or set the Action button to Shortcuts › Scan to pay.",
-  "@guideIphoneBody": {"description": "Gesture guide steps for iPhone."}
+  "@guideIphoneBody": {"description": "Gesture guide steps for iPhone."},
+  "compareTitle": "Compare",
+  "@compareTitle": {
+    "description": "Title of the Compare screen."
+  },
+  "compareTabMonthSoFar": "Month so far",
+  "@compareTabMonthSoFar": {
+    "description": "Compare tab: this month's days so far against the same days of last month."
+  },
+  "compareTabFullMonth": "Full month",
+  "@compareTabFullMonth": {
+    "description": "Compare tab: this month so far against all of last month."
+  },
+  "compareTabMore": "More",
+  "@compareTabMore": {
+    "description": "Compare tab for the Premium periods."
+  },
+  "comparePeriodAverage3": "3-month average",
+  "@comparePeriodAverage3": {
+    "description": "Compare period chip (Premium)."
+  },
+  "comparePeriodAverage6": "6-month average",
+  "@comparePeriodAverage6": {
+    "description": "Compare period chip (Premium)."
+  },
+  "comparePeriodLastYear": "Same month last year",
+  "@comparePeriodLastYear": {
+    "description": "Compare period chip (Premium)."
+  },
+  "comparePeriodCustom": "Custom",
+  "@comparePeriodCustom": {
+    "description": "Compare period chip (Premium): the user picks dates."
+  },
+  "compareCustomHelp": "Pick the dates",
+  "@compareCustomHelp": {
+    "description": "Title of the date range picker for a custom Compare period."
+  },
+  "compareLockedTitle": "More ways to compare are on Premium",
+  "@compareLockedTitle": {
+    "description": "Title of the locked card on the More tab of Compare."
+  },
+  "compareLockedBenefit": "Set this month against a 3 or 6-month average, the same month last year, or dates you pick.",
+  "@compareLockedBenefit": {
+    "description": "Benefit line of the locked card on the More tab of Compare."
+  },
+  "compareChipFree": "Last month",
+  "@compareChipFree": {
+    "description": "Free side of the comparison chips on the locked Compare card."
+  },
+  "compareChipPremium": "Averages and dates",
+  "@compareChipPremium": {
+    "description": "Premium side of the comparison chips on the locked Compare card."
+  },
+  "compareFilterCategories": "All categories",
+  "@compareFilterCategories": {
+    "description": "Compare filter chip when no category is chosen."
+  },
+  "compareFilterPayee": "People and shops",
+  "@compareFilterPayee": {
+    "description": "Compare filter chip when payees are not narrowed."
+  },
+  "compareFilterBank": "All banks",
+  "@compareFilterBank": {
+    "description": "Compare filter chip when no bank is chosen."
+  },
+  "compareFilterMethod": "UPI and cards",
+  "@compareFilterMethod": {
+    "description": "Compare filter chip when the payment method is not narrowed."
+  },
+  "compareFilterDay": "Every day",
+  "@compareFilterDay": {
+    "description": "Compare filter chip when weekdays and weekends both count."
+  },
+  "compareFilterTime": "Any time",
+  "@compareFilterTime": {
+    "description": "Compare filter chip when every time of day counts."
+  },
+  "compareSheetCategory": "Category",
+  "@compareSheetCategory": {
+    "description": "Title of the category filter sheet."
+  },
+  "compareSheetPayee": "Paid to",
+  "@compareSheetPayee": {
+    "description": "Title of the payee filter sheet."
+  },
+  "compareSheetBank": "Bank",
+  "@compareSheetBank": {
+    "description": "Title of the bank filter sheet."
+  },
+  "compareSheetMethod": "Paid with",
+  "@compareSheetMethod": {
+    "description": "Title of the payment method filter sheet."
+  },
+  "compareSheetDay": "Days",
+  "@compareSheetDay": {
+    "description": "Title of the weekday or weekend filter sheet."
+  },
+  "compareSheetTime": "Time of day",
+  "@compareSheetTime": {
+    "description": "Title of the time of day filter sheet."
+  },
+  "comparePayeePeople": "People",
+  "@comparePayeePeople": {
+    "description": "Filter choice: payments to people."
+  },
+  "comparePayeeShops": "Shops",
+  "@comparePayeeShops": {
+    "description": "Filter choice: payments to shops."
+  },
+  "compareDayWeekdays": "Weekdays",
+  "@compareDayWeekdays": {
+    "description": "Filter choice: Monday to Friday."
+  },
+  "compareDayWeekends": "Weekends",
+  "@compareDayWeekends": {
+    "description": "Filter choice: Saturday and Sunday."
+  },
+  "compareTimeMorning": "Morning, 6am to 12pm",
+  "@compareTimeMorning": {
+    "description": "Filter choice: time of day."
+  },
+  "compareTimeAfternoon": "Afternoon, 12pm to 6pm",
+  "@compareTimeAfternoon": {
+    "description": "Filter choice: time of day."
+  },
+  "compareTimeEvening": "Evening, 6pm to 12am",
+  "@compareTimeEvening": {
+    "description": "Filter choice: time of day."
+  },
+  "compareTimeNight": "Night, 12am to 6am",
+  "@compareTimeNight": {
+    "description": "Filter choice: time of day."
+  },
+  "compareRangeDays": "{from}–{to} {month}",
+  "@compareRangeDays": {
+    "description": "Days of one month, for example 1–8 Dec.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "compareRangeAcross": "{from} – {to}",
+  "@compareRangeAcross": {
+    "description": "Dates in two months, for example 28 Nov – 5 Dec.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "compareSoFar": "{month} so far",
+  "@compareSoFar": {
+    "description": "Label of this month's days so far, for example December so far.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "compareAverageLabel": "{count}-month average",
+  "@compareAverageLabel": {
+    "description": "Label of an average of several months.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "compareRingVs": "vs {then}",
+  "@compareRingVs": {
+    "description": "Under the change in the ring: what it is against.",
+    "placeholders": {
+      "then": {
+        "type": "String"
+      }
+    }
+  },
+  "compareNoEarlier": "No earlier spending to compare",
+  "@compareNoEarlier": {
+    "description": "Shown in the ring when the earlier period has no spending."
+  },
+  "compareRingUp": "{now} now, {percent} percent more than {then} before",
+  "@compareRingUp": {
+    "description": "Spoken summary of the ring when spending went up.",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      },
+      "then": {
+        "type": "String"
+      }
+    }
+  },
+  "compareRingDown": "{now} now, {percent} percent less than {then} before",
+  "@compareRingDown": {
+    "description": "Spoken summary of the ring when spending went down.",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      },
+      "then": {
+        "type": "String"
+      }
+    }
+  },
+  "compareRingSame": "{now} now, the same as {then} before",
+  "@compareRingSame": {
+    "description": "Spoken summary of the ring when spending is unchanged.",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "then": {
+        "type": "String"
+      }
+    }
+  },
+  "compareRingNoThen": "{now} now, with nothing to compare against before",
+  "@compareRingNoThen": {
+    "description": "Spoken summary of the ring when the earlier period has no spending.",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      }
+    }
+  },
+  "compareDayTitle": "Day by day",
+  "@compareDayTitle": {
+    "description": "Heading of the daily dot columns."
+  },
+  "compareDayDot": "each dot {amount}",
+  "@compareDayDot": {
+    "description": "What one dot stands for in the daily columns.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "compareDaySemantics": "Daily spend, this period and the earlier one",
+  "@compareDaySemantics": {
+    "description": "Spoken label of the daily dot columns."
+  },
+  "compareCategoryTitle": "By category",
+  "@compareCategoryTitle": {
+    "description": "Heading of the category rows."
+  },
+  "compareNew": "New",
+  "@compareNew": {
+    "description": "Change shown for a category with no spending in the earlier period."
+  },
+  "compareNowThen": "{now} now · {then} before",
+  "@compareNowThen": {
+    "description": "Amounts under a category row.",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "then": {
+        "type": "String"
+      }
+    }
+  },
+  "compareRowSemantics": "{category}, {change}, {now} now, {then} before",
+  "@compareRowSemantics": {
+    "description": "Spoken label of a category row.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      },
+      "now": {
+        "type": "String"
+      },
+      "then": {
+        "type": "String"
+      }
+    }
+  },
+  "compareEmptyTitle": "Nothing to compare yet",
+  "@compareEmptyTitle": {
+    "description": "Empty state of Compare."
+  },
+  "compareEmptyMessage": "There is no spending in either period with these filters.",
+  "@compareEmptyMessage": {
+    "description": "Empty state of Compare: why."
+  },
+  "compareLoading": "Comparing your spending",
+  "@compareLoading": {
+    "description": "Loading message of Compare."
+  }
 }

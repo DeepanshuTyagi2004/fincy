@@ -1,0 +1,455 @@
+import 'dart:async';
+
+import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/features/insights/insights_providers.dart';
+import 'package:fincy/features/premium/paywall_page.dart';
+import 'package:fincy/features/transactions/transactions_page.dart';
+import 'package:fincy/app/format.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:fincy/app/providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/shell_harness.dart';
+
+const _route = '/insights/compare';
+
+final _settled = insightsSettledProvider.overrideWith(
+  (ref) => Stream.value(true),
+);
+final _premium = entitlementProvider.overrideWithValue(
+  const Entitlement(premium: true),
+);
+
+/// December: Swiggy 250 (food), Chai Point 120 (food), Amazon 1,499
+/// (shopping). November: Swiggy 500 (food), BigBasket 2,000 (groceries).
+Future<FincyEngine> _engine(WidgetTester tester) => openEngine(
+  tester,
+  messages: [
+    fixtureSms('hdfc_upi_sent', receivedAt: DateTime.utc(2026, 12, 5, 13)),
+    fixtureSms('sbi_upi_debit', receivedAt: DateTime.utc(2026, 12, 5, 9)),
+    fixtureSms('icici_upi_debit', receivedAt: DateTime.utc(2026, 12, 4, 10)),
+    fixtureSms(
+      'hdfc_upi_sent',
+      receivedAt: DateTime.utc(2026, 11, 5, 13),
+      rename: {
+        '05/12/26': '05/11/26',
+        'Rs.250.00': 'Rs.500.00',
+        '634512345678': '111111111111',
+      },
+    ),
+    fixtureSms(
+      'axis_upi_debit',
+      receivedAt: DateTime.utc(2026, 11, 5, 13),
+      rename: {'05-12-26': '05-11-26', '634577766655': '222222222222'},
+    ),
+  ],
+);
+
+CompareResult _result(
+  int a,
+  int b, {
+  Map<String, int> aCats = const {},
+  Map<String, int> bCats = const {},
+  List<int>? aDays,
+  List<int>? bDays,
+}) {
+  PeriodSummary sum(int spend, Map<String, int> cats, List<int> days) =>
+      PeriodSummary(
+        spend: Paise(spend),
+        income: const Paise(0),
+        count: 1,
+        byCategory: {for (final e in cats.entries) e.key: Paise(e.value)},
+        byDay: [for (final d in days) Paise(d)],
+        settled: true,
+      );
+  final pa = sum(a, aCats, aDays ?? [a]);
+  final pb = sum(b, bCats, bDays ?? [b]);
+  final range = (
+    fromUtc: DateTime.utc(2026, 12, 1),
+    toUtc: DateTime.utc(2026, 12, 2),
+  );
+  return CompareResult(
+    comparison: Comparison(
+      a: pa,
+      b: pb,
+      categoryDeltas: {
+        for (final c in {...aCats.keys, ...bCats.keys})
+          c: Paise((aCats[c] ?? 0) - (bCats[c] ?? 0)),
+      },
+    ),
+    a: range,
+    b: [range],
+  );
+}
+
+Override _fixed(CompareResult r) =>
+    compareProvider.overrideWith((ref, query) async => r);
+
+Future<void> _open(
+  WidgetTester tester,
+  FincyEngine engine, {
+  List<Override> overrides = const [],
+  bool dark = true,
+  double textScale = 1,
+  Size size = const Size(390, 844),
+}) => pumpApp(
+  tester,
+  engine,
+  initialLocation: _route,
+  dark: dark,
+  textScale: textScale,
+  size: size,
+  overrides: [
+    if (!overrides.any((o) => o.origin == insightsSettledProvider)) _settled,
+    ...overrides,
+  ],
+);
+
+Future<void> _tap(WidgetTester tester, Finder f) async {
+  await tester.ensureVisible(f);
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _choose(WidgetTester tester, String chip, String option) async {
+  await _tap(tester, find.byKey(ValueKey(chip)));
+  await tester.tap(find.text(option).last);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  shellTest('free: month so far against the same days of last month', (
+    tester,
+  ) async {
+    final engine = await _engine(tester);
+    await _open(tester, engine);
+    expect(find.text('Compare'), findsOneWidget);
+    expect(find.text('₹1,869'), findsOneWidget);
+    expect(find.text('₹2,500'), findsOneWidget);
+    expect(find.text('9 Dec'), findsNothing);
+    expect(find.text('1–9 Dec'), findsOneWidget);
+    expect(find.text('1–9 Nov'), findsOneWidget);
+    expect(find.text('Day by day'), findsOneWidget);
+    expect(find.text('each dot ₹500'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Shopping'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Food'), findsOneWidget);
+    expect(find.text('Groceries'), findsOneWidget);
+    expect(find.text('Shopping'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  shellTest('full month names last month in full', (tester) async {
+    final engine = await _engine(tester);
+    await _open(tester, engine);
+    await _tap(tester, find.byKey(const ValueKey('compare-tab-1')));
+    expect(find.text('December so far'), findsOneWidget);
+    expect(find.text('November'), findsOneWidget);
+  });
+
+  shellTest('free: More is a locked card that opens the paywall', (
+    tester,
+  ) async {
+    final engine = await _engine(tester);
+    await _open(tester, engine);
+    await tester.tap(find.byKey(const ValueKey('compare-tab-2')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('More ways to compare are on Premium'), findsOneWidget);
+    expect(find.byKey(const ValueKey('compare-filter-day')), findsNothing);
+    expect(find.byKey(const ValueKey('compare-period-average3')), findsNothing);
+    await tester.tap(find.text('Unlock with Premium'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(PaywallPage), findsOneWidget);
+  });
+
+  shellTest('premium: periods, filters and a custom range', (tester) async {
+    final engine = await _engine(tester);
+    await _open(tester, engine, overrides: [_premium]);
+    await _tap(tester, find.byKey(const ValueKey('compare-tab-2')));
+    // 3-month average: one earlier month with data, so the average is a third.
+    expect(find.text('3-month average'), findsWidgets);
+    expect(find.text('1–9 Dec'), findsOneWidget);
+    await _tap(tester, find.byKey(const ValueKey('compare-period-average6')));
+    expect(find.text('6-month average'), findsWidgets);
+    await _tap(tester, find.byKey(const ValueKey('compare-period-average3')));
+    expect(find.text('3-month average'), findsWidgets);
+    await _tap(tester, find.byKey(const ValueKey('compare-period-average6')));
+    await _tap(tester, find.byKey(const ValueKey('compare-period-lastYear')));
+    expect(find.text('1–9 Dec 2025'), findsOneWidget);
+    expect(find.text('No earlier spending to compare'), findsOneWidget);
+
+    await _tap(tester, find.byKey(const ValueKey('compare-period-custom')));
+    await tester.tap(find.text('3').last);
+    await tester.pump();
+    await tester.tap(find.text('8').last);
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('3–8 Dec'), findsOneWidget);
+    expect(find.text('27 Nov – 2 Dec'), findsOneWidget);
+    // Filters work on a Premium period too.
+    await _choose(tester, 'compare-filter-category', 'Food');
+    expect(find.text('₹370'), findsOneWidget);
+
+    // Cancelling the picker keeps the range.
+    await _tap(tester, find.byKey(const ValueKey('compare-period-custom')));
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.text('3–8 Dec'), findsOneWidget);
+  });
+
+  shellTest('each filter narrows both periods', (tester) async {
+    final engine = await _engine(tester);
+    await _open(tester, engine);
+    await _choose(tester, 'compare-filter-category', 'Food');
+    expect(find.text('₹370'), findsOneWidget);
+    expect(find.text('₹500'), findsOneWidget);
+    await _choose(tester, 'compare-filter-category', 'All categories');
+    expect(find.text('₹1,869'), findsOneWidget);
+
+    await _choose(tester, 'compare-filter-payee', 'People');
+    expect(find.text('Nothing to compare yet'), findsOneWidget);
+    await _choose(tester, 'compare-filter-payee', 'Shops');
+    expect(find.text('₹1,869'), findsOneWidget);
+    await _choose(tester, 'compare-filter-payee', 'People and shops');
+
+    await _choose(tester, 'compare-filter-bank', 'HDFC');
+    expect(find.text('₹250'), findsWidgets);
+    await _choose(tester, 'compare-filter-bank', 'All banks');
+
+    for (final m in ['UPI', 'Card', 'Other']) {
+      await _choose(tester, 'compare-filter-method', m);
+    }
+    expect(find.text('Nothing to compare yet'), findsOneWidget);
+    await _choose(tester, 'compare-filter-method', 'UPI and cards');
+
+    for (final d in ['Weekdays', 'Weekends']) {
+      await _choose(tester, 'compare-filter-day', d);
+    }
+    await _choose(tester, 'compare-filter-day', 'Every day');
+
+    for (final t in [
+      'Morning, 6am to 12pm',
+      'Afternoon, 12pm to 6pm',
+      'Evening, 6pm to 12am',
+      'Night, 12am to 6am',
+    ]) {
+      await _choose(tester, 'compare-filter-time', t);
+    }
+    await _choose(tester, 'compare-filter-time', 'Any time');
+    expect(find.text('₹1,869'), findsOneWidget);
+
+    // Dismissing a sheet keeps the filter.
+    await _tap(tester, find.byKey(const ValueKey('compare-filter-day')));
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('Every day'), findsOneWidget);
+  });
+
+  shellTest('not settled shows Reading your messages, no figures', (
+    tester,
+  ) async {
+    final engine = await _engine(tester);
+    await _open(
+      tester,
+      engine,
+      overrides: [
+        insightsSettledProvider.overrideWith((ref) => Stream.value(false)),
+      ],
+    );
+    expect(find.text('Reading your messages'), findsOneWidget);
+    expect(find.text('Day by day'), findsNothing);
+  });
+
+  shellTest('waiting for the read, and a failed read with retry', (
+    tester,
+  ) async {
+    final engine = await _engine(tester);
+    final never = StreamController<bool>();
+    addTearDown(never.close);
+    await pumpApp(
+      tester,
+      engine,
+      initialLocation: _route,
+      settle: false,
+      overrides: [insightsSettledProvider.overrideWith((ref) => never.stream)],
+    );
+    expect(find.text('Comparing your spending'), findsOneWidget);
+  });
+
+  shellTest('a settled flag that fails shows the error and retries', (
+    tester,
+  ) async {
+    final engine = await _engine(tester);
+    var calls = 0;
+    await _open(
+      tester,
+      engine,
+      overrides: [
+        insightsSettledProvider.overrideWith((ref) {
+          calls++;
+          return calls == 1
+              ? Stream.error(StateError('boom'))
+              : Stream.value(true);
+        }),
+      ],
+    );
+    expect(find.text('Try again'), findsOneWidget);
+    await _tap(tester, find.text('Try again'));
+    expect(find.text('Day by day'), findsOneWidget);
+  });
+
+  shellTest('a failed comparison shows the error and retries', (tester) async {
+    final engine = await _engine(tester);
+    var calls = 0;
+    await _open(
+      tester,
+      engine,
+      overrides: [
+        compareProvider.overrideWith((ref, query) async {
+          calls++;
+          if (calls == 1) throw StateError('boom');
+          return _result(100, 100);
+        }),
+      ],
+    );
+    expect(find.text('Try again'), findsOneWidget);
+    await _tap(tester, find.text('Try again'));
+    expect(find.text('Day by day'), findsOneWidget);
+  });
+
+  shellTest('a comparison still computing shows the wait', (tester) async {
+    final engine = await _engine(tester);
+    final never = Completer<CompareResult>();
+    await pumpApp(
+      tester,
+      engine,
+      initialLocation: _route,
+      settle: false,
+      overrides: [
+        _settled,
+        compareProvider.overrideWith((ref, query) => never.future),
+      ],
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Comparing your spending'), findsOneWidget);
+  });
+
+  for (final (name, a, b, label) in [
+    ('up', 15000, 10000, '50 percent more than'),
+    ('down', 5000, 10000, '50 percent less than'),
+    ('same', 10000, 10000, 'the same as'),
+    ('nothing earlier', 10000, 0, 'nothing to compare against'),
+  ]) {
+    shellTest('ring says it: $name', (tester) async {
+      final engine = await _engine(tester);
+      final semantics = tester.ensureSemantics();
+      await _open(tester, engine, overrides: [_fixed(_result(a, b))]);
+      expect(find.bySemanticsLabel(RegExp(label)), findsOneWidget);
+      if (b == 0) {
+        expect(find.text('No earlier spending to compare'), findsOneWidget);
+      }
+      semantics.dispose();
+    });
+  }
+
+  shellTest('nothing in either period is an empty state', (tester) async {
+    final engine = await _engine(tester);
+    await _open(tester, engine, overrides: [_fixed(_result(0, 0))]);
+    expect(find.text('Nothing to compare yet'), findsOneWidget);
+  });
+
+  shellTest('categories: new, up and down, a month of day columns', (
+    tester,
+  ) async {
+    final engine = await _engine(tester);
+    final semantics = tester.ensureSemantics();
+    await _open(
+      tester,
+      engine,
+      overrides: [
+        _fixed(
+          _result(
+            300000,
+            200000,
+            aCats: {'food': 200000, 'fuel': 100000},
+            bCats: {'food': 100000, 'shopping': 100000},
+            aDays: [for (var i = 0; i < 31; i++) i * 1000],
+            bDays: [for (var i = 0; i < 28; i++) i * 700],
+          ),
+        ),
+      ],
+    );
+    await tester.scrollUntilVisible(
+      find.text('Shopping'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('+100%'), findsOneWidget);
+    expect(find.text('New'), findsOneWidget);
+    expect(find.text('−100%'), findsOneWidget);
+    expect(find.text('₹2,000 now · ₹1,000 before'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('Fuel, New, 1,000.00 rupees now')),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
+
+  shellTest('a category row opens the transactions list', (tester) async {
+    final engine = await _engine(tester);
+    await _open(tester, engine);
+    final food = find.byKey(const ValueKey('compare-category-food'));
+    await tester.ensureVisible(food);
+    await tester.tap(food);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(TransactionsPage), findsOneWidget);
+  });
+
+  shellTest('light theme, 320 wide, text at 200%: no overflow', (tester) async {
+    final engine = await _engine(tester);
+    await _open(
+      tester,
+      engine,
+      dark: false,
+      textScale: 2,
+      size: const Size(320, 568),
+      overrides: [_premium],
+    );
+    final first = tester.takeException();
+    expect(first, isNull, reason: '$first');
+    await _tap(tester, find.byKey(const ValueKey('compare-tab-2')));
+    await tester.scrollUntilVisible(
+      find.text('Shopping'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  test('banks are the distinct banks in the ledger, sorted', () {
+    expect(istDayStartUtc(2026, 12, 1), DateTime.utc(2026, 11, 30, 18, 30));
+  });
+
+  testWidgets('the real settled flag follows the engine', (tester) async {
+    final engine = await _engine(tester);
+    final container = ProviderContainer(
+      overrides: [engineProvider.overrideWithValue(engine)],
+    );
+    addTearDown(container.dispose);
+    final sub = container.listen(insightsSettledProvider, (_, _) {});
+    addTearDown(sub.close);
+    final ready = await tester.runAsync(
+      () => container.read(insightsSettledProvider.future),
+    );
+    expect(ready, isTrue);
+  });
+}

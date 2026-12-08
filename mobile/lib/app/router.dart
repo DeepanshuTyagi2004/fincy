@@ -16,6 +16,7 @@ import '../features/budgets/budget_new_page.dart';
 import '../features/budgets/budgets_page.dart';
 import '../features/home/home_page.dart';
 import '../features/inbox/inbox_page.dart';
+import '../features/insights/compare_page.dart';
 import '../features/insights/insights_page.dart';
 import '../features/insights/patterns_page.dart';
 import '../features/lock/lock_page.dart';
@@ -146,6 +147,10 @@ GoRouter createRouter({
       builder: (_, _) => const PatternsPage(),
     ),
     GoRoute(path: Routes.paywall, builder: (_, _) => const PaywallPage()),
+    GoRoute(
+      path: Routes.insightsCompare,
+      builder: (_, _) => const ComparePage(),
+    ),
     GoRoute(path: Routes.trends, builder: (_, _) => const TrendsPage()),
     GoRoute(path: Routes.recurring, builder: (_, _) => const RecurringPage()),
     GoRoute(path: Routes.terms, builder: (_, _) => const TermsPage()),
