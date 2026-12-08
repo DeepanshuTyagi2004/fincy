@@ -512,6 +512,10 @@ final class FincyEngine {
 
   /// [isSettled] now, and again on every run start or end and ledger change.
   /// Distinct values only.
+  ///
+  /// With no run going it first classifies rows an aborted run left
+  /// unclassified: the app reads totals only once this says settled (#115),
+  /// so nothing else would repair them before the next run.
   Stream<bool> watchSettled() {
     late StreamController<bool> out;
     StreamSubscription<void>? runs;
@@ -520,6 +524,7 @@ final class FincyEngine {
     void read(Object? _) {
       // Reads queue, so values come out in the order the changes happened.
       reading = reading.then((_) async {
+        if (!_historyRunning && _externalRuns == 0) await _ensureClassified();
         if (!out.isClosed) out.add(await isSettled());
       });
     }

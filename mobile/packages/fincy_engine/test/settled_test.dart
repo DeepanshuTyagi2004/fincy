@@ -156,6 +156,22 @@ void main() {
     expect(await engine.isSettled(), isTrue);
   });
 
+  test('watchSettled repairs rows an aborted run left unclassified', () async {
+    await engine.database.customStatement(
+      'CREATE TRIGGER no_class BEFORE INSERT ON txn_classification '
+      "BEGIN SELECT RAISE(ABORT, 'classify broke'); END",
+    );
+    await expectLater(
+      engine.backfill(inbox(), pageLimit: 10).drain<void>(),
+      throwsA(anything),
+    );
+    await engine.database.customStatement('DROP TRIGGER no_class');
+    expect(await unclassified(), greaterThan(0));
+
+    expect(await engine.watchSettled().first, isTrue);
+    expect(await unclassified(), 0);
+  });
+
   test('monthSummary.settled is false mid-run', () async {
     final summaries = <MonthSummary>[];
     await for (final _ in engine.backfill(inbox(), pageLimit: 2)) {
