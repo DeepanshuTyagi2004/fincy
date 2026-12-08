@@ -142,6 +142,48 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     return out;
   }
 
+  /// Spent and received over exactly the rows the list shows.
+  MonthSummary _sliceSummary(List<LedgerEntry> rows) {
+    var spend = 0;
+    var income = 0;
+    for (final e in rows) {
+      if (e.ledgerClass == LedgerClass.spend) spend += e.amount.value;
+      if (e.ledgerClass == LedgerClass.income) income += e.amount.value;
+    }
+    return MonthSummary(
+      spend: Paise(spend),
+      income: Paise(income),
+      needsReview: 0,
+    );
+  }
+
+  /// "Spent 1-7 Dec": what the totals count, and over which days.
+  String _sliceLabel(AppLocalizations l10n) {
+    final locale = Localizations.localeOf(context).toString();
+    final from = _filter.from;
+    final to = _filter.to;
+    var range = '';
+    if (from != null || to != null) {
+      final sameMonth =
+          from != null &&
+          to != null &&
+          from.year == to.year &&
+          from.month == to.month;
+      final start = sameMonth
+          ? DateFormat.d(locale)
+          : DateFormat('d MMM', locale);
+      range = l10n.transactionsSummaryRange(
+        from == null ? '…' : start.format(from),
+        to == null ? '…' : DateFormat('d MMM', locale).format(to),
+      );
+    }
+    return l10n.transactionsSummarySlice(switch (_filter.direction) {
+      Direction.debit => 'spent',
+      Direction.credit => 'received',
+      _ => 'other',
+    }, range).trim();
+  }
+
   /// The slivers under the header.
   List<Widget> _content(List<LedgerEntry> ledger) {
     final l10n = AppLocalizations.of(context);
@@ -234,18 +276,31 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       ),
       if (_filter.query.trim().isEmpty)
         SliverToBoxAdapter(
-          child: _MonthCard(
-            now: now,
-            summary: ref.watch(monthSummaryProvider(istYearMonth(now))).value,
-            reading: ref.watch(settledProvider).value != true,
-            count: [
-              for (final e in entries)
-                if (!e.occurredAt.isBefore(istMonthStartUtc(now)) &&
-                    matchesDirection(e, _filter.direction) &&
-                    (premium || !e.occurredAt.isBefore(cutoff)))
-                  e,
-            ].length,
-          ),
+          child: _filter.narrowsMonth
+              ? _MonthCard(
+                  now: now,
+                  summary: _sliceSummary(visible),
+                  reading: ref.watch(settledProvider).value != true,
+                  count: visible.length,
+                  label: _sliceLabel(l10n),
+                  direction: _filter.direction,
+                )
+              : _MonthCard(
+                  now: now,
+                  summary: ref
+                      .watch(monthSummaryProvider(istYearMonth(now)))
+                      .value,
+                  reading: ref.watch(settledProvider).value != true,
+                  count: [
+                    for (final e in entries)
+                      if (!e.occurredAt.isBefore(istMonthStartUtc(now)) &&
+                          matchesDirection(e, _filter.direction) &&
+                          (premium || !e.occurredAt.isBefore(cutoff)))
+                        e,
+                  ].length,
+                  label: l10n.transactionsMonthTotal,
+                  direction: _filter.direction,
+                ),
         ),
       results,
       SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),
@@ -506,6 +561,8 @@ class _MonthCard extends StatelessWidget {
     required this.summary,
     required this.reading,
     required this.count,
+    required this.label,
+    required this.direction,
   });
 
   final DateTime now;
@@ -518,6 +575,12 @@ class _MonthCard extends StatelessWidget {
   final bool reading;
   final int count;
 
+  /// What the figure counts: "Month total" or a filter's "Spent 1-7 Dec".
+  final String label;
+
+  /// Received view: the figure is what came in, and there is no "in" pill.
+  final Direction? direction;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -529,6 +592,7 @@ class _MonthCard extends StatelessWidget {
     final month = DateFormat.MMM(locale).format(ist);
     final waiting = reading || summary?.settled == false;
     final s = waiting ? null : summary;
+    final received = direction == Direction.credit;
     return Padding(
       padding: const EdgeInsets.only(
         left: Space.screen,
@@ -567,7 +631,7 @@ class _MonthCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l10n.transactionsMonthTotal,
+                    label,
                     style: text.bodySmall!.copyWith(color: colors.text2),
                   ),
                   const SizedBox(height: Space.s4),
@@ -580,8 +644,8 @@ class _MonthCard extends StatelessWidget {
                     Text('—', style: text.headlineMedium)
                   else
                     AmountText(
-                      s.spend,
-                      sign: AmountSign.spend,
+                      received ? s.income : s.spend,
+                      sign: received ? AmountSign.income : AmountSign.spend,
                       size: AmountSize.large,
                       alignment: AlignmentDirectional.centerStart,
                     ),
@@ -590,7 +654,7 @@ class _MonthCard extends StatelessWidget {
                     spacing: Space.s8,
                     runSpacing: Space.s8,
                     children: [
-                      if (s != null && s.income.value > 0)
+                      if (s != null && !received && s.income.value > 0)
                         _InPill(
                           label: l10n.transactionsMonthIn(
                             formatRupees(s.income, sign: AmountSign.income),

@@ -1379,6 +1379,30 @@
   "@transactionsMonthTotal": {
     "description": "Label above the month's spent total on the All transactions summary card."
   },
+  "transactionsSummaryRange": "{from}-{to}",
+  "@transactionsSummaryRange": {
+    "description": "Days a filtered summary covers, e.g. 1-7 Dec or 28 Nov-4 Dec.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionsSummarySlice": "{kind, select, spent{Spent {range}} received{Received {range}} other{Matching {range}}}",
+  "@transactionsSummarySlice": {
+    "description": "Label above the total on the All transactions summary while a filter narrows the list, e.g. Spent 1-7 Dec.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
   "transactionsMonthIn": "{amount} in",
   "@transactionsMonthIn": {
     "description": "Pill on the summary card: money received this month, amount with a plus sign.",
@@ -4989,7 +5013,7 @@
       }
     }
   },
-  "notifAccessTitle": "Read payment app notifications",
+  "notifAccessTitle": "Read payment notifications",
   "@notifAccessTitle": {
     "description": "Title of the notification-access disclosure screen shown before the system Notification access screen."
   },
@@ -4997,7 +5021,7 @@
   "@notifAccessReadsHead": {
     "description": "Notification-access disclosure: heading of what is read."
   },
-  "notifAccessReads": "Fincy reads notifications from payment and bank apps on this phone, such as Google Pay, PhonePe, Paytm and your bank's app, to catch payments that have no SMS.",
+  "notifAccessReads": "Fincy reads notifications from payment and bank apps, such as Google Pay, PhonePe and Paytm, to catch payments with no SMS.",
   "@notifAccessReads": {
     "description": "Notification-access disclosure: what is read."
   },
@@ -5005,7 +5029,7 @@
   "@notifAccessNeverHead": {
     "description": "Notification-access disclosure: heading of what is not read."
   },
-  "notifAccessIgnores": "It ignores every other app, your chats, and one-time passwords (OTPs). It does not read SMS this way.",
+  "notifAccessIgnores": "It ignores all other apps, your chats and one-time passwords (OTPs). It does not read SMS this way.",
   "@notifAccessIgnores": {
     "description": "Notification-access disclosure: what is ignored."
   },

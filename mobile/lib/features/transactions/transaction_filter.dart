@@ -79,6 +79,11 @@ class TransactionFilter {
   bool get hasLinkedPart =>
       from != null || to != null || weekday != null || band != null;
 
+  /// A part that makes the list a slice of the month, so the summary totals
+  /// the rows shown instead of the whole month.
+  bool get narrowsMonth =>
+      hasLinkedPart || category != null || date != DatePreset.any || unsureOnly;
+
   /// The same filter with the chart-link part cleared.
   TransactionFilter withoutLinkedPart() => TransactionFilter(
     query: query,

@@ -2404,6 +2404,18 @@ abstract class AppLocalizations {
   /// **'Month total'**
   String get transactionsMonthTotal;
 
+  /// Days a filtered summary covers, e.g. 1-7 Dec or 28 Nov-4 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{from}-{to}'**
+  String transactionsSummaryRange(String from, String to);
+
+  /// Label above the total on the All transactions summary while a filter narrows the list, e.g. Spent 1-7 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, spent{Spent {range}} received{Received {range}} other{Matching {range}}}'**
+  String transactionsSummarySlice(String kind, String range);
+
   /// Pill on the summary card: money received this month, amount with a plus sign.
   ///
   /// In en, this message translates to:
@@ -6551,7 +6563,7 @@ abstract class AppLocalizations {
   /// Title of the notification-access disclosure screen shown before the system Notification access screen.
   ///
   /// In en, this message translates to:
-  /// **'Read payment app notifications'**
+  /// **'Read payment notifications'**
   String get notifAccessTitle;
 
   /// Notification-access disclosure: heading of what is read.
@@ -6563,7 +6575,7 @@ abstract class AppLocalizations {
   /// Notification-access disclosure: what is read.
   ///
   /// In en, this message translates to:
-  /// **'Fincy reads notifications from payment and bank apps on this phone, such as Google Pay, PhonePe, Paytm and your bank\'s app, to catch payments that have no SMS.'**
+  /// **'Fincy reads notifications from payment and bank apps, such as Google Pay, PhonePe and Paytm, to catch payments with no SMS.'**
   String get notifAccessReads;
 
   /// Notification-access disclosure: heading of what is not read.
@@ -6575,7 +6587,7 @@ abstract class AppLocalizations {
   /// Notification-access disclosure: what is ignored.
   ///
   /// In en, this message translates to:
-  /// **'It ignores every other app, your chats, and one-time passwords (OTPs). It does not read SMS this way.'**
+  /// **'It ignores all other apps, your chats and one-time passwords (OTPs). It does not read SMS this way.'**
   String get notifAccessIgnores;
 
   /// Notification-access disclosure: where the text stays and how to stop.

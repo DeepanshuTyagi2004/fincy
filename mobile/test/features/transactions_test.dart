@@ -1,5 +1,6 @@
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/widgets/locked_card.dart';
@@ -597,5 +598,142 @@ void main() {
         });
       }
     }
+  });
+
+  group('filtered by a chart link', () {
+    final route = Routes.transactionsFiltered(
+      from: DateTime.utc(2026, 12),
+      to: DateTime.utc(2026, 12, 7),
+      spentOnly: true,
+    );
+    List<LedgerEntry> seed() => [
+      entry(
+        id: 1,
+        counterparty: 'Swiggy',
+        paise: 10000,
+        at: DateTime.utc(2026, 12, 2, 5),
+      ),
+      entry(
+        id: 2,
+        counterparty: 'Zomato',
+        paise: 25000,
+        at: DateTime.utc(2026, 12, 5, 5),
+      ),
+      entry(
+        id: 3,
+        counterparty: 'Salary',
+        direction: Direction.credit,
+        paise: 5000000,
+        at: DateTime.utc(2026, 12, 3, 5),
+      ),
+      // Spend outside the range, same month.
+      entry(
+        id: 4,
+        counterparty: 'Uber',
+        paise: 99900,
+        at: DateTime.utc(2026, 12, 8, 5),
+      ),
+    ];
+
+    shellTest('lists only spend in range and totals just that', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: route,
+        size: _tall,
+        overrides: [
+          ledgerOf(seed()),
+          monthSummaryProvider.overrideWith(
+            (ref, _) async => const MonthSummary(
+              spend: Paise(134900),
+              income: Paise(5000000),
+              needsReview: 0,
+            ),
+          ),
+        ],
+      );
+      expect(_row(1), findsOneWidget);
+      expect(_row(2), findsOneWidget);
+      expect(_row(3), findsNothing);
+      expect(_row(4), findsNothing);
+      expect(find.text('Month total'), findsNothing);
+      expect(find.text('Spent 1-7 Dec'), findsOneWidget);
+      expect(find.text('−₹350'), findsOneWidget);
+      expect(find.textContaining(' in'), findsNothing);
+      expect(find.text('2 payments'), findsOneWidget);
+    });
+
+    shellTest('the Received pill totals what came in over the range', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: route,
+        size: _tall,
+        overrides: [ledgerOf(seed())],
+      );
+      await tester.tap(find.text('Received'));
+      await tester.pumpAndSettle();
+      expect(find.text('Received 1-7 Dec'), findsOneWidget);
+      expect(find.text('+₹50,000'), findsNWidgets(2));
+      await tester.tap(find.text('All'));
+      await tester.pumpAndSettle();
+      expect(find.text('Matching 1-7 Dec'), findsOneWidget);
+    });
+
+    for (final (query, label) in [
+      ('from=2026-11-28&to=2026-12-04', 'Spent 28 Nov-4 Dec'),
+      ('from=2026-12-02', 'Spent 2 Dec-…'),
+      ('to=2026-12-02', 'Spent …-2 Dec'),
+      ('category=food&from=2026-12-01&to=2026-12-31', 'Spent 1-31 Dec'),
+    ]) {
+      shellTest('summary label for $query', (tester) async {
+        final engine = await openEngine(tester);
+        await pumpApp(
+          tester,
+          engine,
+          reducedMotion: true,
+          initialLocation: '/transactions?dir=spent&$query',
+          size: _tall,
+          overrides: [ledgerOf(seed())],
+        );
+        expect(find.text(label), findsOneWidget);
+      });
+    }
+
+    shellTest('clearing the slice brings the month total back', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: route,
+        size: _tall,
+        overrides: [ledgerOf(seed())],
+      );
+      await tester.tap(find.byKey(const ValueKey('transactions-linked-chip')));
+      await tester.pumpAndSettle();
+      expect(find.text('Month total'), findsOneWidget);
+    });
+
+    shellTest('fits 320 dp at 200% text', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        textScale: 2,
+        size: smallPhone,
+        initialLocation: route,
+        settle: false,
+        overrides: [ledgerOf(seed())],
+      );
+      expect(tester.takeException(), isNull);
+    });
   });
 }
