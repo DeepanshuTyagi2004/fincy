@@ -379,13 +379,32 @@ final class FincyEngine {
     _db.emailSenders,
   )..where((s) => s.address.equals(address.trim().toLowerCase()))).go();
 
+  /// Which of the Gmail message [messageIds] were already read (kept, or
+  /// recorded as unknown or rejected), so a rerun does not fetch them again.
+  Future<Set<String>> knownEmailIds(Iterable<String> messageIds) async {
+    final ids = messageIds.toList();
+    if (ids.isEmpty) return {};
+    final rows =
+        await (_db.selectOnly(_db.sourceEvents)
+              ..addColumns([_db.sourceEvents.externalId])
+              ..where(
+                _db.sourceEvents.channel.equals(Channel.email.name) &
+                    _db.sourceEvents.externalId.isIn(ids),
+              ))
+            .get();
+    return {for (final r in rows) r.read(_db.sourceEvents.externalId)!};
+  }
+
   /// Deletes every transaction whose events all came from email, with those
-  /// events, and returns how many. What other channels hold stays. Used when
-  /// the user unlinks Gmail and asks for the email-only rows to go.
+  /// events, and returns how many. Email events no surviving transaction
+  /// uses (unknown or rejected ones) go too, so nothing of the mailbox
+  /// stays. What other channels hold stays. Used when the user unlinks Gmail
+  /// and asks for the email-only rows to go.
   Future<int> deleteEmailOnlyTransactions() async {
     final removed = await _db.transaction(() async {
       final ids = await _db.emailOnlyTransactionIds();
       await _db.deleteTransactions(ids);
+      await _db.deleteUnusedEmailEvents();
       return ids.length;
     });
     await reclassify();
