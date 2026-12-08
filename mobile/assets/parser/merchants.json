@@ -41,6 +41,7 @@
   },
   {
    "id": "district_dining",
+   "color": "#6A2DD0",
    "name": "District dining",
    "category": "food",
    "aliases": [
@@ -65,7 +66,7 @@
    "id": "dineout",
    "name": "Dineout",
    "category": "food",
-   "color": "#E23744",
+   "color": "#FC8019",
    "aliases": [
     "DINEOUT"
    ],
@@ -2743,6 +2744,7 @@
   },
   {
    "id": "district",
+   "color": "#6A2DD0",
    "name": "District",
    "category": "entertainment",
    "aliases": [

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
+import '../../app/merchant_logo.dart' show FullLogo;
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
@@ -29,6 +30,7 @@ class TransactionRow extends StatelessWidget {
     required this.entry,
     required this.now,
     this.bundledLogos,
+    this.fullLogos,
     this.linkedCount,
   });
 
@@ -37,6 +39,9 @@ class TransactionRow extends StatelessWidget {
 
   /// Merchants with a bundled logo, when a test supplies its own.
   final Set<String>? bundledLogos;
+
+  /// Merchants with an original full-colour logo, when a test supplies its own.
+  final Map<String, FullLogo>? fullLogos;
 
   /// How many payments the entry's clubbed group holds (`linkedCounts`).
   final int? linkedCount;
@@ -94,7 +99,11 @@ class TransactionRow extends StatelessWidget {
               builder: (context, box) => Row(
                 children: [
                   ExcludeSemantics(
-                    child: TxnTile(entry: entry, bundledLogos: bundledLogos),
+                    child: TxnTile(
+                      entry: entry,
+                      bundledLogos: bundledLogos,
+                      fullLogos: fullLogos,
+                    ),
                   ),
                   const SizedBox(width: TxnTokens.tileGap),
                   Expanded(

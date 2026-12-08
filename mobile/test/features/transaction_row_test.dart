@@ -24,7 +24,12 @@ Future<void> _pump(
 }) => pumpFincy(
   tester,
   Scaffold(
-    body: TransactionRow(entry: e, now: _now, bundledLogos: logos),
+    body: TransactionRow(
+      entry: e,
+      now: _now,
+      bundledLogos: logos,
+      fullLogos: const {},
+    ),
   ),
   dark: dark,
   textScale: textScale,
