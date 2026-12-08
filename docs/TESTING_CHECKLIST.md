@@ -93,7 +93,7 @@ For each supported bank or provider template:
 
 ## Scan to pay (unit and integration tests)
 - [ ] **QR tampering:** UPI URI with a repeated key (in any case), control character, userinfo or a non-`upi` scheme is rejected; Bharat QR with a bad or missing CRC is rejected; a valid one parses and a scanned UPI URI is forwarded as scanned, a Bharat QR as a `upi://pay` URI built from its parsed fields.
-- [ ] **Scan retention:** matched scans are kept; unmatched scans expire after 2 hours and are deleted after 90 days; precedence userTxn > userRule > transfer > scan > merchant > pattern > keyword; schema v4 to v5 upgrade.
+- [ ] **Scan retention:** matched scans are kept; a payment read hours after its scan still matches by its own time, unmatched scans are deleted after 90 days; precedence userTxn > userRule > transfer > scan > merchant > pattern > keyword; schema v4 to v5 upgrade.
 - [ ] **Lock path:** while locked, the scan route opens and every other route redirects to `/lock`; closing the scanner while locked goes to `/lock`, not Home.
 - [ ] **Hand-off:** Android `openUpiPayment` and the iOS handler accept only `upi://` (and show a chooser when there is no default UPI app); the tile and shortcut launch the scan route once and do not reopen it on activity recreation.
 - [ ] **Gallery:** the Android photo picker flag is set, and the cached copy (and its folder when empty) is deleted after the read, on success and on failure.

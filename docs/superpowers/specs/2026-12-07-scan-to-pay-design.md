@@ -40,7 +40,7 @@ It must be optional and as fast as opening a UPI app's own scanner. Passive SMS 
 
 ### Scanner
 
-- Flutter `mobile_scanner` (CameraX and the bundled on-device ML Kit barcode model). No network is used.
+- Flutter `mobile_scanner` (CameraX and the bundled on-device ML Kit barcode model). The picture never leaves the phone; the ML Kit SDK reports diagnostics to Google (device and app information, per-install identifiers, performance metrics, error codes), which the privacy policy and Data safety form state.
 - The camera starts at once. There is a torch toggle, and "Pick from gallery" for a QR screenshot.
 - The CAMERA permission is asked the first time Scan is used, never at onboarding.
 - The scan screen shows no financial data, so it opens without the app lock. Closing it, or returning from the UPI app, ends it. It never shows Home first.
@@ -84,7 +84,8 @@ It must be optional and as fast as opening a UPI app's own scanner. Passive SMS 
     `0000` or unknown → no category from the scan.
   - **Payee:** `pn` fills a missing counterparty, and `pa` fills a missing UPI ID.
 - **Precedence:** the scan sits with the merchant directory, above patterns and keywords and below user decisions, user rules and transfers. Its reason reads "From your scan · {category}".
-- Unmatched scans expire after 2 hours. Rows older than 90 days are deleted.
+- A payment matches a scan by the payment's own time (60 seconds before to 30 minutes after the scan), however late its SMS is read; there is no clock-based expiry. Unmatched rows older than 90 days are deleted; matched ones stay.
+- Recording a scan only stores it, so the hand-off to the UPI app is never slowed; the next import or classify does the matching.
 
 ### Entry points
 
