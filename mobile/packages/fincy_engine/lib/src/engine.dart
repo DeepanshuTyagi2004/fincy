@@ -417,6 +417,11 @@ final class FincyEngine {
     return removed;
   }
 
+  /// Deletes every email event no transaction uses (mail that was read but
+  /// was no payment: its message id and sender address). Used when the user
+  /// unlinks Gmail and keeps the email rows: those keep their own events.
+  Future<void> deleteUnusedEmailEvents() => _db.deleteUnusedEmailEvents();
+
   /// Imports the inbox newest to oldest, resuming from the stored cursor.
   Stream<ImportProgress> backfill(SmsArchive archive, {int pageLimit = 200}) =>
       _singleFlight(

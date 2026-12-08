@@ -588,6 +588,28 @@ void main() {
       expect(await ledger(), isEmpty);
     });
 
+    test(
+      'keeping the transactions still forgets mail that was not one',
+      () async {
+        gmail.add(gmailMessage('m1', plain: debitBody));
+        gmail.add(
+          gmailMessage(
+            'odd',
+            plain:
+                'UPI Payment of Rs. 105 to ACME has failed. Any debited amount '
+                'has been refunded to A/c XX4321.',
+          ),
+        );
+        await container.read(gmailLinkProvider).link();
+        await sync().catchUp();
+        expect(await engine.knownEmailIds(['m1', 'odd']), {'m1', 'odd'});
+        await container.read(gmailLinkProvider).unlink(removeEmailOnly: false);
+        // The kept row keeps its message id; nothing else of the mailbox stays.
+        expect(await engine.knownEmailIds(['m1', 'odd']), {'m1'});
+        expect(await ledger(), hasLength(1));
+      },
+    );
+
     test('keeps the transactions when asked, even if revoke fails', () async {
       gmail.add(gmailMessage('m1', plain: debitBody));
       await container.read(gmailLinkProvider).link();

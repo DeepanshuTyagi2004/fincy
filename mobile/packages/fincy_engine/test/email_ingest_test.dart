@@ -270,6 +270,30 @@ void main() {
     expect(again.parsed, 1);
   });
 
+  test(
+    'unlinking but keeping the rows forgets only unused email events',
+    () async {
+      final emailOnly = loadEmailFixtures().firstWhere(
+        (f) => f['name'] == 'hdfc_email_upi_debit',
+      );
+      await engine.ingestEmails([
+        emailFromFixture(emailOnly, id: 'kept'),
+        emailOf(
+          id: 'odd',
+          body:
+              'UPI Payment of Rs. 105 to ACME has failed. Any debited amount has been refunded to A/c XX4321.',
+          at: at,
+        ),
+      ]);
+      expect(await engine.knownEmailIds(['kept', 'odd']), {'kept', 'odd'});
+
+      await engine.deleteUnusedEmailEvents();
+
+      expect(await engine.knownEmailIds(['kept', 'odd']), {'kept'});
+      expect(await ledger(), hasLength(1));
+    },
+  );
+
   test('knownEmailIds lists the ids already read, only email ones', () async {
     final fixtures = loadEmailFixtures();
     await engine.ingestEmails([

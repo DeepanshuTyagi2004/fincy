@@ -35,15 +35,16 @@ class GmailLink {
     return true;
   }
 
-  /// Stops a running sync, revokes the consent, forgets the address and the
-  /// last sync time, and, with [removeEmailOnly], deletes transactions found
-  /// only in email (and every other trace of email). Does nothing when no
-  /// account is linked. [interactive] is for the Unlink screen: Google may
-  /// show the account picker. Without it no screen ever shows: the revoke uses
-  /// the account-less token, only when it opens the linked mailbox, and is
-  /// skipped when Google has none. Returns false when Google did not confirm
-  /// the revoke: the phone is unlinked all the same, and the caller must tell
-  /// the user to remove Fincy at myaccount.google.com/permissions.
+  /// Stops a running sync, revokes the consent, forgets the address, the
+  /// last sync time and every trace of mail that was no payment, and, with
+  /// [removeEmailOnly], deletes transactions found only in email too. Does
+  /// nothing when no account is linked. [interactive] is for the Unlink
+  /// screen: Google may show the account picker. Without it no screen ever
+  /// shows: the revoke uses the account-less token, only when it opens the
+  /// linked mailbox, and is skipped when Google has none. Returns false when
+  /// Google did not confirm the revoke: the phone is unlinked all the same,
+  /// and the caller must tell the user to remove Fincy at
+  /// myaccount.google.com/permissions.
   Future<bool> unlink({
     required bool removeEmailOnly,
     bool interactive = false,
@@ -58,8 +59,12 @@ class GmailLink {
     } on Object {
       // See above: unlink anyway.
     }
+    final engine = _ref.read(engineProvider);
     if (removeEmailOnly) {
-      await _ref.read(engineProvider).deleteEmailOnlyTransactions();
+      await engine.deleteEmailOnlyTransactions();
+    } else {
+      // Kept rows keep their own message ids; no other trace of mail stays.
+      await engine.deleteUnusedEmailEvents();
     }
     return revoked;
   }
