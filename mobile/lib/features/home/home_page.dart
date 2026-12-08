@@ -161,6 +161,26 @@ class _HomePageState extends ConsumerState<HomePage> {
     };
   }
 
+  /// This week's card, or the reading / loading / error state in a card of the
+  /// same footprint. No zero bars while the week is not known.
+  Widget _week(BuildContext context, bool reading) {
+    final l10n = AppLocalizations.of(context);
+    final week = ref.watch(weekSpendProvider);
+    if (reading) return const _WeekWait(child: ReadingState());
+    return week.when(
+      data: (w) => WeekCard(week: w),
+      loading: () => _WeekWait(child: LoadingState(message: l10n.homeLoading)),
+      error: (_, _) => _WeekWait(
+        child: ErrorState(
+          title: l10n.homeErrorTitle,
+          message: l10n.homeErrorMessage,
+          actionLabel: l10n.homeErrorRetry,
+          onAction: () => ref.invalidate(ledgerProvider),
+        ),
+      ),
+    );
+  }
+
   /// The compact stand-in for the recent list while the ledger is empty, with
   /// the next useful step for where the user is.
   Widget _emptyRecent(BuildContext context) {
@@ -248,20 +268,27 @@ class _HomePageState extends ConsumerState<HomePage> {
       locale,
     );
 
-    final spent = summary?.spend ?? const Paise(0);
-    final received = summary?.income ?? const Paise(0);
-    final toReview = summary?.needsReview ?? 0;
-    final unsure = summary?.unsure ?? 0;
+    // While the ledger is not settled every total counts rows at their raw
+    // class: show "Reading your messages", never a number (#95).
+    final reading =
+        ref.watch(settledProvider).value != true ||
+        (summary != null && !summary.settled);
+    final totals = reading ? null : summary;
+    final unsure = totals?.unsure ?? 0;
 
     final String? pill;
-    if (summary == null) {
+    if (totals == null) {
       pill = null;
     } else if (_received) {
-      pill = toReview > 0 ? l10n.heroToReview(toReview) : null;
-    } else if (previous == null || previous.spend.value == 0) {
+      pill = totals.needsReview > 0
+          ? l10n.heroToReview(totals.needsReview)
+          : null;
+    } else if (previous == null ||
+        !previous.settled ||
+        previous.spend.value == 0) {
       pill = null;
     } else {
-      final diff = spent.value - previous.spend.value;
+      final diff = totals.spend.value - previous.spend.value;
       final percent =
           (diff.abs() * _percentScale + previous.spend.value ~/ _halfDivisor) ~/
           previous.spend.value;
@@ -314,10 +341,11 @@ class _HomePageState extends ConsumerState<HomePage> {
                 Entrance(
                   index: 1,
                   child: HeroCard(
-                    amount: summary == null
+                    amount: totals == null
                         ? null
-                        : (_received ? received : spent),
-                    onRetry: summaryFailed
+                        : (_received ? totals.income : totals.spend),
+                    reading: reading,
+                    onRetry: summaryFailed && !reading
                         ? () => ref.invalidate(monthSummaryProvider)
                         : null,
                     label: _received
@@ -368,7 +396,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                           ),
                         ],
                       ),
-                      child: WeekCard(week: ref.watch(weekSpendProvider)),
+                      child: _week(context, reading),
                     ),
                   ),
                 ),
@@ -409,6 +437,18 @@ class _HomePageState extends ConsumerState<HomePage> {
       ],
     );
   }
+}
+
+/// A card the height of an empty state, holding a week-card stand-in.
+class _WeekWait extends StatelessWidget {
+  const _WeekWait({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => FincyCard(
+    child: SizedBox(height: Sizes.emptyCardHeight, child: child),
+  );
 }
 
 /// The top edge of the page body fades into the background, so the hero art

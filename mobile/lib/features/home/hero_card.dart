@@ -25,6 +25,7 @@ class HeroCard extends StatelessWidget {
     required this.amount,
     required this.label,
     required this.pill,
+    this.reading = false,
     this.onRetry,
     this.note,
     this.onNote,
@@ -33,6 +34,10 @@ class HeroCard extends StatelessWidget {
   /// Null while the total loads or when it could not be read: the hero shows a
   /// dash instead of a made-up zero.
   final Paise? amount;
+
+  /// The ledger is still being read: the total is not final, so the card says
+  /// so instead of showing a number or a dash.
+  final bool reading;
 
   /// Retries reading the total. Set only when the read failed; while loading
   /// there is no retry.
@@ -73,7 +78,9 @@ class HeroCard extends StatelessWidget {
           liveRegion: true,
           label: label,
           // Loading is neutral; only a failed read says it could not be read.
-          value: shown != null
+          value: reading
+              ? l10n.stateReadingTitle
+              : shown != null
               ? (spoken.isEmpty
                     ? l10n.amountHiddenLabel
                     : l10n.amountLabel(spoken))
@@ -95,7 +102,15 @@ class HeroCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: Space.s8),
-                if (shown == null)
+                if (reading)
+                  Text(
+                    l10n.stateReadingTitle,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleLarge!.copyWith(color: colors.text2),
+                  )
+                else if (shown == null)
                   Text(
                     unavailableDash,
                     style: Theme.of(

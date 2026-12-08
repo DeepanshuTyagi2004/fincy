@@ -21,6 +21,15 @@ final ledgerProvider = StreamProvider<List<LedgerEntry>>(
   retry: (_, _) => null,
 );
 
+/// Whether the ledger is settled: no history run in progress and every
+/// transaction classified. Until it is `true`, an on-device total counts some
+/// rows at their raw class and is not the real figure, so every total waits
+/// for it and shows the "Reading your messages" state meanwhile (#95).
+final settledProvider = StreamProvider<bool>(
+  (ref) => ref.watch(engineProvider).watchSettled(),
+  retry: (_, _) => null,
+);
+
 /// The behaviour patterns Fincy noticed, with the user's answers (never the
 /// dismissed ones). No automatic retry, like [ledgerProvider].
 final patternsProvider = StreamProvider<List<PatternCandidate>>(
@@ -52,37 +61,47 @@ final monthSummaryProvider = FutureProvider.family<MonthSummary, YearMonth>((
   month,
 ) {
   ref.watch(ledgerProvider);
+  // Recomputed when the ledger settles, so a total read mid-import is replaced.
+  ref.watch(settledProvider);
   return ref.watch(engineProvider).monthSummary(month.year, month.month);
 });
 
-/// Spend per day of the current Monday-to-Sunday IST week.
+/// Spend per day of the current Monday-to-Sunday IST week. Loading and error
+/// follow the ledger; the screen also waits for [settledProvider].
 typedef WeekSpend = ({List<Paise> perDay, int todayIndex});
 
-final weekSpendProvider = Provider<WeekSpend>((ref) {
+final weekSpendProvider = Provider<AsyncValue<WeekSpend>>((ref) {
   final now = ref.watch(nowProvider);
   final week = istWeekRangeUtc(now);
-  final perDay = List<Paise>.filled(7, const Paise(0));
-  final entries = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
-  for (final e in entries) {
-    if (e.ledgerClass != LedgerClass.spend) continue;
-    if (e.occurredAt.isBefore(week.fromUtc) ||
-        !e.occurredAt.isBefore(week.toUtc)) {
-      continue;
+  return ref.watch(ledgerProvider).whenData((entries) {
+    final perDay = List<Paise>.filled(7, const Paise(0));
+    for (final e in entries) {
+      if (e.ledgerClass != LedgerClass.spend) continue;
+      if (e.occurredAt.isBefore(week.fromUtc) ||
+          !e.occurredAt.isBefore(week.toUtc)) {
+        continue;
+      }
+      final day = istNow(e.occurredAt).weekday - DateTime.monday;
+      perDay[day] += e.amount;
     }
-    final day = istNow(e.occurredAt).weekday - DateTime.monday;
-    perDay[day] += e.amount;
-  }
-  return (perDay: perDay, todayIndex: istNow(now).weekday - DateTime.monday);
+    return (perDay: perDay, todayIndex: istNow(now).weekday - DateTime.monday);
+  });
 });
 
 /// The three newest spend entries, for the chooser. Transfers, card bills,
-/// rows to review and excluded rows are not payments worth splitting.
-final recentDebitsProvider = Provider<List<LedgerEntry>>((ref) {
-  final entries = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
-  return entries
-      .where((e) => e.ledgerClass == LedgerClass.spend)
-      .take(3)
-      .toList();
+/// rows to review and excluded rows are not payments worth splitting, and
+/// which rows are those is known only once the ledger is settled, so until
+/// then (and while loading or on error) there is no list.
+final recentDebitsProvider = Provider<AsyncValue<List<LedgerEntry>>>((ref) {
+  if (ref.watch(settledProvider).value != true) return const AsyncLoading();
+  return ref
+      .watch(ledgerProvider)
+      .whenData(
+        (entries) => entries
+            .where((e) => e.ledgerClass == LedgerClass.spend)
+            .take(3)
+            .toList(),
+      );
 });
 
 /// Whether ambient motion (the hero sculpture's drift) runs. Overridden off

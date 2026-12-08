@@ -7,6 +7,7 @@ import '../../app/auth/entitlement.dart';
 import '../../app/format.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/providers.dart';
 import '../../app/theme/premium_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -72,6 +73,13 @@ class _RecurringBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Recurring amounts and totals need classified rows (#95).
+    if (ref.watch(settledProvider).value != true) {
+      return const SizedBox(
+        height: Sizes.emptyCardHeight,
+        child: ReadingState(),
+      );
+    }
     return ref
         .watch(recurringProvider)
         .when(

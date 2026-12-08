@@ -202,6 +202,11 @@ Future<void> pumpApp(
         // No waits: an empty test inbox is read once, like before the retry.
         emptyReadRetriesProvider.overrideWithValue(const []),
         if (platform != null) platformProvider.overrideWithValue(platform),
+        // The engine's own settled stream is covered by its tests: its drift
+        // watch keeps a timer chain alive that `pump` cannot drain. Tests that
+        // exercise the gate pass their own in [overrides].
+        if (!overrides.any((o) => o.origin == settledProvider))
+          settledProvider.overrideWith((ref) => Stream.value(true)),
         ...overrides,
       ],
       child: _lifecycle(

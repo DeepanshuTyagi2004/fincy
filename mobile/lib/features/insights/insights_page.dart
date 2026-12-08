@@ -54,6 +54,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         ? l10n.heroReceivedLabel(month)
         : l10n.heroSpentLabel(month);
     final ledger = ref.watch(ledgerProvider);
+    // Every figure and slice is a total: none shows until the ledger is
+    // settled (#95).
+    final settled = ref.watch(settledProvider).value == true;
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -128,6 +131,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                 ),
               ),
               data: (entries) {
+                if (!settled) return const _Reading();
                 final slices = breakdown(
                   entries,
                   year: ist.year,
@@ -179,42 +183,48 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             const SizedBox(height: Space.s16),
             Entrance(
               index: 4,
-              child: summary.when(
-                loading: () => SizedBox(
-                  height: Sizes.emptyCardHeight,
-                  child: LoadingState(message: l10n.insightsLoading),
-                ),
-                error: (_, _) => FincyCard(
-                  child: ErrorState(
-                    title: l10n.insightsErrorTitle,
-                    message: l10n.insightsErrorMessage,
-                    actionLabel: l10n.homeErrorRetry,
-                    onAction: () => ref.invalidate(monthSummaryProvider),
-                  ),
-                ),
-                data: (s) => _tab == _InsightTab.overview
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: _Total(
-                              caption: l10n.insightsTabSpent,
-                              amount: s.spend,
-                            ),
-                          ),
-                          const SizedBox(width: Space.s16),
-                          Expanded(
-                            child: _Total(
-                              caption: l10n.insightsTabReceived,
-                              amount: s.income,
-                            ),
-                          ),
-                        ],
-                      )
-                    : _Total(
-                        amount: _tab == _InsightTab.spent ? s.spend : s.income,
+              child: !settled
+                  ? const _Reading()
+                  : summary.when(
+                      loading: () => SizedBox(
+                        height: Sizes.emptyCardHeight,
+                        child: LoadingState(message: l10n.insightsLoading),
                       ),
-              ),
+                      error: (_, _) => FincyCard(
+                        child: ErrorState(
+                          title: l10n.insightsErrorTitle,
+                          message: l10n.insightsErrorMessage,
+                          actionLabel: l10n.homeErrorRetry,
+                          onAction: () => ref.invalidate(monthSummaryProvider),
+                        ),
+                      ),
+                      data: (s) => !s.settled
+                          ? const _Reading()
+                          : _tab == _InsightTab.overview
+                          ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: _Total(
+                                    caption: l10n.insightsTabSpent,
+                                    amount: s.spend,
+                                  ),
+                                ),
+                                const SizedBox(width: Space.s16),
+                                Expanded(
+                                  child: _Total(
+                                    caption: l10n.insightsTabReceived,
+                                    amount: s.income,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : _Total(
+                              amount: _tab == _InsightTab.spent
+                                  ? s.spend
+                                  : s.income,
+                            ),
+                    ),
             ),
           ],
           // Free for everyone (#66); independent of the ledger totals above.
@@ -224,6 +234,16 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       ),
     );
   }
+}
+
+/// Stands in for a total or the breakdown while the ledger is being read.
+class _Reading extends StatelessWidget {
+  const _Reading();
+
+  @override
+  Widget build(BuildContext context) => const FincyCard(
+    child: SizedBox(height: Sizes.emptyCardHeight, child: ReadingState()),
+  );
 }
 
 /// An amount as a Geist ₹ and dot digits, scaled down to fit. The exact

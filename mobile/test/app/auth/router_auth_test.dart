@@ -28,6 +28,7 @@ Future<ProviderContainer> _pump(
     overrides: [
       initialAuthStateProvider.overrideWithValue(initial),
       engineProvider.overrideWithValue(engine),
+      settledProvider.overrideWith((ref) => Stream.value(true)),
       ambientMotionProvider.overrideWithValue(false),
       smsPermissionGrantedProvider.overrideWithValue(true),
       authenticatorProvider.overrideWithValue(_Denies()),

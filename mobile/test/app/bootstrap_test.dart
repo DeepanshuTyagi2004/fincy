@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -494,15 +495,14 @@ void main() {
       ]);
       container.listen(ledgerProvider, (_, _) {});
       await container.read(ledgerProvider.future);
-      final week = container.read(weekSpendProvider);
+      final week = container.read(weekSpendProvider).requireValue;
       expect(week.todayIndex, 2);
       expect(week.perDay.map((p) => p.value), [12000, 0, 149900, 0, 0, 0, 0]);
     });
 
-    test('weekSpendProvider is empty before the ledger loads', () {
-      final week = container.read(weekSpendProvider);
-      expect(week.perDay, everyElement(const Paise(0)));
-      expect(week.perDay, hasLength(7));
+    test('weekSpendProvider is loading, not zero, before the ledger loads', () {
+      expect(container.read(weekSpendProvider).isLoading, isTrue);
+      expect(container.read(weekSpendProvider).hasValue, isFalse);
     });
 
     test('recentDebitsProvider returns the three newest debits', () async {
@@ -513,9 +513,12 @@ void main() {
         _sms('hdfc_upi_credit', receivedAt: DateTime.utc(2026, 12, 9)),
         _sms('axis_upi_debit'),
       ]);
-      container.listen(ledgerProvider, (_, _) {});
+      container
+        ..listen(ledgerProvider, (_, _) {})
+        ..listen(settledProvider, (_, _) {});
       await container.read(ledgerProvider.future);
-      final recent = container.read(recentDebitsProvider);
+      await container.read(settledProvider.future);
+      final recent = container.read(recentDebitsProvider).requireValue;
       expect(recent.map((e) => e.amount.value), [149900, 12000, 25000]);
     });
 
@@ -524,6 +527,7 @@ void main() {
       () async {
         final c = ProviderContainer(
           overrides: [
+            settledProvider.overrideWith((ref) => Stream.value(true)),
             ledgerOf([
               entry(id: 1, paise: 600000, ledgerClass: LedgerClass.transfer),
               entry(id: 2, paise: 700000, ledgerClass: LedgerClass.needsReview),
@@ -539,9 +543,41 @@ void main() {
           ],
         );
         addTearDown(c.dispose);
-        c.listen(ledgerProvider, (_, _) {});
+        c
+          ..listen(ledgerProvider, (_, _) {})
+          ..listen(settledProvider, (_, _) {});
         await c.read(ledgerProvider.future);
-        expect(c.read(recentDebitsProvider).map((e) => e.id), [3, 5]);
+        await c.read(settledProvider.future);
+        expect(c.read(recentDebitsProvider).requireValue.map((e) => e.id), [
+          3,
+          5,
+        ]);
+      },
+    );
+
+    test(
+      'recentDebitsProvider lists nothing until the ledger is settled',
+      () async {
+        final settled = StreamController<bool>();
+        addTearDown(settled.close);
+        final c = ProviderContainer(
+          overrides: [
+            settledProvider.overrideWith((ref) => settled.stream),
+            ledgerOf([entry(id: 3, paise: 11100)]),
+          ],
+        );
+        addTearDown(c.dispose);
+        c
+          ..listen(ledgerProvider, (_, _) {})
+          ..listen(settledProvider, (_, _) {})
+          ..listen(recentDebitsProvider, (_, _) {});
+        await c.read(ledgerProvider.future);
+        settled.add(false);
+        await Future<void>.delayed(Duration.zero);
+        expect(c.read(recentDebitsProvider).hasValue, isFalse);
+        settled.add(true);
+        await Future<void>.delayed(Duration.zero);
+        expect(c.read(recentDebitsProvider).requireValue.map((e) => e.id), [3]);
       },
     );
 
