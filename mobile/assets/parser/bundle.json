@@ -50,8 +50,9 @@
       ],
       "verified": true,
       "emailSenders": [
-        "alerts@hdfcbank.net",
-        "alerts@hdfcbank.bank.in"
+        "@hdfcbank.net",
+        "@hdfcbank.bank.in",
+        "@hdfc.bank.in"
       ],
       "emailVerified": false
     },
@@ -85,7 +86,9 @@
       ],
       "verified": true,
       "emailSenders": [
-        "@alerts.sbi.co.in"
+        "@alerts.sbi.co.in",
+        "@sbi.co.in",
+        "@sbi.bank.in"
       ],
       "emailVerified": false
     },
@@ -117,7 +120,8 @@
       ],
       "verified": false,
       "emailSenders": [
-        "alerts@icicibank.com"
+        "@icicibank.com",
+        "@icici.bank.in"
       ],
       "emailVerified": false
     },
@@ -130,9 +134,10 @@
       ],
       "verified": false,
       "emailSenders": [
-        "alerts@axisbank.com"
+        "@axisbank.com",
+        "@axis.bank.in"
       ],
-      "emailVerified": false
+      "emailVerified": true
     },
     {
       "id": "kotak",
@@ -143,8 +148,8 @@
       ],
       "verified": false,
       "emailSenders": [
-        "bankalerts@kotak.com",
-        "bankalerts@kotak.bank.in"
+        "@kotak.com",
+        "@kotak.bank.in"
       ],
       "emailVerified": false
     },
@@ -1583,6 +1588,12 @@
       "package": "com.msf.kbank.mobile",
       "app": "kotak",
       "name": "Kotak 811",
+      "bank": "kotak"
+    },
+    {
+      "package": "com.kotak.bank.mobile",
+      "app": "kotak",
+      "name": "Kotak Mobile Banking",
       "bank": "kotak"
     }
   ]
