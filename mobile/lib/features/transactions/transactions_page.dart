@@ -506,11 +506,15 @@ class _InPill extends StatelessWidget {
             horizontal: Space.s12,
             vertical: Space.s4,
           ),
-          child: Text(
-            label,
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium!.copyWith(color: colors.accent),
+          // Centre the label in the pill's minimum height.
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              label,
+              style: Theme.of(
+                context,
+              ).textTheme.labelMedium!.copyWith(color: colors.accent),
+            ),
           ),
         ),
       ),

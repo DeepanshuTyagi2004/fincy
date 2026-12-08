@@ -238,11 +238,16 @@ class _PayChip extends StatelessWidget {
               horizontal: LitTokens.padX,
               vertical: Space.s12,
             ),
-            child: Text(
-              '$payee · $amount',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleSmall,
+            // The box is taller than the text: centre it (Padding alone
+            // leaves the text at the top).
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                '$payee · $amount',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
             ),
           ),
         ),
