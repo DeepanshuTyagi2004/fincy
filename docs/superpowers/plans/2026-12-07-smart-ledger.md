@@ -1073,7 +1073,7 @@ Tasks 18-21 run after Task 16 and before Task 17. Task 17 (docs) also covers the
 - A debit within 30 min whose UPI ID equals `pa` gets the category from `mc`, with source `scan`.
 - A name match needs the amount to agree when `am` is known.
 - A scan does not override a user decision or a transfer.
-- An unmatched scan expires after 2 h.
+- An unmatched scan expires after 2 h. (superseded 2026-12-08: no clock expiry; see spec 'Matching the payment')
 - v4 upgrades to v5, keeping rows.
 
 ### Task 19: Platform: hand-off, shortcut, tile, launcher alias, iOS App Intent

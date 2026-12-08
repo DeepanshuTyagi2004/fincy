@@ -162,6 +162,8 @@ void main() {
   );
 
   test('a copy that cannot be deleted never hides the result', () async {
+    // Root ignores directory permissions, so the delete would succeed.
+    if (Process.runSync('id', ['-u']).stdout.toString().trim() == '0') return;
     final root = Directory.systemTemp.createTempSync('stuck');
     addTearDown(() {
       Process.runSync('chmod', ['-R', '755', root.path]);

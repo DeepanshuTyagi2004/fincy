@@ -125,9 +125,6 @@ class _ScannerState extends ConsumerState<_Scanner> {
       } else {
         await _handOff(qr);
       }
-    } on Object {
-      // Whatever went wrong, the user gets an answer rather than silence.
-      if (mounted) _say(AppLocalizations.of(context).scanNotUpi);
     } finally {
       _busy = false;
     }
@@ -137,7 +134,12 @@ class _ScannerState extends ConsumerState<_Scanner> {
   /// for, so a slow store cannot hold the payment up.
   Future<void> _handOff(UpiQr qr) async {
     unawaited(_remember(qr));
-    final opened = await ref.read(upiHandoffProvider).open(qr.uri);
+    var opened = false;
+    try {
+      opened = await ref.read(upiHandoffProvider).open(qr.uri);
+    } on Object {
+      // A hand-off that fails is the same to the user as no UPI app.
+    }
     if (!mounted) return;
     if (opened) {
       _close();

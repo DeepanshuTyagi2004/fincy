@@ -60,7 +60,7 @@ Prototype design gaps left open (also in `docs/design/fincy-theme/README.md` "St
 ## Waiting on owner
 
 Proposals and questions that need an owner decision. Once decided, move the result to `DECISIONS.md` and remove it here.
-- Confirm Claude's calls from the final review (2026-12-07): a generic read from a sender not in the bank list is held in review (out of totals) until 'Looks right'; 'Not a payment' excludes a row; recurring patterns cover person-to-person payments only.
+- Confirm Claude's calls from the final review (2026-12-07): a generic read from a sender not in the bank list is held in review (out of totals) until 'Looks right'; 'Not a payment' excludes a row; recurring patterns cover person-to-person payments only; a scan matches by payment time with no 2-hour expiry, and unmatched scans are deleted after 90 days.
 
 - **Draft legal pages (#84):** a lawyer's review of `site/privacy.html` and `site/terms.html`, a contact email and a grievance officer before launch; the Truecaller project's move to production (review).
 - **Build the iOS App Intent and the iOS 18 Control Center control in Xcode** (scan to pay): the App Intent Swift was written without Xcode and never compiled; the control needs a widget extension.

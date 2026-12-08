@@ -175,11 +175,14 @@ void main() {
       expect(rows.single.read<int?>('matched_txn_id'), isNotNull);
     });
 
-    shellTest('a hand-off that throws still answers the user', (tester) async {
+    shellTest('a hand-off that throws says no UPI app, not "not UPI"', (
+      tester,
+    ) async {
       final r = await _open(tester, route: Routes.scan);
       r.host.upiFails = true;
       await _see(tester, r.camera, _upi);
-      expect(find.text("This isn't a UPI QR"), findsOneWidget);
+      expect(find.text('No UPI app found'), findsOneWidget);
+      expect(find.text("This isn't a UPI QR"), findsNothing);
       expect(find.byType(ScanPage), findsOneWidget);
     });
 
