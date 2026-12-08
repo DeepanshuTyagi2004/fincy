@@ -66,6 +66,7 @@ void main() {
   }) async {
     final app = (await tester.runAsync(
       () => startApp(
+        overrides: [settledProvider.overrideWith((ref) => Stream.value(true))],
         keys: keys,
         dataDir: () async => dir,
         bundleJson: () async => bundleJson,
@@ -222,6 +223,7 @@ void main() {
 
   group('startup failure', () {
     Future<Widget> startWith(KeyStore store) => startApp(
+      overrides: [settledProvider.overrideWith((ref) => Stream.value(true))],
       keys: store,
       dataDir: () async => dir,
       bundleJson: () async => bundleJson,
