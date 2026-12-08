@@ -68,4 +68,8 @@ abstract final class Routes {
   static const terms = '/terms';
   static const add = '/add';
   static const budgetNew = '/budget/new';
+
+  /// The UPI QR scanner. Opens without the app lock (`authRedirect`).
+  static const scan = '/scan';
+  static const scanGuide = '/scan-guide';
 }

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../app/routes.dart';
+import '../../app/scan_to_pay.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/tokens.dart';
@@ -79,6 +80,7 @@ class _ShellPageState extends ConsumerState<ShellPage>
     final colors = context.fincyColors;
     final index = widget.navigationShell.currentIndex;
     final recents = ref.watch(recentDebitsProvider);
+    final scanOn = ref.watch(scanToPayProvider);
 
     return PopScope(
       canPop: !_open,
@@ -142,6 +144,12 @@ class _ShellPageState extends ConsumerState<ShellPage>
                               _setOpen(false);
                               context.push(Routes.add);
                             },
+                            onScan: scanOn
+                                ? () {
+                                    _setOpen(false);
+                                    context.push(Routes.scan);
+                                  }
+                                : null,
                           ),
                         ),
                       ),

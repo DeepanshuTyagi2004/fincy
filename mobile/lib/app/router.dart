@@ -24,6 +24,8 @@ import '../features/onboarding/swipes_page.dart';
 import '../features/onboarding/sms_disclosure_page.dart';
 import '../features/onboarding/welcome_page.dart';
 import '../features/premium/paywall_page.dart';
+import '../features/scan/gesture_guide_page.dart';
+import '../features/scan/scan_page.dart';
 import '../features/premium/terms_page.dart';
 import '../features/premium/recurring_page.dart';
 import '../features/premium/trends_page.dart';
@@ -155,6 +157,11 @@ GoRouter createRouter({
           ],
         ),
       ],
+    ),
+    GoRoute(path: Routes.scan, builder: (_, _) => const ScanPage()),
+    GoRoute(
+      path: Routes.scanGuide,
+      builder: (_, _) => const GestureGuidePage(),
     ),
     GoRoute(path: Routes.add, builder: (_, _) => const AddExpensePage()),
     GoRoute(path: Routes.budgetNew, builder: (_, _) => const BudgetNewPage()),

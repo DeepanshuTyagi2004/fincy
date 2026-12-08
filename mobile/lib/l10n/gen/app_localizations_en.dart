@@ -3027,4 +3027,129 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifyPatternsSub => 'A routine Fincy wants you to confirm';
+
+  @override
+  String get chooserScan => 'Scan to pay';
+
+  @override
+  String get settingsScan => 'Scan to pay';
+
+  @override
+  String get settingsScanSwitch => 'Scan to pay';
+
+  @override
+  String get settingsScanSwitchSub =>
+      'Shows Scan to pay on Home and lets the quick gestures open the scanner.';
+
+  @override
+  String get settingsScanGuide => 'Set up a quick gesture';
+
+  @override
+  String get settingsScanGuideSub => 'Open the scanner with one press';
+
+  @override
+  String get settingsScanNote =>
+      'Fincy reads the QR code on your phone and hands the payment to your own UPI app. It never makes the payment and never sees your UPI PIN.';
+
+  @override
+  String get scanTitle => 'Scan to pay';
+
+  @override
+  String get scanHint =>
+      'Point the camera at a UPI QR code. Your UPI app opens to pay.';
+
+  @override
+  String get scanTorchOn => 'Turn torch on';
+
+  @override
+  String get scanTorchOff => 'Turn torch off';
+
+  @override
+  String get scanGallery => 'Pick from gallery';
+
+  @override
+  String get scanNotUpi => 'This isn\'t a UPI QR';
+
+  @override
+  String get scanNoUpiApp => 'No UPI app found';
+
+  @override
+  String get scanNoCodeInPicture => 'No QR code found in that picture';
+
+  @override
+  String get scanGalleryFailed => 'Couldn\'t read that picture';
+
+  @override
+  String get scanStarting => 'Starting the camera';
+
+  @override
+  String get scanPermissionTitle => 'Camera access is off';
+
+  @override
+  String get scanPermissionMessage =>
+      'Fincy uses the camera only to read a UPI QR code. Nothing is saved or sent.';
+
+  @override
+  String get scanOpenSettings => 'Open settings';
+
+  @override
+  String get scanErrorTitle => 'The camera didn\'t start';
+
+  @override
+  String get scanErrorMessage =>
+      'Close other apps that use the camera, then try again.';
+
+  @override
+  String get scanRetry => 'Try again';
+
+  @override
+  String get scanOffTitle => 'Scan to pay is off';
+
+  @override
+  String get scanOffMessage => 'Turn it on to scan a UPI QR code with Fincy.';
+
+  @override
+  String get scanOffAction => 'Turn on';
+
+  @override
+  String get guideTitle => 'Quick gesture';
+
+  @override
+  String get guideIntro =>
+      'Pick the way that suits your phone. Each one opens the scanner straight away.';
+
+  @override
+  String get guideSamsungTitle => 'Samsung';
+
+  @override
+  String get guideSamsungBody =>
+      'Settings › Advanced features › Side button › Double press › Open app › Fincy Scan.';
+
+  @override
+  String get guideNothingTitle => 'Nothing';
+
+  @override
+  String get guideNothingBody =>
+      'Settings › System › Gestures › Double press power button › Fincy Scan.';
+
+  @override
+  String get guidePixelTitle => 'Pixel';
+
+  @override
+  String get guidePixelBody =>
+      'On a Pixel, double press of the power button can only open the camera or your wallet, so Fincy cannot use it. Add the Fincy Scan tile to Quick Settings, or long-press the Fincy icon and tap Scan to pay.';
+
+  @override
+  String get guideAndroidTitle => 'Other Android phones';
+
+  @override
+  String get guideAndroidBody =>
+      'Add the Fincy Scan tile: swipe down twice, tap the pencil, and drag Fincy Scan into your tiles. Or long-press the Fincy icon and tap Scan to pay. Some phones can also open the Fincy Scan app from a button in their settings.';
+
+  @override
+  String get guideIphoneTitle => 'iPhone';
+
+  @override
+  String get guideIphoneBody =>
+      'Settings › Accessibility › Touch › Back Tap, then pick the Scan to pay shortcut. Or set the Action button to Shortcuts › Scan to pay.';
 }

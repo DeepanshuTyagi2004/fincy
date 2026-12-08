@@ -164,3 +164,9 @@ abstract final class TextScaling {
 abstract final class SectionHeaderTokens {
   static const double actionShare = .45;
 }
+
+/// Scan to pay: how long a code that was just handled is ignored when the
+/// camera sees it again.
+abstract final class ScanTokens {
+  static const Duration repeatWindow = Duration(seconds: 3);
+}

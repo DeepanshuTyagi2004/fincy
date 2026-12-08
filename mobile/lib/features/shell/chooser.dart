@@ -18,7 +18,8 @@ final double _cardEnd =
     FincyDurations.chooserOpen.inMilliseconds;
 
 /// The + chooser card: "Split a recent payment" with up to three recent
-/// debits, and the Split and Add expense row at the bottom. [animation] runs
+/// debits, and the Split and Add expense row at the bottom, with Scan to pay
+/// under it. [animation] runs
 /// 0 (closed) to 1 (open); the scrim lives in the shell.
 class Chooser extends StatefulWidget {
   const Chooser({
@@ -28,6 +29,7 @@ class Chooser extends StatefulWidget {
     required this.onChip,
     required this.onSplit,
     required this.onAddExpense,
+    this.onScan,
   });
 
   final Animation<double> animation;
@@ -35,6 +37,9 @@ class Chooser extends StatefulWidget {
   final ValueChanged<LedgerEntry> onChip;
   final VoidCallback onSplit;
   final VoidCallback onAddExpense;
+
+  /// "Scan to pay"; null while the feature is switched off, which hides it.
+  final VoidCallback? onScan;
 
   @override
   State<Chooser> createState() => _ChooserState();
@@ -125,23 +130,36 @@ class _ChooserState extends State<Chooser> {
                       Space.s16,
                       Space.s12,
                     ),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: _ActionPill(
-                            icon: Icons.call_split_rounded,
-                            label: l10n.chooserSplit,
-                            onTap: widget.onSplit,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _ActionPill(
+                                icon: Icons.call_split_rounded,
+                                label: l10n.chooserSplit,
+                                onTap: widget.onSplit,
+                              ),
+                            ),
+                            const SizedBox(width: Space.s12),
+                            Expanded(
+                              child: _ActionPill(
+                                icon: Icons.add_rounded,
+                                label: l10n.chooserAddExpense,
+                                onTap: widget.onAddExpense,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: Space.s12),
-                        Expanded(
-                          child: _ActionPill(
-                            icon: Icons.add_rounded,
-                            label: l10n.chooserAddExpense,
-                            onTap: widget.onAddExpense,
+                        if (widget.onScan != null) ...[
+                          const SizedBox(height: Space.s12),
+                          _ActionPill(
+                            icon: Icons.qr_code_scanner,
+                            label: l10n.chooserScan,
+                            onTap: widget.onScan!,
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),

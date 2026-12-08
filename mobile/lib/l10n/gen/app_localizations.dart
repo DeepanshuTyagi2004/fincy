@@ -5145,6 +5145,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A routine Fincy wants you to confirm'**
   String get notifyPatternsSub;
+
+  /// Chooser action: open the UPI QR scanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to pay'**
+  String get chooserScan;
+
+  /// Settings row and section title for the optional QR scanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to pay'**
+  String get settingsScan;
+
+  /// Switch: turn the scanner on or off.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to pay'**
+  String get settingsScanSwitch;
+
+  /// Under the Scan to pay switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows Scan to pay on Home and lets the quick gestures open the scanner.'**
+  String get settingsScanSwitchSub;
+
+  /// Settings row that opens the gesture guide.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a quick gesture'**
+  String get settingsScanGuide;
+
+  /// Under the gesture guide row.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the scanner with one press'**
+  String get settingsScanGuideSub;
+
+  /// Privacy note in the Scan to pay section.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads the QR code on your phone and hands the payment to your own UPI app. It never makes the payment and never sees your UPI PIN.'**
+  String get settingsScanNote;
+
+  /// Title of the scanner screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to pay'**
+  String get scanTitle;
+
+  /// Hint under the camera view.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at a UPI QR code. Your UPI app opens to pay.'**
+  String get scanHint;
+
+  /// Screen reader label of the torch button while it is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn torch on'**
+  String get scanTorchOn;
+
+  /// Screen reader label of the torch button while it is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn torch off'**
+  String get scanTorchOff;
+
+  /// Button: read a QR code from a saved picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick from gallery'**
+  String get scanGallery;
+
+  /// Message when the scanned code is not a UPI payment code.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn\'t a UPI QR'**
+  String get scanNotUpi;
+
+  /// Message when no UPI app could open the payment.
+  ///
+  /// In en, this message translates to:
+  /// **'No UPI app found'**
+  String get scanNoUpiApp;
+
+  /// Message when the chosen picture has no QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'No QR code found in that picture'**
+  String get scanNoCodeInPicture;
+
+  /// Message when the chosen picture could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read that picture'**
+  String get scanGalleryFailed;
+
+  /// Shown while the camera starts.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting the camera'**
+  String get scanStarting;
+
+  /// Title when the camera permission is denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off'**
+  String get scanPermissionTitle;
+
+  /// Message when the camera permission is denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy uses the camera only to read a UPI QR code. Nothing is saved or sent.'**
+  String get scanPermissionMessage;
+
+  /// Button: open the phone settings for Fincy.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get scanOpenSettings;
+
+  /// Title when the camera failed to start.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera didn\'t start'**
+  String get scanErrorTitle;
+
+  /// Message when the camera failed to start.
+  ///
+  /// In en, this message translates to:
+  /// **'Close other apps that use the camera, then try again.'**
+  String get scanErrorMessage;
+
+  /// Button: start the camera again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get scanRetry;
+
+  /// Title of the scanner route while the feature is switched off.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to pay is off'**
+  String get scanOffTitle;
+
+  /// Message of the scanner route while the feature is switched off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on to scan a UPI QR code with Fincy.'**
+  String get scanOffMessage;
+
+  /// Button: switch Scan to pay on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get scanOffAction;
+
+  /// Title of the gesture guide.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick gesture'**
+  String get guideTitle;
+
+  /// Intro of the gesture guide.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the way that suits your phone. Each one opens the scanner straight away.'**
+  String get guideIntro;
+
+  /// Gesture guide section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Samsung'**
+  String get guideSamsungTitle;
+
+  /// Gesture guide steps for Samsung phones.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings › Advanced features › Side button › Double press › Open app › Fincy Scan.'**
+  String get guideSamsungBody;
+
+  /// Gesture guide section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing'**
+  String get guideNothingTitle;
+
+  /// Gesture guide steps for Nothing phones.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings › System › Gestures › Double press power button › Fincy Scan.'**
+  String get guideNothingBody;
+
+  /// Gesture guide section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Pixel'**
+  String get guidePixelTitle;
+
+  /// Gesture guide steps for Pixel phones.
+  ///
+  /// In en, this message translates to:
+  /// **'On a Pixel, double press of the power button can only open the camera or your wallet, so Fincy cannot use it. Add the Fincy Scan tile to Quick Settings, or long-press the Fincy icon and tap Scan to pay.'**
+  String get guidePixelBody;
+
+  /// Gesture guide section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Other Android phones'**
+  String get guideAndroidTitle;
+
+  /// Gesture guide steps for other Android phones.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the Fincy Scan tile: swipe down twice, tap the pencil, and drag Fincy Scan into your tiles. Or long-press the Fincy icon and tap Scan to pay. Some phones can also open the Fincy Scan app from a button in their settings.'**
+  String get guideAndroidBody;
+
+  /// Gesture guide section title.
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone'**
+  String get guideIphoneTitle;
+
+  /// Gesture guide steps for iPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings › Accessibility › Touch › Back Tap, then pick the Scan to pay shortcut. Or set the Action button to Shortcuts › Scan to pay.'**
+  String get guideIphoneBody;
 }
 
 class _AppLocalizationsDelegate

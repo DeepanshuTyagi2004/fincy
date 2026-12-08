@@ -62,6 +62,9 @@ class FakeHostApi extends FincyHostApi {
   /// The pending launch route; [consumeLaunchRoute] hands it out once.
   String? launchRoute;
 
+  /// Makes [consumeLaunchRoute] throw.
+  bool launchFails = false;
+
   int? failFromPage;
   Object? pageError;
 
@@ -108,6 +111,7 @@ class FakeHostApi extends FincyHostApi {
 
   @override
   Future<String?> consumeLaunchRoute() async {
+    if (launchFails) throw PlatformException(code: 'launch-failed');
     final route = launchRoute;
     launchRoute = null;
     return route;

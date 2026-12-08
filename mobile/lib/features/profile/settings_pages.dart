@@ -33,6 +33,7 @@ abstract final class SettingsSections {
   static const plan = 'plan';
   static const statementImport = 'import';
   static const export = 'export';
+  static const scan = 'scan';
   static const signOut = 'signout';
   static const deleteAccount = 'delete';
 }
@@ -193,6 +194,16 @@ class SettingsPage extends ConsumerWidget {
           ],
         ),
         RowGroup(
+          title: l10n.settingsScan,
+          rows: [
+            nav(
+              Icons.qr_code_scanner,
+              l10n.settingsScan,
+              SettingsSections.scan,
+            ),
+          ],
+        ),
+        RowGroup(
           title: l10n.settingsPlan,
           rows: [
             nav(Icons.star_outline, l10n.settingsPlan, SettingsSections.plan),
@@ -270,6 +281,7 @@ class SettingsSectionPage extends ConsumerWidget {
       SettingsSections.plan => const _PlanSection(),
       SettingsSections.statementImport => const ImportSection(),
       SettingsSections.export => const ExportSection(),
+      SettingsSections.scan => const ScanSection(),
       SettingsSections.signOut => const _SignOutSection(),
       SettingsSections.deleteAccount => const _DeleteSection(),
       // Inside the settings frame, so the back button is there too.

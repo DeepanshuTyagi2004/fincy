@@ -21,15 +21,18 @@ const _readyKeeps = {Routes.onboardingSms, Routes.onboardingImport};
 
 /// The router's redirect rule: signed out sees only sign-in, a user in
 /// onboarding sees only the screen of the current step (moving to a new step
-/// moves the screen), a locked app shows only the lock, a ready user never sees any
-/// of those. Null means stay.
+/// moves the screen), a locked app shows only the lock and the scanner, a ready user
+/// never sees any of those. Null means stay.
 String? authRedirect(AuthState auth, String location) => switch (auth) {
   SignedOut() => _signInPaths.contains(location) ? null : Routes.signIn,
   Onboarding(:final step) =>
     location == step.path || _legacyOnboardingPaths.contains(location)
         ? null
         : step.path,
-  Locked() => location == Routes.lock ? null : Routes.lock,
+  // The scanner shows no financial data, so it opens behind the lock; it
+  // reaches nothing else (closing it goes home, and home goes to the lock).
+  Locked() =>
+    location == Routes.lock || location == Routes.scan ? null : Routes.lock,
   Ready() =>
     // Home's "Allow SMS access" opens the disclosure and import later.
     _readyKeeps.contains(location)
