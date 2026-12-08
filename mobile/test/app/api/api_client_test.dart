@@ -169,6 +169,10 @@ void main() {
       );
       expect(const ApiException.storage().kind, ApiErrorKind.other);
       expect(const ApiException.storage().isNetwork, isFalse);
+      // A tear-off builds it at run time, so coverage counts the constructor
+      // the same way on every machine (a const call is folded at compile time).
+      const make = ApiException.storage;
+      expect(make().code, 'storage');
     });
   });
 

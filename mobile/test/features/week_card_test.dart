@@ -81,6 +81,14 @@ bool _glows(WidgetTester tester, int day, int row) =>
     null;
 
 void main() {
+  test('AmountMaskScope keeps its child (run-time construction)', () {
+    // A tear-off builds it at run time, so coverage counts the constructor
+    // the same way on every machine.
+    const make = AmountMaskScope.new;
+    const child = SizedBox();
+    expect(make(child: child).child, same(child));
+  });
+
   for (final dark in [true, false]) {
     final c = dark ? FincyColors.dark : FincyColors.light;
     group(dark ? 'dark' : 'light', () {
