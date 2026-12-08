@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Your patterns — futuristic options</title>
+<style>
+@font-face{font-family:Geist;src:url(../../../mobile/assets/fonts/Geist-Regular.ttf);font-weight:400}
+@font-face{font-family:Geist;src:url(../../../mobile/assets/fonts/Geist-Medium.ttf);font-weight:500}
+@font-face{font-family:Geist;src:url(../../../mobile/assets/fonts/Geist-SemiBold.ttf);font-weight:600}
+@font-face{font-family:Geist;src:url(../../../mobile/assets/fonts/Geist-Bold.ttf);font-weight:700}
+:root{--bg:#08080A;--s:#151517;--s2:#1E1E21;--t:#F4F4F5;--t2:#A1A1AA;--t3:#86868F;--a:#5CC8B2;--on:#04211C;--line:rgba(255,255,255,.07);--off:rgba(255,255,255,.07)}
+*{box-sizing:border-box}body{margin:0;background:#000;color:var(--t);font-family:Geist,-apple-system,sans-serif;padding:28px;display:flex;gap:28px;flex-wrap:wrap;justify-content:center}
+.phone{width:390px;background:var(--bg);border-radius:36px;padding:26px 20px 30px;border:1px solid #1b1b1e}
+.opt{font-size:12px;letter-spacing:.14em;color:var(--a);text-transform:uppercase;margin:0 0 4px}
+.optd{font-size:12px;color:var(--t3);margin:0 0 20px;line-height:1.45}
+.hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px}
+.hd h2{margin:0;font-size:20px;font-weight:600}
+.va{font-size:13px;color:var(--a);font-weight:500;text-decoration:none;display:flex;gap:4px;align-items:center}
+.sub{color:var(--t2);font-size:13px;margin:0 0 18px;line-height:1.4}
+.grp{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--t3);letter-spacing:.08em;text-transform:uppercase;margin:18px 0 10px}
+.badge{background:var(--a);color:var(--on);font-weight:700;font-size:11px;border-radius:99px;padding:2px 8px;letter-spacing:0}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+/* shared dots */
+.dots{display:flex;gap:3px}.dots i{width:5px;height:5px;border-radius:50%;background:var(--off);display:block}.dots i.on{background:var(--a);box-shadow:0 0 6px rgba(92,200,178,.7)}
+.ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}
+/* ---------- A: Signal ---------- */
+.A .card{position:relative;background:linear-gradient(180deg,#121215,#0C0C0E);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:16px;margin-bottom:12px;overflow:hidden}
+.A .card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(var(--a),transparent);opacity:.9}
+.A .card:after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;background:radial-gradient(rgba(92,200,178,.16),transparent 70%)}
+.A .top{display:flex;gap:12px;align-items:center}
+.A .ico{background:rgba(92,200,178,.12);border:1px solid rgba(92,200,178,.35);color:var(--a);box-shadow:0 0 18px rgba(92,200,178,.25) inset}
+.A .ttl{font-weight:600;font-size:15px}.A .meta{font-size:12px;color:var(--t2);margin-top:2px}
+.A .strip{margin:14px 0 4px;display:grid;grid-template-columns:repeat(24,1fr);gap:3px}
+.A .strip i{height:14px;border-radius:3px;background:var(--off)}.A .strip i.on{background:var(--a);box-shadow:0 0 8px rgba(92,200,178,.6)}
+.A .axis{display:flex;justify-content:space-between;font-size:10px;color:var(--t3)}
+.A .bot{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.A .goes{font-size:12px;color:var(--t2)}.A .goes b{color:var(--a);font-weight:600}
+.A .acts{display:flex;gap:8px}
+.A .btn{height:34px;border-radius:99px;padding:0 14px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--t2)}
+.A .btn.y{background:var(--a);color:var(--on);border:none;box-shadow:0 0 16px rgba(92,200,178,.45)}
+.A .auto{display:flex;align-items:center;gap:12px;background:#0E0E10;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.A .pulse{width:8px;height:8px;border-radius:50%;background:var(--a);box-shadow:0 0 0 4px rgba(92,200,178,.15),0 0 10px var(--a)}
+.A .habits{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.A .hab{background:linear-gradient(180deg,#121215,#0C0C0E);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:14px}
+.A .num{font-size:34px;font-weight:700;color:var(--a);text-shadow:0 0 18px rgba(92,200,178,.5);line-height:1}
+.A .num small{font-size:13px;color:var(--t2);font-weight:500;text-shadow:none;margin-left:4px}
+/* ---------- B: HUD ---------- */
+.B .card{position:relative;background:rgba(255,255,255,.025);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:16px;margin-bottom:12px;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px);background-size:100% 6px}
+.B .c{position:absolute;width:12px;height:12px;border-color:var(--a);border-style:solid;opacity:.8}
+.B .c1{left:-1px;top:-1px;border-width:2px 0 0 2px;border-radius:6px 0 0 0}.B .c2{right:-1px;top:-1px;border-width:2px 2px 0 0;border-radius:0 6px 0 0}
+.B .c3{left:-1px;bottom:-1px;border-width:0 0 2px 2px;border-radius:0 0 0 6px}.B .c4{right:-1px;bottom:-1px;border-width:0 2px 2px 0;border-radius:0 0 6px 0}
+.B .row1{display:flex;align-items:flex-start;gap:12px}
+.B .ico{border-radius:50%;border:1px solid rgba(92,200,178,.5);color:var(--a);background:radial-gradient(rgba(92,200,178,.25),transparent 70%)}
+.B .ttl{font-weight:600;font-size:15px;flex:1}.B .tag{font-size:10px;letter-spacing:.14em;color:var(--a);text-transform:uppercase;margin-bottom:3px}
+.B .ib{display:flex;gap:6px}
+.B .r{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.12);color:var(--t2);font-size:15px}
+.B .r.y{border-color:var(--a);color:var(--a);box-shadow:0 0 12px rgba(92,200,178,.45),inset 0 0 10px rgba(92,200,178,.2)}
+.B .read{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px;border-top:1px dashed rgba(255,255,255,.08);padding-top:12px}
+.B .read div{font-size:10px;color:var(--t3);letter-spacing:.1em;text-transform:uppercase}
+.B .read b{display:block;font-size:16px;color:var(--t);letter-spacing:0;margin-top:3px;font-weight:600}
+.B .wk{display:flex;gap:6px;margin-top:12px;align-items:center}
+.B .wk span{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:10px;color:var(--t3);background:var(--off)}
+.B .wk span.on{background:rgba(92,200,178,.16);color:var(--a);border:1px solid rgba(92,200,178,.4)}
+.B .wk em{margin-left:auto;font-style:normal;font-size:12px;color:var(--t2)}.B .wk em b{color:var(--a)}
+.B .auto{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.B .habits{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.B .hab{border:1px solid var(--line);border-radius:16px;padding:14px;position:relative;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px);background-size:100% 6px}
+.B .num{font-size:30px;font-weight:600;line-height:1}.B .num small{font-size:12px;color:var(--a);margin-left:3px}
+/* ---------- C: Orbit ---------- */
+.C .card{display:flex;gap:14px;background:linear-gradient(140deg,#131517 0%,#0C0C0E 60%);border:1px solid rgba(255,255,255,.07);border-radius:24px;padding:16px;margin-bottom:12px;position:relative;overflow:hidden}
+.C .ring{width:64px;height:64px;flex:none;position:relative}
+.C .ring svg{position:absolute;inset:0}.C .ring .in{position:absolute;inset:14px;border-radius:50%;display:grid;place-items:center;color:var(--a);background:rgba(92,200,178,.1)}
+.C .body{flex:1;min-width:0}
+.C .ttl{font-weight:600;font-size:15px}.C .meta{font-size:12px;color:var(--t2);margin-top:3px}
+.C .conf{font-size:11px;color:var(--a);margin-top:6px;letter-spacing:.04em}
+.C .seg{display:flex;margin-top:12px;border-radius:99px;border:1px solid rgba(92,200,178,.35);overflow:hidden;height:34px;width:max-content}
+.C .seg span{display:flex;align-items:center;gap:6px;padding:0 14px;font-size:13px;font-weight:600}
+.C .seg .y{background:rgba(92,200,178,.16);color:var(--a)}.C .seg .n{color:var(--t3);border-left:1px solid rgba(92,200,178,.25);padding:0 12px}
+.C .auto{display:flex;align-items:center;gap:12px;border-radius:18px;padding:12px 14px;margin-bottom:8px;background:#0E0F10;border:1px solid var(--line)}
+.C .habits{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.C .hab{border-radius:20px;padding:14px;background:linear-gradient(140deg,#131517,#0C0C0E);border:1px solid rgba(255,255,255,.07)}
+.C .num{font-size:30px;font-weight:700;line-height:1}
+.sw{width:42px;height:24px;border-radius:99px;background:var(--a);position:relative;flex:none;box-shadow:0 0 12px rgba(92,200,178,.4)}.sw:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--on)}
+.pill{font-size:11px;color:var(--a);border:1px solid rgba(92,200,178,.4);border-radius:99px;padding:2px 8px}
+.at{flex:1;min-width:0}.at b{display:block;font-size:14px;font-weight:600}.at span{font-size:12px;color:var(--t2)}
+.ht{font-size:12px;color:var(--t2);margin-top:8px;line-height:1.4}
+</style></head><body>
+
+<!-- ================= A ================= -->
+<div class="phone A">
+<p class="opt">Option A · Signal</p><p class="optd">Teal edge light and corner glow. A 24-hour dot strip shows when it happens. Small pill buttons on one line with the category.</p>
+<div class="hd"><h2>Your patterns</h2><a class="va" href="#">View all <span>›</span></a></div>
+<p class="sub">Habits Fincy noticed on this phone. Confirm once and they sort themselves.</p>
+<div class="grp">Needs your OK <span class="badge">2</span></div>
+<div class="card"><div class="top"><div class="ico">🚕</div><div><div class="ttl">Weekday morning rides</div><div class="meta mono">75 payments · usually ₹80–150</div></div></div>
+<div class="strip"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="axis"><span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>12am</span></div>
+<div class="bot"><div class="goes">Goes to <b>Transport</b></div><div class="acts"><div class="btn">✕</div><div class="btn y">✓ Yes</div></div></div></div>
+<div class="card"><div class="top"><div class="ico">✦</div><div><div class="ttl">Lunch at Canteen</div><div class="meta mono">12 payments · ₹250 each</div></div></div>
+<div class="strip"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="axis"><span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>12am</span></div>
+<div class="bot"><div class="goes">Pick a category</div><div class="acts"><div class="btn">✕</div><div class="btn y">✓ Sort</div></div></div></div>
+<div class="grp">Sorting automatically</div>
+<div class="auto"><div class="pulse"></div><div class="at"><b>Weekend evening rides</b><span>40 payments · 6–9pm</span></div><span class="pill">Transport</span><div class="sw"></div></div>
+<div class="grp">Habits</div>
+<div class="habits"><div class="hab"><div class="num mono">4<small>/ week</small></div><div class="ht">Food delivery, mostly 7–10pm</div></div><div class="hab"><div class="num mono">2.5<small>/ week</small></div><div class="ht">Quick delivery, usually ₹320</div></div></div>
+</div>
+
+<!-- ================= B ================= -->
+<div class="phone B">
+<p class="opt">Option B · HUD</p><p class="optd">Glass card with teal corner brackets and faint scanlines. Readouts in columns, weekday chips. Two round icon buttons top right.</p>
+<div class="hd"><h2>Your patterns</h2><a class="va" href="#">View all <span>›</span></a></div>
+<p class="sub">Habits Fincy noticed on this phone. Confirm once and they sort themselves.</p>
+<div class="grp">Needs your OK <span class="badge">2</span></div>
+<div class="card"><i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i>
+<div class="row1"><div class="ico">🚕</div><div style="flex:1"><div class="tag">Detected · Transport</div><div class="ttl">Weekday morning rides</div></div><div class="ib"><div class="r">✕</div><div class="r y">✓</div></div></div>
+<div class="read mono"><div>Count<b>75</b></div><div>Typical<b>₹80–150</b></div><div>Window<b>8–10am</b></div></div>
+<div class="wk"><span class="on">M</span><span class="on">T</span><span class="on">W</span><span class="on">T</span><span class="on">F</span><span>S</span><span>S</span><em>→ <b>Transport</b></em></div></div>
+<div class="card"><i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i>
+<div class="row1"><div class="ico">✦</div><div style="flex:1"><div class="tag">Detected · Regular</div><div class="ttl">Lunch at Canteen</div></div><div class="ib"><div class="r">✕</div><div class="r y">✓</div></div></div>
+<div class="read mono"><div>Count<b>12</b></div><div>Amount<b>₹250</b></div><div>Window<b>12–2pm</b></div></div>
+<div class="wk"><span class="on">M</span><span class="on">T</span><span class="on">W</span><span class="on">T</span><span class="on">F</span><span>S</span><span>S</span><em>→ pick category</em></div></div>
+<div class="grp">Sorting automatically</div>
+<div class="auto"><span class="pill">Transport</span><div class="at"><b>Weekend evening rides</b><span class="mono">40 · 6–9pm</span></div><div class="sw"></div></div>
+<div class="grp">Habits</div>
+<div class="habits"><div class="hab"><div class="num mono">4<small>/wk</small></div><div class="ht">Food delivery · 7–10pm</div></div><div class="hab"><div class="num mono">2.5<small>/wk</small></div><div class="ht">Quick delivery · ₹320</div></div></div>
+</div>
+
+<!-- ================= C ================= -->
+<div class="phone C">
+<p class="opt">Option C · Orbit</p><p class="optd">A dot ring shows how sure Fincy is (matches Rings and DotArc). One slim split button: "Sort as Transport | ✕".</p>
+<div class="hd"><h2>Your patterns</h2><a class="va" href="#">View all <span>›</span></a></div>
+<p class="sub">Habits Fincy noticed on this phone. Confirm once and they sort themselves.</p>
+<div class="grp">Needs your OK <span class="badge">2</span></div>
+<div class="card"><div class="ring"><svg viewBox="0 0 64 64" id="r1"></svg><div class="in">🚕</div></div>
+<div class="body"><div class="ttl">Weekday morning rides</div><div class="meta mono">75 payments · ₹80–150 · 8–10am</div><div class="conf">92% sure</div>
+<div class="seg"><span class="y">✓ Sort as Transport</span><span class="n">✕</span></div></div></div>
+<div class="card"><div class="ring"><svg viewBox="0 0 64 64" id="r2"></svg><div class="in">✦</div></div>
+<div class="body"><div class="ttl">Lunch at Canteen</div><div class="meta mono">12 payments · ₹250 · 12–2pm</div><div class="conf">64% sure</div>
+<div class="seg"><span class="y">✓ Pick category</span><span class="n">✕</span></div></div></div>
+<div class="grp">Sorting automatically</div>
+<div class="auto"><div class="at"><b>Weekend evening rides</b><span class="mono">40 payments · 6–9pm</span></div><span class="pill">Transport</span><div class="sw"></div></div>
+<div class="grp">Habits</div>
+<div class="habits"><div class="hab"><div class="dots" id="h1"></div><div class="num mono" style="margin-top:10px">4<span style="font-size:12px;color:var(--t2);font-weight:500"> / week</span></div><div class="ht">Food delivery, 7–10pm</div></div>
+<div class="hab"><div class="dots" id="h2"></div><div class="num mono" style="margin-top:10px">2.5<span style="font-size:12px;color:var(--t2);font-weight:500"> / week</span></div><div class="ht">Quick delivery, ₹320</div></div></div>
+</div>
+
+<script>
+function ring(id,share){const s=document.getElementById(id);const n=28;let h='';for(let i=0;i<n;i++){const a=-Math.PI/2+i*2*Math.PI/n;const x=32+27*Math.cos(a),y=32+27*Math.sin(a);const on=i<share*n;h+=`<circle cx="${x}" cy="${y}" r="2.3" fill="${on?'#5CC8B2':'rgba(255,255,255,.1)'}" ${on?'style="filter:drop-shadow(0 0 3px #5CC8B2)"':''}/>`}s.innerHTML=h}
+ring('r1',.92);ring('r2',.64);
+function dots(id,on){document.getElementById(id).innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<on?'on':''}"></i>`).join('')}
+dots('h1',4);dots('h2',3);
+</script>
+</body></html>
