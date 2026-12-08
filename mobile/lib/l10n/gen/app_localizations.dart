@@ -6475,6 +6475,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{date}'**
   String calendarDayHidden(String date);
+
+  /// Title of the notification-access disclosure screen shown before the system Notification access screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Read payment app notifications'**
+  String get notifAccessTitle;
+
+  /// Notification-access disclosure: heading of what is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads'**
+  String get notifAccessReadsHead;
+
+  /// Notification-access disclosure: what is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads notifications from payment and bank apps on this phone, such as Google Pay, PhonePe, Paytm and your bank\'s app, to catch payments that have no SMS.'**
+  String get notifAccessReads;
+
+  /// Notification-access disclosure: heading of what is not read.
+  ///
+  /// In en, this message translates to:
+  /// **'Never reads'**
+  String get notifAccessNeverHead;
+
+  /// Notification-access disclosure: what is ignored.
+  ///
+  /// In en, this message translates to:
+  /// **'It ignores every other app, your chats, and one-time passwords (OTPs). It does not read SMS this way.'**
+  String get notifAccessIgnores;
+
+  /// Notification-access disclosure: where the text stays and how to stop.
+  ///
+  /// In en, this message translates to:
+  /// **'The text of notifications never leaves your phone. You can switch this off any time in Android settings.'**
+  String get notifAccessStays;
+
+  /// Notification-access disclosure: the button that opens Android Notification access.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notification access'**
+  String get notifAccessAllow;
+
+  /// Notification-access disclosure: the button that skips the step.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notifAccessNotNow;
+
+  /// Notification-access disclosure: what happens after the button.
+  ///
+  /// In en, this message translates to:
+  /// **'Android opens a settings screen. Switch Fincy on there, then come back.'**
+  String get notifAccessOpenNote;
+
+  /// Notification-access disclosure: ring chip for what is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment apps'**
+  String get notifAccessChipPay;
+
+  /// Notification-access disclosure: ring chip for what is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank apps'**
+  String get notifAccessChipBank;
+
+  /// Settings row and screen title for reading payment-app notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment app notifications'**
+  String get settingsPaymentNotifications;
+
+  /// Settings row: notification access is on.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get settingsPaymentNotificationsOn;
+
+  /// Settings row: notification access is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsPaymentNotificationsOff;
+
+  /// Settings screen: what notification access does.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy can read notifications from payment and bank apps on this phone, such as Google Pay, PhonePe and your bank, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.'**
+  String get settingsPaymentNotificationsIntro;
+
+  /// Settings screen: status row when access is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification access is on'**
+  String get settingsPaymentNotificationsStatusOn;
+
+  /// Settings screen: status row when access is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification access is off'**
+  String get settingsPaymentNotificationsStatusOff;
+
+  /// Settings screen: button that opens Android Notification access.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Android settings'**
+  String get settingsPaymentNotificationsOpen;
 }
 
 class _AppLocalizationsDelegate

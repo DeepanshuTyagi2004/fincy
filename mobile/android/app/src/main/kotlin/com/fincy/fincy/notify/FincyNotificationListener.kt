@@ -1,0 +1,44 @@
+package com.fincy.fincy.notify
+
+import android.app.Notification
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import com.fincy.fincy.gate.IngestGate
+
+/**
+ * Receives notifications once the user switches Fincy on under Notification
+ * access. Only allowlisted payment apps pass, then the gate; what passes goes
+ * to the app-private [NotificationQueue] and is read when the app opens.
+ * Nothing here logs, and nothing leaves the phone.
+ */
+class FincyNotificationListener : NotificationListenerService() {
+    private var intake: NotificationIntake? = null
+    private val gate = IngestGate()
+
+    override fun onListenerConnected() {
+        val dir = noBackupFilesDir
+        GatePolicyStore(dir).loadInto(gate)
+        intake = NotificationIntake(gate, NotificationQueue(dir))
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        val current = intake ?: return
+        // Cheapest check first: the extras of other apps are never read.
+        if (!NotificationAllowlist.allows(sbn.packageName)) return
+        // The app pushes the gate patterns when it opens: if access was switched on
+        // before that ever happened, pick them up as soon as they exist.
+        if (!gate.isReady) GatePolicyStore(noBackupFilesDir).loadInto(gate)
+        val n = sbn.notification
+        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        val extras = n.extras
+        val text = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+            ?: extras.getCharSequence(Notification.EXTRA_TEXT)
+        current.accept(
+            sbn.key,
+            sbn.packageName,
+            extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
+            text?.toString(),
+            sbn.postTime,
+        )
+    }
+}

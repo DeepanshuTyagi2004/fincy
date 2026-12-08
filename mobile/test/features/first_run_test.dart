@@ -4,6 +4,7 @@ import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/features/banks/supported_banks_page.dart';
+import 'package:fincy/features/onboarding/notif_access_page.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/onboarding/import_page.dart';
 import 'package:fincy/features/onboarding/name_page.dart';
@@ -149,29 +150,34 @@ void main() {
       expect(f.host.requests, 0);
       expect(find.byType(SupportedBanksPage), findsOneWidget);
       await _tap(tester, 'Continue');
+      expect(find.byType(NotifAccessPage), findsOneWidget);
+      await _tap(tester, 'Not now');
       expect(find.byType(NotificationsPage), findsOneWidget);
     });
 
-    shellTest('Allow goes to the banks, notifications, the import, then Home', (
-      tester,
-    ) async {
-      final f = await pumpFlow(
-        tester,
-        initial: const Onboarding(OnboardingStep.sms),
-      );
-      await _tap(tester, 'Allow SMS access');
-      expect(f.host.requests, 1);
-      expect(find.byType(SupportedBanksPage), findsOneWidget);
-      await _tap(tester, 'Continue');
-      expect(find.byType(NotificationsPage), findsOneWidget);
-      await _tap(tester, 'Allow notifications');
-      expect(f.notifications.asked, 1);
-      expect(find.byType(ImportPage), findsOneWidget);
-      await _tap(tester, 'Continue to Home');
-      expect(f.auth, isA<Ready>());
-      expect(find.byType(HomePage), findsOneWidget);
-      expect(await readOnboarded(f.keys), isTrue);
-    });
+    shellTest(
+      'Allow goes to the banks, notification access, notifications, the import, then Home',
+      (tester) async {
+        final f = await pumpFlow(
+          tester,
+          initial: const Onboarding(OnboardingStep.sms),
+        );
+        await _tap(tester, 'Allow SMS access');
+        expect(f.host.requests, 1);
+        expect(find.byType(SupportedBanksPage), findsOneWidget);
+        await _tap(tester, 'Continue');
+        expect(find.byType(NotifAccessPage), findsOneWidget);
+        await _tap(tester, 'Not now');
+        expect(find.byType(NotificationsPage), findsOneWidget);
+        await _tap(tester, 'Allow notifications');
+        expect(f.notifications.asked, 1);
+        expect(find.byType(ImportPage), findsOneWidget);
+        await _tap(tester, 'Continue to Home');
+        expect(f.auth, isA<Ready>());
+        expect(find.byType(HomePage), findsOneWidget);
+        expect(await readOnboarded(f.keys), isTrue);
+      },
+    );
 
     shellTest('permission granted in settings moves on from the disclosure', (
       tester,

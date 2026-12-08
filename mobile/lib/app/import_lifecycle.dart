@@ -7,10 +7,12 @@ import 'auth/auth_state.dart';
 import 'engine_user_name.dart';
 import 'format.dart';
 import 'import_controller.dart';
+import 'notification_ingest.dart';
 import 'providers.dart';
 
 /// Starts the history import when the app opens and again on every resume,
-/// which re-checks the permission and catches up on new messages. The
+/// which re-checks the permission and catches up on new messages. It also
+/// drains the payment-app notification queue the same way. The
 /// controller ignores a start while a run is going.
 ///
 /// It also refreshes [nowProvider], which holds its value for the life of the
@@ -65,8 +67,11 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     _midnight = Timer(nextIstMidnightUtc(now).difference(now), _refreshClock);
   }
 
-  void _start() =>
-      unawaited(ref.read(importControllerProvider.notifier).start());
+  void _start() {
+    unawaited(ref.read(importControllerProvider.notifier).start());
+    // Android only: reads what the notification listener queued.
+    unawaited(ref.read(notificationAccessProvider.notifier).sync());
+  }
 
   @override
   Widget build(BuildContext context) {

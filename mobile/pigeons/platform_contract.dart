@@ -81,6 +81,25 @@ class UpiAppMsg {
   Uint8List icon;
 }
 
+/// One payment-app notification the listener queued. Carries text: wrap in
+/// `RawText` on arrival. [key] is the system notification key; [postedAtMillis]
+/// is UTC epoch milliseconds.
+class NotificationMsg {
+  NotificationMsg({
+    required this.key,
+    required this.packageName,
+    required this.title,
+    required this.text,
+    required this.postedAtMillis,
+  });
+
+  String key;
+  String packageName;
+  String title;
+  String text;
+  int postedAtMillis;
+}
+
 @HostApi()
 abstract class FincyHostApi {
   void applyGatePolicy(GatePolicyWireMsg policy);
@@ -123,4 +142,16 @@ abstract class FincyHostApi {
   /// the home-screen widget, the app shortcut or the iOS App Intent;
   /// null otherwise and after it has been read.
   String? consumeLaunchRoute();
+
+  /// Android: whether the user has switched Fincy on under Notification
+  /// access. iOS: always false.
+  bool notificationAccessState();
+
+  /// Android: opens the system Notification access screen. iOS: no-op.
+  void openNotificationAccessSettings();
+
+  /// Android: up to [limit] queued payment-app notifications, oldest first,
+  /// removed from the queue as they are returned. iOS: empty.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  List<NotificationMsg> drainNotifications(int limit);
 }

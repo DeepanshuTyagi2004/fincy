@@ -3909,4 +3909,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String calendarDayHidden(String date) {
     return '$date';
   }
+
+  @override
+  String get notifAccessTitle => 'Read payment app notifications';
+
+  @override
+  String get notifAccessReadsHead => 'Reads';
+
+  @override
+  String get notifAccessReads =>
+      'Fincy reads notifications from payment and bank apps on this phone, such as Google Pay, PhonePe, Paytm and your bank\'s app, to catch payments that have no SMS.';
+
+  @override
+  String get notifAccessNeverHead => 'Never reads';
+
+  @override
+  String get notifAccessIgnores =>
+      'It ignores every other app, your chats, and one-time passwords (OTPs). It does not read SMS this way.';
+
+  @override
+  String get notifAccessStays =>
+      'The text of notifications never leaves your phone. You can switch this off any time in Android settings.';
+
+  @override
+  String get notifAccessAllow => 'Allow notification access';
+
+  @override
+  String get notifAccessNotNow => 'Not now';
+
+  @override
+  String get notifAccessOpenNote =>
+      'Android opens a settings screen. Switch Fincy on there, then come back.';
+
+  @override
+  String get notifAccessChipPay => 'Payment apps';
+
+  @override
+  String get notifAccessChipBank => 'Bank apps';
+
+  @override
+  String get settingsPaymentNotifications => 'Payment app notifications';
+
+  @override
+  String get settingsPaymentNotificationsOn => 'On';
+
+  @override
+  String get settingsPaymentNotificationsOff => 'Off';
+
+  @override
+  String get settingsPaymentNotificationsIntro =>
+      'Fincy can read notifications from payment and bank apps on this phone, such as Google Pay, PhonePe and your bank, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.';
+
+  @override
+  String get settingsPaymentNotificationsStatusOn =>
+      'Notification access is on';
+
+  @override
+  String get settingsPaymentNotificationsStatusOff =>
+      'Notification access is off';
+
+  @override
+  String get settingsPaymentNotificationsOpen => 'Open Android settings';
 }

@@ -12,6 +12,7 @@ enum OnboardingStep {
   swipes(Routes.swipes),
   sms(Routes.sms),
   banks(Routes.supportedBanksStep),
+  notifAccess(Routes.notifAccess),
   shortcuts(Routes.shortcuts),
   notif(Routes.notif),
   import(Routes.import);

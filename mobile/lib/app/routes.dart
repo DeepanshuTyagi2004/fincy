@@ -45,6 +45,9 @@ abstract final class Routes {
   static const sms = '/sms';
   static const shortcuts = '/shortcuts';
   static const notif = '/notif';
+
+  /// The payment-app notification access disclosure (Android only).
+  static const notifAccess = '/notif-access';
   static const import = '/import';
   static const lock = '/lock';
 

@@ -78,6 +78,16 @@ class FakeHostApi extends FincyHostApi {
   /// Makes [consumeLaunchRoute] throw.
   bool launchFails = false;
 
+  /// Notification access, the queued notifications [drainNotifications] hands
+  /// out (oldest first, removed as drained) and how often it was asked.
+  bool notificationAccess = false;
+  final notificationQueue = <NotificationMsg>[];
+  final drainLimits = <int>[];
+  int notificationSettingsOpened = 0;
+
+  /// Makes [drainNotifications] throw.
+  bool drainFails = false;
+
   int? failFromPage;
   Object? pageError;
 
@@ -144,6 +154,22 @@ class FakeHostApi extends FincyHostApi {
       return OpenUpiResultMsg.noUpiApp;
     }
     return upiResult;
+  }
+
+  @override
+  Future<bool> notificationAccessState() async => notificationAccess;
+
+  @override
+  Future<void> openNotificationAccessSettings() async =>
+      notificationSettingsOpened++;
+
+  @override
+  Future<List<NotificationMsg>> drainNotifications(int limit) async {
+    drainLimits.add(limit);
+    if (drainFails) throw PlatformException(code: 'drain-failed');
+    final out = notificationQueue.take(limit).toList();
+    notificationQueue.removeRange(0, out.length);
+    return out;
   }
 
   @override
