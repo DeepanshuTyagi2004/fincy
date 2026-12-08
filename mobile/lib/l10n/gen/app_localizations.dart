@@ -5146,6 +5146,36 @@ abstract class AppLocalizations {
   /// **'Turn off'**
   String get patternTurnOff;
 
+  /// Insights: one line under the Your patterns heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits Fincy noticed on this phone. Confirm once and they sort themselves.'**
+  String get patternsSubtitle;
+
+  /// Your patterns: group of confirmed patterns that are applied.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorting automatically'**
+  String get patternsGroupAuto;
+
+  /// Your patterns: group of insight-only habits.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits'**
+  String get patternsGroupHabits;
+
+  /// Insights: opens the full list of patterns.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get patternsViewAll;
+
+  /// Pattern row: screen reader label of the Yes button when the category is known.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, {category}'**
+  String patternYesCategory(String category);
+
   /// Inbox: Fincy noticed a routine.
   ///
   /// In en, this message translates to:

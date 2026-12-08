@@ -4,6 +4,10 @@ import 'package:drift/drift.dart' show Value;
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/inbox/inbox_store.dart';
 import 'package:fincy/features/inbox/notice_prefs.dart';
+import 'package:fincy/app/routes.dart';
+import 'package:fincy/app/theme/tokens.dart';
+import 'package:fincy/features/insights/pattern_rows.dart';
+import 'package:fincy/features/insights/patterns_page.dart';
 import 'package:fincy/features/insights/patterns_section.dart';
 import 'package:fincy/features/transaction/pattern_label.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
@@ -73,6 +77,10 @@ final _foodHabit = _candidate(
 
 Override _patterns(Stream<List<PatternCandidate>> s) =>
     patternsProvider.overrideWith((ref) => s);
+
+final _yes = find.byKey(const ValueKey('pattern-yes'));
+final _notThis = find.byKey(const ValueKey('pattern-not-this'));
+final _turnOff = find.byKey(const ValueKey('pattern-turn-off'));
 
 Future<void> _pump(
   WidgetTester tester,
@@ -365,8 +373,8 @@ void main() {
       );
       expect(find.text('Needs your OK'), findsOneWidget);
       expect(find.text('Goes to Transport'), findsOneWidget);
-      expect(find.text('Yes'), findsOneWidget);
-      expect(find.text('Not this'), findsOneWidget);
+      expect(_yes, findsOneWidget);
+      expect(_notThis, findsOneWidget);
     });
 
     shellTest('insight-only cards show facts and no buttons', (tester) async {
@@ -382,8 +390,8 @@ void main() {
         find.text('Food delivery: 4 orders a week, mostly 7-10pm'),
         findsOneWidget,
       );
-      expect(find.text('Yes'), findsNothing);
-      expect(find.text('Not this'), findsNothing);
+      expect(_yes, findsNothing);
+      expect(_notThis, findsNothing);
       expect(find.text('Turn off'), findsNothing);
       expect(find.text('Goes to Transport'), findsNothing);
     });
@@ -406,13 +414,19 @@ void main() {
       );
       final order = [
         'Needs your OK',
-        'Auto-categorising',
-        'Turned off',
+        'Sorting automatically',
+        'Habits',
         'Food delivery: 4 orders a week, mostly 7-10pm',
       ];
       final tops = [for (final t in order) tester.getTopLeft(find.text(t)).dy];
       expect(tops, [...tops]..sort());
-      expect(find.text('Turn off'), findsOneWidget);
+      // Applied before switched off, and Turn off waits behind a tap.
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('pattern-a'))).dy,
+        lessThan(tester.getTopLeft(find.byKey(const ValueKey('pattern-b'))).dy),
+      );
+      expect(find.text('Turned off'), findsOneWidget);
+      expect(_turnOff, findsNothing);
     });
 
     shellTest('Yes confirms; the card then says Auto-categorising', (
@@ -423,17 +437,20 @@ void main() {
       await _pump(tester, engine);
       expect(find.text('Needs your OK'), findsOneWidget);
 
-      await tester.tap(find.text('Yes'));
+      await tester.tap(_yes);
       await tester.pumpAndSettle();
 
-      expect(find.text('Auto-categorising'), findsOneWidget);
-      expect(find.text('Turn off'), findsOneWidget);
-      expect(find.text('Yes'), findsNothing);
+      expect(find.text('Sorting automatically'), findsOneWidget);
+      expect(_yes, findsNothing);
+      expect(_turnOff, findsNothing);
 
-      await tester.tap(find.text('Turn off'));
+      await tester.tap(find.byType(AutoRow));
+      await tester.pumpAndSettle();
+      expect(_turnOff, findsOneWidget);
+      await tester.tap(_turnOff);
       await tester.pumpAndSettle();
       expect(find.text('Turned off'), findsOneWidget);
-      expect(find.text('Turn off'), findsNothing);
+      expect(_turnOff, findsNothing);
     });
 
     shellTest('a pattern without a category asks for one on Yes', (
@@ -445,7 +462,7 @@ void main() {
       expect(find.text('Needs your OK'), findsOneWidget);
       expect(find.textContaining('Goes to'), findsNothing);
 
-      await tester.tap(find.text('Yes'));
+      await tester.tap(_yes);
       await tester.pumpAndSettle();
       expect(find.text('Choose a category'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('cat-food')));
@@ -456,15 +473,15 @@ void main() {
       ))!.singleWhere((c) => c.kind == PatternKind.regularPayee);
       expect(c.status, PatternStatus.confirmed);
       expect(c.category, 'food');
-      expect(find.text('Auto-categorising'), findsOneWidget);
-      expect(find.text('Goes to Food'), findsOneWidget);
+      expect(find.text('Sorting automatically'), findsOneWidget);
+      expect(find.text('Food'), findsOneWidget);
     });
 
     shellTest('closing the category sheet answers nothing', (tester) async {
       final engine = await openEngine(tester);
       await _seedCanteen(tester, engine);
       await _pump(tester, engine);
-      await tester.tap(find.text('Yes'));
+      await tester.tap(_yes);
       await tester.pumpAndSettle();
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
@@ -477,10 +494,10 @@ void main() {
       final engine = await openEngine(tester);
       await _seedRides(tester, engine);
       await _pump(tester, engine);
-      await tester.tap(find.text('Not this'));
+      await tester.tap(_notThis);
       await tester.pumpAndSettle();
       expect(find.text('Weekday morning rides'), findsNothing);
-      expect(find.text('Not this'), findsNothing);
+      expect(_notThis, findsNothing);
     });
 
     shellTest('a failed answer shows the snack and the buttons work again', (
@@ -495,12 +512,12 @@ void main() {
           _patterns(Stream.value([_candidate(id: 'rides:missing')])),
         ],
       );
-      await tester.tap(find.text('Yes'));
+      await tester.tap(_yes);
       await tester.pumpAndSettle();
       expect(find.text('Could not save that. Try again.'), findsOneWidget);
-      expect(find.text('Yes'), findsOneWidget);
+      expect(_yes, findsOneWidget);
 
-      await tester.tap(find.text('Not this'));
+      await tester.tap(_notThis);
       await tester.pumpAndSettle();
       expect(find.text('Weekday morning rides'), findsOneWidget);
     });
@@ -509,11 +526,276 @@ void main() {
       final engine = await openEngine(tester);
       await _seedRides(tester, engine);
       await _pump(tester, engine);
-      await tester.tap(find.text('Yes'));
-      await tester.tap(find.text('Yes'), warnIfMissed: false);
+      await tester.tap(_yes);
+      await tester.tap(_yes, warnIfMissed: false);
       await tester.pumpAndSettle();
-      expect(find.text('Auto-categorising'), findsOneWidget);
+      expect(find.text('Sorting automatically'), findsOneWidget);
       expect(find.text('Could not save that. Try again.'), findsNothing);
+    });
+  });
+
+  group('groups', () {
+    final ask = _candidate();
+    final auto = _candidate(id: 'a', status: PatternStatus.confirmed);
+    final off = _candidate(id: 'b', status: PatternStatus.off);
+
+    shellTest('three groups, and a count on the questions', (tester) async {
+      final engine = await openEngine(tester);
+      await _pump(
+        tester,
+        engine,
+        overrides: [
+          _patterns(
+            Stream.value([ask, _candidate(id: 'c'), auto, off, _foodHabit]),
+          ),
+        ],
+      );
+      expect(find.text('Needs your OK'), findsOneWidget);
+      expect(find.text('Sorting automatically'), findsOneWidget);
+      expect(find.text('Habits'), findsOneWidget);
+      expect(
+        find.text(
+          'Habits Fincy noticed on this phone. Confirm once and '
+          'they sort themselves.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('pattern-count'))).data,
+        '2',
+      );
+      expect(find.byType(PatternListCard), findsNWidgets(2));
+      expect(find.byType(HabitTile), findsOneWidget);
+      // A pattern with a category says where it goes; Yes names it.
+      expect(find.bySemanticsLabel('Yes, Transport'), findsWidgets);
+      expect(find.bySemanticsLabel('Not this'), findsWidgets);
+    });
+
+    for (final (name, list, hidden) in [
+      ('questions only', [ask], ['Sorting automatically', 'Habits']),
+      ('automatic only', [auto], ['Needs your OK', 'Habits']),
+      ('habits only', [_foodHabit], ['Needs your OK', 'Sorting automatically']),
+    ]) {
+      shellTest('$name hides the other groups', (tester) async {
+        final engine = await openEngine(tester);
+        await _pump(tester, engine, overrides: [_patterns(Stream.value(list))]);
+        for (final label in hidden) {
+          expect(find.text(label), findsNothing);
+        }
+      });
+    }
+
+    shellTest('the count only shows with questions', (tester) async {
+      final engine = await openEngine(tester);
+      await _pump(
+        tester,
+        engine,
+        overrides: [
+          _patterns(Stream.value([auto, _foodHabit])),
+        ],
+      );
+      expect(find.byKey(const ValueKey('pattern-count')), findsNothing);
+    });
+
+    shellTest('a turned-off pattern has no action and a grey Off pill', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await _pump(
+        tester,
+        engine,
+        overrides: [
+          _patterns(Stream.value([off])),
+        ],
+      );
+      expect(find.text('Turned off'), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+      await tester.tap(
+        find.byKey(const ValueKey('pattern-b')),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      expect(_turnOff, findsNothing);
+    });
+
+    shellTest('rows and buttons are inset from the card edge by the tokens', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await _pump(
+        tester,
+        engine,
+        overrides: [
+          _patterns(Stream.value([ask])),
+        ],
+      );
+      final card = tester.getRect(find.byType(PatternListCard));
+      final title = tester.getTopLeft(find.text('Weekday morning rides'));
+      expect(title.dx - card.left, LitTokens.padX + Sizes.tile + Space.s12);
+      final yes = tester.getRect(_yes);
+      expect(card.right - yes.right, Space.s16);
+      expect(yes.size, const Size.square(Sizes.patternAction));
+      expect(yes.top - card.top, Space.s16);
+    });
+
+    shellTest('habit tiles are inset and sit two to a row', (tester) async {
+      final engine = await openEngine(tester);
+      await _pump(
+        tester,
+        engine,
+        overrides: [
+          _patterns(
+            Stream.value([
+              _foodHabit,
+              _candidate(
+                id: 'quick',
+                kind: PatternKind.quickCommerce,
+                category: null,
+                status: PatternStatus.insight,
+                facts: const {'perWeekX10': 20, 'medianPaise': 45000},
+              ),
+            ]),
+          ),
+        ],
+      );
+      final tiles = find.byType(HabitTile);
+      expect(tiles, findsNWidgets(2));
+      final a = tester.getRect(tiles.at(0));
+      final b = tester.getRect(tiles.at(1));
+      expect(a.top, b.top);
+      expect(b.left, greaterThan(a.right));
+      final text = tester.getTopLeft(
+        find.descendant(of: tiles.at(0), matching: find.byType(Text)),
+      );
+      expect(text.dx - a.left, LitTokens.padX);
+      expect(text.dy - a.top, LitTokens.padY);
+    });
+
+    shellTest('habit tiles fall back to one column at large text', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await _pump(
+        tester,
+        engine,
+        size: smallPhone,
+        textScale: 2,
+        overrides: [
+          _patterns(
+            Stream.value([
+              _foodHabit,
+              _candidate(
+                id: 'quick',
+                kind: PatternKind.quickCommerce,
+                category: null,
+                status: PatternStatus.insight,
+                facts: const {'perWeekX10': 20, 'medianPaise': 45000},
+              ),
+            ]),
+          ),
+        ],
+      );
+      expect(tester.takeException(), isNull);
+      final tiles = find.byType(HabitTile);
+      expect(
+        tester.getTopLeft(tiles.at(1)).dy,
+        greaterThan(tester.getRect(tiles.at(0)).bottom - 1),
+      );
+      expect(
+        tester.getTopLeft(tiles.at(1)).dx,
+        tester.getTopLeft(tiles.at(0)).dx,
+      );
+    });
+
+    shellTest('light theme renders every group', (tester) async {
+      final engine = await openEngine(tester);
+      await _pump(
+        tester,
+        engine,
+        dark: false,
+        overrides: [
+          _patterns(Stream.value([ask, auto, off, _foodHabit])),
+        ],
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Needs your OK'), findsOneWidget);
+      expect(find.text('Sorting automatically'), findsOneWidget);
+      expect(find.text('Habits'), findsOneWidget);
+    });
+  });
+
+  group('cap and page', () {
+    final eight = [
+      for (var i = 0; i < 4; i++) _candidate(id: 'ask$i'),
+      for (var i = 0; i < 3; i++)
+        _candidate(id: 'auto$i', status: PatternStatus.confirmed),
+      _foodHabit,
+    ];
+    int rows() =>
+        find.byType(AskRow).evaluate().length +
+        find.byType(AutoRow).evaluate().length +
+        find.byType(HabitTile).evaluate().length;
+
+    shellTest('Insights shows five rows, questions first, then View all', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await _pump(tester, engine, overrides: [_patterns(Stream.value(eight))]);
+      expect(rows(), 5);
+      expect(find.byType(AskRow), findsNWidgets(4));
+      expect(find.byType(AutoRow), findsOneWidget);
+      expect(find.text('Habits'), findsNothing);
+      expect(find.byKey(const ValueKey('patterns-view-all')), findsOneWidget);
+      expect(find.text('View all'), findsOneWidget);
+    });
+
+    shellTest('five or fewer rows have no View all', (tester) async {
+      final engine = await openEngine(tester);
+      await _pump(
+        tester,
+        engine,
+        overrides: [_patterns(Stream.value(eight.take(5).toList()))],
+      );
+      expect(rows(), 5);
+      expect(find.byKey(const ValueKey('patterns-view-all')), findsNothing);
+    });
+
+    shellTest('View all opens the full list on its own page', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/insights',
+        overrides: [_patterns(Stream.value(eight))],
+      );
+      final viewAll = find.byKey(const ValueKey('patterns-view-all'));
+      await tester.scrollUntilVisible(
+        viewAll,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(viewAll);
+      await tester.pumpAndSettle();
+      expect(find.byType(PatternsPage), findsOneWidget);
+      expect(rows(), 8);
+      expect(find.byKey(const ValueKey('patterns-view-all')), findsNothing);
+      expect(find.text('Habits'), findsOneWidget);
+    });
+
+    shellTest('the page opens directly at /insights/patterns', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: Routes.insightsPatterns,
+        overrides: [_patterns(Stream.value(eight))],
+      );
+      expect(find.byType(PatternsPage), findsOneWidget);
+      expect(find.text('Your patterns'), findsOneWidget);
+      expect(find.text('Needs your OK'), findsOneWidget);
+      expect(find.text('Sorting automatically'), findsOneWidget);
     });
   });
 
@@ -534,8 +816,8 @@ void main() {
             ],
           );
           expect(tester.takeException(), isNull);
-          final yes = tester.getTopLeft(find.text('Yes'));
-          final no = tester.getTopLeft(find.text('Not this'));
+          final yes = tester.getTopLeft(_yes);
+          final no = tester.getTopLeft(_notThis);
           expect(no.dy, greaterThan(yes.dy));
         },
       );

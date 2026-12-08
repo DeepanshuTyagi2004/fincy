@@ -1,9 +1,10 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../app/categories.dart';
 import '../../app/providers.dart';
+import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -11,16 +12,28 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
-import '../shell/fincy_snack.dart';
-import '../transaction/category_sheet.dart';
-import '../transaction/pattern_label.dart';
+import 'pattern_rows.dart';
 
-/// "Your patterns" on Insights: the habits Fincy noticed on this phone, one
-/// card each in plain words. A new one asks Yes or Not this; a confirmed one
-/// says it is auto-categorising and can be turned off; an insight-only one
-/// shows its facts. Free for everyone (#66).
+/// "Your patterns" on Insights (design A, #96): the habits Fincy noticed on
+/// this phone in three groups. A new one asks Yes or Not this; a confirmed one
+/// is sorting automatically and can be turned off; an insight-only one shows
+/// its facts as a tile. A group with nothing in it is hidden. Free for
+/// everyone (#66).
+///
+/// On Insights it shows at most [limit] rows in all, questions first, then a
+/// "View all" button (#98); [PatternsSection.all] is the full list for its
+/// own page, where the page bar already holds the title.
 class PatternsSection extends ConsumerWidget {
-  const PatternsSection({super.key});
+  const PatternsSection({super.key, this.limit = homeLimit}) : showTitle = true;
+
+  /// The full list with no title, for [PatternsPage].
+  const PatternsSection.all({super.key}) : limit = null, showTitle = false;
+
+  /// Most pattern rows Insights shows before "View all".
+  static const homeLimit = 5;
+
+  final int? limit;
+  final bool showTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,8 +42,17 @@ class PatternsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: l10n.patternsTitle),
-        const SizedBox(height: Space.s16),
+        if (showTitle) ...[
+          SectionHeader(title: l10n.patternsTitle),
+          const SizedBox(height: Space.s4),
+        ],
+        Text(
+          l10n.patternsSubtitle,
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall!.copyWith(color: context.fincyColors.text2),
+        ),
+        const SizedBox(height: Space.s24),
         patterns.when(
           loading: () => SizedBox(
             height: Sizes.emptyCardHeight,
@@ -57,18 +79,7 @@ class PatternsSection extends ConsumerWidget {
                 ),
               );
             }
-            // Questions first, then what is applied, then the plain facts.
-            final sorted = [...list]
-              ..sort((a, b) => a.status.index.compareTo(b.status.index));
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final c in sorted) ...[
-                  _PatternCard(key: ValueKey('pattern-${c.id}'), candidate: c),
-                  if (c != sorted.last) const SizedBox(height: Space.s12),
-                ],
-              ],
-            );
+            return _Groups(list: list, limit: limit);
           },
         ),
       ],
@@ -76,129 +87,130 @@ class PatternsSection extends ConsumerWidget {
   }
 }
 
-class _PatternCard extends ConsumerStatefulWidget {
-  const _PatternCard({super.key, required this.candidate});
+class _Groups extends StatelessWidget {
+  const _Groups({required this.list, required this.limit});
 
-  final PatternCandidate candidate;
-
-  @override
-  ConsumerState<_PatternCard> createState() => _PatternCardState();
-}
-
-class _PatternCardState extends ConsumerState<_PatternCard> {
-  // True while an answer is being saved, so a double tap cannot send a second
-  // one (the engine rejects it).
-  bool _busy = false;
-
-  /// Runs [answer]; a failure shows the usual snack and never crashes.
-  Future<void> _run(Future<void> Function(FincyEngine engine) answer) async {
-    if (_busy) return;
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final engine = ref.read(engineProvider);
-    setState(() => _busy = true);
-    try {
-      await answer(engine);
-    } on Object {
-      showFincySnack(messenger, l10n.txnSaveFailed);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _yes() => _run((engine) async {
-    final c = widget.candidate;
-    // A pattern with no suggested category asks for one first.
-    final category = c.category ?? await showCategoryPicker(context);
-    if (category == null) return;
-    await engine.confirmPattern(c.id, category: category);
-  });
+  final List<PatternCandidate> list;
+  final int? limit;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final c = widget.candidate;
-    final insight = c.status == PatternStatus.insight;
-    final category = c.category;
-    final status = switch (c.status) {
-      PatternStatus.suggested => l10n.patternStatusSuggested,
-      PatternStatus.confirmed => l10n.patternStatusConfirmed,
-      PatternStatus.off => l10n.patternStatusOff,
-      _ => null,
-    };
-    final yes = FincyButton(
-      key: const ValueKey('pattern-yes'),
-      label: l10n.patternYes,
-      onPressed: _busy ? null : _yes,
-    );
-    final no = FincyButton(
-      key: const ValueKey('pattern-not-this'),
-      label: l10n.patternNotThis,
-      kind: FincyButtonKind.secondary,
-      onPressed: _busy ? null : () => _run((e) => e.dismissPattern(c.id)),
-    );
-    final off = FincyButton(
-      key: const ValueKey('pattern-turn-off'),
-      label: l10n.patternTurnOff,
-      kind: FincyButtonKind.secondary,
-      onPressed: _busy ? null : () => _run((e) => e.turnOffPattern(c.id)),
-    );
-    return FincyCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // A habit's facts already name it ("Food delivery: ...").
-          if (!insight) ...[
-            Text(patternTitle(l10n, c), style: text.titleMedium),
-            const SizedBox(height: Space.s4),
-          ],
-          Text(
-            patternFacts(l10n, c),
-            style: insight
-                ? text.bodyLarge
-                : text.bodyMedium!.copyWith(color: colors.text2),
+    List<PatternCandidate> pick(Set<PatternStatus> statuses) => [
+      for (final c in list)
+        if (statuses.contains(c.status)) c,
+    ];
+    final asks = pick({PatternStatus.suggested});
+    // Applied ones first, switched-off ones after.
+    final auto = pick({PatternStatus.confirmed, PatternStatus.off})
+      ..sort((a, b) => a.status.index.compareTo(b.status.index));
+    final habits = pick({PatternStatus.insight});
+    final total = asks.length + auto.length + habits.length;
+    final cap = limit;
+    // Rows left for each group once the ones before it took theirs.
+    final shownAsks = cap == null ? asks : asks.take(cap).toList();
+    final shownAuto = cap == null
+        ? auto
+        : auto.take(cap - shownAsks.length).toList();
+    final shownHabits = cap == null
+        ? habits
+        : habits.take(cap - shownAsks.length - shownAuto.length).toList();
+    final groups = <Widget>[
+      if (shownAsks.isNotEmpty)
+        _Group(
+          label: l10n.patternStatusSuggested,
+          count: asks.length,
+          child: PatternListCard(
+            rows: [
+              for (final c in shownAsks)
+                AskRow(key: ValueKey('pattern-${c.id}'), candidate: c),
+            ],
           ),
-          if (status != null) ...[
-            const SizedBox(height: Space.s12),
-            Text(
-              status,
-              style: text.labelLarge!.copyWith(
-                color: c.status == PatternStatus.confirmed
-                    ? colors.accent
-                    : colors.text2,
-              ),
-            ),
-          ],
-          if (category != null && !insight) ...[
-            const SizedBox(height: Space.s4),
-            Text(
-              l10n.patternGoesTo(categoryLabel(l10n, category)),
-              style: text.bodySmall!.copyWith(color: colors.text3),
-            ),
-          ],
-          if (c.status == PatternStatus.suggested) ...[
-            const SizedBox(height: Space.s16),
-            if (stackButtons(context)) ...[
-              yes,
-              const SizedBox(height: Space.s8),
-              no,
-            ] else
-              Row(
-                children: [
-                  Expanded(child: yes),
-                  const SizedBox(width: Space.s12),
-                  Expanded(child: no),
-                ],
-              ),
-          ],
-          if (c.status == PatternStatus.confirmed) ...[
-            const SizedBox(height: Space.s16),
-            off,
-          ],
+        ),
+      if (shownAuto.isNotEmpty)
+        _Group(
+          label: l10n.patternsGroupAuto,
+          child: PatternListCard(
+            rows: [
+              for (final c in shownAuto)
+                AutoRow(key: ValueKey('pattern-${c.id}'), candidate: c),
+            ],
+          ),
+        ),
+      if (shownHabits.isNotEmpty)
+        _Group(label: l10n.patternsGroupHabits, child: _HabitGrid(shownHabits)),
+      if (cap != null && total > cap)
+        FincyButton(
+          key: const ValueKey('patterns-view-all'),
+          label: l10n.patternsViewAll,
+          kind: FincyButtonKind.secondary,
+          onPressed: () => context.push(Routes.insightsPatterns),
+        ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < groups.length; i++) ...[
+          if (i > 0) const SizedBox(height: Space.s24),
+          groups[i],
         ],
-      ),
+      ],
+    );
+  }
+}
+
+class _Group extends StatelessWidget {
+  const _Group({required this.label, required this.child, this.count});
+
+  final String label;
+  final int? count;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PatternGroupLabel(label: label, count: count),
+      child,
+    ],
+  );
+}
+
+/// Habit tiles two to a row; one to a row at large text, where a tile would
+/// be too narrow for its sentence.
+class _HabitGrid extends StatelessWidget {
+  const _HabitGrid(this.habits);
+
+  final List<PatternCandidate> habits;
+
+  @override
+  Widget build(BuildContext context) {
+    final columns = stackButtons(context) ? 1 : 2;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < habits.length; i += columns) ...[
+          if (i > 0) const SizedBox(height: Space.s12),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var j = i; j < i + columns; j++) ...[
+                  if (j > i) const SizedBox(width: Space.s12),
+                  Expanded(
+                    child: j < habits.length
+                        ? HabitTile(
+                            key: ValueKey('pattern-${habits[j].id}'),
+                            candidate: habits[j],
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

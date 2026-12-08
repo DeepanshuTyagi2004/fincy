@@ -40,11 +40,11 @@ void main() {
 
     // Free: answering needs no Premium.
     await tester.scrollUntilVisible(
-      find.text('Yes'),
+      find.byKey(const ValueKey('pattern-yes')),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Yes'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pattern-yes')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

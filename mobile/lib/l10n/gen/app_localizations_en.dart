@@ -3031,6 +3031,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get patternTurnOff => 'Turn off';
 
   @override
+  String get patternsSubtitle =>
+      'Habits Fincy noticed on this phone. Confirm once and they sort themselves.';
+
+  @override
+  String get patternsGroupAuto => 'Sorting automatically';
+
+  @override
+  String get patternsGroupHabits => 'Habits';
+
+  @override
+  String get patternsViewAll => 'View all';
+
+  @override
+  String patternYesCategory(String category) {
+    return 'Yes, $category';
+  }
+
+  @override
   String inboxPatternTitle(String pattern) {
     return 'New pattern: $pattern';
   }

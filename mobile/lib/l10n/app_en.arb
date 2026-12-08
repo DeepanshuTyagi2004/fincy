@@ -3473,6 +3473,19 @@
   "@patternNotThis": {"description": "Pattern card button: dismiss this pattern."},
   "patternTurnOff": "Turn off",
   "@patternTurnOff": {"description": "Pattern card button: stop applying this pattern."},
+  "patternsSubtitle": "Habits Fincy noticed on this phone. Confirm once and they sort themselves.",
+  "@patternsSubtitle": {"description": "Insights: one line under the Your patterns heading."},
+  "patternsGroupAuto": "Sorting automatically",
+  "@patternsGroupAuto": {"description": "Your patterns: group of confirmed patterns that are applied."},
+  "patternsGroupHabits": "Habits",
+  "@patternsGroupHabits": {"description": "Your patterns: group of insight-only habits."},
+  "patternsViewAll": "View all",
+  "@patternsViewAll": {"description": "Insights: opens the full list of patterns."},
+  "patternYesCategory": "Yes, {category}",
+  "@patternYesCategory": {
+    "description": "Pattern row: screen reader label of the Yes button when the category is known.",
+    "placeholders": {"category": {"type": "String"}}
+  },
   "inboxPatternTitle": "New pattern: {pattern}",
   "@inboxPatternTitle": {
     "description": "Inbox: Fincy noticed a routine.",

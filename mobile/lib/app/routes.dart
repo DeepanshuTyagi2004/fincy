@@ -2,6 +2,7 @@
 abstract final class Routes {
   static const home = '/home';
   static const insights = '/insights';
+  static const insightsPatterns = '/insights/patterns';
   static const budgets = '/budgets';
   static const splits = '/splits';
   static String txn(int id) => '/txn/$id';
