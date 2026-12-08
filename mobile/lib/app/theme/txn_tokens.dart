@@ -5,6 +5,9 @@ abstract final class TxnTokens {
   /// minimum height.
   static const double tile = 54;
   static const double tileIcon = 20;
+
+  /// A merchant logo glyph, padded inside the round tile.
+  static const double tileLogo = 28;
   static const double tileGap = 14;
   static const double rowMinHeight = 76;
 

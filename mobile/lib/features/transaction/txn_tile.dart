@@ -2,8 +2,10 @@ import 'dart:ui' show PathMetric;
 
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/merchant_logo.dart';
+import '../../app/merchant_logos.g.dart';
 import '../../app/payee_tile.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/txn_tokens.dart';
@@ -136,15 +138,14 @@ class TxnTile extends StatelessWidget {
       bundled: bundledLogos ?? bundledMerchantLogos,
     );
     if (logo == null) return initial;
-    return ClipOval(
-      child: SizedBox.square(
-        dimension: TxnTokens.tile,
-        child: Image.asset(
-          logo,
-          fit: BoxFit.cover,
-          excludeFromSemantics: true,
-          errorBuilder: (_, _, _) => initial,
-        ),
+    return tile(
+      SvgPicture.asset(
+        logo,
+        width: TxnTokens.tileLogo,
+        height: TxnTokens.tileLogo,
+        colorFilter: ColorFilter.mode(ink, BlendMode.srcIn),
+        excludeFromSemantics: true,
+        errorBuilder: (_, _, _) => glyph(ink),
       ),
     );
   }

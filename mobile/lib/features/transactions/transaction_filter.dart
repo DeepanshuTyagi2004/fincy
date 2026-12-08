@@ -75,7 +75,7 @@ bool matchesDirection(LedgerEntry e, Direction? direction) =>
       null => true,
       Direction.debit => e.ledgerClass == LedgerClass.spend,
       Direction.credit => e.ledgerClass == LedgerClass.income,
-  Direction.unknown => false,
+      Direction.unknown => false,
     };
 
 /// The entries that pass [filter], in their order. [nowUtc] anchors the date

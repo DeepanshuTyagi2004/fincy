@@ -198,11 +198,11 @@ void main() {
   });
 
   test('a logo is resolved only when its file is bundled', () {
-    expect(merchantLogoAsset('swiggy'), isNull);
+    expect(merchantLogoAsset('petrol_pump'), isNull);
     expect(merchantLogoAsset(null), isNull);
     expect(
       merchantLogoAsset('swiggy', bundled: const {'swiggy'}),
-      'assets/merchants/logos/swiggy.png',
+      'assets/merchants/logos/swiggy.svg',
     );
   });
 }

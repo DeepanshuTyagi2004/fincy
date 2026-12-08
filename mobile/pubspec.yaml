@@ -65,6 +65,7 @@ dependencies:
   image_picker: ^1.2.4
   image_picker_android: ^0.8.13+17
   image_picker_platform_interface: ^2.11.2
+  flutter_svg: ^2.3.4
 
 dev_dependencies:
   flutter_test:
@@ -107,6 +108,7 @@ flutter:
     - assets/parser/bundle.json
     - assets/parser/merchants.json
     - assets/images/
+    - assets/merchants/logos/
 
   # Geist ships as one static instance per weight, cut from the variable
   # font in docs/design/fincy-theme/fonts/ (see assets/fonts/OFL.txt).
