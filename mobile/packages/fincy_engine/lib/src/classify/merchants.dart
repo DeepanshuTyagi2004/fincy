@@ -202,7 +202,26 @@ final class MerchantDirectory {
     }
     if (counterparty == null) return null;
     final names = {_tidy(counterparty), cleanPayee(counterparty)};
-    return _longest(_byAlias, (alias) => names.any((n) => _nameFits(alias, n)));
+    String? best;
+    for (final name in names) {
+      // An alias fits only as the whole name or its leading whole words, so
+      // look up each word prefix instead of scanning every alias.
+      var end = name.length;
+      while (true) {
+        final alias = name.substring(0, end);
+        if ((best == null || alias.length > best.length) &&
+            _byAlias.containsKey(alias) &&
+            _nameFits(alias, name)) {
+          best = alias;
+          break;
+        }
+        if (end == 0) break;
+        final space = name.lastIndexOf(' ', end - 1);
+        if (space < 0) break;
+        end = space;
+      }
+    }
+    return best == null ? null : _byAlias[best];
   }
 
   bool _hintFits(String hint, String local) {
