@@ -25,14 +25,17 @@ List<List<Paise>> _heat({int friday = 4000}) => [
 HabitsData _data({
   List<List<Paise>>? heat,
   HeatPeak? peak = (weekday: 5, band: 7, category: 'food'),
-  AfterSalary? afterSalary = (
-    firstWeekPercent: 41,
-    weeks: const [Paise(1420000), Paise(910000), Paise(640000), Paise(0)],
-  ),
+  bool salary = true,
 }) => HabitsData(
   heat: heat ?? _heat(),
   peak: peak,
-  afterSalary: afterSalary,
+  afterSalary: salary
+      ? (
+          firstWeekPercent: 41,
+          weeks: const [Paise(1420000), Paise(910000), Paise(640000), Paise(0)],
+          lastCycleStart: DateTime.utc(2026, 11, 30, 20),
+        )
+      : null,
   medianPayment: const Paise(18000),
   peoplePercent: 32,
   biggestDay: (weekday: 6, percent: 31),
@@ -382,5 +385,6 @@ void main() {
     ])!;
     expect(r.firstWeekPercent, 53);
     expect(r.weeks.map((w) => w.value), [500, 200, 150, 100]);
+    expect(r.lastCycleStart, DateTime.utc(2026, 10));
   });
 }

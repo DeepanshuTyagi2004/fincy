@@ -11,6 +11,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/rings_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/chart_tap.dart';
 import '../../widgets/dot_arc.dart';
 import '../../widgets/dot_matrix.dart';
 import '../../widgets/dot_meter.dart';
@@ -63,6 +64,7 @@ class CompareBody extends StatelessWidget {
           then: c.b.spend,
           nowLabel: nowLabel,
           thenLabel: thenLabel,
+          range: result.a,
         ),
         const SizedBox(height: Space.s16),
         _DayCard(now: c.a.byDay, then: c.b.byDay, start: result.a.fromUtc),
@@ -79,8 +81,10 @@ class _RingCard extends StatelessWidget {
     required this.then,
     required this.nowLabel,
     required this.thenLabel,
+    required this.range,
   });
 
+  final PeriodRange range;
   final Paise now;
   final Paise then;
   final String nowLabel;
@@ -108,10 +112,10 @@ class _RingCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            container: true,
+          ChartTap(
             label: _spoken(l10n, percent),
-            excludeSemantics: true,
+            hint: l10n.chartOpensPayments,
+            onTap: (_, _) => context.push(periodListRoute(range)),
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,

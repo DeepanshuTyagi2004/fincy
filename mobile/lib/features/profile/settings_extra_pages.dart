@@ -361,7 +361,11 @@ class _ExportSectionState extends ConsumerState<ExportSection> {
       _failed = false;
     });
     try {
-      await ref.read(csvSharerProvider)(ledgerCsv(entries));
+      final own = await withOwnAmounts(
+        entries,
+        ref.read(engineProvider).groupDetail,
+      );
+      await ref.read(csvSharerProvider)(ledgerCsv(own));
       if (mounted) setState(() => _busy = false);
     } on Object {
       if (mounted) {

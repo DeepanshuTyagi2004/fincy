@@ -167,7 +167,14 @@ typedef HeatPeak = ({int weekday, int band, String category});
 
 /// Share of the first week in the month after salary, and the average spend
 /// of each of the four weeks, over the completed salary cycles.
-typedef AfterSalary = ({int firstWeekPercent, List<Paise> weeks});
+///
+/// [lastCycleStart] is when the latest of those cycles began (the salary
+/// credit), so a week column can open that cycle's own days.
+typedef AfterSalary = ({
+  int firstWeekPercent,
+  List<Paise> weeks,
+  DateTime lastCycleStart,
+});
 
 /// Everything the Your habits screen draws from the ledger.
 final class HabitsData {
@@ -290,6 +297,9 @@ AfterSalary? afterSalaryOf(List<SalaryCycle> cycles) {
   return (
     firstWeekPercent: _percent(sums.first, total),
     weeks: [for (final s in sums) Paise(s ~/ cycles.length)],
+    lastCycleStart: cycles
+        .map((c) => c.creditedAt)
+        .reduce((a, b) => a.isAfter(b) ? a : b),
   );
 }
 

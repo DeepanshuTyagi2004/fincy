@@ -50,13 +50,13 @@ Future<void> _tapChart(WidgetTester tester, double fx, double fy) async {
   await tester.pumpAndSettle();
 }
 
-HabitsData _habits() => HabitsData(
+HabitsData _habits({AfterSalary? afterSalary}) => HabitsData(
   heat: [
     for (var d = 0; d < 7; d++)
       [for (var b = 0; b < 12; b++) Paise(d == 4 && b == 7 ? 4000 : 700)],
   ],
   peak: (weekday: 5, band: 7, category: 'food'),
-  afterSalary: null,
+  afterSalary: afterSalary,
   medianPayment: const Paise(18000),
   peoplePercent: 32,
   biggestDay: (weekday: 6, percent: 31),
@@ -72,7 +72,7 @@ CompareResult _compare() {
     spend: Paise(spend),
     income: const Paise(0),
     count: 1,
-    byCategory: const {},
+    byCategory: {'food': Paise(spend)},
     byDay: [Paise(spend), Paise(spend ~/ 2), Paise(spend)],
     settled: true,
   );
@@ -81,7 +81,11 @@ CompareResult _compare() {
     toUtc: DateTime.utc(2026, 12, 4),
   );
   return CompareResult(
-    comparison: Comparison(a: sum(300), b: sum(200), categoryDeltas: const {}),
+    comparison: Comparison(
+      a: sum(300),
+      b: sum(200),
+      categoryDeltas: const {'food': Paise(100)},
+    ),
     a: range,
     b: [range],
   );
@@ -220,6 +224,142 @@ void main() {
       await tester.pumpAndSettle();
       expect(_where(tester), Routes.calendarOf(2026, 11, day: 10));
       semantics.dispose();
+    });
+
+    shellTest('the compare ring opens the period spend list', (tester) async {
+      await _open(
+        tester,
+        '/insights/compare',
+        overrides: [
+          compareProvider.overrideWith((ref, query) async => _compare()),
+        ],
+      );
+      await _tapChart(tester, .5, .5);
+      expect(
+        _where(tester),
+        Routes.transactionsFiltered(
+          from: DateTime.utc(2026, 12),
+          to: DateTime.utc(2026, 12, 4),
+          spentOnly: true,
+        ),
+      );
+    });
+
+    shellTest('a compare category row opens that category for the period', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        '/insights/compare',
+        overrides: [
+          compareProvider.overrideWith((ref, query) async => _compare()),
+        ],
+      );
+      final row = find.text('Food');
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(
+        _where(tester),
+        Routes.transactionsFiltered(
+          from: DateTime.utc(2026, 12),
+          to: DateTime.utc(2026, 12, 4),
+          category: 'food',
+          spentOnly: true,
+        ),
+      );
+    });
+
+    shellTest('a salary week column opens that week of the last cycle', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        Routes.insightsHabits,
+        overrides: [
+          habitsProvider.overrideWith(
+            (ref) async => _habits(
+              afterSalary: (
+                firstWeekPercent: 41,
+                weeks: const [Paise(900), Paise(700), Paise(500), Paise(0)],
+                // 01:30 IST on 2026-12-01.
+                lastCycleStart: DateTime.utc(2026, 11, 30, 20),
+              ),
+            ),
+          ),
+          patternsProvider.overrideWith((ref) => Stream.value(const [])),
+        ],
+        size: _tall,
+      );
+      final r = tester.getRect(find.byType(ChartTap).last);
+      await tester.tapAt(Offset(r.left + r.width * .4, r.center.dy));
+      await tester.pumpAndSettle();
+      expect(
+        _where(tester),
+        Routes.transactionsFiltered(
+          from: DateTime.utc(2026, 12, 8),
+          to: DateTime.utc(2026, 12, 14),
+          spentOnly: true,
+        ),
+      );
+    });
+
+    shellTest('a screen reader opens the first salary week', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _open(
+        tester,
+        Routes.insightsHabits,
+        overrides: [
+          habitsProvider.overrideWith(
+            (ref) async => _habits(
+              afterSalary: (
+                firstWeekPercent: 41,
+                weeks: const [Paise(900), Paise(700), Paise(500), Paise(0)],
+                lastCycleStart: DateTime.utc(2026, 11, 30, 20),
+              ),
+            ),
+          ),
+          patternsProvider.overrideWith((ref) => Stream.value(const [])),
+        ],
+        size: _tall,
+      );
+      tester.semantics.tap(find.semantics.byHint('Opens these payments').last);
+      await tester.pumpAndSettle();
+      expect(_where(tester), contains('from=2026-12-01&to=2026-12-07'));
+      semantics.dispose();
+    });
+
+    shellTest('the save more gauge opens the payments behind the tips', (
+      tester,
+    ) async {
+      SavingsTip tip(String subject, List<int> ids) => SavingsTip(
+        kind: TipKind.foodDelivery,
+        subject: subject,
+        monthlySaving: const Paise(100000),
+        evidenceTxnIds: ids,
+        facts: const {'count': 2, 'totalPaise': 1000},
+      );
+      await _open(
+        tester,
+        '/insights/save',
+        overrides: [
+          savingsReportProvider.overrideWith(
+            (ref) async => SavingsReport(
+              tips: [
+                tip('a', [1, 2]),
+                tip('b', [2, 3]),
+              ],
+              totalMonthly: const Paise(200000),
+              settled: true,
+              savingsRate: 18,
+              couldReach: 26,
+            ),
+          ),
+        ],
+        size: _tall,
+      );
+      await _tapChart(tester, .5, .5);
+      expect(_where(tester), Routes.savePaymentsOf([1, 2, 3]));
     });
 
     shellTest('the compare day card opens the calendar for that day', (

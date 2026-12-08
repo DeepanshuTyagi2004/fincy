@@ -391,7 +391,26 @@ class _SalaryCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: Space.s16),
-          ExcludeSemantics(
+          ChartTap(
+            label: weeks,
+            hint: l10n.chartOpensPayments,
+            semanticAt: (_) => Offset.zero,
+            onTap: (p, size) {
+              final w = slotOf(p.dx, size.width, salary.weeks.length);
+              final start = istNow(salary.lastCycleStart);
+              final first = DateTime.utc(
+                start.year,
+                start.month,
+                start.day + 7 * w,
+              );
+              context.push(
+                Routes.transactionsFiltered(
+                  from: first,
+                  to: DateTime.utc(first.year, first.month, first.day + 6),
+                  spentOnly: true,
+                ),
+              );
+            },
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [

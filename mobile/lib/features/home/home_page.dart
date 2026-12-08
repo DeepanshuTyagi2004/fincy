@@ -393,7 +393,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 Entrance(
                   index: 3,
                   child: RipplePulse(
-                    step: RippleStep.week,
+                    step: RippleStep.calendar,
                     builder: (context, lit) => AnimatedContainer(
                       duration: FincyDurations.m,
                       decoration: BoxDecoration(
