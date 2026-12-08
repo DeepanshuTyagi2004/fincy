@@ -252,11 +252,19 @@ Future<List<ClassInput>> _withGroups(
       ),
     );
   }
-  final found = findLinkedGroups(links);
-  final foundKeys = {for (final f in found) f.memberKey};
   final stored = {
     for (final g in await db.select(db.txnGroups).get()) g.memberKey: g,
   };
+  final clubbed = await _activeClubs(db, stored.values, inputs);
+  final taken = {for (final c in clubbed) ...c.memberIds};
+  // A clubbed group is the user's chosen set (#112): its payments, and only
+  // those, are out of detection, so a payment left out is not offered again
+  // with the same group.
+  final found = findLinkedGroups([
+    for (final l in links)
+      if (!taken.contains(l.id)) l,
+  ]);
+  final foundKeys = {for (final f in found) f.memberKey};
   final stale = [
     for (final g in stored.values)
       if (g.status == groupSuggested && !foundKeys.contains(g.memberKey)) g.id,
@@ -305,19 +313,94 @@ Future<List<ClassInput>> _withGroups(
     final (id, status) = known[g.memberKey]!;
     if (status == groupSeparate) continue;
     for (final txnId in g.memberIds) {
-      marks[txnId] = status != groupClubbed
-          ? GroupMark(id)
-          : txnId == g.anchorId
+      marks[txnId] = GroupMark(id);
+    }
+  }
+  for (final c in clubbed) {
+    for (final txnId in c.memberIds) {
+      marks[txnId] = txnId == c.anchorId
           ? GroupMark(
-              id,
+              c.id,
               role: GroupRole.anchor,
-              amount: g.net,
-              direction: g.netDirection,
+              amount: c.net,
+              direction: c.netDirection,
             )
-          : GroupMark(id, role: GroupRole.member);
+          : GroupMark(c.id, role: GroupRole.member);
     }
   }
   return [for (final i in inputs) i.withGroup(marks[i.id])];
+}
+
+/// A clubbed group that counts now: every one of its payments still counts as
+/// spend or income. One with a payment out (excluded, now a transfer, or
+/// deleted) waits, unmarked, for it to return.
+final class _ActiveClub {
+  const _ActiveClub(
+    this.id,
+    this.memberIds,
+    this.anchorId,
+    this.net,
+    this.netDirection,
+  );
+
+  final int id;
+  final List<int> memberIds;
+  final int anchorId;
+  final Paise net;
+  final Direction netDirection;
+}
+
+Future<List<_ActiveClub>> _activeClubs(
+  FincyDatabase db,
+  Iterable<GroupRow> groups,
+  List<ClassInput> inputs,
+) async {
+  final byId = {for (final i in inputs) i.id: i};
+  final counted = {
+    for (final i in inputs)
+      if (i.direction != Direction.unknown &&
+          switch (effectiveClass(i)) {
+            LedgerClass.spend || LedgerClass.income => true,
+            _ => false,
+          })
+        i.id,
+  };
+  final membersOf = <int, List<int>>{};
+  for (final m in await db.select(db.txnGroupMembers).get()) {
+    membersOf.putIfAbsent(m.groupId, () => []).add(m.txnId);
+  }
+  final clubs = <_ActiveClub>[];
+  for (final g in groups) {
+    final ids = membersOf[g.id] ?? const <int>[];
+    if (g.status != groupClubbed ||
+        ids.length < linkMinMembers ||
+        !ids.every(counted.contains)) {
+      continue;
+    }
+    final members = [for (final id in ids) byId[id]!]
+      ..sort((a, b) {
+        final byTime = a.occurredAt.compareTo(b.occurredAt);
+        return byTime != 0 ? byTime : a.id.compareTo(b.id);
+      });
+    var net = 0;
+    for (final m in members) {
+      net += m.direction == Direction.credit ? m.amount.value : -m.amount.value;
+    }
+    clubs.add(
+      _ActiveClub(
+        g.id,
+        ids,
+        members.first.id,
+        Paise(net.abs()),
+        net > 0
+            ? Direction.credit
+            : net < 0
+            ? Direction.debit
+            : Direction.unknown,
+      ),
+    );
+  }
+  return clubs;
 }
 
 /// The class ingest stored. A guessed read from a sender the bank list does

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -10,12 +11,9 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/entrance.dart';
-import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_card.dart';
+import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/pill.dart';
 import '../../widgets/screen_header.dart';
-import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../transaction/transaction_row.dart';
 import 'link_suggestion_card.dart';
@@ -73,34 +71,22 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final status = group.members.first.groupStatus;
-    final buttons = switch (status) {
-      GroupStatus.suggested => [
-        FincyButton(
-          key: const ValueKey('link-club'),
-          label: l10n.linkedClub,
-          onPressed: () =>
-              answerLink(context, ref, (e) => e.clubGroup(group.id)),
+    final card = switch (status) {
+      GroupStatus.clubbed => _ClubbedCard(group: group, now: now),
+      null => _SeparateCard(group: group, now: now),
+      // A suggestion is the same card as on Home: tick, then Club.
+      GroupStatus.suggested => LinkSuggestionCard(
+        suggestion: group,
+        onClub: (ids) => answerLink(
+          context,
+          ref,
+          (e) => e.clubGroup(group.id, memberTxnIds: ids),
         ),
-        FincyButton(
-          key: const ValueKey('link-keep'),
-          label: l10n.linkedKeepSeparate,
-          kind: FincyButtonKind.secondary,
-          onPressed: () =>
-              answerLink(context, ref, (e) => e.keepSeparate(group.id)),
-        ),
-      ],
-      GroupStatus.clubbed => [
-        FincyButton(
-          key: const ValueKey('link-unclub'),
-          label: l10n.linkedUnclub,
-          kind: FincyButtonKind.secondary,
-          onPressed: () => answerLink(context, ref, (e) => e.unclub(group.id)),
-        ),
-      ],
-      null => const <Widget>[],
+        onKeepSeparate: () =>
+            answerLink(context, ref, (e) => e.keepSeparate(group.id)),
+      ),
     };
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -112,60 +98,209 @@ class _Body extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Entrance(
-            index: 0,
-            child: Column(
-              children: [
-                Text(
-                  group.counterparty,
-                  textAlign: TextAlign.center,
-                  maxLines: Sizes.payeeMaxLines,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleLarge,
-                ),
-                const SizedBox(height: Space.s4),
-                LinkedNetAmount(
-                  net: group.net,
-                  direction: group.netDirection,
-                  size: AmountSize.hero,
-                  alignment: Alignment.center,
-                ),
-                const SizedBox(height: Space.s12),
-                FincyPill(
-                  label: l10n.txnTypeLinked(group.members.length),
-                  icon: Icons.link_rounded,
-                ),
-                if (status != null) ...[
-                  const SizedBox(height: Space.s8),
-                  Text(
-                    status == GroupStatus.clubbed
-                        ? l10n.linkedClubbedNote
-                        : l10n.linkedSuggestedNote,
-                    textAlign: TextAlign.center,
-                    style: text.bodySmall!.copyWith(color: colors.text2),
-                  ),
-                ],
-              ],
+          Entrance(index: 0, child: card),
+          if (status != null) ...[
+            const SizedBox(height: Space.s12),
+            Text(
+              status == GroupStatus.clubbed
+                  ? l10n.linkedClubbedNote
+                  : l10n.linkedSuggestedNote,
+              textAlign: TextAlign.center,
+              style: text.bodySmall!.copyWith(color: context.fincyColors.text2),
             ),
-          ),
-          const SizedBox(height: Space.s24),
-          SectionHeader(title: l10n.linkedPaymentsHeader),
-          FincyCard(
-            padding: const EdgeInsets.symmetric(horizontal: Space.s16),
-            child: Column(
-              children: [
-                for (final m in group.members)
-                  TransactionRow(
-                    key: ValueKey('linked-member-${m.id}'),
-                    entry: ownEntry(m),
-                    now: now,
-                  ),
-              ],
-            ),
-          ),
-          for (final b in buttons) ...[const SizedBox(height: Space.s12), b],
+          ],
         ],
       ),
+    );
+  }
+}
+
+/// A group the user kept separate or unclubbed: its payments, each on its own,
+/// and nothing to answer.
+class _SeparateCard extends StatelessWidget {
+  const _SeparateCard({required this.group, required this.now});
+
+  final LinkSuggestion group;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return LinkCardShell(
+      tag: l10n.txnTypeLinked(group.members.length),
+      title: group.counterparty,
+      semantics: l10n.linkedCardSemantics(
+        group.counterparty,
+        group.members.length,
+      ),
+      children: [
+        LinkRail(
+          rows: [
+            for (final m in group.members)
+              TransactionRow(
+                key: ValueKey('linked-member-${m.id}'),
+                entry: ownEntry(m),
+                now: now,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A clubbed group (#112): every payment as its own row (a tap opens it) with
+/// a button to take it out, the net, Unclub and Add payment.
+class _ClubbedCard extends ConsumerWidget {
+  const _ClubbedCard({required this.group, required this.now});
+
+  final LinkSuggestion group;
+  final DateTime now;
+
+  Set<int> get _ids => {for (final m in group.members) m.id};
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return LinkCardShell(
+      tag: l10n.linkedTagClubbed(
+        group.members.length,
+        linkSpanDays(group.members),
+      ),
+      title: group.counterparty,
+      semantics: l10n.linkedCardSemantics(
+        group.counterparty,
+        group.members.length,
+      ),
+      children: [
+        LinkRail(
+          rows: [
+            for (final m in group.members)
+              Row(
+                children: [
+                  Expanded(
+                    child: TransactionRow(
+                      key: ValueKey('linked-member-${m.id}'),
+                      entry: ownEntry(m),
+                      now: now,
+                    ),
+                  ),
+                  IconButton(
+                    key: ValueKey('link-remove-${m.id}'),
+                    tooltip: l10n.linkedRemovePayment,
+                    constraints: const BoxConstraints(
+                      minWidth: Space.minTarget,
+                      minHeight: Space.minTarget,
+                    ),
+                    icon: Icon(
+                      Icons.close,
+                      size: PatternTokens.closeIconSize + 4,
+                      color: context.fincyColors.text3,
+                    ),
+                    onPressed: () => answerLink(
+                      context,
+                      ref,
+                      (e) => e.editGroup(
+                        group.id,
+                        memberTxnIds: _ids..remove(m.id),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.s12),
+        LinkedNetReadout(net: group.net, direction: group.netDirection),
+        LinkActions(
+          ghost: LinkGhostButton(
+            key: const ValueKey('link-unclub'),
+            label: l10n.linkedUnclub,
+            onTap: () => answerLink(context, ref, (e) => e.unclub(group.id)),
+          ),
+          pill: LinkPillButton(
+            key: const ValueKey('link-add'),
+            label: l10n.linkedAddPayment,
+            icon: Icons.add,
+            onTap: () => _add(context, ref),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _add(BuildContext context, WidgetRef ref) async {
+    final picked = await showFincyBottomSheet<int>(
+      context,
+      title: AppLocalizations.of(context).linkedAddTitle,
+      builder: (_) => _Candidates(groupId: group.id),
+    );
+    if (picked == null || !context.mounted) return;
+    await answerLink(
+      context,
+      ref,
+      (e) => e.editGroup(group.id, memberTxnIds: {..._ids, picked}),
+    );
+  }
+}
+
+/// The payments the sheet offers; a tap returns its id.
+class _Candidates extends ConsumerWidget {
+  const _Candidates({required this.groupId});
+
+  final int groupId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final list = ref.watch(groupCandidatesProvider(groupId)).value;
+    if (list == null) return LoadingState(message: l10n.homeLoading);
+    if (list.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(Space.s16),
+        child: Text(
+          l10n.linkedAddNone,
+          textAlign: TextAlign.center,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium!.copyWith(color: colors.text2),
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (final c in list)
+          Semantics(
+            button: true,
+            label: l10n.linkedAddSemantics,
+            child: InkWell(
+              key: ValueKey('link-candidate-${c.id}'),
+              onTap: () => Navigator.of(context).pop(c.id),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Space.minTarget),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        formatIstDate(c.occurredAt),
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                    const SizedBox(width: Space.s12),
+                    AmountText(
+                      c.amount,
+                      size: AmountSize.small,
+                      sign: c.direction == Direction.credit
+                          ? AmountSign.income
+                          : AmountSign.spend,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

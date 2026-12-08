@@ -50,11 +50,12 @@ class LinkedSuggestionsPage extends ConsumerWidget {
                       itemBuilder: (context, i) {
                         final s = groups[i];
                         return LinkSuggestionCard(
+                          key: ValueKey(s.id),
                           suggestion: s,
-                          onClub: () => answerLink(
+                          onClub: (ids) => answerLink(
                             context,
                             ref,
-                            (e) => e.clubGroup(s.id),
+                            (e) => e.clubGroup(s.id, memberTxnIds: ids),
                           ),
                           onKeepSeparate: () => answerLink(
                             context,

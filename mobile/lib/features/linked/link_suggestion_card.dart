@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,11 +12,439 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_card.dart';
+import '../insights/pattern_rows.dart';
 import 'linked_providers.dart';
 
+/// How many days the payments span, first to last, at least 1.
+int linkSpanDays(List<LedgerEntry> members) {
+  final span = members.last.occurredAt.difference(members.first.occurredAt);
+  return math.max(1, (span.inHours / 24).ceil());
+}
+
+/// Credits minus debits of [members], as a positive amount and its side.
+(Paise, Direction) linkNet(Iterable<LedgerEntry> members) {
+  var net = 0;
+  for (final m in members) {
+    net += m.direction == Direction.credit ? m.amount.value : -m.amount.value;
+  }
+  return (
+    Paise(net.abs()),
+    net > 0
+        ? Direction.credit
+        : net < 0
+        ? Direction.debit
+        : Direction.unknown,
+  );
+}
+
+/// The B3 card of linked payments (#112): dark gradient, corner glow, a lit
+/// link tile, a small capital [tag] over the [title], then [children].
+class LinkCardShell extends StatelessWidget {
+  const LinkCardShell({
+    super.key,
+    required this.tag,
+    required this.title,
+    required this.semantics,
+    required this.children,
+  });
+
+  final String tag;
+  final String title;
+  final String semantics;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      label: semantics,
+      child: PatternSurface(
+        radius: PatternTokens.radius,
+        glow: true,
+        child: Padding(
+          padding: const EdgeInsets.all(Space.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const PatternIconTile(icon: Icons.link_rounded),
+                  const SizedBox(width: Space.s12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tag.toUpperCase(),
+                          style: patternTagStyle(context),
+                        ),
+                        Text(
+                          title,
+                          maxLines: Sizes.payeeMaxLines,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.titleMedium!.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Space.s12),
+              ...children,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The payments as a compact timeline: a thin rail on the left, one row each.
+class LinkRail extends StatelessWidget {
+  const LinkRail({super.key, required this.rows});
+
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      border: Border(
+        left: BorderSide(color: context.fincyColors.line, width: 2),
+      ),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.only(left: Space.s4),
+      child: Column(children: rows),
+    ),
+  );
+}
+
+/// "Net ₹1,400 received", "Net ₹100 paid" or "Settled ₹0", in the linked
+/// colour, under a hairline.
+class LinkedNetReadout extends StatelessWidget {
+  const LinkedNetReadout({
+    super.key,
+    required this.net,
+    required this.direction,
+  });
+
+  final Paise net;
+  final Direction direction;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final amount = formatRupees(net);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.fincyColors.line)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.only(top: Space.s12),
+        child: Text(
+          switch (direction) {
+            Direction.credit => l10n.linkedNetReceived(amount),
+            Direction.debit => l10n.linkedNetPaid(amount),
+            Direction.unknown => l10n.linkedNetSettled(amount),
+          },
+          style: Theme.of(context).textTheme.titleMedium!.copyWith(
+            color: context.fincyColors.txn.linked,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A ghost button: text only, in a 48 dp touch target.
+class LinkGhostButton extends StatelessWidget {
+  const LinkGhostButton({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => PatternTapTarget(
+    label: label,
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.s12),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelLarge!.copyWith(
+          color: context.fincyColors.text2,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    ),
+  );
+}
+
+/// The small accent outline pill. A null [onTap] dims it.
+class LinkPillButton extends StatelessWidget {
+  const LinkPillButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = context.fincyColors.accent;
+    return PatternTapTarget(
+      label: label,
+      onTap: onTap,
+      child: Opacity(
+        opacity: onTap == null ? .4 : 1,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: PatternTokens.yesFill),
+            border: Border.all(
+              color: accent.withValues(alpha: PatternTokens.yesBorder),
+            ),
+            borderRadius: BorderRadius.circular(Radii.pill),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: PatternTokens.buttonSize,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.s12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ExcludeSemantics(
+                    child: Icon(
+                      icon,
+                      size: PatternTokens.closeIconSize,
+                      color: accent,
+                    ),
+                  ),
+                  const SizedBox(width: Space.s4),
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: accent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The ghost button on the left, the pill on the right; they wrap at large
+/// text.
+class LinkActions extends StatelessWidget {
+  const LinkActions({super.key, required this.ghost, required this.pill});
+
+  final Widget ghost;
+  final Widget pill;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.s8),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: Space.s8,
+      runSpacing: Space.s8,
+      children: [ghost, pill],
+    ),
+  );
+}
+
+/// "These look like one payment" (#105, #112): the person, each payment as a
+/// timeline row with a tick, the net of the ticked ones, and Keep separate or
+/// Club N. Untick a payment to leave it out of the club. Shown for the newest
+/// suggestion; [moreCount] others wait behind "+N more".
+class LinkSuggestionCard extends StatefulWidget {
+  const LinkSuggestionCard({
+    super.key,
+    required this.suggestion,
+    required this.onClub,
+    required this.onKeepSeparate,
+    this.moreCount = 0,
+    this.onMore,
+  });
+
+  final LinkSuggestion suggestion;
+
+  /// Called with the ids of the ticked payments (at least two).
+  final void Function(Set<int> chosen) onClub;
+  final VoidCallback onKeepSeparate;
+
+  /// Suggestions beyond this one; "+N more" shows when above zero.
+  final int moreCount;
+  final VoidCallback? onMore;
+
+  @override
+  State<LinkSuggestionCard> createState() => _LinkSuggestionCardState();
+}
+
+class _LinkSuggestionCardState extends State<LinkSuggestionCard> {
+  late Set<int> _chosen = _allIds();
+
+  Set<int> _allIds() => {for (final m in widget.suggestion.members) m.id};
+
+  @override
+  void didUpdateWidget(LinkSuggestionCard old) {
+    super.didUpdateWidget(old);
+    final all = _allIds();
+    // A new set of payments (another group, or one that grew) starts ticked.
+    if (all.length != _chosen.length ||
+        !all.containsAll(old.suggestion.members.map((m) => m.id))) {
+      _chosen = all;
+    }
+  }
+
+  void _toggle(int id) => setState(() {
+    _chosen = _chosen.contains(id)
+        ? ({..._chosen}..remove(id))
+        : {..._chosen, id};
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final s = widget.suggestion;
+    final ticked = [
+      for (final m in s.members)
+        if (_chosen.contains(m.id)) m,
+    ];
+    final (net, direction) = linkNet(ticked);
+    final canClub = ticked.length >= linkMinChosen;
+    return LinkCardShell(
+      tag: l10n.linkedTagSuggested(s.members.length, linkSpanDays(s.members)),
+      title: s.counterparty,
+      semantics: l10n.linkedCardSemantics(s.counterparty, s.members.length),
+      children: [
+        LinkRail(
+          rows: [
+            for (final m in s.members)
+              _MemberRow(
+                key: ValueKey('link-member-${m.id}'),
+                entry: m,
+                ticked: _chosen.contains(m.id),
+                onToggle: () => _toggle(m.id),
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.s12),
+        LinkedNetReadout(net: net, direction: direction),
+        if (!canClub)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s4),
+            child: Text(
+              l10n.linkedPickTwo,
+              style: text.bodySmall!.copyWith(color: colors.text3),
+            ),
+          ),
+        LinkActions(
+          ghost: LinkGhostButton(
+            key: const ValueKey('link-keep'),
+            label: l10n.linkedKeepSeparate,
+            onTap: widget.onKeepSeparate,
+          ),
+          pill: LinkPillButton(
+            key: const ValueKey('link-club'),
+            label: l10n.linkedClubCount(ticked.length),
+            icon: Icons.link_rounded,
+            onTap: canClub ? () => widget.onClub({..._chosen}) : null,
+          ),
+        ),
+        if (widget.moreCount > 0)
+          FincyButton(
+            key: const ValueKey('link-more'),
+            label: l10n.linkedMore(widget.moreCount),
+            kind: FincyButtonKind.text,
+            onPressed: widget.onMore,
+          ),
+      ],
+    );
+  }
+}
+
+/// A payment may only be clubbed with at least one other.
+const linkMinChosen = 2;
+
+/// One timeline row: a tick, the date and the signed amount. An unticked
+/// payment is dimmed: it counts on its own.
+class _MemberRow extends StatelessWidget {
+  const _MemberRow({
+    super.key,
+    required this.entry,
+    required this.ticked,
+    required this.onToggle,
+  });
+
+  final LedgerEntry entry;
+  final bool ticked;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return MergeSemantics(
+      child: InkWell(
+        onTap: onToggle,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.minTarget),
+          child: Row(
+            children: [
+              Checkbox(
+                value: ticked,
+                onChanged: (_) => onToggle(),
+                activeColor: colors.accent,
+                checkColor: colors.onAccent,
+                side: BorderSide(color: colors.text3, width: 1.5),
+              ),
+              Expanded(
+                child: Text(
+                  formatIstDate(entry.occurredAt),
+                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                    color: ticked ? colors.text : colors.text3,
+                  ),
+                ),
+              ),
+              const SizedBox(width: Space.s12),
+              AmountText(
+                entry.amount,
+                size: AmountSize.small,
+                color: ticked ? null : colors.text3,
+                sign: entry.direction == Direction.credit
+                    ? AmountSign.income
+                    : AmountSign.spend,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A group's net as an amount in the linked colour: signed by its direction,
-/// or "Settled · ₹0" when the payments cancel out (#105).
+/// or "Settled · ₹0" when the payments cancel out (#105). The anchor row of a
+/// clubbed group shows it.
 class LinkedNetAmount extends StatelessWidget {
   const LinkedNetAmount({
     super.key,
@@ -46,131 +476,6 @@ class LinkedNetAmount extends StatelessWidget {
   );
 }
 
-/// "These look like one payment" (#105): the person, each payment with its
-/// own signed amount, the net, and Club or Keep separate. Shown for the newest
-/// suggestion; [moreCount] others wait behind "+N more".
-class LinkSuggestionCard extends StatelessWidget {
-  const LinkSuggestionCard({
-    super.key,
-    required this.suggestion,
-    required this.onClub,
-    required this.onKeepSeparate,
-    this.moreCount = 0,
-    this.onMore,
-  });
-
-  final LinkSuggestion suggestion;
-  final VoidCallback onClub;
-  final VoidCallback onKeepSeparate;
-
-  /// Suggestions beyond this one; "+N more" shows when above zero.
-  final int moreCount;
-  final VoidCallback? onMore;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final club = FincyButton(
-      key: const ValueKey('link-club'),
-      label: l10n.linkedClub,
-      onPressed: onClub,
-    );
-    final keep = FincyButton(
-      key: const ValueKey('link-keep'),
-      label: l10n.linkedKeepSeparate,
-      kind: FincyButtonKind.secondary,
-      onPressed: onKeepSeparate,
-    );
-    return Semantics(
-      container: true,
-      label: l10n.linkedCardSemantics(
-        suggestion.counterparty,
-        suggestion.members.length,
-      ),
-      child: FincyCard(
-        padding: FincyCard.inset,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                ExcludeSemantics(
-                  child: Icon(Icons.link_rounded, color: colors.txn.linked),
-                ),
-                const SizedBox(width: Space.s8),
-                Expanded(
-                  child: Text(l10n.linkedCardTitle, style: text.titleMedium),
-                ),
-              ],
-            ),
-            const SizedBox(height: Space.s4),
-            Text(
-              suggestion.counterparty,
-              style: text.bodyMedium!.copyWith(color: colors.text2),
-            ),
-            const SizedBox(height: Space.s12),
-            for (final m in suggestion.members)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Space.s4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        formatIstDate(m.occurredAt),
-                        style: text.bodyMedium!.copyWith(color: colors.text2),
-                      ),
-                    ),
-                    const SizedBox(width: Space.s12),
-                    AmountText(
-                      m.amount,
-                      size: AmountSize.small,
-                      sign: m.direction == Direction.credit
-                          ? AmountSign.income
-                          : AmountSign.spend,
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: Space.s8),
-            Row(
-              children: [
-                Expanded(child: Text(l10n.linkedNet, style: text.titleSmall)),
-                const SizedBox(width: Space.s12),
-                LinkedNetAmount(
-                  net: suggestion.net,
-                  direction: suggestion.netDirection,
-                ),
-              ],
-            ),
-            const SizedBox(height: Space.s16),
-            if (stackButtons(context)) ...[
-              club,
-              const SizedBox(height: Space.s12),
-              keep,
-            ] else
-              Row(
-                children: [
-                  Expanded(child: club),
-                  const SizedBox(width: Space.s12),
-                  Expanded(child: keep),
-                ],
-              ),
-            if (moreCount > 0)
-              FincyButton(
-                key: const ValueKey('link-more'),
-                label: l10n.linkedMore(moreCount),
-                kind: FincyButtonKind.text,
-                onPressed: onMore,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// The newest suggestion as a [LinkSuggestionCard] wired to the engine, with
 /// "+N more" opening the list; nothing at all while there is none (#105).
 class LinkSuggestionSection extends ConsumerWidget {
@@ -193,7 +498,11 @@ class LinkSuggestionSection extends ConsumerWidget {
           suggestion: s,
           moreCount: all.length - 1,
           onMore: () => context.push(Routes.linked),
-          onClub: () => answerLink(context, ref, (e) => e.clubGroup(s.id)),
+          onClub: (ids) => answerLink(
+            context,
+            ref,
+            (e) => e.clubGroup(s.id, memberTxnIds: ids),
+          ),
           onKeepSeparate: () =>
               answerLink(context, ref, (e) => e.keepSeparate(s.id)),
         ),

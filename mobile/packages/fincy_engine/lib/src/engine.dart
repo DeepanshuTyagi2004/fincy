@@ -6,6 +6,7 @@ import 'package:meta/meta.dart';
 
 import 'budgets/budgets.dart' as budgets_;
 import 'classify/classifier.dart';
+import 'classify/linked_groups.dart' show linkMaxSpan, linkMinMembers;
 import 'classify/merchants.dart';
 import 'classify/transfers.dart';
 import 'domain/money.dart';
@@ -717,8 +718,110 @@ final class FincyEngine {
   }
 
   /// Counts the group's net once: the earliest payment carries it and the
-  /// rest leave every total. Throws [ArgumentError] for an unknown [id].
-  Future<void> clubGroup(int id) => _answerGroup(id, groupClubbed);
+  /// rest leave every total. With [memberTxnIds] only those payments are
+  /// clubbed (at least two, all from the group); the others count on their
+  /// own and the chosen set is what the user's answer remembers (#112).
+  /// Throws [ArgumentError] for an unknown [id] or a bad set.
+  Future<void> clubGroup(int id, {Set<int>? memberTxnIds}) async {
+    if (memberTxnIds == null) return _answerGroup(id, groupClubbed);
+    final members = await _memberIds(id);
+    if (!members.containsAll(memberTxnIds) ||
+        memberTxnIds.length < linkMinMembers) {
+      throw ArgumentError.value(memberTxnIds, 'memberTxnIds', 'not a subset');
+    }
+    await _setMembers(id, memberTxnIds);
+    await _answerGroup(id, groupClubbed);
+  }
+
+  /// Replaces the payments of a clubbed group: remove some, or add others
+  /// (see [groupCandidates]); the net is counted again. Fewer than two left
+  /// unclubs it. Throws [ArgumentError] for a group that is not clubbed or a
+  /// payment that does not exist.
+  Future<void> editGroup(int id, {required Set<int> memberTxnIds}) async {
+    final row = await (_db.select(
+      _db.txnGroups,
+    )..where((g) => g.id.equals(id))).getSingleOrNull();
+    if (row?.status != groupClubbed) {
+      throw ArgumentError.value(id, 'id', 'not a clubbed group');
+    }
+    if (memberTxnIds.length < linkMinMembers) return unclub(id);
+    final known = await (_db.select(
+      _db.transactions,
+    )..where((t) => t.id.isIn(memberTxnIds))).get();
+    if (known.length != memberTxnIds.length) {
+      throw ArgumentError.value(memberTxnIds, 'memberTxnIds', 'unknown');
+    }
+    await _setMembers(id, memberTxnIds);
+    await reclassify();
+  }
+
+  /// Payments [editGroup] can add to group [id]: the same person, within 7
+  /// days of its first or last payment, counting as spend or income and not
+  /// in a clubbed group. Oldest first; empty for an unknown id.
+  Future<List<LedgerEntry>> groupCandidates(int id) async {
+    final memberIds = await _memberIds(id);
+    if (memberIds.isEmpty) return const [];
+    final all = await _db.classifiedTransactions();
+    final members = [
+      for (final r in all)
+        if (memberIds.contains(r.$1.id)) r.$1,
+    ];
+    final key = _payeeKey(members.first);
+    final times = [for (final m in members) m.occurredAt.toUtc()]..sort();
+    final from = times.first.subtract(linkMaxSpan);
+    final to = times.last.add(linkMaxSpan);
+    final rows = [
+      for (final r in all)
+        if (!memberIds.contains(r.$1.id) &&
+            _payeeKey(r.$1) == key &&
+            !r.$1.occurredAt.isBefore(from) &&
+            !r.$1.occurredAt.isAfter(to) &&
+            r.$2?.groupRole == null)
+          r,
+    ]..sort((a, b) => a.$1.occurredAt.compareTo(b.$1.occurredAt));
+    final entries = await _entriesOf(rows, original: true);
+    return [
+      for (final e in entries)
+        if (e.ledgerClass == LedgerClass.spend ||
+            e.ledgerClass == LedgerClass.income)
+          e,
+    ];
+  }
+
+  String? _payeeKey(TxnRow t) =>
+      payeeKeyOf(upiId: t.upiId, counterparty: t.counterparty);
+
+  Future<Set<int>> _memberIds(int id) async => {
+    ...await (_db.select(
+      _db.txnGroupMembers,
+    )..where((m) => m.groupId.equals(id))).map((m) => m.txnId).get(),
+  };
+
+  /// Stores [ids] as the group's members and its key. An older answer with
+  /// the same set is replaced by this one.
+  Future<void> _setMembers(int id, Set<int> ids) async {
+    final sorted = ids.toList()..sort();
+    final key = sorted.join(',');
+    await _db.transaction(() async {
+      final clash = await (_db.select(
+        _db.txnGroups,
+      )..where((g) => g.memberKey.equals(key) & g.id.equals(id).not())).get();
+      final gone = [for (final g in clash) g.id];
+      await (_db.delete(_db.txnGroups)..where((g) => g.id.isIn(gone))).go();
+      await (_db.delete(
+        _db.txnGroupMembers,
+      )..where((m) => m.groupId.isIn([...gone, id]))).go();
+      await (_db.update(_db.txnGroups)..where((g) => g.id.equals(id))).write(
+        TxnGroupsCompanion(memberKey: Value(key)),
+      );
+      await _db.batch(
+        (b) => b.insertAll(_db.txnGroupMembers, [
+          for (final t in sorted)
+            TxnGroupMembersCompanion.insert(groupId: id, txnId: t),
+        ]),
+      );
+    });
+  }
 
   /// Counts every payment of the group on its own, and never asks about this
   /// set of payments again. A new payment with the same person is a new set.

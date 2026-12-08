@@ -4,6 +4,7 @@ import 'package:fincy/features/linked/linked_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/insights/insights_page.dart';
+import 'package:fincy/features/insights/top_spends.dart';
 import 'package:fincy/features/linked/link_suggestion_card.dart';
 import 'package:fincy/features/linked/linked_group_page.dart';
 import 'package:fincy/features/linked/linked_suggestions_page.dart';
@@ -24,6 +25,29 @@ const _tall = Size(390, 2400);
 List<IncomingSms> _chain() => [
   fixtureSms('slice_upi_sent', receivedAt: DateTime.utc(2026, 12, 5, 6)),
   fixtureSms('icici_upi_credit', receivedAt: DateTime.utc(2026, 12, 5, 9)),
+];
+
+const _otherRefs = {
+  '400000000003': '400000000203',
+  '400000000012': '400000000212',
+};
+
+/// A third payment of the same chain, within the same day.
+List<IncomingSms> _third() => [
+  fixtureSms(
+    'icici_upi_credit',
+    receivedAt: DateTime.utc(2026, 12, 5, 12),
+    rename: _otherRefs,
+  ),
+];
+
+/// A payment with Ravi 4 days after the chain: near, but a group of its own.
+List<IncomingSms> _later() => [
+  fixtureSms(
+    'slice_upi_sent',
+    receivedAt: DateTime.utc(2026, 12, 9, 6),
+    rename: _otherRefs,
+  ),
 ];
 
 /// A second chain with another person, so two suggestions wait.
@@ -92,7 +116,7 @@ LinkSuggestion _suggestion({
 Future<void> _card(
   WidgetTester tester,
   LinkSuggestion s, {
-  VoidCallback? onClub,
+  void Function(Set<int>)? onClub,
   VoidCallback? onKeep,
   int more = 0,
   VoidCallback? onMore,
@@ -105,7 +129,7 @@ Future<void> _card(
     body: SingleChildScrollView(
       child: LinkSuggestionCard(
         suggestion: s,
-        onClub: onClub ?? () {},
+        onClub: onClub ?? (_) {},
         onKeepSeparate: onKeep ?? () {},
         moreCount: more,
         onMore: onMore,
@@ -138,19 +162,81 @@ void main() {
   group('suggestion card', () {
     testWidgets('suggestion card lists members and net', (tester) async {
       await _card(tester, _suggestion());
-      expect(_text('These look like one payment'), findsOneWidget);
+      expect(_text('LINKED? · 2 PAYMENTS · 1 DAY'), findsOneWidget);
       expect(_text('Ravi Kumar'), findsOneWidget);
       expect(_text('5 Dec 2026'), findsNWidgets(2));
       expect(_text('−₹600'), findsOneWidget);
       expect(_text('+₹500'), findsOneWidget);
-      expect(_text('Net'), findsOneWidget);
-      expect(_text('−₹100'), findsOneWidget);
+      expect(_text('Net ₹100 paid'), findsOneWidget);
+      expect(_text('Club 2'), findsOneWidget);
       expect(find.byKey(const ValueKey('link-more')), findsNothing);
+    });
+
+    testWidgets('a net received reads received', (tester) async {
+      await _card(tester, _suggestion(out: 50000, back: 60000));
+      expect(_text('Net ₹100 received'), findsOneWidget);
+    });
+
+    testWidgets('unticking a payment drops it from the net and the count', (
+      tester,
+    ) async {
+      final calls = <Set<int>>[];
+      await _card(tester, _suggestion(), onClub: calls.add);
+      await tester.tap(find.byKey(const ValueKey('link-member-2')));
+      await tester.pump();
+      expect(_text('Net ₹600 paid'), findsOneWidget);
+      expect(_text('Club 1'), findsOneWidget);
+      expect(_text('Keep at least 2 payments ticked to club them.'), findsOne);
+      // Under two ticked, Club does nothing.
+      await tester.tap(find.byKey(const ValueKey('link-club')));
+      expect(calls, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('link-member-2')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('link-club')));
+      expect(calls, [
+        {1, 2},
+      ]);
+    });
+
+    testWidgets('club passes only the ticked payments', (tester) async {
+      final s = _suggestion();
+      final three = LinkSuggestion(
+        id: s.id,
+        counterparty: s.counterparty,
+        members: [
+          ...s.members,
+          LedgerEntry(
+            id: 3,
+            amount: const Paise(50000),
+            direction: Direction.credit,
+            ledgerClass: LedgerClass.income,
+            occurredAt: DateTime.utc(2026, 12, 6, 9),
+            bank: 'HDFC',
+            method: PaymentMethod.upi,
+            counterparty: s.counterparty,
+          ),
+        ],
+        net: const Paise(40000),
+        netDirection: Direction.credit,
+      );
+      final calls = <Set<int>>[];
+      await _card(tester, three, onClub: calls.add);
+      expect(_text('LINKED? · 3 PAYMENTS · 2 DAYS'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('link-member-3')));
+      await tester.pump();
+      expect(_text('Net ₹100 paid'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('link-club')));
+      expect(calls, [
+        {1, 2},
+      ]);
+      // A refreshed suggestion with new members ticks them all again.
+      await _card(tester, _suggestion(), onClub: calls.add);
+      expect(_text('Club 2'), findsOneWidget);
     });
 
     testWidgets('a zero net reads Settled', (tester) async {
       await _card(tester, _suggestion(back: 60000));
-      expect(_text('Settled · ₹0'), findsOneWidget);
+      expect(_text('Settled ₹0'), findsOneWidget);
     });
 
     testWidgets('Club and Keep separate call back; +N more shows', (
@@ -160,7 +246,7 @@ void main() {
       await _card(
         tester,
         _suggestion(),
-        onClub: () => calls.add('club'),
+        onClub: (_) => calls.add('club'),
         onKeep: () => calls.add('keep'),
         more: 2,
         onMore: () => calls.add('more'),
@@ -197,13 +283,13 @@ void main() {
       final engine = await openEngine(tester, messages: _chain());
       await pumpApp(tester, engine, size: _tall);
       expect(find.byType(HomePage), findsOneWidget);
-      expect(_text('These look like one payment'), findsOneWidget);
+      expect(find.byType(LinkSuggestionCard), findsOneWidget);
       // Both payments count on their own, each with a chip.
       expect(find.byKey(const ValueKey('linked-chip')), findsNWidgets(2));
 
       await _answer(tester, find.byKey(const ValueKey('link-club')));
       await tester.pumpAndSettle();
-      expect(_text('These look like one payment'), findsNothing);
+      expect(find.byType(LinkSuggestionCard), findsNothing);
       expect(find.byKey(const ValueKey('linked-chip')), findsNothing);
       // The members left the list: one linked row with the net.
       expect(find.byType(TransactionRow), findsOneWidget);
@@ -218,12 +304,14 @@ void main() {
       await pumpApp(tester, engine, size: _tall);
       await _answer(tester, find.byKey(const ValueKey('link-keep')));
       await tester.pumpAndSettle();
-      expect(_text('These look like one payment'), findsNothing);
+      expect(find.byType(LinkSuggestionCard), findsNothing);
       expect(find.byKey(const ValueKey('linked-chip')), findsNothing);
       expect(find.byType(TransactionRow), findsNWidgets(2));
     });
 
-    shellTest('Insights shows the card too', (tester) async {
+    shellTest('Insights shows the card below Top spends, not at the top', (
+      tester,
+    ) async {
       final engine = await openEngine(tester, messages: _chain());
       await pumpApp(
         tester,
@@ -232,7 +320,19 @@ void main() {
         initialLocation: Routes.insights,
       );
       expect(find.byType(InsightsPage), findsOneWidget);
-      expect(_text('These look like one payment'), findsOneWidget);
+      final card = find.byType(LinkSuggestionCard);
+      expect(card, findsOneWidget);
+      // Top spends live in SpendInsights; the card sits right under it.
+      final spends = find.byType(SpendInsights);
+      expect(spends, findsOneWidget);
+      expect(
+        tester.getTopLeft(card).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(spends).dy),
+      );
+      expect(
+        tester.getTopLeft(card).dy,
+        greaterThan(tester.getTopLeft(find.text('Insights').first).dy),
+      );
     });
 
     shellTest('no suggestion, no card', (tester) async {
@@ -447,6 +547,147 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('link-unclub')), findsOneWidget);
     });
+
+    shellTest('club only the ticked payments (a third one stays out)', (
+      tester,
+    ) async {
+      final engine = await openEngine(
+        tester,
+        messages: [..._chain(), ..._third()],
+      );
+      await pumpApp(tester, engine, size: _tall);
+      expect(_text('LINKED? · 3 PAYMENTS · 1 DAY'), findsOneWidget);
+      // The newest payment (the last row) is left out.
+      await tester.tap(find.byType(Checkbox).last);
+      await tester.pump();
+      expect(_text('Club 2'), findsOneWidget);
+      await _answer(tester, find.byKey(const ValueKey('link-club')));
+      await tester.pumpAndSettle();
+      expect(find.byType(LinkSuggestionCard), findsNothing);
+      // The linked row, and the left-out payment on its own.
+      expect(_linkedRow, findsOneWidget);
+      expect(find.byType(TransactionRow), findsNWidgets(2));
+    });
+
+    shellTest('suggested group page: untick below two disables Club', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: _chain());
+      final id = (await tester.runAsync(
+        () => engine.watchLinkSuggestions().first,
+      ))!.single.id;
+      await pumpApp(
+        tester,
+        engine,
+        size: _tall,
+        initialLocation: Routes.linkedGroupOf(id),
+      );
+      await tester.tap(find.byType(Checkbox).first);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('link-club')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('link-unclub')), findsNothing);
+      expect(find.byKey(const ValueKey('link-club')), findsOneWidget);
+    });
+
+    Future<int> clubbedGroupId(WidgetTester tester, FincyEngine engine) async {
+      final id = (await tester.runAsync(
+        () => engine.watchLinkSuggestions().first,
+      ))!.single.id;
+      await tester.runAsync(() => engine.clubGroup(id));
+      return id;
+    }
+
+    shellTest('clubbed group: remove down to one payment unclubs', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: _chain());
+      final id = await clubbedGroupId(tester, engine);
+      final detail = (await tester.runAsync(() => engine.groupDetail(id)))!;
+      await pumpApp(
+        tester,
+        engine,
+        size: _tall,
+        initialLocation: Routes.linkedGroupOf(id),
+      );
+      expect(_text('LINKED · 2 PAYMENTS · 1 DAY'), findsOneWidget);
+      expect(_text('Net ₹100 paid'), findsOneWidget);
+      await _answer(
+        tester,
+        find.byKey(ValueKey('link-remove-${detail.members.first.id}')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('link-unclub')), findsNothing);
+      expect(find.byKey(const ValueKey('link-remove-1')), findsNothing);
+      expect(find.byType(TransactionRow), findsNWidgets(2));
+    });
+
+    shellTest('clubbed group: add a nearby payment', (tester) async {
+      final engine = await openEngine(
+        tester,
+        messages: [..._chain(), ..._later()],
+      );
+      final id = await clubbedGroupId(tester, engine);
+      await pumpApp(
+        tester,
+        engine,
+        size: _tall,
+        initialLocation: Routes.linkedGroupOf(id),
+      );
+      expect(find.byType(TransactionRow), findsNWidgets(2));
+      await tester.tap(find.byKey(const ValueKey('link-add')));
+      await tester.pumpAndSettle();
+      expect(_text('Add a payment'), findsOneWidget);
+      final candidate = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('link-candidate-'),
+      );
+      expect(candidate, findsOneWidget);
+      await _answer(tester, candidate);
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionRow), findsNWidgets(3));
+      expect(_text('LINKED · 3 PAYMENTS · 4 DAYS'), findsOneWidget);
+      expect(_text('Net ₹700 paid'), findsOneWidget);
+    });
+
+    shellTest('clubbed group: nothing to add says so', (tester) async {
+      final engine = await openEngine(tester, messages: _chain());
+      final id = await clubbedGroupId(tester, engine);
+      await pumpApp(
+        tester,
+        engine,
+        size: _tall,
+        initialLocation: Routes.linkedGroupOf(id),
+      );
+      await tester.tap(find.byKey(const ValueKey('link-add')));
+      await tester.pumpAndSettle();
+      expect(
+        _text('No other payment with this person within 7 days.'),
+        findsOneWidget,
+      );
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      shellTest('suggested group page at text ${scale}x on 320 dp, light', (
+        tester,
+      ) async {
+        final engine = await openEngine(tester, messages: _chain());
+        final id = (await tester.runAsync(
+          () => engine.watchLinkSuggestions().first,
+        ))!.single.id;
+        await pumpApp(
+          tester,
+          engine,
+          dark: false,
+          textScale: scale,
+          size: smallPhone,
+          initialLocation: Routes.linkedGroupOf(id),
+        );
+        expect(find.byType(LinkSuggestionCard), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     for (final scale in [1.0, 2.0]) {
       shellTest('group page at text ${scale}x on 320 dp, light', (

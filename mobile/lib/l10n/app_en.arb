@@ -5279,14 +5279,6 @@
   "@linkedChip": {
     "description": "Small chip on a payment Fincy thinks belongs to a group of linked payments."
   },
-  "linkedCardTitle": "These look like one payment",
-  "@linkedCardTitle": {
-    "description": "Title of the card that suggests clubbing payments with one person."
-  },
-  "linkedNet": "Net",
-  "@linkedNet": {
-    "description": "Label before the net amount of a group of linked payments."
-  },
   "linkedClub": "Club",
   "@linkedClub": {
     "description": "Button that counts a group of linked payments once, as its net."
@@ -5324,10 +5316,6 @@
   "@linkedGroupTitle": {
     "description": "Title of the screen for one group of linked payments and of the list of suggestions."
   },
-  "linkedPaymentsHeader": "Payments",
-  "@linkedPaymentsHeader": {
-    "description": "Heading above the payments of a linked group."
-  },
   "linkedSuggestedNote": "Counted on their own until you decide.",
   "@linkedSuggestedNote": {
     "description": "Note on the group screen while the group is only a suggestion."
@@ -5347,5 +5335,89 @@
   "linkedNotFoundMessage": "This group of payments is gone.",
   "@linkedNotFoundMessage": {
     "description": "Message of the screen for a group that no longer exists."
+  },
+  "linkedTagSuggested": "Linked? · {count} payments · {days, plural, =1{1 day} other{{days} days}}",
+  "@linkedTagSuggested": {
+    "description": "Small capital tag on a suggested group of linked payments: how many payments and over how many days. Shown in capitals.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedTagClubbed": "Linked · {count} payments · {days, plural, =1{1 day} other{{days} days}}",
+  "@linkedTagClubbed": {
+    "description": "Small capital tag on a clubbed group of linked payments: how many payments and over how many days. Shown in capitals.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedNetReceived": "Net {amount} received",
+  "@linkedNetReceived": {
+    "description": "Net readout of linked payments when more came in than went out.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedNetPaid": "Net {amount} paid",
+  "@linkedNetPaid": {
+    "description": "Net readout of linked payments when more went out than came in.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedNetSettled": "Settled {amount}",
+  "@linkedNetSettled": {
+    "description": "Net readout of linked payments that cancel out; the amount is zero.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedClubCount": "Club {count}",
+  "@linkedClubCount": {
+    "description": "Button that clubs the chosen payments of a suggested group; the number is how many are chosen.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedPickTwo": "Keep at least 2 payments ticked to club them.",
+  "@linkedPickTwo": {
+    "description": "Hint on the suggestion card when fewer than two payments are ticked."
+  },
+  "linkedAddPayment": "Add payment",
+  "@linkedAddPayment": {
+    "description": "Button on a clubbed group that adds a nearby payment with the same person."
+  },
+  "linkedAddTitle": "Add a payment",
+  "@linkedAddTitle": {
+    "description": "Title of the sheet that lists nearby payments with the same person."
+  },
+  "linkedAddNone": "No other payment with this person within 7 days.",
+  "@linkedAddNone": {
+    "description": "Message in the add-payment sheet when there is nothing to add."
+  },
+  "linkedRemovePayment": "Remove from group",
+  "@linkedRemovePayment": {
+    "description": "Spoken label of the button that takes one payment out of a clubbed group."
+  },
+  "linkedAddSemantics": "Add this payment to the group",
+  "@linkedAddSemantics": {
+    "description": "Spoken label of a payment in the add-payment sheet."
   }
 }

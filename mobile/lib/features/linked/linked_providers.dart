@@ -22,6 +22,16 @@ final linkedGroupProvider = FutureProvider.family<LinkSuggestion?, int>((
   return ref.watch(engineProvider).groupDetail(id);
 });
 
+/// Payments the user can add to a clubbed group: the same person within 7
+/// days (#112). Read again whenever the ledger changes.
+final groupCandidatesProvider = FutureProvider.family<List<LedgerEntry>, int>((
+  ref,
+  id,
+) {
+  ref.watch(ledgerProvider);
+  return ref.watch(engineProvider).groupCandidates(id);
+});
+
 /// How many payments each clubbed group holds, by group id.
 Map<int, int> linkedCounts(Iterable<LedgerEntry> entries) {
   final counts = <int, int>{};

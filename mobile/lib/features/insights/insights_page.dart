@@ -72,9 +72,6 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const LinkSuggestionSection(
-            padding: EdgeInsets.only(bottom: Space.s16),
-          ),
           Entrance(
             index: 0,
             // The month pill ends flush right; it gets at most its share of
@@ -241,6 +238,10 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               const SizedBox(height: Space.s16),
               const Entrance(index: 5, child: SpendInsights()),
             ],
+            // Directly below Top spends (owner feedback, #112).
+            const LinkSuggestionSection(
+              padding: EdgeInsets.only(top: Space.s16),
+            ),
             const SizedBox(height: Space.s24),
             const Entrance(index: 6, child: EntryTiles()),
           ],

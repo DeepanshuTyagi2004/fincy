@@ -6902,18 +6902,6 @@ abstract class AppLocalizations {
   /// **'Linked?'**
   String get linkedChip;
 
-  /// Title of the card that suggests clubbing payments with one person.
-  ///
-  /// In en, this message translates to:
-  /// **'These look like one payment'**
-  String get linkedCardTitle;
-
-  /// Label before the net amount of a group of linked payments.
-  ///
-  /// In en, this message translates to:
-  /// **'Net'**
-  String get linkedNet;
-
   /// Button that counts a group of linked payments once, as its net.
   ///
   /// In en, this message translates to:
@@ -6950,12 +6938,6 @@ abstract class AppLocalizations {
   /// **'Linked payments'**
   String get linkedGroupTitle;
 
-  /// Heading above the payments of a linked group.
-  ///
-  /// In en, this message translates to:
-  /// **'Payments'**
-  String get linkedPaymentsHeader;
-
   /// Note on the group screen while the group is only a suggestion.
   ///
   /// In en, this message translates to:
@@ -6985,6 +6967,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This group of payments is gone.'**
   String get linkedNotFoundMessage;
+
+  /// Small capital tag on a suggested group of linked payments: how many payments and over how many days. Shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked? · {count} payments · {days, plural, =1{1 day} other{{days} days}}'**
+  String linkedTagSuggested(int count, int days);
+
+  /// Small capital tag on a clubbed group of linked payments: how many payments and over how many days. Shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked · {count} payments · {days, plural, =1{1 day} other{{days} days}}'**
+  String linkedTagClubbed(int count, int days);
+
+  /// Net readout of linked payments when more came in than went out.
+  ///
+  /// In en, this message translates to:
+  /// **'Net {amount} received'**
+  String linkedNetReceived(String amount);
+
+  /// Net readout of linked payments when more went out than came in.
+  ///
+  /// In en, this message translates to:
+  /// **'Net {amount} paid'**
+  String linkedNetPaid(String amount);
+
+  /// Net readout of linked payments that cancel out; the amount is zero.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled {amount}'**
+  String linkedNetSettled(String amount);
+
+  /// Button that clubs the chosen payments of a suggested group; the number is how many are chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Club {count}'**
+  String linkedClubCount(int count);
+
+  /// Hint on the suggestion card when fewer than two payments are ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep at least 2 payments ticked to club them.'**
+  String get linkedPickTwo;
+
+  /// Button on a clubbed group that adds a nearby payment with the same person.
+  ///
+  /// In en, this message translates to:
+  /// **'Add payment'**
+  String get linkedAddPayment;
+
+  /// Title of the sheet that lists nearby payments with the same person.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a payment'**
+  String get linkedAddTitle;
+
+  /// Message in the add-payment sheet when there is nothing to add.
+  ///
+  /// In en, this message translates to:
+  /// **'No other payment with this person within 7 days.'**
+  String get linkedAddNone;
+
+  /// Spoken label of the button that takes one payment out of a clubbed group.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from group'**
+  String get linkedRemovePayment;
+
+  /// Spoken label of a payment in the add-payment sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this payment to the group'**
+  String get linkedAddSemantics;
 }
 
 class _AppLocalizationsDelegate
