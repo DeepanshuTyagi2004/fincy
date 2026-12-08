@@ -34,4 +34,30 @@ void main() {
       expect(find.text('Wednesday, 9 December'), findsOneWidget);
     });
   }
+
+  shellTest('d=31 in February selects nothing', (tester) async {
+    final engine = await openEngine(tester, messages: sampleMessages);
+    await pumpApp(
+      tester,
+      engine,
+      initialLocation: '/calendar?m=2026-02&d=31',
+    );
+    expect(find.text('February 2026'), findsOneWidget);
+    expect(find.textContaining('31 February'), findsNothing);
+    expect(find.textContaining('March'), findsNothing);
+  });
+
+  shellTest('d=0 selects nothing', (tester) async {
+    final engine = await openEngine(tester, messages: sampleMessages);
+    await pumpApp(tester, engine, initialLocation: '/calendar?m=2026-02&d=0');
+    expect(find.text('February 2026'), findsOneWidget);
+    expect(find.textContaining('Sunday'), findsNothing);
+    expect(find.textContaining(', 0 '), findsNothing);
+  });
+
+  shellTest('year 0000 falls back to the current month', (tester) async {
+    final engine = await openEngine(tester, messages: sampleMessages);
+    await pumpApp(tester, engine, initialLocation: '/calendar?m=0000-05');
+    expect(find.text('December 2026'), findsOneWidget);
+  });
 }

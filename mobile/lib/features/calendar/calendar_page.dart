@@ -67,7 +67,15 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     // the opened one when a link points past it.
     _last = opened > _current ? opened : _current;
     _pages = PageController(initialPage: CalendarTokens.monthsBack);
-    _selected = widget.day ?? (opened == _current ? now.day : null);
+    // A link day outside the opened month (31 February, 0) selects nothing.
+    final days = DateUtils.getDaysInMonth(
+      opened ~/ DateTime.monthsPerYear,
+      opened % DateTime.monthsPerYear + 1,
+    );
+    final linked = widget.day;
+    _selected = linked == null
+        ? (opened == _current ? now.day : null)
+        : (linked >= 1 && linked <= days ? linked : null);
   }
 
   @override
