@@ -63,6 +63,8 @@ Prototype design gaps left open (also in `docs/design/fincy-theme/README.md` "St
 
 ## Waiting on owner
 
+- **Merchant logos (#101):** brand logos are third parties' trademarks. Fincy bundles them with the app (never fetched per user, which would send SMS-derived data off the phone). Add licensed logo files to `mobile/assets/merchants/logos/<merchant-id>.png` (or approve a licensed logo source); until then merchants show their initial on their brand colour.
+
 Proposals and questions that need an owner decision. Once decided, move the result to `DECISIONS.md` and remove it here.
 - **Setu UPI Insights inquiry:** send the sales inquiry and report the answer (pricing, consent flow, coverage). The categorisation plan depends on it.
 - **Branch `chore/remove-scan-to-pay`:** OK to push, open the PR and merge after the final review.

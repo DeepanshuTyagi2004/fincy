@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recent transactions, colour coded</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#08080A}
+a{color:#F4F4F5;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 900px; box-sizing: border-box; padding: 40px 20px; background: #08080A; color: #F4F4F5; font-family: Geist, Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; align-items: baseline; justify-content: space-between">
+    <h2 style="margin: 0; font-size: 20px; font-weight: 600">Recent</h2>
+    <span style="font-size: 15px; color: #A1A1AA">See all</span>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+    <sc-for list="{{legend}}" as="l" hint-placeholder-count="5">
+      <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #A1A1AA; padding: 5px 10px; border-radius: 999px; background: #111113; border: 1px solid rgba(255,255,255,.06)"><span style="width: 8px; height: 8px; border-radius: 999px; background: {{l.c}}"></span>{{l.label}}</span>
+    </sc-for>
+  </div>
+  <div style="display: flex; flex-direction: column">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+      <a href="#" style="display: flex; align-items: center; gap: 14px; min-height: 76px">
+        <span style="width: 54px; height: 54px; flex: none; border-radius: 999px; background: {{r.tileBg}}; border: {{r.tileRing}}; color: {{r.tileFg}}; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 600; box-shadow: {{r.glow}}">
+          <sc-if value="{{r.icon}}" hint-placeholder-val="{{ false }}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.path}}"></path></svg>
+          </sc-if>
+          <sc-if value="{{r.letter}}" hint-placeholder-val="{{ true }}">{{r.mono}}</sc-if>
+        </span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 16.5px; font-weight: 500">{{r.name}}</span>
+          <span style="display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: #A1A1AA">
+            <span style="color: {{r.typeColor}}; font-weight: 500">{{r.type}}</span><span>· {{r.when}}</span>
+          </span>
+        </span>
+        <span style="font-size: 16.5px; font-weight: 600; color: {{r.amtColor}}">{{r.amt}}</span>
+      </a>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const spend = '#E4E4E7', income = '#5CC8B2', transfer = '#9AA8FF', bill = '#F2B866', check = '#FF9F6B';
+    const neutralTile = 'radial-gradient(circle at 50% 30%, #1A1A1D, #0D0D0F)';
+    const ring = (c) => '1px solid ' + c;
+    const swap = 'M7 7h11l-3-3M17 17H6l3 3';
+    const card = 'M3 7h18v10H3zM3 11h18';
+    const q = 'M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01';
+    const rows = [
+      { name: 'Swiggy', type: 'Food', typeColor: spend, when: '6 Dec', amt: '₹189', amtColor: spend, letter: true, icon: false, mono: 'S', tileBg: '#FC8019', tileFg: '#FFFFFF', tileRing: '0', glow: '0 0 18px rgba(252,128,25,.25)' },
+      { name: 'Mr Deepanshu Tyagi', type: 'Self-transfer', typeColor: transfer, when: '7 Dec', amt: '↔ ₹6,000', amtColor: transfer, letter: false, icon: true, path: swap, tileBg: 'rgba(154,168,255,.12)', tileFg: transfer, tileRing: ring('rgba(154,168,255,.5)'), glow: 'none' },
+      { name: 'HDFC card bill', type: 'Card bill', typeColor: bill, when: '7 Dec', amt: '₹6,177', amtColor: bill, letter: false, icon: true, path: card, tileBg: 'rgba(242,184,102,.12)', tileFg: bill, tileRing: ring('rgba(242,184,102,.5)'), glow: 'none' },
+      { name: 'Aditya Sharma', type: 'Received', typeColor: income, when: '7 Dec', amt: '+₹600', amtColor: income, letter: true, icon: false, mono: 'AS', tileBg: 'rgba(92,200,178,.12)', tileFg: income, tileRing: ring('rgba(92,200,178,.5)'), glow: 'none' },
+      { name: 'Blinkit', type: 'Groceries', typeColor: spend, when: '5 Dec', amt: '₹420', amtColor: spend, letter: true, icon: false, mono: 'B', tileBg: '#F8CB46', tileFg: '#1A1A1A', tileRing: '0', glow: '0 0 18px rgba(248,203,70,.2)' },
+      { name: 'R. Kumar', type: 'Food · your pattern', typeColor: spend, when: '5 Dec', amt: '₹50', amtColor: spend, letter: true, icon: false, mono: 'RK', tileBg: neutralTile, tileFg: '#E4E4E7', tileRing: ring('rgba(255,255,255,.08)'), glow: 'none' },
+      { name: 'Unknown payee', type: 'Check this', typeColor: check, when: '4 Dec', amt: '₹1,200', amtColor: spend, letter: false, icon: true, path: q, tileBg: 'transparent', tileFg: check, tileRing: '1px dashed rgba(255,159,107,.7)', glow: 'none' },
+    ];
+    const legend = [
+      { label: 'Spend', c: spend }, { label: 'Received', c: income }, { label: 'Self-transfer', c: transfer },
+      { label: 'Card bill', c: bill }, { label: 'Check this', c: check },
+    ];
+    return { rows, legend };
+  }
+}
+</script>
+</body>
+</html>
