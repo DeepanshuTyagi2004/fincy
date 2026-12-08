@@ -814,9 +814,9 @@ class FincyHostApi {
   }
 
   /// Android: up to [limit] queued payment-app notifications, oldest first,
-  /// removed from the queue as they are returned. iOS: empty.
-  Future<List<NotificationMsg>> drainNotifications(int limit) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.drainNotifications$pigeonVar_messageChannelSuffix';
+  /// left in the queue until [ackNotifications]. iOS: empty.
+  Future<List<NotificationMsg>> peekNotifications(int limit) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.peekNotifications$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -832,5 +832,45 @@ class FincyHostApi {
     )
     ;
     return (pigeonVar_replyValue! as List<Object?>).cast<NotificationMsg>();
+  }
+
+  /// Android: removes the queued notifications with these keys, once the app
+  /// has ingested them. Unknown keys are ignored. iOS: no-op.
+  Future<void> ackNotifications(List<String> keys) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.ackNotifications$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[keys]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Android: empties the notification queue (access switched off, or the
+  /// user's data wiped). iOS: no-op.
+  Future<void> clearNotifications() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.clearNotifications$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }

@@ -59,8 +59,8 @@ class ContractHost(
 
     // The only other place text-carrying DTOs are built, for the same reason as
     // the inbox ones above.
-    override fun drainNotifications(limit: Long): List<NotificationMsg> =
-        notifications.drain(limit.coerceIn(0L, 500L).toInt()).map {
+    override fun peekNotifications(limit: Long): List<NotificationMsg> =
+        notifications.peek(limit.coerceIn(0L, 500L).toInt()).map {
             NotificationMsg(
                 key = it.key,
                 packageName = it.packageName,
@@ -69,6 +69,10 @@ class ContractHost(
                 postedAtMillis = it.postedAtMillis,
             )
         }
+
+    override fun ackNotifications(keys: List<String>) = notifications.ack(keys)
+
+    override fun clearNotifications() = notifications.clear()
 
     override fun consumeLaunchRoute(): String? = launchRoute.consume()
 

@@ -1,5 +1,6 @@
 import 'package:fincy/app/app.dart';
 import 'package:fincy/app/auth/auth_state.dart';
+import 'package:fincy/app/local_data.dart';
 import 'package:fincy/app/notification_ingest.dart';
 import 'package:fincy/platform/contract.g.dart';
 import 'package:fincy_engine/fincy_engine.dart' show FincyEngine, LedgerEntry;
@@ -76,6 +77,40 @@ void main() {
     expect(await _ledger(tester, engine), hasLength(2));
   });
 
+  shellTest('successful ingest acks the keys', (tester) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: [])
+      ..notificationAccess = true
+      ..notificationQueue.addAll([_gpay('k1'), _gpay('k2')]);
+    await pumpApp(tester, engine, host: host, importOnOpen: true);
+    await _real(tester);
+    expect(host.ackedKeys, ['k1', 'k2']);
+    expect(host.notificationQueue, isEmpty);
+  });
+
+  shellTest('failed ingest keeps the queue (no ack)', (tester) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: [])
+      ..notificationAccess = true
+      ..notificationQueue.add(_gpay('k1'));
+    await pumpApp(tester, engine, host: host);
+    // A closed engine makes ingestNotifications throw.
+    await tester.runAsync(engine.close);
+    final sync = _container(tester).read(notificationAccessProvider.notifier);
+    final failed = await tester.runAsync(() async {
+      try {
+        await sync.sync();
+        return false;
+      } on StateError {
+        return true;
+      }
+    });
+    expect(failed, isTrue);
+    expect(host.drainLimits, isNotEmpty);
+    expect(host.ackedKeys, isEmpty);
+    expect(host.notificationQueue, hasLength(1));
+  });
+
   shellTest('a queue bigger than one batch is drained in batches', (
     tester,
   ) async {
@@ -89,7 +124,7 @@ void main() {
     expect(host.drainLimits.length, greaterThanOrEqualTo(2));
   });
 
-  shellTest('no access shows nothing and leaves the queue alone', (
+  shellTest('no access shows nothing and empties the queue', (
     tester,
   ) async {
     final engine = await openEngine(tester);
@@ -97,6 +132,7 @@ void main() {
     await pumpApp(tester, engine, host: host, importOnOpen: true);
     await _real(tester);
     expect(host.drainLimits, isEmpty);
+    expect(host.notificationQueue, isEmpty);
     expect(await _ledger(tester, engine), isEmpty);
     expect(_container(tester).read(notificationAccessProvider), false);
   });
@@ -150,6 +186,15 @@ void main() {
     await _real(tester);
     expect(tester.takeException(), isNull);
     expect(host.notificationQueue, hasLength(1));
+  });
+
+  shellTest('wiping local data empties the queue', (tester) async {
+    final engine = await openEngine(tester);
+    final host = FakeHostApi(inbox: [])..notificationQueue.add(_gpay('k1'));
+    await pumpApp(tester, engine, host: host);
+    final wipe = FutureProvider<void>(wipeLocalData);
+    await tester.runAsync(() => _container(tester).read(wipe.future));
+    expect(host.notificationQueue, isEmpty);
   });
 
   shellTest('openSettings goes to the host', (tester) async {

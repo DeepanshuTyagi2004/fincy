@@ -46,7 +46,9 @@ final class ContractHost: FincyHostApi {
 
   func openNotificationAccessSettings() throws {}
 
-  func drainNotifications(limit: Int64) throws -> [NotificationMsg] { [] }
+  func peekNotifications(limit: Int64) throws -> [NotificationMsg] { [] }
+  func ackNotifications(keys: [String]) throws {}
+  func clearNotifications() throws {}
 
   func consumeLaunchRoute() throws -> String? { ScanLaunchFlag.consume() }
 

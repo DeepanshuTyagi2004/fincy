@@ -56,9 +56,13 @@ class NotificationAccess extends Notifier<bool?> {
       );
       final access = await host.notificationAccessState();
       if (ref.mounted) state = access;
-      if (!access) return;
+      if (!access) {
+        // Nothing may sit queued while the user has switched this off.
+        await host.clearNotifications();
+        return;
+      }
       while (ref.mounted) {
-        final batch = await host.drainNotifications(notificationBatch);
+        final batch = await host.peekNotifications(notificationBatch);
         if (batch.isEmpty) break;
         await engine.ingestNotifications([
           for (final m in batch)
@@ -73,6 +77,9 @@ class NotificationAccess extends Notifier<bool?> {
               ),
             ),
         ]);
+        // Acked only now: a failed ingest above leaves the batch queued, and a
+        // crash before this line just re-ingests it (the engine dedupes).
+        await host.ackNotifications([for (final m in batch) m.key]);
         if (batch.length < notificationBatch) break;
       }
     } on PlatformException {

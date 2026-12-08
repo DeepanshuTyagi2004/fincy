@@ -151,7 +151,17 @@ abstract class FincyHostApi {
   void openNotificationAccessSettings();
 
   /// Android: up to [limit] queued payment-app notifications, oldest first,
-  /// removed from the queue as they are returned. iOS: empty.
+  /// left in the queue until [ackNotifications]. iOS: empty.
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
-  List<NotificationMsg> drainNotifications(int limit);
+  List<NotificationMsg> peekNotifications(int limit);
+
+  /// Android: removes the queued notifications with these keys, once the app
+  /// has ingested them. Unknown keys are ignored. iOS: no-op.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  void ackNotifications(List<String> keys);
+
+  /// Android: empties the notification queue (access switched off, or the
+  /// user's data wiped). iOS: no-op.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  void clearNotifications();
 }

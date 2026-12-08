@@ -22,7 +22,7 @@ class NotificationQueueTest {
         val q = NotificationQueue(tmp.root)
         for (i in 1..505) q.add(n(i))
         assertEquals(500, q.size())
-        val all = q.drain(1000)
+        val all = q.peek(1000)
         assertEquals(500, all.size)
         assertEquals("key6", all.first().key)
         assertEquals("key505", all.last().key)
@@ -31,19 +31,56 @@ class NotificationQueueTest {
     @Test
     fun `queue survives restart`() {
         NotificationQueue(tmp.root).add(n(1))
-        val back = NotificationQueue(tmp.root).drain(10)
+        val back = NotificationQueue(tmp.root).peek(10)
         assertEquals(listOf(n(1)), back)
     }
 
     @Test
-    fun `drain removes what it returns and keeps the rest`() {
+    fun `peek does not delete`() {
         val q = NotificationQueue(tmp.root)
         for (i in 1..5) q.add(n(i))
-        assertEquals(listOf("key1", "key2"), q.drain(2).map { it.key })
-        assertEquals(3, q.size())
-        assertEquals(listOf("key3", "key4", "key5"), NotificationQueue(tmp.root).drain(10).map { it.key })
+        assertEquals(listOf("key1", "key2"), q.peek(2).map { it.key })
+        assertEquals(5, q.size())
+        assertEquals(listOf("key1", "key2"), NotificationQueue(tmp.root).peek(2).map { it.key })
+    }
+
+    @Test
+    fun `ack deletes only given keys`() {
+        val q = NotificationQueue(tmp.root)
+        for (i in 1..5) q.add(n(i))
+        q.ack(listOf("key1", "key3"))
+        assertEquals(listOf("key2", "key4", "key5"), NotificationQueue(tmp.root).peek(10).map { it.key })
+        q.ack(listOf("key2", "key4", "key5"))
         assertEquals(0, q.size())
-        assertTrue(q.drain(10).isEmpty())
+    }
+
+    @Test
+    fun `ack of unknown key is ignored`() {
+        val q = NotificationQueue(tmp.root)
+        q.add(n(1))
+        q.ack(listOf("nope"))
+        q.ack(emptyList())
+        assertEquals(1, q.size())
+    }
+
+    @Test
+    fun `clear empties the queue`() {
+        val q = NotificationQueue(tmp.root)
+        q.add(n(1))
+        q.clear()
+        assertEquals(0, NotificationQueue(tmp.root).size())
+    }
+
+    @Test
+    fun `add and ack from two instances on threads lose and resurrect nothing`() {
+        val adder = NotificationQueue(tmp.root)
+        val acker = NotificationQueue(tmp.root)
+        for (i in 1..100) adder.add(n(i))
+        val addThread = Thread { for (i in 101..200) adder.add(n(i)) }
+        val ackThread = Thread { for (i in 1..100) acker.ack(listOf("key$i")) }
+        addThread.start(); ackThread.start()
+        addThread.join(); ackThread.join()
+        assertEquals((101..200).map { "key$it" }, NotificationQueue(tmp.root).peek(1000).map { it.key })
     }
 
     @Test
@@ -52,14 +89,14 @@ class NotificationQueueTest {
         q.add(n(1))
         File(tmp.root, NotificationQueue.FILE_NAME).appendText("not json\n")
         q.add(n(2))
-        assertEquals(listOf("key1", "key2"), q.drain(10).map { it.key })
+        assertEquals(listOf("key1", "key2"), q.peek(10).map { it.key })
     }
 
     @Test
-    fun `drain of a non-positive limit returns nothing`() {
+    fun `peek of a non-positive limit returns nothing`() {
         val q = NotificationQueue(tmp.root)
         q.add(n(1))
-        assertTrue(q.drain(0).isEmpty())
+        assertTrue(q.peek(0).isEmpty())
         assertEquals(1, q.size())
     }
 

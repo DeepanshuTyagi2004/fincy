@@ -668,9 +668,19 @@ interface FincyHostApi {
   fun openNotificationAccessSettings()
   /**
    * Android: up to [limit] queued payment-app notifications, oldest first,
-   * removed from the queue as they are returned. iOS: empty.
+   * left in the queue until [ackNotifications]. iOS: empty.
    */
-  fun drainNotifications(limit: Long): List<NotificationMsg>
+  fun peekNotifications(limit: Long): List<NotificationMsg>
+  /**
+   * Android: removes the queued notifications with these keys, once the app
+   * has ingested them. Unknown keys are ignored. iOS: no-op.
+   */
+  fun ackNotifications(keys: List<String>)
+  /**
+   * Android: empties the notification queue (access switched off, or the
+   * user's data wiped). iOS: no-op.
+   */
+  fun clearNotifications()
 
   companion object {
     /** The codec used by FincyHostApi. */
@@ -901,13 +911,47 @@ interface FincyHostApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.drainNotifications$separatedMessageChannelSuffix", codec, taskQueue)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.peekNotifications$separatedMessageChannelSuffix", codec, taskQueue)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val limitArg = args[0] as Long
             val wrapped: List<Any?> = try {
-              listOf(api.drainNotifications(limitArg))
+              listOf(api.peekNotifications(limitArg))
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.ackNotifications$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val keysArg = args[0] as List<String>
+            val wrapped: List<Any?> = try {
+              api.ackNotifications(keysArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.clearNotifications$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.clearNotifications()
+              listOf(null)
             } catch (exception: Throwable) {
               PlatformContractPigeonUtils.wrapError(exception)
             }

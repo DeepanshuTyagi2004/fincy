@@ -60,7 +60,7 @@ class NotificationGateTest {
         val (i, q) = intake()
         assertFalse(i.accept("k1", "com.phonepe.app", null, null, 5L))
         assertTrue(i.accept("k2", "com.phonepe.app", null, "Rs.99 paid", 5L))
-        assertEquals("", q.drain(10).single().title)
+        assertEquals("", q.peek(10).single().title)
     }
 
     @Test

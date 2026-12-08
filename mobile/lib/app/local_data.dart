@@ -31,6 +31,17 @@ Future<void> wipeLocalData(Ref ref) async {
   await ref.read(entitlementControllerProvider.notifier).clear();
   await clearOnboarded(keys);
   await _wipeLegacyPendingSettle(keys);
+  await _clearNotificationQueue(ref);
+}
+
+/// Best effort: the queue holds payment-app text, so it is emptied with the
+/// rest, but a host that cannot answer must not fail the wipe.
+Future<void> _clearNotificationQueue(Ref ref) async {
+  try {
+    await ref.read(hostApiProvider).clearNotifications();
+  } on Object {
+    // The next sync with access off clears it again.
+  }
 }
 
 /// Older builds kept a person's name and amount under `pending_settle` for
