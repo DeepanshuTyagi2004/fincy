@@ -26,7 +26,7 @@ Future<CategoryChoice?> showCategorySheet(
   LedgerEntry entry,
 ) {
   final l10n = AppLocalizations.of(context);
-  final payee = entry.payeeName(l10n);
+  final payee = entry.payeeLabelText(l10n);
   final canRemember = entry.payee != null;
   var always = canRemember;
   return showFincyBottomSheet<CategoryChoice>(

@@ -18,8 +18,6 @@ import 'package:fincy/features/transaction/transaction_row.dart';
 import 'package:fincy/features/add/add_expense_page.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
-import 'package:fincy/widgets/dot_matrix.dart';
-import 'package:fincy/widgets/list_row.dart';
 import 'package:fincy/widgets/pill.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/foundation.dart';
@@ -402,21 +400,24 @@ void main() {
       expect(find.byType(AddExpensePage), findsOneWidget);
     });
 
-    shellTest('the week card has its Week pill beside the title', (
+    shellTest('the week card shows its title and the week total', (
       tester,
     ) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
-      final pill = find.descendant(
-        of: find.byType(WeekCard),
-        matching: find.widgetWithText(FincyPill, 'Week'),
-      );
-      expect(pill, findsOneWidget);
-      final title = find.text('This week');
-      expect(tester.getTopLeft(pill).dy, tester.getTopLeft(title).dy);
       expect(
-        tester.getTopLeft(pill).dx,
-        greaterThan(tester.getTopRight(title).dx),
+        find.descendant(
+          of: find.byType(WeekCard),
+          matching: find.text('This week'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(WeekCard),
+          matching: find.text('₹1,619', findRichText: true),
+        ),
+        findsOneWidget,
       );
     });
 
@@ -472,7 +473,11 @@ void main() {
       await pumpApp(tester, engine);
       expect(find.text('This week'), findsOneWidget);
       // Mon 12,000 and Tue 1,49,900 paise.
-      expect(find.text('₹1,619 spent · Tuesday highest'), findsOneWidget);
+      expect(find.text('₹1,619', findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining('Tuesday was your biggest day'),
+        findsOneWidget,
+      );
       final colors = FincyColors.dark;
       Color? chip(int i) =>
           ((tester.widget<DecoratedBox>(
@@ -499,13 +504,13 @@ void main() {
       await pumpApp(tester, engine);
       final columns = find.descendant(
         of: find.byType(WeekCard),
-        matching: find.byType(DotMatrix),
+        matching: find.byKey(const ValueKey('week-dots-0-0')),
       );
-      expect(columns, findsNWidgets(7));
+      expect(columns, findsOneWidget);
       for (var i = 0; i < 7; i++) {
         final label = tester.getCenter(find.byKey(ValueKey('week-day-$i')));
         expect(
-          tester.getCenter(columns.at(i)).dx,
+          tester.getCenter(find.byKey(ValueKey('week-dots-$i-0'))).dx,
           closeTo(label.dx, 0.5),
           reason: 'day $i',
         );
@@ -529,7 +534,12 @@ void main() {
           ]),
         ],
       );
-      expect(find.text('₹200 spent · Monday highest'), findsOneWidget);
+      // The week total and Monday's label above its column.
+      expect(find.text('₹200', findRichText: true), findsNWidgets(2));
+      expect(
+        find.textContaining('Monday was your biggest day'),
+        findsOneWidget,
+      );
     });
 
     shellTest('says so when nothing was spent this week', (tester) async {
@@ -551,8 +561,8 @@ void main() {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
       expect(
-        find.bySemanticsLabel('₹1,619 spent · Tuesday highest'),
-        findsWidgets,
+        find.bySemanticsLabel(RegExp('Tuesday ₹1,499, Wednesday')),
+        findsOneWidget,
       );
       handle.dispose();
     });
@@ -564,8 +574,8 @@ void main() {
       final ledger = (await tester.runAsync(() => engine.watchLedger().first))!;
       await pumpApp(tester, engine, size: _tall);
       final rows = tester
-          .widgetList<ListRow>(find.byType(ListRow))
-          .map((r) => r.title)
+          .widgetList<TransactionRow>(find.byType(TransactionRow))
+          .map((r) => r.entry.payeeLabel.name)
           .toList();
       expect(rows, [
         'rahul.k@okicici',
@@ -578,8 +588,14 @@ void main() {
       expect(find.text('+₹1,00,000', findRichText: true), findsOneWidget);
       expect(find.text('−₹1,499', findRichText: true), findsOneWidget);
       // Today's row shows a time, the others a date.
-      expect(find.text('UPI · 9 Dec 2026'), findsNothing);
-      expect(find.textContaining('UPI · 8 Dec 2026'), findsOneWidget);
+      expect(
+        find.textContaining('9 Dec 2026', findRichText: true),
+        findsNothing,
+      );
+      expect(
+        find.textContaining('8 Dec 2026', findRichText: true),
+        findsWidgets,
+      );
     });
 
     shellTest('a row from today shows its time', (tester) async {
@@ -591,7 +607,10 @@ void main() {
           ledgerOf([entry(at: DateTime.utc(2026, 12, 9, 4, 30))]),
         ],
       );
-      expect(find.text('UPI · 10:00 am'), findsOneWidget);
+      expect(
+        find.textContaining('· 10:00 am', findRichText: true),
+        findsOneWidget,
+      );
     });
 
     shellTest('a long history still shows only the newest five', (
@@ -620,7 +639,9 @@ void main() {
       expect(find.text('Shop 200'), findsNothing);
     });
 
-    shellTest('a payee-less row says Unknown payee', (tester) async {
+    shellTest('a payee-less row is named from what Fincy knows', (
+      tester,
+    ) async {
       final engine = await openEngine(tester);
       await pumpApp(
         tester,
@@ -629,7 +650,8 @@ void main() {
           ledgerOf([entry(counterparty: null)]),
         ],
       );
-      expect(find.text('Unknown payee'), findsOneWidget);
+      expect(find.text('Unknown payee'), findsNothing);
+      expect(find.text('UPI payment · HDFC'), findsOneWidget);
     });
 
     shellTest('a tap opens the detail and back returns to Home', (
@@ -935,6 +957,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
+        size: _tall,
         overrides: [
           ledgerProvider.overrideWith(
             (ref) => calls++ == 0

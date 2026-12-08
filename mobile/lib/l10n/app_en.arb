@@ -67,10 +67,6 @@
   "@chooserAddExpense": {
     "description": "Chooser action: add an expense by hand."
   },
-  "chooserUnknownPayee": "Unknown payee",
-  "@chooserUnknownPayee": {
-    "description": "Payee shown on a recent payment with no merchant name."
-  },
   "chooserRecentLabel": "{payee}, {amount}",
   "@chooserRecentLabel": {
     "description": "Screen reader label of a recent payment chip. The amount is formatted, for example ₹250.",
@@ -255,18 +251,6 @@
   "@weekTitle": {
     "description": "Title of the weekly spending card."
   },
-  "weekSummary": "{amount} spent · {day} highest",
-  "@weekSummary": {
-    "description": "Caption of the weekly card.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "day": {
-        "type": "String"
-      }
-    }
-  },
   "weekEmpty": "Nothing spent this week yet",
   "@weekEmpty": {
     "description": "Caption of the weekly card with no spending."
@@ -274,10 +258,6 @@
   "recentTitle": "Recent",
   "@recentTitle": {
     "description": "Title of the recent transactions list."
-  },
-  "unknownPayee": "Unknown payee",
-  "@unknownPayee": {
-    "description": "Shown when a transaction has no payee."
   },
   "txnDirectionSpent": "Spent",
   "@txnDirectionSpent": {
@@ -505,18 +485,6 @@
   "txnNotFoundMessage": "It may have been removed from this phone.",
   "@txnNotFoundMessage": {
     "description": "Message when the transaction id is unknown."
-  },
-  "recentSubtitle": "{method} · {when}",
-  "@recentSubtitle": {
-    "description": "Subtitle of a recent transaction row: payment method and time or date.",
-    "placeholders": {
-      "method": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
   },
   "insightsTabOverview": "Overview",
   "@insightsTabOverview": {
@@ -2985,10 +2953,6 @@
       }
     }
   },
-  "weekPill": "Week",
-  "@weekPill": {
-    "description": "Pill beside the This week title: the range the card shows."
-  },
   "addTitle": "Add expense",
   "@addTitle": {
     "description": "Title of the manual expense screen."
@@ -4826,5 +4790,161 @@
   "habitsPeopleNote": "Of your spend goes to people, not shops",
   "@habitsPeopleNote": {
     "description": "Habit tile note under the share to people."
+  },
+  "txnTypeReceived": "Received",
+  "@txnTypeReceived": {
+    "description": "Type label of a received payment on a transaction row."
+  },
+  "txnTypeCheck": "Check this",
+  "@txnTypeCheck": {
+    "description": "Type label of a payment Fincy could not place."
+  },
+  "txnTypeSpendPattern": "{category} · your pattern",
+  "@txnTypeSpendPattern": {
+    "description": "Type label of a spend sorted by one of the user's patterns.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "txnTypeSpendManual": "{category} · Added by you",
+  "@txnTypeSpendManual": {
+    "description": "Type label of a spend the user typed in.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "txnRowWhen": "· {when}",
+  "@txnRowWhen": {
+    "description": "Time or date after the type label on a transaction row.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "txnRowSemantics": "{payee}, {type}, {when}",
+  "@txnRowSemantics": {
+    "description": "Spoken label of a transaction row, before its amount.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "weekVsLess": "−{percent}% vs last week",
+  "@weekVsLess": {
+    "description": "Chip on the week card: spending so far is lower than the same days last week.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "weekVsMore": "+{percent}% vs last week",
+  "@weekVsMore": {
+    "description": "Chip on the week card: spending so far is higher than the same days last week.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "weekVsSame": "Same as last week",
+  "@weekVsSame": {
+    "description": "Chip on the week card: spending so far equals the same days last week."
+  },
+  "weekAverage": "avg {amount}",
+  "@weekAverage": {
+    "description": "Label of the dashed average line on the week chart.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "weekPeak": "{day} was your biggest day",
+  "@weekPeak": {
+    "description": "Caption of the week card: the day with the most spending.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "weekPeakWith": "{day} was your biggest day · {payees}",
+  "@weekPeakWith": {
+    "description": "Caption of the week card with the biggest payees of that day.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "payees": {
+        "type": "String"
+      }
+    }
+  },
+  "weekPayeesTwo": "{first} and {second}",
+  "@weekPayeesTwo": {
+    "description": "Two payees joined in the week card caption.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "weekDaySpent": "{day} {amount}",
+  "@weekDaySpent": {
+    "description": "Spoken: the amount spent on a past day of the week.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "weekDayNone": "{day} nothing",
+  "@weekDayNone": {
+    "description": "Spoken: nothing was spent on a past day of the week.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "weekDayTodaySpent": "{day} {amount} so far",
+  "@weekDayTodaySpent": {
+    "description": "Spoken: the amount spent so far today.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "weekDayTodayNone": "{day} nothing so far",
+  "@weekDayTodayNone": {
+    "description": "Spoken: nothing spent so far today.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
   }
 }

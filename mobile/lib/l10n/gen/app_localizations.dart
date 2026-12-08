@@ -172,12 +172,6 @@ abstract class AppLocalizations {
   /// **'Add expense'**
   String get chooserAddExpense;
 
-  /// Payee shown on a recent payment with no merchant name.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown payee'**
-  String get chooserUnknownPayee;
-
   /// Screen reader label of a recent payment chip. The amount is formatted, for example ₹250.
   ///
   /// In en, this message translates to:
@@ -388,12 +382,6 @@ abstract class AppLocalizations {
   /// **'This week'**
   String get weekTitle;
 
-  /// Caption of the weekly card.
-  ///
-  /// In en, this message translates to:
-  /// **'{amount} spent · {day} highest'**
-  String weekSummary(String amount, String day);
-
   /// Caption of the weekly card with no spending.
   ///
   /// In en, this message translates to:
@@ -405,12 +393,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recent'**
   String get recentTitle;
-
-  /// Shown when a transaction has no payee.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown payee'**
-  String get unknownPayee;
 
   /// Direction pill of a debit.
   ///
@@ -627,12 +609,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It may have been removed from this phone.'**
   String get txnNotFoundMessage;
-
-  /// Subtitle of a recent transaction row: payment method and time or date.
-  ///
-  /// In en, this message translates to:
-  /// **'{method} · {when}'**
-  String recentSubtitle(String method, String when);
 
   /// Insights tab showing spent and received together.
   ///
@@ -4564,12 +4540,6 @@ abstract class AppLocalizations {
   /// **'{name}, {percent} percent, {amount}'**
   String insightsSliceLabel(String name, int percent, String amount);
 
-  /// Pill beside the This week title: the range the card shows.
-  ///
-  /// In en, this message translates to:
-  /// **'Week'**
-  String get weekPill;
-
   /// Title of the manual expense screen.
   ///
   /// In en, this message translates to:
@@ -6421,6 +6391,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Of your spend goes to people, not shops'**
   String get habitsPeopleNote;
+
+  /// Type label of a received payment on a transaction row.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get txnTypeReceived;
+
+  /// Type label of a payment Fincy could not place.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this'**
+  String get txnTypeCheck;
+
+  /// Type label of a spend sorted by one of the user's patterns.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} · your pattern'**
+  String txnTypeSpendPattern(String category);
+
+  /// Type label of a spend the user typed in.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} · Added by you'**
+  String txnTypeSpendManual(String category);
+
+  /// Time or date after the type label on a transaction row.
+  ///
+  /// In en, this message translates to:
+  /// **'· {when}'**
+  String txnRowWhen(String when);
+
+  /// Spoken label of a transaction row, before its amount.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee}, {type}, {when}'**
+  String txnRowSemantics(String payee, String type, String when);
+
+  /// Chip on the week card: spending so far is lower than the same days last week.
+  ///
+  /// In en, this message translates to:
+  /// **'−{percent}% vs last week'**
+  String weekVsLess(int percent);
+
+  /// Chip on the week card: spending so far is higher than the same days last week.
+  ///
+  /// In en, this message translates to:
+  /// **'+{percent}% vs last week'**
+  String weekVsMore(int percent);
+
+  /// Chip on the week card: spending so far equals the same days last week.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as last week'**
+  String get weekVsSame;
+
+  /// Label of the dashed average line on the week chart.
+  ///
+  /// In en, this message translates to:
+  /// **'avg {amount}'**
+  String weekAverage(String amount);
+
+  /// Caption of the week card: the day with the most spending.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} was your biggest day'**
+  String weekPeak(String day);
+
+  /// Caption of the week card with the biggest payees of that day.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} was your biggest day · {payees}'**
+  String weekPeakWith(String day, String payees);
+
+  /// Two payees joined in the week card caption.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String weekPayeesTwo(String first, String second);
+
+  /// Spoken: the amount spent on a past day of the week.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {amount}'**
+  String weekDaySpent(String day, String amount);
+
+  /// Spoken: nothing was spent on a past day of the week.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} nothing'**
+  String weekDayNone(String day);
+
+  /// Spoken: the amount spent so far today.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {amount} so far'**
+  String weekDayTodaySpent(String day, String amount);
+
+  /// Spoken: nothing spent so far today.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} nothing so far'**
+  String weekDayTodayNone(String day);
 }
 
 class _AppLocalizationsDelegate

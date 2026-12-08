@@ -244,7 +244,7 @@ Future<void> _changeCategory(
     message = entry.isHeldGuess
         ? l10n.txnCategoryChangedCounted(label)
         : choice.always && pattern != null
-        ? l10n.txnCategoryChanged(entry.payeeName(l10n), label)
+        ? l10n.txnCategoryChanged(entry.payeeLabelText(l10n), label)
         : l10n.txnCategoryChangedOne(label);
   } on Object {
     showFincySnack(messenger, l10n.txnCategoryFailed);
@@ -258,7 +258,7 @@ void _startSplit(BuildContext context, LedgerEntry entry) => context.push(
   Routes.splitNew,
   extra: SplitNewArgs(
     paise: entry.amount.value,
-    note: entry.payeeName(AppLocalizations.of(context)),
+    note: entry.payeeLabelText(AppLocalizations.of(context)),
   ),
 );
 

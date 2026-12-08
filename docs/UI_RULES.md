@@ -51,6 +51,26 @@ Start with: `FincyScaffold` (safe areas, app bar, background), `AmountText` (mon
 - **All user-facing text goes through Flutter localisation** (`flutter gen-l10n`, ARB files), English only for now. No string literals in widgets. This keeps text consistent and makes Indian languages possible later.
 - **Tone:** plain, short, specific. Same word for the same thing everywhere (one term per concept, e.g. always "Spent", never sometimes "Debited").
 
+## 4a. Transaction rows and the week graph (#100, #101)
+
+One shared row, `TransactionRow` (`features/transaction/transaction_row.dart`), is used by Home Recent, the transactions list and search results. Mockups: `docs/design/home/transactions-colour-coded.html`, `docs/design/home/week-graph-a.html`.
+
+**Type colours** are tokens in `FincyColors.txn` (`TxnColors`), one set per theme. Each is used as text on the page and card surfaces and meets 4.5:1 there in both themes (`test/features/transaction_row_test.dart` asserts it).
+
+| Type | Token | Dark | Light | Tile | Amount |
+|---|---|---|---|---|---|
+| Spend | `spend` | `#E4E4E7` | `#27272A` | logo, brand-colour initial, or neutral initial | `−₹189` |
+| Received | `received` | `#5CC8B2` | `#096557` | tinted, sender initials | `+₹600` |
+| Self-transfer | `transfer` | `#9AA8FF` | `#4350BC` | tinted, swap icon | `↔ ₹6,000` |
+| Card bill | `cardBill` | `#F2B866` | `#7F5200` | tinted, card icon | `₹6,177` |
+| Check this | `check` | `#FF9F6B` | `#A8420C` | dashed ring, question mark | `₹1,200` |
+
+**Row anatomy:** 54 dp round tile, 14 dp gap, then the payee (`EntryDisplay.payeeLabelText`, never "Unknown payee") over the type word in the type colour plus "· time or date", then the amount in the type colour. Spend and received differ by type word, sign and colour, never hue alone. The row is one tap target of at least 76 dp that grows with text size; the payee and type word truncate, the amount scales down.
+
+**Tile fallback for a spend:** the merchant's bundled logo (`merchantLogoAsset`; a missing file falls back at once) then its initial on `merchantColor` (white or near-black initial, whichever has more contrast) then its initial on a neutral colour from `TxnColors.neutralTiles`, chosen by `stableHash` (FNV-1a, never `String.hashCode`) of the payee so a payee keeps its colour. A name with no letter shows the type icon.
+
+**Week graph (Home "This week"):** total and a "vs last week" chip (same weekdays last week; hidden when last week had nothing), 7 columns of 2 dots by 10 rows lit in proportion to the day's spend with the amount above (`₹1.2k`), a dashed average line labelled "avg ₹x" (total over the days so far), the day pill under each column (today filled), days still to come dimmed and unlabelled, and the biggest day in teal with a glowing top dot and a caption naming its payees. While the import is reading, Home shows the reading state instead (#95).
+
 ## 5. Edge cases every screen handles
 
 ### Safe areas and system bars

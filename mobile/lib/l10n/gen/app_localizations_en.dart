@@ -54,9 +54,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooserAddExpense => 'Add expense';
 
   @override
-  String get chooserUnknownPayee => 'Unknown payee';
-
-  @override
   String chooserRecentLabel(String payee, String amount) {
     return '$payee, $amount';
   }
@@ -186,18 +183,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weekTitle => 'This week';
 
   @override
-  String weekSummary(String amount, String day) {
-    return '$amount spent · $day highest';
-  }
-
-  @override
   String get weekEmpty => 'Nothing spent this week yet';
 
   @override
   String get recentTitle => 'Recent';
-
-  @override
-  String get unknownPayee => 'Unknown payee';
 
   @override
   String get txnDirectionSpent => 'Spent';
@@ -339,11 +328,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get txnNotFoundMessage => 'It may have been removed from this phone.';
-
-  @override
-  String recentSubtitle(String method, String when) {
-    return '$method · $when';
-  }
 
   @override
   String get insightsTabOverview => 'Overview';
@@ -2646,9 +2630,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get weekPill => 'Week';
-
-  @override
   String get addTitle => 'Add expense';
 
   @override
@@ -3866,4 +3847,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get habitsPeopleNote => 'Of your spend goes to people, not shops';
+
+  @override
+  String get txnTypeReceived => 'Received';
+
+  @override
+  String get txnTypeCheck => 'Check this';
+
+  @override
+  String txnTypeSpendPattern(String category) {
+    return '$category · your pattern';
+  }
+
+  @override
+  String txnTypeSpendManual(String category) {
+    return '$category · Added by you';
+  }
+
+  @override
+  String txnRowWhen(String when) {
+    return '· $when';
+  }
+
+  @override
+  String txnRowSemantics(String payee, String type, String when) {
+    return '$payee, $type, $when';
+  }
+
+  @override
+  String weekVsLess(int percent) {
+    return '−$percent% vs last week';
+  }
+
+  @override
+  String weekVsMore(int percent) {
+    return '+$percent% vs last week';
+  }
+
+  @override
+  String get weekVsSame => 'Same as last week';
+
+  @override
+  String weekAverage(String amount) {
+    return 'avg $amount';
+  }
+
+  @override
+  String weekPeak(String day) {
+    return '$day was your biggest day';
+  }
+
+  @override
+  String weekPeakWith(String day, String payees) {
+    return '$day was your biggest day · $payees';
+  }
+
+  @override
+  String weekPayeesTwo(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String weekDaySpent(String day, String amount) {
+    return '$day $amount';
+  }
+
+  @override
+  String weekDayNone(String day) {
+    return '$day nothing';
+  }
+
+  @override
+  String weekDayTodaySpent(String day, String amount) {
+    return '$day $amount so far';
+  }
+
+  @override
+  String weekDayTodayNone(String day) {
+    return '$day nothing so far';
+  }
 }

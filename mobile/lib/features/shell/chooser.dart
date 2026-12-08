@@ -6,6 +6,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../transaction/entry_display.dart';
 import '../../widgets/fincy_card.dart';
 
 /// Opening runs the card for 520 ms with the bottom row starting 40 ms later;
@@ -222,7 +223,7 @@ class _PayChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final payee = entry.counterparty ?? l10n.chooserUnknownPayee;
+    final payee = entry.payeeLabelText(l10n);
     final amount = formatRupees(entry.amount);
     return Semantics(
       button: true,

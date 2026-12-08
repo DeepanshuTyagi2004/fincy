@@ -28,6 +28,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
     required this.income,
     required this.needsReview,
     required this.transfer,
+    required this.txn,
     required this.litCard,
     required this.litSelected,
     required this.litButton,
@@ -61,6 +62,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
     income: Color(0xFF5CC8B2),
     needsReview: Color(0xFF5CC8B2),
     transfer: Color(0xFFA1A1AA),
+    txn: TxnColors.dark,
     litCard: LitStyle(
       top: Color(0xFF121215),
       bottom: Color(0xFF0C0C0E),
@@ -119,6 +121,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
     income: Color(0xFF0A7363),
     needsReview: Color(0xFF0A7363),
     transfer: Color(0xFF5C5C64),
+    txn: TxnColors.light,
     litCard: LitStyle(
       top: Color(0xFFFFFFFF),
       bottom: Color(0xFFFAFAF9),
@@ -178,6 +181,9 @@ class FincyColors extends ThemeExtension<FincyColors> {
   final Color needsReview;
   final Color transfer;
 
+  /// Transaction type colours and tile fallbacks (#101).
+  final TxnColors txn;
+
   /// Every box (#80 "Lit edge"): near-black gradient, hairline ring, light on
   /// the top edge only.
   final LitStyle litCard;
@@ -213,6 +219,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
     Color? income,
     Color? needsReview,
     Color? transfer,
+    TxnColors? txn,
     LitStyle? litCard,
     LitStyle? litSelected,
     LitStyle? litButton,
@@ -240,6 +247,7 @@ class FincyColors extends ThemeExtension<FincyColors> {
     income: income ?? this.income,
     needsReview: needsReview ?? this.needsReview,
     transfer: transfer ?? this.transfer,
+    txn: txn ?? this.txn,
     litCard: litCard ?? this.litCard,
     litSelected: litSelected ?? this.litSelected,
     litButton: litButton ?? this.litButton,
@@ -273,9 +281,95 @@ class FincyColors extends ThemeExtension<FincyColors> {
       income: mix(income, other.income),
       needsReview: mix(needsReview, other.needsReview),
       transfer: mix(transfer, other.transfer),
+      txn: TxnColors.lerp(txn, other.txn, t),
       litCard: LitStyle.lerp(litCard, other.litCard, t),
       litSelected: LitStyle.lerp(litSelected, other.litSelected, t),
       litButton: LitStyle.lerp(litButton, other.litButton, t),
+    );
+  }
+}
+
+/// Colours of the transaction rows (#101). Each type colour is used for text
+/// (type label, amount) and meets 4.5:1 against the page and card surfaces in
+/// its theme. Spend and received also differ by label and sign, not hue alone.
+@immutable
+class TxnColors {
+  const TxnColors({
+    required this.spend,
+    required this.received,
+    required this.transfer,
+    required this.cardBill,
+    required this.check,
+    required this.neutralTiles,
+  });
+
+  static const TxnColors dark = TxnColors(
+    spend: Color(0xFFE4E4E7),
+    received: Color(0xFF5CC8B2),
+    transfer: Color(0xFF9AA8FF),
+    cardBill: Color(0xFFF2B866),
+    check: Color(0xFFFF9F6B),
+    neutralTiles: [
+      Color(0xFF26262B),
+      Color(0xFF1F2A2A),
+      Color(0xFF2A2630),
+      Color(0xFF2B2824),
+      Color(0xFF222A33),
+      Color(0xFF282A22),
+    ],
+  );
+
+  static const TxnColors light = TxnColors(
+    spend: Color(0xFF27272A),
+    received: Color(0xFF096557),
+    transfer: Color(0xFF4350BC),
+    cardBill: Color(0xFF7F5200),
+    check: Color(0xFFA8420C),
+    neutralTiles: [
+      Color(0xFFE4E4E0),
+      Color(0xFFDDE8E5),
+      Color(0xFFE6E0EA),
+      Color(0xFFEBE5DA),
+      Color(0xFFDCE3EC),
+      Color(0xFFE3E8D8),
+    ],
+  );
+
+  /// Initial on a brand-coloured tile: white or near-black, whichever reads
+  /// better on the brand colour.
+  static const Color initialLight = Color(0xFFFFFFFF);
+  static const Color initialDark = Color(0xFF1A1A1A);
+
+  final Color spend;
+  final Color received;
+  final Color transfer;
+  final Color cardBill;
+  final Color check;
+
+  /// The fixed cycle of tile colours for a payee with no logo and no brand
+  /// colour; which one a payee gets is a stable hash of its name.
+  final List<Color> neutralTiles;
+
+  /// White or near-black initial, by WCAG contrast against [tile].
+  static Color initialOn(Color tile) {
+    final lum = tile.computeLuminance();
+    final withLight = (1.05) / (lum + .05);
+    final withDark = (lum + .05) / (initialDark.computeLuminance() + .05);
+    return withLight >= withDark ? initialLight : initialDark;
+  }
+
+  static TxnColors lerp(TxnColors a, TxnColors b, double t) {
+    Color mix(Color x, Color y) => Color.lerp(x, y, t)!;
+    return TxnColors(
+      spend: mix(a.spend, b.spend),
+      received: mix(a.received, b.received),
+      transfer: mix(a.transfer, b.transfer),
+      cardBill: mix(a.cardBill, b.cardBill),
+      check: mix(a.check, b.check),
+      neutralTiles: [
+        for (var i = 0; i < a.neutralTiles.length; i++)
+          mix(a.neutralTiles[i], b.neutralTiles[i]),
+      ],
     );
   }
 }
