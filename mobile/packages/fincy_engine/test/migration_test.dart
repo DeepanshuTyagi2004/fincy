@@ -11,6 +11,7 @@ import 'drift/fincy/generated/schema_v3.dart' as v3;
 import 'drift/fincy/generated/schema_v4.dart' as v4;
 import 'drift/fincy/generated/schema_v5.dart' as v5;
 import 'drift/fincy/generated/schema_v6.dart' as v6;
+import 'drift/fincy/generated/schema_v7.dart' as v7;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -187,10 +188,38 @@ void main() {
     );
   });
 
-  test('upgrades v1 to v6 with a matching schema', () async {
+  test('upgrades v6 to v7 keeping rows; channel defaults to sms', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 6,
+      newVersion: 7,
+      createOld: v6.DatabaseAtV6.new,
+      createNew: v7.DatabaseAtV7.new,
+      openTestedDatabase: FincyDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.sourceEvents,
+          v6.SourceEventsCompanion.insert(
+            sender: 'AD-HDFCBK',
+            fingerprint: 'fp1',
+            receivedAt: 1700000000,
+            outcome: 'parsed',
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final event = (await newDb.select(newDb.sourceEvents).get()).single;
+        expect(event.fingerprint, 'fp1');
+        expect(event.channel, 'sms');
+        expect(event.externalId, isNull);
+        expect(await newDb.select(newDb.emailSenders).get(), isEmpty);
+      },
+    );
+  });
+
+  test('upgrades v1 to v7 with a matching schema', () async {
     final schema = await verifier.schemaAt(1);
     final db = FincyDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
     await db.close();
   });
 

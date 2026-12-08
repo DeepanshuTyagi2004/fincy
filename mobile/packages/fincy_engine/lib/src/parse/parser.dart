@@ -4,6 +4,9 @@ import '../domain/counterparty.dart';
 import '../domain/money.dart';
 import '../domain/time.dart';
 import '../domain/transaction.dart';
+import '../ingest/channel.dart';
+import '../ingest/incoming_email.dart';
+import '../ingest/incoming_notification.dart';
 import '../ingest/incoming_sms.dart';
 import 'banks.dart';
 import 'bundle.dart';
@@ -11,16 +14,29 @@ import 'generic.dart';
 import 'outcome.dart';
 import 'safety.dart';
 
-/// Turns one SMS into a [ParseOutcome]. Pure: same input, same outcome.
+/// The `bank` of a payment read from an email whose sender names no bank.
+const unknownEmailBank = 'Email';
+
+/// Turns one message into a [ParseOutcome]. Pure: same input, same outcome.
 final class Parser {
   Parser(this._bundle)
     : _bySender = {
         for (final b in _bundle.banks)
           for (final s in b.senders) s: b,
+      },
+      _byId = {for (final b in _bundle.banks) b.id: b},
+      _byPackage = {for (final a in _bundle.notificationApps) a.package: a},
+      _unknownBanks = {
+        unknownEmailBank,
+        for (final a in _bundle.notificationApps)
+          if (a.bank == null) a.name,
       };
 
   final ParserBundle _bundle;
   final Map<String, BankInfo> _bySender;
+  final Map<String, BankInfo> _byId;
+  final Map<String, NotificationApp> _byPackage;
+  final Set<String> _unknownBanks;
   late final Set<String> _companionIds = {
     for (final t in _bundle.templates)
       if (t.companion) t.id,
@@ -72,6 +88,73 @@ final class Parser {
             !hasAccountMask(text))) {
       return const NonFinancial(NonFinancialKind.notBankSender);
     }
+    return _read(
+      Channel.sms,
+      text,
+      sms.receivedAt,
+      codes: code == null ? const {} : {code},
+      bank: code == null ? unlisted! : _bankNameOf(code),
+    );
+  }
+
+  /// The bank an email from [from] belongs to, or null when the address is
+  /// neither a bundled bank sender nor one of [userSenders] (address to bank
+  /// id, null id for a sender with no bank).
+  @internal
+  EmailSender? emailSender(String from, Map<String, String?> userSenders) {
+    final address = from.trim().toLowerCase();
+    for (final b in _bundle.banks) {
+      for (final s in b.emailSenders) {
+        if (address == s || (s.startsWith('@') && address.endsWith(s))) {
+          return EmailSender(b);
+        }
+      }
+    }
+    if (!userSenders.containsKey(address)) return null;
+    return EmailSender(_byId[userSenders[address]]);
+  }
+
+  /// Parses an email already matched to [sender] by [emailSender].
+  ParseOutcome parseEmail(IncomingEmail email, EmailSender sender) {
+    final bank = sender.bank;
+    return _read(
+      Channel.email,
+      '${email.subject.reveal()}\n${email.body.reveal()}',
+      email.receivedAt,
+      codes: bank == null ? const {} : bank.senders.toSet(),
+      bank: bank == null ? unknownEmailBank : _bankNameOf(bank.senders.first),
+    );
+  }
+
+  /// The app a notification from [package] comes from, or null when Fincy
+  /// does not read that package.
+  @internal
+  NotificationApp? notificationApp(String package) => _byPackage[package];
+
+  /// Parses a notification already matched to [app].
+  ParseOutcome parseNotification(IncomingNotification n, NotificationApp app) {
+    final bank = app.bank == null ? null : _byId[app.bank];
+    return _read(
+      Channel.notification,
+      '${n.title.reveal()}\n${n.text.reveal()}',
+      n.postedAt,
+      codes: {app.app.toUpperCase(), if (bank != null) ...bank.senders},
+      bank: bank == null ? app.name : _bankNameOf(bank.senders.first),
+    );
+  }
+
+  /// True for a `bank` value that names no bank (an app or an email with no
+  /// bank behind it): any bank fits it when messages are merged.
+  @internal
+  bool isUnknownBank(String bank) => _unknownBanks.contains(bank);
+
+  ParseOutcome _read(
+    Channel channel,
+    String text,
+    DateTime receivedAt, {
+    required Set<String> codes,
+    required String bank,
+  }) {
     if (_matchesAny(_bundle.otp, text)) {
       return const NonFinancial(NonFinancialKind.otp);
     }
@@ -79,24 +162,26 @@ final class Parser {
         _matchesAny(_bundle.notCompleted, text)) {
       return const NonFinancial(NonFinancialKind.notCompleted);
     }
-    if (_bundle.transactionVerb.hasMatch(text)) {
-      return code == null
-          ? _readFallback(unlisted!, sms.receivedAt, text)
-          : _matchTemplates(code, sms.receivedAt, text);
+    final hasVerb = _bundle.transactionVerb.hasMatch(text);
+    // An SMS template is only tried on money wording. A notification or an
+    // email template is specific enough to stand without it ("Paid ₹40 to X").
+    if (!hasVerb && channel == Channel.sms) {
+      return NonFinancial(_nonTransactionKind(text));
     }
-    return NonFinancial(_nonTransactionKind(text));
-  }
-
-  ParseOutcome _matchTemplates(String code, DateTime receivedAt, String text) {
     final normalised = text.replaceAll('\r\n', '\n');
     for (final template in _bundle.templates) {
-      if (!template.senders.contains(code)) continue;
+      if (!template.channels.contains(channel) ||
+          !template.senders.any(codes.contains)) {
+        continue;
+      }
       final match = template.pattern.firstMatch(normalised);
       if (match != null) {
-        return _extract(template, match, receivedAt, normalised);
+        return _extract(template, match, receivedAt, normalised, bank);
       }
     }
-    return _readFallback(_bankNameOf(code), receivedAt, text);
+    return hasVerb
+        ? _readFallback(bank, receivedAt, text)
+        : NonFinancial(_nonTransactionKind(text));
   }
 
   /// The bank string [code]'s templates use, so generic and template rows
@@ -127,6 +212,7 @@ final class Parser {
     RegExpMatch match,
     DateTime receivedAt,
     String text,
+    String fallbackBank,
   ) {
     final stamp = ParserStamp(_bundle.version, template.id, template.rev);
     String? group(String name) =>
@@ -137,7 +223,7 @@ final class Parser {
       return Rejected(RejectReason.invalidAmount, stamp);
     }
     if (!passesSafety(template, amount, text)) {
-      return _readFallback(template.bank, receivedAt, text);
+      return _readFallback(fallbackBank, receivedAt, text);
     }
     final occurredAt = template.hasDate ? _istInstant(group) : receivedAt;
     if (occurredAt == null) return Rejected(RejectReason.invalidDate, stamp);
@@ -242,3 +328,11 @@ final _refundOrReversal = RegExp(
 
 bool _matchesAny(List<RegExp> patterns, String text) =>
     patterns.any((p) => p.hasMatch(text));
+
+/// The sender of a bank email: the bank behind it, or null for a sender the
+/// user added without naming a bank.
+final class EmailSender {
+  const EmailSender(this.bank);
+
+  final BankInfo? bank;
+}

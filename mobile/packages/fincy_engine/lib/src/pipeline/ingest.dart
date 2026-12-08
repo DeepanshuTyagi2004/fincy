@@ -3,10 +3,15 @@ import 'package:drift/drift.dart';
 import '../domain/accounts.dart';
 import '../domain/money.dart';
 import '../domain/transaction.dart';
+import '../ingest/channel.dart';
 import '../ingest/event_identity.dart';
+import '../ingest/incoming_email.dart';
+import '../ingest/incoming_notification.dart';
 import '../ingest/incoming_sms.dart';
+import '../privacy/raw_text.dart';
 import '../parse/outcome.dart';
 import '../parse/parser.dart';
+import '../reconcile/cross_channel.dart';
 import '../reconcile/reconciler.dart';
 import '../store/database.dart';
 
@@ -34,12 +39,122 @@ Future<IngestResult> ingestOne(
   ParseOutcome? outcome,
   bool rescan = false,
 }) {
-  final resolved = outcome ?? parser.parse(sms);
   // Only bank senders reach an event insert, so the code is never null there.
   final senderCode = parser.eventSenderCode(sms.sender);
-  // A sender the bank list does not know: its money-like text is read, but
-  // stays in review until the user confirms it.
-  final unlisted = parser.senderCode(sms.sender) == null;
+  return _ingest(
+    db,
+    parser,
+    fingerprintKey,
+    _Source(
+      channel: Channel.sms,
+      sender: sms.sender,
+      code: senderCode,
+      text: sms.body,
+      at: sms.receivedAt,
+      inboxId: sms.inboxId,
+      // A sender the bank list does not know: its money-like text is read,
+      // but stays in review until the user confirms it.
+      unlisted: parser.senderCode(sms.sender) == null,
+    ),
+    outcome ?? parser.parse(sms),
+    rescan: rescan,
+  );
+}
+
+/// Parses one email and writes its rows. [userSenders] maps an address the
+/// user added to its bank id (null when it has none).
+Future<IngestResult> ingestEmail(
+  FincyDatabase db,
+  Parser parser,
+  List<int> fingerprintKey,
+  IncomingEmail email,
+  Map<String, String?> userSenders,
+) {
+  final address = email.from.trim().toLowerCase();
+  final sender = parser.emailSender(address, userSenders);
+  return _ingest(
+    db,
+    parser,
+    fingerprintKey,
+    _Source(
+      channel: Channel.email,
+      sender: address,
+      code: address,
+      text: RawText('${email.subject.reveal()}\n${email.body.reveal()}'),
+      at: email.receivedAt,
+      externalId: email.messageId,
+    ),
+    sender == null
+        ? const NonFinancial(NonFinancialKind.notBankSender)
+        : parser.parseEmail(email, sender),
+  );
+}
+
+/// Parses one payment-app notification and writes its rows.
+Future<IngestResult> ingestNotification(
+  FincyDatabase db,
+  Parser parser,
+  List<int> fingerprintKey,
+  IncomingNotification n,
+) {
+  final app = parser.notificationApp(n.packageName);
+  return _ingest(
+    db,
+    parser,
+    fingerprintKey,
+    _Source(
+      channel: Channel.notification,
+      sender: n.packageName,
+      code: n.packageName,
+      text: RawText('${n.title.reveal()}\n${n.text.reveal()}'),
+      at: n.postedAt,
+      externalId: n.key,
+    ),
+    app == null
+        ? const NonFinancial(NonFinancialKind.notBankSender)
+        : parser.parseNotification(n, app),
+  );
+}
+
+/// What the write path needs to know about one message, whatever its channel.
+final class _Source {
+  const _Source({
+    required this.channel,
+    required this.sender,
+    required this.code,
+    required this.text,
+    required this.at,
+    this.inboxId,
+    this.externalId,
+    this.unlisted = false,
+  });
+
+  final Channel channel;
+
+  /// The raw sender (SMS header, email address, package name).
+  final String sender;
+
+  /// What the fingerprint is keyed on; null for an SMS no event is made of.
+  final String? code;
+
+  /// All the message text, for the fingerprint only.
+  final RawText text;
+  final DateTime at;
+  final int? inboxId;
+  final String? externalId;
+  final bool unlisted;
+}
+
+Future<IngestResult> _ingest(
+  FincyDatabase db,
+  Parser parser,
+  List<int> fingerprintKey,
+  _Source source,
+  ParseOutcome resolved, {
+  bool rescan = false,
+}) {
+  final senderCode = source.code;
+  final unlisted = source.unlisted;
   Future<int?> insertNew({
     required String kind,
     String? reason,
@@ -48,8 +163,7 @@ Future<IngestResult> ingestOne(
   }) => _insertNewEvent(
     db,
     fingerprintKey,
-    senderCode!,
-    sms,
+    source,
     outcome: kind,
     reason: reason,
     stamp: stamp,
@@ -82,8 +196,7 @@ Future<IngestResult> ingestOne(
           eventId = await _upgradeSkeleton(
             db,
             fingerprintKey,
-            senderCode!,
-            sms,
+            source,
             stamp,
             facts,
           );
@@ -95,6 +208,7 @@ Future<IngestResult> ingestOne(
           eventId,
           facts,
           companion,
+          channel: source.channel,
           unlisted: unlisted,
         );
         return IngestResult.parsed;
@@ -138,51 +252,58 @@ SourceEventsCompanion _outcomeColumns(
 Future<SourceEvent?> _duplicateOf(
   FincyDatabase db,
   String fingerprint,
-  IncomingSms sms,
-) => db.duplicateOf(
-  inboxId: sms.inboxId,
-  fingerprint: fingerprint,
-  receivedAt: sms.receivedAt,
-  window: _duplicateWindow,
-);
+  _Source source,
+) async {
+  final external = source.externalId;
+  if (external != null) {
+    final same = await db.eventByExternalId(source.channel.name, external);
+    if (same != null) return same;
+  }
+  return db.duplicateOf(
+    inboxId: source.inboxId,
+    fingerprint: fingerprint,
+    receivedAt: source.at,
+    window: _duplicateWindow,
+  );
+}
 
 /// Inserts the event row, or returns null if the message is a duplicate.
 Future<int?> _insertNewEvent(
   FincyDatabase db,
   List<int> fingerprintKey,
-  String senderCode,
-  IncomingSms sms, {
+  _Source source, {
   required String outcome,
   String? reason,
   ParserStamp? stamp,
   TransactionFacts? facts,
 }) async {
-  final fingerprint = fingerprintOf(fingerprintKey, senderCode, sms.body);
-  if (await _duplicateOf(db, fingerprint, sms) != null) return null;
+  final fingerprint = fingerprintOf(fingerprintKey, source.code!, source.text);
+  if (await _duplicateOf(db, fingerprint, source) != null) return null;
   return db
       .into(db.sourceEvents)
       .insert(
         _outcomeColumns(outcome, reason, stamp, facts).copyWith(
-          sender: Value(sms.sender),
-          inboxId: Value(sms.inboxId),
+          sender: Value(source.sender),
+          inboxId: Value(source.inboxId),
           fingerprint: Value(fingerprint),
-          receivedAt: Value(sms.receivedAt),
+          receivedAt: Value(source.at),
+          channel: Value(source.channel.name),
+          externalId: Value(source.externalId),
         ),
       );
 }
 
-/// Turns the stored `unknown` or `rejected` event of [sms] into a parsed one
-/// and returns its id; null if the message has no such event.
+/// Turns the stored `unknown` or `rejected` event of [source] into a parsed
+/// one and returns its id; null if the message has no such event.
 Future<int?> _upgradeSkeleton(
   FincyDatabase db,
   List<int> fingerprintKey,
-  String senderCode,
-  IncomingSms sms,
+  _Source source,
   ParserStamp stamp,
   TransactionFacts facts,
 ) async {
-  final fingerprint = fingerprintOf(fingerprintKey, senderCode, sms.body);
-  final old = await _duplicateOf(db, fingerprint, sms);
+  final fingerprint = fingerprintOf(fingerprintKey, source.code!, source.text);
+  final old = await _duplicateOf(db, fingerprint, source);
   if (old == null || (old.outcome != 'unknown' && old.outcome != 'rejected')) {
     return null;
   }
@@ -198,6 +319,7 @@ Future<void> _recordTransaction(
   int eventId,
   TransactionFacts facts,
   bool companion, {
+  required Channel channel,
   required bool unlisted,
 }) async {
   final reference = facts.reference;
@@ -216,12 +338,32 @@ Future<void> _recordTransaction(
   if (linked != null && !unlisted) await _promoteReview(db, linked, facts);
   // A reference link is exact. Otherwise a companion SMS and its detailed SMS
   // are the same payment (#6.2a), whichever arrived first.
-  final merged = linked != null && !companion
+  final merged = channel != Channel.sms || (linked != null && !companion)
       ? null
       : await _mergePartner(db, parser, facts, companion);
   if (merged != null && !companion) await _fillFrom(db, merged, facts);
+  // Without a reference, the same payment seen on another channel (#103).
+  var ambiguous = false;
+  int? crossed;
+  if (linked == null && merged == null) {
+    switch (await _crossChannelMatch(db, parser, facts, channel)) {
+      case MergeInto(:final txnId):
+        crossed = txnId;
+      case Ambiguous():
+        ambiguous = true;
+      case NoMatch():
+    }
+  }
+  final existing = linked ?? crossed;
+  if (existing != null && (channel != Channel.sms || crossed != null)) {
+    final row = await db.transactionById(existing);
+    // SMS facts win; any other channel only fills what the row lacks.
+    await (channel == Channel.sms
+        ? _fillFrom(db, row, facts, takeBank: true)
+        : _fillMissing(db, parser, row, facts));
+  }
   final txnId =
-      linked ??
+      existing ??
       merged?.id ??
       await db
           .into(db.transactions)
@@ -244,7 +386,40 @@ Future<void> _recordTransaction(
   await db
       .into(db.txnEvents)
       .insert(TxnEventsCompanion.insert(txnId: txnId, eventId: eventId));
+  // Another payment of the same amount fits as well: Fincy cannot tell which
+  // this one is, so the new row stays apart and is asked about.
+  if (ambiguous) {
+    await (db.update(db.sourceEvents)..where((e) => e.id.equals(eventId)))
+        .write(const SourceEventsCompanion(reason: Value(ambiguousReason)));
+  }
 }
+
+Future<CrossDecision> _crossChannelMatch(
+  FincyDatabase db,
+  Parser parser,
+  TransactionFacts facts,
+  Channel channel,
+) async => matchAcrossChannels(
+  facts: facts,
+  channel: channel,
+  isUnknownBank: parser.isUnknownBank,
+  candidates: [
+    for (final row in await db.transactionsNearAnyBank(
+      amountPaise: facts.amount.value,
+      direction: facts.direction.name,
+      at: facts.occurredAt,
+      window: widestWindow,
+    ))
+      CrossCandidate(
+        id: row.id,
+        bank: row.bank,
+        accountLast4: row.accountLast4,
+        // Drift reads DateTime columns back in local time.
+        occurredAt: row.occurredAt.toUtc(),
+        channels: await db.channelsOf(row.id),
+      ),
+  ],
+);
 
 /// A bank's own message for a payment an unlisted sender's message created
 /// first: the payment now counts, as the bank's direction says.
@@ -302,22 +477,50 @@ Future<TxnRow?> _mergePartner(
 
 /// Copies what the detailed SMS knows onto the row a companion created: the
 /// payee, reference, account, method and the payment's own time (the companion
-/// only has the time it arrived).
-Future<void> _fillFrom(FincyDatabase db, TxnRow row, TransactionFacts facts) {
-  final held = row.accountLast4;
-  final incoming = facts.accountLast4;
-  final longer =
-      held == null || (incoming != null && incoming.length > held.length)
-      ? incoming
-      : held;
-  return (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
-    TransactionsCompanion(
-      occurredAt: Value(facts.occurredAt),
-      counterparty: Value(facts.counterparty?.value ?? row.counterparty),
-      upiId: Value(facts.upiId?.value ?? row.upiId),
-      reference: Value(facts.reference ?? row.reference),
-      accountLast4: Value(longer),
-      method: Value(facts.method.name),
+/// only has the time it arrived). With [takeBank] the SMS also names the bank
+/// (a row an app notification or an email made may not know it).
+Future<void> _fillFrom(
+  FincyDatabase db,
+  TxnRow row,
+  TransactionFacts facts, {
+  bool takeBank = false,
+}) => (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
+  TransactionsCompanion(
+    occurredAt: Value(facts.occurredAt),
+    counterparty: Value(facts.counterparty?.value ?? row.counterparty),
+    upiId: Value(facts.upiId?.value ?? row.upiId),
+    reference: Value(facts.reference ?? row.reference),
+    accountLast4: Value(_longer(row.accountLast4, facts.accountLast4)),
+    method: Value(facts.method.name),
+    bank: takeBank ? Value(facts.bank) : const Value.absent(),
+  ),
+);
+
+/// What an email or notification adds to a row an SMS made: only what the row
+/// does not have yet.
+Future<void> _fillMissing(
+  FincyDatabase db,
+  Parser parser,
+  TxnRow row,
+  TransactionFacts facts,
+) => (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
+  TransactionsCompanion(
+    counterparty: Value(row.counterparty ?? facts.counterparty?.value),
+    upiId: Value(row.upiId ?? facts.upiId?.value),
+    reference: Value(row.reference ?? facts.reference),
+    accountLast4: Value(_longer(row.accountLast4, facts.accountLast4)),
+    bank: Value(
+      parser.isUnknownBank(row.bank) && !parser.isUnknownBank(facts.bank)
+          ? facts.bank
+          : row.bank,
     ),
-  );
-}
+    method: Value(
+      row.method == PaymentMethod.other.name ? facts.method.name : row.method,
+    ),
+  ),
+);
+
+String? _longer(String? held, String? incoming) =>
+    held == null || (incoming != null && incoming.length > held.length)
+    ? incoming
+    : held;

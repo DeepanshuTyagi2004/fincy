@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "gate": {
     "currency": "(?:rs\\.?|inr|₹)\\s?\\d"
   },
@@ -48,7 +48,12 @@
         "HDFCBK",
         "HDFCBN"
       ],
-      "verified": true
+      "verified": true,
+      "emailSenders": [
+        "alerts@hdfcbank.net",
+        "alerts@hdfcbank.bank.in"
+      ],
+      "emailVerified": false
     },
     {
       "id": "canara",
@@ -78,7 +83,11 @@
         "SBIINB",
         "ATMSBI"
       ],
-      "verified": true
+      "verified": true,
+      "emailSenders": [
+        "@alerts.sbi.co.in"
+      ],
+      "emailVerified": false
     },
     {
       "id": "mobikwik",
@@ -106,7 +115,11 @@
         "ICICIB",
         "ICICIT"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "alerts@icicibank.com"
+      ],
+      "emailVerified": false
     },
     {
       "id": "axis",
@@ -115,7 +128,11 @@
       "senders": [
         "AXISBK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "alerts@axisbank.com"
+      ],
+      "emailVerified": false
     },
     {
       "id": "kotak",
@@ -124,7 +141,12 @@
       "senders": [
         "KOTAKB"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "bankalerts@kotak.com",
+        "bankalerts@kotak.bank.in"
+      ],
+      "emailVerified": false
     },
     {
       "id": "pnb",
@@ -1165,6 +1187,403 @@
       "direction": "debit",
       "method": "other",
       "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited from your slice savings account [x*]*(?<account>\\d+) towards (?<counterparty>.+?) \\(Ref No (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "hdfc_email_upi_debit",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited from account (?<account>\\d+) to VPA (?<upi>\\S+)(?:.*?(?:reference number is|UPI Ref) (?<ref>\\d+))?"
+    },
+    {
+      "id": "hdfc_email_upi_credit",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been credited to account (?<account>\\d+) from VPA (?<upi>\\S+)(?:.*?(?:reference number is|UPI Ref) (?<ref>\\d+))?"
+    },
+    {
+      "id": "hdfc_email_card_debit",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) is debited from your HDFC Bank Credit Card ending (?<account>\\d+) towards (?<counterparty>.+?) on \\d{1,2} [a-z]{3},? \\d{4}"
+    },
+    {
+      "id": "sbi_email_upi_debit",
+      "rev": 1,
+      "bank": "SBI",
+      "senders": [
+        "SBIUPI",
+        "SBIINB"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "A/C [x*]*(?<account>\\d+) has been debited with (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) .*?(?:trf|transfer) to (?<counterparty>.+?)(?: Ref ?no\\.? (?<ref>\\d+))?[.\\n]"
+    },
+    {
+      "id": "sbi_email_upi_credit",
+      "rev": 1,
+      "bank": "SBI",
+      "senders": [
+        "SBIUPI",
+        "SBIINB"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "A/C [x*]*(?<account>\\d+) has been credited with (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) .*?(?:from|by) (?<counterparty>.+?)(?: Ref ?no\\.? (?<ref>\\d+))?[.\\n]"
+    },
+    {
+      "id": "sbi_email_card_debit",
+      "rev": 1,
+      "bank": "SBI",
+      "senders": [
+        "SBIUPI",
+        "SBIINB"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent using your SBI Debit Card ending (?<account>\\d+) at (?<counterparty>.+?) on \\d"
+    },
+    {
+      "id": "icici_email_upi_debit",
+      "rev": 1,
+      "bank": "ICICI",
+      "senders": [
+        "ICICIB",
+        "ICICIT"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "Account [x*]*(?<account>\\d+) has been debited with (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on [^.]*?\\. Info: UPI/(?<ref>\\d+)/(?<counterparty>[^\\n.]+)"
+    },
+    {
+      "id": "icici_email_upi_credit",
+      "rev": 1,
+      "bank": "ICICI",
+      "senders": [
+        "ICICIB",
+        "ICICIT"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "Account [x*]*(?<account>\\d+) has been credited with (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on [^.]*?\\. Info: UPI/(?<ref>\\d+)/(?<counterparty>[^\\n.]+)"
+    },
+    {
+      "id": "icici_email_card_debit",
+      "rev": 1,
+      "bank": "ICICI",
+      "senders": [
+        "ICICIB",
+        "ICICIT"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent (?:using|on) ICICI Bank Card [x*]*(?<account>\\d+) on \\d{2}-[a-z]{3}-\\d{2} on (?<counterparty>[^\\n.]+)"
+    },
+    {
+      "id": "axis_email_upi_debit",
+      "rev": 1,
+      "bank": "AXIS",
+      "senders": [
+        "AXISBK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) was debited from your A/c(?: no\\.?)? [x*]*(?<account>\\d+)\\.\\s*Transaction Info: UPI/[^/]+/(?<ref>\\d+)/(?<counterparty>[^\\n]+)"
+    },
+    {
+      "id": "axis_email_upi_credit",
+      "rev": 1,
+      "bank": "AXIS",
+      "senders": [
+        "AXISBK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) was credited to your A/c(?: no\\.?)? [x*]*(?<account>\\d+)\\.\\s*Transaction Info: UPI/[^/]+/(?<ref>\\d+)/(?<counterparty>[^\\n]+)"
+    },
+    {
+      "id": "axis_email_card_debit",
+      "rev": 1,
+      "bank": "AXIS",
+      "senders": [
+        "AXISBK"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent on Axis Bank Credit Card(?: no\\.?)? [x*]*(?<account>\\d+) at (?<counterparty>.+?) on \\d"
+    },
+    {
+      "id": "kotak_email_upi_debit",
+      "rev": 1,
+      "bank": "Kotak",
+      "senders": [
+        "KOTAKB"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "Sent (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) from Kotak Bank AC [x*]*(?<account>\\d+) to (?<upi>[\\w.\\-]+@[a-z0-9]+) on \\d{2}-\\d{2}-\\d{2}(?:.*?(?:reference number is|UPI Ref) (?<ref>\\d+))?"
+    },
+    {
+      "id": "kotak_email_upi_credit",
+      "rev": 1,
+      "bank": "Kotak",
+      "senders": [
+        "KOTAKB"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "Received (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) in your Kotak Bank AC [x*]*(?<account>\\d+) from (?<upi>[\\w.\\-]+@[a-z0-9]+) on \\d{2}-\\d{2}-\\d{2}(?:.*?(?:reference number is|UPI Ref) (?<ref>\\d+))?"
+    },
+    {
+      "id": "kotak_email_card_debit",
+      "rev": 1,
+      "bank": "Kotak",
+      "senders": [
+        "KOTAKB"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent on your Kotak Credit Card [x*]*(?<account>\\d+) at (?<counterparty>.+?) on \\d"
+    },
+    {
+      "id": "gpay_notif_paid",
+      "rev": 1,
+      "bank": "Google Pay",
+      "senders": [
+        "GPAY"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "pattern": "(?:you )?paid (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) to (?<counterparty>[^\\n]+?)\\s*(?:\\n|$)"
+    },
+    {
+      "id": "gpay_notif_received",
+      "rev": 1,
+      "bank": "Google Pay",
+      "senders": [
+        "GPAY"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "pattern": "(?<counterparty>[^\\n]+?) paid you (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)"
+    },
+    {
+      "id": "phonepe_notif_paid",
+      "rev": 1,
+      "bank": "PhonePe",
+      "senders": [
+        "PHONEPE"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "pattern": "(?:paid|sent) (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) to (?<counterparty>[^\\n]+?)\\s*(?:\\n|$)"
+    },
+    {
+      "id": "phonepe_notif_received",
+      "rev": 1,
+      "bank": "PhonePe",
+      "senders": [
+        "PHONEPE"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "pattern": "received (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) from (?<counterparty>[^\\n]+?)\\s*(?:\\n|$)"
+    },
+    {
+      "id": "paytm_notif_paid",
+      "rev": 1,
+      "bank": "Paytm",
+      "senders": [
+        "PAYTM"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "pattern": "(?:paid|sent) (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) to (?<counterparty>[^\\n]+?)\\s*(?:\\n|$)"
+    },
+    {
+      "id": "paytm_notif_sent",
+      "rev": 1,
+      "bank": "Paytm",
+      "senders": [
+        "PAYTM"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) sent to (?<counterparty>[^\\n]+?)\\s*(?:\\n|$)"
+    },
+    {
+      "id": "paytm_notif_received",
+      "rev": 1,
+      "bank": "Paytm",
+      "senders": [
+        "PAYTM"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "pattern": "received (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) from (?<counterparty>[^\\n]+?)\\s*(?:\\n|$)"
+    }
+  ],
+  "notificationApps": [
+    {
+      "package": "com.google.android.apps.nbu.paisa.user",
+      "app": "gpay",
+      "name": "Google Pay"
+    },
+    {
+      "package": "com.phonepe.app",
+      "app": "phonepe",
+      "name": "PhonePe"
+    },
+    {
+      "package": "net.one97.paytm",
+      "app": "paytm",
+      "name": "Paytm"
+    },
+    {
+      "package": "in.org.npci.upiapp",
+      "app": "bhim",
+      "name": "BHIM"
+    },
+    {
+      "package": "com.dreamplug.androidapp",
+      "app": "cred",
+      "name": "CRED"
+    },
+    {
+      "package": "in.amazon.mShop.android.shopping",
+      "app": "amazon",
+      "name": "Amazon Pay"
+    },
+    {
+      "package": "indwin.c3.shareapp",
+      "app": "slice",
+      "name": "slice",
+      "bank": "slice"
+    },
+    {
+      "package": "com.snapwork.hdfc",
+      "app": "hdfc",
+      "name": "HDFC Bank",
+      "bank": "hdfc"
+    },
+    {
+      "package": "com.sbi.lotusintouch",
+      "app": "sbi",
+      "name": "SBI YONO",
+      "bank": "sbi"
+    },
+    {
+      "package": "com.csam.icici.bank.imobile",
+      "app": "icici",
+      "name": "ICICI iMobile",
+      "bank": "icici"
+    },
+    {
+      "package": "com.axis.mobile",
+      "app": "axis",
+      "name": "Axis Mobile",
+      "bank": "axis"
+    },
+    {
+      "package": "com.msf.kbank.mobile",
+      "app": "kotak",
+      "name": "Kotak 811",
+      "bank": "kotak"
     }
   ]
 }

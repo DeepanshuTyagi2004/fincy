@@ -10,6 +10,8 @@ final class BankInfo {
     required this.kind,
     required this.senders,
     required this.verified,
+    this.emailSenders = const [],
+    this.emailVerified = false,
   });
 
   final String id;
@@ -19,6 +21,32 @@ final class BankInfo {
   /// Upper-case sender codes.
   final List<String> senders;
   final bool verified;
+
+  /// Lower-case sender addresses (`alerts@hdfcbank.net`) or whole domains
+  /// (`@alerts.sbi.co.in`) the bank's alert emails come from.
+  final List<String> emailSenders;
+
+  /// True when [emailSenders] were seen on a real inbox.
+  final bool emailVerified;
+}
+
+/// A payment or bank app whose notifications Fincy may read. [app] is its
+/// short id, [bank] the bank id when it is a bank's own app.
+final class NotificationApp {
+  const NotificationApp({
+    required this.package,
+    required this.app,
+    required this.name,
+    this.bank,
+  });
+
+  final String package;
+  final String app;
+
+  /// What the app is called; the `bank` of a payment it reports when no bank
+  /// is named.
+  final String name;
+  final String? bank;
 }
 
 /// The sender code as [bySender] knows it: [rawCode] if listed, else

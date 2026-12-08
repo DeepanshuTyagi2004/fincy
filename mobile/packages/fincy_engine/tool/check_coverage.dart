@@ -3,6 +3,7 @@ import 'dart:io';
 /// Hand-written files left out of the gate, each with its reason.
 const _excluded = {
   'lib/fincy_engine.dart': 'export list only, no executable lines',
+  'lib/src/ingest/channel.dart': 'enum declaration only, no executable lines',
   'lib/src/store/tables.dart':
       'Drift table declarations, read by drift_dev at build time, never executed',
 };

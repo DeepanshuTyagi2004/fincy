@@ -1,0 +1,202 @@
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:test/test.dart';
+
+import 'support.dart';
+
+void main() {
+  late FincyEngine engine;
+  final at = DateTime.utc(2026, 12, 8, 10, 20);
+
+  setUp(() async => engine = await openTestEngine());
+  tearDown(() => engine.close());
+
+  Future<List<LedgerEntry>> ledger() => engine.watchLedger().first;
+
+  group('every bundled email template reads its sample', () {
+    for (final f in loadEmailFixtures()) {
+      test(f['name'] as String, () async {
+        final expect_ = f['expect'] as Map<String, Object?>;
+        final report = await engine.ingestEmails([emailFromFixture(f)]);
+        expect(report.parsed, 1);
+        final entry = (await ledger()).single;
+        expect(entry.amount.value, expect_['amount']);
+        expect(entry.direction.name, expect_['direction']);
+        expect(entry.method.name, expect_['method']);
+        expect(entry.bank, expect_['bank']);
+        expect(entry.accountLast4, expect_['account']);
+        expect(entry.counterparty, expect_['counterparty']);
+        expect(entry.upiId, expect_['upi']);
+        expect(entry.channels, {Channel.email});
+        expect(entry.unsure, isFalse);
+        expect(await storedTemplateIds(engine), [expect_['template']]);
+        final ref = await engine.database
+            .customSelect('SELECT reference FROM source_events')
+            .getSingle();
+        expect(ref.read<String?>('reference'), expect_['ref']);
+      });
+    }
+  });
+
+  test('parses HDFC UPI debit email', () async {
+    final fixture = loadEmailFixtures().firstWhere(
+      (f) => f['name'] == 'hdfc_email_upi_debit',
+    );
+    await engine.ingestEmails([emailFromFixture(fixture)]);
+    final entry = (await ledger()).single;
+    expect(entry.amount.value, 49900);
+    expect(entry.accountLast4, '1234');
+    expect(entry.upiId, 'swiggy@icici');
+    expect(entry.ledgerClass, LedgerClass.spend);
+    expect(entry.channels, {Channel.email});
+    expect(entry.occurredAt, DateTime.utc(2026, 12, 8, 4, 30));
+  });
+
+  test('skips non-bank sender', () async {
+    final report = await engine.ingestEmails([
+      emailOf(
+        from: 'news@shop.example',
+        body: 'Rs 500.00 debited from your account XX1234',
+        at: at,
+      ),
+      // A subdomain is not the bank's domain.
+      emailOf(
+        id: 'm2',
+        from: 'x@evil-alerts.sbi.co.in',
+        body: 'Rs 500.00 debited from your account XX1234',
+        at: at,
+      ),
+    ]);
+    expect(report.nonFinancial, 2);
+    expect(report.parsed, 0);
+    expect(await ledger(), isEmpty);
+    expect(await storedTemplateIds(engine), isEmpty);
+  });
+
+  test('user-added sender read by generic reader is unsure', () async {
+    await engine.addEmailSender('Billing@MyBank.example');
+    final report = await engine.ingestEmails([
+      emailOf(
+        from: 'billing@mybank.example',
+        body: 'Rs 500.00 debited from your account XX4321 to CAFE ONE.',
+        at: at,
+      ),
+    ]);
+    expect(report.parsed, 1);
+    final entry = (await ledger()).single;
+    expect(entry.unsure, isTrue);
+    expect(entry.amount.value, 50000);
+    expect(entry.bank, 'Email');
+    expect(entry.ledgerClass, LedgerClass.spend);
+    expect(await storedTemplateIds(engine), [genericTemplateId]);
+  });
+
+  test('same messageId twice is a duplicate', () async {
+    final fixture = loadEmailFixtures().first;
+    final first = await engine.ingestEmails([emailFromFixture(fixture)]);
+    final again = await engine.ingestEmails([emailFromFixture(fixture)]);
+    expect(first.parsed, 1);
+    expect(again.duplicates, 1);
+    expect(again.parsed, 0);
+    expect(await ledger(), hasLength(1));
+  });
+
+  test('OTP, promo and wordless bank emails are not payments', () async {
+    final report = await engine.ingestEmails([
+      emailOf(
+        id: 'a',
+        body: '482913 is your OTP for a payment of Rs 500.00',
+        at: at,
+      ),
+      emailOf(id: 'b', body: 'Your statement is ready to view', at: at),
+      emailOf(
+        id: 'c',
+        body: 'Payment of Rs 500.00 could not be debited. It failed.',
+        at: at,
+      ),
+    ]);
+    expect(report.nonFinancial, 3);
+    expect(await ledger(), isEmpty);
+  });
+
+  test(
+    'bank email no template reads falls back to the generic reader',
+    () async {
+      await engine.ingestEmails([
+        emailOf(
+          body: 'Rs 640.00 debited from your account XX1234 at CAFE',
+          at: at,
+        ),
+      ]);
+      final entry = (await ledger()).single;
+      expect(entry.bank, 'HDFC');
+      expect(entry.unsure, isTrue);
+    },
+  );
+
+  test(
+    'email sender list: bundled and user addresses, lower-case, once',
+    () async {
+      final bundled = await engine.emailSenderQuery();
+      expect(bundled, contains('alerts@hdfcbank.net'));
+      expect(bundled, contains('@alerts.sbi.co.in'));
+      await engine.addEmailSender(' Alerts@HDFCBank.net ');
+      await engine.addEmailSender('me@mybank.example');
+      await engine.addEmailSender('ME@mybank.example');
+      final all = await engine.emailSenderQuery();
+      expect(all.where((a) => a == 'alerts@hdfcbank.net'), hasLength(1));
+      expect(all.where((a) => a == 'me@mybank.example'), hasLength(1));
+      expect(all.every((a) => a == a.toLowerCase()), isTrue);
+      expect(await engine.watchUserEmailSenders().first, [
+        'alerts@hdfcbank.net',
+        'me@mybank.example',
+      ]);
+      await engine.removeEmailSender('ME@mybank.example');
+      expect(await engine.watchUserEmailSenders().first, [
+        'alerts@hdfcbank.net',
+      ]);
+    },
+  );
+
+  test('addEmailSender rejects what is not an address', () async {
+    for (final bad in ['', 'nobody', 'a@b', 'a b@c.d', '@c.d', 'a@@c.d']) {
+      expect(
+        () => engine.addEmailSender(bad),
+        throwsArgumentError,
+        reason: bad,
+      );
+    }
+    expect(await engine.watchUserEmailSenders().first, isEmpty);
+  });
+
+  test(
+    'deleteEmailOnlyTransactions removes email rows, keeps merged ones',
+    () async {
+      final fixtures = loadEmailFixtures();
+      final emailOnly = fixtures.firstWhere(
+        (f) => f['name'] == 'hdfc_email_upi_debit',
+      );
+      final cardEmail = fixtures.firstWhere(
+        (f) => f['name'] == 'hdfc_email_card_debit',
+      );
+      await engine.ingestEmails([emailFromFixture(emailOnly)]);
+      // An SMS and the email for the same card payment: one row, two channels.
+      await engine.ingest([
+        smsOf(
+          'Rs.1299 spent on HDFC Bank Card x4321 at AMAZON PAY on 2026-12-08:09:50:00.',
+          DateTime.utc(2026, 12, 8, 4, 20),
+        ),
+      ]);
+      await engine.ingestEmails([emailFromFixture(cardEmail)]);
+      expect(await ledger(), hasLength(2));
+
+      expect(await engine.deleteEmailOnlyTransactions(), 1);
+
+      final left = await ledger();
+      expect(left.single.channels, {Channel.sms, Channel.email});
+      expect(await engine.deleteEmailOnlyTransactions(), 0);
+      // The deleted email can be read again after a relink.
+      final again = await engine.ingestEmails([emailFromFixture(emailOnly)]);
+      expect(again.parsed, 1);
+    },
+  );
+}

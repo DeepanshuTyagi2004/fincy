@@ -43,6 +43,7 @@ Future<void> classifyAll(
   final rows = await db.select(db.transactions).get();
   final decisions = await _decisionsByTxn(db);
   final templateIds = await _templateIdsByTxn(db);
+  final ambiguous = await _ambiguousTxns(db);
   final resolver = await loadResolver(db);
   // One directory search per distinct payee, not per row.
   final matched = <(String?, String?), Merchant?>{};
@@ -126,8 +127,8 @@ Future<void> classifyAll(
     final result = classify(i, patterns: confirmed, payeeCounts: payeeCounts);
     final ids = templateIds[i.id] ?? const [];
     final unsure =
-        ids.isNotEmpty &&
-        ids.every((id) => id == genericTemplateId) &&
+        (ambiguous.contains(i.id) ||
+            ids.isNotEmpty && ids.every((id) => id == genericTemplateId)) &&
         decisions[i.id]?[decisionLooksRight] == null &&
         !i.excluded;
     classRows.add(
@@ -247,6 +248,18 @@ Future<Map<int, List<String?>>> _templateIdsByTxn(FincyDatabase db) async {
         .add(row.read(db.sourceEvents.templateId));
   }
   return byTxn;
+}
+
+/// Transactions an email or notification could not be told apart from
+/// another payment for, so Fincy kept it separate and is unsure of it.
+Future<Set<int>> _ambiguousTxns(FincyDatabase db) async {
+  final query = db.select(db.txnEvents).join([
+    innerJoin(
+      db.sourceEvents,
+      db.sourceEvents.id.equalsExp(db.txnEvents.eventId),
+    ),
+  ])..where(db.sourceEvents.reason.equals(ambiguousReason));
+  return {for (final row in await query.get()) row.read(db.txnEvents.txnId)!};
 }
 
 Future<List<ConfirmedPattern>> _confirmedPatterns(FincyDatabase db) async {

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:meta/meta.dart';
 
 import '../domain/transaction.dart';
+import '../ingest/channel.dart';
 import 'banks.dart';
 
 /// The parser's data: classifier patterns and bank templates.
@@ -20,6 +21,7 @@ final class ParserBundle {
     required this.balanceOnly,
     required this.notCompleted,
     required this.banks,
+    required this.notificationApps,
     required this.templates,
   });
 
@@ -46,6 +48,13 @@ final class ParserBundle {
       banks: [
         for (final b in _expect<List<Object?>>(root['banks'], 'banks'))
           _bankFromJson(_expect<Map<String, Object?>>(b, 'bank')),
+      ],
+      notificationApps: [
+        for (final a in _expect<List<Object?>>(
+          root['notificationApps'] ?? const <Object?>[],
+          'notificationApps',
+        ))
+          _appFromJson(_expect<Map<String, Object?>>(a, 'notificationApp')),
       ],
       templates: [
         for (final t in _expect<List<Object?>>(root['templates'], 'templates'))
@@ -81,6 +90,9 @@ final class ParserBundle {
   /// Every institution the app knows, with its sender codes.
   final List<BankInfo> banks;
 
+  /// The apps whose notifications are read.
+  final List<NotificationApp> notificationApps;
+
   /// Tried in file order; the first match wins.
   @internal
   final List<BankTemplate> templates;
@@ -95,6 +107,22 @@ BankInfo _bankFromJson(Map<String, Object?> json) => BankInfo(
       _expect<String>(s, 'senders').toUpperCase(),
   ],
   verified: _expect<bool>(json['verified'], 'verified'),
+  emailSenders: [
+    if (json['emailSenders'] != null)
+      for (final s in _expect<List<Object?>>(
+        json['emailSenders'],
+        'emailSenders',
+      ))
+        _expect<String>(s, 'emailSenders').toLowerCase(),
+  ],
+  emailVerified: _optionalBool(json, 'emailVerified', false),
+);
+
+NotificationApp _appFromJson(Map<String, Object?> json) => NotificationApp(
+  package: _expect<String>(json['package'], 'package'),
+  app: _expect<String>(json['app'], 'app'),
+  name: _expect<String>(json['name'], 'name'),
+  bank: json['bank'] == null ? null : _expect<String>(json['bank'], 'bank'),
 );
 
 /// What a template's message is. `cardPayment` is a payment received on a
@@ -121,6 +149,7 @@ final class BankTemplate {
     required this.kind,
     required this.companion,
     required this.verified,
+    required this.channels,
   });
 
   factory BankTemplate._fromJson(Map<String, Object?> json) {
@@ -156,6 +185,15 @@ final class BankTemplate {
           : _enumValue(TemplateKind.values, json['kind'], 'kind'),
       companion: _optionalBool(json, 'companion', false),
       verified: _optionalBool(json, 'verified', true),
+      channels: json['channels'] == null
+          ? const {Channel.sms}
+          : {
+              for (final c in _expect<List<Object?>>(
+                json['channels'],
+                'channels',
+              ))
+                _enumValue(Channel.values, c, 'channels'),
+            },
     );
   }
 
@@ -178,6 +216,9 @@ final class BankTemplate {
 
   /// False for a template not yet checked against real messages.
   final bool verified;
+
+  /// Which kinds of message the pattern reads; `sms` when not given.
+  final Set<Channel> channels;
 
   bool get hasDate => groups.contains('day');
 }
