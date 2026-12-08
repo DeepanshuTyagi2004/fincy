@@ -45,7 +45,8 @@ export 'src/insights/period.dart'
         PayeeKind,
         PeriodSummary,
         TopSpend,
-        sameDaysLastMonth;
+        sameDaysLastMonth,
+        spendGroupKey;
 export 'src/pipeline/history.dart'
     show ImportProgress, ImportState, catchUpOverlap;
 export 'src/insights/salary.dart' show SalaryCycle;

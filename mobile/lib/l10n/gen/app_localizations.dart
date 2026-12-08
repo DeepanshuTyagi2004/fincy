@@ -2416,6 +2416,12 @@ abstract class AppLocalizations {
   /// **'{kind, select, spent{Spent {range}} received{Received {range}} other{Matching {range}}}'**
   String transactionsSummarySlice(String kind, String range);
 
+  /// Label above the total on the All transactions summary when the list is one merchant's or payee's payments, e.g. Spent at Blinkit 1-9 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent at {name} {range}'**
+  String transactionsSummaryAt(String name, String range);
+
   /// Pill on the summary card: money received this month, amount with a plus sign.
   ///
   /// In en, this message translates to:

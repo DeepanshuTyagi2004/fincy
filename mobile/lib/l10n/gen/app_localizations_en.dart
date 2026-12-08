@@ -1417,6 +1417,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String transactionsSummaryAt(String name, String range) {
+    return 'Spent at $name $range';
+  }
+
+  @override
   String transactionsMonthIn(String amount) {
     return '$amount in';
   }

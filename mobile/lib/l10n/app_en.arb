@@ -1403,6 +1403,18 @@
       }
     }
   },
+  "transactionsSummaryAt": "Spent at {name} {range}",
+  "@transactionsSummaryAt": {
+    "description": "Label above the total on the All transactions summary when the list is one merchant's or payee's payments, e.g. Spent at Blinkit 1-9 Dec.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
   "transactionsMonthIn": "{amount} in",
   "@transactionsMonthIn": {
     "description": "Pill on the summary card: money received this month, amount with a plus sign.",

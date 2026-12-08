@@ -22,12 +22,14 @@ class TransactionFilter {
     this.to,
     this.weekday,
     this.band,
+    this.spendKey,
   });
 
   /// The filter a link such as [Routes.transactionsFiltered] asks for: `from`
   /// and `to` are `YYYY-MM-DD` IST days (both included), `weekday` 1 (Monday)
   /// to 7, `band` 0 to 11 (two hours each from 06:00 IST), `category` and
-  /// `dir=spent` (spend only) and `unsure=1`. A value that does not parse is left out.
+  /// `dir=spent` (spend only), `unsure=1`, and `merchant` (a merchant id) or
+  /// `payee` (a normalised payee), the group a Top spends row stands for. A value that does not parse is left out.
   factory TransactionFilter.fromQuery(Map<String, String> q) {
     DateTime? day(String? v) {
       final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(v ?? '');
@@ -49,6 +51,11 @@ class TransactionFilter {
       to: day(q['to']),
       weekday: inRange('weekday', DateTime.monday, DateTime.sunday),
       band: inRange('band', 0, HabitsTokens.heatCols - 1),
+      spendKey: q['merchant'] != null
+          ? spendGroupKey(merchantId: q['merchant'])
+          : q['payee'] == null
+          ? null
+          : spendGroupKey(counterparty: q['payee']),
     );
   }
 
@@ -75,9 +82,16 @@ class TransactionFilter {
   final int? weekday;
   final int? band;
 
+  /// Only the payments of one top-spends group, by [spendGroupKey].
+  final String? spendKey;
+
   /// The part a chart link set, which the filter pills cannot show or change.
   bool get hasLinkedPart =>
-      from != null || to != null || weekday != null || band != null;
+      from != null ||
+      to != null ||
+      weekday != null ||
+      band != null ||
+      spendKey != null;
 
   /// A part that makes the list a slice of the month, so the summary totals
   /// the rows shown instead of the whole month.
@@ -115,8 +129,27 @@ bool _matchesQuery(LedgerEntry e, String query) {
       _plainAmount(formatRupees(e.amount, paise: true)).contains(amount);
 }
 
+/// The top-spends group [e] belongs to.
+String _spendKeyOf(LedgerEntry e) => spendGroupKey(
+  merchantId: e.merchantId,
+  counterparty: e.counterparty,
+  upiId: e.upiId,
+);
+
+/// How the group of [filter]'s spend key is named: the merchant's name, else
+/// the payee as one of its payments shows it. Null when no entry matches.
+String? spendSubject(List<LedgerEntry> entries, TransactionFilter filter) {
+  for (final e in entries) {
+    if (_spendKeyOf(e) == filter.spendKey) {
+      return e.merchantName ?? e.counterparty ?? e.upiId;
+    }
+  }
+  return null;
+}
+
 bool _inLinked(LedgerEntry e, TransactionFilter f) {
   if (!f.hasLinkedPart) return true;
+  if (f.spendKey != null && _spendKeyOf(e) != f.spendKey) return false;
   final ist = istNow(e.occurredAt);
   final day = DateTime.utc(ist.year, ist.month, ist.day);
   if (f.from != null && day.isBefore(f.from!)) return false;
