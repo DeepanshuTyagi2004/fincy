@@ -32,6 +32,11 @@ const unreadPrefix = 'unread:';
 LedgerClass effectiveClassOf(TxnRow row, ClassRow? cls) =>
     LedgerClass.values.byName(cls?.ledgerClass ?? row.ledgerClass);
 
+/// The amount that counts for [row]: the net of its clubbed group when it
+/// anchors one, else its own.
+int effectiveAmountOf(TxnRow row, ClassRow? cls) =>
+    cls?.effectiveAmountPaise ?? row.amountPaise;
+
 @DriftDatabase(
   tables: [
     SourceEvents,
@@ -47,13 +52,15 @@ LedgerClass effectiveClassOf(TxnRow row, ClassRow? cls) =>
     ScanIntents,
     TipDismissals,
     EmailSenders,
+    TxnGroups,
+    TxnGroupMembers,
   ],
 )
 class FincyDatabase extends _$FincyDatabase {
   FincyDatabase(super.e);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -64,7 +71,17 @@ class FincyDatabase extends _$FincyDatabase {
         await m.createTable(categoryRules);
       }
       if (from < 4) {
-        await m.createTable(txnClassification);
+        // The v4 shape: the later columns are added by the v8 step below, and
+        // `createTable` would already include them.
+        await m.database.customStatement(
+          'CREATE TABLE "txn_classification" ('
+          '"txn_id" INTEGER NOT NULL, "ledger_class" TEXT NOT NULL, '
+          '"category" TEXT NOT NULL, "category_source" TEXT NOT NULL, '
+          '"merchant_id" TEXT NULL, "pattern_id" TEXT NULL, '
+          '"transfer_kind" TEXT NULL, "linked_txn_id" INTEGER NULL, '
+          '"unsure" INTEGER NOT NULL CHECK ("unsure" IN (0, 1)), '
+          'PRIMARY KEY ("txn_id"))',
+        );
         await m.createTable(userDecisions);
         await m.createTable(patternCandidates);
       }
@@ -77,6 +94,21 @@ class FincyDatabase extends _$FincyDatabase {
         await m.addColumn(sourceEvents, sourceEvents.externalId);
         await m.createIndex(sourceEventsChannelExternal);
         await m.createTable(emailSenders);
+      }
+      if (from < 8 && to >= 8) {
+        await m.addColumn(txnClassification, txnClassification.groupId);
+        await m.addColumn(txnClassification, txnClassification.groupRole);
+        await m.addColumn(
+          txnClassification,
+          txnClassification.effectiveAmountPaise,
+        );
+        await m.addColumn(
+          txnClassification,
+          txnClassification.effectiveDirection,
+        );
+        await m.createTable(txnGroups);
+        await m.createIndex(txnGroupsMemberKey);
+        await m.createTable(txnGroupMembers);
       }
     },
   );
@@ -261,6 +293,13 @@ class FincyDatabase extends _$FincyDatabase {
     await (delete(txnEvents)..where((e) => e.txnId.isIn(ids))).go();
     await (delete(txnClassification)..where((c) => c.txnId.isIn(ids))).go();
     await (delete(userDecisions)..where((d) => d.txnId.isIn(ids))).go();
+    final groupIds = await (select(
+      txnGroupMembers,
+    )..where((m) => m.txnId.isIn(ids))).map((m) => m.groupId).get();
+    await (delete(txnGroups)..where((g) => g.id.isIn(groupIds))).go();
+    await (delete(
+      txnGroupMembers,
+    )..where((m) => m.groupId.isIn(groupIds))).go();
     await (update(scanIntents)..where((s) => s.matchedTxnId.isIn(ids))).write(
       const ScanIntentsCompanion(matchedTxnId: Value(null)),
     );

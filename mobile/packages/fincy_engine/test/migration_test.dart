@@ -12,6 +12,7 @@ import 'drift/fincy/generated/schema_v4.dart' as v4;
 import 'drift/fincy/generated/schema_v5.dart' as v5;
 import 'drift/fincy/generated/schema_v6.dart' as v6;
 import 'drift/fincy/generated/schema_v7.dart' as v7;
+import 'drift/fincy/generated/schema_v8.dart' as v8;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -216,10 +217,42 @@ void main() {
     );
   });
 
-  test('upgrades v1 to v7 with a matching schema', () async {
+  test('upgrades v7 to v8 keeping rows; groups start empty', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 7,
+      newVersion: 8,
+      createOld: v7.DatabaseAtV7.new,
+      createNew: v8.DatabaseAtV8.new,
+      openTestedDatabase: FincyDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.txnClassification,
+          v7.TxnClassificationData(
+            txnId: 1,
+            ledgerClass: 'spend',
+            category: 'food',
+            categorySource: 'merchant',
+            unsure: 0,
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final row = (await newDb.select(newDb.txnClassification).get()).single;
+        expect(row.category, 'food');
+        expect(row.groupId, isNull);
+        expect(row.groupRole, isNull);
+        expect(row.effectiveAmountPaise, isNull);
+        expect(row.effectiveDirection, isNull);
+        expect(await newDb.select(newDb.txnGroups).get(), isEmpty);
+        expect(await newDb.select(newDb.txnGroupMembers).get(), isEmpty);
+      },
+    );
+  });
+
+  test('upgrades v1 to v8 with a matching schema', () async {
     final schema = await verifier.schemaAt(1);
     final db = FincyDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 7);
+    await verifier.migrateAndValidate(db, 8);
     await db.close();
   });
 

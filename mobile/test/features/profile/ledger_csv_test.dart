@@ -51,9 +51,11 @@ void main() {
         entry(ledgerClass: LedgerClass.transfer),
         // A guess held in review has a direction but is not spent money.
         entry(id: 2, ledgerClass: LedgerClass.needsReview),
+        entry(id: 3, ledgerClass: LedgerClass.grouped),
       ]).split('\r\n');
       expect(lines(csv, 1), contains(',Transfer,'));
       expect(lines(csv, 2), contains(',Needs review,'));
+      expect(lines(csv, 3), contains(',Linked,'));
     });
 
     test('quotes commas, quotes and line breaks', () {

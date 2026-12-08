@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../classify/classifier.dart';
+import '../classify/linked_groups.dart';
 import '../classify/merchants.dart';
 import '../classify/transfers.dart';
 import '../domain/money.dart';
@@ -109,7 +110,11 @@ Future<void> classifyAll(
       ),
   ];
 
-  final inputs = await _withScans(db, unscanned, nowUtc);
+  final inputs = await _withGroups(
+    db,
+    await _withScans(db, unscanned, nowUtc),
+    nowUtc,
+  );
 
   final patternTxns = [for (final i in inputs) ?patternTxnOf(i)];
   final detected = detectPatterns(patternTxns, nowUtc: nowUtc);
@@ -142,6 +147,10 @@ Future<void> classifyAll(
         transferKind: Value(result.transferKind?.name),
         linkedTxnId: Value(result.linkedTxnId),
         unsure: unsure,
+        groupId: Value(i.group?.id),
+        groupRole: Value(i.group?.role?.name),
+        effectiveAmountPaise: Value(i.group?.amount?.value),
+        effectiveDirection: Value(i.group?.direction?.name),
       ),
     );
   }
@@ -209,6 +218,88 @@ Future<List<ClassInput>> _withScans(
     }
   }
   return [for (final i in inputs) i.withScanCategory(categoryOf[i.id])];
+}
+
+/// `txn_groups.status` values.
+const groupSuggested = 'suggested';
+const groupClubbed = 'clubbed';
+const groupSeparate = 'separate';
+
+/// Finds the linked-payment groups among the payments that count, keeps
+/// `txn_groups` in step, and marks each payment with its group. A group is
+/// new when its member set is; the user's answer is kept per member set, so
+/// it survives every run. A suggested group that is no longer found is
+/// deleted; an answered one is kept for when its payments are found again.
+Future<List<ClassInput>> _withGroups(
+  FincyDatabase db,
+  List<ClassInput> inputs,
+  DateTime nowUtc,
+) async {
+  final counted = {LedgerClass.spend, LedgerClass.income};
+  final found = findLinkedGroups([
+    for (final i in inputs)
+      if (counted.contains(effectiveClass(i)) &&
+          i.direction != Direction.unknown &&
+          payeeKeyOf(upiId: i.upiId, counterparty: i.counterparty) != null)
+        LinkTxn(
+          id: i.id,
+          amount: i.amount,
+          direction: i.direction,
+          at: i.occurredAt,
+          key: payeeKeyOf(upiId: i.upiId, counterparty: i.counterparty)!,
+        ),
+  ]);
+  final stored = {
+    for (final g in await db.select(db.txnGroups).get()) g.memberKey: g,
+  };
+  final stale = [
+    for (final g in stored.values)
+      if (g.status == groupSuggested &&
+          !found.any((f) => f.memberKey == g.memberKey))
+        g.id,
+  ];
+  await (db.delete(db.txnGroups)..where((g) => g.id.isIn(stale))).go();
+  await (db.delete(
+    db.txnGroupMembers,
+  )..where((m) => m.groupId.isIn(stale))).go();
+  final marks = <int, GroupMark>{};
+  for (final g in found) {
+    final old = stored[g.memberKey];
+    final id =
+        old?.id ??
+        await db
+            .into(db.txnGroups)
+            .insert(
+              TxnGroupsCompanion.insert(
+                memberKey: g.memberKey,
+                status: groupSuggested,
+                createdAt: nowUtc,
+              ),
+            );
+    if (old == null) {
+      await db.batch(
+        (b) => b.insertAll(db.txnGroupMembers, [
+          for (final txnId in g.memberIds)
+            TxnGroupMembersCompanion.insert(groupId: id, txnId: txnId),
+        ]),
+      );
+    }
+    final status = old?.status ?? groupSuggested;
+    if (status == groupSeparate) continue;
+    for (final txnId in g.memberIds) {
+      marks[txnId] = status != groupClubbed
+          ? GroupMark(id)
+          : txnId == g.anchorId
+          ? GroupMark(
+              id,
+              role: GroupRole.anchor,
+              amount: g.net,
+              direction: g.netDirection,
+            )
+          : GroupMark(id, role: GroupRole.member);
+    }
+  }
+  return [for (final i in inputs) i.withGroup(marks[i.id])];
 }
 
 /// The class ingest stored. A guessed read from a sender the bank list does

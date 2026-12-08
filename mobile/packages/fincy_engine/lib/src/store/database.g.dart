@@ -3057,6 +3057,49 @@ class $TxnClassificationTable extends TxnClassification
       'CHECK ("unsure" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<int> groupId = GeneratedColumn<int>(
+    'group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _groupRoleMeta = const VerificationMeta(
+    'groupRole',
+  );
+  @override
+  late final GeneratedColumn<String> groupRole = GeneratedColumn<String>(
+    'group_role',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _effectiveAmountPaiseMeta =
+      const VerificationMeta('effectiveAmountPaise');
+  @override
+  late final GeneratedColumn<int> effectiveAmountPaise = GeneratedColumn<int>(
+    'effective_amount_paise',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _effectiveDirectionMeta =
+      const VerificationMeta('effectiveDirection');
+  @override
+  late final GeneratedColumn<String> effectiveDirection =
+      GeneratedColumn<String>(
+        'effective_direction',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     txnId,
@@ -3068,6 +3111,10 @@ class $TxnClassificationTable extends TxnClassification
     transferKind,
     linkedTxnId,
     unsure,
+    groupId,
+    groupRole,
+    effectiveAmountPaise,
+    effectiveDirection,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3155,6 +3202,36 @@ class $TxnClassificationTable extends TxnClassification
     } else if (isInserting) {
       context.missing(_unsureMeta);
     }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    }
+    if (data.containsKey('group_role')) {
+      context.handle(
+        _groupRoleMeta,
+        groupRole.isAcceptableOrUnknown(data['group_role']!, _groupRoleMeta),
+      );
+    }
+    if (data.containsKey('effective_amount_paise')) {
+      context.handle(
+        _effectiveAmountPaiseMeta,
+        effectiveAmountPaise.isAcceptableOrUnknown(
+          data['effective_amount_paise']!,
+          _effectiveAmountPaiseMeta,
+        ),
+      );
+    }
+    if (data.containsKey('effective_direction')) {
+      context.handle(
+        _effectiveDirectionMeta,
+        effectiveDirection.isAcceptableOrUnknown(
+          data['effective_direction']!,
+          _effectiveDirectionMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3200,6 +3277,22 @@ class $TxnClassificationTable extends TxnClassification
         DriftSqlType.bool,
         data['${effectivePrefix}unsure'],
       )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}group_id'],
+      ),
+      groupRole: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_role'],
+      ),
+      effectiveAmountPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}effective_amount_paise'],
+      ),
+      effectiveDirection: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}effective_direction'],
+      ),
     );
   }
 
@@ -3219,6 +3312,20 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
   final String? transferKind;
   final int? linkedTxnId;
   final bool unsure;
+
+  /// The linked-payment group the row belongs to, while it is suggested or
+  /// clubbed.
+  final int? groupId;
+
+  /// `anchor` or `member`, only once the group is clubbed.
+  final String? groupRole;
+
+  /// The net of a clubbed group, on its anchor row. Null: the row's own
+  /// amount counts.
+  final int? effectiveAmountPaise;
+
+  /// `Direction.name` of the net; null: the row's own direction.
+  final String? effectiveDirection;
   const ClassRow({
     required this.txnId,
     required this.ledgerClass,
@@ -3229,6 +3336,10 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
     this.transferKind,
     this.linkedTxnId,
     required this.unsure,
+    this.groupId,
+    this.groupRole,
+    this.effectiveAmountPaise,
+    this.effectiveDirection,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3250,6 +3361,18 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
       map['linked_txn_id'] = Variable<int>(linkedTxnId);
     }
     map['unsure'] = Variable<bool>(unsure);
+    if (!nullToAbsent || groupId != null) {
+      map['group_id'] = Variable<int>(groupId);
+    }
+    if (!nullToAbsent || groupRole != null) {
+      map['group_role'] = Variable<String>(groupRole);
+    }
+    if (!nullToAbsent || effectiveAmountPaise != null) {
+      map['effective_amount_paise'] = Variable<int>(effectiveAmountPaise);
+    }
+    if (!nullToAbsent || effectiveDirection != null) {
+      map['effective_direction'] = Variable<String>(effectiveDirection);
+    }
     return map;
   }
 
@@ -3272,6 +3395,18 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
           ? const Value.absent()
           : Value(linkedTxnId),
       unsure: Value(unsure),
+      groupId: groupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groupId),
+      groupRole: groupRole == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groupRole),
+      effectiveAmountPaise: effectiveAmountPaise == null && nullToAbsent
+          ? const Value.absent()
+          : Value(effectiveAmountPaise),
+      effectiveDirection: effectiveDirection == null && nullToAbsent
+          ? const Value.absent()
+          : Value(effectiveDirection),
     );
   }
 
@@ -3290,6 +3425,14 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
       transferKind: serializer.fromJson<String?>(json['transferKind']),
       linkedTxnId: serializer.fromJson<int?>(json['linkedTxnId']),
       unsure: serializer.fromJson<bool>(json['unsure']),
+      groupId: serializer.fromJson<int?>(json['groupId']),
+      groupRole: serializer.fromJson<String?>(json['groupRole']),
+      effectiveAmountPaise: serializer.fromJson<int?>(
+        json['effectiveAmountPaise'],
+      ),
+      effectiveDirection: serializer.fromJson<String?>(
+        json['effectiveDirection'],
+      ),
     );
   }
   @override
@@ -3305,6 +3448,10 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
       'transferKind': serializer.toJson<String?>(transferKind),
       'linkedTxnId': serializer.toJson<int?>(linkedTxnId),
       'unsure': serializer.toJson<bool>(unsure),
+      'groupId': serializer.toJson<int?>(groupId),
+      'groupRole': serializer.toJson<String?>(groupRole),
+      'effectiveAmountPaise': serializer.toJson<int?>(effectiveAmountPaise),
+      'effectiveDirection': serializer.toJson<String?>(effectiveDirection),
     };
   }
 
@@ -3318,6 +3465,10 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
     Value<String?> transferKind = const Value.absent(),
     Value<int?> linkedTxnId = const Value.absent(),
     bool? unsure,
+    Value<int?> groupId = const Value.absent(),
+    Value<String?> groupRole = const Value.absent(),
+    Value<int?> effectiveAmountPaise = const Value.absent(),
+    Value<String?> effectiveDirection = const Value.absent(),
   }) => ClassRow(
     txnId: txnId ?? this.txnId,
     ledgerClass: ledgerClass ?? this.ledgerClass,
@@ -3328,6 +3479,14 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
     transferKind: transferKind.present ? transferKind.value : this.transferKind,
     linkedTxnId: linkedTxnId.present ? linkedTxnId.value : this.linkedTxnId,
     unsure: unsure ?? this.unsure,
+    groupId: groupId.present ? groupId.value : this.groupId,
+    groupRole: groupRole.present ? groupRole.value : this.groupRole,
+    effectiveAmountPaise: effectiveAmountPaise.present
+        ? effectiveAmountPaise.value
+        : this.effectiveAmountPaise,
+    effectiveDirection: effectiveDirection.present
+        ? effectiveDirection.value
+        : this.effectiveDirection,
   );
   ClassRow copyWithCompanion(TxnClassificationCompanion data) {
     return ClassRow(
@@ -3350,6 +3509,14 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
           ? data.linkedTxnId.value
           : this.linkedTxnId,
       unsure: data.unsure.present ? data.unsure.value : this.unsure,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      groupRole: data.groupRole.present ? data.groupRole.value : this.groupRole,
+      effectiveAmountPaise: data.effectiveAmountPaise.present
+          ? data.effectiveAmountPaise.value
+          : this.effectiveAmountPaise,
+      effectiveDirection: data.effectiveDirection.present
+          ? data.effectiveDirection.value
+          : this.effectiveDirection,
     );
   }
 
@@ -3364,7 +3531,11 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
           ..write('patternId: $patternId, ')
           ..write('transferKind: $transferKind, ')
           ..write('linkedTxnId: $linkedTxnId, ')
-          ..write('unsure: $unsure')
+          ..write('unsure: $unsure, ')
+          ..write('groupId: $groupId, ')
+          ..write('groupRole: $groupRole, ')
+          ..write('effectiveAmountPaise: $effectiveAmountPaise, ')
+          ..write('effectiveDirection: $effectiveDirection')
           ..write(')'))
         .toString();
   }
@@ -3380,6 +3551,10 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
     transferKind,
     linkedTxnId,
     unsure,
+    groupId,
+    groupRole,
+    effectiveAmountPaise,
+    effectiveDirection,
   );
   @override
   bool operator ==(Object other) =>
@@ -3393,7 +3568,11 @@ class ClassRow extends DataClass implements Insertable<ClassRow> {
           other.patternId == this.patternId &&
           other.transferKind == this.transferKind &&
           other.linkedTxnId == this.linkedTxnId &&
-          other.unsure == this.unsure);
+          other.unsure == this.unsure &&
+          other.groupId == this.groupId &&
+          other.groupRole == this.groupRole &&
+          other.effectiveAmountPaise == this.effectiveAmountPaise &&
+          other.effectiveDirection == this.effectiveDirection);
 }
 
 class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
@@ -3406,6 +3585,10 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
   final Value<String?> transferKind;
   final Value<int?> linkedTxnId;
   final Value<bool> unsure;
+  final Value<int?> groupId;
+  final Value<String?> groupRole;
+  final Value<int?> effectiveAmountPaise;
+  final Value<String?> effectiveDirection;
   const TxnClassificationCompanion({
     this.txnId = const Value.absent(),
     this.ledgerClass = const Value.absent(),
@@ -3416,6 +3599,10 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
     this.transferKind = const Value.absent(),
     this.linkedTxnId = const Value.absent(),
     this.unsure = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.groupRole = const Value.absent(),
+    this.effectiveAmountPaise = const Value.absent(),
+    this.effectiveDirection = const Value.absent(),
   });
   TxnClassificationCompanion.insert({
     this.txnId = const Value.absent(),
@@ -3427,6 +3614,10 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
     this.transferKind = const Value.absent(),
     this.linkedTxnId = const Value.absent(),
     required bool unsure,
+    this.groupId = const Value.absent(),
+    this.groupRole = const Value.absent(),
+    this.effectiveAmountPaise = const Value.absent(),
+    this.effectiveDirection = const Value.absent(),
   }) : ledgerClass = Value(ledgerClass),
        category = Value(category),
        categorySource = Value(categorySource),
@@ -3441,6 +3632,10 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
     Expression<String>? transferKind,
     Expression<int>? linkedTxnId,
     Expression<bool>? unsure,
+    Expression<int>? groupId,
+    Expression<String>? groupRole,
+    Expression<int>? effectiveAmountPaise,
+    Expression<String>? effectiveDirection,
   }) {
     return RawValuesInsertable({
       if (txnId != null) 'txn_id': txnId,
@@ -3452,6 +3647,11 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
       if (transferKind != null) 'transfer_kind': transferKind,
       if (linkedTxnId != null) 'linked_txn_id': linkedTxnId,
       if (unsure != null) 'unsure': unsure,
+      if (groupId != null) 'group_id': groupId,
+      if (groupRole != null) 'group_role': groupRole,
+      if (effectiveAmountPaise != null)
+        'effective_amount_paise': effectiveAmountPaise,
+      if (effectiveDirection != null) 'effective_direction': effectiveDirection,
     });
   }
 
@@ -3465,6 +3665,10 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
     Value<String?>? transferKind,
     Value<int?>? linkedTxnId,
     Value<bool>? unsure,
+    Value<int?>? groupId,
+    Value<String?>? groupRole,
+    Value<int?>? effectiveAmountPaise,
+    Value<String?>? effectiveDirection,
   }) {
     return TxnClassificationCompanion(
       txnId: txnId ?? this.txnId,
@@ -3476,6 +3680,10 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
       transferKind: transferKind ?? this.transferKind,
       linkedTxnId: linkedTxnId ?? this.linkedTxnId,
       unsure: unsure ?? this.unsure,
+      groupId: groupId ?? this.groupId,
+      groupRole: groupRole ?? this.groupRole,
+      effectiveAmountPaise: effectiveAmountPaise ?? this.effectiveAmountPaise,
+      effectiveDirection: effectiveDirection ?? this.effectiveDirection,
     );
   }
 
@@ -3509,6 +3717,18 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
     if (unsure.present) {
       map['unsure'] = Variable<bool>(unsure.value);
     }
+    if (groupId.present) {
+      map['group_id'] = Variable<int>(groupId.value);
+    }
+    if (groupRole.present) {
+      map['group_role'] = Variable<String>(groupRole.value);
+    }
+    if (effectiveAmountPaise.present) {
+      map['effective_amount_paise'] = Variable<int>(effectiveAmountPaise.value);
+    }
+    if (effectiveDirection.present) {
+      map['effective_direction'] = Variable<String>(effectiveDirection.value);
+    }
     return map;
   }
 
@@ -3523,7 +3743,11 @@ class TxnClassificationCompanion extends UpdateCompanion<ClassRow> {
           ..write('patternId: $patternId, ')
           ..write('transferKind: $transferKind, ')
           ..write('linkedTxnId: $linkedTxnId, ')
-          ..write('unsure: $unsure')
+          ..write('unsure: $unsure, ')
+          ..write('groupId: $groupId, ')
+          ..write('groupRole: $groupRole, ')
+          ..write('effectiveAmountPaise: $effectiveAmountPaise, ')
+          ..write('effectiveDirection: $effectiveDirection')
           ..write(')'))
         .toString();
   }
@@ -5388,6 +5612,572 @@ class EmailSendersCompanion extends UpdateCompanion<EmailSenderRow> {
   }
 }
 
+class $TxnGroupsTable extends TxnGroups
+    with TableInfo<$TxnGroupsTable, GroupRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TxnGroupsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _memberKeyMeta = const VerificationMeta(
+    'memberKey',
+  );
+  @override
+  late final GeneratedColumn<String> memberKey = GeneratedColumn<String>(
+    'member_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _decidedAtMeta = const VerificationMeta(
+    'decidedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> decidedAt = GeneratedColumn<DateTime>(
+    'decided_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    memberKey,
+    status,
+    createdAt,
+    decidedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'txn_groups';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GroupRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('member_key')) {
+      context.handle(
+        _memberKeyMeta,
+        memberKey.isAcceptableOrUnknown(data['member_key']!, _memberKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_memberKeyMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('decided_at')) {
+      context.handle(
+        _decidedAtMeta,
+        decidedAt.isAcceptableOrUnknown(data['decided_at']!, _decidedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  GroupRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GroupRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      memberKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}member_key'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      decidedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}decided_at'],
+      ),
+    );
+  }
+
+  @override
+  $TxnGroupsTable createAlias(String alias) {
+    return $TxnGroupsTable(attachedDatabase, alias);
+  }
+}
+
+class GroupRow extends DataClass implements Insertable<GroupRow> {
+  final int id;
+  final String memberKey;
+  final String status;
+  final DateTime createdAt;
+  final DateTime? decidedAt;
+  const GroupRow({
+    required this.id,
+    required this.memberKey,
+    required this.status,
+    required this.createdAt,
+    this.decidedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['member_key'] = Variable<String>(memberKey);
+    map['status'] = Variable<String>(status);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || decidedAt != null) {
+      map['decided_at'] = Variable<DateTime>(decidedAt);
+    }
+    return map;
+  }
+
+  TxnGroupsCompanion toCompanion(bool nullToAbsent) {
+    return TxnGroupsCompanion(
+      id: Value(id),
+      memberKey: Value(memberKey),
+      status: Value(status),
+      createdAt: Value(createdAt),
+      decidedAt: decidedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(decidedAt),
+    );
+  }
+
+  factory GroupRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GroupRow(
+      id: serializer.fromJson<int>(json['id']),
+      memberKey: serializer.fromJson<String>(json['memberKey']),
+      status: serializer.fromJson<String>(json['status']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      decidedAt: serializer.fromJson<DateTime?>(json['decidedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'memberKey': serializer.toJson<String>(memberKey),
+      'status': serializer.toJson<String>(status),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'decidedAt': serializer.toJson<DateTime?>(decidedAt),
+    };
+  }
+
+  GroupRow copyWith({
+    int? id,
+    String? memberKey,
+    String? status,
+    DateTime? createdAt,
+    Value<DateTime?> decidedAt = const Value.absent(),
+  }) => GroupRow(
+    id: id ?? this.id,
+    memberKey: memberKey ?? this.memberKey,
+    status: status ?? this.status,
+    createdAt: createdAt ?? this.createdAt,
+    decidedAt: decidedAt.present ? decidedAt.value : this.decidedAt,
+  );
+  GroupRow copyWithCompanion(TxnGroupsCompanion data) {
+    return GroupRow(
+      id: data.id.present ? data.id.value : this.id,
+      memberKey: data.memberKey.present ? data.memberKey.value : this.memberKey,
+      status: data.status.present ? data.status.value : this.status,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      decidedAt: data.decidedAt.present ? data.decidedAt.value : this.decidedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroupRow(')
+          ..write('id: $id, ')
+          ..write('memberKey: $memberKey, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('decidedAt: $decidedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, memberKey, status, createdAt, decidedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GroupRow &&
+          other.id == this.id &&
+          other.memberKey == this.memberKey &&
+          other.status == this.status &&
+          other.createdAt == this.createdAt &&
+          other.decidedAt == this.decidedAt);
+}
+
+class TxnGroupsCompanion extends UpdateCompanion<GroupRow> {
+  final Value<int> id;
+  final Value<String> memberKey;
+  final Value<String> status;
+  final Value<DateTime> createdAt;
+  final Value<DateTime?> decidedAt;
+  const TxnGroupsCompanion({
+    this.id = const Value.absent(),
+    this.memberKey = const Value.absent(),
+    this.status = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.decidedAt = const Value.absent(),
+  });
+  TxnGroupsCompanion.insert({
+    this.id = const Value.absent(),
+    required String memberKey,
+    required String status,
+    required DateTime createdAt,
+    this.decidedAt = const Value.absent(),
+  }) : memberKey = Value(memberKey),
+       status = Value(status),
+       createdAt = Value(createdAt);
+  static Insertable<GroupRow> custom({
+    Expression<int>? id,
+    Expression<String>? memberKey,
+    Expression<String>? status,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? decidedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (memberKey != null) 'member_key': memberKey,
+      if (status != null) 'status': status,
+      if (createdAt != null) 'created_at': createdAt,
+      if (decidedAt != null) 'decided_at': decidedAt,
+    });
+  }
+
+  TxnGroupsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? memberKey,
+    Value<String>? status,
+    Value<DateTime>? createdAt,
+    Value<DateTime?>? decidedAt,
+  }) {
+    return TxnGroupsCompanion(
+      id: id ?? this.id,
+      memberKey: memberKey ?? this.memberKey,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      decidedAt: decidedAt ?? this.decidedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (memberKey.present) {
+      map['member_key'] = Variable<String>(memberKey.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (decidedAt.present) {
+      map['decided_at'] = Variable<DateTime>(decidedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TxnGroupsCompanion(')
+          ..write('id: $id, ')
+          ..write('memberKey: $memberKey, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('decidedAt: $decidedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TxnGroupMembersTable extends TxnGroupMembers
+    with TableInfo<$TxnGroupMembersTable, TxnGroupMember> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TxnGroupMembersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<int> groupId = GeneratedColumn<int>(
+    'group_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _txnIdMeta = const VerificationMeta('txnId');
+  @override
+  late final GeneratedColumn<int> txnId = GeneratedColumn<int>(
+    'txn_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [groupId, txnId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'txn_group_members';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TxnGroupMember> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_groupIdMeta);
+    }
+    if (data.containsKey('txn_id')) {
+      context.handle(
+        _txnIdMeta,
+        txnId.isAcceptableOrUnknown(data['txn_id']!, _txnIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_txnIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {groupId, txnId};
+  @override
+  TxnGroupMember map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TxnGroupMember(
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}group_id'],
+      )!,
+      txnId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}txn_id'],
+      )!,
+    );
+  }
+
+  @override
+  $TxnGroupMembersTable createAlias(String alias) {
+    return $TxnGroupMembersTable(attachedDatabase, alias);
+  }
+}
+
+class TxnGroupMember extends DataClass implements Insertable<TxnGroupMember> {
+  final int groupId;
+  final int txnId;
+  const TxnGroupMember({required this.groupId, required this.txnId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['group_id'] = Variable<int>(groupId);
+    map['txn_id'] = Variable<int>(txnId);
+    return map;
+  }
+
+  TxnGroupMembersCompanion toCompanion(bool nullToAbsent) {
+    return TxnGroupMembersCompanion(
+      groupId: Value(groupId),
+      txnId: Value(txnId),
+    );
+  }
+
+  factory TxnGroupMember.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TxnGroupMember(
+      groupId: serializer.fromJson<int>(json['groupId']),
+      txnId: serializer.fromJson<int>(json['txnId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'groupId': serializer.toJson<int>(groupId),
+      'txnId': serializer.toJson<int>(txnId),
+    };
+  }
+
+  TxnGroupMember copyWith({int? groupId, int? txnId}) => TxnGroupMember(
+    groupId: groupId ?? this.groupId,
+    txnId: txnId ?? this.txnId,
+  );
+  TxnGroupMember copyWithCompanion(TxnGroupMembersCompanion data) {
+    return TxnGroupMember(
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      txnId: data.txnId.present ? data.txnId.value : this.txnId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TxnGroupMember(')
+          ..write('groupId: $groupId, ')
+          ..write('txnId: $txnId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(groupId, txnId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TxnGroupMember &&
+          other.groupId == this.groupId &&
+          other.txnId == this.txnId);
+}
+
+class TxnGroupMembersCompanion extends UpdateCompanion<TxnGroupMember> {
+  final Value<int> groupId;
+  final Value<int> txnId;
+  final Value<int> rowid;
+  const TxnGroupMembersCompanion({
+    this.groupId = const Value.absent(),
+    this.txnId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TxnGroupMembersCompanion.insert({
+    required int groupId,
+    required int txnId,
+    this.rowid = const Value.absent(),
+  }) : groupId = Value(groupId),
+       txnId = Value(txnId);
+  static Insertable<TxnGroupMember> custom({
+    Expression<int>? groupId,
+    Expression<int>? txnId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (groupId != null) 'group_id': groupId,
+      if (txnId != null) 'txn_id': txnId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TxnGroupMembersCompanion copyWith({
+    Value<int>? groupId,
+    Value<int>? txnId,
+    Value<int>? rowid,
+  }) {
+    return TxnGroupMembersCompanion(
+      groupId: groupId ?? this.groupId,
+      txnId: txnId ?? this.txnId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (groupId.present) {
+      map['group_id'] = Variable<int>(groupId.value);
+    }
+    if (txnId.present) {
+      map['txn_id'] = Variable<int>(txnId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TxnGroupMembersCompanion(')
+          ..write('groupId: $groupId, ')
+          ..write('txnId: $txnId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$FincyDatabase extends GeneratedDatabase {
   _$FincyDatabase(QueryExecutor e) : super(e);
   $FincyDatabaseManager get managers => $FincyDatabaseManager(this);
@@ -5406,6 +6196,10 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
   late final $ScanIntentsTable scanIntents = $ScanIntentsTable(this);
   late final $TipDismissalsTable tipDismissals = $TipDismissalsTable(this);
   late final $EmailSendersTable emailSenders = $EmailSendersTable(this);
+  late final $TxnGroupsTable txnGroups = $TxnGroupsTable(this);
+  late final $TxnGroupMembersTable txnGroupMembers = $TxnGroupMembersTable(
+    this,
+  );
   late final Index sourceEventsInboxId = Index(
     'source_events_inbox_id',
     'CREATE INDEX source_events_inbox_id ON source_events (inbox_id)',
@@ -5426,6 +6220,10 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     'transactions_occurred_at',
     'CREATE INDEX transactions_occurred_at ON transactions (occurred_at)',
   );
+  late final Index txnGroupsMemberKey = Index(
+    'txn_groups_member_key',
+    'CREATE UNIQUE INDEX txn_groups_member_key ON txn_groups (member_key)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5444,11 +6242,14 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     scanIntents,
     tipDismissals,
     emailSenders,
+    txnGroups,
+    txnGroupMembers,
     sourceEventsInboxId,
     sourceEventsFingerprint,
     sourceEventsReference,
     sourceEventsChannelExternal,
     transactionsOccurredAt,
+    txnGroupsMemberKey,
   ];
 }
 
@@ -7072,6 +7873,10 @@ typedef $$TxnClassificationTableCreateCompanionBuilder =
       Value<String?> transferKind,
       Value<int?> linkedTxnId,
       required bool unsure,
+      Value<int?> groupId,
+      Value<String?> groupRole,
+      Value<int?> effectiveAmountPaise,
+      Value<String?> effectiveDirection,
     });
 typedef $$TxnClassificationTableUpdateCompanionBuilder =
     TxnClassificationCompanion Function({
@@ -7084,6 +7889,10 @@ typedef $$TxnClassificationTableUpdateCompanionBuilder =
       Value<String?> transferKind,
       Value<int?> linkedTxnId,
       Value<bool> unsure,
+      Value<int?> groupId,
+      Value<String?> groupRole,
+      Value<int?> effectiveAmountPaise,
+      Value<String?> effectiveDirection,
     });
 
 class $$TxnClassificationTableFilterComposer
@@ -7137,6 +7946,26 @@ class $$TxnClassificationTableFilterComposer
 
   ColumnFilters<bool> get unsure => $composableBuilder(
     column: $table.unsure,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get groupRole => $composableBuilder(
+    column: $table.groupRole,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get effectiveAmountPaise => $composableBuilder(
+    column: $table.effectiveAmountPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get effectiveDirection => $composableBuilder(
+    column: $table.effectiveDirection,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -7194,6 +8023,26 @@ class $$TxnClassificationTableOrderingComposer
     column: $table.unsure,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get groupRole => $composableBuilder(
+    column: $table.groupRole,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get effectiveAmountPaise => $composableBuilder(
+    column: $table.effectiveAmountPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get effectiveDirection => $composableBuilder(
+    column: $table.effectiveDirection,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TxnClassificationTableAnnotationComposer
@@ -7241,6 +8090,22 @@ class $$TxnClassificationTableAnnotationComposer
 
   GeneratedColumn<bool> get unsure =>
       $composableBuilder(column: $table.unsure, builder: (column) => column);
+
+  GeneratedColumn<int> get groupId =>
+      $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<String> get groupRole =>
+      $composableBuilder(column: $table.groupRole, builder: (column) => column);
+
+  GeneratedColumn<int> get effectiveAmountPaise => $composableBuilder(
+    column: $table.effectiveAmountPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get effectiveDirection => $composableBuilder(
+    column: $table.effectiveDirection,
+    builder: (column) => column,
+  );
 }
 
 class $$TxnClassificationTableTableManager
@@ -7288,6 +8153,10 @@ class $$TxnClassificationTableTableManager
                 Value<String?> transferKind = const Value.absent(),
                 Value<int?> linkedTxnId = const Value.absent(),
                 Value<bool> unsure = const Value.absent(),
+                Value<int?> groupId = const Value.absent(),
+                Value<String?> groupRole = const Value.absent(),
+                Value<int?> effectiveAmountPaise = const Value.absent(),
+                Value<String?> effectiveDirection = const Value.absent(),
               }) => TxnClassificationCompanion(
                 txnId: txnId,
                 ledgerClass: ledgerClass,
@@ -7298,6 +8167,10 @@ class $$TxnClassificationTableTableManager
                 transferKind: transferKind,
                 linkedTxnId: linkedTxnId,
                 unsure: unsure,
+                groupId: groupId,
+                groupRole: groupRole,
+                effectiveAmountPaise: effectiveAmountPaise,
+                effectiveDirection: effectiveDirection,
               ),
           createCompanionCallback:
               ({
@@ -7310,6 +8183,10 @@ class $$TxnClassificationTableTableManager
                 Value<String?> transferKind = const Value.absent(),
                 Value<int?> linkedTxnId = const Value.absent(),
                 required bool unsure,
+                Value<int?> groupId = const Value.absent(),
+                Value<String?> groupRole = const Value.absent(),
+                Value<int?> effectiveAmountPaise = const Value.absent(),
+                Value<String?> effectiveDirection = const Value.absent(),
               }) => TxnClassificationCompanion.insert(
                 txnId: txnId,
                 ledgerClass: ledgerClass,
@@ -7320,6 +8197,10 @@ class $$TxnClassificationTableTableManager
                 transferKind: transferKind,
                 linkedTxnId: linkedTxnId,
                 unsure: unsure,
+                groupId: groupId,
+                groupRole: groupRole,
+                effectiveAmountPaise: effectiveAmountPaise,
+                effectiveDirection: effectiveDirection,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -8437,6 +9318,364 @@ typedef $$EmailSendersTableProcessedTableManager =
       EmailSenderRow,
       PrefetchHooks Function()
     >;
+typedef $$TxnGroupsTableCreateCompanionBuilder =
+    TxnGroupsCompanion Function({
+      Value<int> id,
+      required String memberKey,
+      required String status,
+      required DateTime createdAt,
+      Value<DateTime?> decidedAt,
+    });
+typedef $$TxnGroupsTableUpdateCompanionBuilder =
+    TxnGroupsCompanion Function({
+      Value<int> id,
+      Value<String> memberKey,
+      Value<String> status,
+      Value<DateTime> createdAt,
+      Value<DateTime?> decidedAt,
+    });
+
+class $$TxnGroupsTableFilterComposer
+    extends Composer<_$FincyDatabase, $TxnGroupsTable> {
+  $$TxnGroupsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get memberKey => $composableBuilder(
+    column: $table.memberKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get decidedAt => $composableBuilder(
+    column: $table.decidedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TxnGroupsTableOrderingComposer
+    extends Composer<_$FincyDatabase, $TxnGroupsTable> {
+  $$TxnGroupsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get memberKey => $composableBuilder(
+    column: $table.memberKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get decidedAt => $composableBuilder(
+    column: $table.decidedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TxnGroupsTableAnnotationComposer
+    extends Composer<_$FincyDatabase, $TxnGroupsTable> {
+  $$TxnGroupsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get memberKey =>
+      $composableBuilder(column: $table.memberKey, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get decidedAt =>
+      $composableBuilder(column: $table.decidedAt, builder: (column) => column);
+}
+
+class $$TxnGroupsTableTableManager
+    extends
+        RootTableManager<
+          _$FincyDatabase,
+          $TxnGroupsTable,
+          GroupRow,
+          $$TxnGroupsTableFilterComposer,
+          $$TxnGroupsTableOrderingComposer,
+          $$TxnGroupsTableAnnotationComposer,
+          $$TxnGroupsTableCreateCompanionBuilder,
+          $$TxnGroupsTableUpdateCompanionBuilder,
+          (
+            GroupRow,
+            BaseReferences<_$FincyDatabase, $TxnGroupsTable, GroupRow>,
+          ),
+          GroupRow,
+          PrefetchHooks Function()
+        > {
+  $$TxnGroupsTableTableManager(_$FincyDatabase db, $TxnGroupsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TxnGroupsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TxnGroupsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TxnGroupsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> memberKey = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> decidedAt = const Value.absent(),
+              }) => TxnGroupsCompanion(
+                id: id,
+                memberKey: memberKey,
+                status: status,
+                createdAt: createdAt,
+                decidedAt: decidedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String memberKey,
+                required String status,
+                required DateTime createdAt,
+                Value<DateTime?> decidedAt = const Value.absent(),
+              }) => TxnGroupsCompanion.insert(
+                id: id,
+                memberKey: memberKey,
+                status: status,
+                createdAt: createdAt,
+                decidedAt: decidedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TxnGroupsTable, GroupRow>(table),
+                  BaseReferences<_$FincyDatabase, $TxnGroupsTable, GroupRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TxnGroupsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FincyDatabase,
+      $TxnGroupsTable,
+      GroupRow,
+      $$TxnGroupsTableFilterComposer,
+      $$TxnGroupsTableOrderingComposer,
+      $$TxnGroupsTableAnnotationComposer,
+      $$TxnGroupsTableCreateCompanionBuilder,
+      $$TxnGroupsTableUpdateCompanionBuilder,
+      (GroupRow, BaseReferences<_$FincyDatabase, $TxnGroupsTable, GroupRow>),
+      GroupRow,
+      PrefetchHooks Function()
+    >;
+typedef $$TxnGroupMembersTableCreateCompanionBuilder =
+    TxnGroupMembersCompanion Function({
+      required int groupId,
+      required int txnId,
+      Value<int> rowid,
+    });
+typedef $$TxnGroupMembersTableUpdateCompanionBuilder =
+    TxnGroupMembersCompanion Function({
+      Value<int> groupId,
+      Value<int> txnId,
+      Value<int> rowid,
+    });
+
+class $$TxnGroupMembersTableFilterComposer
+    extends Composer<_$FincyDatabase, $TxnGroupMembersTable> {
+  $$TxnGroupMembersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get txnId => $composableBuilder(
+    column: $table.txnId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TxnGroupMembersTableOrderingComposer
+    extends Composer<_$FincyDatabase, $TxnGroupMembersTable> {
+  $$TxnGroupMembersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get txnId => $composableBuilder(
+    column: $table.txnId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TxnGroupMembersTableAnnotationComposer
+    extends Composer<_$FincyDatabase, $TxnGroupMembersTable> {
+  $$TxnGroupMembersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get groupId =>
+      $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<int> get txnId =>
+      $composableBuilder(column: $table.txnId, builder: (column) => column);
+}
+
+class $$TxnGroupMembersTableTableManager
+    extends
+        RootTableManager<
+          _$FincyDatabase,
+          $TxnGroupMembersTable,
+          TxnGroupMember,
+          $$TxnGroupMembersTableFilterComposer,
+          $$TxnGroupMembersTableOrderingComposer,
+          $$TxnGroupMembersTableAnnotationComposer,
+          $$TxnGroupMembersTableCreateCompanionBuilder,
+          $$TxnGroupMembersTableUpdateCompanionBuilder,
+          (
+            TxnGroupMember,
+            BaseReferences<
+              _$FincyDatabase,
+              $TxnGroupMembersTable,
+              TxnGroupMember
+            >,
+          ),
+          TxnGroupMember,
+          PrefetchHooks Function()
+        > {
+  $$TxnGroupMembersTableTableManager(
+    _$FincyDatabase db,
+    $TxnGroupMembersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TxnGroupMembersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TxnGroupMembersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TxnGroupMembersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> groupId = const Value.absent(),
+                Value<int> txnId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TxnGroupMembersCompanion(
+                groupId: groupId,
+                txnId: txnId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int groupId,
+                required int txnId,
+                Value<int> rowid = const Value.absent(),
+              }) => TxnGroupMembersCompanion.insert(
+                groupId: groupId,
+                txnId: txnId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TxnGroupMembersTable, TxnGroupMember>(table),
+                  BaseReferences<
+                    _$FincyDatabase,
+                    $TxnGroupMembersTable,
+                    TxnGroupMember
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TxnGroupMembersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FincyDatabase,
+      $TxnGroupMembersTable,
+      TxnGroupMember,
+      $$TxnGroupMembersTableFilterComposer,
+      $$TxnGroupMembersTableOrderingComposer,
+      $$TxnGroupMembersTableAnnotationComposer,
+      $$TxnGroupMembersTableCreateCompanionBuilder,
+      $$TxnGroupMembersTableUpdateCompanionBuilder,
+      (
+        TxnGroupMember,
+        BaseReferences<_$FincyDatabase, $TxnGroupMembersTable, TxnGroupMember>,
+      ),
+      TxnGroupMember,
+      PrefetchHooks Function()
+    >;
 
 class $FincyDatabaseManager {
   final _$FincyDatabase _db;
@@ -8467,4 +9706,8 @@ class $FincyDatabaseManager {
       $$TipDismissalsTableTableManager(_db, _db.tipDismissals);
   $$EmailSendersTableTableManager get emailSenders =>
       $$EmailSendersTableTableManager(_db, _db.emailSenders);
+  $$TxnGroupsTableTableManager get txnGroups =>
+      $$TxnGroupsTableTableManager(_db, _db.txnGroups);
+  $$TxnGroupMembersTableTableManager get txnGroupMembers =>
+      $$TxnGroupMembersTableTableManager(_db, _db.txnGroupMembers);
 }

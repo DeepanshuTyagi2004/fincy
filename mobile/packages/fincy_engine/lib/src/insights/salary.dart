@@ -65,7 +65,7 @@ List<SpendRow> spendRowsOf(List<(TxnRow, ClassRow?)> rows, Set<int> excluded) =>
             !excluded.contains(txn.id))
           SpendRow(
             id: txn.id,
-            paise: txn.amountPaise,
+            paise: effectiveAmountOf(txn, cls),
             at: txn.occurredAt.toUtc(),
             category: cls?.category ?? 'other',
             merchantId: cls?.merchantId,
@@ -92,25 +92,28 @@ List<SalaryCycle> findSalaryCycles(
   DateTime nowUtc,
 ) {
   final spend = spendRowsOf(rows, excluded);
-  final credits = <String, List<TxnRow>>{};
+  final credits = <String, List<(TxnRow, int)>>{};
   for (final (txn, cls) in rows) {
     final payer = txn.counterparty ?? txn.upiId;
     if (payer == null || excluded.contains(txn.id)) continue;
     if (effectiveClassOf(txn, cls) != LedgerClass.income) continue;
-    credits.putIfAbsent(payer.toLowerCase(), () => []).add(txn);
+    credits.putIfAbsent(payer.toLowerCase(), () => []).add((
+      txn,
+      effectiveAmountOf(txn, cls),
+    ));
   }
   final cycles = <SalaryCycle>[];
   for (final group in credits.values) {
-    final median = _median([for (final c in group) c.amountPaise]);
+    final median = _median([for (final (_, paise) in group) paise]);
     if (median < minSalaryMedian.value) continue;
     final near = [
       for (final c in group)
-        if ((c.amountPaise - median).abs() * 100 <=
-            median * _amountTolerancePercent)
-          c,
+        if ((c.$2 - median).abs() * 100 <= median * _amountTolerancePercent) c,
     ];
-    for (final credit in near) {
-      if (!_hasMonthlyPartner(credit, near)) continue;
+    for (final (credit, paise) in near) {
+      if (!_hasMonthlyPartner(credit, [for (final (t, _) in near) t])) {
+        continue;
+      }
       final at = credit.occurredAt.toUtc();
       final end = at.add(const Duration(days: salaryWeeks * weekDays));
       if (end.isAfter(nowUtc)) continue;
@@ -118,7 +121,7 @@ List<SalaryCycle> findSalaryCycles(
         SalaryCycle(
           payer: credit.counterparty ?? credit.upiId!,
           creditedAt: at,
-          amount: Paise(credit.amountPaise),
+          amount: Paise(paise),
           weekSpend: weekSpendAfter(at, spend),
         ),
       );
