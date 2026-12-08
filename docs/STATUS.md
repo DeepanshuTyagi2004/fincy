@@ -33,6 +33,8 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 ## In progress
 
+Decision #112 (2026-12-09, worktree branch on top of `feat/owner-feedback-dec9`): linked payments can be included or excluded before clubbing and edited after (`clubGroup(id, {memberTxnIds})`, `editGroup`, `groupCandidates`); the Home card, the suggestions list and the group page use the B3 card design; on Insights the card sits directly below Top spends. Engine and app tests added; not tested on a device.
+
 Branch `feat/gmail-and-ledger-polish` (#103-#109): all tasks built and merged in the branch; reviews (engine, app, Gmail) done and their fixes merged. Final whole-branch review (Opus) done and its fixes merged; Gmail-derived transactions stay on the phone (#110). Full suite green on 2026-12-09: app 1,940 tests at 100% coverage (15,173 lines), engine 754 at 100% (2,875 lines), Gradle unit tests pass, analyze clean; backend unchanged. Not tested on a device. Pushed; PR #18 open into `main` (2026-12-08), awaiting CI and the owner's merge OK. Next: Gmail on a device once the Google Cloud project exists (`docs/GMAIL_SETUP.md`).
 
 Branch `chore/remove-scan-to-pay` (#91-#102) merged into `main` through PR #17 on 2026-12-08: full suite green (app 1,696 tests at 100% coverage, engine 543 at 100%, backend 386, Gradle), release build on the owner's phone. Next: owner device check of the new Insights screens, rows and week graph.

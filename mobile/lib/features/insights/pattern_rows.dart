@@ -87,8 +87,9 @@ class PatternCardStack extends StatelessWidget {
 /// The card behind every pattern (#109): the theme's lit card gradient, a
 /// hairline border and rounded corners, with an optional soft accent glow in
 /// the top-right corner. The glow is clipped by the card.
-class _PatternSurface extends StatelessWidget {
-  const _PatternSurface({
+class PatternSurface extends StatelessWidget {
+  const PatternSurface({
+    super.key,
     required this.child,
     this.radius = Radii.card,
     this.glow = false,
@@ -205,7 +206,7 @@ class _PatternAskCardState extends ConsumerState<PatternAskCard>
         ? l10n.patternTagKind(patternKindLabel(l10n, c.kind))
         : l10n.patternTagGoesTo(name);
     final readouts = patternReadouts(l10n, c);
-    return _PatternSurface(
+    return PatternSurface(
       radius: PatternTokens.radius,
       glow: true,
       child: Padding(
@@ -215,7 +216,7 @@ class _PatternAskCardState extends ConsumerState<PatternAskCard>
           children: [
             Row(
               children: [
-                _IconTile(
+                PatternIconTile(
                   icon: category == null
                       ? Icons.auto_awesome_outlined
                       : categoryIcon(category),
@@ -225,7 +226,7 @@ class _PatternAskCardState extends ConsumerState<PatternAskCard>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(tag.toUpperCase(), style: _tagStyle(context)),
+                      Text(tag.toUpperCase(), style: patternTagStyle(context)),
                       Text(
                         patternTitle(l10n, c),
                         style: text.titleMedium!.copyWith(
@@ -260,7 +261,7 @@ class _PatternAskCardState extends ConsumerState<PatternAskCard>
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _TapTarget(
+                    PatternTapTarget(
                       key: const ValueKey('pattern-not-this'),
                       label: l10n.patternNotThis,
                       onTap: busy
@@ -269,7 +270,7 @@ class _PatternAskCardState extends ConsumerState<PatternAskCard>
                       child: const _NotThisCircle(),
                     ),
                     Flexible(
-                      child: _TapTarget(
+                      child: PatternTapTarget(
                         key: const ValueKey('pattern-yes'),
                         label: name == null
                             ? l10n.patternPickCategory
@@ -293,7 +294,7 @@ class _PatternAskCardState extends ConsumerState<PatternAskCard>
   }
 }
 
-TextStyle _tagStyle(BuildContext context) =>
+TextStyle patternTagStyle(BuildContext context) =>
     FincyType.sized(
       Theme.of(context).textTheme.labelSmall!,
       PatternTokens.tagSize,
@@ -303,8 +304,8 @@ TextStyle _tagStyle(BuildContext context) =>
     );
 
 /// The 40 dp lit category tile: faint accent fill, accent border and icon.
-class _IconTile extends StatelessWidget {
-  const _IconTile({required this.icon});
+class PatternIconTile extends StatelessWidget {
+  const PatternIconTile({super.key, required this.icon});
 
   final IconData icon;
 
@@ -361,7 +362,7 @@ class _Readout extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label.toUpperCase(), style: _tagStyle(context)),
+      Text(label.toUpperCase(), style: patternTagStyle(context)),
       Text(
         value,
         style:
@@ -408,7 +409,7 @@ class _WeekDots extends StatelessWidget {
                 const SizedBox(height: Space.s4),
                 Text(
                   letters[i],
-                  style: _tagStyle(context).copyWith(
+                  style: patternTagStyle(context).copyWith(
                     letterSpacing: 0,
                     color: days.contains(i + 1) ? colors.text2 : colors.text3,
                   ),
@@ -424,8 +425,8 @@ class _WeekDots extends StatelessWidget {
 
 /// A button with a 48 dp touch target around a smaller [child] (the circle
 /// and the pill are 32 dp tall). A null [onTap] disables it.
-class _TapTarget extends StatelessWidget {
-  const _TapTarget({
+class PatternTapTarget extends StatelessWidget {
+  const PatternTapTarget({
     super.key,
     required this.label,
     required this.onTap,
@@ -629,7 +630,7 @@ class _PatternAutoRowState extends ConsumerState<PatternAutoRow>
         ],
       ),
     );
-    return _PatternSurface(
+    return PatternSurface(
       radius: PatternTokens.autoRadius,
       child: on
           ? Material(
@@ -656,7 +657,7 @@ class HabitTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    return _PatternSurface(
+    return PatternSurface(
       child: Padding(
         padding: const EdgeInsets.all(Space.s16),
         child: Column(

@@ -4176,12 +4176,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkedChip => 'Linked?';
 
   @override
-  String get linkedCardTitle => 'These look like one payment';
-
-  @override
-  String get linkedNet => 'Net';
-
-  @override
   String get linkedClub => 'Club';
 
   @override
@@ -4204,9 +4198,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkedGroupTitle => 'Linked payments';
 
   @override
-  String get linkedPaymentsHeader => 'Payments';
-
-  @override
   String get linkedSuggestedNote => 'Counted on their own until you decide.';
 
   @override
@@ -4220,4 +4211,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkedNotFoundMessage => 'This group of payments is gone.';
+
+  @override
+  String linkedTagSuggested(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Linked? · $count payments · $_temp0';
+  }
+
+  @override
+  String linkedTagClubbed(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Linked · $count payments · $_temp0';
+  }
+
+  @override
+  String linkedNetReceived(String amount) {
+    return 'Net $amount received';
+  }
+
+  @override
+  String linkedNetPaid(String amount) {
+    return 'Net $amount paid';
+  }
+
+  @override
+  String linkedNetSettled(String amount) {
+    return 'Settled $amount';
+  }
+
+  @override
+  String linkedClubCount(int count) {
+    return 'Club $count';
+  }
+
+  @override
+  String get linkedPickTwo => 'Keep at least 2 payments ticked to club them.';
+
+  @override
+  String get linkedAddPayment => 'Add payment';
+
+  @override
+  String get linkedAddTitle => 'Add a payment';
+
+  @override
+  String get linkedAddNone =>
+      'No other payment with this person within 7 days.';
+
+  @override
+  String get linkedRemovePayment => 'Remove from group';
+
+  @override
+  String get linkedAddSemantics => 'Add this payment to the group';
 }
