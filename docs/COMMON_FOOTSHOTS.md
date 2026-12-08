@@ -163,3 +163,8 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 
 - **Trap:** the `<queries>` entry was `VIEW` with `scheme="upi"` only. UPI apps (GPay, Paytm, PhonePe, slice, BHIM) register for `upi://pay` (host `pay`), and a scheme-only query does not match a filter that requires a host, so Android 11+ hid every UPI app from Fincy. Scan to pay said "No UPI app found" on a phone with twelve of them. Separately, with several UPI apps and no default, `resolveActivity(MATCH_DEFAULT_ONLY)` returns null on Android 16 (the ResolverActivity is not a default handler).
 - **Fix:** query `<data android:scheme="upi" android:host="pay"/>`, and find handlers with `queryIntentActivities` (`UpiResolution.of`), showing the chooser when there is no default. Check on a device with `adb shell dumpsys package queries`: Fincy must list the UPI apps under "queries via component".
+
+## Coverage lcov and const widget constructors (2026-12-08)
+
+- **Trap:** a test file that builds a widget with `const X()` and imports its file can zero the const constructor lines of every class in that file in the merged lcov, failing the 100% gate (four lines in `settings_extra_pages.dart`).
+- **Fix:** test a Settings section through the router (`pumpFlow`, then `go(Routes.settingsOf(...))`) like the other settings tests, not by pumping the section directly.

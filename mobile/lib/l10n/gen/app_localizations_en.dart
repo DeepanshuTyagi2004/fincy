@@ -3057,6 +3057,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Fincy reads the QR code on your phone and hands the payment to your own UPI app. It never makes the payment and never sees your UPI PIN.';
 
   @override
+  String get upiPickerTitle => 'Pay with';
+
+  @override
+  String get upiPickerNote => 'You can change this in Settings';
+
+  @override
+  String get settingsScanApp => 'Default UPI app';
+
+  @override
+  String get settingsScanAppAsk => 'Ask on first scan';
+
+  @override
+  String get settingsScanAppNone => 'No UPI app found';
+
+  @override
   String get scanTitle => 'Scan to pay';
 
   @override

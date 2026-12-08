@@ -14,6 +14,7 @@ class ListRow extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.icon,
+    this.leading,
     this.trailing,
     this.onTap,
     this.semanticsLabel,
@@ -22,6 +23,9 @@ class ListRow extends StatelessWidget {
   final String title;
   final String? subtitle;
   final IconData? icon;
+
+  /// A widget in place of the round icon tile, such as an app's own icon.
+  final Widget? leading;
   final Widget? trailing;
   final VoidCallback? onTap;
 
@@ -41,7 +45,10 @@ class ListRow extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, box) => Row(
             children: [
-              if (icon != null) ...[
+              if (leading != null) ...[
+                leading!,
+                const SizedBox(width: Space.s12),
+              ] else if (icon != null) ...[
                 FincyCard(
                   radius: Radii.pill,
                   child: SizedBox.square(

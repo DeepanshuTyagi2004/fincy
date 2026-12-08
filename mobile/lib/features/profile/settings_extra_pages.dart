@@ -15,6 +15,8 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/list_row.dart';
 import '../inbox/inbox_store.dart';
 import '../inbox/notice_prefs.dart';
+import '../../platform/upi_handoff.dart' show UpiApp;
+import '../scan/upi_app_choice.dart';
 import '../splits/upi.dart';
 import 'ledger_csv.dart';
 import 'profile_frame.dart';
@@ -139,6 +141,7 @@ class ScanSection extends ConsumerWidget {
                 () => ref.read(scanToPayProvider.notifier).set(v),
               ),
             ),
+            const _DefaultUpiAppRow(),
             navRow(
               context,
               icon: Icons.touch_app_outlined,
@@ -149,6 +152,52 @@ class ScanSection extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// The UPI app Scan to pay opens: its icon and name, or "Ask on first scan".
+/// Tapping lists the installed apps and saves the pick.
+class _DefaultUpiAppRow extends ConsumerWidget {
+  const _DefaultUpiAppRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final saved = ref.watch(defaultUpiAppProvider).value;
+    final apps = ref.watch(upiAppsProvider).value ?? const <UpiApp>[];
+    final current = apps.where((a) => a.packageName == saved).firstOrNull;
+    return ListRow(
+      icon: current == null ? Icons.account_balance_wallet_outlined : null,
+      leading: current == null ? null : UpiAppIcon(current.icon),
+      title: l10n.settingsScanApp,
+      subtitle: current?.label ?? l10n.settingsScanAppAsk,
+      trailing: Icon(Icons.chevron_right, color: context.fincyColors.text3),
+      onTap: () => _pick(context, ref, apps, saved),
+    );
+  }
+
+  Future<void> _pick(
+    BuildContext context,
+    WidgetRef ref,
+    List<UpiApp> apps,
+    String? saved,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    if (apps.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(l10n.settingsScanAppNone),
+        ),
+      );
+      return;
+    }
+    final chosen = await showUpiAppPicker(context, apps, current: saved);
+    if (chosen == null || !context.mounted) return;
+    await runGuarded(
+      context,
+      () => ref.read(defaultUpiAppProvider.notifier).set(chosen),
     );
   }
 }

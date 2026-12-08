@@ -44,8 +44,11 @@ class ContractHost(
     // allowBackup is off in the manifest, so there is nothing to exclude.
     override fun excludeFromBackup(path: String) {}
 
-    override fun openUpiPayment(uri: String): OpenUpiResultMsg =
-        if (upi.open(uri)) OpenUpiResultMsg.OPENED else OpenUpiResultMsg.NO_UPI_APP
+    override fun listUpiApps(): List<UpiAppMsg> =
+        upi.apps().map { UpiAppMsg(it.packageName, it.label, it.icon) }
+
+    override fun openUpiPayment(uri: String, packageName: String?): OpenUpiResultMsg =
+        if (upi.open(uri, packageName)) OpenUpiResultMsg.OPENED else OpenUpiResultMsg.NO_UPI_APP
 
     override fun consumeLaunchRoute(): String? = launchRoute.consume()
 

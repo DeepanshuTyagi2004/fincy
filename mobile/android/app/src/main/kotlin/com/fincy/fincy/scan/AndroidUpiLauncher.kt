@@ -4,7 +4,11 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
 import android.net.Uri
+import java.io.ByteArrayOutputStream
 
 /** Real [UpiLauncher]. Needs the `upi` `<queries>` entry (Android 11+). */
 class AndroidUpiLauncher(private val context: Context) : UpiLauncher {
@@ -35,5 +39,45 @@ class AndroidUpiLauncher(private val context: Context) : UpiLauncher {
         } catch (e: SecurityException) {
             false
         }
+    }
+
+    override fun startIn(uri: String, packageName: String): Boolean {
+        val intent = viewIntent(uri).setPackage(packageName)
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        } catch (e: SecurityException) {
+            false
+        }
+    }
+
+    override fun apps(): List<UpiAppInfo> {
+        val pm = context.packageManager
+        return pm.queryIntentActivities(
+            viewIntent("upi://pay"),
+            PackageManager.MATCH_DEFAULT_ONLY,
+        ).map {
+            UpiAppInfo(
+                it.activityInfo.packageName,
+                it.loadLabel(pm).toString(),
+                pngOf(it.loadIcon(pm)),
+            )
+        }
+    }
+
+    private fun pngOf(icon: Drawable): ByteArray {
+        val bitmap = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
+        icon.setBounds(0, 0, ICON_PX, ICON_PX)
+        icon.draw(Canvas(bitmap))
+        val out = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        bitmap.recycle()
+        return out.toByteArray()
+    }
+
+    private companion object {
+        const val ICON_PX = 96
     }
 }

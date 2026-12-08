@@ -31,7 +31,11 @@ final class ContractHost: FincyHostApi {
 
   /// `canOpenURL` needs `upi` in LSApplicationQueriesSchemes (Info.plist). The
   /// URI goes through unchanged. Any scheme other than `upi` is refused.
-  func openUpiPayment(uri: String) throws -> OpenUpiResultMsg {
+  /// iOS cannot list apps: an empty list makes Dart hand the URI to the system.
+  func listUpiApps() throws -> [UpiAppMsg] { [] }
+
+  /// `packageName` is an Android concept and is ignored.
+  func openUpiPayment(uri: String, packageName: String?) throws -> OpenUpiResultMsg {
     guard let url = URL(string: uri), url.scheme?.lowercased() == "upi", UIApplication.shared.canOpenURL(url) else { return .noUpiApp }
     UIApplication.shared.open(url, options: [:], completionHandler: nil)
     return .opened

@@ -5194,6 +5194,36 @@ abstract class AppLocalizations {
   /// **'Fincy reads the QR code on your phone and hands the payment to your own UPI app. It never makes the payment and never sees your UPI PIN.'**
   String get settingsScanNote;
 
+  /// Title of the sheet that asks which UPI app Scan to pay opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with'**
+  String get upiPickerTitle;
+
+  /// Note under the UPI app list in the picker.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this in Settings'**
+  String get upiPickerNote;
+
+  /// Settings row: the UPI app Scan to pay opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Default UPI app'**
+  String get settingsScanApp;
+
+  /// Under the default UPI app row while no app is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask on first scan'**
+  String get settingsScanAppAsk;
+
+  /// Shown when the Default UPI app row is tapped and the phone lists no UPI apps.
+  ///
+  /// In en, this message translates to:
+  /// **'No UPI app found'**
+  String get settingsScanAppNone;
+
   /// Title of the scanner screen.
   ///
   /// In en, this message translates to:
