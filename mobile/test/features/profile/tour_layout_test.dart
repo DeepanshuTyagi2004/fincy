@@ -87,9 +87,9 @@ void main() {
       final dots = tester.getRect(find.byType(DotMatrix));
       expect(dots.width, greaterThan(strip.width * 0.8));
 
-      await see(tester, find.textContaining(' of 6'));
+      await see(tester, find.textContaining(' of 5'));
       expect(
-        tester.getRect(find.textContaining(' of 6')).right,
+        tester.getRect(find.textContaining(' of 5')).right,
         moreOrLessEquals(right, epsilon: 1),
       );
       await see(tester, find.byType(MilestoneStrip));

@@ -80,17 +80,20 @@ void main() {
       expect(find.byType(Satellite), findsNWidgets(2));
     });
 
-    shellTest('loading, then an error with retry', (tester) async {
+    shellTest('the account block waits, then says Can\'t reach Fincy', (
+      tester,
+    ) async {
       final rig = await _rig();
       final gate = Completer<void>();
       rig.api.gate = gate.future;
       rig.api.on('GET', '/v1/me', (_) => const FakeReply(500));
       final engine = await openEngine(tester);
       await rig.pump(tester, engine);
-      expect(find.byType(LoadingState), findsOneWidget);
+      expect(find.byType(ErrorState), findsNothing);
+      expect(find.text('Aarav Sharma'), findsNothing);
       gate.complete();
       await tester.pumpAndSettle();
-      expect(find.byType(ErrorState), findsOneWidget);
+      expect(find.text("Can't reach Fincy"), findsOneWidget);
       rig.api.on('GET', '/v1/me', (_) => FakeReply(200, rig.user));
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();

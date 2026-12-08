@@ -167,7 +167,7 @@ void main() {
         overrides: [ledgerOf(const <LedgerEntry>[])],
       );
       expect(find.text('Done'), findsNothing);
-      expect(find.text('0 of 6 done'), findsOneWidget);
+      expect(find.text('0 of 5 done'), findsOneWidget);
     });
   });
 }

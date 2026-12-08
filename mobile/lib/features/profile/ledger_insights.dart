@@ -220,10 +220,13 @@ extension MilestoneProgress on MilestoneState {
 }
 
 /// Progress on each milestone from the ledger, the rules and the referral.
+/// [joined] is null while the referral count is unknown (loading or the
+/// backend unreachable): the invite milestone is then left out, never shown
+/// as not done.
 List<MilestoneState> milestones({
   required List<LedgerEntry> entries,
   required int ruleCount,
-  required int joined,
+  required int? joined,
   required DateTime now,
 }) {
   var days = 0;
@@ -238,6 +241,6 @@ List<MilestoneState> milestones({
     (milestone: Milestone.payments100, value: n, target: 100),
     (milestone: Milestone.payments500, value: n, target: 500),
     (milestone: Milestone.firstRule, value: ruleCount, target: 1),
-    (milestone: Milestone.invite, value: joined, target: 1),
+    if (joined != null) (milestone: Milestone.invite, value: joined, target: 1),
   ];
 }
