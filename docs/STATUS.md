@@ -33,7 +33,7 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 ## In progress
 
-Branch `feat/gmail-and-ledger-polish` (#103-#109): all tasks built and merged in the branch; reviews (engine, app, Gmail) done and their fixes merged. Final whole-branch review (Opus) done and its fixes merged; Gmail-derived transactions stay on the phone (#110). Full suite green on 2026-12-08: app 1,929 tests at 100% coverage (15,136 lines), engine 653 at 100% (2,850 lines), Gradle unit tests pass, analyze clean; backend unchanged. Not tested on a device. Next: owner OK to push and open the PR; Gmail on a device once the Google Cloud project exists (`docs/GMAIL_SETUP.md`).
+Branch `feat/gmail-and-ledger-polish` (#103-#109): all tasks built and merged in the branch; reviews (engine, app, Gmail) done and their fixes merged. Final whole-branch review (Opus) done and its fixes merged; Gmail-derived transactions stay on the phone (#110). Full suite green on 2026-12-08: app 1,929 tests at 100% coverage (15,136 lines), engine 653 at 100% (2,850 lines), Gradle unit tests pass, analyze clean; backend unchanged. Not tested on a device. Pushed; PR #18 open into `main` (2026-12-08), awaiting CI and the owner's merge OK. Next: Gmail on a device once the Google Cloud project exists (`docs/GMAIL_SETUP.md`).
 
 Branch `chore/remove-scan-to-pay` (#91-#102) merged into `main` through PR #17 on 2026-12-08: full suite green (app 1,696 tests at 100% coverage, engine 543 at 100%, backend 386, Gradle), release build on the owner's phone. Next: owner device check of the new Insights screens, rows and week graph.
 
