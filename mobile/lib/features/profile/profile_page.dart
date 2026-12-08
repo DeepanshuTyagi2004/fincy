@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/catch_up.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/auth/entitlement.dart';
@@ -74,6 +75,7 @@ class ProfilePage extends ConsumerWidget {
     ];
     return ProfileFrame(
       title: l10n.profileTitle,
+      onRefresh: () => ref.read(catchUpProvider).pull(),
       action: IconButton(
         tooltip: l10n.profileEditAction,
         onPressed: () => context.push(Routes.profileEdit),

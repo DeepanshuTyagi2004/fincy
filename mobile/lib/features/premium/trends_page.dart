@@ -75,8 +75,8 @@ class _TrendsBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    // Every bar and figure is a total: wait for the settled ledger (#95).
-    if (ref.watch(settledProvider).value != true) {
+    // Every bar and figure is a total: none during the first read (#95).
+    if (ref.watch(firstReadProvider)) {
       return const SizedBox(
         height: Sizes.emptyCardHeight,
         child: ReadingState(),

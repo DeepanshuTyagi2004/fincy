@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/catch_up.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_refresh.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
@@ -63,6 +65,10 @@ class SplitsPage extends ConsumerWidget {
         serverError: serverError,
         pending: pending.requireValue,
         onRetry: () => refreshSplits(ref),
+        onRefresh: () async {
+          refreshSplits(ref);
+          await ref.read(catchUpProvider).pull();
+        },
       );
     }
 
@@ -122,6 +128,7 @@ class _Content extends StatelessWidget {
     required this.serverError,
     required this.pending,
     required this.onRetry,
+    required this.onRefresh,
   });
 
   /// Null until the server part has loaded: the device part shows without it.
@@ -130,6 +137,9 @@ class _Content extends StatelessWidget {
   final Object? serverError;
   final PendingState pending;
   final VoidCallback onRetry;
+
+  /// Pull to refresh: the server part again, and a message catch-up (#115).
+  final RefreshCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -151,133 +161,143 @@ class _Content extends StatelessWidget {
         balances.isEmpty &&
         pending.members.isEmpty;
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        Space.screen,
-        Space.s16,
-        Space.screen,
-        FincyContentInset.of(context) + Space.s16,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Entrance(
-            index: 0,
-            child: _Summary(getBack: getBack, owe: owe),
-          ),
-          if (groups == null || balances == null) ...[
-            const SizedBox(height: Space.s8),
-            Text(
-              serverError == null
-                  ? l10n.splitsLoading
-                  : l10n.splitsDeviceOnlyNote,
-              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                color: context.fincyColors.text2,
-              ),
-            ),
-            if (serverError != null) ...[
-              const SizedBox(height: Space.s16),
-              ServerPartNotice(error: serverError!, onRetry: onRetry),
-            ],
-          ],
-          if (empty) ...[
-            const SizedBox(height: Space.s24),
+    return FincyRefresh(
+      onRefresh: onRefresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          Space.screen,
+          Space.s16,
+          Space.screen,
+          FincyContentInset.of(context) + Space.s16,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Entrance(
-              index: 1,
-              child: FincyCard(
-                child: SizedBox(
-                  height: Sizes.emptyCardHeight,
-                  child: EmptyState(
-                    icon: Icons.call_split_rounded,
-                    title: l10n.splitsEmptyTitle,
-                    message: l10n.splitsEmptyMessage,
-                    actionLabel: l10n.splitsEmptyAction,
-                    onAction: () => context.push(Routes.splitNew),
+              index: 0,
+              child: _Summary(getBack: getBack, owe: owe),
+            ),
+            if (groups == null || balances == null) ...[
+              const SizedBox(height: Space.s8),
+              Text(
+                serverError == null
+                    ? l10n.splitsLoading
+                    : l10n.splitsDeviceOnlyNote,
+                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                  color: context.fincyColors.text2,
+                ),
+              ),
+              if (serverError != null) ...[
+                const SizedBox(height: Space.s16),
+                ServerPartNotice(error: serverError!, onRetry: onRetry),
+              ],
+            ],
+            if (empty) ...[
+              const SizedBox(height: Space.s24),
+              Entrance(
+                index: 1,
+                child: FincyCard(
+                  child: SizedBox(
+                    height: Sizes.emptyCardHeight,
+                    child: EmptyState(
+                      icon: Icons.call_split_rounded,
+                      title: l10n.splitsEmptyTitle,
+                      message: l10n.splitsEmptyMessage,
+                      actionLabel: l10n.splitsEmptyAction,
+                      onAction: () => context.push(Routes.splitNew),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-          if (groups != null && balances != null) ...[
-            // The header's action is a 48 dp target, taller than the title: the
-            // gaps around it are smaller so the titles keep the 24/12 rhythm.
-            const SizedBox(height: Space.s12),
-            Entrance(
-              index: 1,
-              child: SectionHeader(
-                title: l10n.splitsGroups,
-                actionLabel: l10n.splitsNewGroup,
-                onAction: () => context.push(Routes.groupNew),
+            ],
+            if (groups != null && balances != null) ...[
+              // The header's action is a 48 dp target, taller than the title: the
+              // gaps around it are smaller so the titles keep the 24/12 rhythm.
+              const SizedBox(height: Space.s12),
+              Entrance(
+                index: 1,
+                child: SectionHeader(
+                  title: l10n.splitsGroups,
+                  actionLabel: l10n.splitsNewGroup,
+                  onAction: () => context.push(Routes.groupNew),
+                ),
               ),
-            ),
-            if (groups.isNotEmpty) ...[
+              if (groups.isNotEmpty) ...[
+                Entrance(
+                  index: 2,
+                  child: FincyCard(
+                    child: Column(
+                      children: separated([
+                        for (final g in groups)
+                          OrbRow(
+                            leading: PersonOrb(
+                              id: g.id,
+                              size: SplitsTokens.rowOrb,
+                            ),
+                            title: g.name,
+                            subtitle: l10n.splitsMembersCount(g.memberCount),
+                            onTap: () => context.push(Routes.groupOf(g.id)),
+                          ),
+                      ]),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Space.s8),
+              ],
               Entrance(
                 index: 2,
+                child: FincyButton(
+                  label: l10n.splitsJoinGroup,
+                  icon: Icons.login_rounded,
+                  kind: FincyButtonKind.text,
+                  onPressed: () => context.push(Routes.groupJoin),
+                ),
+              ),
+            ],
+            if ((balances?.isNotEmpty ?? false) ||
+                pending.members.isNotEmpty) ...[
+              const SizedBox(height: Space.s12),
+              Entrance(
+                index: 3,
+                child: SectionHeader(title: l10n.splitsPeople),
+              ),
+              const SizedBox(height: Space.s12),
+              Entrance(
+                index: 4,
                 child: FincyCard(
                   child: Column(
                     children: separated([
-                      for (final g in groups)
+                      for (final b in balances ?? const <Balance>[])
                         OrbRow(
                           leading: PersonOrb(
-                            id: g.id,
+                            id: b.userId,
+                            hue: b.orbHue,
                             size: SplitsTokens.rowOrb,
                           ),
-                          title: g.name,
-                          subtitle: l10n.splitsMembersCount(g.memberCount),
-                          onTap: () => context.push(Routes.groupOf(g.id)),
+                          title: b.name,
+                          subtitle: balanceCaption(l10n, b.netPaise),
+                          trailing: BalanceAmount(b.netPaise),
+                          onTap: () => context.push(Routes.personOf(b.userId)),
+                        ),
+                      for (final m in pending.members)
+                        OrbRow(
+                          leading: PersonOrb(
+                            id: m.id,
+                            size: SplitsTokens.rowOrb,
+                          ),
+                          title: m.name,
+                          subtitle: l10n.splitsNotOnFincy,
+                          trailing: BalanceAmount(pending.net(m.id)),
+                          onTap: () => context.push(Routes.personOf(m.id)),
                         ),
                     ]),
                   ),
                 ),
               ),
-              const SizedBox(height: Space.s8),
             ],
-            Entrance(
-              index: 2,
-              child: FincyButton(
-                label: l10n.splitsJoinGroup,
-                icon: Icons.login_rounded,
-                kind: FincyButtonKind.text,
-                onPressed: () => context.push(Routes.groupJoin),
-              ),
-            ),
           ],
-          if ((balances?.isNotEmpty ?? false) ||
-              pending.members.isNotEmpty) ...[
-            const SizedBox(height: Space.s12),
-            Entrance(index: 3, child: SectionHeader(title: l10n.splitsPeople)),
-            const SizedBox(height: Space.s12),
-            Entrance(
-              index: 4,
-              child: FincyCard(
-                child: Column(
-                  children: separated([
-                    for (final b in balances ?? const <Balance>[])
-                      OrbRow(
-                        leading: PersonOrb(
-                          id: b.userId,
-                          hue: b.orbHue,
-                          size: SplitsTokens.rowOrb,
-                        ),
-                        title: b.name,
-                        subtitle: balanceCaption(l10n, b.netPaise),
-                        trailing: BalanceAmount(b.netPaise),
-                        onTap: () => context.push(Routes.personOf(b.userId)),
-                      ),
-                    for (final m in pending.members)
-                      OrbRow(
-                        leading: PersonOrb(id: m.id, size: SplitsTokens.rowOrb),
-                        title: m.name,
-                        subtitle: l10n.splitsNotOnFincy,
-                        trailing: BalanceAmount(pending.net(m.id)),
-                        onTap: () => context.push(Routes.personOf(m.id)),
-                      ),
-                  ]),
-                ),
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

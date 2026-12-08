@@ -59,22 +59,21 @@ InsightFilters _engineFilters(CompareFilters f) => InsightFilters(
   dayPart: f.part,
 );
 
-/// The comparison for [CompareQuery]; recomputed whenever the ledger changes
-/// or the read finishes. Widgets watch it directly (see [monthSummaryProvider]
-/// for why it is not wrapped).
+/// The comparison for [CompareQuery]; recomputed whenever the settled ledger
+/// changes. Widgets watch it directly (see [monthSummaryProvider] for why it
+/// is not wrapped).
 final compareProvider = FutureProvider.family<CompareResult, CompareQuery>((
   ref,
   query,
 ) async {
-  ref
-    ..watch(ledgerProvider)
-    ..watch(settledProvider);
+  ref.watch(ledgerProvider);
   final engine = ref.watch(engineProvider);
   final ranges = compareRanges(
     query.period,
     ref.watch(nowProvider),
     custom: query.custom,
   );
+  await untilSettled(ref);
   final filters = _engineFilters(query.filters);
   final a = await engine.periodSummary(
     ranges.a.fromUtc,
@@ -108,16 +107,16 @@ final compareBanksProvider = Provider<List<String>>((ref) {
   return ({for (final e in entries) e.bank}.toList()..sort());
 });
 
-// ponytail: Save more's own copy of the settled signal; the merge keeps one.
-
 /// The savings tips and the figures over them, worked out on this phone.
 ///
-/// Recomputed when the ledger changes or the first read finishes. A dismissed
-/// tip changes neither, so the page invalidates this after `dismissTip`.
-final savingsReportProvider = FutureProvider<SavingsReport>((ref) {
+/// Recomputed when the settled ledger changes. A dismissed tip does not
+/// change it, so the page invalidates this after `dismissTip`.
+final savingsReportProvider = FutureProvider<SavingsReport>((ref) async {
   ref.watch(ledgerProvider);
-  ref.watch(settledProvider);
-  return ref.watch(engineProvider).savingsTips(ref.watch(nowProvider));
+  final engine = ref.watch(engineProvider);
+  final now = ref.watch(nowProvider);
+  await untilSettled(ref);
+  return engine.savingsTips(now);
 });
 
 /// This month so far against the same days of last month: what the Insights
@@ -129,18 +128,16 @@ const monthSoFarQuery = (
 );
 
 /// The biggest spends of the month so far, grouped by merchant or payee.
-final topSpendsProvider = FutureProvider<List<TopSpend>>((ref) {
-  ref
-    ..watch(ledgerProvider)
-    ..watch(settledProvider);
+final topSpendsProvider = FutureProvider<List<TopSpend>>((ref) async {
+  ref.watch(ledgerProvider);
   final range = monthSoFarRange(ref.watch(nowProvider));
-  return ref
-      .watch(engineProvider)
-      .topSpends(
-        range.fromUtc,
-        range.toUtc,
-        limit: InsightsTokens.topSpendsLimit,
-      );
+  final engine = ref.watch(engineProvider);
+  await untilSettled(ref);
+  return engine.topSpends(
+    range.fromUtc,
+    range.toUtc,
+    limit: InsightsTokens.topSpendsLimit,
+  );
 });
 
 /// Months before this one the heatmap reaches back.
@@ -148,17 +145,15 @@ const heatmapMonthsBack = 2;
 
 /// Spend by weekday (Mon..Sun) and two-hour band over the last three months,
 /// for the mini heatmap.
-final spendHeatmapProvider = FutureProvider<List<List<Paise>>>((ref) {
-  ref
-    ..watch(ledgerProvider)
-    ..watch(settledProvider);
+final spendHeatmapProvider = FutureProvider<List<List<Paise>>>((ref) async {
+  ref.watch(ledgerProvider);
   final now = ref.watch(nowProvider);
-  return ref
-      .watch(engineProvider)
-      .spendHeatmap(
-        istMonthStartUtc(now, monthsBack: heatmapMonthsBack),
-        nextIstMidnightUtc(now),
-      );
+  final engine = ref.watch(engineProvider);
+  await untilSettled(ref);
+  return engine.spendHeatmap(
+    istMonthStartUtc(now, monthsBack: heatmapMonthsBack),
+    nextIstMidnightUtc(now),
+  );
 });
 
 /// The busiest heatmap cell: [weekday] 1 (Monday) to 7, [band] 0 to 11 from
@@ -204,13 +199,15 @@ final class HabitsData {
   final ({int weekday, int percent})? biggestDay;
 }
 
-/// The habits figures, or null while the ledger is not settled (#95): a
-/// half-read ledger never shows a figure.
+/// The habits figures, or null during the first read (#95): a half-read
+/// ledger never shows a figure. Later reads keep the settled figures (#115).
 final habitsProvider = FutureProvider<HabitsData?>((ref) async {
-  final settled = await ref.watch(settledProvider.future);
-  if (!settled) return null;
+  if (ref.watch(firstReadProvider)) return null;
+  final engine = ref.watch(engineProvider);
+  final now = ref.watch(nowProvider);
   final entries = await ref.watch(ledgerProvider.future);
-  return readHabits(ref.watch(engineProvider), entries, ref.watch(nowProvider));
+  await untilSettled(ref);
+  return readHabits(engine, entries, now);
 }, retry: (_, _) => null);
 
 /// Reads the habits for this IST month and the two before it, up to [now].

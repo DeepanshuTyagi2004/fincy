@@ -4,18 +4,17 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'auth/auth_state.dart';
+import 'catch_up.dart';
 import 'engine_user_name.dart';
 import 'format.dart';
-import 'gmail/gmail_sync.dart';
-import 'import_controller.dart';
-import 'notification_ingest.dart';
 import 'providers.dart';
 
-/// Starts the history import when the app opens and again on every resume,
-/// which re-checks the permission and catches up on new messages. It also
-/// drains the payment-app notification queue the same way, and a linked
-/// Gmail account catches up at the same moments (single-flight too). The
-/// controller ignores a start while a run is going.
+/// Starts the message reads ([CatchUp]) when the app opens and on resume, at
+/// most once every [catchUpEvery] (#115): the SMS import or catch-up, the
+/// payment-app notification drain and a linked Gmail account's catch-up. A
+/// resume inside that gap only re-checks the SMS permission. The moment the
+/// user becomes ready (sign-in, end of setup) starts them at once; an unlock
+/// waits for the gap like a resume.
 ///
 /// It also refreshes [nowProvider], which holds its value for the life of the
 /// process: on every resume and at each IST midnight, so the month, the week
@@ -40,7 +39,7 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     // After the first frame: a provider must not change while widgets build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scheduleMidnight();
-      _start();
+      _auto();
     });
   }
 
@@ -55,7 +54,7 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     _refreshClock();
-    _start();
+    _auto();
   }
 
   void _refreshClock() {
@@ -69,23 +68,21 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     _midnight = Timer(nextIstMidnightUtc(now).difference(now), _refreshClock);
   }
 
-  void _start() {
-    unawaited(ref.read(importControllerProvider.notifier).start());
-    // Android only: reads what the notification listener queued.
-    unawaited(ref.read(notificationAccessProvider.notifier).sync());
-    // Linked Gmail catches up on every open and resume, once signed in.
-    if (ref.read(authStateProvider) is Ready) {
-      unawaited(ref.read(gmailSyncProvider).catchUpInBackground());
-    }
-  }
+  void _auto() => unawaited(ref.read(catchUpProvider).auto());
 
   @override
   Widget build(BuildContext context) {
     ref.watch(engineUserNameProvider);
-    // A start while signed out does nothing, so the first moment the user is
-    // ready (sign-in, unlock, end of setup) starts the import.
+    // A start while signed out or locked does nothing, so the moment the
+    // user is ready starts the reads: at once after sign-in or setup, and
+    // after an unlock only when the last catch-up is old enough.
     ref.listen(authStateProvider, (prev, next) {
-      if (next is Ready && prev is! Ready) _start();
+      if (next is! Ready || prev is Ready) return;
+      if (prev is Locked) {
+        _auto();
+      } else {
+        ref.read(catchUpProvider).now();
+      }
     });
     return widget.child;
   }

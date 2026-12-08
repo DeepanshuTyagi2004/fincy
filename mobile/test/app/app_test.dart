@@ -338,6 +338,9 @@ void main() {
         'app_lock',
         'scan_to_pay',
         'theme_choice',
+        // The progress glow watches the Gmail state, which reads the
+        // linked address (#115).
+        'gmail_email',
       ]);
       await finish(tester);
     });

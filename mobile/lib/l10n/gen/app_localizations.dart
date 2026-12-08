@@ -3082,6 +3082,12 @@ abstract class AppLocalizations {
   /// **'Reading your messages'**
   String get stateReadingTitle;
 
+  /// Said once by the screen reader when the thin progress line at the top of the app appears while Fincy reads new messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating'**
+  String get readGlowUpdating;
+
   /// Explains why a total is not shown yet.
   ///
   /// In en, this message translates to:

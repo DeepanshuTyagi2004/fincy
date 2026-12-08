@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/catch_up.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
@@ -16,6 +17,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_refresh.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
@@ -38,8 +40,8 @@ class BudgetsPage extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
     final usage = ref.watch(budgetUsageProvider);
-    // Spent and left are totals: none shows until the ledger is settled (#95).
-    final settled = ref.watch(settledProvider).value == true;
+    // Spent and left are totals: none shows during the first read (#95).
+    final settled = !ref.watch(firstReadProvider);
     final ist = istNow(ref.watch(nowProvider));
     final daysInMonth = DateUtils.getDaysInMonth(ist.year, ist.month);
     void add() => context.push(Routes.budgetNew);
@@ -97,42 +99,46 @@ class BudgetsPage extends ConsumerWidget {
     Widget fill(Widget state) =>
         SliverFillRemaining(hasScrollBody: true, child: state);
 
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(child: header),
-        if (!settled)
-          fill(const ReadingState())
-        else
-          usage.when(
-            loading: () => fill(LoadingState(message: l10n.budgetsLoading)),
-            error: (_, _) => fill(
-              ErrorState(
-                title: l10n.budgetsErrorTitle,
-                message: l10n.budgetsErrorMessage,
-                actionLabel: l10n.budgetsErrorRetry,
-                onAction: () => ref.invalidate(budgetUsageProvider),
+    return FincyRefresh(
+      onRefresh: () => ref.read(catchUpProvider).pull(),
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(child: header),
+          if (!settled)
+            fill(const ReadingState())
+          else
+            usage.when(
+              loading: () => fill(LoadingState(message: l10n.budgetsLoading)),
+              error: (_, _) => fill(
+                ErrorState(
+                  title: l10n.budgetsErrorTitle,
+                  message: l10n.budgetsErrorMessage,
+                  actionLabel: l10n.budgetsErrorRetry,
+                  onAction: () => ref.invalidate(budgetUsageProvider),
+                ),
               ),
+              data: (list) => list.isEmpty
+                  ? fill(
+                      EmptyState(
+                        icon: Icons.track_changes_rounded,
+                        title: l10n.budgetsEmptyTitle,
+                        message: l10n.budgetsEmptyMessage,
+                        actionLabel: l10n.budgetsEmptyAction,
+                        onAction: add,
+                      ),
+                    )
+                  : SliverToBoxAdapter(
+                      child: _BudgetList(
+                        list,
+                        daysLeft: daysInMonth - ist.day,
+                        month: ist,
+                        premium: ref.watch(entitlementProvider).premium,
+                      ),
+                    ),
             ),
-            data: (list) => list.isEmpty
-                ? fill(
-                    EmptyState(
-                      icon: Icons.track_changes_rounded,
-                      title: l10n.budgetsEmptyTitle,
-                      message: l10n.budgetsEmptyMessage,
-                      actionLabel: l10n.budgetsEmptyAction,
-                      onAction: add,
-                    ),
-                  )
-                : SliverToBoxAdapter(
-                    child: _BudgetList(
-                      list,
-                      daysLeft: daysInMonth - ist.day,
-                      month: ist,
-                      premium: ref.watch(entitlementProvider).premium,
-                    ),
-                  ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

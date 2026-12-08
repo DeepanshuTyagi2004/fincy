@@ -264,7 +264,7 @@ void main() {
     expect(find.text('Day by day'), findsNothing);
   });
 
-  shellTest('waiting for the read, and a failed read with retry', (
+  shellTest('before the first settled signal it says it is reading', (
     tester,
   ) async {
     final engine = await _engine(tester);
@@ -277,29 +277,7 @@ void main() {
       settle: false,
       overrides: [settledProvider.overrideWith((ref) => never.stream)],
     );
-    expect(find.text('Comparing your spending'), findsOneWidget);
-  });
-
-  shellTest('a settled flag that fails shows the error and retries', (
-    tester,
-  ) async {
-    final engine = await _engine(tester);
-    var calls = 0;
-    await _open(
-      tester,
-      engine,
-      overrides: [
-        settledProvider.overrideWith((ref) {
-          calls++;
-          return calls == 1
-              ? Stream.error(StateError('boom'))
-              : Stream.value(true);
-        }),
-      ],
-    );
-    expect(find.text('Try again'), findsOneWidget);
-    await _tap(tester, find.text('Try again'));
-    expect(find.text('Day by day'), findsOneWidget);
+    expect(find.text('Reading your messages'), findsOneWidget);
   });
 
   shellTest('a failed comparison shows the error and retries', (tester) async {

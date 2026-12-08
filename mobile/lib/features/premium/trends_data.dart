@@ -9,7 +9,7 @@ import '../../app/theme/premium_tokens.dart';
 typedef MonthTotals = ({int year, int month, Paise spend, Paise income});
 
 /// The last twelve IST months, oldest first, the current month last.
-/// Recomputed when the ledger changes.
+/// Recomputed when the settled ledger changes.
 ///
 /// Reads the engine itself rather than watching `monthSummaryProvider(..)
 /// .future`: a provider chained on that family trips Riverpod 3.3's
@@ -17,8 +17,8 @@ typedef MonthTotals = ({int year, int month, Paise spend, Paise income});
 final trendsProvider = FutureProvider<List<MonthTotals>>((ref) async {
   final ist = istNow(ref.watch(nowProvider));
   ref.watch(ledgerProvider);
-  ref.watch(settledProvider);
   final engine = ref.watch(engineProvider);
+  await untilSettled(ref);
   final months = [
     for (var back = PremiumTokens.months - 1; back >= 0; back--)
       // DateTime normalises a month below 1 into the year before.
@@ -39,11 +39,12 @@ final trendsProvider = FutureProvider<List<MonthTotals>>((ref) async {
 });
 
 /// The engine's recurring payments, soonest next date first. Recomputed when
-/// the ledger changes.
-final recurringProvider = FutureProvider<List<RecurringPayment>>((ref) {
+/// the settled ledger changes.
+final recurringProvider = FutureProvider<List<RecurringPayment>>((ref) async {
   ref.watch(ledgerProvider);
-  ref.watch(settledProvider);
-  return ref.watch(engineProvider).recurring();
+  final engine = ref.watch(engineProvider);
+  await untilSettled(ref);
+  return engine.recurring();
 });
 
 /// Dots lit of [dots] for [amount] against the larger flow [max] (prototype

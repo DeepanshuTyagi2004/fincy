@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'format.dart';
 import 'key_store.dart';
+import 'ledger_gate.dart';
 
 /// Overridden at start with the opened engine.
 final engineProvider = Provider<FincyEngine>(
@@ -12,23 +15,63 @@ final engineProvider = Provider<FincyEngine>(
 /// The current instant (UTC). Overridden in tests.
 final nowProvider = Provider<DateTime>((ref) => DateTime.now().toUtc());
 
-/// Every transaction, newest first.
-///
-/// No automatic retry: a failure shows the error state and its retry button
-/// at once instead of staying in a loading state while Riverpod retries.
-final ledgerProvider = StreamProvider<List<LedgerEntry>>(
-  (ref) => ref.watch(engineProvider).watchLedger(),
-  retry: (_, _) => null,
-);
-
 /// Whether the ledger is settled: no history run in progress and every
 /// transaction classified. Until it is `true`, an on-device total counts some
-/// rows at their raw class and is not the real figure, so every total waits
-/// for it and shows the "Reading your messages" state meanwhile (#95).
+/// rows at their raw class and is not the real figure (#95). It drives the
+/// settled snapshot ([ledgerGateProvider]), [untilSettled] and the progress
+/// glow.
 final settledProvider = StreamProvider<bool>(
   (ref) => ref.watch(engineProvider).watchSettled(),
   retry: (_, _) => null,
 );
+
+/// The settled snapshot behind [ledgerProvider] (#115).
+final ledgerGateProvider = Provider<LedgerGate>((ref) {
+  final gate = LedgerGate(() => ref.read(engineProvider).watchLedger());
+  ref
+    ..listen(
+      settledProvider,
+      (_, next) => gate.settle(next.value == true),
+      fireImmediately: true,
+    )
+    ..onDispose(gate.close);
+  return gate;
+});
+
+/// Every transaction, newest first, as of the last settled moment: while
+/// messages are read it keeps the last settled ledger and changes once, when
+/// the read settles (#115, [LedgerGate]). Every on-device total derives from
+/// it, so a half-read ledger never reaches a screen.
+///
+/// No automatic retry: a failure shows the error state and its retry button
+/// at once instead of staying in a loading state while Riverpod retries.
+final ledgerProvider = StreamProvider<List<LedgerEntry>>(
+  (ref) => ref.watch(ledgerGateProvider).watch(),
+  retry: (_, _) => null,
+);
+
+/// A read is going and there is no settled snapshot to show: the first
+/// import (or an empty ledger). Totals show "Reading your messages" then,
+/// never a number (#95); otherwise they show the snapshot (#115).
+final firstReadProvider = Provider<bool>((ref) {
+  ref
+    ..watch(settledProvider)
+    ..watch(ledgerProvider);
+  return ref.watch(ledgerGateProvider).firstRead;
+});
+
+/// Completes once the ledger is settled. A provider that reads totals from
+/// the engine awaits it after its `ref.watch` calls, so one built (or rebuilt
+/// by the clock) during a read never reads half-read rows; the settled
+/// [ledgerProvider] rebuilds it with the new numbers.
+Future<void> untilSettled(Ref ref) {
+  if (ref.read(settledProvider).value == true) return Future.value();
+  final settled = Completer<void>();
+  ref.listen(settledProvider, (_, next) {
+    if (next.value == true && !settled.isCompleted) settled.complete();
+  });
+  return settled.future;
+}
 
 /// The behaviour patterns Fincy noticed, with the user's answers (never the
 /// dismissed ones). No automatic retry, like [ledgerProvider].
@@ -50,7 +93,7 @@ YearMonth istYearMonth(DateTime nowUtc) {
   return (year: ist.year, month: ist.month);
 }
 
-/// Month totals; recomputed whenever the ledger changes.
+/// Month totals; recomputed when the settled ledger changes.
 ///
 /// Widgets watch it directly. Do not wrap it in another provider (such as one
 /// that watches its `.future`): a ledger change while the screen is paused
@@ -59,19 +102,19 @@ YearMonth istYearMonth(DateTime nowUtc) {
 final monthSummaryProvider = FutureProvider.family<MonthSummary, YearMonth>((
   ref,
   month,
-) {
+) async {
   ref.watch(ledgerProvider);
-  // Recomputed when the ledger settles, so a total read mid-import is replaced.
-  ref.watch(settledProvider);
-  return ref.watch(engineProvider).monthSummary(month.year, month.month);
+  final engine = ref.watch(engineProvider);
+  await untilSettled(ref);
+  return engine.monthSummary(month.year, month.month);
 });
 
 /// The three newest spend entries, for the chooser. Transfers, card bills,
 /// rows to review and excluded rows are not payments worth splitting, and
-/// which rows are those is known only once the ledger is settled, so until
-/// then (and while loading or on error) there is no list.
+/// which rows are those is known only from a settled ledger, so during the
+/// first read (and while loading or on error) there is no list.
 final recentDebitsProvider = Provider<AsyncValue<List<LedgerEntry>>>((ref) {
-  if (ref.watch(settledProvider).value != true) return const AsyncLoading();
+  if (ref.watch(firstReadProvider)) return const AsyncLoading();
   return ref
       .watch(ledgerProvider)
       .whenData(
