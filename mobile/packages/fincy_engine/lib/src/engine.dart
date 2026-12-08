@@ -87,10 +87,17 @@ final class LedgerEntry {
     this.looksRightConfirmed = false,
     this.excluded = false,
     this.channels = const {Channel.sms},
+    this.groupId,
+    this.groupStatus,
+    this.groupRole,
   });
 
   final int id;
+
+  /// The amount that counts: for the anchor of a clubbed group, its net.
   final Paise amount;
+
+  /// The direction that counts, like [amount].
   final Direction direction;
 
   /// The effective class: it can be `transfer` although ingest said spend.
@@ -158,6 +165,37 @@ final class LedgerEntry {
 
   /// Where the messages behind this payment came from.
   final Set<Channel> channels;
+
+  /// The linked-payment group this payment is in while it is suggested or
+  /// clubbed; null otherwise (also after Keep separate or Unclub).
+  final int? groupId;
+  final GroupStatus? groupStatus;
+
+  /// Anchor or member, once the group is clubbed.
+  final GroupRole? groupRole;
+}
+
+/// Where a payment's group stands; a separate group is not shown, so it has
+/// no value here.
+enum GroupStatus { suggested, clubbed }
+
+/// A set of payments that look like one exchange with one person. [members]
+/// carry their own amounts, oldest first. [net] is credits minus debits as a
+/// positive amount, [netDirection] its side (`unknown` when it nets to zero).
+final class LinkSuggestion {
+  const LinkSuggestion({
+    required this.id,
+    required this.counterparty,
+    required this.members,
+    required this.net,
+    required this.netDirection,
+  });
+
+  final int id;
+  final String counterparty;
+  final List<LedgerEntry> members;
+  final Paise net;
+  final Direction netDirection;
 }
 
 /// Totals for one IST calendar month. [spend] is a positive amount.
@@ -512,44 +550,138 @@ final class FincyEngine {
         )
         .watch()
         .asyncMap((_) async {
-          final resolver = await rules_.loadResolver(_db);
-          final decisions = await _db.select(_db.userDecisions).get();
-          final confirmed = {
-            for (final d in decisions)
-              if (d.kind == decisionLooksRight) d.txnId,
-          };
-          final excluded = {
-            for (final d in decisions)
-              if (d.kind == decisionExclude) d.txnId,
-          };
-          final scans = {
-            for (final s in await _db.select(_db.scanIntents).get())
-              if (s.matchedTxnId != null) s.matchedTxnId!: s,
-          };
-          final channels = await _db.channelsByTxn();
           final rows = await _db.classifiedTransactions();
           rows.sort((a, b) {
             final byTime = b.$1.occurredAt.compareTo(a.$1.occurredAt);
             return byTime != 0 ? byTime : b.$1.id.compareTo(a.$1.id);
           });
-          final byId = {for (final (txn, _) in rows) txn.id: txn};
-          return [
-            for (final (txn, cls) in rows)
-              _entryOf(
-                txn,
-                cls,
-                resolver,
-                _merchants,
-                looksRight: confirmed.contains(txn.id),
-                excluded: excluded.contains(txn.id),
-                scan: scans[txn.id],
-                channels: channels[txn.id],
-                linked: cls?.transferKind == TransferKind.pair.name
-                    ? byId[cls!.linkedTxnId]
-                    : null,
-              ),
-          ];
+          return _entriesOf(rows);
         });
+  }
+
+  /// Entries for [rows], in the order given. [original] shows each payment's
+  /// own amount and direction, as the members of a group do.
+  Future<List<LedgerEntry>> _entriesOf(
+    List<(TxnRow, ClassRow?)> rows, {
+    bool original = false,
+  }) async {
+    final resolver = await rules_.loadResolver(_db);
+    final decisions = await _db.select(_db.userDecisions).get();
+    final confirmed = {
+      for (final d in decisions)
+        if (d.kind == decisionLooksRight) d.txnId,
+    };
+    final excluded = {
+      for (final d in decisions)
+        if (d.kind == decisionExclude) d.txnId,
+    };
+    final scans = {
+      for (final s in await _db.select(_db.scanIntents).get())
+        if (s.matchedTxnId != null) s.matchedTxnId!: s,
+    };
+    final channels = await _db.channelsByTxn();
+    final byId = {for (final (txn, _) in rows) txn.id: txn};
+    return [
+      for (final (txn, cls) in rows)
+        _entryOf(
+          txn,
+          cls,
+          resolver,
+          _merchants,
+          looksRight: confirmed.contains(txn.id),
+          excluded: excluded.contains(txn.id),
+          scan: scans[txn.id],
+          channels: channels[txn.id],
+          original: original,
+          linked: cls?.transferKind == TransferKind.pair.name
+              ? byId[cls!.linkedTxnId]
+              : null,
+        ),
+    ];
+  }
+
+  /// The groups the user has not answered yet, newest first. Emits again
+  /// whenever a group or a payment changes.
+  Stream<List<LinkSuggestion>> watchLinkSuggestions() => _db
+      .customSelect(
+        'SELECT 1',
+        readsFrom: {
+          _db.txnGroups,
+          _db.txnGroupMembers,
+          _db.transactions,
+          _db.txnClassification,
+        },
+      )
+      .watch()
+      .asyncMap((_) async {
+        final groups =
+            await (_db.select(_db.txnGroups)
+                  ..where((g) => g.status.equals(groupSuggested))
+                  ..orderBy([(g) => OrderingTerm.desc(g.id)]))
+                .get();
+        return [for (final g in groups) await _suggestionOf(g.id)];
+      });
+
+  /// One group with its payments, whatever its state; null for an unknown id.
+  Future<LinkSuggestion?> groupDetail(int id) async {
+    final row = await (_db.select(
+      _db.txnGroups,
+    )..where((g) => g.id.equals(id))).getSingleOrNull();
+    return row == null ? null : _suggestionOf(id);
+  }
+
+  Future<LinkSuggestion> _suggestionOf(int id) async {
+    final memberIds = await (_db.select(
+      _db.txnGroupMembers,
+    )..where((m) => m.groupId.equals(id))).map((m) => m.txnId).get();
+    final rows = await _db.classifiedTransactions(
+      where: (t) => t.id.isIn(memberIds),
+    );
+    rows.sort((a, b) {
+      final byTime = a.$1.occurredAt.compareTo(b.$1.occurredAt);
+      return byTime != 0 ? byTime : a.$1.id.compareTo(b.$1.id);
+    });
+    final members = await _entriesOf(rows, original: true);
+    var net = 0;
+    for (final m in members) {
+      net += m.direction == Direction.credit ? m.amount.value : -m.amount.value;
+    }
+    final first = members.first;
+    return LinkSuggestion(
+      id: id,
+      counterparty: first.counterparty ?? first.upiId!,
+      members: members,
+      net: Paise(net.abs()),
+      netDirection: net > 0
+          ? Direction.credit
+          : net < 0
+          ? Direction.debit
+          : Direction.unknown,
+    );
+  }
+
+  /// Counts the group's net once: the earliest payment carries it and the
+  /// rest leave every total. Throws [ArgumentError] for an unknown [id].
+  Future<void> clubGroup(int id) => _answerGroup(id, groupClubbed);
+
+  /// Counts every payment of the group on its own, and never asks about this
+  /// set of payments again. A new payment with the same person is a new set.
+  Future<void> keepSeparate(int id) => _answerGroup(id, groupSeparate);
+
+  /// Undoes a club: every payment counts on its own again, and the group is
+  /// not suggested again.
+  Future<void> unclub(int id) => _answerGroup(id, groupSeparate);
+
+  Future<void> _answerGroup(int id, String status) async {
+    final changed =
+        await (_db.update(_db.txnGroups)..where((g) => g.id.equals(id))).write(
+          TxnGroupsCompanion(
+            status: Value(status),
+            decidedAt: Value(DateTime.now().toUtc()),
+          ),
+        );
+    if (changed == 0) throw ArgumentError.value(id, 'id', 'no such group');
+    await reclassify();
   }
 
   Future<List<budgets_.Budget>> budgets() => budgets_.listBudgets(_db);
@@ -688,7 +820,7 @@ final class FincyEngine {
     var unsure = 0;
     final excluded = await _excludedIds();
     for (final (txn, cls) in rows) {
-      final amount = Paise(txn.amountPaise);
+      final amount = Paise(effectiveAmountOf(txn, cls));
       final ledgerClass = effectiveClassOf(txn, cls);
       final isExcluded = excluded.contains(txn.id);
       if (ledgerClass == LedgerClass.spend) spend += amount;
@@ -923,6 +1055,7 @@ LedgerEntry _entryOf(
   ScanRow? scan,
   TxnRow? linked,
   Set<Channel>? channels,
+  bool original = false,
 }) {
   final ruleCategory = resolver.ruleCategoryOf(
     upiId: row.upiId,
@@ -932,8 +1065,10 @@ LedgerEntry _entryOf(
   final merchant = merchantId == null ? null : merchants.byId(merchantId);
   return LedgerEntry(
     id: row.id,
-    amount: Paise(row.amountPaise),
-    direction: Direction.values.byName(row.direction),
+    amount: Paise(original ? row.amountPaise : effectiveAmountOf(row, cls)),
+    direction: Direction.values.byName(
+      (original ? null : cls?.effectiveDirection) ?? row.direction,
+    ),
     ledgerClass: effectiveClassOf(row, cls),
     // Drift reads DateTime columns back in local time.
     occurredAt: row.occurredAt.toUtc(),
@@ -961,6 +1096,15 @@ LedgerEntry _entryOf(
     looksRightConfirmed: looksRight,
     excluded: excluded,
     channels: channels ?? const {Channel.sms},
+    groupId: cls?.groupId,
+    groupStatus: cls?.groupId == null
+        ? null
+        : cls!.groupRole == null
+        ? GroupStatus.suggested
+        : GroupStatus.clubbed,
+    groupRole: cls?.groupRole == null
+        ? null
+        : GroupRole.values.byName(cls!.groupRole!),
   );
 }
 

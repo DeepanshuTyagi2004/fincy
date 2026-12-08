@@ -45,6 +45,7 @@ List<String> _row(LedgerEntry e) {
       LedgerClass.income => 'Received',
       LedgerClass.transfer => 'Transfer',
       LedgerClass.needsReview => 'Needs review',
+      LedgerClass.grouped => 'Linked',
     },
     '${paise ~/ 100}.${two(paise % 100)}',
     e.category,

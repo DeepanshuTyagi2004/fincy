@@ -166,20 +166,21 @@ PeriodSummary summarizePeriod(
     }
     if (!_matches(txn, cls, filters)) continue;
     count++;
+    final amount = effectiveAmountOf(txn, cls);
     if (ledgerClass == LedgerClass.income) {
-      income += txn.amountPaise;
+      income += amount;
       continue;
     }
-    spend += txn.amountPaise;
+    spend += amount;
     final category = cls?.category ?? defaultCategory;
-    byCategory[category] = (byCategory[category] ?? 0) + txn.amountPaise;
+    byCategory[category] = (byCategory[category] ?? 0) + amount;
     final wall = _ist(txn.occurredAt);
     final index = DateTime.utc(
       wall.year,
       wall.month,
       wall.day,
     ).difference(firstDay).inDays;
-    byDay[index] += txn.amountPaise;
+    byDay[index] += amount;
   }
   return PeriodSummary(
     spend: Paise(spend),
@@ -259,7 +260,7 @@ final class _Group {
   DateTime? _latest;
 
   void add(TxnRow txn, ClassRow? cls, String name) {
-    total += txn.amountPaise;
+    total += effectiveAmountOf(txn, cls);
     count++;
     final at = txn.occurredAt;
     final newer =
@@ -286,7 +287,7 @@ List<List<Paise>> summarizeHeatmap(
     if (_countedClass(txn, cls, excluded) != LedgerClass.spend) continue;
     final wall = _ist(txn.occurredAt);
     final band = ((wall.hour - 6) % 24) ~/ 2;
-    cells[wall.weekday - 1][band] += txn.amountPaise;
+    cells[wall.weekday - 1][band] += effectiveAmountOf(txn, cls);
   }
   return [
     for (final row in cells) [for (final v in row) Paise(v)],
@@ -308,7 +309,7 @@ Map<DateTime, Paise> summarizeDailySpend(
       wall.month,
       wall.day,
     ).subtract(_istOffset);
-    days[key] = (days[key] ?? 0) + txn.amountPaise;
+    days[key] = (days[key] ?? 0) + effectiveAmountOf(txn, cls);
   }
   return {for (final e in days.entries) e.key: Paise(e.value)};
 }

@@ -323,7 +323,7 @@ class _Detail extends StatelessWidget {
         Icons.arrow_downward_rounded,
         l10n.txnReceivedIn,
       ),
-      LedgerClass.transfer => (
+      LedgerClass.transfer || LedgerClass.grouped => (
         entry.transferLabel(l10n),
         Icons.swap_horiz_rounded,
         l10n.txnAccount,

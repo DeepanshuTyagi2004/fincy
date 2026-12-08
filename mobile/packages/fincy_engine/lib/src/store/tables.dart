@@ -121,6 +121,20 @@ class TxnClassification extends Table {
   IntColumn get linkedTxnId => integer().nullable()();
   BoolColumn get unsure => boolean()();
 
+  /// The linked-payment group the row belongs to, while it is suggested or
+  /// clubbed.
+  IntColumn get groupId => integer().nullable()();
+
+  /// `anchor` or `member`, only once the group is clubbed.
+  TextColumn get groupRole => text().nullable()();
+
+  /// The net of a clubbed group, on its anchor row. Null: the row's own
+  /// amount counts.
+  IntColumn get effectiveAmountPaise => integer().nullable()();
+
+  /// `Direction.name` of the net; null: the row's own direction.
+  TextColumn get effectiveDirection => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {txnId};
 }
@@ -192,4 +206,27 @@ class EmailSenders extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {address};
+}
+
+/// A set of payments with one counterparty the user may club into one.
+/// [memberKey] is the sorted member ids joined by commas; [status] is
+/// `suggested`, `clubbed` or `separate`. Only `classifyAll` creates a row;
+/// only the user's choice changes [status].
+@DataClassName('GroupRow')
+@TableIndex(name: 'txn_groups_member_key', columns: {#memberKey}, unique: true)
+class TxnGroups extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get memberKey => text()();
+  TextColumn get status => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get decidedAt => dateTime().nullable()();
+}
+
+/// The transactions of one group.
+class TxnGroupMembers extends Table {
+  IntColumn get groupId => integer()();
+  IntColumn get txnId => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {groupId, txnId};
 }

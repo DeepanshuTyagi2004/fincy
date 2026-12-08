@@ -48,7 +48,9 @@ extension EntryDisplay on LedgerEntry {
     LedgerClass.spend => TxnKind.spend,
     LedgerClass.income => TxnKind.received,
     LedgerClass.needsReview => TxnKind.check,
-    LedgerClass.transfer =>
+    // Task 9 gives a clubbed payment its own kind; until then it reads as
+    // a neutral row.
+    LedgerClass.transfer || LedgerClass.grouped =>
       transfer == TransferKind.cardBill
           ? TxnKind.cardBill
           : TxnKind.selfTransfer,
@@ -73,7 +75,9 @@ extension EntryDisplay on LedgerEntry {
   AmountSign get sign => switch (ledgerClass) {
     LedgerClass.spend => AmountSign.spend,
     LedgerClass.income => AmountSign.income,
-    LedgerClass.needsReview || LedgerClass.transfer => AmountSign.none,
+    LedgerClass.needsReview ||
+    LedgerClass.transfer ||
+    LedgerClass.grouped => AmountSign.none,
   };
 
   /// Typed in by the user rather than read from a message.

@@ -550,7 +550,7 @@ bool _inFirstWeek(SpendRow r, DateTime credited) =>
     if (effectiveClassOf(txn, cls) == LedgerClass.income &&
         !excluded.contains(txn.id) &&
         inRange(txn.occurredAt.toUtc())) {
-      income += txn.amountPaise;
+      income += effectiveAmountOf(txn, cls);
     }
   }
   if (income == 0) return (null, null);

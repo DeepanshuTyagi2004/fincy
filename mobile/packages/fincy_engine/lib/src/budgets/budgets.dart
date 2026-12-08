@@ -88,15 +88,12 @@ Future<List<BudgetUsage>> budgetUsage(
   final byCategory = <String, int>{};
   for (final (txn, cls) in rows) {
     if (effectiveClassOf(txn, cls) != LedgerClass.spend) continue;
-    total += txn.amountPaise;
+    final amount = effectiveAmountOf(txn, cls);
+    total += amount;
     final category =
         cls?.category ??
         resolver.categoryOf(upiId: txn.upiId, counterparty: txn.counterparty);
-    byCategory.update(
-      category,
-      (n) => n + txn.amountPaise,
-      ifAbsent: () => txn.amountPaise,
-    );
+    byCategory.update(category, (n) => n + amount, ifAbsent: () => amount);
   }
   return [
     for (final b in budgets)
