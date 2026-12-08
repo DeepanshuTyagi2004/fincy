@@ -11,10 +11,17 @@ const notificationWindow = Duration(minutes: 15);
 /// The widest window of any channel: the candidate query uses it.
 const widestWindow = emailWindow;
 
-/// The window for a payment seen on [channels]: the tightest of its non-SMS
-/// channels. An SMS carries no window of its own.
-Duration windowOf(Set<Channel> channels) =>
-    channels.contains(Channel.notification) ? notificationWindow : emailWindow;
+/// Whether a message of [incoming] and a payment already seen on [existing]
+/// are close enough: any one pairing must fit. An email pairs with anything
+/// within 6 h, a notification with an SMS within 15 min.
+bool withinWindow(Channel incoming, Set<Channel> existing, Duration gap) =>
+    existing.any(
+      (c) =>
+          gap <=
+          (incoming == Channel.email || c == Channel.email
+              ? emailWindow
+              : notificationWindow),
+    );
 
 /// An existing transaction a new message might describe.
 final class CrossCandidate {
@@ -59,7 +66,7 @@ final class NoMatch extends CrossDecision {
 /// [candidates]. [candidates] already have the same amount and direction. A
 /// candidate counts when it holds no event of [channel] yet, its bank and
 /// account are compatible (equal, or one side unknown or missing), and it is
-/// inside the window of the channels involved. Exactly one fits: merge.
+/// inside a window of one of its channel pairings. Exactly one fits: merge.
 CrossDecision matchAcrossChannels({
   required TransactionFacts facts,
   required Channel channel,
@@ -74,8 +81,11 @@ CrossDecision matchAcrossChannels({
           !c.channels.contains(channel) &&
           _bankFits(facts.bank, c.bank, isUnknownBank) &&
           _accountFits(facts.accountLast4, c.accountLast4) &&
-          c.occurredAt.difference(facts.occurredAt).abs() <=
-              windowOf({...c.channels, channel}))
+          withinWindow(
+            channel,
+            c.channels,
+            c.occurredAt.difference(facts.occurredAt).abs(),
+          ))
         c,
   ];
   return switch (fitting.length) {

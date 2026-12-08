@@ -270,4 +270,67 @@ void main() {
     expect(entry.bank, 'HDFC');
     expect(entry.channels, {Channel.notification, Channel.email});
   });
+
+  test(
+    'email first then SMS with same reference takes SMS bank and time',
+    () async {
+      await engine.ingestEmails([
+        emailOf(
+          from: 'alerts@hdfcbank.net',
+          body:
+              'Dear Customer,\nRs. 499.00 has been debited from account 1234 to '
+              'VPA swiggy@icici on 08-12-26. Your UPI transaction reference '
+              'number is 111111111111.',
+          at: t(10, 20),
+        ),
+      ]);
+      await engine.ingest([
+        smsOf(
+          'Sent Rs.499.00\nFrom HDFC Bank A/C x1234\nTo SWIGGY\nOn 08/12/26\nRef 111111111111',
+          t(10, 0),
+        ),
+      ]);
+      final entry = (await ledger()).single;
+      expect(entry.channels, {Channel.sms, Channel.email});
+      expect(entry.bank, 'HDFC');
+      expect(entry.occurredAt, t(10, 0));
+    },
+  );
+
+  test(
+    'companion SMS does not overwrite notification time and method',
+    () async {
+      await engine.ingestNotifications([
+        notificationOf(title: 'Paid ₹106 to Ravi', text: 'Done', at: t(10, 0)),
+      ]);
+      await engine.ingest([
+        IncomingSms(
+          sender: 'VM-CANBNK',
+          body: RawText(
+            'An amount of INR 106.00 has been DEBITED to your account XXX111 on '
+            '21/02/2026. Total Avail.bal INR 2,703.13.. Dial 1930 to report '
+            'cyber fraud- Canara Bank',
+          ),
+          receivedAt: t(10, 2),
+        ),
+      ]);
+      final entry = (await ledger()).single;
+      expect(entry.channels, {Channel.sms, Channel.notification});
+      expect(entry.occurredAt, t(10, 0));
+      expect(entry.method, PaymentMethod.upi);
+    },
+  );
+
+  test('email 2 h after SMS+notification row merges', () async {
+    await engine.ingest([cardSms(10, 0)]);
+    await engine.ingestNotifications([
+      notificationOf(title: 'Paid ₹499 to Swiggy', text: 'Done', at: t(10, 5)),
+    ]);
+    await engine.ingestEmails([cardEmail(12, 0)]);
+    expect((await ledger()).single.channels, {
+      Channel.sms,
+      Channel.notification,
+      Channel.email,
+    });
+  });
 }

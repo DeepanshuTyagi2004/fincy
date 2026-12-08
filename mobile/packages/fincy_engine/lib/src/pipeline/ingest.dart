@@ -108,7 +108,8 @@ Future<IngestResult> ingestNotification(
       code: n.packageName,
       text: RawText('${n.title.reveal()}\n${n.text.reveal()}'),
       at: n.postedAt,
-      externalId: n.key,
+      // Apps reuse a key for different payments: the post time tells them apart.
+      externalId: '${n.key}|${n.postedAt.millisecondsSinceEpoch}',
     ),
     app == null
         ? const NonFinancial(NonFinancialKind.notBankSender)
@@ -355,12 +356,18 @@ Future<void> _recordTransaction(
     }
   }
   final existing = linked ?? crossed;
-  if (existing != null && (channel != Channel.sms || crossed != null)) {
+  if (existing != null) {
     final row = await db.transactionById(existing);
-    // SMS facts win; any other channel only fills what the row lacks.
-    await (channel == Channel.sms
-        ? _fillFrom(db, row, facts, takeBank: true)
-        : _fillMissing(db, parser, row, facts));
+    if (channel != Channel.sms) {
+      // Another channel only fills what the row lacks.
+      await _fillMissing(db, parser, row, facts);
+    } else if (!(await db.channelsOf(existing)).contains(Channel.sms)) {
+      // The first SMS of a row an email or notification made: SMS facts win,
+      // but a companion SMS (no payee, arrival time only) just fills gaps.
+      await (companion
+          ? _fillMissing(db, parser, row, facts)
+          : _fillFrom(db, row, facts, takeBank: true));
+    }
   }
   final txnId =
       existing ??

@@ -129,4 +129,30 @@ void main() {
       expect(entry.unsure, isTrue);
     },
   );
+
+  test('same key two payments hours apart are two rows', () async {
+    for (final h in [10, 13]) {
+      await engine.ingestNotifications([
+        notificationOf(
+          title: 'Paid ₹499 to Swiggy',
+          text: 'Done',
+          at: DateTime.utc(2026, 12, 8, h),
+        ),
+      ]);
+    }
+    expect(await ledger(), hasLength(2));
+  });
+
+  test('same key same text re-posted within a minute is a duplicate', () async {
+    for (final s in [0, 40]) {
+      await engine.ingestNotifications([
+        notificationOf(
+          title: 'Paid ₹499 to Swiggy',
+          text: 'Done',
+          at: DateTime.utc(2026, 12, 8, 10, 0, s),
+        ),
+      ]);
+    }
+    expect(await ledger(), hasLength(1));
+  });
 }
