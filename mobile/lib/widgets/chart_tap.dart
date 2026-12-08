@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../app/theme/tokens.dart';
 
 /// Makes a dot chart a button (#106): a tap opens the chart's most specific
 /// view. The tap is resolved from where it landed, so a small bar or cell is
@@ -14,7 +15,7 @@ class ChartTap extends StatelessWidget {
     required this.hint,
     required this.onTap,
     required this.child,
-    this.semanticAt = _rightEdge,
+    this.semanticAt = ChartSlots.rightEdge,
   });
 
   final String label;
@@ -24,8 +25,6 @@ class ChartTap extends StatelessWidget {
   final void Function(Offset position, Size size) onTap;
   final Offset Function(Size size) semanticAt;
   final Widget child;
-
-  static Offset _rightEdge(Size size) => Offset(size.width, size.height / 2);
 
   @override
   Widget build(BuildContext context) {

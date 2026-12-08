@@ -68,6 +68,18 @@ void main() {
     expect(find.byType(NotificationsPage), findsOneWidget);
   });
 
+  shellTest('access already known on at the first frame advances', (
+    tester,
+  ) async {
+    await pumpFlow(
+      tester,
+      initial: const Onboarding(OnboardingStep.notifAccess),
+      overrides: [notificationAccessProvider.overrideWith(_KnownOn.new)],
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(NotificationsPage), findsOneWidget);
+  });
+
   shellTest('banks leads here on Android and skips it on iPhone', (
     tester,
   ) async {
@@ -105,4 +117,10 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+}
+
+/// Access that is already known to be on when the page first builds.
+class _KnownOn extends NotificationAccess {
+  @override
+  bool? build() => true;
 }

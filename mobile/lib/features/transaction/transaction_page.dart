@@ -748,10 +748,8 @@ class _PayeeMonth extends StatelessWidget {
           ChartTap(
             label: '$title, $summary',
             hint: l10n.chartOpensCalendar,
-            semanticAt: (size) => Offset(
-              size.width * (when.day - .5) / perDay.length,
-              size.height / 2,
-            ),
+            semanticAt: (size) =>
+                ChartSlots.centre(size, when.day - 1, perDay.length),
             onTap: (p, size) => context.push(
               Routes.calendarOf(
                 when.year,

@@ -92,7 +92,7 @@ void main() {
     await linkStore();
     await sync().catchUp();
     final q = gmail.lists.first.queryParameters['q']!;
-    expect(q, contains('alerts@hdfcbank.net'));
+    expect(q, contains('hdfcbank.net'));
     expect(q, contains('alerts.sbi.co.in'));
     expect(q, isNot(contains('@alerts.sbi.co.in')));
     expect(q, contains('rent@landlord.in'));

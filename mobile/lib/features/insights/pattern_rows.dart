@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/categories.dart';
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/dot_digits.dart';
@@ -293,8 +294,10 @@ class _PatternAskCardState extends ConsumerState<PatternAskCard>
 }
 
 TextStyle _tagStyle(BuildContext context) =>
-    Theme.of(context).textTheme.labelSmall!.copyWith(
-      fontSize: PatternTokens.tagSize,
+    FincyType.sized(
+      Theme.of(context).textTheme.labelSmall!,
+      PatternTokens.tagSize,
+    ).copyWith(
       letterSpacing: PatternTokens.tagSpacing,
       color: context.fincyColors.text3,
     );
@@ -361,12 +364,15 @@ class _Readout extends StatelessWidget {
       Text(label.toUpperCase(), style: _tagStyle(context)),
       Text(
         value,
-        style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-          fontSize: PatternTokens.valueSize,
-          fontWeight: FontWeight.w600,
-          color: context.fincyColors.text,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
+        style:
+            FincyType.sized(
+              Theme.of(context).textTheme.bodyLarge!,
+              PatternTokens.valueSize,
+            ).copyWith(
+              fontWeight: FontWeight.w600,
+              color: context.fincyColors.text,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
       ),
     ],
   );

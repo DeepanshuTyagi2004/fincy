@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:fincy/app/gmail/gmail_authorizer.dart';
@@ -126,6 +127,9 @@ class FakeGmailAuthorizer implements GmailAuthorizer {
   Object? linkError;
   Object? tokenError;
   Object? revokeError;
+
+  /// When set, [revoke] waits on it (never completes if nothing completes it).
+  Completer<bool>? revokeHold;
   int links = 0;
   int revokes = 0;
 
@@ -159,6 +163,7 @@ class FakeGmailAuthorizer implements GmailAuthorizer {
     revokeFor = email;
     revokeInteractive = interactive;
     if (revokeError != null) throw revokeError!;
+    if (revokeHold != null) return revokeHold!.future;
     return revoked;
   }
 }

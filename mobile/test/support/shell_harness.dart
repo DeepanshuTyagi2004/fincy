@@ -8,6 +8,7 @@ import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/api/api_client.dart';
 import 'package:fincy/app/app.dart';
 import 'package:fincy/app/clock.dart';
+import 'package:fincy/app/gmail/gmail_providers.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/import_lifecycle.dart';
 import 'package:fincy/app/key_store.dart';
@@ -21,6 +22,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_api.dart';
+import 'fake_host_api.dart';
+import 'gmail_fakes.dart';
 import 'memory_key_store.dart';
 
 List<Map<String, Object?>> _fixtures() =>
@@ -198,7 +201,10 @@ Future<void> pumpApp(
         // tests that care pass their own in [overrides].
         if (api != null || !overrides.any((o) => o.origin == apiClientProvider))
           apiClientProvider.overrideWithValue(api ?? _emptyApi()),
-        if (host != null) hostApiProvider.overrideWithValue(host),
+        // A sign-out wipe reaches the host and Google; neither is real here.
+        hostApiProvider.overrideWithValue(host ?? FakeHostApi()),
+        if (!overrides.any((o) => o.origin == gmailAuthorizerProvider))
+          gmailAuthorizerProvider.overrideWithValue(FakeGmailAuthorizer()),
         // No waits: an empty test inbox is read once, like before the retry.
         emptyReadRetriesProvider.overrideWithValue(const []),
         if (platform != null) platformProvider.overrideWithValue(platform),

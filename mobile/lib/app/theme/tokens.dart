@@ -1,3 +1,5 @@
+import 'dart:ui' show Offset, Size;
+
 /// Spacing on the 4-point scale (UI_RULES.md §2). No other numbers in layouts.
 abstract final class Space {
   static const double s4 = 4;
@@ -203,6 +205,16 @@ abstract final class TextScaling {
   static const double stackButtons = 1.25;
 }
 
+/// Where a chart's tappable slot is, for the screen-reader tap point.
+abstract final class ChartSlots {
+  /// The middle of slot [index] (0-based) of [count] equal-width slots.
+  static Offset centre(Size size, int index, int count) =>
+      Offset(size.width * (index + .5) / count, size.height / 2);
+
+  /// The middle of the right edge.
+  static Offset rightEdge(Size size) => size.centerRight(Offset.zero);
+}
+
 /// Section header: the widest share of the row a text action may take.
 abstract final class SectionHeaderTokens {
   static const double actionShare = .45;
@@ -212,4 +224,10 @@ abstract final class SectionHeaderTokens {
 /// camera sees it again.
 abstract final class ScanTokens {
   static const Duration repeatWindow = Duration(seconds: 3);
+}
+
+/// Profile email section.
+abstract final class EmailSectionTokens {
+  /// How long the "could not confirm the revoke" snack stays.
+  static const Duration unconfirmedSnack = Duration(seconds: 10);
 }

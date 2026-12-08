@@ -75,7 +75,7 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
       messenger.showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 10),
+          duration: EmailSectionTokens.unconfirmedSnack,
           content: Text(l10n.emailUnlinkUnconfirmed),
         ),
       );

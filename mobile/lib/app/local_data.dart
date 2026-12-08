@@ -36,16 +36,39 @@ Future<void> wipeLocalData(Ref ref) async {
   await ref.read(entitlementControllerProvider.notifier).clear();
   await clearOnboarded(keys);
   await _wipeLegacyPendingSettle(keys);
-  // The ledger is gone: end the Gmail link too (no-op when not linked).
-  await ref.read(gmailLinkProvider).unlink(removeEmailOnly: false);
+  await _unlinkGmail(ref);
   await _clearNotificationQueue(ref);
+}
+
+/// How long a wipe waits for Google or the host before moving on.
+final wipeStepTimeoutProvider = Provider<Duration>(
+  (ref) => const Duration(seconds: 5),
+);
+
+/// The ledger is gone: end the Gmail link too (no-op when not linked). Best
+/// effort, non-interactive and time-boxed: a revoke that Google cannot answer
+/// must not hold up or fail sign-out or account deletion. The phone is
+/// unlinked either way; the unconfirmed revoke is left to the user's Google
+/// account page.
+Future<void> _unlinkGmail(Ref ref) async {
+  try {
+    await ref
+        .read(gmailLinkProvider)
+        .unlink(removeEmailOnly: false)
+        .timeout(ref.read(wipeStepTimeoutProvider));
+  } on Object {
+    // Timeout or error: carry on.
+  }
 }
 
 /// Best effort: the queue holds payment-app text, so it is emptied with the
 /// rest, but a host that cannot answer must not fail the wipe.
 Future<void> _clearNotificationQueue(Ref ref) async {
   try {
-    await ref.read(hostApiProvider).clearNotifications();
+    await ref
+        .read(hostApiProvider)
+        .clearNotifications()
+        .timeout(ref.read(wipeStepTimeoutProvider));
   } on Object {
     // The next sync with access off clears it again.
   }

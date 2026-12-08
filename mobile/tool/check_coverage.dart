@@ -53,6 +53,8 @@ const _excluded = {
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/insights_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/calendar_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/txn_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/save_more_tokens.dart':
