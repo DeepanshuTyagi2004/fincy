@@ -16,11 +16,11 @@ final _balance = RegExp(
   caseSensitive: false,
 );
 final _debitVerb = RegExp(
-  r'\b(?:debited|spent|sent|paid|withdrawn)\b',
+  r'\b(?:debited|spent|sent|withdrawn|paid(?! you\b))\b',
   caseSensitive: false,
 );
 final _creditVerb = RegExp(
-  r'\b(?:credited|received|deposited|refund)',
+  r'\b(?:credited|received|deposited|refund|paid you\b)',
   caseSensitive: false,
 );
 

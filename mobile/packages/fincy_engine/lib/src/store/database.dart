@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../domain/transaction.dart';
+import '../ingest/channel.dart';
 import 'tables.dart';
 
 part 'database.g.dart';
@@ -13,6 +14,10 @@ const smsCatchupHigh = 'smsCatchupHigh';
 
 /// 1 once the backfill has reached the oldest message.
 const smsBackfillDone = 'smsBackfillDone';
+
+/// The `reason` of a parsed event that fits two or more payments already
+/// held: its row stays apart and is unsure.
+const ambiguousReason = 'ambiguous';
 
 /// Parser bundle version the last full classification pass used.
 const bundleVersionScanned = 'bundleVersionScanned';
@@ -41,13 +46,14 @@ LedgerClass effectiveClassOf(TxnRow row, ClassRow? cls) =>
     PatternCandidates,
     ScanIntents,
     TipDismissals,
+    EmailSenders,
   ],
 )
 class FincyDatabase extends _$FincyDatabase {
   FincyDatabase(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -64,6 +70,14 @@ class FincyDatabase extends _$FincyDatabase {
       }
       if (from < 5) await m.createTable(scanIntents);
       if (from < 6) await m.createTable(tipDismissals);
+      // `to >= 7`: a test migrates to an older version, and a column added
+      // here would then make the schema check fail.
+      if (from < 7 && to >= 7) {
+        await m.addColumn(sourceEvents, sourceEvents.channel);
+        await m.addColumn(sourceEvents, sourceEvents.externalId);
+        await m.createIndex(sourceEventsChannelExternal);
+        await m.createTable(emailSenders);
+      }
     },
   );
 
@@ -173,6 +187,85 @@ class FincyDatabase extends _$FincyDatabase {
                 ),
           ))
           .get();
+
+  /// The event of [channel] stored under [externalId], or null.
+  Future<SourceEvent?> eventByExternalId(String channel, String externalId) =>
+      (select(sourceEvents)
+            ..where(
+              (e) =>
+                  e.channel.equals(channel) & e.externalId.equals(externalId),
+            )
+            ..limit(1))
+          .getSingleOrNull();
+
+  /// Transactions with the same amount and direction within [window] of [at],
+  /// whatever their bank.
+  Future<List<TxnRow>> transactionsNearAnyBank({
+    required int amountPaise,
+    required String direction,
+    required DateTime at,
+    required Duration window,
+  }) =>
+      (select(transactions)..where(
+            (t) =>
+                t.amountPaise.equals(amountPaise) &
+                t.direction.equals(direction) &
+                t.occurredAt.isBetweenValues(
+                  at.subtract(window),
+                  at.add(window),
+                ),
+          ))
+          .get();
+
+  Future<TxnRow> transactionById(int id) =>
+      (select(transactions)..where((t) => t.id.equals(id))).getSingle();
+
+  /// The channels of the events linked to [txnId].
+  Future<Set<Channel>> channelsOf(int txnId) async {
+    final query = select(sourceEvents).join([
+      innerJoin(txnEvents, txnEvents.eventId.equalsExp(sourceEvents.id)),
+    ])..where(txnEvents.txnId.equals(txnId));
+    return {
+      for (final row in await query.get())
+        Channel.values.byName(row.read(sourceEvents.channel)!),
+    };
+  }
+
+  /// The channels of the events of every transaction that has any.
+  Future<Map<int, Set<Channel>>> channelsByTxn() async {
+    final query = select(txnEvents).join([
+      innerJoin(sourceEvents, sourceEvents.id.equalsExp(txnEvents.eventId)),
+    ]);
+    final byTxn = <int, Set<Channel>>{};
+    for (final row in await query.get()) {
+      byTxn
+          .putIfAbsent(row.read(txnEvents.txnId)!, () => {})
+          .add(Channel.values.byName(row.read(sourceEvents.channel)!));
+    }
+    return byTxn;
+  }
+
+  /// Ids of the transactions that have events and only email ones.
+  Future<List<int>> emailOnlyTransactionIds() async => [
+    for (final entry in (await channelsByTxn()).entries)
+      if (entry.value.every((c) => c == Channel.email)) entry.key,
+  ];
+
+  /// Deletes [ids] with their events, classification, decisions and scan
+  /// match. An event is only deleted with the transaction it belongs to.
+  Future<void> deleteTransactions(List<int> ids) async {
+    final eventIds = await (select(
+      txnEvents,
+    )..where((e) => e.txnId.isIn(ids))).map((e) => e.eventId).get();
+    await (delete(sourceEvents)..where((e) => e.id.isIn(eventIds))).go();
+    await (delete(txnEvents)..where((e) => e.txnId.isIn(ids))).go();
+    await (delete(txnClassification)..where((c) => c.txnId.isIn(ids))).go();
+    await (delete(userDecisions)..where((d) => d.txnId.isIn(ids))).go();
+    await (update(scanIntents)..where((s) => s.matchedTxnId.isIn(ids))).write(
+      const ScanIntentsCompanion(matchedTxnId: Value(null)),
+    );
+    await (delete(transactions)..where((t) => t.id.isIn(ids))).go();
+  }
 
   /// Every transaction with its classification row (null before the first
   /// classification run), in one query.

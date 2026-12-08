@@ -12,6 +12,9 @@ import 'domain/money.dart';
 import 'domain/payee_label.dart';
 import 'domain/time.dart';
 import 'domain/transaction.dart';
+import 'ingest/channel.dart';
+import 'ingest/incoming_email.dart';
+import 'ingest/incoming_notification.dart';
 import 'ingest/incoming_sms.dart';
 import 'insights/period.dart';
 import 'insights/salary.dart';
@@ -29,6 +32,8 @@ import 'recurring/recurring.dart';
 import 'rules/rules.dart' as rules_;
 import 'scan/upi_qr.dart';
 import 'store/database.dart';
+
+final _emailShape = RegExp(r'^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$');
 
 /// The `bank` of an entry the user typed in rather than read from a message.
 const manualBank = 'Manual';
@@ -81,6 +86,7 @@ final class LedgerEntry {
     this.unsure = false,
     this.looksRightConfirmed = false,
     this.excluded = false,
+    this.channels = const {Channel.sms},
   });
 
   final int id;
@@ -149,6 +155,9 @@ final class LedgerEntry {
   /// The user said this is not a payment. It is in review and out of every
   /// total, and it is not unsure.
   final bool excluded;
+
+  /// Where the messages behind this payment came from.
+  final Set<Channel> channels;
 }
 
 /// Totals for one IST calendar month. [spend] is a positive amount.
@@ -251,12 +260,39 @@ final class FincyEngine {
   @visibleForTesting
   FincyDatabase get database => _db;
 
-  Future<IngestReport> ingest(List<IncomingSms> messages) async {
+  Future<IngestReport> ingest(List<IncomingSms> messages) => _ingestAll([
+    for (final sms in messages) () => ingestOne(_db, _parser, _key, sms),
+  ]);
+
+  /// Reads bank emails the app fetched. Only transaction facts are kept, never
+  /// the text. A sender that is neither bundled nor added by the user counts
+  /// as non-financial.
+  Future<IngestReport> ingestEmails(List<IncomingEmail> emails) async {
+    final senders = {
+      for (final s in await _db.select(_db.emailSenders).get())
+        s.address: s.bankId,
+    };
+    return _ingestAll([
+      for (final e in emails) () => ingestEmail(_db, _parser, _key, e, senders),
+    ]);
+  }
+
+  /// Reads payment-app notifications the platform queued. Only packages the
+  /// bundle lists are read.
+  Future<IngestReport> ingestNotifications(
+    List<IncomingNotification> notifications,
+  ) => _ingestAll([
+    for (final n in notifications)
+      () => ingestNotification(_db, _parser, _key, n),
+  ]);
+
+  Future<IngestReport> _ingestAll(
+    List<Future<IngestResult> Function()> steps,
+  ) async {
     await _ensureClassified();
     final counts = <IngestResult, int>{};
-    for (final sms in messages) {
-      final result = await ingestOne(_db, _parser, _key, sms);
-      counts.update(result, (n) => n + 1, ifAbsent: () => 1);
+    for (final step in steps) {
+      counts.update(await step(), (n) => n + 1, ifAbsent: () => 1);
     }
     await reclassify();
     return IngestReport(
@@ -266,6 +302,56 @@ final class FincyEngine {
       rejected: counts[IngestResult.rejected] ?? 0,
       unknown: counts[IngestResult.unknown] ?? 0,
     );
+  }
+
+  /// Every bank email address to ask the mailbox for: the bundled ones (an
+  /// entry starting with `@` is a whole domain) and the user's, lower-case,
+  /// once each.
+  Future<List<String>> emailSenderQuery() async => {
+    for (final b in _banks) ...b.emailSenders,
+    for (final s in await _db.select(_db.emailSenders).get()) s.address,
+  }.toList();
+
+  /// The addresses the user added, now and whenever they change.
+  Stream<List<String>> watchUserEmailSenders() =>
+      (_db.select(_db.emailSenders)
+            ..orderBy([(s) => OrderingTerm.asc(s.addedAt)]))
+          .watch()
+          .map((rows) => [for (final r in rows) r.address]);
+
+  /// Adds a sender the user wants read. Throws [ArgumentError] unless
+  /// [address] looks like `name@host.tld`. Adding one twice changes nothing.
+  Future<void> addEmailSender(String address) {
+    final value = address.trim().toLowerCase();
+    if (!_emailShape.hasMatch(value)) {
+      throw ArgumentError.value(address, 'address', 'not an email address');
+    }
+    return _db
+        .into(_db.emailSenders)
+        .insert(
+          EmailSendersCompanion.insert(
+            address: value,
+            addedAt: DateTime.now().toUtc(),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
+
+  Future<void> removeEmailSender(String address) => (_db.delete(
+    _db.emailSenders,
+  )..where((s) => s.address.equals(address.trim().toLowerCase()))).go();
+
+  /// Deletes every transaction whose events all came from email, with those
+  /// events, and returns how many. What other channels hold stays. Used when
+  /// the user unlinks Gmail and asks for the email-only rows to go.
+  Future<int> deleteEmailOnlyTransactions() async {
+    final removed = await _db.transaction(() async {
+      final ids = await _db.emailOnlyTransactionIds();
+      await _db.deleteTransactions(ids);
+      return ids.length;
+    });
+    await reclassify();
+    return removed;
   }
 
   /// Imports the inbox newest to oldest, resuming from the stored cursor.
@@ -421,6 +507,7 @@ final class FincyEngine {
             _db.userDecisions,
             _db.categoryRules,
             _db.scanIntents,
+            _db.txnEvents,
           },
         )
         .watch()
@@ -439,6 +526,7 @@ final class FincyEngine {
             for (final s in await _db.select(_db.scanIntents).get())
               if (s.matchedTxnId != null) s.matchedTxnId!: s,
           };
+          final channels = await _db.channelsByTxn();
           final rows = await _db.classifiedTransactions();
           rows.sort((a, b) {
             final byTime = b.$1.occurredAt.compareTo(a.$1.occurredAt);
@@ -455,6 +543,7 @@ final class FincyEngine {
                 looksRight: confirmed.contains(txn.id),
                 excluded: excluded.contains(txn.id),
                 scan: scans[txn.id],
+                channels: channels[txn.id],
                 linked: cls?.transferKind == TransferKind.pair.name
                     ? byId[cls!.linkedTxnId]
                     : null,
@@ -823,6 +912,7 @@ LedgerEntry _entryOf(
   required bool excluded,
   ScanRow? scan,
   TxnRow? linked,
+  Set<Channel>? channels,
 }) {
   final ruleCategory = resolver.ruleCategoryOf(
     upiId: row.upiId,
@@ -860,6 +950,7 @@ LedgerEntry _entryOf(
     unsure: cls?.unsure ?? false,
     looksRightConfirmed: looksRight,
     excluded: excluded,
+    channels: channels ?? const {Channel.sms},
   );
 }
 

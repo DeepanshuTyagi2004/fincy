@@ -1,0 +1,100 @@
+[
+  {
+    "name": "gpay_notif_paid",
+    "package": "com.google.android.apps.nbu.paisa.user",
+    "title": "Paid ₹499 to Swiggy",
+    "text": "Payment successful",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "gpay_notif_paid",
+      "direction": "debit",
+      "bank": "Google Pay",
+      "amount": 49900,
+      "counterparty": "Swiggy"
+    }
+  },
+  {
+    "name": "gpay_notif_received",
+    "package": "com.google.android.apps.nbu.paisa.user",
+    "title": "Ravi Kumar paid you ₹250",
+    "text": "Tap to see details",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "gpay_notif_received",
+      "direction": "credit",
+      "bank": "Google Pay",
+      "amount": 25000,
+      "counterparty": "Ravi Kumar"
+    }
+  },
+  {
+    "name": "phonepe_notif_paid",
+    "package": "com.phonepe.app",
+    "title": "Sent ₹300 to Anita",
+    "text": "Payment successful",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "phonepe_notif_paid",
+      "direction": "debit",
+      "bank": "PhonePe",
+      "amount": 30000,
+      "counterparty": "Anita"
+    }
+  },
+  {
+    "name": "phonepe_notif_received",
+    "package": "com.phonepe.app",
+    "title": "Money received",
+    "text": "You received ₹1,000 from Suresh",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "phonepe_notif_received",
+      "direction": "credit",
+      "bank": "PhonePe",
+      "amount": 100000,
+      "counterparty": "Suresh"
+    }
+  },
+  {
+    "name": "paytm_notif_paid",
+    "package": "net.one97.paytm",
+    "title": "Paid ₹80 to Chai Point",
+    "text": "Paid via Paytm UPI",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "paytm_notif_paid",
+      "direction": "debit",
+      "bank": "Paytm",
+      "amount": 8000,
+      "counterparty": "Chai Point"
+    }
+  },
+  {
+    "name": "paytm_notif_sent",
+    "package": "net.one97.paytm",
+    "title": "₹150 sent to Mohan",
+    "text": "UPI payment successful",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "paytm_notif_sent",
+      "direction": "debit",
+      "bank": "Paytm",
+      "amount": 15000,
+      "counterparty": "Mohan"
+    }
+  },
+  {
+    "name": "paytm_notif_received",
+    "package": "net.one97.paytm",
+    "title": "Payment received",
+    "text": "You received ₹600 from Geeta",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "paytm_notif_received",
+      "direction": "credit",
+      "bank": "Paytm",
+      "amount": 60000,
+      "counterparty": "Geeta"
+    }
+  }
+]

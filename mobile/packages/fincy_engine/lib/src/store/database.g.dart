@@ -210,6 +210,29 @@ class $SourceEventsTable extends SourceEvents
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _channelMeta = const VerificationMeta(
+    'channel',
+  );
+  @override
+  late final GeneratedColumn<String> channel = GeneratedColumn<String>(
+    'channel',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('sms'),
+  );
+  static const VerificationMeta _externalIdMeta = const VerificationMeta(
+    'externalId',
+  );
+  @override
+  late final GeneratedColumn<String> externalId = GeneratedColumn<String>(
+    'external_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -231,6 +254,8 @@ class $SourceEventsTable extends SourceEvents
     upiId,
     reference,
     method,
+    channel,
+    externalId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -381,6 +406,18 @@ class $SourceEventsTable extends SourceEvents
         method.isAcceptableOrUnknown(data['method']!, _methodMeta),
       );
     }
+    if (data.containsKey('channel')) {
+      context.handle(
+        _channelMeta,
+        channel.isAcceptableOrUnknown(data['channel']!, _channelMeta),
+      );
+    }
+    if (data.containsKey('external_id')) {
+      context.handle(
+        _externalIdMeta,
+        externalId.isAcceptableOrUnknown(data['external_id']!, _externalIdMeta),
+      );
+    }
     return context;
   }
 
@@ -466,6 +503,14 @@ class $SourceEventsTable extends SourceEvents
         DriftSqlType.string,
         data['${effectivePrefix}method'],
       ),
+      channel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}channel'],
+      )!,
+      externalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}external_id'],
+      ),
     );
   }
 
@@ -497,6 +542,12 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
   final String? upiId;
   final String? reference;
   final String? method;
+
+  /// `Channel.name`: where the message came from.
+  final String channel;
+
+  /// The Gmail message id or notification key; null for SMS.
+  final String? externalId;
   const SourceEvent({
     required this.id,
     required this.sender,
@@ -517,6 +568,8 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
     this.upiId,
     this.reference,
     this.method,
+    required this.channel,
+    this.externalId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -568,6 +621,10 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
     if (!nullToAbsent || method != null) {
       map['method'] = Variable<String>(method);
     }
+    map['channel'] = Variable<String>(channel);
+    if (!nullToAbsent || externalId != null) {
+      map['external_id'] = Variable<String>(externalId);
+    }
     return map;
   }
 
@@ -618,6 +675,10 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
       method: method == null && nullToAbsent
           ? const Value.absent()
           : Value(method),
+      channel: Value(channel),
+      externalId: externalId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(externalId),
     );
   }
 
@@ -646,6 +707,8 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
       upiId: serializer.fromJson<String?>(json['upiId']),
       reference: serializer.fromJson<String?>(json['reference']),
       method: serializer.fromJson<String?>(json['method']),
+      channel: serializer.fromJson<String>(json['channel']),
+      externalId: serializer.fromJson<String?>(json['externalId']),
     );
   }
   @override
@@ -671,6 +734,8 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
       'upiId': serializer.toJson<String?>(upiId),
       'reference': serializer.toJson<String?>(reference),
       'method': serializer.toJson<String?>(method),
+      'channel': serializer.toJson<String>(channel),
+      'externalId': serializer.toJson<String?>(externalId),
     };
   }
 
@@ -694,6 +759,8 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
     Value<String?> upiId = const Value.absent(),
     Value<String?> reference = const Value.absent(),
     Value<String?> method = const Value.absent(),
+    String? channel,
+    Value<String?> externalId = const Value.absent(),
   }) => SourceEvent(
     id: id ?? this.id,
     sender: sender ?? this.sender,
@@ -716,6 +783,8 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
     upiId: upiId.present ? upiId.value : this.upiId,
     reference: reference.present ? reference.value : this.reference,
     method: method.present ? method.value : this.method,
+    channel: channel ?? this.channel,
+    externalId: externalId.present ? externalId.value : this.externalId,
   );
   SourceEvent copyWithCompanion(SourceEventsCompanion data) {
     return SourceEvent(
@@ -756,6 +825,10 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
       upiId: data.upiId.present ? data.upiId.value : this.upiId,
       reference: data.reference.present ? data.reference.value : this.reference,
       method: data.method.present ? data.method.value : this.method,
+      channel: data.channel.present ? data.channel.value : this.channel,
+      externalId: data.externalId.present
+          ? data.externalId.value
+          : this.externalId,
     );
   }
 
@@ -780,13 +853,15 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
           ..write('counterparty: $counterparty, ')
           ..write('upiId: $upiId, ')
           ..write('reference: $reference, ')
-          ..write('method: $method')
+          ..write('method: $method, ')
+          ..write('channel: $channel, ')
+          ..write('externalId: $externalId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     sender,
     inboxId,
@@ -806,7 +881,9 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
     upiId,
     reference,
     method,
-  );
+    channel,
+    externalId,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -829,7 +906,9 @@ class SourceEvent extends DataClass implements Insertable<SourceEvent> {
           other.counterparty == this.counterparty &&
           other.upiId == this.upiId &&
           other.reference == this.reference &&
-          other.method == this.method);
+          other.method == this.method &&
+          other.channel == this.channel &&
+          other.externalId == this.externalId);
 }
 
 class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
@@ -852,6 +931,8 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
   final Value<String?> upiId;
   final Value<String?> reference;
   final Value<String?> method;
+  final Value<String> channel;
+  final Value<String?> externalId;
   const SourceEventsCompanion({
     this.id = const Value.absent(),
     this.sender = const Value.absent(),
@@ -872,6 +953,8 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
     this.upiId = const Value.absent(),
     this.reference = const Value.absent(),
     this.method = const Value.absent(),
+    this.channel = const Value.absent(),
+    this.externalId = const Value.absent(),
   });
   SourceEventsCompanion.insert({
     this.id = const Value.absent(),
@@ -893,6 +976,8 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
     this.upiId = const Value.absent(),
     this.reference = const Value.absent(),
     this.method = const Value.absent(),
+    this.channel = const Value.absent(),
+    this.externalId = const Value.absent(),
   }) : sender = Value(sender),
        fingerprint = Value(fingerprint),
        receivedAt = Value(receivedAt),
@@ -917,6 +1002,8 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
     Expression<String>? upiId,
     Expression<String>? reference,
     Expression<String>? method,
+    Expression<String>? channel,
+    Expression<String>? externalId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -938,6 +1025,8 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
       if (upiId != null) 'upi_id': upiId,
       if (reference != null) 'reference': reference,
       if (method != null) 'method': method,
+      if (channel != null) 'channel': channel,
+      if (externalId != null) 'external_id': externalId,
     });
   }
 
@@ -961,6 +1050,8 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
     Value<String?>? upiId,
     Value<String?>? reference,
     Value<String?>? method,
+    Value<String>? channel,
+    Value<String?>? externalId,
   }) {
     return SourceEventsCompanion(
       id: id ?? this.id,
@@ -982,6 +1073,8 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
       upiId: upiId ?? this.upiId,
       reference: reference ?? this.reference,
       method: method ?? this.method,
+      channel: channel ?? this.channel,
+      externalId: externalId ?? this.externalId,
     );
   }
 
@@ -1045,6 +1138,12 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
     if (method.present) {
       map['method'] = Variable<String>(method.value);
     }
+    if (channel.present) {
+      map['channel'] = Variable<String>(channel.value);
+    }
+    if (externalId.present) {
+      map['external_id'] = Variable<String>(externalId.value);
+    }
     return map;
   }
 
@@ -1069,7 +1168,9 @@ class SourceEventsCompanion extends UpdateCompanion<SourceEvent> {
           ..write('counterparty: $counterparty, ')
           ..write('upiId: $upiId, ')
           ..write('reference: $reference, ')
-          ..write('method: $method')
+          ..write('method: $method, ')
+          ..write('channel: $channel, ')
+          ..write('externalId: $externalId')
           ..write(')'))
         .toString();
   }
@@ -5019,6 +5120,274 @@ class TipDismissalsCompanion extends UpdateCompanion<TipDismissalRow> {
   }
 }
 
+class $EmailSendersTable extends EmailSenders
+    with TableInfo<$EmailSendersTable, EmailSenderRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EmailSendersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _addressMeta = const VerificationMeta(
+    'address',
+  );
+  @override
+  late final GeneratedColumn<String> address = GeneratedColumn<String>(
+    'address',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bankIdMeta = const VerificationMeta('bankId');
+  @override
+  late final GeneratedColumn<String> bankId = GeneratedColumn<String>(
+    'bank_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _addedAtMeta = const VerificationMeta(
+    'addedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> addedAt = GeneratedColumn<DateTime>(
+    'added_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [address, bankId, addedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'email_senders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EmailSenderRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('address')) {
+      context.handle(
+        _addressMeta,
+        address.isAcceptableOrUnknown(data['address']!, _addressMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_addressMeta);
+    }
+    if (data.containsKey('bank_id')) {
+      context.handle(
+        _bankIdMeta,
+        bankId.isAcceptableOrUnknown(data['bank_id']!, _bankIdMeta),
+      );
+    }
+    if (data.containsKey('added_at')) {
+      context.handle(
+        _addedAtMeta,
+        addedAt.isAcceptableOrUnknown(data['added_at']!, _addedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_addedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {address};
+  @override
+  EmailSenderRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EmailSenderRow(
+      address: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}address'],
+      )!,
+      bankId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bank_id'],
+      ),
+      addedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}added_at'],
+      )!,
+    );
+  }
+
+  @override
+  $EmailSendersTable createAlias(String alias) {
+    return $EmailSendersTable(attachedDatabase, alias);
+  }
+}
+
+class EmailSenderRow extends DataClass implements Insertable<EmailSenderRow> {
+  final String address;
+  final String? bankId;
+  final DateTime addedAt;
+  const EmailSenderRow({
+    required this.address,
+    this.bankId,
+    required this.addedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['address'] = Variable<String>(address);
+    if (!nullToAbsent || bankId != null) {
+      map['bank_id'] = Variable<String>(bankId);
+    }
+    map['added_at'] = Variable<DateTime>(addedAt);
+    return map;
+  }
+
+  EmailSendersCompanion toCompanion(bool nullToAbsent) {
+    return EmailSendersCompanion(
+      address: Value(address),
+      bankId: bankId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bankId),
+      addedAt: Value(addedAt),
+    );
+  }
+
+  factory EmailSenderRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EmailSenderRow(
+      address: serializer.fromJson<String>(json['address']),
+      bankId: serializer.fromJson<String?>(json['bankId']),
+      addedAt: serializer.fromJson<DateTime>(json['addedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'address': serializer.toJson<String>(address),
+      'bankId': serializer.toJson<String?>(bankId),
+      'addedAt': serializer.toJson<DateTime>(addedAt),
+    };
+  }
+
+  EmailSenderRow copyWith({
+    String? address,
+    Value<String?> bankId = const Value.absent(),
+    DateTime? addedAt,
+  }) => EmailSenderRow(
+    address: address ?? this.address,
+    bankId: bankId.present ? bankId.value : this.bankId,
+    addedAt: addedAt ?? this.addedAt,
+  );
+  EmailSenderRow copyWithCompanion(EmailSendersCompanion data) {
+    return EmailSenderRow(
+      address: data.address.present ? data.address.value : this.address,
+      bankId: data.bankId.present ? data.bankId.value : this.bankId,
+      addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EmailSenderRow(')
+          ..write('address: $address, ')
+          ..write('bankId: $bankId, ')
+          ..write('addedAt: $addedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(address, bankId, addedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EmailSenderRow &&
+          other.address == this.address &&
+          other.bankId == this.bankId &&
+          other.addedAt == this.addedAt);
+}
+
+class EmailSendersCompanion extends UpdateCompanion<EmailSenderRow> {
+  final Value<String> address;
+  final Value<String?> bankId;
+  final Value<DateTime> addedAt;
+  final Value<int> rowid;
+  const EmailSendersCompanion({
+    this.address = const Value.absent(),
+    this.bankId = const Value.absent(),
+    this.addedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EmailSendersCompanion.insert({
+    required String address,
+    this.bankId = const Value.absent(),
+    required DateTime addedAt,
+    this.rowid = const Value.absent(),
+  }) : address = Value(address),
+       addedAt = Value(addedAt);
+  static Insertable<EmailSenderRow> custom({
+    Expression<String>? address,
+    Expression<String>? bankId,
+    Expression<DateTime>? addedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (address != null) 'address': address,
+      if (bankId != null) 'bank_id': bankId,
+      if (addedAt != null) 'added_at': addedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EmailSendersCompanion copyWith({
+    Value<String>? address,
+    Value<String?>? bankId,
+    Value<DateTime>? addedAt,
+    Value<int>? rowid,
+  }) {
+    return EmailSendersCompanion(
+      address: address ?? this.address,
+      bankId: bankId ?? this.bankId,
+      addedAt: addedAt ?? this.addedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (address.present) {
+      map['address'] = Variable<String>(address.value);
+    }
+    if (bankId.present) {
+      map['bank_id'] = Variable<String>(bankId.value);
+    }
+    if (addedAt.present) {
+      map['added_at'] = Variable<DateTime>(addedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EmailSendersCompanion(')
+          ..write('address: $address, ')
+          ..write('bankId: $bankId, ')
+          ..write('addedAt: $addedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$FincyDatabase extends GeneratedDatabase {
   _$FincyDatabase(QueryExecutor e) : super(e);
   $FincyDatabaseManager get managers => $FincyDatabaseManager(this);
@@ -5036,6 +5405,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
       $PatternCandidatesTable(this);
   late final $ScanIntentsTable scanIntents = $ScanIntentsTable(this);
   late final $TipDismissalsTable tipDismissals = $TipDismissalsTable(this);
+  late final $EmailSendersTable emailSenders = $EmailSendersTable(this);
   late final Index sourceEventsInboxId = Index(
     'source_events_inbox_id',
     'CREATE INDEX source_events_inbox_id ON source_events (inbox_id)',
@@ -5047,6 +5417,10 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
   late final Index sourceEventsReference = Index(
     'source_events_reference',
     'CREATE INDEX source_events_reference ON source_events (reference)',
+  );
+  late final Index sourceEventsChannelExternal = Index(
+    'source_events_channel_external',
+    'CREATE UNIQUE INDEX source_events_channel_external ON source_events (channel, external_id)',
   );
   late final Index transactionsOccurredAt = Index(
     'transactions_occurred_at',
@@ -5069,9 +5443,11 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     patternCandidates,
     scanIntents,
     tipDismissals,
+    emailSenders,
     sourceEventsInboxId,
     sourceEventsFingerprint,
     sourceEventsReference,
+    sourceEventsChannelExternal,
     transactionsOccurredAt,
   ];
 }
@@ -5097,6 +5473,8 @@ typedef $$SourceEventsTableCreateCompanionBuilder =
       Value<String?> upiId,
       Value<String?> reference,
       Value<String?> method,
+      Value<String> channel,
+      Value<String?> externalId,
     });
 typedef $$SourceEventsTableUpdateCompanionBuilder =
     SourceEventsCompanion Function({
@@ -5119,6 +5497,8 @@ typedef $$SourceEventsTableUpdateCompanionBuilder =
       Value<String?> upiId,
       Value<String?> reference,
       Value<String?> method,
+      Value<String> channel,
+      Value<String?> externalId,
     });
 
 class $$SourceEventsTableFilterComposer
@@ -5222,6 +5602,16 @@ class $$SourceEventsTableFilterComposer
 
   ColumnFilters<String> get method => $composableBuilder(
     column: $table.method,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get channel => $composableBuilder(
+    column: $table.channel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get externalId => $composableBuilder(
+    column: $table.externalId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5329,6 +5719,16 @@ class $$SourceEventsTableOrderingComposer
     column: $table.method,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get channel => $composableBuilder(
+    column: $table.channel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SourceEventsTableAnnotationComposer
@@ -5414,6 +5814,14 @@ class $$SourceEventsTableAnnotationComposer
 
   GeneratedColumn<String> get method =>
       $composableBuilder(column: $table.method, builder: (column) => column);
+
+  GeneratedColumn<String> get channel =>
+      $composableBuilder(column: $table.channel, builder: (column) => column);
+
+  GeneratedColumn<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => column,
+  );
 }
 
 class $$SourceEventsTableTableManager
@@ -5466,6 +5874,8 @@ class $$SourceEventsTableTableManager
                 Value<String?> upiId = const Value.absent(),
                 Value<String?> reference = const Value.absent(),
                 Value<String?> method = const Value.absent(),
+                Value<String> channel = const Value.absent(),
+                Value<String?> externalId = const Value.absent(),
               }) => SourceEventsCompanion(
                 id: id,
                 sender: sender,
@@ -5486,6 +5896,8 @@ class $$SourceEventsTableTableManager
                 upiId: upiId,
                 reference: reference,
                 method: method,
+                channel: channel,
+                externalId: externalId,
               ),
           createCompanionCallback:
               ({
@@ -5508,6 +5920,8 @@ class $$SourceEventsTableTableManager
                 Value<String?> upiId = const Value.absent(),
                 Value<String?> reference = const Value.absent(),
                 Value<String?> method = const Value.absent(),
+                Value<String> channel = const Value.absent(),
+                Value<String?> externalId = const Value.absent(),
               }) => SourceEventsCompanion.insert(
                 id: id,
                 sender: sender,
@@ -5528,6 +5942,8 @@ class $$SourceEventsTableTableManager
                 upiId: upiId,
                 reference: reference,
                 method: method,
+                channel: channel,
+                externalId: externalId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -7850,6 +8266,177 @@ typedef $$TipDismissalsTableProcessedTableManager =
       TipDismissalRow,
       PrefetchHooks Function()
     >;
+typedef $$EmailSendersTableCreateCompanionBuilder =
+    EmailSendersCompanion Function({
+      required String address,
+      Value<String?> bankId,
+      required DateTime addedAt,
+      Value<int> rowid,
+    });
+typedef $$EmailSendersTableUpdateCompanionBuilder =
+    EmailSendersCompanion Function({
+      Value<String> address,
+      Value<String?> bankId,
+      Value<DateTime> addedAt,
+      Value<int> rowid,
+    });
+
+class $$EmailSendersTableFilterComposer
+    extends Composer<_$FincyDatabase, $EmailSendersTable> {
+  $$EmailSendersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bankId => $composableBuilder(
+    column: $table.bankId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EmailSendersTableOrderingComposer
+    extends Composer<_$FincyDatabase, $EmailSendersTable> {
+  $$EmailSendersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bankId => $composableBuilder(
+    column: $table.bankId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EmailSendersTableAnnotationComposer
+    extends Composer<_$FincyDatabase, $EmailSendersTable> {
+  $$EmailSendersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get address =>
+      $composableBuilder(column: $table.address, builder: (column) => column);
+
+  GeneratedColumn<String> get bankId =>
+      $composableBuilder(column: $table.bankId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get addedAt =>
+      $composableBuilder(column: $table.addedAt, builder: (column) => column);
+}
+
+class $$EmailSendersTableTableManager
+    extends
+        RootTableManager<
+          _$FincyDatabase,
+          $EmailSendersTable,
+          EmailSenderRow,
+          $$EmailSendersTableFilterComposer,
+          $$EmailSendersTableOrderingComposer,
+          $$EmailSendersTableAnnotationComposer,
+          $$EmailSendersTableCreateCompanionBuilder,
+          $$EmailSendersTableUpdateCompanionBuilder,
+          (
+            EmailSenderRow,
+            BaseReferences<_$FincyDatabase, $EmailSendersTable, EmailSenderRow>,
+          ),
+          EmailSenderRow,
+          PrefetchHooks Function()
+        > {
+  $$EmailSendersTableTableManager(_$FincyDatabase db, $EmailSendersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EmailSendersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EmailSendersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EmailSendersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> address = const Value.absent(),
+                Value<String?> bankId = const Value.absent(),
+                Value<DateTime> addedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EmailSendersCompanion(
+                address: address,
+                bankId: bankId,
+                addedAt: addedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String address,
+                Value<String?> bankId = const Value.absent(),
+                required DateTime addedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => EmailSendersCompanion.insert(
+                address: address,
+                bankId: bankId,
+                addedAt: addedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EmailSendersTable, EmailSenderRow>(table),
+                  BaseReferences<
+                    _$FincyDatabase,
+                    $EmailSendersTable,
+                    EmailSenderRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EmailSendersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FincyDatabase,
+      $EmailSendersTable,
+      EmailSenderRow,
+      $$EmailSendersTableFilterComposer,
+      $$EmailSendersTableOrderingComposer,
+      $$EmailSendersTableAnnotationComposer,
+      $$EmailSendersTableCreateCompanionBuilder,
+      $$EmailSendersTableUpdateCompanionBuilder,
+      (
+        EmailSenderRow,
+        BaseReferences<_$FincyDatabase, $EmailSendersTable, EmailSenderRow>,
+      ),
+      EmailSenderRow,
+      PrefetchHooks Function()
+    >;
 
 class $FincyDatabaseManager {
   final _$FincyDatabase _db;
@@ -7878,4 +8465,6 @@ class $FincyDatabaseManager {
       $$ScanIntentsTableTableManager(_db, _db.scanIntents);
   $$TipDismissalsTableTableManager get tipDismissals =>
       $$TipDismissalsTableTableManager(_db, _db.tipDismissals);
+  $$EmailSendersTableTableManager get emailSenders =>
+      $$EmailSendersTableTableManager(_db, _db.emailSenders);
 }

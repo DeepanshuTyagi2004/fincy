@@ -4,6 +4,11 @@ import 'package:drift/drift.dart';
 @TableIndex(name: 'source_events_inbox_id', columns: {#inboxId})
 @TableIndex(name: 'source_events_fingerprint', columns: {#fingerprint})
 @TableIndex(name: 'source_events_reference', columns: {#reference})
+@TableIndex(
+  name: 'source_events_channel_external',
+  columns: {#channel, #externalId},
+  unique: true,
+)
 class SourceEvents extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get sender => text()();
@@ -27,6 +32,12 @@ class SourceEvents extends Table {
   TextColumn get upiId => text().nullable()();
   TextColumn get reference => text().nullable()();
   TextColumn get method => text().nullable()();
+
+  /// `Channel.name`: where the message came from.
+  TextColumn get channel => text().withDefault(const Constant('sms'))();
+
+  /// The Gmail message id or notification key; null for SMS.
+  TextColumn get externalId => text().nullable()();
 }
 
 @DataClassName('TxnRow')
@@ -169,4 +180,16 @@ class TipDismissals extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+/// A bank sender address the user added for email. [bankId] is the bundled
+/// bank it belongs to, or null when it is just a sender.
+@DataClassName('EmailSenderRow')
+class EmailSenders extends Table {
+  TextColumn get address => text()();
+  TextColumn get bankId => text().nullable()();
+  DateTimeColumn get addedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {address};
 }

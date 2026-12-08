@@ -1,0 +1,252 @@
+[
+  {
+    "name": "hdfc_email_upi_debit",
+    "from": "alerts@hdfcbank.net",
+    "subject": "You have done a UPI txn. Check details!",
+    "body": "Dear Customer,\nRs. 499.00 has been debited from account 1234 to VPA swiggy@icici on 08-12-26. Your UPI transaction reference number is 634512345678.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "HDFC",
+      "amount": 49900,
+      "account": "1234",
+      "upi": "swiggy@icici",
+      "ref": "634512345678"
+    }
+  },
+  {
+    "name": "hdfc_email_upi_credit",
+    "from": "alerts@hdfcbank.net",
+    "subject": "You have received a UPI credit",
+    "body": "Dear Customer,\nRs. 1,250.00 has been credited to account 1234 from VPA ravi.k@okaxis on 08-12-26. Your UPI transaction reference number is 634500000001.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "HDFC",
+      "amount": 125000,
+      "account": "1234",
+      "upi": "ravi.k@okaxis",
+      "ref": "634500000001"
+    }
+  },
+  {
+    "name": "hdfc_email_card_debit",
+    "from": "alerts@hdfcbank.net",
+    "subject": "Transaction alert on your HDFC Bank Credit Card",
+    "body": "Dear Customer,\nRs.1299.00 is debited from your HDFC Bank Credit Card ending 4321 towards AMAZON PAY on 08 Dec, 2026 at 10:15:00.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_card_debit",
+      "direction": "debit",
+      "method": "card",
+      "bank": "HDFC",
+      "amount": 129900,
+      "account": "4321",
+      "counterparty": "AMAZON PAY"
+    }
+  },
+  {
+    "name": "sbi_email_upi_debit",
+    "from": "donotreply.sbiatm@alerts.sbi.co.in",
+    "subject": "Transaction alert for your A/C",
+    "body": "Dear Customer,\nYour A/C XXXXXXX5678 has been debited with Rs 350.00 on 08Dec26 trf to RAMESH STORES Refno 634512345679.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "sbi_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "SBI",
+      "amount": 35000,
+      "account": "5678",
+      "counterparty": "RAMESH STORES",
+      "ref": "634512345679"
+    }
+  },
+  {
+    "name": "sbi_email_upi_credit",
+    "from": "cbssbi.cas@alerts.sbi.co.in",
+    "subject": "Credit alert for your A/C",
+    "body": "Dear Customer,\nYour A/C XXXXXXX5678 has been credited with Rs 2,000.00 on 08Dec26 from ASHA DEVI Refno 634512345680.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "sbi_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "SBI",
+      "amount": 200000,
+      "account": "5678",
+      "counterparty": "ASHA DEVI",
+      "ref": "634512345680"
+    }
+  },
+  {
+    "name": "sbi_email_card_debit",
+    "from": "donotreply.sbiatm@alerts.sbi.co.in",
+    "subject": "Debit card transaction alert",
+    "body": "Dear Customer,\nRs 250.00 spent using your SBI Debit Card ending 5678 at DMART on 08/12/26.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "sbi_email_card_debit",
+      "direction": "debit",
+      "method": "card",
+      "bank": "SBI",
+      "amount": 25000,
+      "account": "5678",
+      "counterparty": "DMART"
+    }
+  },
+  {
+    "name": "icici_email_upi_debit",
+    "from": "alerts@icicibank.com",
+    "subject": "Transaction alert for your ICICI Bank Account",
+    "body": "Dear Customer,\nYour ICICI Bank Account XX1234 has been debited with INR 499.00 on 08-Dec-26. Info: UPI/634512345681/SWIGGY.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "icici_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "ICICI",
+      "amount": 49900,
+      "account": "1234",
+      "counterparty": "SWIGGY",
+      "ref": "634512345681"
+    }
+  },
+  {
+    "name": "icici_email_upi_credit",
+    "from": "alerts@icicibank.com",
+    "subject": "Credit alert for your ICICI Bank Account",
+    "body": "Dear Customer,\nYour ICICI Bank Account XX1234 has been credited with INR 800.00 on 08-Dec-26. Info: UPI/634512345682/MEERA.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "icici_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "ICICI",
+      "amount": 80000,
+      "account": "1234",
+      "counterparty": "MEERA",
+      "ref": "634512345682"
+    }
+  },
+  {
+    "name": "icici_email_card_debit",
+    "from": "alerts@icicibank.com",
+    "subject": "Transaction alert on your ICICI Bank Card",
+    "body": "Dear Customer,\nINR 899.00 spent using ICICI Bank Card XX4321 on 08-Dec-26 on ZOMATO.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "icici_email_card_debit",
+      "direction": "debit",
+      "method": "card",
+      "bank": "ICICI",
+      "amount": 89900,
+      "account": "4321",
+      "counterparty": "ZOMATO"
+    }
+  },
+  {
+    "name": "axis_email_upi_debit",
+    "from": "alerts@axisbank.com",
+    "subject": "Debit alert on your Axis Bank A/c",
+    "body": "Dear Customer,\nINR 120.00 was debited from your A/c no. XX9876.\nTransaction Info: UPI/P2M/634512345683/BLUE TOKAI",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "axis_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "AXIS",
+      "amount": 12000,
+      "account": "9876",
+      "counterparty": "BLUE TOKAI",
+      "ref": "634512345683"
+    }
+  },
+  {
+    "name": "axis_email_upi_credit",
+    "from": "alerts@axisbank.com",
+    "subject": "Credit alert on your Axis Bank A/c",
+    "body": "Dear Customer,\nINR 3,000.00 was credited to your A/c no. XX9876.\nTransaction Info: UPI/P2A/634512345684/KARAN",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "axis_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "AXIS",
+      "amount": 300000,
+      "account": "9876",
+      "counterparty": "KARAN",
+      "ref": "634512345684"
+    }
+  },
+  {
+    "name": "axis_email_card_debit",
+    "from": "alerts@axisbank.com",
+    "subject": "Transaction alert on your Axis Bank Credit Card",
+    "body": "Dear Customer,\nINR 750.00 spent on Axis Bank Credit Card no. XX7777 at BIGBASKET on 08-12-26.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "axis_email_card_debit",
+      "direction": "debit",
+      "method": "card",
+      "bank": "AXIS",
+      "amount": 75000,
+      "account": "7777",
+      "counterparty": "BIGBASKET"
+    }
+  },
+  {
+    "name": "kotak_email_upi_debit",
+    "from": "bankalerts@kotak.com",
+    "subject": "UPI payment alert",
+    "body": "Dear Customer,\nSent Rs.60.00 from Kotak Bank AC X4545 to chai@ybl on 08-12-26. UPI Ref 634512345685.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "kotak_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "Kotak",
+      "amount": 6000,
+      "account": "4545",
+      "upi": "chai@ybl",
+      "ref": "634512345685"
+    }
+  },
+  {
+    "name": "kotak_email_upi_credit",
+    "from": "bankalerts@kotak.com",
+    "subject": "UPI credit alert",
+    "body": "Dear Customer,\nReceived Rs.1500.00 in your Kotak Bank AC X4545 from dev@oksbi on 08-12-26. UPI Ref 634512345686.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "kotak_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "Kotak",
+      "amount": 150000,
+      "account": "4545",
+      "upi": "dev@oksbi",
+      "ref": "634512345686"
+    }
+  },
+  {
+    "name": "kotak_email_card_debit",
+    "from": "bankalerts@kotak.com",
+    "subject": "Card transaction alert",
+    "body": "Dear Customer,\nRs.2100.00 spent on your Kotak Credit Card XX3030 at MYNTRA on 08-12-26.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "kotak_email_card_debit",
+      "direction": "debit",
+      "method": "card",
+      "bank": "Kotak",
+      "amount": 210000,
+      "account": "3030",
+      "counterparty": "MYNTRA"
+    }
+  }
+]
