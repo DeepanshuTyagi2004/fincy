@@ -196,6 +196,21 @@ class FincyDatabase extends _$FincyDatabase {
         .get();
   }
 
+  /// The earliest event linked to [txnId] that came from an inbox row, or
+  /// null (a manual entry, or a message that arrived by Shortcuts).
+  Future<SourceEvent?> inboxEventOf(int txnId) {
+    final query =
+        select(sourceEvents).join([
+            innerJoin(txnEvents, txnEvents.eventId.equalsExp(sourceEvents.id)),
+          ])
+          ..where(
+            txnEvents.txnId.equals(txnId) & sourceEvents.inboxId.isNotNull(),
+          )
+          ..orderBy([OrderingTerm.asc(sourceEvents.receivedAt)])
+          ..limit(1);
+    return query.map((row) => row.readTable(sourceEvents)).getSingleOrNull();
+  }
+
   /// The template id of every parsed event linked to [txnId].
   Future<List<String?>> templateIdsOf(int txnId) {
     final query = select(sourceEvents).join([

@@ -74,6 +74,28 @@ class ContractHostTest {
     }
 
     @Test
+    fun `readSmsBody finds the message by id and date, else reports not found`() {
+        val host = host()
+        val found = host.readSmsBody(1, 1000)
+        assertEquals(true, found.found)
+        assertEquals("Rs.250.00 debited from a/c XX1234", found.body)
+        assertEquals("AD-HDFCBK", found.sender)
+        val missing = host.readSmsBody(1, 9000)
+        assertEquals(false, missing.found)
+        assertNull(missing.body)
+    }
+
+    @Test
+    fun `readSmsBody without the SMS permission is not found`() {
+        val denied = object : InboxSource {
+            override fun query(beforeId: Long?, afterId: Long?, ascending: Boolean, limit: Int): InboxRows =
+                throw SecurityException("denied")
+        }
+        val host = ContractHost(IngestGate(), InboxReader(denied, IngestGate()), permissions, upi, route)
+        assertEquals(false, host.readSmsBody(1, 1000).found)
+    }
+
+    @Test
     fun `excluding from backup is a no-op on Android`() {
         val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route)
         host.excludeFromBackup("/data/does/not/matter")

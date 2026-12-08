@@ -83,6 +83,8 @@ Describe it explicitly in the declaration and the privacy policy. A reviewer who
 
 **Bank request.** "Request my bank" sends only the bank name the user typed (`POST /v1/bank-requests`, 2-80 characters, with the account id, deleted with the account). It carries no SMS text, sender code, amount or other SMS-derived data, so it is user-provided input, not data derived from the SMS permission. "Senders we can't read yet" is counted on the phone from sender codes and never sent. Keep it that way: never attach an unread sender or message to a request.
 
+**Original SMS view (#102).** "View original SMS" reads one message from the inbox when the user taps it, using the held `READ_SMS` permission, and shows it on the phone only. The text is not stored, uploaded or shared; merchant logos are bundled assets, never fetched.
+
 ### 2.5 Privacy policy
 
 A public privacy policy URL is required in Play Console and must be linked inside the app. It describes what Fincy reads, what it stores on the device, what it sends to the backend, the UPI registry, retention, deletion and export, and a contact address. It must match the prominent disclosure and the Data safety form.

@@ -376,6 +376,58 @@ data class InboxPageMsg (
 }
 
 /**
+ * One inbox message read on demand to show the user. Carries text: wrap in
+ * `RawText` on arrival, show it, never store or send it. [found] is false
+ * (and the text null) when the message is gone, the id now holds a different
+ * message, or the SMS permission is missing. Always false on iOS.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class SmsBodyMsg (
+  val body: String? = null,
+  val sender: String? = null,
+  val found: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SmsBodyMsg {
+      val body = pigeonVar_list[0] as String?
+      val sender = pigeonVar_list[1] as String?
+      val found = pigeonVar_list[2] as Boolean
+      return SmsBodyMsg(body, sender, found)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      body,
+      sender,
+      found,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SmsBodyMsg
+    return PlatformContractPigeonUtils.deepEquals(this.body, other.body) && PlatformContractPigeonUtils.deepEquals(this.sender, other.sender) && PlatformContractPigeonUtils.deepEquals(this.found, other.found)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.body)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.sender)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.found)
+    return result
+  }
+  override fun toString(): String {
+    return "SmsBodyMsg(body=$body, sender=$sender, found=$found)"
+  }
+}
+
+/**
  * A UPI app installed on the phone that can open `upi://pay`.
  *
  * Generated class from Pigeon that represents data sent in messages.
@@ -454,6 +506,11 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
       }
       134.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
+          SmsBodyMsg.fromList(it)
+        }
+      }
+      135.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
           UpiAppMsg.fromList(it)
         }
       }
@@ -482,8 +539,12 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
         stream.write(133)
         writeValue(stream, value.toList())
       }
-      is UpiAppMsg -> {
+      is SmsBodyMsg -> {
         stream.write(134)
+        writeValue(stream, value.toList())
+      }
+      is UpiAppMsg -> {
+        stream.write(135)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -506,6 +567,12 @@ interface FincyHostApi {
   fun excludeFromBackup(path: String)
   fun inboxPageBefore(beforeId: Long?, limit: Long): InboxPageMsg
   fun inboxPageAfter(afterId: Long, limit: Long): InboxPageMsg
+  /**
+   * Android: the inbox message with `_id` [inboxId], only if its date is
+   * within 1 s of [receivedAtMillis] (Android reuses ids, #59). Display only.
+   * iOS: not found.
+   */
+  fun readSmsBody(inboxId: Long, receivedAtMillis: Long): SmsBodyMsg
   /**
    * The UPI apps that can open `upi://pay`, sorted by label. Android only;
    * iOS cannot list apps and answers an empty list.
@@ -647,6 +714,24 @@ interface FincyHostApi {
             val limitArg = args[1] as Long
             val wrapped: List<Any?> = try {
               listOf(api.inboxPageAfter(afterIdArg, limitArg))
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.readSmsBody$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val inboxIdArg = args[0] as Long
+            val receivedAtMillisArg = args[1] as Long
+            val wrapped: List<Any?> = try {
+              listOf(api.readSmsBody(inboxIdArg, receivedAtMillisArg))
             } catch (exception: Throwable) {
               PlatformContractPigeonUtils.wrapError(exception)
             }

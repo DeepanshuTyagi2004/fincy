@@ -355,6 +355,108 @@
   "@txnSourceValue": {
     "description": "Detail row value: the data source."
   },
+  "payeeFromAccount": "From your {bank} account ••{last4}",
+  "@payeeFromAccount": {
+    "description": "Payee label of a credit that came from the user's own other account.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "payeeFromAccountNoDigits": "From your {bank} account",
+  "@payeeFromAccountNoDigits": {
+    "description": "Same, when the other account's last four digits are unknown.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "payeeToAccount": "To your {bank} account ••{last4}",
+  "@payeeToAccount": {
+    "description": "Payee label of a debit that went to the user's own other account.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "payeeToAccountNoDigits": "To your {bank} account",
+  "@payeeToAccountNoDigits": {
+    "description": "Same, when the other account's last four digits are unknown.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "payeeCardBill": "{bank} credit card bill",
+  "@payeeCardBill": {
+    "description": "Payee label of a credit card bill payment with no payee named.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "payeeMethodUpi": "UPI payment · {bank}",
+  "@payeeMethodUpi": {
+    "description": "Payee label when only the method and bank are known.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "payeeMethodCard": "Card payment · {bank}",
+  "@payeeMethodCard": {
+    "description": "Payee label when only the method and bank are known.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "payeeMethodOther": "Payment · {bank}",
+  "@payeeMethodOther": {
+    "description": "Payee label when only the bank is known.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "smsViewOriginal": "View original SMS",
+  "@smsViewOriginal": {
+    "description": "Transaction detail button that opens the message the payment was read from."
+  },
+  "smsSheetTitle": "Original SMS",
+  "@smsSheetTitle": {
+    "description": "Title of the sheet showing the original message."
+  },
+  "smsSender": "From",
+  "@smsSender": {
+    "description": "Sheet label: who sent the message."
+  },
+  "smsReceived": "Received",
+  "@smsReceived": {
+    "description": "Sheet label: when the message arrived."
+  },
+  "smsGone": "This message is no longer in your inbox",
+  "@smsGone": {
+    "description": "Shown when the message was deleted or cannot be read."
+  },
+  "smsNote": "Read from your phone just now. Fincy doesn't keep a copy.",
+  "@smsNote": {
+    "description": "Privacy note under the original message."
+  },
   "txnPayeeThisMonth": "{payee} this month",
   "@txnPayeeThisMonth": {
     "description": "Title of the payee strip for the current month.",

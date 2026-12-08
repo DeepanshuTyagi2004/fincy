@@ -25,6 +25,7 @@ final class Merchant {
     required this.name,
     required this.category,
     this.transfer,
+    this.color,
     this.ambiguous = false,
   });
 
@@ -34,6 +35,9 @@ final class Merchant {
 
   /// `cardBill` for a credit-card bill payment, else null.
   final String? transfer;
+
+  /// The brand's primary colour as opaque ARGB (`0xFFRRGGBB`), or null.
+  final int? color;
 
   /// The name is also a common given name, surname or everyday word, so it
   /// matches only in strict forms (see [MerchantDirectory.match]).
@@ -155,6 +159,7 @@ final class MerchantDirectory {
         name: _expect<String>(entry['name'], 'name'),
         category: category,
         transfer: entry['transfer'] as String?,
+        color: _parseColor(entry['color']),
         ambiguous: entry['ambiguous'] == true,
       );
       for (final alias in _expect<List<Object?>>(entry['aliases'], 'aliases')) {
@@ -239,4 +244,14 @@ final class MerchantDirectory {
 T _expect<T>(Object? value, String what) {
   if (value is T) return value;
   throw FormatException('$what: expected $T');
+}
+
+final _hexColor = RegExp(r'^#[0-9A-Fa-f]{6}$');
+
+int? _parseColor(Object? value) {
+  if (value == null) return null;
+  if (value is! String || !_hexColor.hasMatch(value)) {
+    throw FormatException('color: expected #RRGGBB');
+  }
+  return 0xFF000000 | int.parse(value.substring(1), radix: 16);
 }

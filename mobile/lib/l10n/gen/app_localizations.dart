@@ -502,6 +502,90 @@ abstract class AppLocalizations {
   /// **'Bank SMS, read on this phone'**
   String get txnSourceValue;
 
+  /// Payee label of a credit that came from the user's own other account.
+  ///
+  /// In en, this message translates to:
+  /// **'From your {bank} account ••{last4}'**
+  String payeeFromAccount(String bank, String last4);
+
+  /// Same, when the other account's last four digits are unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'From your {bank} account'**
+  String payeeFromAccountNoDigits(String bank);
+
+  /// Payee label of a debit that went to the user's own other account.
+  ///
+  /// In en, this message translates to:
+  /// **'To your {bank} account ••{last4}'**
+  String payeeToAccount(String bank, String last4);
+
+  /// Same, when the other account's last four digits are unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'To your {bank} account'**
+  String payeeToAccountNoDigits(String bank);
+
+  /// Payee label of a credit card bill payment with no payee named.
+  ///
+  /// In en, this message translates to:
+  /// **'{bank} credit card bill'**
+  String payeeCardBill(String bank);
+
+  /// Payee label when only the method and bank are known.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI payment · {bank}'**
+  String payeeMethodUpi(String bank);
+
+  /// Payee label when only the method and bank are known.
+  ///
+  /// In en, this message translates to:
+  /// **'Card payment · {bank}'**
+  String payeeMethodCard(String bank);
+
+  /// Payee label when only the bank is known.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment · {bank}'**
+  String payeeMethodOther(String bank);
+
+  /// Transaction detail button that opens the message the payment was read from.
+  ///
+  /// In en, this message translates to:
+  /// **'View original SMS'**
+  String get smsViewOriginal;
+
+  /// Title of the sheet showing the original message.
+  ///
+  /// In en, this message translates to:
+  /// **'Original SMS'**
+  String get smsSheetTitle;
+
+  /// Sheet label: who sent the message.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get smsSender;
+
+  /// Sheet label: when the message arrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get smsReceived;
+
+  /// Shown when the message was deleted or cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'This message is no longer in your inbox'**
+  String get smsGone;
+
+  /// Privacy note under the original message.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from your phone just now. Fincy doesn\'t keep a copy.'**
+  String get smsNote;
+
   /// Title of the payee strip for the current month.
   ///
   /// In en, this message translates to:

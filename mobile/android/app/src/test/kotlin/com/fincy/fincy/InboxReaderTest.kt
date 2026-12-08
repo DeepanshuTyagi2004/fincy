@@ -204,6 +204,43 @@ class InboxReaderTest {
     }
 
     @Test
+    fun `original returns the message when id and date match, within one second`() {
+        val reader = InboxReader(FakeSource(rows), gate())
+        // Row 2 is dated 2000 ms.
+        assertEquals(debit, reader.original(2, 2000)!!.body)
+        assertEquals("AD-HDFCBK", reader.original(2, 2000)!!.sender)
+        assertEquals(debit, reader.original(2, 2999)!!.body)
+        assertEquals(debit, reader.original(2, 1001)!!.body)
+    }
+
+    @Test
+    fun `original is null when the id now holds a message with another date`() {
+        val source = FakeSource(rows)
+        val reader = InboxReader(source, gate())
+        assertNull(reader.original(2, 3001))
+        assertNull(reader.original(2, 999))
+        assertTrue(source.bodiesRead.isEmpty())
+        assertEquals(source.opened, source.closed)
+    }
+
+    @Test
+    fun `original is null for a missing id, and skips rows a provider returns by mistake`() {
+        assertNull(InboxReader(FakeSource(rows), gate()).original(99, 99000))
+        val sloppy = object : InboxSource {
+            override fun query(beforeId: Long?, afterId: Long?, ascending: Boolean, limit: Int) =
+                FakeSource(rows).query(null, null, true, 6)
+        }
+        assertEquals(debit, InboxReader(sloppy, gate()).original(4, 4000)!!.body)
+    }
+
+    @Test
+    fun `original reads only the one id`() {
+        val source = FakeSource(rows)
+        InboxReader(source, gate()).original(4, 4000)
+        assertEquals(listOf(4L), source.bodiesRead)
+    }
+
+    @Test
     fun `sort order has direction only and no limit clause`() {
         assertEquals("_id ASC", ContentResolverInboxSource.sortOrder(true))
         assertEquals("_id DESC", ContentResolverInboxSource.sortOrder(false))

@@ -260,6 +260,7 @@ Based on OWASP API Security Top 10 (2023) and ASVS 5.0.
 - **Webhooks and server-to-server:** authenticate every inbound call (OIDC for Pub/Sub, signed JWS for Apple); allowlist outbound hosts (Google and Apple APIs) to limit SSRF (API7).
 - **Database:** separate roles for migrations and the app; the app role has no DDL and no DELETE on audit tables; encryption at rest on the managed database and backups; backups tested by a restore every quarter.
 - **Secrets:** dotenvx-encrypted env files in git (#79; `tool/check-env-encrypted.sh` fails CI on plaintext), private keys only in a local `.env.keys` and as `DOTENV_PRIVATE_KEY_*` in CI and deployment; `.env.keys` is git-ignored; a leaked key means rotating every value in that file; env vars injected at runtime by `dotenvx run`; no secrets in logs, errors or client responses.
+- **Original SMS view (#102):** the message body is read from the inbox on demand, by stored inbox id and received time, for display on the phone only. It is never stored, logged, cached or sent.
 - **Logs:** structured; no SMS text, OTPs, tokens, full account numbers or purchase tokens (log a hash). Keep security-relevant logs for 180 days (CERT-In) and at least one year where DPDP Rule 6 applies *(re-check)*.
 - **Clocks:** servers sync to NTP sources traceable to NIC or NPL (CERT-In).
 - **Hosting region:** an India region by default, which keeps CERT-In log access simple *(re-check the residency wording before launch)*.

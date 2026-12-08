@@ -58,6 +58,16 @@ class ContractHost(
     override fun inboxPageAfter(afterId: Long, limit: Long): InboxPageMsg =
         read { reader.pageAfter(afterId, InboxReader.clampLimit(limit)) }
 
+    override fun readSmsBody(inboxId: Long, receivedAtMillis: Long): SmsBodyMsg {
+        val sms = try {
+            reader.original(inboxId, receivedAtMillis)
+        } catch (e: SecurityException) {
+            // Permission missing: shown as "no longer in your inbox".
+            null
+        }
+        return if (sms == null) SmsBodyMsg(found = false) else SmsBodyMsg(body = sms.body, sender = sms.sender, found = true)
+    }
+
     private fun read(page: () -> InboxPage): InboxPageMsg {
         // Without a policy the gate admits nothing but the page still reports
         // real ids, so Dart would move its cursor past unread messages for good.

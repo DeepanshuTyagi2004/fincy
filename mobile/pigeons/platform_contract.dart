@@ -51,6 +51,18 @@ class InboxPageMsg {
   int? highestId;
 }
 
+/// One inbox message read on demand to show the user. Carries text: wrap in
+/// `RawText` on arrival, show it, never store or send it. [found] is false
+/// (and the text null) when the message is gone, the id now holds a different
+/// message, or the SMS permission is missing. Always false on iOS.
+class SmsBodyMsg {
+  SmsBodyMsg({this.body, this.sender, required this.found});
+
+  String? body;
+  String? sender;
+  bool found;
+}
+
 /// Result of handing a `upi://pay` URI to the phone's UPI apps.
 enum OpenUpiResultMsg { opened, noUpiApp }
 
@@ -90,6 +102,12 @@ abstract class FincyHostApi {
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   InboxPageMsg inboxPageAfter(int afterId, int limit);
+
+  /// Android: the inbox message with `_id` [inboxId], only if its date is
+  /// within 1 s of [receivedAtMillis] (Android reuses ids, #59). Display only.
+  /// iOS: not found.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  SmsBodyMsg readSmsBody(int inboxId, int receivedAtMillis);
 
   /// The UPI apps that can open `upi://pay`, sorted by label. Android only;
   /// iOS cannot list apps and answers an empty list.

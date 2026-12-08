@@ -291,6 +291,65 @@ class InboxPageMsg {
   }
 }
 
+/// One inbox message read on demand to show the user. Carries text: wrap in
+/// `RawText` on arrival, show it, never store or send it. [found] is false
+/// (and the text null) when the message is gone, the id now holds a different
+/// message, or the SMS permission is missing. Always false on iOS.
+class SmsBodyMsg {
+  SmsBodyMsg({
+    this.body,
+    this.sender,
+    required this.found,
+  });
+
+  String? body;
+
+  String? sender;
+
+  bool found;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      body,
+      sender,
+      found,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static SmsBodyMsg decode(Object result) {
+    result as List<Object?>;
+    return SmsBodyMsg(
+      body: result[0] as String?,
+      sender: result[1] as String?,
+      found: result[2]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SmsBodyMsg || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(body, other.body) && _deepEquals(sender, other.sender) && _deepEquals(found, other.found);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SmsBodyMsg(body: $body, sender: $sender, found: $found)';
+  }
+}
+
 /// A UPI app installed on the phone that can open `upi://pay`.
 class UpiAppMsg {
   UpiAppMsg({
@@ -371,8 +430,11 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is InboxPageMsg) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    }    else if (value is UpiAppMsg) {
+    }    else if (value is SmsBodyMsg) {
       buffer.putUint8(134);
+      writeValue(buffer, value.encode());
+    }    else if (value is UpiAppMsg) {
+      buffer.putUint8(135);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -395,6 +457,8 @@ class _PigeonCodec extends StandardMessageCodec {
       case 133:
         return InboxPageMsg.decode(readValue(buffer)!);
       case 134:
+        return SmsBodyMsg.decode(readValue(buffer)!);
+      case 135:
         return UpiAppMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -546,6 +610,28 @@ class FincyHostApi {
     )
     ;
     return pigeonVar_replyValue! as InboxPageMsg;
+  }
+
+  /// Android: the inbox message with `_id` [inboxId], only if its date is
+  /// within 1 s of [receivedAtMillis] (Android reuses ids, #59). Display only.
+  /// iOS: not found.
+  Future<SmsBodyMsg> readSmsBody(int inboxId, int receivedAtMillis) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.readSmsBody$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[inboxId, receivedAtMillis]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as SmsBodyMsg;
   }
 
   /// The UPI apps that can open `upi://pay`, sorted by label. Android only;

@@ -15,6 +15,31 @@ extension EntryDisplay on LedgerEntry {
   /// The payee, or the placeholder.
   String payeeName(AppLocalizations l10n) => payee ?? l10n.unknownPayee;
 
+  /// What the row calls its payee (#102): the payee, the transfer pair, the
+  /// card bill, else the method and bank. Never "Unknown payee".
+  String payeeLabelText(AppLocalizations l10n) {
+    final label = payeeLabel;
+    final name = label.name ?? '';
+    return switch (label.kind) {
+      PayeeLabelKind.payee => name,
+      PayeeLabelKind.transferFrom =>
+        label.last4 == null
+            ? l10n.payeeFromAccountNoDigits(name)
+            : l10n.payeeFromAccount(name, label.last4!),
+      PayeeLabelKind.transferTo =>
+        label.last4 == null
+            ? l10n.payeeToAccountNoDigits(name)
+            : l10n.payeeToAccount(name, label.last4!),
+      PayeeLabelKind.cardBill => l10n.payeeCardBill(name),
+      PayeeLabelKind.manual => l10n.txnSourceManual,
+      PayeeLabelKind.method => switch (label.method) {
+        PaymentMethod.upi => l10n.payeeMethodUpi(name),
+        PaymentMethod.card => l10n.payeeMethodCard(name),
+        _ => l10n.payeeMethodOther(name),
+      },
+    };
+  }
+
   AmountSign get sign => switch (ledgerClass) {
     LedgerClass.spend => AmountSign.spend,
     LedgerClass.income => AmountSign.income,

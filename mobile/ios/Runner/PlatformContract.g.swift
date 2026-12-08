@@ -351,6 +351,56 @@ struct InboxPageMsg: Hashable, CustomStringConvertible {
   }
 }
 
+/// One inbox message read on demand to show the user. Carries text: wrap in
+/// `RawText` on arrival, show it, never store or send it. [found] is false
+/// (and the text null) when the message is gone, the id now holds a different
+/// message, or the SMS permission is missing. Always false on iOS.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct SmsBodyMsg: Hashable, CustomStringConvertible {
+  var body: String? = nil
+  var sender: String? = nil
+  var found: Bool
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> SmsBodyMsg? {
+    let body: String? = nilOrValue(pigeonVar_list[0])
+    let sender: String? = nilOrValue(pigeonVar_list[1])
+    let found = pigeonVar_list[2] as! Bool
+
+    return SmsBodyMsg(
+      body: body,
+      sender: sender,
+      found: found
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      body,
+      sender,
+      found,
+    ]
+  }
+  static func == (lhs: SmsBodyMsg, rhs: SmsBodyMsg) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return PlatformContractPigeonInternal.deepEquals(lhs.body, rhs.body) && PlatformContractPigeonInternal.deepEquals(lhs.sender, rhs.sender) && PlatformContractPigeonInternal.deepEquals(lhs.found, rhs.found)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("SmsBodyMsg")
+    PlatformContractPigeonInternal.deepHash(value: body, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: sender, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: found, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "SmsBodyMsg(body: \(String(describing: body)), sender: \(String(describing: sender)), found: \(String(describing: found)))"
+  }
+}
+
 /// A UPI app installed on the phone that can open `upi://pay`.
 ///
 /// Generated class from Pigeon that represents data sent in messages.
@@ -421,6 +471,8 @@ private class PlatformContractPigeonCodecReader: FlutterStandardReader {
     case 133:
       return InboxPageMsg.fromList(self.readValue() as! [Any?])
     case 134:
+      return SmsBodyMsg.fromList(self.readValue() as! [Any?])
+    case 135:
       return UpiAppMsg.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -445,8 +497,11 @@ private class PlatformContractPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? InboxPageMsg {
       super.writeByte(133)
       super.writeValue(value.toList())
-    } else if let value = value as? UpiAppMsg {
+    } else if let value = value as? SmsBodyMsg {
       super.writeByte(134)
+      super.writeValue(value.toList())
+    } else if let value = value as? UpiAppMsg {
+      super.writeByte(135)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -481,6 +536,10 @@ protocol FincyHostApi {
   func excludeFromBackup(path: String) throws
   func inboxPageBefore(beforeId: Int64?, limit: Int64) throws -> InboxPageMsg
   func inboxPageAfter(afterId: Int64, limit: Int64) throws -> InboxPageMsg
+  /// Android: the inbox message with `_id` [inboxId], only if its date is
+  /// within 1 s of [receivedAtMillis] (Android reuses ids, #59). Display only.
+  /// iOS: not found.
+  func readSmsBody(inboxId: Int64, receivedAtMillis: Int64) throws -> SmsBodyMsg
   /// The UPI apps that can open `upi://pay`, sorted by label. Android only;
   /// iOS cannot list apps and answers an empty list.
   func listUpiApps() throws -> [UpiAppMsg]
@@ -615,6 +674,27 @@ class FincyHostApiSetup {
       }
     } else {
       inboxPageAfterChannel.setMessageHandler(nil)
+    }
+    /// Android: the inbox message with `_id` [inboxId], only if its date is
+    /// within 1 s of [receivedAtMillis] (Android reuses ids, #59). Display only.
+    /// iOS: not found.
+    let readSmsBodyChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.readSmsBody\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.readSmsBody\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      readSmsBodyChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let inboxIdArg = args[0] as! Int64
+        let receivedAtMillisArg = args[1] as! Int64
+        do {
+          let result = try api.readSmsBody(inboxId: inboxIdArg, receivedAtMillis: receivedAtMillisArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      readSmsBodyChannel.setMessageHandler(nil)
     }
     /// The UPI apps that can open `upi://pay`, sorted by label. Android only;
     /// iOS cannot list apps and answers an empty list.

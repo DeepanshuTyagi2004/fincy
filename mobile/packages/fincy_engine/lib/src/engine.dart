@@ -9,6 +9,7 @@ import 'classify/classifier.dart';
 import 'classify/merchants.dart';
 import 'classify/transfers.dart';
 import 'domain/money.dart';
+import 'domain/payee_label.dart';
 import 'domain/time.dart';
 import 'domain/transaction.dart';
 import 'ingest/incoming_sms.dart';
@@ -49,6 +50,14 @@ final class IngestReport {
   final int unknown;
 }
 
+/// The identity of one inbox message: its `_id` and received time (#59).
+final class SourceSmsRef {
+  const SourceSmsRef({required this.inboxId, required this.receivedAt});
+
+  final int inboxId;
+  final DateTime receivedAt;
+}
+
 final class LedgerEntry {
   const LedgerEntry({
     required this.id,
@@ -64,8 +73,11 @@ final class LedgerEntry {
     this.category = rules_.defaultCategory,
     this.categorySource = CategorySource.none,
     this.merchantName,
+    this.merchantId,
+    this.merchantColor,
     this.patternId,
     this.transfer,
+    this.transferPeer,
     this.unsure = false,
     this.looksRightConfirmed = false,
     this.excluded = false,
@@ -93,11 +105,42 @@ final class LedgerEntry {
   /// Display name of the matched merchant, if any.
   final String? merchantName;
 
+  /// Directory id of the matched merchant; keys its bundled logo.
+  final String? merchantId;
+
+  /// The matched merchant's brand colour as opaque ARGB, if it has one.
+  final int? merchantColor;
+
   /// The confirmed pattern that chose [category], if any.
   final String? patternId;
 
   /// Why the row is a transfer; null for other rows.
   final TransferKind? transfer;
+
+  /// The other leg of a self-transfer pair, for the row's label.
+  final TransferPeer? transferPeer;
+
+  /// What the row calls its payee, per #102: the counterparty, else the
+  /// transfer pair, else the card bill, else the method and bank.
+  PayeeLabel get payeeLabel {
+    final payee = counterparty ?? upiId;
+    if (payee != null) return PayeeLabel(PayeeLabelKind.payee, name: payee);
+    final peer = transferPeer;
+    if (peer != null) {
+      return PayeeLabel(
+        direction == Direction.credit
+            ? PayeeLabelKind.transferFrom
+            : PayeeLabelKind.transferTo,
+        name: peer.bank,
+        last4: peer.last4,
+      );
+    }
+    if (transfer == TransferKind.cardBill) {
+      return PayeeLabel(PayeeLabelKind.cardBill, name: bank);
+    }
+    if (bank == manualBank) return const PayeeLabel(PayeeLabelKind.manual);
+    return PayeeLabel(PayeeLabelKind.method, name: bank, method: method);
+  }
 
   /// Read by the generic fallback and not yet confirmed by the user.
   final bool unsure;
@@ -352,6 +395,19 @@ final class FincyEngine {
 
   Future<ImportState> importState() => readImportState(_db);
 
+  /// Where to find the SMS behind [txnId] in the phone's inbox, or null when
+  /// it has none. Only the id and time are kept, never the text (#6, #59).
+  Future<SourceSmsRef?> sourceSmsOf(int txnId) async {
+    final event = await _db.inboxEventOf(txnId);
+    return event == null
+        ? null
+        : SourceSmsRef(
+            inboxId: event.inboxId!,
+            // Drift reads DateTime columns back in local time.
+            receivedAt: event.receivedAt.toUtc(),
+          );
+  }
+
   /// Every transaction, newest first. Emits again whenever the ledger changes.
   Stream<List<LedgerEntry>> watchLedger() {
     // The classification overlay, the user's decisions and rules all decide
@@ -388,6 +444,7 @@ final class FincyEngine {
             final byTime = b.$1.occurredAt.compareTo(a.$1.occurredAt);
             return byTime != 0 ? byTime : b.$1.id.compareTo(a.$1.id);
           });
+          final byId = {for (final (txn, _) in rows) txn.id: txn};
           return [
             for (final (txn, cls) in rows)
               _entryOf(
@@ -398,6 +455,9 @@ final class FincyEngine {
                 looksRight: confirmed.contains(txn.id),
                 excluded: excluded.contains(txn.id),
                 scan: scans[txn.id],
+                linked: cls?.transferKind == TransferKind.pair.name
+                    ? byId[cls!.linkedTxnId]
+                    : null,
               ),
           ];
         });
@@ -761,12 +821,14 @@ LedgerEntry _entryOf(
   required bool looksRight,
   required bool excluded,
   ScanRow? scan,
+  TxnRow? linked,
 }) {
   final ruleCategory = resolver.ruleCategoryOf(
     upiId: row.upiId,
     counterparty: row.counterparty,
   );
   final merchantId = cls?.merchantId;
+  final merchant = merchantId == null ? null : merchants.byId(merchantId);
   return LedgerEntry(
     id: row.id,
     amount: Paise(row.amountPaise),
@@ -784,11 +846,16 @@ LedgerEntry _entryOf(
     categorySource: cls == null
         ? (ruleCategory == null ? CategorySource.none : CategorySource.userRule)
         : CategorySource.values.byName(cls.categorySource),
-    merchantName: merchantId == null ? null : merchants.byId(merchantId)?.name,
+    merchantName: merchant?.name,
+    merchantId: merchant?.id,
+    merchantColor: merchant?.color,
     patternId: cls?.patternId,
     transfer: cls?.transferKind == null
         ? null
         : TransferKind.values.byName(cls!.transferKind!),
+    transferPeer: linked == null
+        ? null
+        : TransferPeer(bank: linked.bank, last4: linked.accountLast4),
     unsure: cls?.unsure ?? false,
     looksRightConfirmed: looksRight,
     excluded: excluded,

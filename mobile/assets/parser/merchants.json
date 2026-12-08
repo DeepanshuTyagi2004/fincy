@@ -1,10 +1,11 @@
 {
- "version": 1,
+ "version": 2,
  "merchants": [
   {
    "id": "swiggy",
    "name": "Swiggy",
    "category": "food",
+   "color": "#FC8019",
    "aliases": [
     "SWIGGY"
    ],
@@ -16,6 +17,7 @@
    "id": "instamart",
    "name": "Swiggy Instamart",
    "category": "groceries",
+   "color": "#FC8019",
    "aliases": [
     "SWIGGY INSTAMART",
     "INSTAMART"
@@ -29,6 +31,7 @@
    "id": "zomato",
    "name": "Zomato",
    "category": "food",
+   "color": "#E23744",
    "aliases": [
     "ZOMATO"
    ],
@@ -49,6 +52,7 @@
    "id": "eatsure",
    "name": "EatSure",
    "category": "food",
+   "color": "#6B2FA3",
    "aliases": [
     "EATSURE",
     "EAT SURE"
@@ -61,6 +65,7 @@
    "id": "dineout",
    "name": "Dineout",
    "category": "food",
+   "color": "#E23744",
    "aliases": [
     "DINEOUT"
    ],
@@ -83,6 +88,7 @@
    "id": "dominos",
    "name": "Domino's",
    "category": "food",
+   "color": "#006491",
    "aliases": [
     "DOMINOS",
     "JUBILANT FOODWORKS"
@@ -96,6 +102,7 @@
    "id": "pizzahut",
    "name": "Pizza Hut",
    "category": "food",
+   "color": "#EE3124",
    "aliases": [
     "PIZZA HUT"
    ],
@@ -107,6 +114,7 @@
    "id": "mcdonalds",
    "name": "McDonald's",
    "category": "food",
+   "color": "#DA291C",
    "aliases": [
     "MCDONALDS",
     "MC DONALDS",
@@ -122,6 +130,7 @@
    "id": "kfc",
    "name": "KFC",
    "category": "food",
+   "color": "#E4002B",
    "aliases": [
     "KFC",
     "DEVYANI INTERNATIONAL"
@@ -135,6 +144,7 @@
    "id": "burgerking",
    "name": "Burger King",
    "category": "food",
+   "color": "#D62300",
    "aliases": [
     "BURGER KING"
    ],
@@ -146,6 +156,7 @@
    "id": "subway",
    "name": "Subway",
    "category": "food",
+   "color": "#009743",
    "aliases": [
     "SUBWAY"
    ],
@@ -157,6 +168,7 @@
    "id": "starbucks",
    "name": "Starbucks",
    "category": "food",
+   "color": "#00704A",
    "aliases": [
     "STARBUCKS",
     "TATA STARBUCKS"
@@ -169,6 +181,7 @@
    "id": "cafecoffeeday",
    "name": "Cafe Coffee Day",
    "category": "food",
+   "color": "#8B1C2C",
    "aliases": [
     "CAFE COFFEE DAY",
     "COFFEE DAY"
@@ -225,6 +238,7 @@
    "id": "haldirams",
    "name": "Haldiram's",
    "category": "food",
+   "color": "#D7282F",
    "aliases": [
     "HALDIRAM",
     "HALDIRAMS"
@@ -407,6 +421,7 @@
    "id": "tacobell",
    "name": "Taco Bell",
    "category": "food",
+   "color": "#702082",
    "aliases": [
     "TACO BELL"
    ],
@@ -429,6 +444,7 @@
    "id": "blinkit",
    "name": "Blinkit",
    "category": "groceries",
+   "color": "#F8CB46",
    "aliases": [
     "BLINKIT",
     "GROFERS",
@@ -443,6 +459,7 @@
    "id": "zepto",
    "name": "Zepto",
    "category": "groceries",
+   "color": "#5B2A86",
    "aliases": [
     "ZEPTO",
     "KIRANAKART"
@@ -455,6 +472,7 @@
    "id": "bigbasket",
    "name": "BigBasket",
    "category": "groceries",
+   "color": "#84C225",
    "aliases": [
     "BIGBASKET",
     "BIG BASKET",
@@ -468,6 +486,7 @@
    "id": "jiomart",
    "name": "JioMart",
    "category": "groceries",
+   "color": "#0078AD",
    "aliases": [
     "JIOMART",
     "JIO MART"
@@ -480,6 +499,7 @@
    "id": "dmart",
    "name": "DMart",
    "category": "groceries",
+   "color": "#0B6E3A",
    "aliases": [
     "DMART",
     "D MART",
@@ -542,6 +562,7 @@
    "id": "licious",
    "name": "Licious",
    "category": "groceries",
+   "color": "#D4145A",
    "aliases": [
     "LICIOUS"
    ],
@@ -565,6 +586,7 @@
    "id": "countrydelight",
    "name": "Country Delight",
    "category": "groceries",
+   "color": "#1A8F5A",
    "aliases": [
     "COUNTRY DELIGHT"
    ],
@@ -599,6 +621,7 @@
    "id": "mothertdairy",
    "name": "Mother Dairy",
    "category": "groceries",
+   "color": "#0073CF",
    "aliases": [
     "MOTHER DAIRY"
    ],
@@ -666,6 +689,7 @@
    "id": "amazon",
    "name": "Amazon",
    "category": "shopping",
+   "color": "#FF9900",
    "aliases": [
     "AMAZON",
     "AMAZON PAY",
@@ -681,6 +705,7 @@
    "id": "flipkart",
    "name": "Flipkart",
    "category": "shopping",
+   "color": "#2874F0",
    "aliases": [
     "FLIPKART",
     "FLIPKART INTERNET"
@@ -693,6 +718,7 @@
    "id": "myntra",
    "name": "Myntra",
    "category": "shopping",
+   "color": "#FF3F6C",
    "aliases": [
     "MYNTRA"
    ],
@@ -704,6 +730,7 @@
    "id": "ajio",
    "name": "AJIO",
    "category": "shopping",
+   "color": "#2C4152",
    "aliases": [
     "AJIO"
    ],
@@ -715,6 +742,7 @@
    "id": "meesho",
    "name": "Meesho",
    "category": "shopping",
+   "color": "#9F2089",
    "aliases": [
     "MEESHO",
     "FASHNEAR"
@@ -727,6 +755,7 @@
    "id": "nykaa",
    "name": "Nykaa",
    "category": "shopping",
+   "color": "#FC2779",
    "aliases": [
     "NYKAA",
     "FSN ECOMMERCE"
@@ -739,6 +768,7 @@
    "id": "tatacliq",
    "name": "Tata CLiQ",
    "category": "shopping",
+   "color": "#D4202A",
    "aliases": [
     "TATA CLIQ",
     "TATACLIQ"
@@ -762,6 +792,7 @@
    "id": "croma",
    "name": "Croma",
    "category": "shopping",
+   "color": "#12A9A3",
    "aliases": [
     "CROMA",
     "INFINITI RETAIL"
@@ -774,6 +805,7 @@
    "id": "reliancedigital",
    "name": "Reliance Digital",
    "category": "shopping",
+   "color": "#D8232A",
    "aliases": [
     "RELIANCE DIGITAL"
    ],
@@ -785,6 +817,7 @@
    "id": "decathlon",
    "name": "Decathlon",
    "category": "shopping",
+   "color": "#0082C3",
    "aliases": [
     "DECATHLON"
    ],
@@ -796,6 +829,7 @@
    "id": "ikea",
    "name": "IKEA",
    "category": "shopping",
+   "color": "#0058A3",
    "aliases": [
     "IKEA"
    ],
@@ -807,6 +841,7 @@
    "id": "pepperfry",
    "name": "Pepperfry",
    "category": "shopping",
+   "color": "#F26B21",
    "aliases": [
     "PEPPERFRY"
    ],
@@ -829,6 +864,7 @@
    "id": "lenskart",
    "name": "Lenskart",
    "category": "shopping",
+   "color": "#00BAC6",
    "aliases": [
     "LENSKART"
    ],
@@ -840,6 +876,7 @@
    "id": "firstcry",
    "name": "FirstCry",
    "category": "shopping",
+   "color": "#FF6F00",
    "aliases": [
     "FIRSTCRY",
     "FIRST CRY",
@@ -854,6 +891,7 @@
    "id": "boat",
    "name": "boAt",
    "category": "shopping",
+   "color": "#D71920",
    "aliases": [
     "BOAT LIFESTYLE",
     "IMAGINE MARKETING"
@@ -866,6 +904,7 @@
    "id": "shoppersstop",
    "name": "Shoppers Stop",
    "category": "shopping",
+   "color": "#1A1A1A",
    "aliases": [
     "SHOPPERS STOP"
    ],
@@ -911,6 +950,7 @@
    "id": "hm",
    "name": "H&M",
    "category": "shopping",
+   "color": "#E50010",
    "aliases": [
     "H M HENNES",
     "HENNES MAURITZ"
@@ -923,6 +963,7 @@
    "id": "zara",
    "name": "Zara",
    "category": "shopping",
+   "color": "#000000",
    "aliases": [
     "ZARA",
     "INDITEX"
@@ -936,6 +977,7 @@
    "id": "uniqlo",
    "name": "Uniqlo",
    "category": "shopping",
+   "color": "#FF0000",
    "aliases": [
     "UNIQLO"
    ],
@@ -969,6 +1011,7 @@
    "id": "bata",
    "name": "Bata",
    "category": "shopping",
+   "color": "#E4002B",
    "aliases": [
     "BATA"
    ],
@@ -981,6 +1024,7 @@
    "id": "titan",
    "name": "Titan",
    "category": "shopping",
+   "color": "#C8102E",
    "aliases": [
     "TITAN COMPANY",
     "TITAN EYEPLUS",
@@ -996,6 +1040,7 @@
    "id": "caratlane",
    "name": "CaratLane",
    "category": "shopping",
+   "color": "#8B1F5C",
    "aliases": [
     "CARATLANE"
    ],
@@ -1007,6 +1052,7 @@
    "id": "purplle",
    "name": "Purplle",
    "category": "shopping",
+   "color": "#EE3B7D",
    "aliases": [
     "PURPLLE"
    ],
@@ -1018,6 +1064,7 @@
    "id": "mamaearth",
    "name": "Mamaearth",
    "category": "shopping",
+   "color": "#1C7E4A",
    "aliases": [
     "MAMAEARTH",
     "HONASA"
@@ -1041,6 +1088,7 @@
    "id": "vijaysales",
    "name": "Vijay Sales",
    "category": "shopping",
+   "color": "#E4002B",
    "aliases": [
     "VIJAY SALES"
    ],
@@ -1052,6 +1100,7 @@
    "id": "oneplus",
    "name": "OnePlus",
    "category": "shopping",
+   "color": "#F5010C",
    "aliases": [
     "ONEPLUS"
    ],
@@ -1063,6 +1112,7 @@
    "id": "xiaomi",
    "name": "Xiaomi",
    "category": "shopping",
+   "color": "#FF6700",
    "aliases": [
     "XIAOMI",
     "MI STORE"
@@ -1075,6 +1125,7 @@
    "id": "samsung",
    "name": "Samsung",
    "category": "shopping",
+   "color": "#1428A0",
    "aliases": [
     "SAMSUNG"
    ],
@@ -1097,6 +1148,7 @@
    "id": "limeroad",
    "name": "LimeRoad",
    "category": "shopping",
+   "color": "#FF3F6C",
    "aliases": [
     "LIMEROAD"
    ],
@@ -1108,6 +1160,7 @@
    "id": "bewakoof",
    "name": "Bewakoof",
    "category": "shopping",
+   "color": "#FED13C",
    "aliases": [
     "BEWAKOOF"
    ],
@@ -1119,6 +1172,7 @@
    "id": "zivame",
    "name": "Zivame",
    "category": "shopping",
+   "color": "#D6245C",
    "aliases": [
     "ZIVAME"
    ],
@@ -1130,6 +1184,7 @@
    "id": "uber",
    "name": "Uber",
    "category": "transport",
+   "color": "#000000",
    "aliases": [
     "UBER",
     "UBER INDIA"
@@ -1143,6 +1198,7 @@
    "id": "ola",
    "name": "Ola",
    "category": "transport",
+   "color": "#C8D62F",
    "aliases": [
     "OLA",
     "OLA CABS",
@@ -1159,6 +1215,7 @@
    "id": "rapido",
    "name": "Rapido",
    "category": "transport",
+   "color": "#FFCC00",
    "aliases": [
     "RAPIDO",
     "ROPPEN TRANSPORTATION"
@@ -1172,6 +1229,7 @@
    "id": "namma_yatri",
    "name": "Namma Yatri",
    "category": "transport",
+   "color": "#F9A01B",
    "aliases": [
     "NAMMA YATRI"
    ],
@@ -1183,6 +1241,7 @@
    "id": "meru",
    "name": "Meru Cabs",
    "category": "transport",
+   "color": "#FFD200",
    "aliases": [
     "MERU",
     "MERU CABS"
@@ -1196,6 +1255,7 @@
    "id": "bluesmart",
    "name": "BluSmart",
    "category": "transport",
+   "color": "#1ED3A0",
    "aliases": [
     "BLUSMART",
     "BLU SMART"
@@ -1208,6 +1268,7 @@
    "id": "indrive",
    "name": "inDrive",
    "category": "transport",
+   "color": "#C1F11D",
    "aliases": [
     "INDRIVE",
     "IN DRIVE"
@@ -1220,6 +1281,7 @@
    "id": "yulu",
    "name": "Yulu",
    "category": "transport",
+   "color": "#1BA8F2",
    "aliases": [
     "YULU"
    ],
@@ -1231,6 +1293,7 @@
    "id": "dmrc",
    "name": "Delhi Metro",
    "category": "transport",
+   "color": "#D32027",
    "aliases": [
     "DELHI METRO",
     "DMRC"
@@ -1244,6 +1307,7 @@
    "id": "bmrcl",
    "name": "Namma Metro",
    "category": "transport",
+   "color": "#8B2C8F",
    "aliases": [
     "BMRCL",
     "BANGALORE METRO",
@@ -1318,6 +1382,7 @@
    "id": "bmtc",
    "name": "BMTC",
    "category": "transport",
+   "color": "#D12A2A",
    "aliases": [
     "BMTC"
    ],
@@ -1412,6 +1477,7 @@
    "id": "iocl",
    "name": "Indian Oil",
    "category": "fuel",
+   "color": "#F37021",
    "aliases": [
     "INDIAN OIL",
     "IOCL",
@@ -1427,6 +1493,7 @@
    "id": "hpcl",
    "name": "HPCL",
    "category": "fuel",
+   "color": "#0057A8",
    "aliases": [
     "HPCL",
     "HINDUSTAN PETROLEUM",
@@ -1442,6 +1509,7 @@
    "id": "bpcl",
    "name": "BPCL",
    "category": "fuel",
+   "color": "#FFD200",
    "aliases": [
     "BPCL",
     "BHARAT PETROLEUM"
@@ -1455,6 +1523,7 @@
    "id": "shell",
    "name": "Shell",
    "category": "fuel",
+   "color": "#DD1D21",
    "aliases": [
     "SHELL",
     "SHELL INDIA"
@@ -1468,6 +1537,7 @@
    "id": "nayara",
    "name": "Nayara Energy",
    "category": "fuel",
+   "color": "#ED1C24",
    "aliases": [
     "NAYARA",
     "NAYARA ENERGY"
@@ -1541,6 +1611,7 @@
    "id": "nobroker",
    "name": "NoBroker",
    "category": "rent",
+   "color": "#FF5E5B",
    "aliases": [
     "NOBROKER",
     "NO BROKER"
@@ -1564,6 +1635,7 @@
    "id": "housing",
    "name": "Housing.com",
    "category": "rent",
+   "color": "#EE3B7D",
    "aliases": [
     "HOUSING COM",
     "HOUSING EDGE"
@@ -1576,6 +1648,7 @@
    "id": "magicbricks",
    "name": "Magicbricks",
    "category": "rent",
+   "color": "#E8002D",
    "aliases": [
     "MAGICBRICKS"
    ],
@@ -1621,6 +1694,7 @@
    "id": "jio",
    "name": "Jio",
    "category": "utilities",
+   "color": "#0A2885",
    "aliases": [
     "JIO",
     "RELIANCE JIO",
@@ -1639,6 +1713,7 @@
    "id": "airtel",
    "name": "Airtel",
    "category": "utilities",
+   "color": "#E40000",
    "aliases": [
     "AIRTEL",
     "BHARTI AIRTEL",
@@ -1654,6 +1729,7 @@
    "id": "vi",
    "name": "Vi (Vodafone Idea)",
    "category": "utilities",
+   "color": "#EE1C25",
    "aliases": [
     "VODAFONE IDEA",
     "VODAFONE",
@@ -1669,6 +1745,7 @@
    "id": "bsnl",
    "name": "BSNL",
    "category": "utilities",
+   "color": "#1F6FB5",
    "aliases": [
     "BSNL",
     "BHARAT SANCHAR NIGAM"
@@ -1681,6 +1758,7 @@
    "id": "act_fibernet",
    "name": "ACT Fibernet",
    "category": "utilities",
+   "color": "#F37021",
    "aliases": [
     "ACT FIBERNET",
     "ACT BROADBAND",
@@ -1694,6 +1772,7 @@
    "id": "hathway",
    "name": "Hathway",
    "category": "utilities",
+   "color": "#ED1C24",
    "aliases": [
     "HATHWAY"
    ],
@@ -1705,6 +1784,7 @@
    "id": "tataplay",
    "name": "Tata Play",
    "category": "utilities",
+   "color": "#D6246E",
    "aliases": [
     "TATA PLAY",
     "TATA SKY",
@@ -1719,6 +1799,7 @@
    "id": "dishtv",
    "name": "Dish TV",
    "category": "utilities",
+   "color": "#F36F21",
    "aliases": [
     "DISH TV",
     "DISHTV"
@@ -1952,6 +2033,7 @@
    "id": "mobikwik_billpay",
    "name": "MobiKwik",
    "category": "utilities",
+   "color": "#1B6BF2",
    "aliases": [
     "MOBIKWIKMERCHAN",
     "MOBIKWIK",
@@ -1965,6 +2047,7 @@
    "id": "freecharge",
    "name": "Freecharge",
    "category": "utilities",
+   "color": "#F37021",
    "aliases": [
     "FREECHARGE"
    ],
@@ -1976,6 +2059,7 @@
    "id": "urbancompany",
    "name": "Urban Company",
    "category": "utilities",
+   "color": "#1C1C1C",
    "aliases": [
     "URBAN COMPANY",
     "URBANCLAP"
@@ -2015,6 +2099,7 @@
    "id": "netflix",
    "name": "Netflix",
    "category": "subscriptions",
+   "color": "#E50914",
    "aliases": [
     "NETFLIX"
    ],
@@ -2026,6 +2111,7 @@
    "id": "jiohotstar",
    "name": "JioHotstar",
    "category": "subscriptions",
+   "color": "#0C2B6E",
    "aliases": [
     "JIOHOTSTAR",
     "JIO HOTSTAR",
@@ -2042,6 +2128,7 @@
    "id": "primevideo",
    "name": "Amazon Prime",
    "category": "subscriptions",
+   "color": "#00A8E1",
    "aliases": [
     "AMAZON PRIME",
     "PRIME VIDEO",
@@ -2056,6 +2143,7 @@
    "id": "spotify",
    "name": "Spotify",
    "category": "subscriptions",
+   "color": "#1DB954",
    "aliases": [
     "SPOTIFY"
    ],
@@ -2067,6 +2155,7 @@
    "id": "youtube",
    "name": "YouTube",
    "category": "subscriptions",
+   "color": "#FF0000",
    "aliases": [
     "YOUTUBE",
     "YOUTUBE PREMIUM",
@@ -2080,6 +2169,7 @@
    "id": "googleplay",
    "name": "Google Play",
    "category": "subscriptions",
+   "color": "#34A853",
    "aliases": [
     "GOOGLE PLAY",
     "GOOGLEPLAY",
@@ -2093,6 +2183,7 @@
    "id": "googleone",
    "name": "Google One",
    "category": "subscriptions",
+   "color": "#4285F4",
    "aliases": [
     "GOOGLE ONE",
     "GOOGLE STORAGE",
@@ -2107,6 +2198,7 @@
    "id": "apple",
    "name": "Apple",
    "category": "subscriptions",
+   "color": "#000000",
    "aliases": [
     "APPLE",
     "APPLE SERVICES",
@@ -2125,6 +2217,7 @@
    "id": "sonyliv",
    "name": "SonyLIV",
    "category": "subscriptions",
+   "color": "#1A1A5E",
    "aliases": [
     "SONYLIV",
     "SONY LIV"
@@ -2137,6 +2230,7 @@
    "id": "zee5",
    "name": "ZEE5",
    "category": "subscriptions",
+   "color": "#8230C6",
    "aliases": [
     "ZEE5",
     "ZEE ENTERTAINMENT"
@@ -2149,6 +2243,7 @@
    "id": "jiocinema",
    "name": "JioCinema",
    "category": "subscriptions",
+   "color": "#C6007E",
    "aliases": [
     "JIOCINEMA",
     "JIO CINEMA"
@@ -2229,6 +2324,7 @@
    "id": "gaana",
    "name": "Gaana",
    "category": "subscriptions",
+   "color": "#E72C30",
    "aliases": [
     "GAANA"
    ],
@@ -2241,6 +2337,7 @@
    "id": "jiosaavn",
    "name": "JioSaavn",
    "category": "subscriptions",
+   "color": "#2BC5B4",
    "aliases": [
     "JIOSAAVN",
     "SAAVN"
@@ -2254,6 +2351,7 @@
    "id": "wynk",
    "name": "Wynk Music",
    "category": "subscriptions",
+   "color": "#EE2B33",
    "aliases": [
     "WYNK"
    ],
@@ -2265,6 +2363,7 @@
    "id": "audible",
    "name": "Audible",
    "category": "subscriptions",
+   "color": "#F8991C",
    "aliases": [
     "AUDIBLE"
    ],
@@ -2276,6 +2375,7 @@
    "id": "kindle",
    "name": "Kindle",
    "category": "subscriptions",
+   "color": "#232F3E",
    "aliases": [
     "KINDLE"
    ],
@@ -2287,6 +2387,7 @@
    "id": "kuku",
    "name": "Kuku FM",
    "category": "subscriptions",
+   "color": "#FF6B35",
    "aliases": [
     "KUKU FM",
     "KUKUFM"
@@ -2299,6 +2400,7 @@
    "id": "pocketfm",
    "name": "Pocket FM",
    "category": "subscriptions",
+   "color": "#F4363B",
    "aliases": [
     "POCKET FM",
     "POCKETFM"
@@ -2311,6 +2413,7 @@
    "id": "chatgpt",
    "name": "OpenAI",
    "category": "subscriptions",
+   "color": "#10A37F",
    "aliases": [
     "OPENAI",
     "CHATGPT"
@@ -2324,6 +2427,7 @@
    "id": "anthropic",
    "name": "Anthropic",
    "category": "subscriptions",
+   "color": "#D97757",
    "aliases": [
     "ANTHROPIC",
     "CLAUDE AI"
@@ -2359,6 +2463,7 @@
    "id": "github",
    "name": "GitHub",
    "category": "subscriptions",
+   "color": "#181717",
    "aliases": [
     "GITHUB"
    ],
@@ -2370,6 +2475,7 @@
    "id": "microsoft",
    "name": "Microsoft",
    "category": "subscriptions",
+   "color": "#00A4EF",
    "aliases": [
     "MICROSOFT",
     "MSFT",
@@ -2384,6 +2490,7 @@
    "id": "adobe",
    "name": "Adobe",
    "category": "subscriptions",
+   "color": "#FA0F00",
    "aliases": [
     "ADOBE"
    ],
@@ -2395,6 +2502,7 @@
    "id": "canva",
    "name": "Canva",
    "category": "subscriptions",
+   "color": "#00C4CC",
    "aliases": [
     "CANVA"
    ],
@@ -2406,6 +2514,7 @@
    "id": "notion",
    "name": "Notion",
    "category": "subscriptions",
+   "color": "#000000",
    "aliases": [
     "NOTION LABS",
     "NOTION"
@@ -2418,6 +2527,7 @@
    "id": "dropbox",
    "name": "Dropbox",
    "category": "subscriptions",
+   "color": "#0061FF",
    "aliases": [
     "DROPBOX"
    ],
@@ -2429,6 +2539,7 @@
    "id": "linkedin",
    "name": "LinkedIn",
    "category": "subscriptions",
+   "color": "#0A66C2",
    "aliases": [
     "LINKEDIN"
    ],
@@ -2440,6 +2551,7 @@
    "id": "duolingo",
    "name": "Duolingo",
    "category": "subscriptions",
+   "color": "#58CC02",
    "aliases": [
     "DUOLINGO"
    ],
@@ -2451,6 +2563,7 @@
    "id": "coursera",
    "name": "Coursera",
    "category": "subscriptions",
+   "color": "#0056D2",
    "aliases": [
     "COURSERA"
    ],
@@ -2462,6 +2575,7 @@
    "id": "udemy",
    "name": "Udemy",
    "category": "subscriptions",
+   "color": "#A435F0",
    "aliases": [
     "UDEMY"
    ],
@@ -2473,6 +2587,7 @@
    "id": "byjus",
    "name": "BYJU'S",
    "category": "subscriptions",
+   "color": "#813D9C",
    "aliases": [
     "BYJUS",
     "THINK AND LEARN"
@@ -2485,6 +2600,7 @@
    "id": "unacademy",
    "name": "Unacademy",
    "category": "subscriptions",
+   "color": "#08BD80",
    "aliases": [
     "UNACADEMY"
    ],
@@ -2496,6 +2612,7 @@
    "id": "physicswallah",
    "name": "PhysicsWallah",
    "category": "subscriptions",
+   "color": "#3B5BDB",
    "aliases": [
     "PHYSICSWALLAH",
     "PHYSICS WALLAH"
@@ -2508,6 +2625,7 @@
    "id": "vercel",
    "name": "Vercel",
    "category": "subscriptions",
+   "color": "#000000",
    "aliases": [
     "VERCEL"
    ],
@@ -2519,6 +2637,7 @@
    "id": "digitalocean",
    "name": "DigitalOcean",
    "category": "subscriptions",
+   "color": "#0080FF",
    "aliases": [
     "DIGITALOCEAN",
     "DIGITAL OCEAN"
@@ -2531,6 +2650,7 @@
    "id": "godaddy",
    "name": "GoDaddy",
    "category": "subscriptions",
+   "color": "#1BDBDB",
    "aliases": [
     "GODADDY"
    ],
@@ -2553,6 +2673,7 @@
    "id": "cloudflare",
    "name": "Cloudflare",
    "category": "subscriptions",
+   "color": "#F38020",
    "aliases": [
     "CLOUDFLARE"
    ],
@@ -2564,6 +2685,7 @@
    "id": "aws",
    "name": "Amazon Web Services",
    "category": "subscriptions",
+   "color": "#FF9900",
    "aliases": [
     "AMAZON WEB SERVICES",
     "AWS"
@@ -2576,6 +2698,7 @@
    "id": "telegram",
    "name": "Telegram",
    "category": "subscriptions",
+   "color": "#26A5E4",
    "aliases": [
     "TELEGRAM"
    ],
@@ -2587,6 +2710,7 @@
    "id": "tinder",
    "name": "Tinder",
    "category": "subscriptions",
+   "color": "#FE3C72",
    "aliases": [
     "TINDER"
    ],
@@ -2598,6 +2722,7 @@
    "id": "bumble",
    "name": "Bumble",
    "category": "subscriptions",
+   "color": "#FFC629",
    "aliases": [
     "BUMBLE"
    ],
@@ -2632,6 +2757,7 @@
    "id": "bookmyshow",
    "name": "BookMyShow",
    "category": "entertainment",
+   "color": "#C4242B",
    "aliases": [
     "BOOKMYSHOW",
     "BOOK MY SHOW",
@@ -2646,6 +2772,7 @@
    "id": "paytminsider",
    "name": "Paytm Insider",
    "category": "entertainment",
+   "color": "#00B9F1",
    "aliases": [
     "PAYTM INSIDER",
     "INSIDER IN"
@@ -2658,6 +2785,7 @@
    "id": "pvr",
    "name": "PVR INOX",
    "category": "entertainment",
+   "color": "#D6001C",
    "aliases": [
     "PVR",
     "PVR INOX",
@@ -2696,6 +2824,7 @@
    "id": "dream11",
    "name": "Dream11",
    "category": "entertainment",
+   "color": "#D6232A",
    "aliases": [
     "DREAM11",
     "DREAM 11",
@@ -2709,6 +2838,7 @@
    "id": "mpl",
    "name": "MPL",
    "category": "entertainment",
+   "color": "#7C3AED",
    "aliases": [
     "MPL",
     "MOBILE PREMIER LEAGUE"
@@ -2733,6 +2863,7 @@
    "id": "steam",
    "name": "Steam",
    "category": "entertainment",
+   "color": "#171A21",
    "aliases": [
     "STEAM",
     "STEAMGAMES",
@@ -2746,6 +2877,7 @@
    "id": "playstation",
    "name": "PlayStation",
    "category": "entertainment",
+   "color": "#003791",
    "aliases": [
     "PLAYSTATION",
     "SONY INTERACTIVE"
@@ -2769,6 +2901,7 @@
    "id": "epicgames",
    "name": "Epic Games",
    "category": "entertainment",
+   "color": "#313131",
    "aliases": [
     "EPIC GAMES"
    ],
@@ -2858,6 +2991,7 @@
    "id": "cultfit",
    "name": "Cult.fit",
    "category": "entertainment",
+   "color": "#F6C400",
    "aliases": [
     "CULT FIT",
     "CULTFIT",
@@ -2872,6 +3006,7 @@
    "id": "irctc",
    "name": "IRCTC",
    "category": "travel",
+   "color": "#1E3C72",
    "aliases": [
     "IRCTC",
     "INDIAN RAILWAY",
@@ -2885,6 +3020,7 @@
    "id": "makemytrip",
    "name": "MakeMyTrip",
    "category": "travel",
+   "color": "#EB2226",
    "aliases": [
     "MAKEMYTRIP",
     "MAKE MY TRIP",
@@ -2898,6 +3034,7 @@
    "id": "goibibo",
    "name": "Goibibo",
    "category": "travel",
+   "color": "#EC5B24",
    "aliases": [
     "GOIBIBO"
    ],
@@ -2909,6 +3046,7 @@
    "id": "cleartrip",
    "name": "Cleartrip",
    "category": "travel",
+   "color": "#F2692B",
    "aliases": [
     "CLEARTRIP"
    ],
@@ -2920,6 +3058,7 @@
    "id": "yatra",
    "name": "Yatra",
    "category": "travel",
+   "color": "#E53935",
    "aliases": [
     "YATRA",
     "YATRA ONLINE"
@@ -2932,6 +3071,7 @@
    "id": "easemytrip",
    "name": "EaseMyTrip",
    "category": "travel",
+   "color": "#00A1E4",
    "aliases": [
     "EASEMYTRIP",
     "EASE MY TRIP"
@@ -2944,6 +3084,7 @@
    "id": "ixigo",
    "name": "ixigo",
    "category": "travel",
+   "color": "#F26B3A",
    "aliases": [
     "IXIGO",
     "LE TRAVENUES"
@@ -2956,6 +3097,7 @@
    "id": "redbus",
    "name": "redBus",
    "category": "travel",
+   "color": "#D84E55",
    "aliases": [
     "REDBUS",
     "RED BUS"
@@ -2968,6 +3110,7 @@
    "id": "abhibus",
    "name": "AbhiBus",
    "category": "travel",
+   "color": "#F16521",
    "aliases": [
     "ABHIBUS"
    ],
@@ -3012,6 +3155,7 @@
    "id": "indigo",
    "name": "IndiGo",
    "category": "travel",
+   "color": "#1B0088",
    "aliases": [
     "INDIGO",
     "INTERGLOBE AVIATION"
@@ -3025,6 +3169,7 @@
    "id": "airindia",
    "name": "Air India",
    "category": "travel",
+   "color": "#D71920",
    "aliases": [
     "AIR INDIA",
     "AIRINDIA",
@@ -3038,6 +3183,7 @@
    "id": "spicejet",
    "name": "SpiceJet",
    "category": "travel",
+   "color": "#D9202C",
    "aliases": [
     "SPICEJET",
     "SPICE JET"
@@ -3050,6 +3196,7 @@
    "id": "akasa",
    "name": "Akasa Air",
    "category": "travel",
+   "color": "#FF6200",
    "aliases": [
     "AKASA AIR",
     "AKASA"
@@ -3063,6 +3210,7 @@
    "id": "vistara",
    "name": "Vistara",
    "category": "travel",
+   "color": "#4B1D3F",
    "aliases": [
     "VISTARA"
    ],
@@ -3074,6 +3222,7 @@
    "id": "airasia",
    "name": "AirAsia",
    "category": "travel",
+   "color": "#FF0000",
    "aliases": [
     "AIRASIA",
     "AIR ASIA"
@@ -3086,6 +3235,7 @@
    "id": "oyo",
    "name": "OYO",
    "category": "travel",
+   "color": "#EE2E24",
    "aliases": [
     "OYO",
     "OYO ROOMS"
@@ -3098,6 +3248,7 @@
    "id": "airbnb",
    "name": "Airbnb",
    "category": "travel",
+   "color": "#FF5A5F",
    "aliases": [
     "AIRBNB"
    ],
@@ -3109,6 +3260,7 @@
    "id": "booking",
    "name": "Booking.com",
    "category": "travel",
+   "color": "#003580",
    "aliases": [
     "BOOKING COM",
     "BOOKINGCOM"
@@ -3121,6 +3273,7 @@
    "id": "agoda",
    "name": "Agoda",
    "category": "travel",
+   "color": "#5392F9",
    "aliases": [
     "AGODA"
    ],
@@ -3132,6 +3285,7 @@
    "id": "tajhotels",
    "name": "Taj Hotels",
    "category": "travel",
+   "color": "#B08D57",
    "aliases": [
     "TAJ HOTELS",
     "INDIAN HOTELS COMPANY"
@@ -3213,6 +3367,7 @@
    "id": "apollo",
    "name": "Apollo",
    "category": "health",
+   "color": "#00A650",
    "aliases": [
     "APOLLO",
     "APOLLO PHARMACY",
@@ -3229,6 +3384,7 @@
    "id": "onemg",
    "name": "Tata 1mg",
    "category": "health",
+   "color": "#FF6F61",
    "aliases": [
     "1MG",
     "TATA 1MG",
@@ -3244,6 +3400,7 @@
    "id": "pharmeasy",
    "name": "PharmEasy",
    "category": "health",
+   "color": "#10847E",
    "aliases": [
     "PHARMEASY",
     "PHARM EASY",
@@ -3257,6 +3414,7 @@
    "id": "netmeds",
    "name": "Netmeds",
    "category": "health",
+   "color": "#00A859",
    "aliases": [
     "NETMEDS"
    ],
@@ -3280,6 +3438,7 @@
    "id": "practo",
    "name": "Practo",
    "category": "health",
+   "color": "#14BEF0",
    "aliases": [
     "PRACTO"
    ],
@@ -3360,6 +3519,7 @@
    "id": "fortis",
    "name": "Fortis",
    "category": "health",
+   "color": "#0072BC",
    "aliases": [
     "FORTIS",
     "FORTIS HEALTHCARE"
@@ -3475,6 +3635,7 @@
    "id": "groww",
    "name": "Groww",
    "category": "investments",
+   "color": "#5367FF",
    "aliases": [
     "GROWW",
     "GROWW INVEST",
@@ -3488,6 +3649,7 @@
    "id": "zerodha",
    "name": "Zerodha",
    "category": "investments",
+   "color": "#387ED1",
    "aliases": [
     "ZERODHA",
     "ZERODHA BROKING",
@@ -3501,6 +3663,7 @@
    "id": "upstox",
    "name": "Upstox",
    "category": "investments",
+   "color": "#5C2D91",
    "aliases": [
     "UPSTOX",
     "RKSV SECURITIES"
@@ -3513,6 +3676,7 @@
    "id": "angelone",
    "name": "Angel One",
    "category": "investments",
+   "color": "#1B1464",
    "aliases": [
     "ANGEL ONE",
     "ANGEL BROKING"
@@ -3526,6 +3690,7 @@
    "id": "paytmmoney",
    "name": "Paytm Money",
    "category": "investments",
+   "color": "#00B9F1",
    "aliases": [
     "PAYTM MONEY"
    ],
@@ -3537,6 +3702,7 @@
    "id": "kuvera",
    "name": "Kuvera",
    "category": "investments",
+   "color": "#00B7F1",
    "aliases": [
     "KUVERA"
    ],
@@ -3548,6 +3714,7 @@
    "id": "indmoney",
    "name": "INDmoney",
    "category": "investments",
+   "color": "#1A4B8F",
    "aliases": [
     "INDMONEY",
     "IND MONEY",
@@ -3561,6 +3728,7 @@
    "id": "smallcase",
    "name": "smallcase",
    "category": "investments",
+   "color": "#2D7FF9",
    "aliases": [
     "SMALLCASE"
    ],
@@ -3572,6 +3740,7 @@
    "id": "dhan",
    "name": "Dhan",
    "category": "investments",
+   "color": "#0B66FF",
    "aliases": [
     "DHAN",
     "RAISE SECURITIES"
@@ -3791,6 +3960,7 @@
    "id": "lic",
    "name": "LIC",
    "category": "other",
+   "color": "#FFC20E",
    "aliases": [
     "LIC",
     "LIC OF INDIA",
@@ -3806,6 +3976,7 @@
    "id": "hdfclife",
    "name": "HDFC Life",
    "category": "other",
+   "color": "#004C8F",
    "aliases": [
     "HDFC LIFE"
    ],
@@ -3817,6 +3988,7 @@
    "id": "icicipru",
    "name": "ICICI Prudential Life",
    "category": "other",
+   "color": "#F37021",
    "aliases": [
     "ICICI PRUDENTIAL",
     "ICICI PRU"
@@ -3829,6 +4001,7 @@
    "id": "sbilife",
    "name": "SBI Life",
    "category": "other",
+   "color": "#1C69B0",
    "aliases": [
     "SBI LIFE"
    ],
@@ -3874,6 +4047,7 @@
    "id": "starhealth",
    "name": "Star Health",
    "category": "health",
+   "color": "#1B5E9B",
    "aliases": [
     "STAR HEALTH"
    ],
@@ -3909,6 +4083,7 @@
    "id": "acko",
    "name": "Acko",
    "category": "other",
+   "color": "#6B3FA0",
    "aliases": [
     "ACKO"
    ],
@@ -3921,6 +4096,7 @@
    "id": "digit",
    "name": "Digit Insurance",
    "category": "other",
+   "color": "#FF6600",
    "aliases": [
     "GO DIGIT",
     "DIGIT INSURANCE"
@@ -3933,6 +4109,7 @@
    "id": "policybazaar",
    "name": "PolicyBazaar",
    "category": "other",
+   "color": "#0B6BD3",
    "aliases": [
     "POLICYBAZAAR",
     "POLICY BAZAAR",
@@ -3999,6 +4176,7 @@
    "id": "cred",
    "name": "CRED",
    "category": "other",
+   "color": "#1A1A1A",
    "aliases": [
     "CRED",
     "CRED CLUB",
@@ -4014,6 +4192,7 @@
    "id": "slice",
    "name": "Slice",
    "category": "other",
+   "color": "#6A4DF4",
    "aliases": [
     "SLICE SMALL FINANCE BANK",
     "SLICE SMALL FINANCE",
@@ -4028,6 +4207,7 @@
    "id": "hdfccc",
    "name": "HDFC Credit Card",
    "category": "other",
+   "color": "#004C8F",
    "aliases": [
     "HDFC CREDIT CARD",
     "HDFC CARD"
@@ -4063,6 +4243,7 @@
    "id": "onecard",
    "name": "OneCard",
    "category": "other",
+   "color": "#1A1A1A",
    "aliases": [
     "ONECARD",
     "ONE CARD",
@@ -4077,6 +4258,7 @@
    "id": "sbicard",
    "name": "SBI Card",
    "category": "other",
+   "color": "#1C69B0",
    "aliases": [
     "SBI CARD",
     "SBI CARDS",
@@ -4092,6 +4274,7 @@
    "id": "iciccc",
    "name": "ICICI Credit Card",
    "category": "other",
+   "color": "#F37021",
    "aliases": [
     "ICICI CREDIT CARD",
     "ICICI CARD"
@@ -4105,6 +4288,7 @@
    "id": "axiscc",
    "name": "Axis Credit Card",
    "category": "other",
+   "color": "#97144D",
    "aliases": [
     "AXIS CREDIT CARD",
     "AXIS CARD"
@@ -4118,6 +4302,7 @@
    "id": "amexcc",
    "name": "American Express",
    "category": "other",
+   "color": "#006FCF",
    "aliases": [
     "AMERICAN EXPRESS",
     "AMEX"
@@ -4131,6 +4316,7 @@
    "id": "kotakcc",
    "name": "Kotak Credit Card",
    "category": "other",
+   "color": "#ED1C24",
    "aliases": [
     "KOTAK CREDIT CARD",
     "KOTAK CARD"
@@ -4144,6 +4330,7 @@
    "id": "dunzo",
    "name": "Dunzo",
    "category": "other",
+   "color": "#00D290",
    "aliases": [
     "DUNZO"
    ],
@@ -4179,6 +4366,7 @@
    "id": "delhivery",
    "name": "Delhivery",
    "category": "other",
+   "color": "#D6232A",
    "aliases": [
     "DELHIVERY"
    ],
@@ -4190,6 +4378,7 @@
    "id": "bluedart",
    "name": "Blue Dart",
    "category": "other",
+   "color": "#0054A6",
    "aliases": [
     "BLUE DART",
     "BLUEDART"
@@ -4213,6 +4402,7 @@
    "id": "olx",
    "name": "OLX",
    "category": "shopping",
+   "color": "#3A77FF",
    "aliases": [
     "OLX"
    ],
@@ -4235,6 +4425,7 @@
    "id": "cars24",
    "name": "Cars24",
    "category": "transport",
+   "color": "#4A2C82",
    "aliases": [
     "CARS24"
    ],
@@ -4246,6 +4437,7 @@
    "id": "cardekho",
    "name": "CarDekho",
    "category": "transport",
+   "color": "#E8002D",
    "aliases": [
     "CARDEKHO"
    ],
@@ -4257,6 +4449,7 @@
    "id": "spinny",
    "name": "Spinny",
    "category": "transport",
+   "color": "#2B2B88",
    "aliases": [
     "SPINNY"
    ],
@@ -4268,6 +4461,7 @@
    "id": "zoomcar",
    "name": "Zoomcar",
    "category": "transport",
+   "color": "#0EBB6F",
    "aliases": [
     "ZOOMCAR"
    ],

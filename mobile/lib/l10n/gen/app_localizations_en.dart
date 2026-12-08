@@ -249,6 +249,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txnSourceValue => 'Bank SMS, read on this phone';
 
   @override
+  String payeeFromAccount(String bank, String last4) {
+    return 'From your $bank account ••$last4';
+  }
+
+  @override
+  String payeeFromAccountNoDigits(String bank) {
+    return 'From your $bank account';
+  }
+
+  @override
+  String payeeToAccount(String bank, String last4) {
+    return 'To your $bank account ••$last4';
+  }
+
+  @override
+  String payeeToAccountNoDigits(String bank) {
+    return 'To your $bank account';
+  }
+
+  @override
+  String payeeCardBill(String bank) {
+    return '$bank credit card bill';
+  }
+
+  @override
+  String payeeMethodUpi(String bank) {
+    return 'UPI payment · $bank';
+  }
+
+  @override
+  String payeeMethodCard(String bank) {
+    return 'Card payment · $bank';
+  }
+
+  @override
+  String payeeMethodOther(String bank) {
+    return 'Payment · $bank';
+  }
+
+  @override
+  String get smsViewOriginal => 'View original SMS';
+
+  @override
+  String get smsSheetTitle => 'Original SMS';
+
+  @override
+  String get smsSender => 'From';
+
+  @override
+  String get smsReceived => 'Received';
+
+  @override
+  String get smsGone => 'This message is no longer in your inbox';
+
+  @override
+  String get smsNote =>
+      'Read from your phone just now. Fincy doesn\'t keep a copy.';
+
+  @override
   String txnPayeeThisMonth(String payee) {
     return '$payee this month';
   }

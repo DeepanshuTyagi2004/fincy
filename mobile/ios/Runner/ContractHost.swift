@@ -43,6 +43,11 @@ final class ContractHost: FincyHostApi {
 
   func consumeLaunchRoute() throws -> String? { ScanLaunchFlag.consume() }
 
+  /// There is no inbox to read on iOS.
+  func readSmsBody(inboxId: Int64, receivedAtMillis: Int64) throws -> SmsBodyMsg {
+    SmsBodyMsg(body: nil, sender: nil, found: false)
+  }
+
   func inboxPageBefore(beforeId: Int64?, limit: Int64) throws -> InboxPageMsg { emptyPage() }
 
   func inboxPageAfter(afterId: Int64, limit: Int64) throws -> InboxPageMsg { emptyPage() }

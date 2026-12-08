@@ -116,6 +116,15 @@ class FakeHostApi extends FincyHostApi {
     }
   }
 
+  /// What [readSmsBody] answers, by inbox id; a missing id is not found.
+  final bodies = <int, SmsBodyMsg>{};
+
+  @override
+  Future<SmsBodyMsg> readSmsBody(int inboxId, int receivedAtMillis) async {
+    calls.add('read-body');
+    return bodies[inboxId] ?? SmsBodyMsg(found: false);
+  }
+
   @override
   Future<List<UpiAppMsg>> listUpiApps() async {
     if (upiListFails) throw PlatformException(code: 'upi-list-failed');

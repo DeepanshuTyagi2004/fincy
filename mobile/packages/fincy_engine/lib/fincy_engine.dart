@@ -2,8 +2,16 @@ export 'src/budgets/budgets.dart' show Budget, BudgetUsage;
 export 'src/domain/accounts.dart' show sameAccount;
 export 'src/domain/money.dart' show Paise;
 export 'src/domain/transaction.dart' show Direction, LedgerClass, PaymentMethod;
+export 'src/domain/payee_label.dart'
+    show PayeeLabel, PayeeLabelKind, TransferPeer;
 export 'src/engine.dart'
-    show FincyEngine, IngestReport, LedgerEntry, MonthSummary, manualBank;
+    show
+        FincyEngine,
+        IngestReport,
+        LedgerEntry,
+        MonthSummary,
+        SourceSmsRef,
+        manualBank;
 export 'src/classify/classifier.dart' show CategorySource;
 export 'src/classify/transfers.dart' show TransferKind;
 export 'src/ingest/incoming_sms.dart' show IncomingSms;
