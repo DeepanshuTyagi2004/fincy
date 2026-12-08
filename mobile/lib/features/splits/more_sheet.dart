@@ -10,11 +10,13 @@ enum MoreAction { changeCategory, split, markTransfer, notTransfer, looksRight }
 /// The transaction "More" action list (a sheet: decision #75 keeps it one).
 /// Resolves with the chosen action, or null when dismissed.
 /// A [transfer] offers "Not a self-transfer", any other payment offers "Mark
-/// as self-transfer"; [unsure] adds "Looks right".
+/// as self-transfer"; [unsure] adds "Looks right", or [looksRightLabel]
+/// when given (a held guess confirms in words about its direction).
 Future<MoreAction?> showMoreSheet(
   BuildContext context, {
   required bool transfer,
   required bool unsure,
+  String? looksRightLabel,
 }) {
   final l10n = AppLocalizations.of(context);
   return showFincyBottomSheet<MoreAction>(
@@ -42,7 +44,7 @@ Future<MoreAction?> showMoreSheet(
         if (unsure)
           ListRow(
             icon: Icons.check_circle_outline_rounded,
-            title: l10n.txnLooksRight,
+            title: looksRightLabel ?? l10n.txnLooksRight,
             onTap: () => Navigator.of(sheet).pop(MoreAction.looksRight),
           ),
       ],

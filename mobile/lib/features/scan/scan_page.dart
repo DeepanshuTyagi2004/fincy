@@ -117,32 +117,41 @@ class _ScannerState extends ConsumerState<_Scanner> {
 
   Future<void> _onCode(String raw) async {
     if (_busy || _isRepeat(raw)) return;
-    final qr = parseUpiQr(raw);
-    if (qr == null) {
-      _say(AppLocalizations.of(context).scanNotUpi);
-      return;
-    }
     _busy = true;
     try {
-      await _handOff(qr);
+      final qr = parseUpiQr(raw);
+      if (qr == null) {
+        _say(AppLocalizations.of(context).scanNotUpi);
+      } else {
+        await _handOff(qr);
+      }
+    } on Object {
+      // Whatever went wrong, the user gets an answer rather than silence.
+      if (mounted) _say(AppLocalizations.of(context).scanNotUpi);
     } finally {
       _busy = false;
     }
   }
 
+  /// Opens the UPI app at once; the scan is stored alongside, never waited
+  /// for, so a slow store cannot hold the payment up.
   Future<void> _handOff(UpiQr qr) async {
-    try {
-      await ref.read(engineProvider).recordScan(qr);
-    } on Object {
-      // The scan only helps to categorise the SMS later; a failure to keep it
-      // must not stop the payment.
-    }
+    unawaited(_remember(qr));
     final opened = await ref.read(upiHandoffProvider).open(qr.uri);
     if (!mounted) return;
     if (opened) {
       _close();
     } else {
       _say(AppLocalizations.of(context).scanNoUpiApp);
+    }
+  }
+
+  Future<void> _remember(UpiQr qr) async {
+    try {
+      await ref.read(engineProvider).recordScan(qr);
+    } on Object {
+      // The scan only helps to categorise the SMS later; a failure to keep it
+      // must not stop the payment.
     }
   }
 

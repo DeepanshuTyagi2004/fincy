@@ -59,6 +59,9 @@ class FakeHostApi extends FincyHostApi {
   OpenUpiResultMsg upiResult = OpenUpiResultMsg.opened;
   final upiUris = <String>[];
 
+  /// Makes [openUpiPayment] throw.
+  bool upiFails = false;
+
   /// The pending launch route; [consumeLaunchRoute] hands it out once.
   String? launchRoute;
 
@@ -106,6 +109,7 @@ class FakeHostApi extends FincyHostApi {
   @override
   Future<OpenUpiResultMsg> openUpiPayment(String uri) async {
     upiUris.add(uri);
+    if (upiFails) throw PlatformException(code: 'upi-failed');
     return upiResult;
   }
 

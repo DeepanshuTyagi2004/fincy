@@ -3317,6 +3317,15 @@
       }
     }
   },
+  "txnWhyScan": "From your scan · {category}",
+  "@txnWhyScan": {
+    "description": "Detail: why the category, from the QR the user scanned before paying.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "txnWhyRule": "Your rule",
   "@txnWhyRule": {
     "description": "Detail: why the category, from the user rule."

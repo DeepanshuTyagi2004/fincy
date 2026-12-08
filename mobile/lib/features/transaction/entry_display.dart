@@ -52,6 +52,7 @@ extension EntryDisplay on LedgerEntry {
   String? whyCategory(AppLocalizations l10n, {PatternCandidate? pattern}) {
     return switch (categorySource) {
       CategorySource.userRule => l10n.txnWhyRule,
+      CategorySource.scan => l10n.txnWhyScan(categoryLabel(l10n, category)),
       CategorySource.merchant when merchantName != null => l10n.txnWhyMerchant(
         merchantName!,
         categoryLabel(l10n, category),

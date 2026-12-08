@@ -2851,6 +2851,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String txnWhyScan(String category) {
+    return 'From your scan · $category';
+  }
+
+  @override
   String get txnWhyRule => 'Your rule';
 
   @override

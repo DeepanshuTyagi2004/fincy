@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:fincy/features/scan/mobile_scanner_camera.dart';
 import 'package:fincy/features/scan/scan_camera.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker_android/image_picker_android.dart';
@@ -159,6 +160,33 @@ void main() {
       expect(bad.existsSync(), isFalse);
     },
   );
+
+  test('a copy that cannot be deleted never hides the result', () async {
+    final root = Directory.systemTemp.createTempSync('stuck');
+    addTearDown(() {
+      Process.runSync('chmod', ['-R', '755', root.path]);
+      root.deleteSync(recursive: true);
+    });
+    final folder = Directory('${root.path}/a')..createSync();
+    final copy = File('${folder.path}/qr.png')..writeAsBytesSync([1]);
+    Process.runSync('chmod', ['555', folder.path]);
+    scanner.analyzed = const BarcodeCapture(barcodes: [_qr]);
+    picker.picked = XFile(copy.path);
+    expect(await camera.pickFromGallery(), ['upi://pay?pa=a@b']);
+    expect(copy.existsSync(), isTrue);
+  });
+
+  test('on iOS the copy goes but its folder stays', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final root = Directory.systemTemp.createTempSync('ios');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final copy = File('${root.path}/qr.png')..writeAsBytesSync([1]);
+    picker.picked = XFile(copy.path);
+    await camera.pickFromGallery();
+    expect(copy.existsSync(), isFalse);
+    expect(root.existsSync(), isTrue);
+  });
 
   test('the provider builds the real camera and frees it with the screen', () {
     final container = ProviderContainer();

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/key_store.dart';
@@ -75,12 +77,22 @@ Future<void> _go(WidgetTester tester, String route) async {
   await tester.pumpAndSettle();
 }
 
+/// Lets database work started inside the test's fake-async zone finish: real
+/// waits alternate with pumps, as each step is queued in the one zone and
+/// runs in the other.
+Future<void> _workThrough(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump();
+  }
+}
+
 /// Plays [raw] on the camera and lets the real database work finish.
 Future<void> _see(WidgetTester tester, FakeScanCamera cam, String raw) async {
   cam.emit(raw);
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 50)),
-  );
+  await _workThrough(tester);
   await tester.pumpAndSettle();
 }
 
@@ -108,7 +120,10 @@ void main() {
       expect(find.byType(ScanPage), findsOneWidget);
       await _see(tester, cam, _upi);
       expect(host.upiUris, [_upi]);
-      // The scan is remembered: the matching payment takes its category.
+      // The scan is remembered: the next classify gives the payment its
+      // category.
+      await tester.runAsync(engine.reclassify);
+      await _workThrough(tester);
       final entry = (await tester.runAsync(
         () => engine.watchLedger().first,
       ))!.single;
@@ -116,6 +131,56 @@ void main() {
       // Nothing under the scanner: closing it goes Home.
       expect(find.byType(HomePage), findsOneWidget);
       expect(find.byType(ScanPage), findsNothing);
+    });
+
+    shellTest('the UPI app opens even while the scan store is busy', (
+      tester,
+    ) async {
+      final engine = await openEngine(
+        tester,
+        messages: [
+          fixtureSms('kotak_upi_debit', receivedAt: DateTime.now().toUtc()),
+        ],
+      );
+      final cam = FakeScanCamera();
+      final host = FakeHostApi();
+      await pumpFlow(
+        tester,
+        initial: const Ready(),
+        host: host,
+        engine: engine,
+        overrides: [scanCameraProvider.overrideWith((ref) => cam)],
+      );
+      await _go(tester, Routes.scan);
+      // A transaction that never ends holds every other statement back.
+      late Completer<void> release;
+      await tester.runAsync(() async {
+        release = Completer<void>();
+        unawaited(engine.database.transaction(() => release.future));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      });
+      await _see(tester, cam, _upi);
+      expect(host.upiUris, [_upi]);
+      expect(find.byType(ScanPage), findsNothing);
+      // Once the store is free the scan lands and a classify matches it.
+      release.complete();
+      await _workThrough(tester);
+      await tester.runAsync(engine.reclassify);
+      await _workThrough(tester);
+      final rows = (await tester.runAsync(
+        () => engine.database
+            .customSelect('SELECT matched_txn_id FROM scan_intents')
+            .get(),
+      ))!;
+      expect(rows.single.read<int?>('matched_txn_id'), isNotNull);
+    });
+
+    shellTest('a hand-off that throws still answers the user', (tester) async {
+      final r = await _open(tester, route: Routes.scan);
+      r.host.upiFails = true;
+      await _see(tester, r.camera, _upi);
+      expect(find.text("This isn't a UPI QR"), findsOneWidget);
+      expect(find.byType(ScanPage), findsOneWidget);
     });
 
     shellTest('a code seen again within 3 s is handled once', (tester) async {

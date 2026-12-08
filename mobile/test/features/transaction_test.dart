@@ -674,6 +674,19 @@ void main() {
         expect(await _decisions(tester, engine), ['1:looksRight=true']);
       });
 
+      shellTest('a held guess confirms in the More sheet in words', (
+        tester,
+      ) async {
+        final engine = await _open(tester, [
+          entry(ledgerClass: LedgerClass.needsReview, unsure: true),
+        ]);
+        await _openMore(tester);
+        expect(find.text('Looks right'), findsNothing);
+        await tester.tap(find.text('Yes, I spent this').last);
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), ['1:looksRight=true']);
+      });
+
       shellTest('a confirmed payment is no longer unsure', (tester) async {
         await _open(tester, [entry(unsure: true, looksRight: true)]);
         expect(find.text("Fincy isn't sure it read this right"), findsNothing);
@@ -707,6 +720,15 @@ void main() {
           ),
         ]);
         expect(find.text('Swiggy · Food'), findsOneWidget);
+      });
+
+      shellTest('the detail says a category came from the scan', (
+        tester,
+      ) async {
+        await _open(tester, [
+          entry(category: 'groceries', categorySource: CategorySource.scan),
+        ]);
+        expect(find.text('From your scan · Groceries'), findsOneWidget);
       });
 
       shellTest('the detail names the pattern behind the category', (

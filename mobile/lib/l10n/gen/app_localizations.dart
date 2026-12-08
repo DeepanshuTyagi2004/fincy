@@ -4918,6 +4918,12 @@ abstract class AppLocalizations {
   /// **'Matches your {pattern}'**
   String txnWhyPattern(String pattern);
 
+  /// Detail: why the category, from the QR the user scanned before paying.
+  ///
+  /// In en, this message translates to:
+  /// **'From your scan · {category}'**
+  String txnWhyScan(String category);
+
   /// Detail: why the category, from the user rule.
   ///
   /// In en, this message translates to:

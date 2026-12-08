@@ -10,7 +10,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'scan_camera.dart';
 
 /// [ScanCamera] over the `mobile_scanner` plugin (CameraX and the bundled
-/// on-device ML Kit model on Android, Vision on iOS: no network) and the
+/// on-device ML Kit model on Android, Vision on iOS; pictures are never sent
+/// anywhere, though the ML Kit SDK reports diagnostics) and the
 /// Android system photo picker (no storage permission; the chosen picture is
 /// read on the phone and deleted right after). The camera permission is asked
 /// by the plugin when the preview first starts.
@@ -63,13 +64,20 @@ class MobileScannerCamera implements ScanCamera {
     }
   }
 
-  /// The picker copies the picture into the app cache as
-  /// `{cache}/{uuid}/{file}`: remove the copy and its folder once read.
+  /// Removes the picker's copy once read. On Android it sits in the app cache
+  /// as `{cache}/{uuid}/{file}`, so its empty folder goes too. On iOS the
+  /// picker writes straight into the temporary directory, which must stay.
+  /// A failed delete never replaces the scan result.
   void _deletePicked(String path) {
-    final file = File(path);
-    if (file.existsSync()) file.deleteSync();
-    final folder = file.parent;
-    if (folder.existsSync() && folder.listSync().isEmpty) folder.deleteSync();
+    try {
+      final file = File(path);
+      if (file.existsSync()) file.deleteSync();
+      if (defaultTargetPlatform != TargetPlatform.android) return;
+      final folder = file.parent;
+      if (folder.existsSync() && folder.listSync().isEmpty) folder.deleteSync();
+    } on FileSystemException {
+      // The copy is in the app's own cache; the system clears it in time.
+    }
   }
 
   @override

@@ -155,6 +155,9 @@ extension on TransactionPage {
       context,
       transfer: found.isTransfer,
       unsure: found.showsUnsure,
+      looksRightLabel: found.isHeldGuess
+          ? _heldConfirmLabel(AppLocalizations.of(context), found)
+          : null,
     );
     if (!context.mounted || action == null) return;
     switch (action) {
