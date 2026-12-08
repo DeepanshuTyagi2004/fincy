@@ -87,6 +87,53 @@ void main() {
       expect(e.from, 'alerts@hdfcbank.net');
     });
 
+    test('every text/plain part is joined', () {
+      Map<String, Object?> part(String text) => {
+        'mimeType': 'text/plain',
+        'body': {'data': b64(text)},
+      };
+      final json = gmailMessage(
+        'm6',
+        payload: {
+          'mimeType': 'multipart/mixed',
+          'headers': [
+            {'name': 'From', 'value': 'a@b.co'},
+          ],
+          'parts': [part('first'), part('second')],
+        },
+      );
+      expect(parse(json)!.body, 'first\nsecond');
+    });
+
+    test('the part charset is honoured', () {
+      String bodyIn(String? charset, List<int> bytes) {
+        final json = gmailMessage(
+          'm7',
+          payload: {
+            'mimeType': 'text/plain',
+            'headers': [
+              {'name': 'From', 'value': 'a@b.co'},
+              if (charset != null)
+                {
+                  'name': 'Content-Type',
+                  'value': 'text/plain; charset="$charset"',
+                },
+            ],
+            'body': {'data': base64Url.encode(bytes)},
+          },
+        );
+        return parse(json)!.body;
+      }
+
+      final latin = [0x52, 0x73, 0x20, 0xE9]; // "Rs é" in ISO-8859-1
+      expect(bodyIn('iso-8859-1', latin), 'Rs é');
+      expect(bodyIn('ISO-8859-1', latin), 'Rs é');
+      expect(bodyIn('windows-1252', latin), 'Rs é');
+      expect(bodyIn('utf-8', utf8.encode('Rs ₹')), 'Rs ₹');
+      expect(bodyIn('x-unknown', utf8.encode('Rs ₹')), 'Rs ₹');
+      expect(bodyIn(null, utf8.encode('Rs ₹')), 'Rs ₹');
+    });
+
     test('a single-part message and a padded body decode', () {
       final data = base64Url.encode(utf8.encode('one part ₹'));
       final json = gmailMessage(
@@ -165,20 +212,34 @@ void main() {
       expect(page.ids, isEmpty);
     });
 
-    test('401 and a non-rate 403 mean the token is refused', () async {
+    test('401 and a plain 403 mean the token is refused', () async {
       final gmail = FakeGmail();
       await expectLater(
         clientFor(gmail).list('bad', 'q'),
         throwsA(isA<GmailAuthError>()),
       );
-      gmail.override = (_) => http.Response(
-        '{"error":{"errors":[{"reason":"insufficientPermissions"}]}}',
-        403,
-      );
+      gmail.override = (_) =>
+          http.Response('{"error":{"errors":[{"reason":"forbidden"}]}}', 403);
       await expectLater(
         clientFor(gmail).get('tok', 'a'),
         throwsA(isA<GmailAuthError>()),
       );
+    });
+
+    test('a disabled API or missing scope is a config error', () async {
+      final gmail = FakeGmail();
+      for (final reason in ['accessNotConfigured', 'insufficientPermissions']) {
+        gmail.override = (_) =>
+            http.Response('{"error":{"errors":[{"reason":"$reason"}]}}', 403);
+        await expectLater(
+          clientFor(gmail).list('tok', 'q'),
+          throwsA(isA<GmailConfigError>()),
+        );
+      }
+    });
+
+    test('a message deleted since the list is skipped', () async {
+      expect(await clientFor(FakeGmail()).get('tok', 'gone'), isNull);
     });
 
     test('429 backs off then stops', () async {

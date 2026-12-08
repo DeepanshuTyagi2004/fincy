@@ -13,6 +13,13 @@ class GmailAuthError implements Exception {
   const GmailAuthError();
 }
 
+/// Gmail answers, but the project cannot use it: the Gmail API is off in the
+/// Google Cloud project, or the grant lacks the scope. Reconnecting does not
+/// help.
+class GmailConfigError implements Exception {
+  const GmailConfigError();
+}
+
 /// The phone could not reach Gmail.
 class GmailOffline implements Exception {
   const GmailOffline();
@@ -72,7 +79,7 @@ class GmailClient {
         'pageToken': ?pageToken,
       },
     );
-    final json = await _getJson(uri, token);
+    final json = (await _getJson(uri, token))!;
     final messages = json['messages'] as List<Object?>? ?? const [];
     return GmailPage([
       for (final m in messages) (m! as Map<String, Object?>)['id']! as String,
@@ -85,10 +92,16 @@ class GmailClient {
     final uri = Uri.parse(
       '$_base/${Uri.encodeComponent(id)}',
     ).replace(queryParameters: {'format': 'full'});
-    return parseGmailMessage(await _getJson(uri, token));
+    final json = await _getJson(uri, token, missingOk: true);
+    return json == null ? null : parseGmailMessage(json);
   }
 
-  Future<Map<String, Object?>> _getJson(Uri uri, String token) async {
+  /// The JSON body. With [missingOk] a 404 gives null (a deleted message).
+  Future<Map<String, Object?>?> _getJson(
+    Uri uri,
+    String token, {
+    bool missingOk = false,
+  }) async {
     for (var attempt = 0; ; attempt++) {
       final http.Response res;
       try {
@@ -108,6 +121,10 @@ class GmailClient {
         await _delay(gmailBackoff[attempt]);
         continue;
       }
+      if (res.statusCode == 404 && missingOk) return null;
+      if (res.statusCode == 403 && _configProblem(res)) {
+        throw const GmailConfigError();
+      }
       if (res.statusCode == 401 || res.statusCode == 403) {
         throw const GmailAuthError();
       }
@@ -122,6 +139,11 @@ bool _rateLimited(http.Response res) {
   if (res.statusCode != 403) return false;
   return res.body.contains('ateLimitExceeded');
 }
+
+/// A 403 that no re-consent fixes: the API is disabled or the scope missing.
+bool _configProblem(http.Response res) =>
+    res.body.contains('accessNotConfigured') ||
+    res.body.contains('insufficientPermissions');
 
 /// Turns a `messages.get?format=full` body into an [IncomingEmail].
 IncomingEmail? parseGmailMessage(Map<String, Object?> json) {
@@ -159,18 +181,18 @@ String fromAddress(String header) {
   return (m == null ? header : m.group(1)!).trim().toLowerCase();
 }
 
-/// The readable body: `text/plain` when any part has text, else the first
+/// The readable body: every `text/plain` part joined when any has text, else the first
 /// `text/html` part converted to text.
 String? _bodyText(Map<String, Object?> payload) {
-  String? plain;
+  final plains = <String>[];
   String? html;
   void walk(Map<String, Object?> part) {
     final type = (part['mimeType'] as String? ?? '').toLowerCase();
     final attachment = (part['filename'] as String? ?? '').isNotEmpty;
     final data = (part['body'] as Map<String, Object?>?)?['data'];
     if (!attachment && data is String && data.isNotEmpty) {
-      if (type == 'text/plain') plain ??= _decode(data);
-      if (type == 'text/html') html ??= _decode(data);
+      if (type == 'text/plain') plains.add(_decode(data, _charset(part)));
+      if (type == 'text/html') html ??= _decode(data, _charset(part));
     }
     for (final child in part['parts'] as List<Object?>? ?? const []) {
       walk(child! as Map<String, Object?>);
@@ -178,15 +200,40 @@ String? _bodyText(Map<String, Object?> payload) {
   }
 
   walk(payload);
-  final p = plain;
-  if (p != null && p.trim().isNotEmpty) return p;
+  final p = plains.join('\n');
+  if (p.trim().isNotEmpty) return p;
   final h = html;
   return h == null ? null : htmlToText(h);
 }
 
-/// Base64url without or with padding, as UTF-8.
-String _decode(String data) =>
-    utf8.decode(base64Url.decode(base64.normalize(data)), allowMalformed: true);
+final _charsetParam = RegExp(
+  r'charset\s*=\s*"?([^";\s]+)',
+  caseSensitive: false,
+);
+
+/// The `charset` of a part's Content-Type header, lower-case, or null.
+String? _charset(Map<String, Object?> part) {
+  for (final h in part['headers'] as List<Object?>? ?? const []) {
+    final m = h! as Map<String, Object?>;
+    if ((m['name'] as String? ?? '').toLowerCase() == 'content-type') {
+      return _charsetParam
+          .firstMatch(m['value'] as String? ?? '')
+          ?.group(1)
+          ?.toLowerCase();
+    }
+  }
+  return null;
+}
+
+/// Base64url without or with padding, decoded with [charset]: ISO-8859-1,
+/// Latin-1 and Windows-1252 as Latin-1, anything else as UTF-8.
+String _decode(String data, String? charset) {
+  final bytes = base64Url.decode(base64.normalize(data));
+  return switch (charset) {
+    'iso-8859-1' || 'latin1' || 'windows-1252' => latin1.decode(bytes),
+    _ => utf8.decode(bytes, allowMalformed: true),
+  };
+}
 
 final _dropped = RegExp(
   r'<(script|style)\b[^>]*>.*?</\1\s*>',
