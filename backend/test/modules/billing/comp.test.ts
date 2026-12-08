@@ -29,7 +29,7 @@ async function cli(...argv: string[]) {
     out: (line) => out.push(line),
     err: (line) => err.push(line),
   });
-  return { code, out: out.join('\n'), err: err.join('\n'), json: out.length > 0 ? JSON.parse(out[0]) : null };
+  return { code, out: out.join('\n'), err: err.join('\n'), json: out[0] === undefined ? null : JSON.parse(out[0]) };
 }
 
 async function fresh() {
