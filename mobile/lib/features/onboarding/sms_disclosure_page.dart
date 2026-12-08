@@ -216,8 +216,8 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
   }
 }
 
-/// One disclosure group (shared with the notification-access disclosure): a
-/// coloured glyph, a bold heading and a sentence, on glass.
+/// One disclosure group (shared with the notification-access and Gmail
+/// disclosures): a coloured glyph, a bold heading and a sentence, on glass.
 class DisclosurePoint extends StatelessWidget {
   const DisclosurePoint(
     this.icon,

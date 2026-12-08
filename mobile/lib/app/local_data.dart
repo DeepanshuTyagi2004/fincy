@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/splits/pending_people.dart';
+import 'gmail/gmail_link.dart';
 import 'import_controller.dart';
 import 'key_store.dart';
 import 'onboarding_flag.dart';
@@ -16,9 +17,10 @@ class LocalWipeFailed implements Exception {
 }
 
 /// Erases what this phone keeps for the signed-in user: the ledger, budgets
-/// and rules (the engine), pending split people, the entitlement cache and
-/// the first-run flag. A running import is stopped first, or it would insert
-/// again after the wipe. Throws [LocalWipeFailed] when the engine fails.
+/// and rules (the engine), pending split people, the entitlement cache, the
+/// first-run flag and the Gmail link. A running import is stopped first, or
+/// it would insert again after the wipe. Throws [LocalWipeFailed] when the
+/// engine fails.
 Future<void> wipeLocalData(Ref ref) async {
   await ref.read(importControllerProvider.notifier).stop();
   try {
@@ -31,6 +33,8 @@ Future<void> wipeLocalData(Ref ref) async {
   await ref.read(entitlementControllerProvider.notifier).clear();
   await clearOnboarded(keys);
   await _wipeLegacyPendingSettle(keys);
+  // The ledger is gone: end the Gmail link too (no-op when not linked).
+  await ref.read(gmailLinkProvider).unlink(removeEmailOnly: false);
 }
 
 /// Older builds kept a person's name and amount under `pending_settle` for

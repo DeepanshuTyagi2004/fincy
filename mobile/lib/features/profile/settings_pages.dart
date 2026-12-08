@@ -22,6 +22,7 @@ import '../../widgets/pill.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import '../splits/url_opener.dart';
+import 'email_section.dart';
 import 'profile_frame.dart';
 import 'settings_extra_pages.dart';
 import 'profile_providers.dart';
@@ -35,6 +36,7 @@ abstract final class SettingsSections {
   static const plan = 'plan';
   static const statementImport = 'import';
   static const export = 'export';
+  static const email = 'email';
   static const scan = 'scan';
   static const paymentNotifications = 'payment-notifications';
   static const signOut = 'signout';
@@ -205,6 +207,7 @@ class SettingsPage extends ConsumerWidget {
               SettingsSections.statementImport,
             ),
             nav(Icons.ios_share, l10n.settingsExport, SettingsSections.export),
+            nav(Icons.mail_outline, l10n.settingsEmail, SettingsSections.email),
             // Android only: iPhone has no notification listener.
             if (ref.watch(platformProvider) == TargetPlatform.android)
               navRow(
@@ -309,6 +312,7 @@ class SettingsSectionPage extends ConsumerWidget {
       SettingsSections.plan => const _PlanSection(),
       SettingsSections.statementImport => const ImportSection(),
       SettingsSections.export => const ExportSection(),
+      SettingsSections.email => const EmailSection(),
       SettingsSections.scan => const ScanSection(),
       SettingsSections.paymentNotifications =>
         const PaymentNotificationsSection(),

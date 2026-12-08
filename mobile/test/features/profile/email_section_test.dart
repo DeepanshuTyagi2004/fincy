@@ -1,0 +1,265 @@
+import 'package:fincy/app/gmail/gmail_providers.dart';
+import 'package:fincy/app/gmail/gmail_state.dart';
+import 'package:fincy/widgets/fincy_button.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/gmail_fakes.dart';
+import '../../support/memory_key_store.dart';
+import '../../support/profile_harness.dart';
+import '../../support/shell_harness.dart';
+import '../../support/fake_api.dart';
+
+final _lastSync = DateTime.utc(2026, 12, 6, 12);
+
+class _Rig {
+  _Rig(this.engine, this.keys, this.gmail, this.auth);
+
+  final FincyEngine engine;
+  final MemoryKeyStore keys;
+  final FakeGmail gmail;
+  final FakeGmailAuthorizer auth;
+
+  ProviderContainer container(WidgetTester tester) => containerOf(tester);
+  Future<List<String>?> senders(WidgetTester tester) =>
+      tester.runAsync(() => engine.watchUserEmailSenders().first);
+
+  GmailState state(WidgetTester tester) =>
+      container(tester).read(gmailStateProvider);
+}
+
+Future<_Rig> _open(
+  WidgetTester tester, {
+  bool linked = true,
+  Size size = const Size(390, 844),
+  double textScale = 1,
+}) async {
+  final keys = MemoryKeyStore();
+  if (linked) {
+    keys.values['gmail_email'] = 'asha@example.com'.codeUnits;
+    keys.values['gmail_last_sync'] =
+        '${_lastSync.millisecondsSinceEpoch}'.codeUnits;
+  }
+  final gmail = FakeGmail();
+  final auth = FakeGmailAuthorizer();
+  final engine = await openEngine(tester);
+  await ProfileRig(FakeApi()).pump(
+    tester,
+    engine,
+    location: '/settings/email',
+    keys: keys,
+    size: size,
+    textScale: textScale,
+    overrides: [
+      gmailAuthorizerProvider.overrideWithValue(auth),
+      gmailHttpClientProvider.overrideWithValue(gmail.client),
+    ],
+  );
+  return _Rig(engine, keys, gmail, auth);
+}
+
+Finder _button(String label) => find.widgetWithText(FincyButton, label);
+
+Future<void> _real(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 100)),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('not linked', () {
+    shellTest('shows the disclosure and links', (tester) async {
+      final rig = await _open(tester, linked: false);
+      expect(
+        find.textContaining('Only bank and card alert emails'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('never leaves it'), findsOneWidget);
+      await tester.tap(_button('Link Gmail'));
+      await _real(tester);
+      expect(rig.auth.links, 1);
+      expect(rig.state(tester), isNot(isA<NotLinked>()));
+    });
+
+    shellTest('a failed link shows a message', (tester) async {
+      final rig = await _open(tester, linked: false);
+      rig.auth.linkError = StateError('x');
+      await tester.tap(_button('Link Gmail'));
+      await _real(tester);
+      expect(find.text('That did not work. Try again.'), findsOneWidget);
+    });
+  });
+
+  group('linked', () {
+    shellTest('shows the address and the last sync', (tester) async {
+      await _open(tester);
+      expect(find.text('Linked: asha@example.com'), findsOneWidget);
+      expect(find.text('Last synced 6 Dec 2026'), findsOneWidget);
+      expect(find.text('No senders added.'), findsOneWidget);
+    });
+
+    shellTest('never synced says so', (tester) async {
+      final rig = await _open(tester);
+      rig
+          .container(tester)
+          .read(gmailStateProvider.notifier)
+          .set(const Linked('asha@example.com', null));
+      await tester.pumpAndSettle();
+      expect(find.text('Not synced yet'), findsOneWidget);
+    });
+
+    shellTest('sync now runs a catch-up', (tester) async {
+      final rig = await _open(tester);
+      await tester.tap(_button('Sync now'));
+      await _real(tester);
+      expect(rig.gmail.lists, hasLength(1));
+      expect(rig.state(tester), isA<Linked>());
+    });
+
+    shellTest('syncing shows progress and disables Sync now', (tester) async {
+      final rig = await _open(tester);
+      rig
+          .container(tester)
+          .read(gmailStateProvider.notifier)
+          .set(Syncing('asha@example.com', _lastSync, 42));
+      await tester.pump();
+      expect(find.text('Reading bank emails: 42 so far'), findsOneWidget);
+      expect(tester.widget<FincyButton>(_button('Sync now')).onPressed, isNull);
+    });
+
+    shellTest('a revoked consent offers Reconnect Gmail', (tester) async {
+      final rig = await _open(tester);
+      rig
+          .container(tester)
+          .read(gmailStateProvider.notifier)
+          .set(NeedsReconnect('asha@example.com', _lastSync));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Gmail access has ended'), findsOneWidget);
+      expect(_button('Sync now'), findsNothing);
+      await tester.tap(_button('Reconnect Gmail'));
+      await _real(tester);
+      expect(rig.auth.links, 1);
+    });
+
+    shellTest('offline says it will retry', (tester) async {
+      final rig = await _open(tester);
+      rig
+          .container(tester)
+          .read(gmailStateProvider.notifier)
+          .set(Offline('asha@example.com', _lastSync));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Could not reach Gmail'), findsOneWidget);
+    });
+  });
+
+  group('senders', () {
+    shellTest('add sender validates address', (tester) async {
+      final rig = await _open(tester);
+      await tester.enterText(find.byType(TextField), 'not an address');
+      await tester.tap(find.byTooltip('Add'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Enter an address like'), findsOneWidget);
+      expect(await rig.senders(tester), isEmpty);
+
+      await tester.enterText(find.byType(TextField), 'Alerts@MyBank.com');
+      await tester.tap(find.byTooltip('Add'));
+      await _real(tester);
+      expect(find.textContaining('Enter an address like'), findsNothing);
+      expect(find.text('alerts@mybank.com'), findsOneWidget);
+      expect(await rig.senders(tester), ['alerts@mybank.com']);
+      // The new sender is read back over the whole 12 months.
+      expect(rig.keys.values['gmail_last_sync'], isNotEmpty);
+      expect(rig.gmail.lists, isNotEmpty);
+    });
+
+    shellTest('the keyboard action adds the sender too', (tester) async {
+      final rig = await _open(tester);
+      await tester.enterText(find.byType(TextField), 'a@b.co');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _real(tester);
+      expect(await rig.senders(tester), ['a@b.co']);
+    });
+
+    shellTest('remove sender', (tester) async {
+      final rig = await _open(tester);
+      await tester.runAsync(() => rig.engine.addEmailSender('a@b.co'));
+      await _real(tester);
+      expect(find.text('a@b.co'), findsOneWidget);
+      await tester.tap(find.byTooltip('Remove a@b.co'));
+      await _real(tester);
+      expect(find.text('a@b.co'), findsNothing);
+      expect(await rig.senders(tester), isEmpty);
+    });
+  });
+
+  group('unlink', () {
+    shellTest('removes email-only transactions when ticked', (tester) async {
+      final rig = await _open(tester);
+      await tester.runAsync(
+        () => rig.engine.ingestEmails([emailOf('m1', debitBody)]),
+      );
+      await tester.ensureVisible(_button('Unlink Gmail'));
+      await tester.tap(_button('Unlink Gmail'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unlink Gmail?'), findsOneWidget);
+      await tester.tap(
+        find.text('Also remove transactions found only in email'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(_button('Unlink'));
+      await _real(tester);
+      expect(rig.auth.revokes, 1);
+      expect(rig.state(tester), isA<NotLinked>());
+      expect(
+        await tester.runAsync(() => rig.engine.watchLedger().first),
+        isEmpty,
+      );
+      expect(_button('Link Gmail'), findsOneWidget);
+    });
+
+    shellTest('keeps transactions by default', (tester) async {
+      final rig = await _open(tester);
+      await tester.runAsync(
+        () => rig.engine.ingestEmails([emailOf('m1', debitBody)]),
+      );
+      await tester.ensureVisible(_button('Unlink Gmail'));
+      await tester.tap(_button('Unlink Gmail'));
+      await tester.pumpAndSettle();
+      await tester.tap(_button('Unlink'));
+      await _real(tester);
+      expect(rig.state(tester), isA<NotLinked>());
+      expect(
+        await tester.runAsync(() => rig.engine.watchLedger().first),
+        hasLength(1),
+      );
+    });
+
+    shellTest('dismissing the sheet changes nothing', (tester) async {
+      final rig = await _open(tester);
+      await tester.ensureVisible(_button('Unlink Gmail'));
+      await tester.tap(_button('Unlink Gmail'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(rig.auth.revokes, 0);
+      expect(rig.state(tester), isNot(isA<NotLinked>()));
+    });
+  });
+
+  group('layout', () {
+    for (final linked in [true, false]) {
+      shellTest('fits 320 dp at 200% text (linked: $linked)', (tester) async {
+        await _open(
+          tester,
+          linked: linked,
+          size: const Size(320, 568),
+          textScale: 2,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+}

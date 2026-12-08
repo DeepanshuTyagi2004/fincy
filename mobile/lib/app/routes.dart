@@ -43,6 +43,7 @@ abstract final class Routes {
   static const name = '/name';
   static const swipes = '/swipes';
   static const sms = '/sms';
+  static const email = '/email';
   static const shortcuts = '/shortcuts';
   static const notif = '/notif';
 
