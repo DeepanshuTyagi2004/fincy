@@ -92,10 +92,11 @@ For each supported bank or provider template:
 - [ ] **Bank requests (backend):** length 2-80, 5 per user per day, rows removed by account delete.
 
 ## Scan to pay (unit and integration tests)
-- [ ] **QR tampering:** UPI URI with a repeated key, mixed-case key, control character, userinfo or a non-`upi` scheme is rejected; Bharat QR with a bad or missing CRC is rejected; a valid one parses and the original URI is forwarded byte for byte.
+- [ ] **QR tampering:** UPI URI with a repeated key (in any case), control character, userinfo or a non-`upi` scheme is rejected; Bharat QR with a bad or missing CRC is rejected; a valid one parses and a scanned UPI URI is forwarded as scanned, a Bharat QR as a `upi://pay` URI built from its parsed fields.
 - [ ] **Scan retention:** matched scans are kept; unmatched scans expire after 2 hours and are deleted after 90 days; precedence userTxn > userRule > transfer > scan > merchant > pattern > keyword; schema v4 to v5 upgrade.
 - [ ] **Lock path:** while locked, the scan route opens and every other route redirects to `/lock`; closing the scanner while locked goes to `/lock`, not Home.
 - [ ] **Hand-off:** Android `openUpiPayment` and the iOS handler accept only `upi://` (and show a chooser when there is no default UPI app); the tile and shortcut launch the scan route once and do not reopen it on activity recreation.
+- [ ] **Gallery:** the Android photo picker flag is set, and the cached copy (and its folder when empty) is deleted after the read, on success and on failure.
 - [ ] **Permission states:** camera granted, denied, permanently denied and no camera hardware each show the right screen; the gallery route works without any permission.
 
 ## UI (widget tests)

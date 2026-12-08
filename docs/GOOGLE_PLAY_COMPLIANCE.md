@@ -132,9 +132,9 @@ None of these SDKs receives SMS-derived data. Before the first release: add the 
 
 - **Permission:** `CAMERA`, with `<uses-feature android:name="android.hardware.camera" android:required="false"/>` so Play does not hide Fincy from devices without a camera. Camera is not a restricted permission and needs no declaration form, but the User Data policy applies.
 - **Purpose:** the camera reads a UPI QR code on screen so Fincy can open the user's UPI app and remember who was paid. Nothing else uses it.
-- **In-context request:** the permission is asked at the first scan, on the scan screen, after the user tapped Scan to pay. Never at install, onboarding or app start. If the user declines, the screen explains and offers the gallery route; the rest of the app is unaffected.
-- **Images:** the live frame is analysed on the phone by `mobile_scanner` with its bundled on-device model (no Google Play services download, no network). No image is saved, logged or sent anywhere.
-- **Gallery:** "Pick from photos" uses `image_picker` in the Android system photo picker mode. The user picks one image and Fincy gets only that file. No storage, media or photo permission is declared (no `READ_MEDIA_IMAGES`, no `READ_EXTERNAL_STORAGE`).
+- **In-context request:** the permission is asked the first time the scanner opens (from Home, the Quick Settings tile, the shortcut or the side key), never at install, onboarding or app start. If the user declines, the screen explains and offers the gallery route; the rest of the app is unaffected.
+- **Images:** the live frame is analysed on the phone by `mobile_scanner` with its bundled on-device model (no Google Play services download, no network). No image is logged or sent anywhere, and the live frame is never saved.
+- **Gallery:** "Pick from photos" uses `image_picker` with the Android system photo picker (`useAndroidPhotoPicker`). The user picks one image and Fincy gets only that file: it is read on the phone, deleted right after, and nothing is sent. No storage, media or photo permission is declared (no `READ_MEDIA_IMAGES`, no `READ_EXTERNAL_STORAGE`).
 - **Stored data:** the scanned payee name, UPI ID, merchant category code and a timestamp go into the encrypted on-phone ledger (`scan_intents`). Matched scans are kept; unmatched ones expire after 2 hours and are deleted after 90 days. Account delete and sign-out wipe them with the ledger. Nothing is uploaded.
 - **Payments:** Fincy does not process payments and does not hold money. It hands the original `upi://` URI to the user's UPI app through the standard Android intent (a chooser when there is no default). This is not the "SMS-based financial transactions" exception (section 1); Fincy still does not apply under it. Only `upi://` URIs are handed over (`SECURITY.md` section 8).
 - **Entry points:** the launcher alias "Fincy Scan", a Quick Settings tile and a static shortcut open the scan screen. None declares a permission beyond `CAMERA`.
@@ -155,7 +155,7 @@ Before the first submission, and again before any release that changes how SMS d
 - [ ] Sign-in SDKs (section 3.1) listed in the privacy policy and the Data safety form; merged manifest read once (`./gradlew :app:processReleaseManifest`) to confirm only `READ_SMS`, `RECEIVE_SMS` (once live ingestion exists), `POST_NOTIFICATIONS` and `USE_BIOMETRIC` come from our config and the SDK permissions listed in section 3.1 and no unexpected phone or call-log permission is merged in.
 - [ ] Every SDK in the build checked: no SMS-derived data reaches analytics, crash reporting or ads SDKs, and no SDK resells data.
 - [ ] Notification listener allowlist contains no SMS apps.
-- [ ] Scan to pay (section 3.2): `CAMERA` is requested only at the first scan; `uses-feature camera required=false`; no storage or media permission merged; Data safety and privacy policy say images never leave the phone; only `upi://` is handed over.
+- [ ] Scan to pay (section 3.2): `CAMERA` is requested only when the scanner first opens (never at onboarding); `uses-feature camera required=false`; no storage or media permission merged; Data safety and privacy policy say images never leave the phone; only `upi://` is handed over.
 - [ ] No `QUERY_ALL_PACKAGES`; UPI apps found through `<queries>`.
 - [ ] Submitted to an internal or closed testing track first, with weeks of slack before launch.
 

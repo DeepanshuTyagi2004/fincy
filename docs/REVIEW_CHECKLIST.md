@@ -56,10 +56,10 @@ Use this list for every change. Not every item applies to every change. Skip the
 
 ## Scan to pay (`GOOGLE_PLAY_COMPLIANCE.md` §3.2, `SECURITY.md` §8)
 - [ ] **Lock path:** the scan route is the only route open while locked, shows no financial data, and every way out while locked lands on `/lock` (never Home).
-- [ ] **QR parsing:** tampered QRs are rejected (repeated keys, control characters, userinfo, bad or missing CRC); the original URI is forwarded unchanged; the payee name is never taken from anything but the parsed QR.
+- [ ] **QR parsing:** tampered QRs are rejected (repeated keys, control characters, userinfo, bad or missing CRC); a scanned UPI URI is forwarded as scanned and a Bharat QR is converted to a `upi://pay` URI from its parsed fields; the payee name is never taken from anything but the parsed QR.
 - [ ] **Hand-off:** only `upi://` leaves the app, guarded on the native side (Android and iOS), not only in Dart.
-- [ ] **Permissions:** `CAMERA` asked at the first scan only; `uses-feature camera required=false`; no storage or media permission added; gallery goes through the system photo picker.
-- [ ] **Privacy:** no image is stored, logged or sent; `scan_intents` stays on the phone and is covered by the retention rule and `wipe()`.
+- [ ] **Permissions:** `CAMERA` asked the first time the scanner opens, never at onboarding; `uses-feature camera required=false`; no storage or media permission added; gallery goes through the Android system photo picker (`useAndroidPhotoPicker` set), and the picked copy is deleted right after it is read.
+- [ ] **Privacy:** no image is stored (the picked gallery copy is deleted right after reading), logged or sent; `scan_intents` stays on the phone and is covered by the retention rule and `wipe()`.
 
 ## Android and platform
 - [ ] Platform channel contracts are typed and versioned, and both the Kotlin and Dart sides are updated. The contract changes only in `pigeons/platform_contract.dart`, and the generated output is regenerated (`dart run tool/gen_contract.dart --check` passes). `lib/platform/contract.g.dart` is never hand-edited or `dart format`ted.

@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fincy/features/scan/mobile_scanner_camera.dart';
 import 'package:fincy/features/scan/scan_camera.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker_android/image_picker_android.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -18,6 +20,7 @@ class _FakeScanner extends MobileScannerPlatform
   final torch = StreamController<TorchState>.broadcast();
   final zoom = StreamController<double>.broadcast();
   Object? startError;
+  bool failAnalyze = false;
   BarcodeCapture? analyzed;
   String? analyzedPath;
   int toggles = 0;
@@ -60,11 +63,23 @@ class _FakeScanner extends MobileScannerPlatform
     List<BarcodeFormat> formats = const <BarcodeFormat>[],
   }) async {
     analyzedPath = path;
+    if (failAnalyze) throw StateError('analyze failed');
     return analyzed;
   }
 
   @override
   Widget buildCameraView() => const SizedBox.expand(key: ValueKey('view'));
+}
+
+class _FakeAndroidPicker extends ImagePickerAndroid
+    with MockPlatformInterfaceMixin {
+  XFile? picked;
+
+  @override
+  Future<XFile?> getImageFromSource({
+    required ImageSource source,
+    ImagePickerOptions options = const ImagePickerOptions(),
+  }) async => picked;
 }
 
 class _FakePicker extends ImagePickerPlatform with MockPlatformInterfaceMixin {
@@ -103,6 +118,45 @@ void main() {
       scanner.analyzed = const BarcodeCapture(barcodes: [_qr, Barcode()]);
       expect(await camera.pickFromGallery(), ['upi://pay?pa=a@b']);
       expect(scanner.analyzedPath, '/pictures/qr.png');
+    },
+  );
+
+  test('the gallery uses the Android photo picker', () async {
+    final android = _FakeAndroidPicker();
+    ImagePickerPlatform.instance = android;
+    expect(android.useAndroidPhotoPicker, isFalse);
+    await camera.pickFromGallery();
+    expect(android.useAndroidPhotoPicker, isTrue);
+  });
+
+  test(
+    'the cached copy and its folder are deleted, on success and failure',
+    () async {
+      final root = Directory.systemTemp.createTempSync('pick');
+      addTearDown(() => root.deleteSync(recursive: true));
+      File copy(String dir) {
+        final folder = Directory('${root.path}/$dir')..createSync();
+        return File('${folder.path}/qr.png')..writeAsBytesSync([1]);
+      }
+
+      final ok = copy('a');
+      picker.picked = XFile(ok.path);
+      await camera.pickFromGallery();
+      expect(ok.existsSync(), isFalse);
+      expect(ok.parent.existsSync(), isFalse);
+
+      final shared = copy('b');
+      File('${shared.parent.path}/other').writeAsBytesSync([2]);
+      picker.picked = XFile(shared.path);
+      await camera.pickFromGallery();
+      expect(shared.existsSync(), isFalse);
+      expect(shared.parent.existsSync(), isTrue);
+
+      scanner.failAnalyze = true;
+      final bad = copy('c');
+      picker.picked = XFile(bad.path);
+      await expectLater(camera.pickFromGallery(), throwsStateError);
+      expect(bad.existsSync(), isFalse);
     },
   );
 
