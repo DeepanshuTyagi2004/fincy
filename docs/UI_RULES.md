@@ -71,6 +71,16 @@ One shared row, `TransactionRow` (`features/transaction/transaction_row.dart`), 
 
 **Week graph (Home "This week"):** total and a "vs last week" chip (same weekdays last week; hidden when last week had nothing), 7 columns of 2 dots by 10 rows lit in proportion to the day's spend with the amount above (`₹1.2k`), a dashed average line labelled "avg ₹x" (total over the days so far), the day pill under each column (today filled), days still to come dimmed and unlabelled, and the biggest day in teal with a glowing top dot and a caption naming its payees. While the import is reading, Home shows the reading state instead (#95).
 
+**Top spends (Insights):** each row uses `TxnTile` (built from the `TopSpend`'s `merchantId`, `merchantColor` and payee, so the tile falls back exactly as above) and the spend amount in `txn.spend`. A tap opens the payment when there is one, else the transactions list.
+
+## 4b. Your patterns cards (#96, #107)
+
+Shared by Insights, the patterns page and Your habits (`features/insights/pattern_rows.dart`); never copy a card into a screen.
+
+- **`PatternAskCard`** (a pattern waiting for an answer): its own `FincyCard`, inner padding `FincyCard.inset`. Top row: a lit (`selected`) `Radii.tile` category tile with the icon in the accent, and the title. Then the facts as small `surface2` chips (`patternChips`, wrapping), then a "Goes to {category}" outline pill when there is a category, then a full-width button row: primary "Yes, {category}" and secondary "Not this", equal height, side by side. From `TextScaling.stackButtons` the buttons stack, one per row. Keys `pattern-yes`, `pattern-not-this`. Cards in a group are separated by `Space.s12` (`PatternCardStack`).
+- **`PatternAutoRow`** (confirmed or turned off): compact row in a `PatternListCard` with title, facts, a category pill and a `Switch`. The switch (or the row) asks before turning off; a turned-off row shows a "Turned off" pill and a disabled switch.
+- **`HabitTile`**: a lit card with the figure as `DotDigits` in the accent (`patternFigure`: count, orders a week or the day part's share), the habit sentence under it; two to a row, one at large text.
+
 ## 5. Edge cases every screen handles
 
 ### Safe areas and system bars

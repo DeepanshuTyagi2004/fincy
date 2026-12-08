@@ -12,6 +12,7 @@ const _weekdays = {1, 2, 3, 4, 5};
 const _weekend = {6, 7};
 const _everyDay = {1, 2, 3, 4, 5, 6, 7};
 const _noon = 12;
+const _factSeparator = ' · ';
 
 /// The name of the pattern, for its card and the "Matches your ..." line:
 /// "Weekday morning rides", "Recurring payments".
@@ -40,11 +41,8 @@ String patternFacts(AppLocalizations l10n, PatternCandidate c) {
   final f = c.facts;
   int fact(String key) => f[key] ?? 0;
   final range = _range(fact('minPaise'), fact('maxPaise'));
-  final perWeek = fact('perWeekX10');
-  final orders = perWeek % _tenths == 0
-      ? '${perWeek ~/ _tenths}'
-      : '${perWeek ~/ _tenths}.${perWeek % _tenths}';
-  final unit = perWeek == _tenths ? 'one' : 'other';
+  final orders = _ordersPerWeek(f);
+  final unit = fact('perWeekX10') == _tenths ? 'one' : 'other';
   return switch (c.kind) {
     PatternKind.rides || PatternKind.regularPayee => l10n.patternFactsPayments(
       fact('count'),
@@ -64,6 +62,32 @@ String patternFacts(AppLocalizations l10n, PatternCandidate c) {
     ),
     PatternKind.dayParts => _dayPartsFacts(l10n, f),
   };
+}
+
+/// The facts as short chips: "75 payments", "usually ₹80-150", "8-10am". A
+/// habit sentence stays one chip.
+List<String> patternChips(AppLocalizations l10n, PatternCandidate c) =>
+    patternFacts(l10n, c).split(_factSeparator);
+
+/// The big number of a habit tile: how many payments, orders a week, or the
+/// biggest day part's share.
+String patternFigure(PatternCandidate c) {
+  final f = c.facts;
+  return switch (c.kind) {
+    PatternKind.rides ||
+    PatternKind.regularPayee ||
+    PatternKind.recurring => '${f['count'] ?? 0}',
+    PatternKind.foodDelivery || PatternKind.quickCommerce => _ordersPerWeek(f),
+    PatternKind.dayParts => '${f['${_topPart(f)}Pct'] ?? 0}%',
+  };
+}
+
+/// Orders a week, from tenths: "4" or "2.5".
+String _ordersPerWeek(Map<String, int> f) {
+  final perWeek = f['perWeekX10'] ?? 0;
+  return perWeek % _tenths == 0
+      ? '${perWeek ~/ _tenths}'
+      : '${perWeek ~/ _tenths}.${perWeek % _tenths}';
 }
 
 /// Who the pattern is about: the payee as the bank wrote it, else its
@@ -91,12 +115,17 @@ String _range(int minPaise, int maxPaise) =>
     '${formatRupees(Paise(maxPaise)).replaceFirst('₹', '')}';
 
 /// The day part with the biggest share of spending, first one on a tie.
-String _dayPartsFacts(AppLocalizations l10n, Map<String, int> f) {
+String _topPart(Map<String, int> f) {
   const parts = ['morning', 'afternoon', 'evening', 'night'];
   var top = parts.first;
   for (final part in parts) {
     if ((f['${part}Pct'] ?? 0) > (f['${top}Pct'] ?? 0)) top = part;
   }
+  return top;
+}
+
+String _dayPartsFacts(AppLocalizations l10n, Map<String, int> f) {
+  final top = _topPart(f);
   return l10n.patternFactsDayParts(
     top,
     f['${top}Pct'] ?? 0,

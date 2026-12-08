@@ -314,6 +314,10 @@ void main() {
       expect(swiggy.total, const Paise(25000));
       expect(swiggy.count, 2);
       expect(swiggy.latestTxnId, latest);
+      expect(swiggy.merchantId, isNotNull);
+      expect(swiggy.merchantColor, isNotNull);
+      expect(top.first.merchantId, isNull);
+      expect(top.first.merchantColor, isNull);
       expect(swiggy.payee, 'SWIGGY LIMITED');
       expect(top.map((t) => t.total.value), [45000, 30000, 25000, 1000]);
       expect(top[1].payee, 'x@y');

@@ -15,6 +15,8 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/states.dart';
+import '../transaction/entry_display.dart';
+import '../transaction/txn_tile.dart';
 import 'insights_providers.dart';
 
 /// Under the Spending overview amount (#98): the pace pill (this month so far
@@ -188,6 +190,23 @@ class _TopSpends extends StatelessWidget {
   }
 }
 
+/// A top spend as the ledger entry its tile draws: the same brand colour,
+/// logo slot and initial as a transaction row (#101).
+LedgerEntry _tileEntry(TopSpend s) => LedgerEntry(
+  id: s.latestTxnId,
+  amount: s.total,
+  direction: Direction.debit,
+  ledgerClass: LedgerClass.spend,
+  occurredAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+  bank: '',
+  method: PaymentMethod.other,
+  counterparty: s.payee,
+  category: s.category,
+  merchantName: s.merchantName,
+  merchantId: s.merchantId,
+  merchantColor: s.merchantColor,
+);
+
 class _TopSpendRow extends StatelessWidget {
   const _TopSpendRow({required this.spend});
 
@@ -196,9 +215,10 @@ class _TopSpendRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final tone = txnKindColor(context.fincyColors.txn, TxnKind.spend);
     return ListRow(
       key: ValueKey('top-spend-${spend.latestTxnId}'),
-      icon: categoryIcon(spend.category),
+      leading: ExcludeSemantics(child: TxnTile(entry: _tileEntry(spend))),
       title: spend.merchantName ?? spend.payee,
       subtitle: l10n.insightsTopSpendMeta(
         categoryLabel(l10n, spend.category),
@@ -208,6 +228,7 @@ class _TopSpendRow extends StatelessWidget {
         spend.total,
         sign: AmountSign.spend,
         size: AmountSize.medium,
+        color: tone,
       ),
       // One payment opens it; several open the list (there is no payee
       // filter route yet).

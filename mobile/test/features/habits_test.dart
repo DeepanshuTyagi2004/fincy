@@ -4,6 +4,7 @@ import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/insights/habits_page.dart';
 import 'package:fincy/features/insights/insights_providers.dart';
+import 'package:fincy/features/insights/pattern_rows.dart';
 import 'package:fincy/widgets/dot_digits.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -144,7 +145,8 @@ void main() {
       200,
       scrollable: scroll,
     );
-    expect(find.byKey(const ValueKey('habits-yes')), findsNWidgets(5));
+    expect(find.byType(PatternAskCard), findsNWidgets(5));
+    expect(find.byKey(const ValueKey('pattern-yes')), findsNWidgets(5));
 
     await tester.scrollUntilVisible(
       find.text('Saturday'),
@@ -187,18 +189,24 @@ void main() {
     );
 
     // The engine does not know these ids, so answering fails and says so.
-    await tester.tap(find.byKey(const ValueKey('habits-not-this')).first);
+    final notThis = find.byKey(const ValueKey('pattern-not-this')).first;
+    await tester.ensureVisible(notThis);
+    await tester.tap(notThis);
     await tester.pumpAndSettle();
     expect(find.text('Could not save that. Try again.'), findsOneWidget);
 
     // No suggested category: the picker opens first; closing it answers nothing.
-    await tester.tap(find.byKey(const ValueKey('habits-yes')).last);
+    final lastYes = find.byKey(const ValueKey('pattern-yes')).last;
+    await tester.ensureVisible(lastYes);
+    await tester.tap(lastYes);
     await tester.pumpAndSettle();
     expect(find.text('Food'), findsWidgets);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('habits-yes')).first);
+    final firstYes = find.byKey(const ValueKey('pattern-yes')).first;
+    await tester.ensureVisible(firstYes);
+    await tester.tap(firstYes);
     await tester.pumpAndSettle();
     expect(find.text('Could not save that. Try again.'), findsWidgets);
   });

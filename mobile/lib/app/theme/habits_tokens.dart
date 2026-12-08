@@ -37,8 +37,7 @@ abstract final class HabitsTokens {
   static const double tileStep = 8;
   static const double tileRadius = 3;
 
-  /// Patterns block: the answer buttons and the rows shown before View all.
-  static const double answerSize = 44;
+  /// Patterns block: the cards shown before View all.
   static const int patternCap = 5;
 
   /// Percent maths.

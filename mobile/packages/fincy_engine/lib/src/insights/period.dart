@@ -83,10 +83,16 @@ final class TopSpend {
     required this.total,
     required this.count,
     required this.latestTxnId,
+    this.merchantId,
+    this.merchantColor,
   });
 
   final String payee;
   final String? merchantName;
+
+  /// The merchant's id and brand colour (ARGB), for its logo and tile.
+  final String? merchantId;
+  final int? merchantColor;
   final String category;
   final Paise total;
   final int count;
@@ -204,6 +210,7 @@ List<TopSpend> summarizeTopSpends(
   List<PeriodRow> rows, {
   required Set<int> excluded,
   required String? Function(String merchantId) merchantName,
+  required int? Function(String merchantId) merchantColor,
   required int limit,
 }) {
   final groups = <String, _Group>{};
@@ -232,6 +239,10 @@ List<TopSpend> summarizeTopSpends(
         total: Paise(g.total),
         count: g.count,
         latestTxnId: g.latestId,
+        merchantId: g.merchantId,
+        merchantColor: g.merchantId == null
+            ? null
+            : merchantColor(g.merchantId!),
       ),
   ];
 }

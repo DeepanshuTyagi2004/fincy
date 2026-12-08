@@ -18,10 +18,9 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
-import '../shell/fincy_snack.dart';
-import '../transaction/category_sheet.dart';
 import '../transaction/pattern_label.dart';
 import 'insights_providers.dart';
+import 'pattern_rows.dart';
 
 /// Your habits (#98): when you spend (a weekday by time-of-day heatmap), what
 /// happens after salary day, the patterns waiting for an answer and a few
@@ -415,138 +414,27 @@ class _PatternsBlock extends ConsumerWidget {
           onAction: () => context.push(Routes.insightsPatterns),
         ),
         const SizedBox(height: Space.s12),
-        FincyCard(
-          padding: shown.isEmpty ? FincyCard.inset : EdgeInsets.zero,
-          child: shown.isEmpty
-              ? Text(
-                  l10n.habitsPatternsNone,
-                  key: const ValueKey('habits-patterns-none'),
-                  style: text.bodyMedium!.copyWith(color: colors.text2),
-                )
-              : Column(
-                  children: [
-                    for (final c in shown)
-                      _AskRow(
-                        key: ValueKey('habits-ask-${c.id}'),
-                        candidate: c,
-                      ),
-                  ],
+        if (shown.isEmpty)
+          FincyCard(
+            padding: FincyCard.inset,
+            child: Text(
+              l10n.habitsPatternsNone,
+              key: const ValueKey('habits-patterns-none'),
+              style: text.bodyMedium!.copyWith(color: colors.text2),
+            ),
+          )
+        else
+          PatternCardStack(
+            cards: [
+              for (final c in shown)
+                PatternAskCard(
+                  key: ValueKey('habits-ask-${c.id}'),
+                  candidate: c,
                 ),
-        ),
+            ],
+          ),
         const SizedBox(height: Space.s16),
       ],
-    );
-  }
-}
-
-/// One pattern waiting for an answer: its name and facts, Yes and Not this.
-class _AskRow extends ConsumerWidget {
-  const _AskRow({super.key, required this.candidate});
-
-  final PatternCandidate candidate;
-
-  Future<void> _answer(
-    BuildContext context,
-    WidgetRef ref,
-    Future<void> Function(FincyEngine engine, String? category) run, {
-    required bool pick,
-  }) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final engine = ref.read(engineProvider);
-    try {
-      // A pattern with no suggested category asks for one first.
-      final category = pick
-          ? candidate.category ?? await showCategoryPicker(context)
-          : null;
-      if (pick && category == null) return;
-      await run(engine, category);
-    } on Object {
-      showFincySnack(messenger, l10n.txnSaveFailed);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final c = candidate;
-    final category = c.category;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.s16,
-        vertical: Space.s12,
-      ),
-      child: Row(
-        children: [
-          FincyCard(
-            radius: Radii.pill,
-            child: SizedBox.square(
-              dimension: Sizes.tile,
-              child: Icon(
-                categoryIcon(category ?? ''),
-                size: Sizes.tileIcon,
-                color: colors.text,
-              ),
-            ),
-          ),
-          const SizedBox(width: Space.s12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(patternTitle(l10n, c), style: text.titleMedium),
-                const SizedBox(height: Space.s4),
-                Text(
-                  patternFacts(l10n, c),
-                  style: text.bodySmall!.copyWith(color: colors.text2),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: Space.s8),
-          FincyCard(
-            radius: Radii.pill,
-            style: colors.litButton,
-            child: SizedBox.square(
-              dimension: HabitsTokens.answerSize,
-              child: IconButton(
-                key: const ValueKey('habits-yes'),
-                tooltip: l10n.habitsYesLabel(
-                  category == null ? '' : categoryLabel(l10n, category),
-                ),
-                icon: Icon(Icons.check_rounded, color: colors.onAccent),
-                onPressed: () => _answer(
-                  context,
-                  ref,
-                  (engine, picked) =>
-                      engine.confirmPattern(c.id, category: picked!),
-                  pick: true,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: Space.s8),
-          FincyCard(
-            radius: Radii.pill,
-            child: SizedBox.square(
-              dimension: HabitsTokens.answerSize,
-              child: IconButton(
-                key: const ValueKey('habits-not-this'),
-                tooltip: l10n.patternNotThis,
-                icon: Icon(Icons.close_rounded, color: colors.text2),
-                onPressed: () => _answer(
-                  context,
-                  ref,
-                  (engine, _) => engine.dismissPattern(c.id),
-                  pick: false,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

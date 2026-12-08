@@ -6356,12 +6356,6 @@ abstract class AppLocalizations {
   /// **'Nothing needs your OK right now.'**
   String get habitsPatternsNone;
 
-  /// Screen reader label of the button that applies a pattern.
-  ///
-  /// In en, this message translates to:
-  /// **'Yes, {category}'**
-  String habitsYesLabel(String category);
-
   /// Habit tile value: how often, e.g. 4× a week.
   ///
   /// In en, this message translates to:

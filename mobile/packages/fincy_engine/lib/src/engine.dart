@@ -662,6 +662,7 @@ final class FincyEngine {
     await _periodRows(fromUtc, toUtc),
     excluded: await _excludedIds(),
     merchantName: (id) => _merchants.byId(id)?.name,
+    merchantColor: (id) => _merchants.byId(id)?.color,
     limit: limit,
   );
 
