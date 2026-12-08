@@ -72,8 +72,12 @@ class FakeGmail {
   /// Answers instead of the normal reply, for errors.
   http.Response? Function(Uri uri)? override;
 
+  /// Awaited before each request is answered, to hold a run in flight.
+  Future<void> Function(Uri uri)? hold;
+
   late final client = MockClient((request) async {
     requests.add(request.url);
+    await hold?.call(request.url);
     final custom = override?.call(request.url);
     if (custom != null) return custom;
     if (request.headers['Authorization'] != 'Bearer tok') {
@@ -115,12 +119,20 @@ class FakeGmail {
 class FakeGmailAuthorizer implements GmailAuthorizer {
   GmailGrant? grant = GmailGrant('asha@example.com', 'tok');
   String? token = 'tok';
+
+  /// The account the device has signed in; a token is for this address.
+  String signedInAs = 'asha@example.com';
   bool cancel = false;
   Object? linkError;
   Object? tokenError;
   Object? revokeError;
   int links = 0;
   int revokes = 0;
+
+  /// What [revoke] reports: false when Google could not be asked.
+  bool revoked = true;
+  bool? revokeInteractive;
+  String? revokeFor;
   final invalidated = <String>[];
 
   @override
@@ -132,17 +144,21 @@ class FakeGmailAuthorizer implements GmailAuthorizer {
   }
 
   @override
-  Future<String?> silentToken() async {
+  Future<GmailGrant?> silentToken(String email) async {
     if (tokenError != null) throw tokenError!;
-    return token;
+    final t = token;
+    return t == null ? null : GmailGrant(signedInAs, t);
   }
 
   @override
   Future<void> invalidate(String token) async => invalidated.add(token);
 
   @override
-  Future<void> revoke() async {
+  Future<bool> revoke(String email, {required bool interactive}) async {
     revokes++;
+    revokeFor = email;
+    revokeInteractive = interactive;
     if (revokeError != null) throw revokeError!;
+    return revoked;
   }
 }
