@@ -388,10 +388,10 @@ class _ComparePageState extends ConsumerState<ComparePage> {
         onAction: retry,
       ),
     );
-    final settled = ref.watch(insightsSettledProvider);
+    final settled = ref.watch(settledProvider);
     return settled.when(
       loading: () => wait(LoadingState(message: l10n.compareLoading)),
-      error: (_, _) => failed(() => ref.invalidate(insightsSettledProvider)),
+      error: (_, _) => failed(() => ref.invalidate(settledProvider)),
       data: (ready) {
         if (!ready) return wait(const ReadingState());
         final query = (period: _period, custom: _custom, filters: _filters);

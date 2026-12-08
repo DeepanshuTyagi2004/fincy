@@ -4,12 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import 'compare_periods.dart';
 
-/// Whether the ledger is fully read (#95): no figure is shown before it is.
-/// A twin of the shared `settledProvider`, to be merged into it.
-final insightsSettledProvider = StreamProvider<bool>(
-  (ref) => ref.watch(engineProvider).watchSettled(),
-);
-
 /// The filters of the Compare screen; a null field matches everything.
 typedef CompareFilters = ({
   String? category,
@@ -71,7 +65,7 @@ final compareProvider = FutureProvider.family<CompareResult, CompareQuery>((
 ) async {
   ref
     ..watch(ledgerProvider)
-    ..watch(insightsSettledProvider);
+    ..watch(settledProvider);
   final engine = ref.watch(engineProvider);
   final ranges = compareRanges(
     query.period,

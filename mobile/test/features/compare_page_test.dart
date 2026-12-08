@@ -16,9 +16,7 @@ import '../support/shell_harness.dart';
 
 const _route = '/insights/compare';
 
-final _settled = insightsSettledProvider.overrideWith(
-  (ref) => Stream.value(true),
-);
+final _settled = settledProvider.overrideWith((ref) => Stream.value(true));
 final _premium = entitlementProvider.overrideWithValue(
   const Entitlement(premium: true),
 );
@@ -103,7 +101,7 @@ Future<void> _open(
   textScale: textScale,
   size: size,
   overrides: [
-    if (!overrides.any((o) => o.origin == insightsSettledProvider)) _settled,
+    if (!overrides.any((o) => o.origin == settledProvider)) _settled,
     ...overrides,
   ],
 );
@@ -260,9 +258,7 @@ void main() {
     await _open(
       tester,
       engine,
-      overrides: [
-        insightsSettledProvider.overrideWith((ref) => Stream.value(false)),
-      ],
+      overrides: [settledProvider.overrideWith((ref) => Stream.value(false))],
     );
     expect(find.text('Reading your messages'), findsOneWidget);
     expect(find.text('Day by day'), findsNothing);
@@ -279,7 +275,7 @@ void main() {
       engine,
       initialLocation: _route,
       settle: false,
-      overrides: [insightsSettledProvider.overrideWith((ref) => never.stream)],
+      overrides: [settledProvider.overrideWith((ref) => never.stream)],
     );
     expect(find.text('Comparing your spending'), findsOneWidget);
   });
@@ -293,7 +289,7 @@ void main() {
       tester,
       engine,
       overrides: [
-        insightsSettledProvider.overrideWith((ref) {
+        settledProvider.overrideWith((ref) {
           calls++;
           return calls == 1
               ? Stream.error(StateError('boom'))
@@ -445,10 +441,10 @@ void main() {
       overrides: [engineProvider.overrideWithValue(engine)],
     );
     addTearDown(container.dispose);
-    final sub = container.listen(insightsSettledProvider, (_, _) {});
+    final sub = container.listen(settledProvider, (_, _) {});
     addTearDown(sub.close);
     final ready = await tester.runAsync(
-      () => container.read(insightsSettledProvider.future),
+      () => container.read(settledProvider.future),
     );
     expect(ready, isTrue);
   });
