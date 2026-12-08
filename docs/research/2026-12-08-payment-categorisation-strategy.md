@@ -25,7 +25,7 @@ Each payment goes through the layers in order. Every result carries its source (
 | 5 | **Payee memory**: one confirmation per payee applies to all past and future payments to that payee, with "this time only" as the exception | repeat P2P (driver, maid, tiffin, rent, local shop) | small; extends #87 |
 | 6 | **Behaviour patterns** (built, #87): rides, lunch payee, rent, recurring | habits | built |
 | 7 | **Review queue**: the few payments still unknown, ranked by amount × uncertainty, answered by swipe in batches (weekly or monthly), never one prompt per payment | the remainder | UI work |
-| 8 | **UPI-app notifications** (opt-in, own consent, allowlisted packages only, never SMS apps): payee name and maybe VPA for payments made in those apps. A supplement only: many users turn these notifications off, so every layer must work from SMS alone (owner, 2026-12-08) | P2P and shops paid from GPay/PhonePe/Paytm/slice | medium; verify content first |
+| 8 | **UPI-app notifications** (opt-in, own consent, allowlisted packages only, never SMS apps): payee name and maybe VPA for payments made in those apps. A supplement only: many users turn these notifications off, so every layer must work from SMS alone (owner, 2026-12-08). **Device check 2026-12-08: dropped.** After a ₹1 payment, slice and GPay (notifications allowed) posted nothing, active or archived; the app shows its own success screen instead | P2P and shops paid from GPay/PhonePe/Paytm/slice | medium; verify content first |
 | 9 | **Server enrichment** (later, opt-in): Setu UPI Insights, if Setu sales confirms a VPA-only lookup, for VPAs already classed as shops; the opt-in registry (#16, #20, #24, ≥5 users, general categories only) | long tail of shops | paid API, DPDP and Play disclosure work |
 
 **Not planned:** Account Aggregator (Fincy cannot be an FIU), contacts, location, accessibility, Gmail.
@@ -41,11 +41,9 @@ Scanning in Fincy cannot start most payments (OC-76A), and the owner ruled out a
 1. **Disable Scan to pay** (#92) and make Settle up a manual record (#93).
 2. **Person-or-shop classifier and payee memory** (layers 3 and 5). Biggest gain for P2P, all on-device.
 3. **Review queue** (layer 7).
-4. **Notification check on a real phone**, then layer 8 if the notifications carry payee and VPA.
-5. **Directory growth and gateway unwrapping** (layers 1-2), continuous.
-6. **Server enrichment** (layer 9): only after a legal check under the DPDP Act and Play disclosure.
+4. **Directory growth and gateway unwrapping** (layers 1-2), continuous.
+5. **Server enrichment** (layer 9): only after a legal check under the DPDP Act and Play disclosure.
 
 ## 5. Decisions needed from the owner
 
-1. Notification listener (layer 8): verify notification content on the owner's phone, then decide?
-2. Setu UPI Insights (layer 9): ask Setu sales whether a VPA-only lookup exists, its price and its data terms?
+1. Setu UPI Insights (layer 9): ask Setu sales whether a VPA-only lookup exists, its price and its data terms?
