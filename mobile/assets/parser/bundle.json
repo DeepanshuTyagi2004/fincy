@@ -1425,7 +1425,23 @@
       "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent on your Kotak Credit Card [x*]*(?<account>\\d+) at (?<counterparty>.+?) on \\d"
     },
     {
-      "id": "gpay_notif_paid",
+      "id": "gpay_notif_received",
+      "rev": 2,
+      "bank": "Google Pay",
+      "senders": [
+        "GPAY"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "askodox owner capture (podx-bot/askodox ParserTest.kt), unconfirmed",
+      "pattern": "(?:^|\\n)(?<counterparty>[^\\n]+?) paid you (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)"
+    },
+    {
+      "id": "gpay_notif_paid_for",
       "rev": 1,
       "bank": "Google Pay",
       "senders": [
@@ -1436,25 +1452,125 @@
       "channels": [
         "notification"
       ],
-      "pattern": "(?:you )?paid (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) to (?<counterparty>[^\\n]+?)\\s*(?:\\n|$)"
+      "verified": false,
+      "note": "askodox owner capture (podx-bot/askodox ParserTest.kt), unconfirmed",
+      "pattern": "you paid (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) for (?<counterparty>[^\\n]+?)\\s*(?:\\n|$)"
     },
     {
-      "id": "gpay_notif_received",
-      "rev": 1,
+      "id": "gpay_notif_paid",
+      "rev": 2,
       "bank": "Google Pay",
       "senders": [
         "GPAY"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "guessed format, confirm on a device",
+      "pattern": "(?:you )?paid (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) to (?<counterparty>[^\\n]+?)(?= via |\\s*(?:\\n|$))"
+    },
+    {
+      "id": "phonepe_notif_sent_to_you",
+      "rev": 1,
+      "bank": "PhonePe",
+      "senders": [
+        "PHONEPE"
       ],
       "direction": "credit",
       "method": "upi",
       "channels": [
         "notification"
       ],
-      "pattern": "(?<counterparty>[^\\n]+?) paid you (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)"
+      "verified": false,
+      "note": "askodox owner capture (podx-bot/askodox ParserTest.kt), unconfirmed",
+      "pattern": "(?:^|\\n)(?:(?<counterparty>[^\\n(]+?)(?:\\s*\\((?<upi>[^)\\s]+@[^)\\s]+)\\))? (?:has )?)?sent (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) to (?:you\\b|your [^\\n]*)"
+    },
+    {
+      "id": "phonepe_notif_sent_you",
+      "rev": 1,
+      "bank": "PhonePe",
+      "senders": [
+        "PHONEPE"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "askodox owner capture (podx-bot/askodox ParserTest.kt), unconfirmed",
+      "pattern": "(?:^|\\n)(?:(?<counterparty>[^\\n(]+?) )?sent you (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)"
+    },
+    {
+      "id": "phonepe_notif_amount_received",
+      "rev": 1,
+      "bank": "PhonePe",
+      "senders": [
+        "PHONEPE"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "askodox owner capture (podx-bot/askodox ParserTest.kt), unconfirmed",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) received\\s*\\n\\s*from (?<counterparty>[^\\n]+?)\\s*(?:\\n|$)"
+    },
+    {
+      "id": "phonepe_notif_circle_paid",
+      "rev": 1,
+      "bank": "PhonePe",
+      "senders": [
+        "PHONEPE"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "askodox owner capture (podx-bot/askodox ParserTest.kt), unconfirmed",
+      "pattern": "payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) successful by \\d+\\s*\\n[^\\n]*? has paid (?<counterparty>[^\\n]+?)\\.?\\s*(?:\\n|$)"
+    },
+    {
+      "id": "phonepe_notif_bill_paid",
+      "rev": 1,
+      "bank": "PhonePe",
+      "senders": [
+        "PHONEPE"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "askodox owner capture (podx-bot/askodox ParserTest.kt), unconfirmed",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) paid for (?<counterparty>[^\\n]+?)(?: bill)?\\s*(?:\\n|$)"
+    },
+    {
+      "id": "phonepe_notif_payment_of",
+      "rev": 1,
+      "bank": "PhonePe",
+      "senders": [
+        "PHONEPE"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "askodox owner capture (podx-bot/askodox ParserTest.kt), unconfirmed",
+      "pattern": "payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) to (?<counterparty>[^\\n]+?) successful"
     },
     {
       "id": "phonepe_notif_paid",
-      "rev": 1,
+      "rev": 2,
       "bank": "PhonePe",
       "senders": [
         "PHONEPE"
@@ -1464,11 +1580,13 @@
       "channels": [
         "notification"
       ],
-      "pattern": "(?:paid|sent) (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) to (?<counterparty>[^\\n]+?)\\s*(?:\\n|$)"
+      "verified": false,
+      "note": "askodox owner capture (podx-bot/askodox ParserTest.kt), unconfirmed",
+      "pattern": "(?:paid|sent) (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) to (?!you\\b)(?<counterparty>[^\\n]+?)\\s*(?:\\n|$)"
     },
     {
       "id": "phonepe_notif_received",
-      "rev": 1,
+      "rev": 2,
       "bank": "PhonePe",
       "senders": [
         "PHONEPE"
@@ -1478,10 +1596,12 @@
       "channels": [
         "notification"
       ],
+      "verified": false,
+      "note": "guessed format, confirm on a device",
       "pattern": "received (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) from (?<counterparty>[^\\n]+?)\\s*(?:\\n|$)"
     },
     {
-      "id": "paytm_notif_paid",
+      "id": "paytm_notif_bill_payment",
       "rev": 1,
       "bank": "Paytm",
       "senders": [
@@ -1492,11 +1612,29 @@
       "channels": [
         "notification"
       ],
-      "pattern": "(?:paid|sent) (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) to (?<counterparty>[^\\n]+?)\\s*(?:\\n|$)"
+      "verified": false,
+      "note": "askodox owner capture (podx-bot/askodox ParserTest.kt), unconfirmed",
+      "pattern": "(?:^|\\n)(?<counterparty>[^\\n]+?) payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) is successful"
+    },
+    {
+      "id": "paytm_notif_paid",
+      "rev": 2,
+      "bank": "Paytm",
+      "senders": [
+        "PAYTM"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "guessed format, confirm on a device",
+      "pattern": "(?:paid|sent) (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) to (?<counterparty>[^\\n]+?)(?= from Paytm|\\s*(?:\\n|$))"
     },
     {
       "id": "paytm_notif_sent",
-      "rev": 1,
+      "rev": 2,
       "bank": "Paytm",
       "senders": [
         "PAYTM"
@@ -1506,11 +1644,13 @@
       "channels": [
         "notification"
       ],
+      "verified": false,
+      "note": "guessed format, confirm on a device",
       "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) sent to (?<counterparty>[^\\n]+?)\\s*(?:\\n|$)"
     },
     {
       "id": "paytm_notif_received",
-      "rev": 1,
+      "rev": 2,
       "bank": "Paytm",
       "senders": [
         "PAYTM"
@@ -1520,7 +1660,106 @@
       "channels": [
         "notification"
       ],
-      "pattern": "received (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) from (?<counterparty>[^\\n]+?)\\s*(?:\\n|$)"
+      "verified": false,
+      "note": "askodox owner capture (podx-bot/askodox ParserTest.kt), unconfirmed",
+      "pattern": "received (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) from (?<counterparty>[^\\n]+?)(?= on Paytm| via |\\s*(?:\\n|$))"
+    },
+    {
+      "id": "bhim_notif_paid",
+      "rev": 1,
+      "bank": "BHIM",
+      "senders": [
+        "BHIM"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "guessed format, confirm on a device",
+      "pattern": "payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) to (?<counterparty>\\S+) is successful"
+    },
+    {
+      "id": "cred_notif_card_bill",
+      "rev": 1,
+      "bank": "CRED",
+      "senders": [
+        "CRED"
+      ],
+      "direction": "credit",
+      "method": "card",
+      "kind": "cardPayment",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "askodox owner capture (podx-bot/askodox ParserTest.kt), unconfirmed",
+      "pattern": "paid (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) to (?<counterparty>[^\\n]+?) credit card\\.? payment successful"
+    },
+    {
+      "id": "cred_notif_upi_paid",
+      "rev": 1,
+      "bank": "CRED",
+      "senders": [
+        "CRED"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "guessed format, confirm on a device",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) paid to (?<counterparty>[^\\n]+?) via CRED UPI"
+    },
+    {
+      "id": "amazon_notif_bill_paid",
+      "rev": 1,
+      "bank": "Amazon Pay",
+      "senders": [
+        "AMAZON"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "askodox owner capture (podx-bot/askodox ParserTest.kt), unconfirmed",
+      "pattern": "bill payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) for (?<counterparty>[^\\n]+?) was successful"
+    },
+    {
+      "id": "amazon_notif_upi_paid",
+      "rev": 1,
+      "bank": "Amazon Pay",
+      "senders": [
+        "AMAZON"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "guessed format, confirm on a device",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) paid to (?<counterparty>[^\\n]+?) using Amazon Pay"
+    },
+    {
+      "id": "hdfc_notif_received",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFC"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "notification"
+      ],
+      "verified": false,
+      "note": "askodox owner capture (podx-bot/askodox ParserTest.kt), unconfirmed",
+      "pattern": "(?:^|\\n)(?<counterparty>[^\\n(]+?)(?:\\s*\\((?<upi>[^)\\s]+@[^)\\s]+)\\))? sent you (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)"
     }
   ],
   "notificationApps": [

@@ -103,3 +103,23 @@ These kinds share senders with real alerts and must never become transactions. W
 2. Open one alert. Compare the "From" address, subject and body wording with its row above and with the template in the bundle.
 3. Note which address differs (old vs `.bank.in`), the amount and date format, and whether a payee and reference are present.
 4. Send masked samples (mask account digits, names, UPI ids, amounts may stay) to add them as real samples: sender, subject, body. Then the grade moves to confirmed and the template to `verified: true`.
+
+## 7. Notification formats (payment apps)
+
+Source: owner-captured strings in `podx-bot/askodox` `android/parser-tests/ParserTest.kt` (confidence "likely", names changed by the author). Other repos gave synthetic strings ("guess"). No template here is confirmed, so all are `verified: false`; each carries a `note` saying "askodox owner capture" or "guessed format". The engine reads `title\ntext` joined by a newline.
+
+| App | Formats read | Source |
+|---|---|---|
+| Google Pay | "NAME paid you ₹250" (title often empty); "You paid ₹299 for Jio recharge"; "Paid ₹N to NAME" / "You paid ₹N to NAME via UPI" | askodox, askodox, guess |
+| PhonePe | credit: "NAME sent ₹N to you." (title "Received ₹N"), "sent ₹N to you." (title is initials, no name), "NAME sent you ₹N", "NAME (vpa) has sent ₹N to you", "NAME sent ₹N to your BANK account", "₹N received" + "from NAME"; debit: "Paid ₹N to NAME", "₹N paid for X electricity bill", "Payment of ₹N to BILLER successful", UPI Circle "Payment of ₹N successful by 2283" + "NAME has paid NAME2." | askodox; "Paid Rs. N" form is a guess |
+| Paytm | "Received ₹N from NAME on Paytm"; "Electricity bill payment of ₹N is successful"; "Paid INR N to X", "Paid Rs.N to X from Paytm UPI", "You received ₹N from X via UPI Ref N" | first two askodox, rest guess |
+| CRED | "paid ₹5,000 to HDFC Bank credit card. payment successful" (`cardPayment`, not spend); "₹N paid to X via CRED UPI" | askodox, guess |
+| Amazon Pay | "Your bill payment of ₹N for X was successful"; "₹N paid to X using Amazon Pay UPI" | askodox, guess |
+| BHIM | "Payment of ₹N to X is successful" | guess (synthetic fixture only) |
+| HDFC app | title "Money Received!", "NAME (vpa) sent you ₹240.00." | askodox |
+
+Never read (tests assert no row): OTP, bill due reminders ("Due date for X", "₹N due on DATE"), collect requests ("requested ₹N from you"), cashback and offers, failed, pending, initiated or processing, refund initiated, balance checks, UPI Circle "has paid" with no amount. Notification templates carry `channels: ["notification"]` and never match SMS or email.
+
+Safety check change: "sent you ₹N" and "sent ₹N to you" now count as credit wording, and "paid ₹N to X credit card" is not a debit verb (so a CRED card bill passes as `cardPayment`).
+
+Gaps: no notification text found for slice, SBI YONO, ICICI iMobile, Axis Mobile or Kotak; they fall to the generic reader (unsure rows). PhonePe titles vary (amount, generic, initials) and the name is sometimes missing, so counterparty may be empty. Paytm for Business has a different package, not listed. Confirm every format on a real device, then mark `verified: true`.
