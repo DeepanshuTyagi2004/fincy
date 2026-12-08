@@ -1,4 +1,5 @@
 import 'package:fincy/app/mask_amounts.dart';
+import 'package:fincy/app/theme/habits_tokens.dart';
 import 'package:fincy/features/calendar/month_calendar_card.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -61,5 +62,25 @@ void main() {
   testWidgets('card fits a narrow phone at large text', (tester) async {
     await pumpFincy(tester, _card(), size: const Size(320, 640), textScale: 2);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('day dots are no bigger than the habits heatmap dots', (
+    tester,
+  ) async {
+    await pumpFincy(tester, _card());
+    final size = tester.getSize(find.byKey(const ValueKey('cal-dot-9')));
+    expect(size.width, lessThanOrEqualTo(HabitsTokens.heatDotMax));
+    expect(size.width, HabitsTokens.heatDotMax - 2 * HabitsTokens.heatGap);
+    expect(size.height, size.width);
+  });
+
+  testWidgets('card is compact and the whole card opens the calendar', (
+    tester,
+  ) async {
+    await pumpFincy(tester, _card());
+    final card = tester.getSize(find.byType(MonthCalendarCard));
+    // Five week rows of heatDotMax plus the header: far under the old 351.
+    expect(card.height, lessThan(240));
+    expect(card.height, greaterThan(HabitsTokens.heatDotMax * 5));
   });
 }

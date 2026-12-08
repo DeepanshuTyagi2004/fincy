@@ -5,6 +5,7 @@ import '../../app/format.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/theme/calendar_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/habits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../insights/habits_page.dart' show heatLevel, heatLevelColors;
@@ -60,10 +61,12 @@ class MonthGrid extends StatelessWidget {
     Widget cell(int index) {
       final day = index - lead + 1;
       if (day < 1 || day > length) {
-        return AspectRatio(
-          aspectRatio: detailed ? CalendarTokens.pageCellAspect : 1,
-          child: const SizedBox.shrink(),
-        );
+        return detailed
+            ? const AspectRatio(
+                aspectRatio: CalendarTokens.pageCellAspect,
+                child: SizedBox.shrink(),
+              )
+            : const SizedBox(height: HabitsTokens.heatDotMax);
       }
       final date = DateTime.utc(year, month, day);
       final amount = spend[day] ?? const Paise(0);
@@ -169,15 +172,17 @@ class _DayCell extends StatelessWidget {
     );
 
     if (!detailed) {
+      // Same dot as the habits heatmap: at most heatDotMax wide with a
+      // heatGap on each side, so the Home card stays small.
       return ExcludeSemantics(
-        child: AspectRatio(
-          aspectRatio: 1,
-          child: Padding(
-            padding: const EdgeInsets.all(CalendarTokens.cardGap),
-            child: FractionallySizedBox(
-              widthFactor: CalendarTokens.dotShare,
-              heightFactor: CalendarTokens.dotShare,
-              child: dot(),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: HabitsTokens.heatDotMax,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(HabitsTokens.heatGap),
+              child: AspectRatio(aspectRatio: 1, child: dot()),
             ),
           ),
         ),
