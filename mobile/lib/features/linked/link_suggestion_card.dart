@@ -112,7 +112,10 @@ class LinkRail extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       border: Border(
-        left: BorderSide(color: context.fincyColors.line, width: 2),
+        left: BorderSide(
+          color: context.fincyColors.line,
+          width: PatternTokens.memberRule,
+        ),
       ),
     ),
     child: Padding(
@@ -415,7 +418,10 @@ class _MemberRow extends StatelessWidget {
                 onChanged: (_) => onToggle(),
                 activeColor: colors.accent,
                 checkColor: colors.onAccent,
-                side: BorderSide(color: colors.text3, width: 1.5),
+                side: BorderSide(
+                  color: colors.text3,
+                  width: PatternTokens.memberCheckBorder,
+                ),
               ),
               Expanded(
                 child: Text(

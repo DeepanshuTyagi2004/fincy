@@ -204,13 +204,15 @@ void main() {
     await _open(
       tester,
       top: [
+        // Meru has no full-colour logo, so the tile keeps the brand colour
+        // (a full logo may override it, #114).
         _top(
-          'swiggy@icici',
+          'meru@icici',
           125000,
           3,
           9,
-          merchant: 'Swiggy',
-          merchantId: 'swiggy',
+          merchant: 'Meru',
+          merchantId: 'meru',
           merchantColor: 0xFFFC8019,
         ),
       ],

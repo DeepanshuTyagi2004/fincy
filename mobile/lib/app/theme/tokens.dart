@@ -191,6 +191,11 @@ abstract final class PatternTokens {
   /// One weekday dot, and the gap between two weekday columns.
   static const double dayDot = 5;
   static const double dayGap = 7;
+
+  /// Linked payments (#112): the rule left of a group's member rows and the
+  /// outline of a member's include box.
+  static const double memberRule = 2;
+  static const double memberCheckBorder = 1.5;
 }
 
 /// Text scale thresholds for layout changes.

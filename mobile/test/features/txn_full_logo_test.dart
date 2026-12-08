@@ -49,6 +49,9 @@ Color? _fill(WidgetTester tester) =>
             as BoxDecoration)
         .color;
 
+/// The initial a fallback glyph shows (a fitted [Text]).
+String? _initial(Widget glyph) => ((glyph as FittedBox).child! as Text).data;
+
 void main() {
   testWidgets('an SVG full logo is drawn untinted on its tile colour', (
     tester,
@@ -78,5 +81,24 @@ void main() {
     expect(find.byType(Image), findsNothing);
     expect(find.text('B'), findsOneWidget);
     expect(_fill(tester), const Color(0xFFFF0000));
+  });
+
+  testWidgets('a full logo that fails to load shows the initial', (
+    tester,
+  ) async {
+    await _pump(tester, 'blinkit');
+    final context = tester.element(find.byType(TxnTile));
+    final svg = tester.widget<SvgPicture>(find.byType(SvgPicture));
+    final svgFallback = svg.errorBuilder!(
+      context,
+      Exception(),
+      StackTrace.empty,
+    );
+    expect(_initial(svgFallback), 'B');
+
+    await _pump(tester, 'district');
+    final png = tester.widget<Image>(find.byType(Image));
+    final pngFallback = png.errorBuilder!(context, Exception(), null);
+    expect(_initial(pngFallback), 'B');
   });
 }
