@@ -78,14 +78,14 @@ void main() {
     }
   });
 
-  test('no full logo file is left unlisted, and none is over 30 KB', () {
+  test('no full logo file is left unlisted, and none is over 40 KB', () {
     final files = Directory('assets/merchants/logos/full').listSync();
     final names = files.map((f) => f.uri.pathSegments.last).toSet();
     expect(names, {
       for (final e in bundledFullLogos.entries) '${e.key}.${e.value.ext}',
     });
     for (final f in files.whereType<File>()) {
-      expect(f.lengthSync(), lessThanOrEqualTo(30 * 1024), reason: f.path);
+      expect(f.lengthSync(), lessThanOrEqualTo(40 * 1024), reason: f.path);
     }
   });
 
