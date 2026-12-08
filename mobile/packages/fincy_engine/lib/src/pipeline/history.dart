@@ -40,11 +40,14 @@ Future<ImportState> readImportState(FincyDatabase db) async => (
 );
 
 final class _Run {
-  _Run(this.db, this.parser, this.key);
+  _Run(this.db, this.parser, this.key, {this.rescan = false});
 
   final FincyDatabase db;
   final Parser parser;
   final List<int> key;
+
+  /// Messages were read before; see `ingestOne`.
+  final bool rescan;
 
   int scanned = 0;
   int admitted = 0;
@@ -68,7 +71,7 @@ final class _Run {
     final pageCounts = <IngestResult, int>{};
     await db.transaction(() async {
       for (final IncomingSms sms in page.admitted) {
-        final result = await ingestOne(db, parser, key, sms);
+        final result = await ingestOne(db, parser, key, sms, rescan: rescan);
         pageCounts.update(result, (n) => n + 1, ifAbsent: () => 1);
       }
       await cursors();
@@ -112,17 +115,27 @@ final class _Run {
 
 /// Walks the inbox newest to oldest from the stored low cursor, until the
 /// archive runs dry. Marks the backfill done but emits no final `done`.
+///
+/// The first page of a first-ever walk records [bundleVersion] as the version
+/// the inbox was read with. The stored value only ever goes down here, so a
+/// walk that starts under an old bundle and ends under a new one still owes a
+/// rescan, and a walk over a finished backfill changes nothing.
 Stream<ImportProgress> _backfillPass(
   _Run run,
   SmsArchive archive,
   int limit,
+  int bundleVersion,
 ) async* {
   final db = run.db;
   while (true) {
     final low = await db.cursor(smsBackfillLow);
     final page = await archive.pageBefore(low, limit);
     if (page.scanned == 0) {
-      await db.setCursor(smsBackfillDone, 1);
+      // An empty first page proves nothing: Android answers an empty cursor
+      // while a just-granted READ_SMS has not reached the SMS provider. Only
+      // a walk that has read something ends the backfill; an inbox that is
+      // really empty is asked again on the next run, which is cheap.
+      if (low != null) await db.setCursor(smsBackfillDone, 1);
       return;
     }
     await run.commitPage(page, () async {
@@ -131,6 +144,9 @@ Stream<ImportProgress> _backfillPass(
         throw StateError('backfill page did not move the cursor down');
       }
       // First page seeds the catch-up mark; later pages leave it alone.
+      if (low == null) {
+        await db.setCursorIfLower(bundleVersionScanned, bundleVersion);
+      }
       if (await db.cursor(smsCatchupHigh) == null) {
         await db.setCursor(smsCatchupHigh, page.highestId!);
       }
@@ -190,16 +206,20 @@ Stream<ImportProgress> _catchUpPass(
   }
 }
 
-/// Walks the inbox newest to oldest from the stored low cursor.
+/// Walks the inbox newest to oldest from the stored low cursor, then
+/// [classify]s the ledger before the final `done`.
 Stream<ImportProgress> runBackfill(
   FincyDatabase db,
   Parser parser,
   List<int> key,
   SmsArchive archive,
   int pageLimit,
+  Future<void> Function() classify,
+  int bundleVersion,
 ) async* {
   final run = _Run(db, parser, key);
-  yield* _backfillPass(run, archive, pageLimit);
+  yield* _backfillPass(run, archive, pageLimit, bundleVersion);
+  await classify();
   yield run.progress(done: true);
 }
 
@@ -211,11 +231,53 @@ Stream<ImportProgress> runCatchUp(
   List<int> key,
   SmsArchive archive,
   int pageLimit,
+  Future<void> Function() classify,
+  int bundleVersion,
 ) async* {
   final run = _Run(db, parser, key);
   if ((await db.cursor(smsBackfillDone)) != 1) {
-    yield* _backfillPass(run, archive, pageLimit);
+    yield* _backfillPass(run, archive, pageLimit, bundleVersion);
   }
   yield* _catchUpPass(run, archive, pageLimit);
+  await classify();
+  yield run.progress(done: true);
+}
+
+/// True when the backfill finished before and the bundle has grown since the
+/// last full read of the inbox.
+Future<bool> bundleNeedsRescan(FincyDatabase db, int bundleVersion) async =>
+    (await db.cursor(smsBackfillDone)) == 1 &&
+    (await db.cursor(bundleVersionScanned) ?? 0) < bundleVersion;
+
+/// Reads the whole inbox again, newest to oldest, with the current bundle.
+/// Messages already stored are skipped, `unknown` and `rejected` skeletons
+/// that now parse are upgraded, and no backfill cursor moves. Records the
+/// bundle version only after [classify] has run, so a failed run repeats.
+Stream<ImportProgress> runRescan(
+  FincyDatabase db,
+  Parser parser,
+  List<int> key,
+  SmsArchive archive,
+  int pageLimit,
+  Future<void> Function() classify,
+  int bundleVersion,
+) async* {
+  final run = _Run(db, parser, key, rescan: true);
+  int? before;
+  while (true) {
+    final page = await archive.pageBefore(before, pageLimit);
+    if (page.scanned == 0) break;
+    final from = before;
+    await run.commitPage(page, () async {
+      if (from != null && page.lowestId! >= from) {
+        throw StateError('rescan page did not move the cursor down');
+      }
+    });
+    before = page.lowestId;
+    yield run.progress();
+  }
+  await classify();
+  // An empty answer proves nothing (see `_backfillPass`): ask again next time.
+  if (before != null) await db.setCursor(bundleVersionScanned, bundleVersion);
   yield run.progress(done: true);
 }

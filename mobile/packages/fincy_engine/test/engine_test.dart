@@ -1,7 +1,8 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/store/database.dart'
-    show TransactionsCompanion;
+    show PatternCandidatesCompanion, TransactionsCompanion;
 import 'package:test/test.dart';
 
 import 'support.dart';
@@ -35,6 +36,7 @@ void main() {
     engine = await FincyEngine.open(
       executor: NativeDatabase.memory(),
       parserBundleJson: bundleJson(),
+      merchantsJson: merchantsJson(),
       fingerprintKey: key,
     );
   });
@@ -52,30 +54,33 @@ void main() {
 
   test('ingesting every fixture reports each outcome', () async {
     final report = await engine.ingest(allMessages());
-    expect(report.parsed, 9);
+    expect(report.parsed, 80);
     expect(report.duplicates, 0);
-    expect(report.nonFinancial, 7);
+    expect(report.nonFinancial, 39);
     expect(report.rejected, 2);
-    expect(report.unknown, 1);
+    expect(report.unknown, 6);
 
     final entries = await ledger();
-    expect(entries, hasLength(6));
+    // 80 parsed; the Canara companion credit merges into its detailed twin.
+    expect(entries, hasLength(76));
     final times = entries.map((e) => e.occurredAt).toList();
     expect(times, [...times]..sort((a, b) => b.compareTo(a)));
     expect(times.every((t) => t.isUtc), isTrue);
-    final upi = entries.firstWhere((e) => e.counterparty == null);
+    final upi = entries.firstWhere((e) => e.amount.value == 10000000);
     expect(upi.bank, 'HDFC');
     expect(entries.map((e) => e.amount.value), contains(49900));
   });
 
   test('non-financial messages leave no event row, only a count', () async {
     await engine.ingest(allMessages());
-    expect(await countRows('source_events'), 12);
+    expect(await countRows('source_events'), 88);
     final stats = await engine.database
         .customSelect('SELECT kind, count FROM ingest_stats')
         .get();
     final total = stats.fold<int>(0, (sum, r) => sum + r.read<int>('count'));
-    expect(total, 7);
+    // 39 non-financial messages, and the one unlisted sender whose money text
+    // was read.
+    expect(total, 40);
     final otp = stats.firstWhere((r) => r.read<String>('kind') == 'otp');
     expect(otp.read<int>('count'), 1);
   });
@@ -83,10 +88,10 @@ void main() {
   test('re-ingesting the same batch only counts duplicates', () async {
     await engine.ingest(allMessages());
     final report = await engine.ingest(allMessages());
-    expect(report.duplicates, 12);
-    expect(report.nonFinancial, 7);
+    expect(report.duplicates, 88);
+    expect(report.nonFinancial, 39);
     expect(report.parsed, 0);
-    expect((await ledger()), hasLength(6));
+    expect((await ledger()), hasLength(76));
   });
 
   test('same inbox id and date is a duplicate even if the text differs, a '
@@ -187,7 +192,7 @@ void main() {
         ),
       ]);
       expect(later.parsed, 1);
-      expect(await ledger(), hasLength(6));
+      expect(await ledger(), hasLength(76));
       final links = await engine.database
           .customSelect(
             'SELECT COUNT(*) AS n FROM txn_events te '
@@ -202,9 +207,14 @@ void main() {
   test('month summary totals spend, income and review rows', () async {
     await engine.ingest(allMessages());
     final summary = await engine.monthSummary(2026, 12);
-    expect(summary.spend, const Paise(25000 + 49900 + 12000 + 149900 + 200000));
-    expect(summary.income, const Paise(10000000));
-    expect(summary.needsReview, 0);
+    // The repeated HDFC and SBI fixtures merge into one payment each.
+    // Less the unlisted sender's ₹75 debit, which waits in review.
+    expect(summary.spend, const Paise(3343500));
+    // Without the 7 card-bill payment credits (₹20,726.29), which are
+    // transfers.
+    expect(summary.income, const Paise(15184932));
+    expect(summary.needsReview, 1);
+    expect(summary.unsure, greaterThanOrEqualTo(1));
   });
 
   test(
@@ -272,7 +282,7 @@ void main() {
         .getSingle();
     expect(row.read<String>('outcome'), 'rejected');
     expect(row.read<String>('template_id'), 'hdfc_upi_sent');
-    expect(row.read<int>('bundle_version'), 1);
+    expect(row.read<int>('bundle_version'), 2);
     expect(row.read<int?>('amount_paise'), isNull);
   });
 
@@ -281,9 +291,26 @@ void main() {
       FincyEngine.open(
         executor: NativeDatabase.memory(),
         parserBundleJson: bundleJson(),
+        merchantsJson: merchantsJson(),
         fingerprintKey: List<int>.filled(16, 1),
       ),
       throwsArgumentError,
+    );
+  });
+
+  test('open exposes the merchant directory and rejects a bad one', () async {
+    expect(
+      engine.merchants.match(counterparty: 'ZOMATO LIMITED')?.id,
+      'zomato',
+    );
+    await expectLater(
+      FincyEngine.open(
+        executor: NativeDatabase.memory(),
+        parserBundleJson: bundleJson(),
+        merchantsJson: 'not json',
+        fingerprintKey: key,
+      ),
+      throwsFormatException,
     );
   });
 
@@ -297,9 +324,345 @@ void main() {
       FincyEngine.open(
         executor: NativeDatabase.memory(),
         parserBundleJson: 'not json',
+        merchantsJson: merchantsJson(),
         fingerprintKey: key,
       ),
       throwsFormatException,
     );
+  });
+
+  group('pattern lifecycle', () {
+    // Twelve weekday payments to twelve different people between 08:30 and
+    // 08:41 IST, 5 to 8 weeks back: a rides candidate. [round] shifts the
+    // payee names, so a second call adds evidence with the same rule.
+    Future<List<int>> seedRides({
+      int round = 0,
+      int count = 12,
+      int? amount,
+    }) async {
+      final today = DateTime.now().toUtc();
+      final monday = DateTime.utc(
+        today.year,
+        today.month,
+        today.day,
+      ).subtract(Duration(days: today.weekday - 1 + 35));
+      final ids = <int>[];
+      for (var i = 0; i < count; i++) {
+        ids.add(
+          await engine.database
+              .into(engine.database.transactions)
+              .insert(
+                TransactionsCompanion.insert(
+                  amountPaise: amount ?? 8000 + i * 1000,
+                  direction: 'debit',
+                  ledgerClass: 'spend',
+                  occurredAt: monday
+                      .subtract(Duration(days: 7 * (i % 4)))
+                      .add(Duration(days: i % 5, hours: 3, minutes: i)),
+                  bank: 'HDFC',
+                  method: 'upi',
+                  counterparty: Value('Person ${round}x$i'),
+                ),
+              ),
+        );
+      }
+      await engine.reclassify();
+      return ids;
+    }
+
+    // Lunchtime payments (13:00 IST) to one canteen, 5 to 8 weeks back.
+    Future<void> seedCanteen({required int count, required int amount}) async {
+      final today = DateTime.now().toUtc();
+      final monday = DateTime.utc(
+        today.year,
+        today.month,
+        today.day,
+      ).subtract(Duration(days: today.weekday - 1 + 35));
+      for (var i = 0; i < count; i++) {
+        await engine.database
+            .into(engine.database.transactions)
+            .insert(
+              TransactionsCompanion.insert(
+                amountPaise: amount,
+                direction: 'debit',
+                ledgerClass: 'spend',
+                occurredAt: monday
+                    .subtract(Duration(days: 7 * (i % 4)))
+                    .add(Duration(days: i % 5, hours: 7, minutes: 30 + i % 3)),
+                bank: 'HDFC',
+                method: 'upi',
+                counterparty: const Value('Canteen'),
+              ),
+            );
+      }
+      await engine.reclassify();
+    }
+
+    Future<PatternCandidate> canteen() async =>
+        (await engine.watchPatterns().first).singleWhere(
+          (c) => c.kind == PatternKind.regularPayee,
+        );
+
+    Future<PatternCandidate> rides() async =>
+        (await engine.watchPatterns().first).singleWhere(
+          (c) => c.kind == PatternKind.rides,
+        );
+
+    test('confirming a rides pattern categorises matching payments as '
+        'transport', () async {
+      final ids = await seedRides();
+      final candidate = await rides();
+      expect(candidate.status, PatternStatus.suggested);
+      expect(candidate.facts['count'], 12);
+
+      await engine.confirmPattern(candidate.id);
+
+      final confirmed = await rides();
+      expect(confirmed.status, PatternStatus.confirmed);
+      final entries = {for (final e in await ledger()) e.id: e};
+      for (final id in ids) {
+        expect(entries[id]!.category, 'transport');
+        expect(entries[id]!.categorySource, CategorySource.pattern);
+        expect(entries[id]!.patternId, candidate.id);
+      }
+    });
+
+    test('confirming takes the category the user chose, trimmed', () async {
+      final ids = await seedRides();
+      await engine.confirmPattern((await rides()).id, category: ' Commute ');
+      expect((await rides()).category, 'commute');
+      expect(
+        (await ledger()).firstWhere((e) => e.id == ids.first).category,
+        'commute',
+      );
+    });
+
+    test('a confirmed pattern never overrides a per-payment fix', () async {
+      final ids = await seedRides();
+      await engine.confirmPattern((await rides()).id);
+      await engine.setCategory(ids.first, 'food');
+
+      final entries = {for (final e in await ledger()) e.id: e};
+      expect(entries[ids.first]!.category, 'food');
+      expect(entries[ids.first]!.categorySource, CategorySource.userTxn);
+      expect(entries[ids.last]!.category, 'transport');
+    });
+
+    test('turning a pattern off stops it and keeps it listed', () async {
+      final ids = await seedRides();
+      await engine.confirmPattern((await rides()).id);
+      await engine.turnOffPattern((await rides()).id);
+
+      expect((await rides()).status, PatternStatus.off);
+      final entry = (await ledger()).firstWhere((e) => e.id == ids.first);
+      expect(entry.category, isNot('transport'));
+      expect(entry.patternId, isNull);
+    });
+
+    test(
+      'a dismissed pattern stays hidden until its evidence doubles',
+      () async {
+        await seedRides();
+        await engine.dismissPattern((await rides()).id);
+        expect(
+          (await engine.watchPatterns().first).where(
+            (c) => c.kind == PatternKind.rides,
+          ),
+          isEmpty,
+        );
+
+        await seedRides(round: 1, count: 11);
+        expect(
+          (await engine.watchPatterns().first).where(
+            (c) => c.kind == PatternKind.rides,
+          ),
+          isEmpty,
+        );
+
+        await seedRides(round: 2, count: 1);
+        final back = await rides();
+        expect(back.status, PatternStatus.suggested);
+        expect(back.evidence, 24);
+      },
+    );
+
+    test('watchPatterns emits again when a pattern changes', () async {
+      await seedRides();
+      final seen = <PatternStatus>[];
+      final sub = engine.watchPatterns().listen(
+        (list) => seen.add(
+          list.singleWhere((c) => c.kind == PatternKind.rides).status,
+        ),
+      );
+      await pumpEventQueue();
+      await engine.confirmPattern((await rides()).id);
+      await pumpEventQueue();
+      await sub.cancel();
+      expect(seen.first, PatternStatus.suggested);
+      expect(seen.last, PatternStatus.confirmed);
+    });
+
+    test('an unknown id, or a missing category, is rejected', () async {
+      expect(engine.confirmPattern('nope'), throwsArgumentError);
+      expect(engine.dismissPattern('nope'), throwsArgumentError);
+      expect(engine.turnOffPattern('nope'), throwsArgumentError);
+
+      await seedRides();
+      final id = (await rides()).id;
+      await engine.database.customStatement(
+        'UPDATE pattern_candidates SET category = NULL WHERE id = ?',
+        [id],
+      );
+      expect(engine.confirmPattern(id), throwsArgumentError);
+      expect(engine.confirmPattern(id, category: '  '), throwsArgumentError);
+      await engine.confirmPattern(id, category: 'transport');
+      expect((await rides()).status, PatternStatus.confirmed);
+    });
+
+    test('an insight has no rule to confirm', () async {
+      await engine.database
+          .into(engine.database.patternCandidates)
+          .insert(
+            PatternCandidatesCompanion.insert(
+              id: 'insight1',
+              kind: PatternKind.dayParts.name,
+              status: PatternStatus.insight.name,
+              evidence: 10,
+              factsJson: '{"count":10}',
+              updatedAt: DateTime.now().toUtc(),
+            ),
+          );
+      final insight = (await engine.watchPatterns().first).single;
+      expect(insight.rule, isNull);
+      expect(insight.facts, {'count': 10});
+      expect(
+        engine.confirmPattern('insight1', category: 'food'),
+        throwsStateError,
+      );
+      expect(engine.dismissPattern('insight1'), throwsStateError);
+      expect(engine.turnOffPattern('insight1'), throwsStateError);
+    });
+
+    test('only valid transitions are allowed', () async {
+      await seedRides();
+      final id = (await rides()).id;
+      expect(engine.turnOffPattern(id), throwsStateError); // suggested
+      await engine.confirmPattern(id);
+      expect(engine.confirmPattern(id), throwsStateError);
+      expect(engine.dismissPattern(id), throwsStateError);
+      await engine.turnOffPattern(id);
+      expect(engine.turnOffPattern(id), throwsStateError);
+      expect(engine.confirmPattern(id), throwsStateError);
+      expect((await rides()).status, PatternStatus.off);
+    });
+
+    test('a dismissed pattern cannot be confirmed or turned off', () async {
+      await seedRides();
+      final id = (await rides()).id;
+      await engine.dismissPattern(id);
+      expect(engine.confirmPattern(id), throwsStateError);
+      expect(engine.turnOffPattern(id), throwsStateError);
+      expect(engine.dismissPattern(id), throwsStateError);
+    });
+
+    test('a status is never overwritten by a concurrent classifyAll', () async {
+      await seedRides();
+      final id = (await rides()).id;
+      await Future.wait([
+        engine.reclassify(),
+        engine.confirmPattern(id),
+        engine.reclassify(),
+      ]);
+      expect((await rides()).status, PatternStatus.confirmed);
+      await Future.wait([
+        engine.reclassify(),
+        engine.turnOffPattern(id),
+        engine.reclassify(),
+      ]);
+      await engine.reclassify();
+      expect((await rides()).status, PatternStatus.off);
+    });
+
+    test('a dismissal survives a concurrent classifyAll', () async {
+      await seedRides();
+      final id = (await rides()).id;
+      await Future.wait([engine.reclassify(), engine.dismissPattern(id)]);
+      await engine.reclassify();
+      expect(
+        (await engine.watchPatterns().first).where(
+          (c) => c.kind == PatternKind.rides,
+        ),
+        isEmpty,
+      );
+    });
+
+    test(
+      'a confirmed rides pattern keeps its answer when its band moves',
+      () async {
+        final ids = await seedRides();
+        final before = await rides();
+        await engine.confirmPattern(before.id, category: 'commute');
+
+        await seedRides(round: 1, count: 1, amount: 23000);
+
+        final after = await rides();
+        expect(after.id, isNot(before.id));
+        expect(after.status, PatternStatus.confirmed);
+        expect(after.category, 'commute');
+        expect(after.evidence, 13);
+        final rows = await engine.database
+            .customSelect(
+              "SELECT id FROM pattern_candidates WHERE kind = 'rides'",
+            )
+            .get();
+        expect(rows, hasLength(1));
+        final entry = (await ledger()).firstWhere((e) => e.id == ids.first);
+        expect(entry.category, 'commute');
+        expect(entry.patternId, after.id);
+      },
+    );
+
+    test(
+      'a dismissed regular payee stays dismissed when its band moves',
+      () async {
+        await seedCanteen(count: 20, amount: 3800);
+        final before = await canteen();
+        await engine.dismissPattern(before.id);
+
+        await seedCanteen(count: 10, amount: 5500);
+
+        expect(
+          (await engine.watchPatterns().first).where(
+            (c) => c.kind == PatternKind.regularPayee,
+          ),
+          isEmpty,
+        );
+        final rows = await engine.database
+            .customSelect(
+              "SELECT id, status FROM pattern_candidates "
+              "WHERE kind = 'regularPayee'",
+            )
+            .get();
+        expect(rows, hasLength(1));
+        expect(rows.single.read<String>('id'), isNot(before.id));
+        expect(rows.single.read<String>('status'), 'dismissed');
+      },
+    );
+
+    test('a moved dismissal that expired comes back as a suggestion', () async {
+      await seedCanteen(count: 20, amount: 3800);
+      await engine.dismissPattern((await canteen()).id);
+      await engine.database
+          .customStatement('UPDATE pattern_candidates SET dismissed_at = ?', [
+            DateTime.now()
+                    .toUtc()
+                    .subtract(const Duration(days: 61))
+                    .millisecondsSinceEpoch ~/
+                1000,
+          ]);
+      await seedCanteen(count: 10, amount: 5500);
+      final back = await canteen();
+      expect(back.status, PatternStatus.suggested);
+    });
   });
 }

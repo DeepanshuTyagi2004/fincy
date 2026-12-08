@@ -41,9 +41,13 @@ final class RuleResolver {
 
   final Map<String, String> _byPattern;
 
-  String categoryOf({String? upiId, String? counterparty}) =>
+  /// The rule's category, or null when no rule matches.
+  String? ruleCategoryOf({String? upiId, String? counterparty}) =>
       _byPattern[upiId == null ? null : _normalize(upiId)] ??
-      _byPattern[counterparty == null ? null : _normalize(counterparty)] ??
+      _byPattern[counterparty == null ? null : _normalize(counterparty)];
+
+  String categoryOf({String? upiId, String? counterparty}) =>
+      ruleCategoryOf(upiId: upiId, counterparty: counterparty) ??
       defaultCategory;
 }
 

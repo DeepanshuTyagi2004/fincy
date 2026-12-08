@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "gate": {
+    "currency": "(?:rs\\.?|inr|₹)\\s?\\d"
+  },
+  "classifier": {
+    "bankSender": "^[A-Z]{2}-([A-Z0-9]{3,9})(?:-[A-Z])?$",
+    "otp": [
+      "\\b\\d{4,8}\\b is (?:your|the) (?:otp|one time password)",
+      "\\botp\\b\\s*(?:is|:)\\s*\\d{4,8}"
+    ],
+    "transactionVerb": "\\b(?:debited|credited|sent|spent|withdrawn|received)\\b",
+    "loanAd": [
+      "pre-?approved loan",
+      "loan of (?:rs|inr|₹)"
+    ],
+    "promo": [
+      "cashback",
+      "\\boffer\\b",
+      "t&c",
+      "apply now"
+    ],
+    "reminder": [
+      "\\bis due\\b",
+      "\\bdue on\\b"
+    ],
+    "balanceOnly": [
+      "avl\\.? bal",
+      "available balance"
+    ],
+    "notCompleted": []
+  },
+  "templates": [
+    {
+      "id": "hdfc_upi_sent",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "pattern": "Sent (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)\\s*From HDFC Bank A/C [x*]*(?<account>\\d+)\\s*To (?<counterparty>[^\\n]+?)\\s*On \\d{2}/\\d{2}/\\d{2}\\s*Ref (?<ref>\\d+)"
+    },
+    {
+      "id": "hdfc_upi_credit",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited to HDFC Bank A/c [x*]*(?<account>\\d+) on \\d{2}-\\d{2}-\\d{2} from VPA (?<upi>\\S+) \\(UPI (?<ref>\\d+)\\)"
+    },
+    {
+      "id": "hdfc_card_spent",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "pattern": "Spent (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) On HDFC Bank Card (?<account>\\d+) At (?<counterparty>[^\\n]+?) On (?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2}):(?<hour>\\d{2}):(?<minute>\\d{2}):(?<second>\\d{2})"
+    },
+    {
+      "id": "sbi_upi_debit",
+      "rev": 1,
+      "bank": "SBI",
+      "senders": [
+        "SBIUPI"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "pattern": "A/C [x*]*(?<account>\\d+) debited by (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on date \\d{2}[a-z]{3}\\d{2} trf to (?<counterparty>[^\\n]+?) Refno (?<ref>\\d+)"
+    },
+    {
+      "id": "icici_upi_debit",
+      "rev": 1,
+      "bank": "ICICI",
+      "senders": [
+        "ICICIT"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "pattern": "Acct [x*]*(?<account>\\d+) debited for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-[a-z]{3}-\\d{2}; (?<counterparty>[^;\\n]+?) credited\\. UPI:(?<ref>\\d+)"
+    },
+    {
+      "id": "axis_upi_debit",
+      "rev": 1,
+      "bank": "AXIS",
+      "senders": [
+        "AXISBK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) debited\\s*A/c no\\. [x*]*(?<account>\\d+)\\s*(?<day>\\d{2})-(?<month>\\d{2})-(?<year>\\d{2}),\\s*(?<hour>\\d{2}):(?<minute>\\d{2}):(?<second>\\d{2})\\s*UPI/P2[MP]/(?<ref>\\d+)/(?<counterparty>[^\\n]+)"
+    }
+  ],
+  "banks": []
+}

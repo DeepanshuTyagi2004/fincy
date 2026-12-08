@@ -1,10 +1,11 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/providers.dart';
 import '../../app/ripple.dart';
 import 'notice_prefs.dart';
 
-enum InboxKind { payment, budget, split, security }
+enum InboxKind { payment, budget, split, security, pattern }
 
 /// One notification. A payment is described by its data so the screen words
 /// it in the current language; the other kinds carry the [title] and [body]
@@ -20,6 +21,7 @@ class InboxItem {
     this.received = false,
     this.title,
     this.body,
+    this.pattern,
   });
 
   final int id;
@@ -39,6 +41,9 @@ class InboxItem {
   final String? title;
   final String? body;
 
+  /// Pattern only: the habit Fincy noticed; the screen words it.
+  final PatternCandidate? pattern;
+
   InboxItem asRead() => InboxItem(
     id: id,
     kind: kind,
@@ -49,6 +54,7 @@ class InboxItem {
     received: received,
     title: title,
     body: body,
+    pattern: pattern,
   );
 }
 
@@ -61,6 +67,9 @@ const inboxLimit = 100;
 /// launches is left for integration.
 class InboxNotifier extends Notifier<List<InboxItem>> {
   int _lastId = 0;
+
+  // Patterns already announced, so a candidate emitted again is not.
+  final _announced = <String>{};
 
   @override
   List<InboxItem> build() {
@@ -75,6 +84,13 @@ class InboxNotifier extends Notifier<List<InboxItem>> {
           amount: e.amount,
           received: e.direction == Direction.credit,
         );
+      }
+    });
+    ref.listen(patternsProvider, (_, next) {
+      for (final c in next.value ?? const <PatternCandidate>[]) {
+        if (c.status != PatternStatus.suggested) continue;
+        if (!_announced.add(c.id)) continue;
+        _insert(InboxKind.pattern, ref.read(nowProvider), pattern: c);
       }
     });
     return const [];
@@ -96,6 +112,7 @@ class InboxNotifier extends Notifier<List<InboxItem>> {
     bool received = false,
     String? title,
     String? body,
+    PatternCandidate? pattern,
   }) {
     // A type the user turned off in Settings never reaches the inbox.
     if (!ref.read(noticePrefsProvider).contains(kind)) return;
@@ -108,6 +125,7 @@ class InboxNotifier extends Notifier<List<InboxItem>> {
       received: received,
       title: title,
       body: body,
+      pattern: pattern,
     );
     state = [item, ...state].take(inboxLimit).toList();
   }

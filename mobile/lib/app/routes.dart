@@ -28,6 +28,10 @@ abstract final class Routes {
   static const profile = '/profile';
   static const profileEdit = '/profile/edit';
   static const banks = '/banks';
+  static const supportedBanks = '/banks/supported';
+
+  /// The supported-banks screen as a first-run step.
+  static const supportedBanksStep = '/banks-step';
   static const settings = '/settings';
   static const settingsSection = '/settings/:section';
   static String settingsOf(String section) => '/settings/$section';
@@ -39,6 +43,9 @@ abstract final class Routes {
   static const language = '/language';
   static const help = '/help';
   static const transactions = '/transactions';
+
+  /// The all-transactions list filtered to payments Fincy is unsure about.
+  static const transactionsUnsure = '/transactions?unsure=1';
   static const inbox = '/inbox';
   static const group = '/group/:id';
   static String groupOf(String id) => '/group/$id';
@@ -61,4 +68,8 @@ abstract final class Routes {
   static const terms = '/terms';
   static const add = '/add';
   static const budgetNew = '/budget/new';
+
+  /// The UPI QR scanner. Opens without the app lock (`authRedirect`).
+  static const scan = '/scan';
+  static const scanGuide = '/scan-guide';
 }

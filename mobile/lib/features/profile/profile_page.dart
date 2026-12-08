@@ -243,6 +243,12 @@ class ProfilePage extends ConsumerWidget {
                 ),
                 navRow(
                   context,
+                  icon: Icons.verified_outlined,
+                  title: l10n.banksSupportedRow,
+                  route: Routes.supportedBanks,
+                ),
+                navRow(
+                  context,
                   icon: Icons.phone_android_outlined,
                   title: l10n.upiTitle,
                   route: Routes.upi,

@@ -1,3 +1,4 @@
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/widgets/pill.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,4 +38,24 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('the label is vertically centred at scale $scale', (
+      tester,
+    ) async {
+      await pumpFincy(
+        tester,
+        const Scaffold(
+          body: Center(child: FincyPill(label: '+₹3,100 in')),
+        ),
+        textScale: scale,
+      );
+      final box = tester.getRect(find.byType(FincyCard));
+      final text = tester.getRect(find.text('+₹3,100 in'));
+      expect(
+        ((text.top - box.top) - (box.bottom - text.bottom)).abs(),
+        lessThanOrEqualTo(1),
+      );
+    });
+  }
 }

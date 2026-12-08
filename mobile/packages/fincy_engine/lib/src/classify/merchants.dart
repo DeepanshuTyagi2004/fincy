@@ -1,0 +1,242 @@
+import 'dart:convert';
+
+/// The category keys used across the ledger.
+const categoryKeys = {
+  'food',
+  'groceries',
+  'transport',
+  'fuel',
+  'shopping',
+  'rent',
+  'utilities',
+  'subscriptions',
+  'entertainment',
+  'travel',
+  'personal_transfer',
+  'health',
+  'investments',
+  'other',
+};
+
+/// One known brand or service.
+final class Merchant {
+  const Merchant({
+    required this.id,
+    required this.name,
+    required this.category,
+    this.transfer,
+    this.ambiguous = false,
+  });
+
+  final String id;
+  final String name;
+  final String category;
+
+  /// `cardBill` for a credit-card bill payment, else null.
+  final String? transfer;
+
+  /// The name is also a common given name, surname or everyday word, so it
+  /// matches only in strict forms (see [MerchantDirectory.match]).
+  final bool ambiguous;
+}
+
+/// Words that may follow an ambiguous brand name and still mean the brand.
+const _businessWords = {
+  'CABS',
+  'CLUB',
+  'PAY',
+  'PAYMENTS',
+  'MONEY',
+  'RETAIL',
+  'STORES',
+  'STORE',
+  'FASHIONS',
+  'INDIA',
+  'TECH',
+  'TECHNOLOGIES',
+  'SERVICES',
+  'INSURANCE',
+  'FINANCE',
+  'PETROLEUM',
+  'ENERGY',
+  'GAS',
+  'FUELS',
+  'MOBILITY',
+  'ONLINE',
+  'ENTERPRISES',
+};
+
+/// What may follow an ambiguous brand's UPI hint, after separators or digits.
+const _paymentSuffixes = {'pay', 'order', 'payments', 'merchant', 'rzp', 'pg'};
+
+final _separatorsAndDigits = RegExp(r'[.\-_0-9]+');
+
+final _gatewayPrefix = RegExp(r'^[A-Z]{2,8}\*');
+final _notLetters = RegExp(r'[^A-Z ]');
+final _notLettersOrDigits = RegExp(r'[^A-Z0-9 ]');
+final _spaces = RegExp(r'\s+');
+
+const _suffixTokens = {
+  'LTD',
+  'LIMITED',
+  'LIMIT',
+  'LI',
+  'PVT',
+  'PRIVATE',
+  'INDIA',
+  'MARKETPLACE',
+  'FOOD',
+  'FOO',
+  'FOOD2',
+  'TECHNOLOGIES',
+  'SERVICES',
+};
+
+/// A payee name without payment-gateway prefix, company suffixes, digits and
+/// punctuation: `RAZ*SWIGGY` and `SWIGGY PVT LTD` both give `SWIGGY`.
+String cleanPayee(String raw) {
+  final name = raw.toUpperCase().trim().replaceFirst(_gatewayPrefix, '');
+  final words = name
+      .replaceAll(_notLetters, ' ')
+      .split(_spaces)
+      .where((w) => w.isNotEmpty)
+      .toList();
+  while (words.isNotEmpty && _suffixTokens.contains(words.last)) {
+    words.removeLast();
+  }
+  return words.join(' ');
+}
+
+/// Upper case, punctuation to spaces, digits kept: how aliases are stored.
+String _tidy(String raw) => raw
+    .toUpperCase()
+    .replaceAll(_notLettersOrDigits, ' ')
+    .split(_spaces)
+    .where((w) => w.isNotEmpty)
+    .join(' ');
+
+final _keywords = <(String, RegExp)>[
+  ('health', RegExp(r'\b(MEDICAL|CHEMIST|PHARMA\w*)\b')),
+  ('fuel', RegExp(r'\b(PETROL|FUELS?|FILLING)\b')),
+  ('food', RegExp(r'\b(HOTEL|CAFE|DHABA|RESTAURANT|FOODS)\b')),
+  ('groceries', RegExp(r'\b(KIRANA|VEGETABLES?|GENERAL STORE|MART)\b')),
+];
+
+/// A category guessed from words in an unknown shop's name, or null.
+String? keywordCategory(String cleaned) {
+  final name = cleaned.toUpperCase();
+  for (final (category, pattern) in _keywords) {
+    if (pattern.hasMatch(name)) return category;
+  }
+  return null;
+}
+
+/// The bundled list of Indian brands, matched by name alias or UPI handle.
+final class MerchantDirectory {
+  MerchantDirectory._(this._byAlias, this._byHint)
+    : _byId = {
+        for (final m in [..._byAlias.values, ..._byHint.values]) m.id: m,
+      };
+
+  /// Throws [FormatException] on bad JSON, a missing or mistyped key, an
+  /// unknown category or an alias that two entries share.
+  factory MerchantDirectory.fromJson(String json) {
+    final root = _expect<Map<String, Object?>>(jsonDecode(json), 'directory');
+    final byAlias = <String, Merchant>{};
+    final byHint = <String, Merchant>{};
+    for (final raw in _expect<List<Object?>>(root['merchants'], 'merchants')) {
+      final entry = _expect<Map<String, Object?>>(raw, 'merchant');
+      final category = _expect<String>(entry['category'], 'category');
+      if (!categoryKeys.contains(category)) {
+        throw FormatException('unknown category $category');
+      }
+      final merchant = Merchant(
+        id: _expect<String>(entry['id'], 'id'),
+        name: _expect<String>(entry['name'], 'name'),
+        category: category,
+        transfer: entry['transfer'] as String?,
+        ambiguous: entry['ambiguous'] == true,
+      );
+      for (final alias in _expect<List<Object?>>(entry['aliases'], 'aliases')) {
+        final key = _tidy(_expect<String>(alias, 'alias'));
+        if (byAlias.containsKey(key)) {
+          throw FormatException('alias $key is shared');
+        }
+        byAlias[key] = merchant;
+      }
+      for (final hint in _expect<List<Object?>>(entry['upi'], 'upi')) {
+        byHint[_expect<String>(hint, 'upi hint').toLowerCase()] = merchant;
+      }
+    }
+    return MerchantDirectory._(byAlias, byHint);
+  }
+
+  final Map<String, Merchant> _byAlias;
+  final Map<String, Merchant> _byHint;
+  final Map<String, Merchant> _byId;
+
+  /// The merchant with this directory id, or null.
+  Merchant? byId(String id) => _byId[id];
+
+  /// The merchant for a payee. A person must never read as a merchant, so
+  /// both checks are strict.
+  ///
+  /// The UPI handle is checked first, only at the start of its local part
+  /// (before `@`): the hint equals it, or is followed by `.`, `-`, `_` or a
+  /// digit, or is 6+ letters long. An ambiguous brand needs the exact hint, or
+  /// a separator or digit then a payment suffix (`swiggy.order`, `jio.pay`).
+  ///
+  /// Then the longest alias that starts the name (whole words only). An
+  /// ambiguous brand needs the exact name or only business words after it
+  /// (`OLA CABS`, never `OLA SHARMA`).
+  Merchant? match({String? counterparty, String? upiId}) {
+    if (upiId != null) {
+      final local = upiId.split('@').first.toLowerCase();
+      final byHint = _longest(_byHint, (hint) => _hintFits(hint, local));
+      if (byHint != null) return byHint;
+    }
+    if (counterparty == null) return null;
+    final names = {_tidy(counterparty), cleanPayee(counterparty)};
+    return _longest(_byAlias, (alias) => names.any((n) => _nameFits(alias, n)));
+  }
+
+  bool _hintFits(String hint, String local) {
+    if (!local.startsWith(hint)) return false;
+    final rest = local.substring(hint.length);
+    if (rest.isEmpty) return true;
+    final ambiguous = _byHint[hint]!.ambiguous;
+    final gap = RegExp(r'^[.\-_0-9]').hasMatch(rest);
+    if (!ambiguous) return gap || hint.length >= 6;
+    return gap &&
+        rest
+            .split(_separatorsAndDigits)
+            .where((t) => t.isNotEmpty)
+            .every(_paymentSuffixes.contains);
+  }
+
+  bool _nameFits(String alias, String name) {
+    if (name == alias) return true;
+    if (!name.startsWith('$alias ')) return false;
+    if (!_byAlias[alias]!.ambiguous) return true;
+    return name
+        .substring(alias.length + 1)
+        .split(' ')
+        .every(_businessWords.contains);
+  }
+
+  static Merchant? _longest(
+    Map<String, Merchant> index,
+    bool Function(String key) fits,
+  ) {
+    String? best;
+    for (final key in index.keys) {
+      if (fits(key) && (best == null || key.length > best.length)) best = key;
+    }
+    return best == null ? null : index[best];
+  }
+}
+
+T _expect<T>(Object? value, String what) {
+  if (value is T) return value;
+  throw FormatException('$what: expected $T');
+}

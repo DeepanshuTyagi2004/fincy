@@ -1,0 +1,46 @@
+/// Merchant category codes (ISO 18245) mapped to Fincy categories. A code not
+/// listed, and `0000` (a person), give no category. Kept as a Dart table: it
+/// is small and ships with the engine, so it needs no asset or loader.
+const _categoryByMcc = <String, String>{
+  '5411': 'groceries',
+  '5422': 'groceries',
+  '5441': 'groceries',
+  '5451': 'groceries',
+  '5499': 'groceries',
+  '5300': 'groceries',
+  '5812': 'food',
+  '5813': 'food',
+  '5814': 'food',
+  '5811': 'food',
+  '4121': 'transport',
+  '4111': 'transport',
+  '4112': 'transport',
+  '4131': 'transport',
+  '5541': 'fuel',
+  '5542': 'fuel',
+  '5912': 'health',
+  '8062': 'health',
+  '8011': 'health',
+  '8021': 'health',
+  '8099': 'health',
+  '4814': 'utilities',
+  '4900': 'utilities',
+  '4899': 'utilities',
+  '4816': 'utilities',
+  '5311': 'shopping',
+  '5651': 'shopping',
+  '5691': 'shopping',
+  '5732': 'shopping',
+  '5942': 'shopping',
+  '5399': 'shopping',
+  '7832': 'entertainment',
+  '7841': 'entertainment',
+  '7993': 'entertainment',
+  '4511': 'travel',
+  '4722': 'travel',
+  '7011': 'travel',
+  '6211': 'investments',
+};
+
+/// The category for a 4-digit [mcc], or null for `0000` and unknown codes.
+String? categoryForMcc(String mcc) => _categoryByMcc[mcc.trim()];

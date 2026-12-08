@@ -3,7 +3,7 @@ import 'money.dart';
 
 enum Direction { debit, credit, unknown }
 
-enum LedgerClass { spend, income, needsReview }
+enum LedgerClass { spend, income, needsReview, transfer }
 
 enum PaymentMethod { upi, card, other }
 
@@ -17,7 +17,7 @@ LedgerClass ledgerClassOf(Direction d) => switch (d) {
 Paise ledgerEffectOf(LedgerClass c, Paise amount) => switch (c) {
   LedgerClass.spend => Paise(-amount.value),
   LedgerClass.income => amount,
-  LedgerClass.needsReview => const Paise(0),
+  LedgerClass.needsReview || LedgerClass.transfer => const Paise(0),
 };
 
 /// What the parser extracted from one message. Holds no message text.

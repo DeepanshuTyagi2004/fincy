@@ -20,6 +20,7 @@ abstract final class FincyType {
     fontWeight: FontWeight.w500,
     letterSpacing: -1.76,
     height: 1.1,
+    leadingDistribution: TextLeadingDistribution.even,
     fontFeatures: [FontFeature.tabularFigures()],
   );
 
@@ -29,6 +30,7 @@ abstract final class FincyType {
         fontSize: size,
         fontWeight: weight,
         height: height,
+        leadingDistribution: TextLeadingDistribution.even,
       );
 
   static TextTheme textTheme() => TextTheme(

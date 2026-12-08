@@ -7,6 +7,7 @@ import '../../app/fincy_config.dart';
 import '../../app/import_controller.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
+import '../../app/scan_to_pay.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -92,10 +93,58 @@ class NotificationsSection extends ConsumerWidget {
               l10n.notifySplitsSub,
             ),
             row(
+              InboxKind.pattern,
+              Icons.auto_awesome_outlined,
+              l10n.notifyPatterns,
+              l10n.notifyPatternsSub,
+            ),
+            row(
               InboxKind.security,
               Icons.shield_outlined,
               l10n.notifySecurity,
               l10n.notifySecuritySub,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Scan to pay: the on/off switch and the gesture guide.
+class ScanSection extends ConsumerWidget {
+  const ScanSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return ProfileFrame(
+      title: l10n.settingsScan,
+      children: [
+        Text(
+          l10n.settingsScanNote,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
+        ),
+        RowGroup(
+          rows: [
+            SwitchRow(
+              icon: Icons.qr_code_scanner,
+              title: l10n.settingsScanSwitch,
+              subtitle: l10n.settingsScanSwitchSub,
+              value: ref.watch(scanToPayProvider),
+              onChanged: (v) => runGuarded(
+                context,
+                () => ref.read(scanToPayProvider.notifier).set(v),
+              ),
+            ),
+            navRow(
+              context,
+              icon: Icons.touch_app_outlined,
+              title: l10n.settingsScanGuide,
+              subtitle: l10n.settingsScanGuideSub,
+              route: Routes.scanGuide,
             ),
           ],
         ),
@@ -114,13 +163,17 @@ class ImportSection extends ConsumerWidget {
     final status = ref.watch(importControllerProvider);
     final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
-    final running = status is ImportRunning;
+    final running = status is ImportRunning || status is ImportRescanning;
     String progress(ImportProgress p) =>
         l10n.importProgress(p.scanned, p.parsed);
     final (String title, String? detail) = switch (status) {
       ImportIdle() => (l10n.importSectionIdle, null),
       ImportRunning(:final progress) => (
         l10n.importTitleRunning,
+        l10n.importProgress(progress.scanned, progress.parsed),
+      ),
+      ImportRescanning(:final progress) => (
+        l10n.importRescanTitle,
         l10n.importProgress(progress.scanned, progress.parsed),
       ),
       ImportDone(progress: final p) => (l10n.importTitleDone, progress(p)),

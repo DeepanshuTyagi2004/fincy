@@ -38,10 +38,13 @@ List<String> _row(LedgerEntry e) {
   return [
     '${ist.year}-${two(ist.month)}-${two(ist.day)}',
     '${two(ist.hour)}:${two(ist.minute)}',
-    switch (e.direction) {
-      Direction.debit => 'Spent',
-      Direction.credit => 'Received',
-      Direction.unknown => 'Needs review',
+    // The class decides, so a self-transfer or a guess held in review is not
+    // labelled as money spent or received.
+    switch (e.ledgerClass) {
+      LedgerClass.spend => 'Spent',
+      LedgerClass.income => 'Received',
+      LedgerClass.transfer => 'Transfer',
+      LedgerClass.needsReview => 'Needs review',
     },
     '${paise ~/ 100}.${two(paise % 100)}',
     e.category,

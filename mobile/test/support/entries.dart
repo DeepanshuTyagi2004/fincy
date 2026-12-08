@@ -14,21 +14,40 @@ LedgerEntry entry({
   String? counterparty = 'Swiggy',
   String? upiId,
   PaymentMethod method = PaymentMethod.upi,
+  LedgerClass? ledgerClass,
+  String category = defaultCategory,
+  CategorySource categorySource = CategorySource.none,
+  String? merchantName,
+  String? patternId,
+  TransferKind? transfer,
+  bool unsure = false,
+  bool looksRight = false,
+  bool excluded = false,
 }) => LedgerEntry(
   id: id,
   amount: Paise(paise),
   direction: direction,
-  ledgerClass: switch (direction) {
-    Direction.debit => LedgerClass.spend,
-    Direction.credit => LedgerClass.income,
-    Direction.unknown => LedgerClass.needsReview,
-  },
+  ledgerClass:
+      ledgerClass ??
+      switch (direction) {
+        Direction.debit => LedgerClass.spend,
+        Direction.credit => LedgerClass.income,
+        Direction.unknown => LedgerClass.needsReview,
+      },
   occurredAt: at ?? DateTime.utc(2026, 12, 8, 16, 12),
   bank: bank,
   accountLast4: last4,
   counterparty: counterparty,
   upiId: upiId,
   method: method,
+  category: category,
+  categorySource: categorySource,
+  merchantName: merchantName,
+  patternId: patternId,
+  transfer: transfer,
+  unsure: unsure,
+  looksRightConfirmed: looksRight,
+  excluded: excluded,
 );
 
 /// Makes the ledger stream emit exactly [entries].

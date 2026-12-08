@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:fincy/app/api/session_store.dart';
 import 'package:fincy/app/app.dart';
+import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/app/providers.dart';
@@ -25,11 +26,30 @@ import '../support/memory_key_store.dart';
 Future<void> _signIn(KeyStore keys) =>
     SessionStore(keys).write(oldSessionForTests);
 
+FakeHostApi _denied() => FakeHostApi(permission: SmsPermissionStateMsg.denied);
+
+/// Waits for the import a ready app starts at open to end, so the engine does
+/// not close under it.
+Future<void> _importSettles(WidgetTester tester) async {
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(FincyApp)),
+  );
+  for (var i = 0; i < 100; i++) {
+    final status = container.read(importControllerProvider);
+    if (status is! ImportIdle && status is! ImportRunning) break;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+  }
+  await tester.pumpAndSettle();
+}
+
 const oldSessionForTests = Session(accessToken: 'a', refreshToken: 'r');
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final bundleJson = File('assets/parser/bundle.json').readAsStringSync();
+  final merchantsJson = File('assets/parser/merchants.json').readAsStringSync();
   late Directory dir;
   late MemoryKeyStore keys;
 
@@ -39,13 +59,18 @@ void main() {
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
-  Future<void> run(WidgetTester tester, {Authenticator? lock}) async {
+  Future<void> run(
+    WidgetTester tester, {
+    Authenticator? lock,
+    FakeHostApi? host,
+  }) async {
     final app = (await tester.runAsync(
       () => startApp(
         keys: keys,
         dataDir: () async => dir,
         bundleJson: () async => bundleJson,
-        host: FakeHostApi(permission: SmsPermissionStateMsg.denied),
+        merchantsJson: () async => merchantsJson,
+        host: host ?? FakeHostApi(permission: SmsPermissionStateMsg.denied),
         authenticator: lock ?? const UnavailableAuthenticator(),
       ),
     ))!;
@@ -126,6 +151,37 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('a cold start from a scan entry opens the scan route, '
+      'never Home, and ignores a failing host', (tester) async {
+    await _signIn(keys);
+    await markOnboarded(keys);
+    // Off, so the route shows its page instead of starting a camera.
+    keys.values['scan_to_pay'] = [0];
+    await run(tester, host: _denied()..launchRoute = '/scan');
+    expect(find.text('Scan to pay is off'), findsOneWidget);
+    expect(find.byType(HomePage), findsNothing);
+    await _importSettles(tester);
+    await finish(tester);
+
+    await run(tester, host: _denied()..launchFails = true);
+    expect(find.byType(HomePage), findsOneWidget);
+    await _importSettles(tester);
+    await finish(tester);
+  });
+
+  testWidgets('a cold start from a scan entry opens the scan route '
+      'behind the app lock', (tester) async {
+    await _signIn(keys);
+    await markOnboarded(keys);
+    keys.values['app_lock'] = [1];
+    keys.values['scan_to_pay'] = [0];
+    await run(tester, lock: _Denies(), host: _denied()..launchRoute = '/scan');
+    expect(find.text('Scan to pay is off'), findsOneWidget);
+    expect(find.byType(LockPage), findsNothing);
+    await _importSettles(tester);
+    await finish(tester);
+  });
+
   testWidgets('the app lock covers a finished first run at a cold start', (
     tester,
   ) async {
@@ -172,6 +228,7 @@ void main() {
       keys: store,
       dataDir: () async => dir,
       bundleJson: () async => bundleJson,
+      merchantsJson: () async => merchantsJson,
       host: FakeHostApi(permission: SmsPermissionStateMsg.denied),
     );
 
@@ -274,6 +331,7 @@ void main() {
         'pending_people_index',
         'session',
         'app_lock',
+        'scan_to_pay',
         'theme_choice',
       ]);
       await finish(tester);

@@ -53,6 +53,7 @@ export function referralOnNewUser(
 export async function cleanupDeletedAccount(em: EntityManager, userId: string): Promise<void> {
   const run = (sql: string) => em.execute(sql, [userId] as never[]);
   await run('delete from registry_votes where user_id = ?');
+  await run('delete from bank_requests where user_id = ?');
   await run('delete from split_tickets where user_id = ?');
   await run('delete from split_counters where user_id = ?');
   await run('update splits set note = null, updated_at = now() where created_by_id = ? and note is not null');

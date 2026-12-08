@@ -412,6 +412,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importTitleRunning => 'Reading your messages';
 
   @override
+  String get importRescanTitle => 'Reading your past SMS again';
+
+  @override
+  String get importRescanBody => 'Fincy learned new bank formats.';
+
+  @override
   String get importTitleDone => 'Import finished';
 
   @override
@@ -635,6 +641,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoryPersonalTransfer => 'Personal transfer';
+
+  @override
+  String get categoryHealth => 'Health';
+
+  @override
+  String get categoryInvestments => 'Investments';
 
   @override
   String get categoryOther => 'Other';
@@ -2157,10 +2169,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsCategoryTitle => 'Choose a category';
 
   @override
-  String get txnNoCategoryRule =>
-      'There is no payee to remember a category for on this payment.';
-
-  @override
   String get reverifyTitle => 'Confirm it is you';
 
   @override
@@ -2700,4 +2708,467 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get insightsPiesReceived => 'Income by payer';
+
+  @override
+  String get banksSupportedTitle => 'Make sure your bank is listed';
+
+  @override
+  String get banksSupportedBody =>
+      'Fincy reads messages from these. Search for yours.';
+
+  @override
+  String get banksSupportedRow => 'Supported banks';
+
+  @override
+  String get banksSearchHint => 'Search banks';
+
+  @override
+  String get banksContinue => 'Continue';
+
+  @override
+  String get banksFoundOnPhone => 'Found on your phone';
+
+  @override
+  String banksFoundTick(String bank) {
+    return '$bank, found on your phone';
+  }
+
+  @override
+  String banksUnread(int count) {
+    return 'We saw messages from $count senders we can\'t read yet.';
+  }
+
+  @override
+  String get banksRequestUnread => 'Request your bank';
+
+  @override
+  String get banksRequest => 'My bank isn\'t listed';
+
+  @override
+  String get banksRequestField => 'Bank name';
+
+  @override
+  String get banksRequestSend => 'Send request';
+
+  @override
+  String banksRequestSent(String bank) {
+    return 'Thanks. We\'ll add $bank soon.';
+  }
+
+  @override
+  String get banksRequestDone => 'Done';
+
+  @override
+  String get banksRequestFailed =>
+      'Could not send. Try again when you\'re online.';
+
+  @override
+  String get banksNoMatchTitle => 'No bank matches';
+
+  @override
+  String get banksNoMatchBody =>
+      'Check the spelling, or tell us which bank to add.';
+
+  @override
+  String get banksKindBank => 'Banks';
+
+  @override
+  String get banksKindSmallFinance => 'Small finance banks';
+
+  @override
+  String get banksKindPayments => 'Payments banks';
+
+  @override
+  String get banksKindWallet => 'Wallets';
+
+  @override
+  String get banksKindCard => 'Cards';
+
+  @override
+  String get txnSelfTransfer => 'Self-transfer';
+
+  @override
+  String get txnCardBill => 'Card bill';
+
+  @override
+  String get txnNotTransfer => 'Not a self-transfer';
+
+  @override
+  String get txnMarkTransfer => 'Mark as self-transfer';
+
+  @override
+  String get txnUnsure => 'Fincy isn\'t sure it read this right';
+
+  @override
+  String get txnLooksRight => 'Looks right';
+
+  @override
+  String txnHeldSpent(String amount, String payee) {
+    return 'Fincy read this as money spent: $amount to $payee.';
+  }
+
+  @override
+  String txnHeldReceived(String amount, String payee) {
+    return 'Fincy read this as money received: $amount from $payee.';
+  }
+
+  @override
+  String get txnYesSpent => 'Yes, I spent this';
+
+  @override
+  String get txnYesReceived => 'Yes, I received this';
+
+  @override
+  String txnCategoryChangedCounted(String category) {
+    return 'Saved. This payment is now $category and counted in your totals.';
+  }
+
+  @override
+  String get txnNotPayment => 'Not a payment';
+
+  @override
+  String get txnNotPaymentNote => 'Fincy leaves this out of your totals.';
+
+  @override
+  String get txnNotPaymentUndo => 'Undo';
+
+  @override
+  String get txnFix => 'Fix';
+
+  @override
+  String heroUnsure(int count) {
+    return '$count unsure';
+  }
+
+  @override
+  String txnWhyMerchant(String merchant, String category) {
+    return '$merchant · $category';
+  }
+
+  @override
+  String txnWhyPattern(String pattern) {
+    return 'Matches your $pattern';
+  }
+
+  @override
+  String txnWhyScan(String category) {
+    return 'From your scan · $category';
+  }
+
+  @override
+  String get txnWhyRule => 'Your rule';
+
+  @override
+  String get txnCategoryJustThis => 'Just this payment';
+
+  @override
+  String txnCategoryAlways(String payee) {
+    return 'Always for $payee';
+  }
+
+  @override
+  String get txnCategorySheetNoteOne =>
+      'Only this payment changes. Others to the same payee keep their category.';
+
+  @override
+  String get txnCategorySheetNoteNoPayee =>
+      'This payment has no payee, so only this payment changes.';
+
+  @override
+  String txnCategoryChangedOne(String category) {
+    return 'Saved. This payment is now $category.';
+  }
+
+  @override
+  String get transactionsUnsureOnly => 'Unsure';
+
+  @override
+  String get txnSaveFailed => 'Could not save that. Try again.';
+
+  @override
+  String patternTitleRides(String days, String part) {
+    String _temp0 = intl.Intl.selectLogic(days, {
+      'weekday': 'Weekday',
+      'weekend': 'Weekend',
+      'daily': 'Daily',
+      'other': 'Regular',
+    });
+    String _temp1 = intl.Intl.selectLogic(part, {
+      'morning': 'morning',
+      'other': 'evening',
+    });
+    return '$_temp0 $_temp1 rides';
+  }
+
+  @override
+  String get patternTitleRegularPayee => 'Regular payments';
+
+  @override
+  String patternTitleRegularPayeeNamed(String payee) {
+    return 'Regular payments to $payee';
+  }
+
+  @override
+  String get patternTitleRecurring => 'Recurring payments';
+
+  @override
+  String patternTitleRecurringNamed(String payee) {
+    return 'Recurring payments to $payee';
+  }
+
+  @override
+  String get patternTitleFoodDelivery => 'Food delivery';
+
+  @override
+  String get patternTitleQuickCommerce => 'Quick delivery';
+
+  @override
+  String get patternTitleDayParts => 'Daily routine';
+
+  @override
+  String patternFactsPayments(int count, String range, String hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '$count payment',
+    );
+    return '$_temp0 · usually $range · $hours';
+  }
+
+  @override
+  String patternFactsRecurring(int count, String range) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '$count payment',
+    );
+    return '$_temp0 · usually $range';
+  }
+
+  @override
+  String patternFactsFood(String orders, String unit, String hours) {
+    String _temp0 = intl.Intl.selectLogic(unit, {
+      'one': 'order',
+      'other': 'orders',
+    });
+    return 'Food delivery: $orders $_temp0 a week, mostly $hours';
+  }
+
+  @override
+  String patternFactsQuick(String orders, String unit, String amount) {
+    String _temp0 = intl.Intl.selectLogic(unit, {
+      'one': 'order',
+      'other': 'orders',
+    });
+    return 'Quick delivery: $orders $_temp0 a week, usually $amount each';
+  }
+
+  @override
+  String patternFactsDayParts(String part, int percent, int weekend) {
+    String _temp0 = intl.Intl.selectLogic(part, {
+      'morning': 'morning',
+      'afternoon': 'afternoon',
+      'evening': 'evening',
+      'other': 'night',
+    });
+    return 'Most of your spending is in the $_temp0: $percent% of it. $weekend% falls on weekends.';
+  }
+
+  @override
+  String get patternsTitle => 'Your patterns';
+
+  @override
+  String get patternsLoading => 'Looking for your patterns';
+
+  @override
+  String get patternsEmptyTitle => 'No patterns yet';
+
+  @override
+  String get patternsEmptyMessage =>
+      'As you spend, Fincy learns your routines. When it spots one, it asks you here.';
+
+  @override
+  String get patternsErrorTitle => 'Could not load your patterns';
+
+  @override
+  String get patternsErrorMessage =>
+      'Something went wrong on this phone. Try again.';
+
+  @override
+  String get patternStatusSuggested => 'Needs your OK';
+
+  @override
+  String get patternStatusConfirmed => 'Auto-categorising';
+
+  @override
+  String get patternStatusOff => 'Turned off';
+
+  @override
+  String patternGoesTo(String category) {
+    return 'Goes to $category';
+  }
+
+  @override
+  String get patternYes => 'Yes';
+
+  @override
+  String get patternNotThis => 'Not this';
+
+  @override
+  String get patternTurnOff => 'Turn off';
+
+  @override
+  String inboxPatternTitle(String pattern) {
+    return 'New pattern: $pattern';
+  }
+
+  @override
+  String get inboxPatternBody => 'Open Insights to say yes or no.';
+
+  @override
+  String get notifyPatterns => 'Your patterns';
+
+  @override
+  String get notifyPatternsSub => 'A routine Fincy wants you to confirm';
+
+  @override
+  String get chooserScan => 'Scan to pay';
+
+  @override
+  String get settingsScan => 'Scan to pay';
+
+  @override
+  String get settingsScanSwitch => 'Scan to pay';
+
+  @override
+  String get settingsScanSwitchSub =>
+      'Shows Scan to pay on Home and lets the quick gestures open the scanner.';
+
+  @override
+  String get settingsScanGuide => 'Set up a quick gesture';
+
+  @override
+  String get settingsScanGuideSub => 'Open the scanner with one press';
+
+  @override
+  String get settingsScanNote =>
+      'Fincy reads the QR code on your phone and hands the payment to your own UPI app. It never makes the payment and never sees your UPI PIN.';
+
+  @override
+  String get scanTitle => 'Scan to pay';
+
+  @override
+  String get scanHint =>
+      'Point the camera at a UPI QR code. Your UPI app opens to pay.';
+
+  @override
+  String get scanTorchOn => 'Turn torch on';
+
+  @override
+  String get scanTorchOff => 'Turn torch off';
+
+  @override
+  String get scanGallery => 'Pick from gallery';
+
+  @override
+  String get scanNotUpi => 'This isn\'t a UPI QR';
+
+  @override
+  String get scanNoUpiApp => 'No UPI app found';
+
+  @override
+  String get scanNoCodeInPicture => 'No QR code found in that picture';
+
+  @override
+  String get scanGalleryFailed => 'Couldn\'t read that picture';
+
+  @override
+  String get scanStarting => 'Starting the camera';
+
+  @override
+  String get scanPermissionTitle => 'Camera access is off';
+
+  @override
+  String get scanPermissionMessage =>
+      'Fincy uses the camera only to read a UPI QR code. Nothing is saved or sent.';
+
+  @override
+  String get scanOpenSettings => 'Open settings';
+
+  @override
+  String get scanErrorTitle => 'The camera didn\'t start';
+
+  @override
+  String get scanErrorMessage =>
+      'Close other apps that use the camera, then try again.';
+
+  @override
+  String get scanRetry => 'Try again';
+
+  @override
+  String get scanOffTitle => 'Scan to pay is off';
+
+  @override
+  String get scanOffMessage => 'Turn it on to scan a UPI QR code with Fincy.';
+
+  @override
+  String get scanOffAction => 'Turn on';
+
+  @override
+  String get guideTitle => 'Quick gesture';
+
+  @override
+  String get guideIntro =>
+      'Pick the way that suits your phone. Each one opens the scanner straight away.';
+
+  @override
+  String get guideSamsungTitle => 'Samsung';
+
+  @override
+  String get guideSamsungBody =>
+      'Settings › Advanced features › Side button › Double press › Open app › Fincy › tap the gear › Scan to pay. (One UI 6 or older: it opens Fincy, and the scanner is one tap from Home.)';
+
+  @override
+  String get guideNothingTitle => 'Nothing';
+
+  @override
+  String get guideNothingBody =>
+      'Settings › System › Gestures › Double press power button › App shortcut › Scan to pay.';
+
+  @override
+  String get guidePixelTitle => 'Pixel';
+
+  @override
+  String get guidePixelBody =>
+      'On a Pixel, double press of the power button can only open the camera or your wallet, so Fincy cannot use it. Use the Quick Settings tile or the Fincy home-screen widget instead.';
+
+  @override
+  String get guideWidgetTitle => 'Add the Fincy scan widget';
+
+  @override
+  String get guideWidgetBody =>
+      'Long-press an empty spot on your home screen, tap Widgets, find Fincy and drag Scan to pay onto the screen.';
+
+  @override
+  String get guideTileTitle => 'Quick Settings tile';
+
+  @override
+  String get guideTileBody =>
+      'Add the Scan to pay tile: swipe down twice, tap the pencil, and drag it into your tiles.';
+
+  @override
+  String get guideShortcutTitle => 'Long-press the Fincy icon';
+
+  @override
+  String get guideShortcutBody =>
+      'Long-press the Fincy icon on your home screen or app list and tap Scan to pay.';
+
+  @override
+  String get guideIphoneTitle => 'iPhone';
+
+  @override
+  String get guideIphoneBody =>
+      'Settings › Accessibility › Touch › Back Tap, then pick the Scan to pay shortcut. Or set the Action button to Shortcuts › Scan to pay.';
 }

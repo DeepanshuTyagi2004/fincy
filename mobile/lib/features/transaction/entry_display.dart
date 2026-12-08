@@ -1,8 +1,10 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 
+import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../l10n/gen/app_localizations.dart';
+import 'pattern_label.dart';
 
 /// How a ledger entry reads on screen, shared by the Home list and the
 /// transaction detail.
@@ -16,14 +18,55 @@ extension EntryDisplay on LedgerEntry {
   AmountSign get sign => switch (ledgerClass) {
     LedgerClass.spend => AmountSign.spend,
     LedgerClass.income => AmountSign.income,
-    LedgerClass.needsReview => AmountSign.none,
+    LedgerClass.needsReview || LedgerClass.transfer => AmountSign.none,
   };
 
   /// Typed in by the user rather than read from a message.
   bool get isManual => bank == manualBank;
 
+  bool get isTransfer => ledgerClass == LedgerClass.transfer;
+
+  /// Fincy guessed the read and the user has not confirmed it. A guess is
+  /// spend or income, or held in review (an unlisted sender) with a direction
+  /// it read. A transfer, a row with no direction and a row the user said is
+  /// not a payment have their own label.
+  bool get showsUnsure =>
+      unsure &&
+      !looksRightConfirmed &&
+      !excluded &&
+      direction != Direction.unknown &&
+      ledgerClass != LedgerClass.transfer;
+
+  /// A guess from an unlisted sender, held in review with the direction it
+  /// read. It is in no total until the user confirms it.
+  bool get isHeldGuess => showsUnsure && ledgerClass == LedgerClass.needsReview;
+
+  /// "Card bill" or "Self-transfer"; only meaningful for a transfer.
+  String transferLabel(AppLocalizations l10n) =>
+      transfer == TransferKind.cardBill
+      ? l10n.txnCardBill
+      : l10n.txnSelfTransfer;
+
+  /// Why the row has its category, or null when there is nothing to say.
+  /// [pattern] is the candidate behind [patternId], when it is still listed.
+  String? whyCategory(AppLocalizations l10n, {PatternCandidate? pattern}) {
+    return switch (categorySource) {
+      CategorySource.userRule => l10n.txnWhyRule,
+      CategorySource.scan => l10n.txnWhyScan(categoryLabel(l10n, category)),
+      CategorySource.merchant when merchantName != null => l10n.txnWhyMerchant(
+        merchantName!,
+        categoryLabel(l10n, category),
+      ),
+      CategorySource.pattern when pattern != null => l10n.txnWhyPattern(
+        _lowerFirst(patternTitle(l10n, pattern)),
+      ),
+      _ => null,
+    };
+  }
+
   IconData get icon => switch (ledgerClass) {
     _ when isManual => Icons.edit_note_rounded,
+    LedgerClass.transfer => Icons.swap_horiz_rounded,
     LedgerClass.income => Icons.account_balance_wallet_outlined,
     _ => switch (method) {
       PaymentMethod.upi => Icons.north_east_rounded,
@@ -40,3 +83,7 @@ extension EntryDisplay on LedgerEntry {
     PaymentMethod.other => l10n.methodOther,
   };
 }
+
+/// Lower-cases the first letter only, so a payee's name keeps its capitals.
+String _lowerFirst(String text) =>
+    text.isEmpty ? text : text[0].toLowerCase() + text.substring(1);

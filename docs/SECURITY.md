@@ -238,7 +238,7 @@ As built (milestone 2):
 
 | | What |
 |---|---|
-| **Deleted** | refresh tokens, devices (ids and attestation keys are re-linkable), security events, registry votes, group memberships, groups where the user was the only member (with their splits), group invites the user created, split counters and tickets, referral rows where the user was the referrer, the user's referral code, all entitlement rows, `store_purchases.account_link` and `raw_last_verified`, note text on splits the user created |
+| **Deleted** | refresh tokens, devices (ids and attestation keys are re-linkable), security events, registry votes, bank requests, group memberships, groups where the user was the only member (with their splits), group invites the user created, split counters and tickets, referral rows where the user was the referrer, the user's referral code, all entitlement rows, `store_purchases.account_link` and `raw_last_verified`, note text on splits the user created |
 | **Anonymised** | the user row (keeps only language, orb hue, registry opt-in and timestamps, no direct identifier); splits, shares and settlements keep only the anonymous user id so other members' balances still add up |
 | **Kept** | `store_purchases` (state, expiry, store ids: refund and webhook mapping, financial record); the referral row where the user was the referee (ids and `referee_hash`, an HMAC-SHA256 keyed with `REGISTRY_PEPPER` over the phone number, or the Firebase uid for Google/Apple sign-ups; it holds no clear identifier and exists only so one person cannot redeem a referral again after delete and re-sign-up, fraud prevention; the row is removed if the referrer deletes their account, so a referee could then redeem once more, which costs the referrer their account and is accepted); append-only `entitlement_events` (ids and states) |
 
@@ -274,6 +274,7 @@ Based on OWASP API Security Top 10 (2023) and ASVS 5.0.
 | AUTH | §6. Biometric unlock uses the platform API with a Keystore/Keychain-bound key, not a boolean. |
 | NETWORK | HTTPS only; `cleartextTrafficPermitted=false`; certificate pinning to our API with SPKI pins: the current key plus at least two backups, with an expiry date and a remote kill switch. Pin in Dart (`SecurityContext` / `badCertificateCallback` checks), because Android's Network Security Config does not cover Dart's `HttpClient` *(verify on a test build)*. Store APIs (Google, Apple) are not pinned. |
 | PLATFORM | Only needed components exported; deep links verified (Android App Links, iOS Universal Links) and treated as untrusted input; `FLAG_SECURE` / screenshot-blocking on screens showing full account details or export codes; WebViews avoided (JavaScript off if ever used). |
+| SCAN TO PAY (#89) | The scanner opens without the app lock (it is a quick-launch entry point) but shows no financial data, and closing it while locked goes straight to the lock, never to Home. Nothing else is reachable from it while locked. QR parsing is strict and rejects tampered input: UPI URIs with repeated keys, control characters or userinfo, and Bharat QR without a valid mandatory CRC; the payee shown is parsed from the QR, a scanned UPI URI is forwarded as scanned and a Bharat QR is converted to a `upi://pay` URI from its parsed fields. Only `upi://` is handed to another app (Android and iOS guard the scheme); `http`, `intent:`, `tel:` and other schemes are refused. Images are never stored or sent (`GOOGLE_PLAY_COMPLIANCE.md` section 3.2). Scan details live only in the encrypted ledger. |
 | CODE | Release hardening (§5.4); minimum OS versions kept current; third-party SDKs vetted (none may see SMS-derived data, `GOOGLE_PLAY_COMPLIANCE.md`). |
 | RESILIENCE | Play Integrity, App Attest, runtime protection signals (§5.3–5.4). |
 | PRIVACY | `ARCHITECTURE.md` §10 rules stay in force; integrity and security signals carry no message content. |
@@ -284,6 +285,7 @@ Based on OWASP API Security Top 10 (2023) and ASVS 5.0.
 - **CERT-In directions (2022):** report listed cyber incidents to CERT-In within 6 hours of noticing them; keep ICT logs for 180 days; sync clocks to NIC/NPL time; name a point of contact.
 - **Play Data safety and Apple privacy labels** declare the security practices: encryption in transit, deletion on request, and what syncs.
 - Non-users' phone numbers for splits still wait for the legal check (#25, #43).
+- **Bank requests (built, #85):** the backend stores only the typed bank name (2-80 characters) and its lower-cased key with the account id. No message text, sender or other SMS-derived data. Deleted with the account (§6, "Deleted").
 
 ## 10. Operations
 

@@ -141,9 +141,11 @@ class _DayLabel extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: Sizes.dayChipHeight),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.s8),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(label, style: style),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label, style: style),
+              ),
             ),
           ),
         ),

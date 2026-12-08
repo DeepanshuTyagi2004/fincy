@@ -1,4 +1,5 @@
 import Flutter
+import UIKit
 
 /// iOS has no SMS inbox access: permission is `unsupported` and inbox pages
 /// are empty. Ingestion on iOS goes through Shortcuts (docs/IOS_INGESTION.md).
@@ -27,6 +28,16 @@ final class ContractHost: FincyHostApi {
       throw PigeonError(code: "exclude-from-backup-failed", message: "could not exclude file from backup", details: nil)
     }
   }
+
+  /// `canOpenURL` needs `upi` in LSApplicationQueriesSchemes (Info.plist). The
+  /// URI goes through unchanged. Any scheme other than `upi` is refused.
+  func openUpiPayment(uri: String) throws -> OpenUpiResultMsg {
+    guard let url = URL(string: uri), url.scheme?.lowercased() == "upi", UIApplication.shared.canOpenURL(url) else { return .noUpiApp }
+    UIApplication.shared.open(url, options: [:], completionHandler: nil)
+    return .opened
+  }
+
+  func consumeLaunchRoute() throws -> String? { ScanLaunchFlag.consume() }
 
   func inboxPageBefore(beforeId: Int64?, limit: Int64) throws -> InboxPageMsg { emptyPage() }
 

@@ -2,7 +2,16 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
-const _pureDirs = ['domain', 'privacy', 'parse', 'reconcile', 'ingest'];
+const _pureDirs = [
+  'domain',
+  'privacy',
+  'parse',
+  'reconcile',
+  'ingest',
+  'classify',
+  'patterns',
+  'scan',
+];
 
 void main() {
   final files = Directory('lib')

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,16 +12,33 @@ import '../../app/providers.dart';
 /// Longest display name.
 const nameMaxLength = 24;
 
+/// The steps in the order a build before the banks step stored them: one
+/// byte, the index. Kept so a user mid-onboarding resumes at the same step.
+const _legacyOrder = [
+  OnboardingStep.name,
+  OnboardingStep.swipes,
+  OnboardingStep.sms,
+  OnboardingStep.shortcuts,
+  OnboardingStep.notif,
+  OnboardingStep.import,
+];
+
+/// A stored step: the step's name as UTF-8 (stable when steps are added),
+/// or a legacy one-byte index. Null for anything else.
+OnboardingStep? _decodeStep(List<int> raw) {
+  if (raw.length == 1) {
+    return raw[0] < _legacyOrder.length ? _legacyOrder[raw[0]] : null;
+  }
+  final name = utf8.decode(raw, allowMalformed: true);
+  return OnboardingStep.values.where((s) => s.name == name).firstOrNull;
+}
+
 /// The step to resume at: the stored one, or the first. A read that fails
 /// starts over at the first step, which is harmless.
 Future<OnboardingStep> readOnboardingStep(KeyStore keys) async {
   try {
     final raw = await keys.read(onboardingStepKeyName);
-    if (raw != null &&
-        raw.length == 1 &&
-        raw[0] < OnboardingStep.values.length) {
-      return OnboardingStep.values[raw[0]];
-    }
+    if (raw != null) return _decodeStep(raw) ?? OnboardingStep.name;
   } on Object {
     // Fall through to the first step.
   }
@@ -28,14 +47,14 @@ Future<OnboardingStep> readOnboardingStep(KeyStore keys) async {
 
 Future<void> _writeStep(KeyStore keys, OnboardingStep step) async {
   try {
-    await keys.write(onboardingStepKeyName, [step.index]);
+    await keys.write(onboardingStepKeyName, utf8.encode(step.name));
   } on Object {
     // Best effort: the next start resumes one step earlier.
   }
 }
 
 /// Moves the first run from step to step. Steps that do not apply are
-/// skipped: the SMS and import steps are Android only, Shortcuts is iPhone
+/// skipped: the SMS, banks and import steps are Android only, Shortcuts is iPhone
 /// only, and import also needs the SMS permission.
 class OnboardingFlow {
   OnboardingFlow(this._ref);
@@ -45,7 +64,7 @@ class OnboardingFlow {
   bool _applies(OnboardingStep step) {
     final android = _ref.read(platformProvider) == TargetPlatform.android;
     return switch (step) {
-      OnboardingStep.sms => android,
+      OnboardingStep.sms || OnboardingStep.banks => android,
       OnboardingStep.shortcuts => !android,
       OnboardingStep.import =>
         android && _ref.read(smsPermissionGrantedProvider) == true,

@@ -95,3 +95,67 @@ class CategoryRules extends Table {
   @override
   Set<Column<Object>> get primaryKey => {pattern};
 }
+
+/// The classifier's verdict per transaction. [ledgerClass] is
+/// `LedgerClass.name`; [categorySource] says who chose [category].
+@DataClassName('ClassRow')
+class TxnClassification extends Table {
+  IntColumn get txnId => integer()();
+  TextColumn get ledgerClass => text()();
+  TextColumn get category => text()();
+  TextColumn get categorySource => text()();
+  TextColumn get merchantId => text().nullable()();
+  TextColumn get patternId => text().nullable()();
+  TextColumn get transferKind => text().nullable()();
+  IntColumn get linkedTxnId => integer().nullable()();
+  BoolColumn get unsure => boolean()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {txnId};
+}
+
+/// What the user decided about one transaction. [kind] is `category`,
+/// `transfer` or `looksRight`.
+@DataClassName('DecisionRow')
+class UserDecisions extends Table {
+  IntColumn get txnId => integer()();
+  TextColumn get kind => text()();
+  TextColumn get value => text()();
+  DateTimeColumn get decidedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {txnId, kind};
+}
+
+/// A recurring pattern the engine noticed, with the user's answer.
+@DataClassName('PatternRow')
+class PatternCandidates extends Table {
+  TextColumn get id => text()();
+  TextColumn get kind => text()();
+  TextColumn get ruleJson => text().nullable()();
+  TextColumn get category => text().nullable()();
+  TextColumn get status => text()();
+  IntColumn get evidence => integer()();
+  TextColumn get factsJson => text()();
+  DateTimeColumn get dismissedAt => dateTime().nullable()();
+  IntColumn get dismissedEvidence => integer().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// One QR the user scanned before paying. Stays on the phone. [matchedTxnId]
+/// is the debit it was matched to; only `classifyAll` writes it.
+@DataClassName('ScanRow')
+class ScanIntents extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// The payee's UPI ID.
+  TextColumn get pa => text()();
+  TextColumn get pn => text().nullable()();
+  TextColumn get mc => text().nullable()();
+  IntColumn get amountPaise => integer().nullable()();
+  DateTimeColumn get scannedAt => dateTime()();
+  IntColumn get matchedTxnId => integer().nullable()();
+}

@@ -9,7 +9,8 @@ import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
 import 'package:fincy/features/onboarding/welcome_page.dart';
 import 'package:fincy/platform/contract.g.dart';
 import 'package:fincy/widgets/dot_arc.dart';
-import 'package:fincy_engine/fincy_engine.dart' show FincyEngine, LedgerEntry;
+import 'package:fincy_engine/fincy_engine.dart'
+    show FincyEngine, ImportProgress, LedgerEntry;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -130,9 +131,30 @@ void main() {
     expect(find.text('Import finished'), findsOneWidget);
     expect(find.bySemanticsLabel('5 payments found'), findsOneWidget);
     expect(find.text("You're all set"), findsOneWidget);
+    expect(find.text('Found on your phone'), findsOneWidget);
+    expect(find.text('HDFC Bank'), findsOneWidget);
+    expect(find.text('Slice'), findsNothing);
     expect(find.textContaining('You can leave this screen'), findsNothing);
     expect(await _ledger(tester, engine), hasLength(5));
     expect((await tester.runAsync(engine.importState))!.backfillDone, isTrue);
+  });
+
+  shellTest('a rescan shows its own title and reason', (tester) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      host: _fresh(),
+      smsGranted: null,
+      initialLocation: '/onboarding/sms',
+      overrides: [importControllerProvider.overrideWith(_Rescanning.new)],
+    );
+    await tester.tap(_allow);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ImportPage), findsOneWidget);
+    expect(find.text('Reading your past SMS again'), findsOneWidget);
+    expect(find.text('Fincy learned new bank formats.'), findsOneWidget);
   });
 
   shellTest('Continue to Home leaves the import running', (tester) async {
@@ -592,4 +614,23 @@ class _BrokenWrites extends MemoryKeyStore {
   @override
   Future<void> write(String name, List<int> value) =>
       throw PlatformException(code: 'keystore-error');
+}
+
+class _Rescanning extends ImportController {
+  @override
+  Future<void> start() async {}
+
+  @override
+  ImportStatus build() => const ImportRescanning(
+    ImportProgress(
+      scanned: 40,
+      admitted: 3,
+      parsed: 3,
+      duplicates: 0,
+      rejected: 0,
+      unknown: 0,
+      nonFinancial: 0,
+      done: false,
+    ),
+  );
 }

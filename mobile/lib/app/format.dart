@@ -90,6 +90,19 @@ String formatIstTime(DateTime utc) {
   return '$hour12:$minute ${ist.hour < 12 ? 'am' : 'pm'}';
 }
 
+/// `8am`, `12pm`: an IST wall-clock [hour] 0-24 on the 12-hour clock.
+String formatHour(int hour) => '${_hour12(hour)}${_meridiem(hour)}';
+
+/// `8-10am` for hours in the same half of the day, else `11am-1pm`. [start]
+/// and [end] are IST wall-clock hours 0-24.
+String formatHourRange(int start, int end) => _meridiem(start) == _meridiem(end)
+    ? '${_hour12(start)}-${_hour12(end)}${_meridiem(end)}'
+    : '${formatHour(start)}-${formatHour(end)}';
+
+int _hour12(int hour) => hour % 12 == 0 ? 12 : hour % 12;
+
+String _meridiem(int hour) => hour % 24 < 12 ? 'am' : 'pm';
+
 /// UTC bounds of the IST week (Monday to Sunday) holding [nowUtc].
 /// [toUtc] is exclusive.
 ({DateTime fromUtc, DateTime toUtc}) istWeekRangeUtc(DateTime nowUtc) {

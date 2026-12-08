@@ -130,4 +130,21 @@ void main() {
       );
     });
   });
+
+  group('hours', () {
+    test('one hour on the 12-hour clock', () {
+      expect(formatHour(0), '12am');
+      expect(formatHour(8), '8am');
+      expect(formatHour(12), '12pm');
+      expect(formatHour(19), '7pm');
+      expect(formatHour(24), '12am');
+    });
+
+    test('a range shares am or pm when both ends do', () {
+      expect(formatHourRange(8, 10), '8-10am');
+      expect(formatHourRange(19, 22), '7-10pm');
+      expect(formatHourRange(11, 14), '11am-2pm');
+      expect(formatHourRange(22, 24), '10pm-12am');
+    });
+  });
 }

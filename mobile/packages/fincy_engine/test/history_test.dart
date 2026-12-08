@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:test/test.dart';
@@ -16,6 +18,7 @@ void main() {
     engine = await FincyEngine.open(
       executor: NativeDatabase.memory(),
       parserBundleJson: bundleJson(),
+      merchantsJson: merchantsJson(),
       fingerprintKey: key,
     );
   });
@@ -249,10 +252,10 @@ void main() {
     ]);
     final last = await lastOf(engine.backfill(archive, pageLimit: 4));
     expect(last.done, isTrue);
-    expect(last.nonFinancial, 7);
+    expect(last.nonFinancial, 39);
     expect(last.rejected, 2);
-    expect(last.unknown, 1);
-    expect(last.parsed + last.duplicates, 9);
+    expect(last.unknown, 6);
+    expect(last.parsed + last.duplicates, 80);
     expect(last.scanned, all.length);
   });
 
@@ -445,6 +448,24 @@ void main() {
     });
   });
 
+  // Android answers an empty cursor while a just-granted READ_SMS has not
+  // reached the SMS provider yet. That must not end the backfill for good.
+  test('an empty first page does not mark the backfill done', () async {
+    final archive = FakeArchive([]);
+    final first = await lastOf(engine.backfill(archive, pageLimit: 3));
+    expect(first.done, isTrue);
+    expect(first.scanned, 0);
+    expect((await engine.importState()).backfillDone, isFalse);
+
+    archive.rows.addAll(parsedInbox(4).rows);
+    final second = await lastOf(engine.backfill(archive, pageLimit: 3));
+    expect(second.parsed, 4);
+    final state = await engine.importState();
+    expect(state.backfillDone, isTrue);
+    expect(state.lowestId, 1);
+    expect(state.highestId, 4);
+  });
+
   test('catchUp before backfill runs backfill', () async {
     final archive = parsedInbox(5);
     final last = await lastOf(engine.catchUp(archive, pageLimit: 2));
@@ -478,6 +499,278 @@ void main() {
     final state = await engine.importState();
     expect(state.highestId, 2);
     expect(state.lowestId, 1);
+  });
+
+  group('rescan after a bundle update', () {
+    late Directory dir;
+    late File file;
+    final v1Json = File('test/fixtures/bundle_v1.json').readAsStringSync();
+
+    setUp(() async {
+      await engine.close();
+      dir = Directory.systemTemp.createTempSync('fincy_rescan');
+      file = File('${dir.path}/ledger.db');
+    });
+
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    Future<FincyEngine> openOn(String bundle) => FincyEngine.open(
+      executor: NativeDatabase(file),
+      parserBundleJson: bundle,
+      merchantsJson: merchantsJson(),
+      fingerprintKey: key,
+    );
+
+    /// Inbox ids 1..n, one per fixture name: the first is read by the old
+    /// bundle, the rupee-sign one is `unknown` to it, the Canara and slice
+    /// ones are not even bank messages to it, and the OTP never is.
+    FakeArchive inbox() {
+      const names = [
+        'hdfc_upi_sent',
+        'hdfc_upi_sent_rupee_sign',
+        'canara_upi_paid',
+        'slice_card_txn',
+        'otp',
+      ];
+      final fixtures = loadFixtures();
+      return FakeArchive([
+        for (var i = 0; i < names.length; i++)
+          (
+            id: i + 1,
+            sms: IncomingSms(
+              sender:
+                  fixtures.firstWhere((f) => f['name'] == names[i])['sender']!
+                      as String,
+              body: RawText(
+                fixtures.firstWhere((f) => f['name'] == names[i])['body']!
+                    as String,
+              ),
+              receivedAt: DateTime.utc(2026, 3, 1).add(Duration(hours: i)),
+              inboxId: i + 1,
+            ),
+          ),
+      ]);
+    }
+
+    Future<List<Object?>> column(
+      FincyEngine e,
+      String sql,
+      String name,
+    ) async => [
+      for (final r in await e.database.customSelect(sql).get()) r.data[name],
+    ];
+
+    Future<List<Object?>> txnIds(FincyEngine e) =>
+        column(e, 'SELECT id FROM transactions ORDER BY id', 'id');
+
+    Future<List<Object?>> stats(FincyEngine e) => column(
+      e,
+      "SELECT kind || '=' || count AS s FROM ingest_stats ORDER BY kind",
+      's',
+    );
+
+    /// A v1 engine that finished the backfill, then closed.
+    Future<({List<Object?> ids, List<Object?> stats, ImportState state})>
+    backfillWithV1() async {
+      final old = await openOn(v1Json);
+      await old.backfill(inbox()).drain<void>();
+      final before = (
+        ids: await txnIds(old),
+        stats: await stats(old),
+        state: await old.importState(),
+      );
+      await old.close();
+      return before;
+    }
+
+    test(
+      'rescan adds messages the old bundle missed and keeps existing ids',
+      () async {
+        final before = await backfillWithV1();
+        expect(before.ids, hasLength(1));
+
+        engine = await openOn(bundleJson());
+        expect(await engine.needsRescan(), isTrue);
+        final last = await engine.rescan(inbox()).last;
+
+        expect(last.done, isTrue);
+        expect(last.scanned, 5);
+        // The rupee-sign skeleton is upgraded (it repeats the first payment's
+        // reference, so it links to that transaction); Canara and slice add
+        // two new ones.
+        expect(last.parsed, 3);
+        expect(last.duplicates, 1);
+        expect(last.nonFinancial, 1);
+        final ids = await txnIds(engine);
+        expect(ids, hasLength(3));
+        expect(ids.first, before.ids.single);
+        expect(await engine.needsRescan(), isFalse);
+        expect(await engine.importState(), before.state);
+        // The upgraded skeleton is still one event, now parsed.
+        expect(
+          await column(
+            engine,
+            'SELECT outcome FROM source_events ORDER BY id',
+            'outcome',
+          ),
+          ['parsed', 'parsed', 'parsed', 'parsed'],
+        );
+        // Every transaction is classified.
+        expect(await engine.database.hasUnclassified(), isFalse);
+      },
+    );
+
+    test('rescan turns an unknown skeleton into a parsed payment', () async {
+      for (final skeleton in ['unknown', 'rejected']) {
+        dir.deleteSync(recursive: true);
+        dir.createSync();
+        await backfillWithV1();
+        final old = await openOn(v1Json);
+        await old.database.customStatement(
+          "UPDATE source_events SET outcome = '$skeleton' "
+          "WHERE template_id IS NULL",
+        );
+        await old.close();
+
+        final e = await openOn(bundleJson());
+        await e.rescan(inbox()).drain<void>();
+        final upgraded = await e.database
+            .customSelect(
+              "SELECT outcome, template_id, amount_paise, bundle_version, "
+              "reason FROM source_events WHERE inbox_id = 2",
+            )
+            .getSingle();
+        expect(upgraded.read<String>('outcome'), 'parsed');
+        expect(upgraded.read<String?>('template_id'), isNotNull);
+        expect(upgraded.read<int?>('amount_paise'), isNotNull);
+        expect(upgraded.read<int>('bundle_version'), 2);
+        expect(upgraded.read<String?>('reason'), isNull);
+        final linked = await column(
+          e,
+          'SELECT COUNT(*) AS n FROM txn_events te JOIN source_events s '
+              'ON s.id = te.event_id WHERE s.inbox_id = 2',
+          'n',
+        );
+        expect(linked, [1]);
+        await e.close();
+      }
+    });
+
+    test('rescan does not count non-financial messages again', () async {
+      final before = await backfillWithV1();
+      engine = await openOn(bundleJson());
+      await engine.rescan(inbox()).drain<void>();
+      expect(await stats(engine), before.stats);
+    });
+
+    test('rescan keeps user decisions', () async {
+      await backfillWithV1();
+      var e = await openOn(v1Json);
+      final id = (await e.watchLedger().first).single.id;
+      await e.setCategory(id, 'shopping');
+      await e.confirmLooksRight(id);
+      await e.close();
+
+      e = await openOn(bundleJson());
+      await e.rescan(inbox()).drain<void>();
+      final entries = await e.watchLedger().first;
+      expect(entries, hasLength(3));
+      final kept = entries.firstWhere((x) => x.id == id);
+      expect(kept.category, 'shopping');
+      expect(kept.categorySource, CategorySource.userTxn);
+      expect(kept.looksRightConfirmed, isTrue);
+      await e.close();
+    });
+
+    test('an empty answer leaves the rescan pending', () async {
+      await backfillWithV1();
+      engine = await openOn(bundleJson());
+      await engine.rescan(FakeArchive([])).drain<void>();
+      expect(await engine.needsRescan(), isTrue);
+    });
+
+    test('a rescan page that does not move down fails', () async {
+      await backfillWithV1();
+      engine = await openOn(bundleJson());
+      final archive = _StuckArchive(inbox());
+      await expectLater(
+        engine.rescan(archive, pageLimit: 2).drain<void>(),
+        throwsStateError,
+      );
+      expect(await engine.needsRescan(), isTrue);
+    });
+
+    test(
+      'only a finished backfill under this bundle marks it scanned',
+      () async {
+        engine = await openOn(bundleJson());
+        expect(await engine.needsRescan(), isFalse); // nothing imported yet
+        await engine.backfill(inbox()).drain<void>();
+        expect(await engine.needsRescan(), isFalse);
+        await engine.close();
+
+        // An old install: backfill done under v1, then only catch-up under v2.
+        dir.deleteSync(recursive: true);
+        dir.createSync();
+        await backfillWithV1();
+        engine = await openOn(bundleJson());
+        await engine.catchUp(inbox()).drain<void>();
+        expect(await engine.needsRescan(), isTrue);
+        await engine.rescan(inbox()).drain<void>();
+        expect(await engine.needsRescan(), isFalse);
+      },
+    );
+
+    test(
+      'a backfill begun under v1 and finished under v2 still owes a rescan',
+      () async {
+        var e = await openOn(v1Json);
+        await e.backfill(inbox(), pageLimit: 2).first; // then cancelled
+        await e.close();
+
+        e = await openOn(bundleJson());
+        await e.backfill(inbox(), pageLimit: 2).drain<void>();
+        expect((await e.importState()).backfillDone, isTrue);
+        expect(await e.needsRescan(), isTrue);
+        await e.rescan(inbox()).drain<void>();
+        expect(await e.needsRescan(), isFalse);
+        await e.close();
+      },
+    );
+
+    test('backfill over a finished install leaves a pending rescan', () async {
+      await backfillWithV1();
+      engine = await openOn(bundleJson());
+      await engine.backfill(inbox()).drain<void>();
+      expect(await engine.needsRescan(), isTrue);
+    });
+
+    test('an empty first page records no bundle version', () async {
+      engine = await openOn(bundleJson());
+      await engine.backfill(FakeArchive([])).drain<void>();
+      await engine.backfill(inbox()).drain<void>();
+      expect(await engine.needsRescan(), isFalse);
+    });
+
+    test('a fresh catch-up marks the bundle as scanned', () async {
+      engine = await openOn(bundleJson());
+      await engine.catchUp(inbox()).drain<void>();
+      expect(await engine.needsRescan(), isFalse);
+    });
+
+    test('rows of a cancelled backfill are classified after reopen', () async {
+      engine = await openOn(bundleJson());
+      await engine.backfill(inbox(), pageLimit: 2).first; // then cancelled
+      expect(await engine.database.hasUnclassified(), isTrue);
+      await engine.close();
+
+      engine = await openOn(bundleJson());
+      // Opening runs no query; the first month summary classifies.
+      expect(await engine.database.hasUnclassified(), isTrue);
+      await engine.monthSummary(2026, 3);
+      expect(await engine.database.hasUnclassified(), isFalse);
+      expect(await engine.watchLedger().first, isNotEmpty);
+    });
   });
 }
 
@@ -514,3 +807,18 @@ IncomingSms _otp(Map<String, Object?> fixture, int n, {int? inboxId}) =>
       receivedAt: DateTime.utc(2026, 2, 1).add(Duration(minutes: n)),
       inboxId: inboxId ?? n,
     );
+
+/// Answers every `pageBefore` with the newest page, whatever the cursor.
+final class _StuckArchive implements SmsArchive {
+  const _StuckArchive(this.inner);
+
+  final SmsArchive inner;
+
+  @override
+  Future<SmsPage> pageBefore(int? beforeId, int limit) =>
+      inner.pageBefore(null, limit);
+
+  @override
+  Future<SmsPage> pageAfter(int afterId, int limit) =>
+      inner.pageAfter(afterId, limit);
+}

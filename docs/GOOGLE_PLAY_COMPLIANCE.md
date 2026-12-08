@@ -81,6 +81,8 @@ Google's policy on SMS-derived data, and how Fincy's design maps to it:
 
 Describe it explicitly in the declaration and the privacy policy. A reviewer who finds an undisclosed cross-user data flow can reject the app.
 
+**Bank request.** "Request my bank" sends only the bank name the user typed (`POST /v1/bank-requests`, 2-80 characters, with the account id, deleted with the account). It carries no SMS text, sender code, amount or other SMS-derived data, so it is user-provided input, not data derived from the SMS permission. "Senders we can't read yet" is counted on the phone from sender codes and never sent. Keep it that way: never attach an unread sender or message to a request.
+
 ### 2.5 Privacy policy
 
 A public privacy policy URL is required in Play Console and must be linked inside the app. It describes what Fincy reads, what it stores on the device, what it sends to the backend, the UPI registry, retention, deletion and export, and a contact address. It must match the prominent disclosure and the Data safety form.
@@ -92,6 +94,7 @@ Play Console > App content > Data safety. Declare, consistently with the privacy
 - **Financial info** (transaction details), collected; transferred to the backend for sync and backup; encrypted in transit; the user can request deletion.
 - **Messages:** SMS are read and processed on the device. Raw message text is not collected (not transmitted off the device). Re-check Google's definition of "collected" when filling this in.
 - The UPI registry contribution, as optional.
+- **Scan to pay (section 3.2):** no photos or video are collected or transmitted. The camera frame is read on the device and discarded. The scanned payee, UPI ID and category are stored on the phone only (the encrypted ledger). The ML Kit SDK inside `mobile_scanner` does collect diagnostics, so declare, as collected by the SDK, used for analytics and app functionality only, not shared for advertising: **Device or other IDs** (per-installation identifiers), **App info and performance > Diagnostics**, and device information as Google's ML Kit disclosure lists it. Re-read `https://developers.google.com/ml-kit/android-data-disclosure` when filling the form.
 - Phone numbers, if splits with non-users store them (pending the DPDP check, `DECISIONS.md` #25).
 
 ### 2.7 Financial features declaration
@@ -119,10 +122,25 @@ Every app on Play must complete Play Console > App content > Financial features,
 | `local_auth` | Optional app lock (biometric, device PIN fallback) | Nothing leaves the device | `USE_BIOMETRIC` |
 | `sms_autofill` | The SIM phone-number hint only | The user picks a number in the system sheet | None. It is not used to read SMS, so no `READ_SMS` or `RECEIVE_SMS` is added for OTP: Firebase reads its own code through the system SMS Retriever |
 | `permission_handler` | The notifications prompt only | None | `POST_NOTIFICATIONS` (Android 13+) |
+| Scan to pay (own code, decision #89) | Camera reads a UPI QR on screen; images are never stored or sent | None | `CAMERA`, with `uses-feature camera required=false` (section 3.2) |
+| `mobile_scanner` (bundled Google ML Kit barcode model) | Reads the QR on the phone | No image, no scanned text. The SDK sends diagnostics to Google over HTTPS: device information, application information, per-installation identifiers, performance metrics, API configuration, error codes | `CAMERA` (above) |
+| `image_picker` (Android system photo picker) | Gallery route: one picture the user picks | Only that file, read on the phone and deleted after; nothing is sent | None |
 
 **Merged manifest (read 2026-12-06, milestone 2 build):** `ACCESS_NETWORK_STATE`, `INTERNET`, `POST_NOTIFICATIONS`, `READ_SMS` (milestone 1), `USE_BIOMETRIC`, `USE_FINGERPRINT`, `com.android.vending.BILLING`, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (AndroidX), `READ_GSERVICES` (Google Play services) and `com.truecaller...read_account_state` (Truecaller SDK). `RECEIVE_SMS` is not declared yet (live ingestion is not built); there is no phone, call-log or contacts permission. `permission_handler_android` is pinned to 13.0.1 (see `COMMON_FOOTSHOTS.md`). The paywall lists only features that are built (history, trends, per-category budgets, recurring, unlimited splits), so the store listing must not claim more.
 
 None of these SDKs receives SMS-derived data. Before the first release: add the sign-in data (phone number, name, email, ID tokens, device id) to the privacy policy and the Data safety form (collected; used for account management; encrypted in transit), and re-check the Truecaller and Firebase terms (#64).
+
+### 3.2 Scan to pay: camera (added 2026-12-08, `DECISIONS.md` #89)
+
+- **Permission:** `CAMERA`, with `<uses-feature android:name="android.hardware.camera" android:required="false"/>` so Play does not hide Fincy from devices without a camera. Camera is not a restricted permission and needs no declaration form, but the User Data policy applies.
+- **Purpose:** the camera reads a UPI QR code on screen so Fincy can open the user's UPI app and remember who was paid. Nothing else uses it.
+- **In-context request:** the permission is asked the first time the scanner opens (from Home, the home-screen widget, the Quick Settings tile or the shortcut), never at install, onboarding or app start. If the user declines, the screen explains and offers the gallery route; the rest of the app is unaffected.
+- **Images:** the live frame is analysed on the phone by `mobile_scanner` with its bundled on-device ML Kit model (no model download). No image is logged or sent anywhere, and the live frame is never saved. Google's ML Kit barcode scanning, bundled in `mobile_scanner`, reports SDK diagnostics to Google over HTTPS (per Google's ML Kit data disclosure: device information, application information, per-installation identifiers, performance metrics, API configuration, error codes). This is the only network use of the scanner.
+- **Gallery:** "Pick from photos" uses `image_picker` with the Android system photo picker (`useAndroidPhotoPicker`). The user picks one image and Fincy gets only that file: it is read on the phone, deleted right after, and nothing is sent. No storage, media or photo permission is declared (no `READ_MEDIA_IMAGES`, no `READ_EXTERNAL_STORAGE`).
+- **Stored data:** the scanned payee name, UPI ID, merchant category code and a timestamp go into the encrypted on-phone ledger (`scan_intents`). Matched scans are kept; a payment matches a scan by its own time (from 60 seconds before to 30 minutes after the scan), however late its SMS is read; unmatched ones are deleted after 90 days. Account delete and sign-out wipe them with the ledger. Nothing is uploaded.
+- **Payments:** Fincy does not process payments and does not hold money. It hands the original `upi://` URI to the user's UPI app through the standard Android intent (a chooser when there is no default). This is not the "SMS-based financial transactions" exception (section 1); Fincy still does not apply under it. Only `upi://` URIs are handed over (`SECURITY.md` section 8).
+- **Entry points:** a home-screen widget, a Quick Settings tile and a static shortcut open the scan screen. None declares a permission beyond `CAMERA`.
+- **iOS:** `NSCameraUsageDescription` states the same purpose. The App Intent opens the app to the scan screen.
 
 ## 4. Submission checklist
 
@@ -139,6 +157,7 @@ Before the first submission, and again before any release that changes how SMS d
 - [ ] Sign-in SDKs (section 3.1) listed in the privacy policy and the Data safety form; merged manifest read once (`./gradlew :app:processReleaseManifest`) to confirm only `READ_SMS`, `RECEIVE_SMS` (once live ingestion exists), `POST_NOTIFICATIONS` and `USE_BIOMETRIC` come from our config and the SDK permissions listed in section 3.1 and no unexpected phone or call-log permission is merged in.
 - [ ] Every SDK in the build checked: no SMS-derived data reaches analytics, crash reporting or ads SDKs, and no SDK resells data.
 - [ ] Notification listener allowlist contains no SMS apps.
+- [ ] Scan to pay (section 3.2): `CAMERA` is requested only when the scanner first opens (never at onboarding); `uses-feature camera required=false`; no storage or media permission merged; Data safety and privacy policy say images never leave the phone; only `upi://` is handed over.
 - [ ] No `QUERY_ALL_PACKAGES`; UPI apps found through `<queries>`.
 - [ ] Submitted to an internal or closed testing track first, with weeks of slack before launch.
 

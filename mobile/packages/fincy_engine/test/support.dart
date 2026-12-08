@@ -8,6 +8,10 @@ import 'package:fincy_engine/src/parse/bundle.dart';
 String bundleJson() =>
     File('../../assets/parser/bundle.json').readAsStringSync();
 
+/// Raw text of the shipped merchant directory.
+String merchantsJson() =>
+    File('../../assets/parser/merchants.json').readAsStringSync();
+
 ParserBundle loadBundle() => ParserBundle.fromJson(bundleJson());
 
 /// The synthetic SMS fixtures, each a map with `name`, `sender`, `body`,

@@ -88,18 +88,32 @@ int monthSpend(List<LedgerEntry> entries, DateTime now) {
 /// One bank account seen in the ledger.
 typedef BankAccount = ({String bank, String? last4, int payments});
 
-/// Accounts by bank and last four digits, busiest first.
+/// Accounts by bank and last digits, busiest first. Masks of one account that
+/// differ in length (`773` and `2773`) are one account, like the engine's
+/// `sameAccount`; the longer mask is shown.
 List<BankAccount> bankAccounts(List<LedgerEntry> entries) {
-  final counts = <(String, String?), int>{};
+  final groups = <({String bank, String? last4, int payments})>[];
   for (final e in entries) {
-    final key = (e.bank, e.accountLast4);
-    counts[key] = (counts[key] ?? 0) + 1;
+    final at = groups.indexWhere(
+      (g) =>
+          g.bank == e.bank &&
+          (g.last4 == e.accountLast4 || sameAccount(g.last4, e.accountLast4)),
+    );
+    if (at < 0) {
+      groups.add((bank: e.bank, last4: e.accountLast4, payments: 1));
+      continue;
+    }
+    final g = groups[at];
+    final mask = e.accountLast4;
+    groups[at] = (
+      bank: g.bank,
+      last4: mask != null && mask.length > (g.last4?.length ?? 0)
+          ? mask
+          : g.last4,
+      payments: g.payments + 1,
+    );
   }
-  final list = [
-    for (final c in counts.entries)
-      (bank: c.key.$1, last4: c.key.$2, payments: c.value),
-  ]..sort((a, b) => b.payments.compareTo(a.payments));
-  return list;
+  return groups..sort((a, b) => b.payments.compareTo(a.payments));
 }
 
 enum DayState { future, untracked, under, over }

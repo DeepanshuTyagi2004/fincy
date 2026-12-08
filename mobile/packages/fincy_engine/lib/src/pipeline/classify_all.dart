@@ -1,0 +1,441 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+
+import '../classify/classifier.dart';
+import '../classify/merchants.dart';
+import '../classify/transfers.dart';
+import '../domain/money.dart';
+import '../domain/transaction.dart';
+import '../parse/bundle.dart';
+import '../parse/generic.dart';
+import '../patterns/patterns.dart';
+import '../rules/rules.dart';
+import '../scan/mcc.dart';
+import '../scan/scan_match.dart';
+import '../store/database.dart';
+
+/// A dismissed pattern may come back after this long.
+const dismissalPeriod = Duration(days: 60);
+
+/// Decision kinds stored in `user_decisions.kind`.
+const decisionCategory = 'category';
+const decisionTransfer = 'transfer';
+const decisionLooksRight = 'looksRight';
+const decisionExclude = 'exclude';
+
+const _insightKinds = {
+  PatternKind.foodDelivery,
+  PatternKind.quickCommerce,
+  PatternKind.dayParts,
+};
+
+/// Re-derives every transaction's class and category and the pattern
+/// candidates, and writes them in one database transaction. The only writer
+/// of `txn_classification` and `pattern_candidates`.
+Future<void> classifyAll(
+  FincyDatabase db, {
+  required MerchantDirectory merchants,
+  required Map<String, BankTemplate> templates,
+  String? userName,
+  required DateTime nowUtc,
+}) => db.transaction(() async {
+  final rows = await db.select(db.transactions).get();
+  final decisions = await _decisionsByTxn(db);
+  final templateIds = await _templateIdsByTxn(db);
+  final resolver = await loadResolver(db);
+  // One directory search per distinct payee, not per row.
+  final matched = <(String?, String?), Merchant?>{};
+  final merchantOf = {
+    for (final r in rows)
+      r.id: matched.putIfAbsent((
+        r.counterparty,
+        r.upiId,
+      ), () => merchants.match(counterparty: r.counterparty, upiId: r.upiId)),
+  };
+
+  // A row the user decided is kept out of detection, so an undo on one leg
+  // of a pair frees the other leg too. A guess still held in review and a row
+  // the user excluded are not payments yet, so they never pair.
+  final undecided = [
+    for (final r in rows)
+      if (decisions[r.id]?[decisionTransfer] == null &&
+          decisions[r.id]?[decisionExclude] == null &&
+          _ingestClassOf(r, decisions[r.id]) != LedgerClass.needsReview)
+        r,
+  ];
+  final marks = findTransfers([
+    for (final r in undecided)
+      TransferTxn(
+        id: r.id,
+        amount: Paise(r.amountPaise),
+        direction: Direction.values.byName(r.direction),
+        at: r.occurredAt.toUtc(),
+        bank: r.bank,
+        account: r.accountLast4,
+        counterparty: r.counterparty,
+        upiId: r.upiId,
+        reference: r.reference,
+        kind: _isCardPayment(templateIds[r.id], templates)
+            ? TemplateKind.cardPayment
+            : TemplateKind.payment,
+        merchant: merchantOf[r.id],
+      ),
+  ], userName: userName);
+
+  final unscanned = [
+    for (final r in rows)
+      ClassInput(
+        id: r.id,
+        amount: Paise(r.amountPaise),
+        direction: Direction.values.byName(r.direction),
+        ingestClass: _ingestClassOf(r, decisions[r.id]),
+        occurredAt: r.occurredAt.toUtc(),
+        counterparty: r.counterparty,
+        upiId: r.upiId,
+        userCategory: decisions[r.id]?[decisionCategory],
+        userTransfer: switch (decisions[r.id]?[decisionTransfer]) {
+          null => null,
+          final v => v == 'true',
+        },
+        excluded: decisions[r.id]?[decisionExclude] != null,
+        mark: marks[r.id],
+        merchant: merchantOf[r.id],
+        ruleCategory: resolver.ruleCategoryOf(
+          upiId: r.upiId,
+          counterparty: r.counterparty,
+        ),
+      ),
+  ];
+
+  final inputs = await _withScans(db, unscanned, nowUtc);
+
+  final patternTxns = [for (final i in inputs) ?patternTxnOf(i)];
+  final detected = detectPatterns(patternTxns, nowUtc: nowUtc);
+  final payeeCounts = <String, int>{};
+  for (final t in patternTxns) {
+    if (t.payeeKey != null) {
+      payeeCounts.update(t.payeeKey!, (n) => n + 1, ifAbsent: () => 1);
+    }
+  }
+  await _savePatterns(db, detected, nowUtc);
+  final confirmed = await _confirmedPatterns(db);
+
+  final classRows = <TxnClassificationCompanion>[];
+  for (final i in inputs) {
+    final result = classify(i, patterns: confirmed, payeeCounts: payeeCounts);
+    final ids = templateIds[i.id] ?? const [];
+    final unsure =
+        ids.isNotEmpty &&
+        ids.every((id) => id == genericTemplateId) &&
+        decisions[i.id]?[decisionLooksRight] == null &&
+        !i.excluded;
+    classRows.add(
+      TxnClassificationCompanion.insert(
+        txnId: Value(i.id),
+        ledgerClass: result.ledgerClass.name,
+        category: result.category,
+        categorySource: result.source.name,
+        merchantId: Value(result.merchantId),
+        patternId: Value(result.patternId),
+        transferKind: Value(result.transferKind?.name),
+        linkedTxnId: Value(result.linkedTxnId),
+        unsure: unsure,
+      ),
+    );
+  }
+  await db.delete(db.txnClassification).go();
+  await db.batch((b) => b.insertAll(db.txnClassification, classRows));
+  await db.setCursor(
+    classifiedAt,
+    nowUtc.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond,
+  );
+});
+
+/// Matches the stored scans to payments, records each match in
+/// `scan_intents.matchedTxnId`, and gives every matched payment the category
+/// of its scan's MCC. Also deletes unmatched scans past [scanRetention]; a
+/// matched one stays, so its payment keeps the scan's category and payee. Only a debit
+/// that counts as spend can match: not a transfer, a held guess or an
+/// excluded row.
+Future<List<ClassInput>> _withScans(
+  FincyDatabase db,
+  List<ClassInput> inputs,
+  DateTime nowUtc,
+) async {
+  await (db.delete(db.scanIntents)..where(
+        (s) =>
+            s.matchedTxnId.isNull() &
+            s.scannedAt.isSmallerThanValue(nowUtc.subtract(scanRetention)),
+      ))
+      .go();
+  final rows = await db.select(db.scanIntents).get();
+  if (rows.isEmpty) return inputs;
+  final matches = matchScans(
+    [
+      for (final s in rows)
+        ScanIntent(
+          id: s.id,
+          payeeAddress: s.pa,
+          payeeName: s.pn,
+          amount: s.amountPaise == null ? null : Paise(s.amountPaise!),
+          scannedAt: s.scannedAt.toUtc(),
+        ),
+    ],
+    [
+      for (final i in inputs)
+        if (i.direction == Direction.debit &&
+            effectiveClass(i) == LedgerClass.spend)
+          ScanCandidate(
+            id: i.id,
+            amount: i.amount,
+            at: i.occurredAt,
+            upiId: i.upiId,
+            counterparty: i.counterparty,
+          ),
+    ],
+  );
+  final categoryOf = <int, String?>{};
+  for (final s in rows) {
+    final txnId = matches[s.id];
+    if (txnId != null) {
+      categoryOf[txnId] = s.mc == null ? null : categoryForMcc(s.mc!);
+    }
+    if (s.matchedTxnId != txnId) {
+      await (db.update(db.scanIntents)..where((r) => r.id.equals(s.id))).write(
+        ScanIntentsCompanion(matchedTxnId: Value(txnId)),
+      );
+    }
+  }
+  return [for (final i in inputs) i.withScanCategory(categoryOf[i.id])];
+}
+
+/// The class ingest stored. A guessed read from a sender the bank list does
+/// not know is stored as `needsReview`; once the user says it looks right it
+/// counts as its read direction.
+LedgerClass _ingestClassOf(TxnRow r, Map<String, String>? decided) {
+  final stored = LedgerClass.values.byName(r.ledgerClass);
+  return stored == LedgerClass.needsReview &&
+          decided?[decisionLooksRight] != null
+      ? ledgerClassOf(Direction.values.byName(r.direction))
+      : stored;
+}
+
+bool _isCardPayment(List<String?>? ids, Map<String, BankTemplate> templates) =>
+    ids != null &&
+    ids.any((id) => templates[id]?.kind == TemplateKind.cardPayment);
+
+Future<Map<int, Map<String, String>>> _decisionsByTxn(FincyDatabase db) async {
+  final byTxn = <int, Map<String, String>>{};
+  for (final d in await db.select(db.userDecisions).get()) {
+    byTxn.putIfAbsent(d.txnId, () => {})[d.kind] = d.value;
+  }
+  return byTxn;
+}
+
+Future<Map<int, List<String?>>> _templateIdsByTxn(FincyDatabase db) async {
+  final query = db.select(db.txnEvents).join([
+    innerJoin(
+      db.sourceEvents,
+      db.sourceEvents.id.equalsExp(db.txnEvents.eventId),
+    ),
+  ]);
+  final byTxn = <int, List<String?>>{};
+  for (final row in await query.get()) {
+    byTxn
+        .putIfAbsent(row.read(db.txnEvents.txnId)!, () => [])
+        .add(row.read(db.sourceEvents.templateId));
+  }
+  return byTxn;
+}
+
+Future<List<ConfirmedPattern>> _confirmedPatterns(FincyDatabase db) async {
+  final rows = await (db.select(
+    db.patternCandidates,
+  )..where((p) => p.status.equals(PatternStatus.confirmed.name))).get();
+  return [
+    for (final p in rows)
+      if (p.ruleJson != null && p.category != null)
+        ConfirmedPattern(
+          id: p.id,
+          kind: PatternKind.values.byName(p.kind),
+          rule: PatternRule.fromJson(
+            jsonDecode(p.ruleJson!) as Map<String, Object?>,
+          ),
+          category: p.category!,
+        ),
+  ];
+}
+
+/// Merges fresh detections into `pattern_candidates`. A confirmed or turned
+/// off row keeps its category (and, while its id holds, its rule); when the id
+/// drifts to another band step the row moves to the new id with its status,
+/// category and dismissal (see [_driftedRow]); a dismissed row stays dismissed until
+/// [dismissalPeriod] passes or its evidence doubles; a suggested or insight
+/// row that is no longer detected is deleted.
+Future<void> _savePatterns(
+  FincyDatabase db,
+  List<PatternCandidate> detected,
+  DateTime nowUtc,
+) async {
+  final stored = {
+    for (final p in await db.select(db.patternCandidates).get()) p.id: p,
+  };
+  final seen = <String>{};
+  final detectedIds = {for (final c in detected) c.id};
+  for (final c in detected) {
+    seen.add(c.id);
+    final carried = stored.containsKey(c.id)
+        ? null
+        : _driftedRow(stored.values, detectedIds, c);
+    final old = stored[c.id] ?? carried;
+    final facts = jsonEncode(c.facts);
+    final fresh = PatternCandidatesCompanion.insert(
+      id: c.id,
+      kind: c.kind.name,
+      ruleJson: Value(c.rule == null ? null : jsonEncode(c.rule!.toJson())),
+      category: Value(c.category),
+      status: _insightKinds.contains(c.kind)
+          ? PatternStatus.insight.name
+          : c.status.name,
+      evidence: c.evidence,
+      factsJson: facts,
+      updatedAt: nowUtc,
+    );
+    if (old == null || old.status == PatternStatus.suggested.name) {
+      await db.into(db.patternCandidates).insertOnConflictUpdate(fresh);
+      continue;
+    }
+    final status = _statusOf(old, c, nowUtc);
+    final back = status == PatternStatus.suggested.name;
+    if (carried != null) {
+      // The user's answer moves with the pattern to its new id.
+      stored.remove(carried.id);
+      await (db.delete(
+        db.patternCandidates,
+      )..where((p) => p.id.equals(carried.id))).go();
+      await db
+          .into(db.patternCandidates)
+          .insert(
+            fresh.copyWith(
+              status: Value(status),
+              category: Value(back ? c.category : carried.category),
+              dismissedAt: Value(back ? null : carried.dismissedAt),
+              dismissedEvidence: Value(back ? null : carried.dismissedEvidence),
+            ),
+          );
+      continue;
+    }
+    await (db.update(
+      db.patternCandidates,
+    )..where((p) => p.id.equals(c.id))).write(
+      PatternCandidatesCompanion(
+        status: Value(status),
+        evidence: Value(c.evidence),
+        factsJson: Value(facts),
+        updatedAt: Value(nowUtc),
+        dismissedAt: back ? const Value(null) : const Value.absent(),
+        dismissedEvidence: back ? const Value(null) : const Value.absent(),
+      ),
+    );
+  }
+  final stale = [
+    for (final p in stored.values)
+      if (!seen.contains(p.id) &&
+          (p.status == PatternStatus.suggested.name ||
+              p.status == PatternStatus.insight.name))
+        p.id,
+  ];
+  await (db.delete(db.patternCandidates)..where((p) => p.id.isIn(stale))).go();
+}
+
+/// What identifies a pattern across band steps: a rides pattern by its start
+/// hour, a regular-payee or recurring one by its payee. Null for the rest.
+String? _stableKey(PatternKind kind, PatternRule? rule) {
+  if (rule == null) return null;
+  return switch (kind) {
+    PatternKind.rides => '${kind.name}:${rule.startHour}',
+    PatternKind.regularPayee || PatternKind.recurring =>
+      rule.payeeKey == null ? null : '${kind.name}:${rule.payeeKey}',
+    _ => null,
+  };
+}
+
+/// A confirmed, dismissed or turned-off row of the same stable key as [c],
+/// whose own id is not detected any more.
+PatternRow? _driftedRow(
+  Iterable<PatternRow> stored,
+  Set<String> detectedIds,
+  PatternCandidate c,
+) {
+  final key = _stableKey(c.kind, c.rule);
+  if (key == null) return null;
+  const answered = {'confirmed', 'dismissed', 'off'};
+  for (final p in stored) {
+    if (!answered.contains(p.status) || detectedIds.contains(p.id)) continue;
+    if (p.kind != c.kind.name || p.ruleJson == null) continue;
+    final rule = PatternRule.fromJson(
+      jsonDecode(p.ruleJson!) as Map<String, Object?>,
+    );
+    if (_stableKey(c.kind, rule) == key) return p;
+  }
+  return null;
+}
+
+String _statusOf(PatternRow old, PatternCandidate c, DateTime nowUtc) {
+  if (old.status != PatternStatus.dismissed.name) return old.status;
+  final at = old.dismissedAt;
+  final evidence = old.dismissedEvidence;
+  final expired = at != null && nowUtc.difference(at) >= dismissalPeriod;
+  final doubled = evidence != null && c.evidence >= 2 * evidence;
+  return expired || doubled ? PatternStatus.suggested.name : old.status;
+}
+
+/// Sets the user's answer on one pattern candidate: the only writer of
+/// `pattern_candidates.status` besides [classifyAll]'s merge, which keeps a
+/// confirmed, dismissed or turned-off row as it is. Confirming needs a
+/// category, the given one or the candidate's own, and a rule to apply.
+/// Confirm and dismiss are allowed from suggested only, turning off from
+/// confirmed only; anything else throws [StateError].
+/// Dismissing stamps the time and the evidence the 60-day and doubling rules
+/// compare with. Throws [ArgumentError] for an unknown id or a missing
+/// category.
+Future<void> setPatternStatus(
+  FincyDatabase db,
+  String id,
+  PatternStatus status, {
+  String? category,
+  required DateTime nowUtc,
+}) => db.transaction(() async {
+  final row = await (db.select(
+    db.patternCandidates,
+  )..where((p) => p.id.equals(id))).getSingleOrNull();
+  if (row == null) throw ArgumentError.value(id, 'id', 'no such pattern');
+  final from = status == PatternStatus.off
+      ? PatternStatus.confirmed
+      : PatternStatus.suggested;
+  if (row.status != from.name) {
+    throw StateError('cannot set ${status.name} on a ${row.status} pattern');
+  }
+  final chosen = (category ?? row.category)?.trim().toLowerCase();
+  if (status == PatternStatus.confirmed &&
+      (row.ruleJson == null || chosen == null || chosen.isEmpty)) {
+    throw ArgumentError.value(
+      category,
+      'category',
+      'a confirmed pattern needs a rule and a category',
+    );
+  }
+  final dismissed = status == PatternStatus.dismissed;
+  await (db.update(db.patternCandidates)..where((p) => p.id.equals(id))).write(
+    PatternCandidatesCompanion(
+      status: Value(status.name),
+      category: status == PatternStatus.confirmed
+          ? Value(chosen)
+          : const Value.absent(),
+      dismissedAt: Value(dismissed ? nowUtc : null),
+      dismissedEvidence: Value(dismissed ? row.evidence : null),
+      updatedAt: Value(nowUtc),
+    ),
+  );
+});

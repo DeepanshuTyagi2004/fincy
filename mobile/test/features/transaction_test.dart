@@ -4,16 +4,54 @@ import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
-import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../support/entries.dart';
 import '../support/pump_fincy.dart' show smallPhone;
 import '../support/shell_harness.dart';
 
 Finder _rich(String text) => find.text(text, findRichText: true);
+
+/// What the user decided, as `kind=value` strings.
+Future<List<String>> _decisions(WidgetTester tester, FincyEngine engine) async {
+  final rows = (await tester.runAsync(
+    () => engine.database
+        .customSelect('SELECT txn_id, kind, value FROM user_decisions')
+        .get(),
+  ))!;
+  return [
+    for (final r in rows)
+      '${r.read<int>('txn_id')}:${r.read<String>('kind')}='
+          '${r.read<String>('value')}',
+  ];
+}
+
+Future<FincyEngine> _open(
+  WidgetTester tester,
+  List<LedgerEntry> entries, {
+  String location = '/txn/1',
+  List<PatternCandidate> patterns = const [],
+}) async {
+  final engine = await openEngine(tester);
+  await pumpApp(
+    tester,
+    engine,
+    initialLocation: location,
+    overrides: <Override>[
+      ledgerOf(entries),
+      patternsProvider.overrideWith((ref) => Stream.value(patterns)),
+    ],
+  );
+  return engine;
+}
+
+Future<void> _openMore(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('txn-more')));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   group('content', () {
@@ -156,7 +194,7 @@ void main() {
       );
     });
 
-    shellTest('a payment with no payee or UPI ID cannot be recategorised', (
+    shellTest('a payment with no payee or UPI ID changes only itself', (
       tester,
     ) async {
       final engine = await openEngine(tester);
@@ -168,33 +206,26 @@ void main() {
           ledgerOf([entry(counterparty: null)]),
         ],
       );
-      const why =
-          'There is no payee to remember a category for on this '
-          'payment.';
-      expect(find.text(why), findsOneWidget);
+      await tester.tap(find.text('Change category'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a category'), findsOneWidget);
+      // Nothing to remember: no scope choice, only a note.
+      expect(find.textContaining('Always for'), findsNothing);
       expect(
-        tester
-            .widget<FincyButton>(
-              find.widgetWithText(FincyButton, 'Change category'),
-            )
-            .onPressed,
-        isNull,
+        find.text('This payment has no payee, so only this payment changes.'),
+        findsOneWidget,
       );
-      // The More sheet says the same and its row does nothing.
-      await tester.tap(find.byKey(const ValueKey('txn-more')));
+      await tester.tap(find.text('Food'));
       await tester.pumpAndSettle();
-      expect(find.text(why), findsNWidgets(2));
-      await tester.tap(find.text('Change category').last);
-      await tester.pumpAndSettle();
-      expect(find.text('Choose a category'), findsNothing);
-      expect(find.text('More'), findsOneWidget);
+      expect(await _decisions(tester, engine), ['1:category=food']);
       expect((await tester.runAsync(engine.rules))!, isEmpty);
+      expect(find.textContaining('This payment is now Food'), findsOneWidget);
     });
 
     shellTest('the category sheet shows the payment and its category', (
       tester,
     ) async {
-      final engine = await openEngine(tester, messages: sampleMessages);
+      final engine = await openEngine(tester, messages: unbrandedMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/3');
       await tester.tap(find.text('Change category'));
       await tester.pumpAndSettle();
@@ -416,6 +447,402 @@ void main() {
       );
       expect(find.byType(TransactionPage), findsOneWidget);
       expect(find.text('Bank SMS, read on this phone'), findsOneWidget);
+    });
+
+    group('transfers and unsure', () {
+      shellTest('a self-transfer is labelled, signless and has no category', (
+        tester,
+      ) async {
+        await _open(tester, [
+          entry(
+            ledgerClass: LedgerClass.transfer,
+            transfer: TransferKind.pair,
+            unsure: true,
+          ),
+        ]);
+        expect(find.text('Self-transfer'), findsOneWidget);
+        expect(find.byIcon(Icons.swap_horiz_rounded), findsWidgets);
+        expect(find.text('Needs review'), findsNothing);
+        expect(find.text('Other'), findsNothing);
+        expect(_rich('₹486.00'), findsOneWidget);
+        // Unsure shows for spend and income only.
+        expect(find.text("Fincy isn't sure it read this right"), findsNothing);
+      });
+
+      shellTest('a card bill says Card bill', (tester) async {
+        await _open(tester, [
+          entry(
+            ledgerClass: LedgerClass.transfer,
+            transfer: TransferKind.cardBill,
+          ),
+        ]);
+        expect(find.text('Card bill'), findsOneWidget);
+        expect(find.text('Self-transfer'), findsNothing);
+      });
+
+      shellTest('Not a self-transfer stores the user decision', (tester) async {
+        final engine = await _open(tester, [
+          entry(
+            ledgerClass: LedgerClass.transfer,
+            transfer: TransferKind.ownName,
+          ),
+        ]);
+        await _openMore(tester);
+        expect(find.text('Mark as self-transfer'), findsNothing);
+        expect(find.text('Looks right'), findsNothing);
+        await tester.tap(find.text('Not a self-transfer'));
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), ['1:transfer=false']);
+      });
+
+      shellTest('Mark as self-transfer from the More sheet', (tester) async {
+        final engine = await _open(tester, [entry()]);
+        await _openMore(tester);
+        expect(find.text('Not a self-transfer'), findsNothing);
+        await tester.tap(find.text('Mark as self-transfer'));
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), ['1:transfer=true']);
+      });
+
+      shellTest('an unsure payment offers Looks right and Fix', (tester) async {
+        final engine = await _open(tester, [entry(unsure: true)]);
+        expect(
+          find.text("Fincy isn't sure it read this right"),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('txn-fix')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('txn-fix')));
+        await tester.pumpAndSettle();
+        expect(find.text('Choose a category'), findsOneWidget);
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('txn-looks-right')));
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), ['1:looksRight=true']);
+      });
+
+      shellTest('Fix works on an unsure payment that has no payee', (
+        tester,
+      ) async {
+        final engine = await _open(tester, [
+          entry(unsure: true, counterparty: null),
+        ]);
+        await tester.tap(find.byKey(const ValueKey('txn-fix')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Food'));
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), ['1:category=food']);
+      });
+
+      shellTest(
+        'a guess held in review shows the unsure card and Looks right',
+        (tester) async {
+          final engine = await _open(tester, [
+            entry(ledgerClass: LedgerClass.needsReview, unsure: true),
+          ]);
+          expect(find.text('Needs review'), findsOneWidget);
+          expect(
+            find.text("Fincy isn't sure it read this right"),
+            findsOneWidget,
+          );
+          await tester.tap(find.byKey(const ValueKey('txn-looks-right')));
+          await tester.pumpAndSettle();
+          expect(await _decisions(tester, engine), ['1:looksRight=true']);
+        },
+      );
+
+      shellTest('a held spend guess says it read money spent', (tester) async {
+        final engine = await _open(tester, [
+          entry(ledgerClass: LedgerClass.needsReview, unsure: true),
+        ]);
+        expect(
+          find.text('Fincy read this as money spent: ₹486.00 to Swiggy.'),
+          findsOneWidget,
+        );
+        expect(find.text('Yes, I spent this'), findsOneWidget);
+        expect(find.text('Looks right'), findsNothing);
+        await tester.tap(find.text('Yes, I spent this'));
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), ['1:looksRight=true']);
+      });
+
+      shellTest('a held credit guess says it read money received', (
+        tester,
+      ) async {
+        final engine = await _open(tester, [
+          entry(
+            direction: Direction.credit,
+            ledgerClass: LedgerClass.needsReview,
+            unsure: true,
+            counterparty: 'Asha Rao',
+          ),
+        ]);
+        expect(
+          find.text(
+            'Fincy read this as money received: ₹486.00 from Asha Rao.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Yes, I received this'), findsOneWidget);
+        await tester.tap(find.text('Yes, I received this'));
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), ['1:looksRight=true']);
+      });
+
+      shellTest('Fix on a held guess also confirms it and says so', (
+        tester,
+      ) async {
+        final engine = await _open(tester, [
+          entry(
+            ledgerClass: LedgerClass.needsReview,
+            unsure: true,
+            counterparty: null,
+          ),
+        ]);
+        await tester.tap(find.byKey(const ValueKey('txn-fix')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Food'));
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), [
+          '1:category=food',
+          '1:looksRight=true',
+        ]);
+        expect(
+          find.text(
+            'Saved. This payment is now Food and counted in your totals.',
+          ),
+          findsOneWidget,
+        );
+      });
+
+      shellTest('a counted unsure guess has no direction sentence', (
+        tester,
+      ) async {
+        await _open(tester, [entry(unsure: true)]);
+        expect(find.byKey(const ValueKey('txn-held-reading')), findsNothing);
+        expect(find.text('Looks right'), findsOneWidget);
+      });
+
+      shellTest('a row with no direction is not offered as unsure', (
+        tester,
+      ) async {
+        await _open(tester, [
+          entry(direction: Direction.unknown, unsure: true),
+        ]);
+        expect(find.text("Fincy isn't sure it read this right"), findsNothing);
+      });
+
+      shellTest('Not a payment stores the decision, Undo removes it', (
+        tester,
+      ) async {
+        final engine = await _open(tester, [entry(unsure: true)]);
+        await tester.tap(find.byKey(const ValueKey('txn-not-payment')));
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), ['1:exclude=true']);
+      });
+
+      shellTest('an excluded row says so and offers Undo', (tester) async {
+        final engine = await _open(tester, [
+          entry(ledgerClass: LedgerClass.needsReview, excluded: true),
+        ]);
+        expect(find.text('Not a payment'), findsOneWidget);
+        expect(
+          find.text('Fincy leaves this out of your totals.'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('txn-not-payment')), findsNothing);
+        expect(find.text("Fincy isn't sure it read this right"), findsNothing);
+        await tester.runAsync(
+          () => engine.database.customStatement(
+            "INSERT INTO user_decisions (txn_id, kind, value, decided_at) "
+            "VALUES (1, 'exclude', 'true', 0)",
+          ),
+        );
+        await tester.tap(find.byKey(const ValueKey('txn-not-payment-undo')));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), isEmpty);
+      });
+
+      shellTest('Looks right is also in the More sheet', (tester) async {
+        final engine = await _open(tester, [entry(unsure: true)]);
+        await _openMore(tester);
+        await tester.tap(find.text('Looks right').last);
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), ['1:looksRight=true']);
+      });
+
+      shellTest('a held guess confirms in the More sheet in words', (
+        tester,
+      ) async {
+        final engine = await _open(tester, [
+          entry(ledgerClass: LedgerClass.needsReview, unsure: true),
+        ]);
+        await _openMore(tester);
+        expect(find.text('Looks right'), findsNothing);
+        await tester.tap(find.text('Yes, I spent this').last);
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), ['1:looksRight=true']);
+      });
+
+      shellTest('a confirmed payment is no longer unsure', (tester) async {
+        await _open(tester, [entry(unsure: true, looksRight: true)]);
+        expect(find.text("Fincy isn't sure it read this right"), findsNothing);
+        await _openMore(tester);
+        expect(find.text('Looks right'), findsNothing);
+      });
+
+      shellTest('a decision that cannot be saved says so', (tester) async {
+        final engine = await _open(tester, [entry()]);
+        await tester.runAsync(
+          () => engine.database.customStatement('DROP TABLE user_decisions'),
+        );
+        await _openMore(tester);
+        await tester.tap(find.text('Mark as self-transfer'));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Could not save that. Try again.'), findsOneWidget);
+      });
+
+      shellTest('the detail shows why: merchant, pattern or your rule', (
+        tester,
+      ) async {
+        await _open(tester, [
+          entry(
+            id: 1,
+            category: 'food',
+            categorySource: CategorySource.merchant,
+            merchantName: 'Swiggy',
+          ),
+        ]);
+        expect(find.text('Swiggy · Food'), findsOneWidget);
+      });
+
+      shellTest('the detail says a category came from the scan', (
+        tester,
+      ) async {
+        await _open(tester, [
+          entry(category: 'groceries', categorySource: CategorySource.scan),
+        ]);
+        expect(find.text('From your scan · Groceries'), findsOneWidget);
+      });
+
+      shellTest('the detail names the pattern behind the category', (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          [
+            entry(
+              category: 'transport',
+              categorySource: CategorySource.pattern,
+              patternId: 'rides:12345:8:2-6:',
+            ),
+          ],
+          patterns: [
+            const PatternCandidate(
+              id: 'rides:12345:8:2-6:',
+              kind: PatternKind.rides,
+              rule: PatternRule(
+                weekdays: {1, 2, 3, 4, 5},
+                startHour: 8,
+                endHour: 11,
+                minPaise: 10000,
+                maxPaise: 30000,
+                scope: PayeeScope.newPayees,
+              ),
+              category: 'transport',
+              status: PatternStatus.confirmed,
+              evidence: 12,
+              facts: {},
+            ),
+          ],
+        );
+        expect(find.text('Matches your weekday morning rides'), findsOneWidget);
+      });
+
+      shellTest('a payee pattern keeps the payee name\'s capitals', (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          [
+            entry(
+              category: 'food',
+              categorySource: CategorySource.pattern,
+              patternId: 'regularPayee:1',
+            ),
+          ],
+          patterns: [
+            const PatternCandidate(
+              id: 'regularPayee:1',
+              kind: PatternKind.regularPayee,
+              rule: PatternRule(
+                weekdays: {1, 2, 3, 4, 5},
+                startHour: 12,
+                endHour: 14,
+                minPaise: 3000,
+                maxPaise: 5000,
+                scope: PayeeScope.onePayee,
+                payeeKey: 'ramesh kumar',
+                payeeName: 'Ramesh Kumar',
+              ),
+              category: 'food',
+              status: PatternStatus.confirmed,
+              evidence: 12,
+              facts: {},
+            ),
+          ],
+        );
+        expect(
+          find.text('Matches your regular payments to Ramesh Kumar'),
+          findsOneWidget,
+        );
+      });
+
+      shellTest('the detail says when the category is your rule', (
+        tester,
+      ) async {
+        await _open(tester, [
+          entry(category: 'food', categorySource: CategorySource.userRule),
+        ]);
+        expect(find.text('Your rule'), findsOneWidget);
+      });
+
+      shellTest('no reason shows for a guess it cannot name', (tester) async {
+        await _open(tester, [
+          entry(categorySource: CategorySource.pattern, patternId: 'mystery:1'),
+        ]);
+        expect(find.textContaining('Matches your'), findsNothing);
+      });
+
+      shellTest("changing one payment's category affects only that payment", (
+        tester,
+      ) async {
+        final engine = await _open(tester, [entry()]);
+        await tester.tap(find.text('Change category'));
+        await tester.pumpAndSettle();
+        expect(find.text('Always for Swiggy'), findsOneWidget);
+        await tester.tap(find.text('Just this payment'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Only this payment changes'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Every payment to'), findsNothing);
+        await tester.tap(find.text('Groceries'));
+        await tester.pumpAndSettle();
+        expect(await _decisions(tester, engine), ['1:category=groceries']);
+        expect((await tester.runAsync(engine.rules))!, isEmpty);
+        expect(
+          find.text('Saved. This payment is now Groceries.'),
+          findsOneWidget,
+        );
+      });
     });
   });
 }

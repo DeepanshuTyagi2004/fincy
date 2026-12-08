@@ -9,6 +9,7 @@ import 'routes.dart';
 import '../features/add/add_expense_page.dart';
 import '../features/auth/otp_page.dart';
 import '../features/auth/sign_in_page.dart';
+import '../features/banks/supported_banks_page.dart';
 import '../features/budgets/budget_new_page.dart';
 import '../features/budgets/budgets_page.dart';
 import '../features/home/home_page.dart';
@@ -23,6 +24,8 @@ import '../features/onboarding/swipes_page.dart';
 import '../features/onboarding/sms_disclosure_page.dart';
 import '../features/onboarding/welcome_page.dart';
 import '../features/premium/paywall_page.dart';
+import '../features/scan/gesture_guide_page.dart';
+import '../features/scan/scan_page.dart';
 import '../features/premium/terms_page.dart';
 import '../features/premium/recurring_page.dart';
 import '../features/premium/trends_page.dart';
@@ -78,6 +81,10 @@ GoRouter createRouter({
       path: Routes.sms,
       builder: (_, _) => const SmsDisclosurePage(step: OnboardingStep.sms),
     ),
+    GoRoute(
+      path: Routes.supportedBanksStep,
+      builder: (_, _) => const SupportedBanksPage(step: OnboardingStep.banks),
+    ),
     GoRoute(path: Routes.shortcuts, builder: (_, _) => const ShortcutsPage()),
     GoRoute(path: Routes.notif, builder: (_, _) => const NotificationsPage()),
     GoRoute(
@@ -91,6 +98,10 @@ GoRouter createRouter({
       builder: (_, _) => const EditProfilePage(),
     ),
     GoRoute(path: Routes.banks, builder: (_, _) => const BanksPage()),
+    GoRoute(
+      path: Routes.supportedBanks,
+      builder: (_, _) => const SupportedBanksPage(),
+    ),
     GoRoute(path: Routes.settings, builder: (_, _) => const SettingsPage()),
     GoRoute(
       path: Routes.settingsSection,
@@ -106,7 +117,10 @@ GoRouter createRouter({
     GoRoute(path: Routes.help, builder: (_, _) => const HelpPage()),
     GoRoute(
       path: Routes.transactions,
-      builder: (_, state) => TransactionsPage(focusSearch: state.extra == true),
+      builder: (_, state) => TransactionsPage(
+        focusSearch: state.extra == true,
+        unsureOnly: state.uri.queryParameters['unsure'] == '1',
+      ),
     ),
     GoRoute(path: Routes.inbox, builder: (_, _) => const InboxPage()),
     GoRoute(path: Routes.paywall, builder: (_, _) => const PaywallPage()),
@@ -143,6 +157,11 @@ GoRouter createRouter({
           ],
         ),
       ],
+    ),
+    GoRoute(path: Routes.scan, builder: (_, _) => const ScanPage()),
+    GoRoute(
+      path: Routes.scanGuide,
+      builder: (_, _) => const GestureGuidePage(),
     ),
     GoRoute(path: Routes.add, builder: (_, _) => const AddExpensePage()),
     GoRoute(path: Routes.budgetNew, builder: (_, _) => const BudgetNewPage()),

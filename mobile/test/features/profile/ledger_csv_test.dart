@@ -46,6 +46,16 @@ void main() {
       expect(csv.last, '');
     });
 
+    test('the class labels the row, so a transfer is a Transfer', () {
+      final csv = ledgerCsv([
+        entry(ledgerClass: LedgerClass.transfer),
+        // A guess held in review has a direction but is not spent money.
+        entry(id: 2, ledgerClass: LedgerClass.needsReview),
+      ]).split('\r\n');
+      expect(lines(csv, 1), contains(',Transfer,'));
+      expect(lines(csv, 2), contains(',Needs review,'));
+    });
+
     test('quotes commas, quotes and line breaks', () {
       final csv = ledgerCsv([entry(counterparty: 'Raj, "Sons"\nLtd')]);
       expect(csv, contains('"Raj, ""Sons""\nLtd"'));

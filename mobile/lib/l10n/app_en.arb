@@ -568,6 +568,14 @@
   "@importTitleRunning": {
     "description": "Title of the import screen while it runs."
   },
+  "importRescanTitle": "Reading your past SMS again",
+  "@importRescanTitle": {
+    "description": "Title of the import screen while the inbox is read again after a parser update."
+  },
+  "importRescanBody": "Fincy learned new bank formats.",
+  "@importRescanBody": {
+    "description": "Explains why the inbox is being read again."
+  },
   "importTitleDone": "Import finished",
   "@importTitleDone": {
     "description": "Title of the import screen when it is done."
@@ -856,6 +864,14 @@
   "categoryPersonalTransfer": "Personal transfer",
   "@categoryPersonalTransfer": {
     "description": "Name of the personal transfer spending category."
+  },
+  "categoryHealth": "Health",
+  "@categoryHealth": {
+    "description": "Name of the health spending category."
+  },
+  "categoryInvestments": "Investments",
+  "@categoryInvestments": {
+    "description": "Name of the investments category."
   },
   "categoryOther": "Other",
   "@categoryOther": {
@@ -2376,10 +2392,6 @@
   "@splitsCategoryTitle": {
     "description": "Splits: Choose a category"
   },
-  "txnNoCategoryRule": "There is no payee to remember a category for on this payment.",
-  "@txnNoCategoryRule": {
-    "description": "Why Change category is off: the payment has neither a UPI ID nor a payee."
-  },
   "reverifyTitle": "Confirm it is you",
   "@reverifyTitle": {
     "description": "Re-verify screen title (account deletion step-up)."
@@ -3090,5 +3102,464 @@
   "insightsPiesReceived": "Income by payer",
   "@insightsPiesReceived": {
     "description": "Spoken name of the Insights pie cluster on the Received tab."
-  }
+  },
+  "banksSupportedTitle": "Make sure your bank is listed",
+  "@banksSupportedTitle": {
+    "description": "Title of the supported-banks step in the first run."
+  },
+  "banksSupportedBody": "Fincy reads messages from these. Search for yours.",
+  "@banksSupportedBody": {
+    "description": "Subtitle of the supported-banks step."
+  },
+  "banksSupportedRow": "Supported banks",
+  "@banksSupportedRow": {
+    "description": "Profile row and screen title for the list of banks Fincy can read."
+  },
+  "banksSearchHint": "Search banks",
+  "@banksSearchHint": {
+    "description": "Hint of the search field on the supported-banks screen."
+  },
+  "banksContinue": "Continue",
+  "@banksContinue": {
+    "description": "Button that ends the supported-banks step."
+  },
+  "banksFoundOnPhone": "Found on your phone",
+  "@banksFoundOnPhone": {
+    "description": "Heading over the banks whose messages were found in the inbox."
+  },
+  "banksFoundTick": "{bank}, found on your phone",
+  "@banksFoundTick": {
+    "description": "Spoken label of a bank row that has a tick.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "banksUnread": "We saw messages from {count} senders we can't read yet.",
+  "@banksUnread": {
+    "description": "Shown when the inbox has bank-like senders that no bank covers.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "banksRequestUnread": "Request your bank",
+  "@banksRequestUnread": {
+    "description": "Button on the unread-senders card; opens the request sheet."
+  },
+  "banksRequest": "My bank isn't listed",
+  "@banksRequest": {
+    "description": "Button that opens the sheet to request a bank."
+  },
+  "banksRequestField": "Bank name",
+  "@banksRequestField": {
+    "description": "Label and hint of the bank name field in the request sheet."
+  },
+  "banksRequestSend": "Send request",
+  "@banksRequestSend": {
+    "description": "Button that sends the bank request."
+  },
+  "banksRequestSent": "Thanks. We'll add {bank} soon.",
+  "@banksRequestSent": {
+    "description": "Shown after a bank request was sent.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "banksRequestDone": "Done",
+  "@banksRequestDone": {
+    "description": "Button that closes the request sheet after it was sent."
+  },
+  "banksRequestFailed": "Could not send. Try again when you're online.",
+  "@banksRequestFailed": {
+    "description": "Shown when the bank request could not be sent."
+  },
+  "banksNoMatchTitle": "No bank matches",
+  "@banksNoMatchTitle": {
+    "description": "Empty state title when the search finds no bank."
+  },
+  "banksNoMatchBody": "Check the spelling, or tell us which bank to add.",
+  "@banksNoMatchBody": {
+    "description": "Empty state message when the search finds no bank."
+  },
+  "banksKindBank": "Banks",
+  "@banksKindBank": {
+    "description": "Group heading for banks."
+  },
+  "banksKindSmallFinance": "Small finance banks",
+  "@banksKindSmallFinance": {
+    "description": "Group heading for small finance banks."
+  },
+  "banksKindPayments": "Payments banks",
+  "@banksKindPayments": {
+    "description": "Group heading for payments banks."
+  },
+  "banksKindWallet": "Wallets",
+  "@banksKindWallet": {
+    "description": "Group heading for wallets."
+  },
+  "banksKindCard": "Cards",
+  "@banksKindCard": {
+    "description": "Group heading for card issuers."
+  },
+  "txnSelfTransfer": "Self-transfer",
+  "@txnSelfTransfer": {
+    "description": "Label of a payment between your own accounts."
+  },
+  "txnCardBill": "Card bill",
+  "@txnCardBill": {
+    "description": "Label of a credit card bill payment."
+  },
+  "txnNotTransfer": "Not a self-transfer",
+  "@txnNotTransfer": {
+    "description": "More sheet: undo a self-transfer."
+  },
+  "txnMarkTransfer": "Mark as self-transfer",
+  "@txnMarkTransfer": {
+    "description": "More sheet: mark a payment as a self-transfer."
+  },
+  "txnUnsure": "Fincy isn't sure it read this right",
+  "@txnUnsure": {
+    "description": "Detail note on a payment read by the generic fallback."
+  },
+  "txnLooksRight": "Looks right",
+  "@txnLooksRight": {
+    "description": "Button: confirm a guessed payment is right."
+  },
+  "txnHeldSpent": "Fincy read this as money spent: {amount} to {payee}.",
+  "@txnHeldSpent": {
+    "description": "Unsure card on a held guess that read as a debit: says the read direction in words, so it is not by colour alone.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "txnHeldReceived": "Fincy read this as money received: {amount} from {payee}.",
+  "@txnHeldReceived": {
+    "description": "Unsure card on a held guess that read as a credit.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "txnYesSpent": "Yes, I spent this",
+  "@txnYesSpent": {
+    "description": "Button on a held guess read as a debit: confirm it and count it as spend."
+  },
+  "txnYesReceived": "Yes, I received this",
+  "@txnYesReceived": {
+    "description": "Button on a held guess read as a credit: confirm it and count it as income."
+  },
+  "txnCategoryChangedCounted": "Saved. This payment is now {category} and counted in your totals.",
+  "@txnCategoryChangedCounted": {
+    "description": "Confirmation after fixing the category of a held guess: the read is also confirmed, so it joins the totals.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "txnNotPayment": "Not a payment",
+  "@txnNotPayment": {
+    "description": "Button on an unsure payment, and the label of an excluded one: it is not a payment and stays out of the totals."
+  },
+  "txnNotPaymentNote": "Fincy leaves this out of your totals.",
+  "@txnNotPaymentNote": {
+    "description": "Detail note on a message the user said is not a payment."
+  },
+  "txnNotPaymentUndo": "Undo",
+  "@txnNotPaymentUndo": {
+    "description": "Button: count the message as a payment again."
+  },
+  "txnFix": "Fix",
+  "@txnFix": {
+    "description": "Button on an unsure payment: open the category sheet."
+  },
+  "heroUnsure": "{count} unsure",
+  "@heroUnsure": {
+    "description": "Home hero note: payments this month Fincy is not sure about.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "txnWhyMerchant": "{merchant} · {category}",
+  "@txnWhyMerchant": {
+    "description": "Detail: why the category, from a known merchant.",
+    "placeholders": {
+      "merchant": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "txnWhyPattern": "Matches your {pattern}",
+  "@txnWhyPattern": {
+    "description": "Detail: why the category, from a confirmed pattern.",
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "txnWhyScan": "From your scan · {category}",
+  "@txnWhyScan": {
+    "description": "Detail: why the category, from the QR the user scanned before paying.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "txnWhyRule": "Your rule",
+  "@txnWhyRule": {
+    "description": "Detail: why the category, from the user rule."
+  },
+  "txnCategoryJustThis": "Just this payment",
+  "@txnCategoryJustThis": {
+    "description": "Category sheet scope: only this payment."
+  },
+  "txnCategoryAlways": "Always for {payee}",
+  "@txnCategoryAlways": {
+    "description": "Category sheet scope: every payment to the payee.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "txnCategorySheetNoteOne": "Only this payment changes. Others to the same payee keep their category.",
+  "@txnCategorySheetNoteOne": {
+    "description": "Category sheet note for the this-payment scope."
+  },
+  "txnCategorySheetNoteNoPayee": "This payment has no payee, so only this payment changes.",
+  "@txnCategorySheetNoteNoPayee": {
+    "description": "Category sheet note when the payment has neither a payee nor a UPI ID."
+  },
+  "txnCategoryChangedOne": "Saved. This payment is now {category}.",
+  "@txnCategoryChangedOne": {
+    "description": "Confirmation after changing one payment category.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionsUnsureOnly": "Unsure",
+  "@transactionsUnsureOnly": {
+    "description": "Filter pill: only payments Fincy is unsure about."
+  },
+  "txnSaveFailed": "Could not save that. Try again.",
+  "@txnSaveFailed": {
+    "description": "Shown when saving a transfer or looks-right decision failed."
+  },
+  "patternTitleRides": "{days, select, weekday{Weekday} weekend{Weekend} daily{Daily} other{Regular}} {part, select, morning{morning} other{evening}} rides",
+  "@patternTitleRides": {
+    "description": "Pattern name: rides in a window of the day, e.g. Weekday morning rides.",
+    "placeholders": {
+      "days": {"type": "String"},
+      "part": {"type": "String"}
+    }
+  },
+  "patternTitleRegularPayee": "Regular payments",
+  "@patternTitleRegularPayee": {"description": "Pattern name: the same person paid again and again (payee unknown)."},
+  "patternTitleRegularPayeeNamed": "Regular payments to {payee}",
+  "@patternTitleRegularPayeeNamed": {
+    "description": "Pattern name: the same person paid again and again.",
+    "placeholders": {"payee": {"type": "String"}}
+  },
+  "patternTitleRecurring": "Recurring payments",
+  "@patternTitleRecurring": {"description": "Pattern name: a payment that repeats every month (payee unknown)."},
+  "patternTitleRecurringNamed": "Recurring payments to {payee}",
+  "@patternTitleRecurringNamed": {
+    "description": "Pattern name: a payment that repeats every month.",
+    "placeholders": {"payee": {"type": "String"}}
+  },
+  "patternTitleFoodDelivery": "Food delivery",
+  "@patternTitleFoodDelivery": {"description": "Pattern name: food delivery habit."},
+  "patternTitleQuickCommerce": "Quick delivery",
+  "@patternTitleQuickCommerce": {"description": "Pattern name: quick-commerce habit."},
+  "patternTitleDayParts": "Daily routine",
+  "@patternTitleDayParts": {"description": "Pattern name: spending by time of day."},
+  "patternFactsPayments": "{count, plural, one{{count} payment} other{{count} payments}} · usually {range} · {hours}",
+  "@patternFactsPayments": {
+    "description": "Pattern facts: how many payments, the usual amounts and the hours.",
+    "placeholders": {
+      "count": {"type": "int"},
+      "range": {"type": "String"},
+      "hours": {"type": "String"}
+    }
+  },
+  "patternFactsRecurring": "{count, plural, one{{count} payment} other{{count} payments}} · usually {range}",
+  "@patternFactsRecurring": {
+    "description": "Pattern facts: a recurring payment's count and usual amounts.",
+    "placeholders": {
+      "count": {"type": "int"},
+      "range": {"type": "String"}
+    }
+  },
+  "patternFactsFood": "Food delivery: {orders} {unit, select, one{order} other{orders}} a week, mostly {hours}",
+  "@patternFactsFood": {
+    "description": "Pattern facts: food orders a week and the busiest hours.",
+    "placeholders": {
+      "orders": {"type": "String"},
+      "unit": {"type": "String"},
+      "hours": {"type": "String"}
+    }
+  },
+  "patternFactsQuick": "Quick delivery: {orders} {unit, select, one{order} other{orders}} a week, usually {amount} each",
+  "@patternFactsQuick": {
+    "description": "Pattern facts: quick-delivery orders a week and the usual basket.",
+    "placeholders": {
+      "orders": {"type": "String"},
+      "unit": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "patternFactsDayParts": "Most of your spending is in the {part, select, morning{morning} afternoon{afternoon} evening{evening} other{night}}: {percent}% of it. {weekend}% falls on weekends.",
+  "@patternFactsDayParts": {
+    "description": "Pattern facts: the busiest part of the day and the weekend share.",
+    "placeholders": {
+      "part": {"type": "String"},
+      "percent": {"type": "int"},
+      "weekend": {"type": "int"}
+    }
+  },
+  "patternsTitle": "Your patterns",
+  "@patternsTitle": {"description": "Insights: heading of the habits Fincy noticed."},
+  "patternsLoading": "Looking for your patterns",
+  "@patternsLoading": {"description": "Insights: patterns are loading."},
+  "patternsEmptyTitle": "No patterns yet",
+  "@patternsEmptyTitle": {"description": "Insights: no habits found yet."},
+  "patternsEmptyMessage": "As you spend, Fincy learns your routines. When it spots one, it asks you here.",
+  "@patternsEmptyMessage": {"description": "Insights: why there are no patterns yet."},
+  "patternsErrorTitle": "Could not load your patterns",
+  "@patternsErrorTitle": {"description": "Insights: patterns failed to load."},
+  "patternsErrorMessage": "Something went wrong on this phone. Try again.",
+  "@patternsErrorMessage": {"description": "Insights: patterns failed to load."},
+  "patternStatusSuggested": "Needs your OK",
+  "@patternStatusSuggested": {"description": "Pattern card status: waiting for Yes or Not this."},
+  "patternStatusConfirmed": "Auto-categorising",
+  "@patternStatusConfirmed": {"description": "Pattern card status: the pattern is applied."},
+  "patternStatusOff": "Turned off",
+  "@patternStatusOff": {"description": "Pattern card status: the pattern is no longer applied."},
+  "patternGoesTo": "Goes to {category}",
+  "@patternGoesTo": {
+    "description": "Pattern card: the category its payments get.",
+    "placeholders": {"category": {"type": "String"}}
+  },
+  "patternYes": "Yes",
+  "@patternYes": {"description": "Pattern card button: apply this pattern."},
+  "patternNotThis": "Not this",
+  "@patternNotThis": {"description": "Pattern card button: dismiss this pattern."},
+  "patternTurnOff": "Turn off",
+  "@patternTurnOff": {"description": "Pattern card button: stop applying this pattern."},
+  "inboxPatternTitle": "New pattern: {pattern}",
+  "@inboxPatternTitle": {
+    "description": "Inbox: Fincy noticed a routine.",
+    "placeholders": {"pattern": {"type": "String"}}
+  },
+  "inboxPatternBody": "Open Insights to say yes or no.",
+  "@inboxPatternBody": {"description": "Inbox: what to do about a new pattern."},
+  "notifyPatterns": "Your patterns",
+  "notifyPatternsSub": "A routine Fincy wants you to confirm",
+  "chooserScan": "Scan to pay",
+  "@chooserScan": {"description": "Chooser action: open the UPI QR scanner."},
+  "settingsScan": "Scan to pay",
+  "@settingsScan": {"description": "Settings row and section title for the optional QR scanner."},
+  "settingsScanSwitch": "Scan to pay",
+  "@settingsScanSwitch": {"description": "Switch: turn the scanner on or off."},
+  "settingsScanSwitchSub": "Shows Scan to pay on Home and lets the quick gestures open the scanner.",
+  "@settingsScanSwitchSub": {"description": "Under the Scan to pay switch."},
+  "settingsScanGuide": "Set up a quick gesture",
+  "@settingsScanGuide": {"description": "Settings row that opens the gesture guide."},
+  "settingsScanGuideSub": "Open the scanner with one press",
+  "@settingsScanGuideSub": {"description": "Under the gesture guide row."},
+  "settingsScanNote": "Fincy reads the QR code on your phone and hands the payment to your own UPI app. It never makes the payment and never sees your UPI PIN.",
+  "@settingsScanNote": {"description": "Privacy note in the Scan to pay section."},
+  "scanTitle": "Scan to pay",
+  "@scanTitle": {"description": "Title of the scanner screen."},
+  "scanHint": "Point the camera at a UPI QR code. Your UPI app opens to pay.",
+  "@scanHint": {"description": "Hint under the camera view."},
+  "scanTorchOn": "Turn torch on",
+  "@scanTorchOn": {"description": "Screen reader label of the torch button while it is off."},
+  "scanTorchOff": "Turn torch off",
+  "@scanTorchOff": {"description": "Screen reader label of the torch button while it is on."},
+  "scanGallery": "Pick from gallery",
+  "@scanGallery": {"description": "Button: read a QR code from a saved picture."},
+  "scanNotUpi": "This isn't a UPI QR",
+  "@scanNotUpi": {"description": "Message when the scanned code is not a UPI payment code."},
+  "scanNoUpiApp": "No UPI app found",
+  "@scanNoUpiApp": {"description": "Message when no UPI app could open the payment."},
+  "scanNoCodeInPicture": "No QR code found in that picture",
+  "@scanNoCodeInPicture": {"description": "Message when the chosen picture has no QR code."},
+  "scanGalleryFailed": "Couldn't read that picture",
+  "@scanGalleryFailed": {"description": "Message when the chosen picture could not be read."},
+  "scanStarting": "Starting the camera",
+  "@scanStarting": {"description": "Shown while the camera starts."},
+  "scanPermissionTitle": "Camera access is off",
+  "@scanPermissionTitle": {"description": "Title when the camera permission is denied."},
+  "scanPermissionMessage": "Fincy uses the camera only to read a UPI QR code. Nothing is saved or sent.",
+  "@scanPermissionMessage": {"description": "Message when the camera permission is denied."},
+  "scanOpenSettings": "Open settings",
+  "@scanOpenSettings": {"description": "Button: open the phone settings for Fincy."},
+  "scanErrorTitle": "The camera didn't start",
+  "@scanErrorTitle": {"description": "Title when the camera failed to start."},
+  "scanErrorMessage": "Close other apps that use the camera, then try again.",
+  "@scanErrorMessage": {"description": "Message when the camera failed to start."},
+  "scanRetry": "Try again",
+  "@scanRetry": {"description": "Button: start the camera again."},
+  "scanOffTitle": "Scan to pay is off",
+  "@scanOffTitle": {"description": "Title of the scanner route while the feature is switched off."},
+  "scanOffMessage": "Turn it on to scan a UPI QR code with Fincy.",
+  "@scanOffMessage": {"description": "Message of the scanner route while the feature is switched off."},
+  "scanOffAction": "Turn on",
+  "@scanOffAction": {"description": "Button: switch Scan to pay on."},
+  "guideTitle": "Quick gesture",
+  "@guideTitle": {"description": "Title of the gesture guide."},
+  "guideIntro": "Pick the way that suits your phone. Each one opens the scanner straight away.",
+  "@guideIntro": {"description": "Intro of the gesture guide."},
+  "guideSamsungTitle": "Samsung",
+  "@guideSamsungTitle": {"description": "Gesture guide section title."},
+  "guideSamsungBody": "Settings › Advanced features › Side button › Double press › Open app › Fincy › tap the gear › Scan to pay. (One UI 6 or older: it opens Fincy, and the scanner is one tap from Home.)",
+  "@guideSamsungBody": {"description": "Gesture guide steps for Samsung phones."},
+  "guideNothingTitle": "Nothing",
+  "@guideNothingTitle": {"description": "Gesture guide section title."},
+  "guideNothingBody": "Settings › System › Gestures › Double press power button › App shortcut › Scan to pay.",
+  "@guideNothingBody": {"description": "Gesture guide steps for Nothing phones."},
+  "guidePixelTitle": "Pixel",
+  "@guidePixelTitle": {"description": "Gesture guide section title."},
+  "guidePixelBody": "On a Pixel, double press of the power button can only open the camera or your wallet, so Fincy cannot use it. Use the Quick Settings tile or the Fincy home-screen widget instead.",
+  "@guidePixelBody": {"description": "Gesture guide steps for Pixel phones."},
+  "guideWidgetTitle": "Add the Fincy scan widget",
+  "@guideWidgetTitle": {"description": "Gesture guide section title."},
+  "guideWidgetBody": "Long-press an empty spot on your home screen, tap Widgets, find Fincy and drag Scan to pay onto the screen.",
+  "@guideWidgetBody": {"description": "Gesture guide steps for the Android home-screen widget."},
+  "guideTileTitle": "Quick Settings tile",
+  "@guideTileTitle": {"description": "Gesture guide section title."},
+  "guideTileBody": "Add the Scan to pay tile: swipe down twice, tap the pencil, and drag it into your tiles.",
+  "@guideTileBody": {"description": "Gesture guide steps for the Quick Settings tile."},
+  "guideShortcutTitle": "Long-press the Fincy icon",
+  "@guideShortcutTitle": {"description": "Gesture guide section title."},
+  "guideShortcutBody": "Long-press the Fincy icon on your home screen or app list and tap Scan to pay.",
+  "@guideShortcutBody": {"description": "Gesture guide steps for the app shortcut."},
+  "guideIphoneTitle": "iPhone",
+  "@guideIphoneTitle": {"description": "Gesture guide section title."},
+  "guideIphoneBody": "Settings › Accessibility › Touch › Back Tap, then pick the Scan to pay shortcut. Or set the Action button to Shortcuts › Scan to pay.",
+  "@guideIphoneBody": {"description": "Gesture guide steps for iPhone."}
 }

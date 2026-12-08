@@ -1,7 +1,9 @@
 import 'package:fincy/features/shell/chooser.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/entries.dart';
 import '../support/pump_fincy.dart';
 
 /// Counts status listeners added to and removed from it.
@@ -59,4 +61,38 @@ void main() {
       expect(controller.removed, afterFirst);
     },
   );
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('recent-payment text is vertically centred at scale $scale', (
+      tester,
+    ) async {
+      final controller = AnimationController(
+        vsync: tester,
+        value: 1,
+        duration: const Duration(milliseconds: 100),
+      );
+      addTearDown(controller.dispose);
+      await pumpFincy(
+        tester,
+        Scaffold(
+          body: Chooser(
+            animation: controller,
+            recents: [entry(paise: 18900)],
+            onChip: (_) {},
+            onSplit: () {},
+            onAddExpense: () {},
+          ),
+        ),
+        textScale: scale,
+      );
+      final label = find.textContaining('Swiggy');
+      final card = find.ancestor(of: label, matching: find.byType(FincyCard));
+      final box = tester.getRect(card.first);
+      final text = tester.getRect(label);
+      expect(
+        ((text.top - box.top) - (box.bottom - text.bottom)).abs(),
+        lessThanOrEqualTo(1),
+      );
+    });
+  }
 }

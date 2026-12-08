@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../domain/transaction.dart';
 import 'tables.dart';
 
 part 'database.g.dart';
@@ -13,6 +14,19 @@ const smsCatchupHigh = 'smsCatchupHigh';
 /// 1 once the backfill has reached the oldest message.
 const smsBackfillDone = 'smsBackfillDone';
 
+/// Parser bundle version the last full classification pass used.
+const bundleVersionScanned = 'bundleVersionScanned';
+
+/// When the classifier last ran over the ledger.
+const classifiedAt = 'classifiedAt';
+
+/// `ingest_stats.kind` prefix of the per-sender unread counters.
+const unreadPrefix = 'unread:';
+
+/// The class of a row: the classifier's, else the one ingest stored.
+LedgerClass effectiveClassOf(TxnRow row, ClassRow? cls) =>
+    LedgerClass.values.byName(cls?.ledgerClass ?? row.ledgerClass);
+
 @DriftDatabase(
   tables: [
     SourceEvents,
@@ -22,13 +36,17 @@ const smsBackfillDone = 'smsBackfillDone';
     Cursors,
     Budgets,
     CategoryRules,
+    TxnClassification,
+    UserDecisions,
+    PatternCandidates,
+    ScanIntents,
   ],
 )
 class FincyDatabase extends _$FincyDatabase {
   FincyDatabase(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -38,6 +56,12 @@ class FincyDatabase extends _$FincyDatabase {
         await m.createTable(budgets);
         await m.createTable(categoryRules);
       }
+      if (from < 4) {
+        await m.createTable(txnClassification);
+        await m.createTable(userDecisions);
+        await m.createTable(patternCandidates);
+      }
+      if (from < 5) await m.createTable(scanIntents);
     },
   );
 
@@ -70,12 +94,12 @@ class FincyDatabase extends _$FincyDatabase {
         updates: {cursors},
       );
 
-  /// True if the inbox row ([inboxId], [receivedAt]) was already ingested, or
-  /// the same [fingerprint] arrived within [window] of [receivedAt]. The id
-  /// alone is not an identity: Android reuses the id of a deleted newest
-  /// message, and the reused id carries a new date. Two indexed lookups, not
-  /// one OR query.
-  Future<bool> isDuplicate({
+  /// The stored event for the inbox row ([inboxId], [receivedAt]), or one with
+  /// the same [fingerprint] within [window] of [receivedAt]; null if the
+  /// message is new. The id alone is not an identity: Android reuses the id of
+  /// a deleted newest message, and the reused id carries a new date. Two
+  /// indexed lookups, not one OR query.
+  Future<SourceEvent?> duplicateOf({
     required int? inboxId,
     required String fingerprint,
     required DateTime receivedAt,
@@ -90,22 +114,32 @@ class FincyDatabase extends _$FincyDatabase {
                       e.receivedAt.equals(receivedAt),
                 )
                 ..limit(1))
-              .get();
-      if (sameInbox.isNotEmpty) return true;
+              .getSingleOrNull();
+      if (sameInbox != null) return sameInbox;
     }
-    final sameText =
-        await (select(sourceEvents)
-              ..where(
-                (e) =>
-                    e.fingerprint.equals(fingerprint) &
-                    e.receivedAt.isBetweenValues(
-                      receivedAt.subtract(window),
-                      receivedAt.add(window),
-                    ),
-              )
-              ..limit(1))
-            .get();
-    return sameText.isNotEmpty;
+    return (select(sourceEvents)
+          ..where(
+            (e) =>
+                e.fingerprint.equals(fingerprint) &
+                e.receivedAt.isBetweenValues(
+                  receivedAt.subtract(window),
+                  receivedAt.add(window),
+                ),
+          )
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  /// True if some transaction has no `txn_classification` row, as after an
+  /// import that was cancelled before it classified.
+  Future<bool> hasUnclassified() async {
+    final row = await customSelect(
+      'SELECT EXISTS(SELECT 1 FROM transactions t '
+      'LEFT JOIN txn_classification c ON c.txn_id = t.id '
+      'WHERE c.txn_id IS NULL) AS missing',
+      readsFrom: {transactions, txnClassification},
+    ).getSingle();
+    return row.read<int>('missing') == 1;
   }
 
   /// Transactions already linked to an event carrying [reference].
@@ -117,7 +151,80 @@ class FincyDatabase extends _$FincyDatabase {
     return query.map((row) => row.readTable(transactions)).get();
   }
 
-  Future<void> countNonFinancial(String kind) => into(ingestStats).insert(
+  /// Transactions of [bank] with the same amount and direction within
+  /// [window] of [at].
+  Future<List<TxnRow>> transactionsNear({
+    required String bank,
+    required int amountPaise,
+    required String direction,
+    required DateTime at,
+    required Duration window,
+  }) =>
+      (select(transactions)..where(
+            (t) =>
+                t.bank.equals(bank) &
+                t.amountPaise.equals(amountPaise) &
+                t.direction.equals(direction) &
+                t.occurredAt.isBetweenValues(
+                  at.subtract(window),
+                  at.add(window),
+                ),
+          ))
+          .get();
+
+  /// Every transaction with its classification row (null before the first
+  /// classification run), in one query.
+  Future<List<(TxnRow, ClassRow?)>> classifiedTransactions({
+    Expression<bool> Function($TransactionsTable t)? where,
+  }) {
+    final query = select(transactions).join([
+      leftOuterJoin(
+        txnClassification,
+        txnClassification.txnId.equalsExp(transactions.id),
+      ),
+    ]);
+    if (where != null) query.where(where(transactions));
+    return query
+        .map(
+          (row) => (
+            row.readTable(transactions),
+            row.readTableOrNull(txnClassification),
+          ),
+        )
+        .get();
+  }
+
+  /// The template id of every parsed event linked to [txnId].
+  Future<List<String?>> templateIdsOf(int txnId) {
+    final query = select(sourceEvents).join([
+      innerJoin(txnEvents, txnEvents.eventId.equalsExp(sourceEvents.id)),
+    ])..where(txnEvents.txnId.equals(txnId));
+    return query.map((row) => row.read(sourceEvents.templateId)).get();
+  }
+
+  /// Every `sender` value stored on an event, once each.
+  Future<List<String>> distinctSenders() async {
+    final query = selectOnly(sourceEvents, distinct: true)
+      ..addColumns([sourceEvents.sender]);
+    return query.map((row) => row.read(sourceEvents.sender)!).get();
+  }
+
+  Future<void> countNonFinancial(String kind) => _bump(kind);
+
+  /// Counts a message that moves money but comes from a sender the app has no
+  /// bank for. [code] is the sender code only, never any text of the message.
+  Future<void> countUnreadSender(String code) => _bump('$unreadPrefix$code');
+
+  /// How many distinct unread sender codes were counted.
+  Future<int> unreadSenderCount() async {
+    final count = countAll();
+    final query = selectOnly(ingestStats)
+      ..addColumns([count])
+      ..where(ingestStats.kind.like('$unreadPrefix%'));
+    return (await query.map((row) => row.read(count)!).getSingle());
+  }
+
+  Future<void> _bump(String kind) => into(ingestStats).insert(
     IngestStatsCompanion.insert(kind: kind, count: 1),
     onConflict: DoUpdate(
       (old) =>

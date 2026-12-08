@@ -16,6 +16,8 @@ const kCategories = [
   'entertainment',
   'travel',
   'personal_transfer',
+  'health',
+  'investments',
   'other',
 ];
 
@@ -34,6 +36,8 @@ String categoryLabel(AppLocalizations l10n, String category) =>
       'entertainment' => l10n.categoryEntertainment,
       'travel' => l10n.categoryTravel,
       'personal_transfer' => l10n.categoryPersonalTransfer,
+      'health' => l10n.categoryHealth,
+      'investments' => l10n.categoryInvestments,
       'other' => l10n.categoryOther,
       _ => category[0].toUpperCase() + category.substring(1),
     };
@@ -51,5 +55,7 @@ IconData categoryIcon(String category) => switch (category) {
   'entertainment' => Icons.movie_outlined,
   'travel' => Icons.flight_outlined,
   'personal_transfer' => Icons.people_outline_rounded,
+  'health' => Icons.local_hospital_outlined,
+  'investments' => Icons.trending_up_rounded,
   _ => Icons.tag_rounded,
 };

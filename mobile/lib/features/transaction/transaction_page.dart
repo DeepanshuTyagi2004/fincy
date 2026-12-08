@@ -72,9 +72,15 @@ class TransactionPage extends ConsumerWidget {
           entry: matches.first,
           all: entries,
           now: ref.watch(nowProvider),
-          onChangeCategory: _rulePattern(matches.first) == null
-              ? null
-              : () => _changeCategory(context, ref, matches.first),
+          pattern: ref
+              .watch(patternsProvider)
+              .value
+              ?.where((p) => p.id == matches.first.patternId)
+              .firstOrNull,
+          onChangeCategory: () => _changeCategory(context, ref, matches.first),
+          onLooksRight: () => _looksRight(context, ref, matches.first),
+          onNotPayment: (excluded) =>
+              _setExcluded(context, ref, matches.first, excluded),
         );
       },
     );
@@ -147,7 +153,11 @@ extension on TransactionPage {
   ) async {
     final action = await showMoreSheet(
       context,
-      canChangeCategory: _rulePattern(found) != null,
+      transfer: found.isTransfer,
+      unsure: found.showsUnsure,
+      looksRightLabel: found.isHeldGuess
+          ? _heldConfirmLabel(AppLocalizations.of(context), found)
+          : null,
     );
     if (!context.mounted || action == null) return;
     switch (action) {
@@ -155,31 +165,85 @@ extension on TransactionPage {
         await _changeCategory(context, ref, found);
       case MoreAction.split:
         _startSplit(context, found);
+      case MoreAction.markTransfer:
+        await _save(
+          context,
+          () =>
+              ref.read(engineProvider).setTransfer(found.id, isTransfer: true),
+        );
+      case MoreAction.notTransfer:
+        await _save(
+          context,
+          () =>
+              ref.read(engineProvider).setTransfer(found.id, isTransfer: false),
+        );
+      case MoreAction.looksRight:
+        await _looksRight(context, ref, found);
     }
   }
 }
 
 String? _rulePattern(LedgerEntry entry) => entry.upiId ?? entry.payee;
 
-/// A user correction (#5): every payment to this UPI ID (or payee) takes the
-/// chosen category from now on.
+/// Runs a save that the user asked for. On failure it says so and returns
+/// false; the ledger stream shows the result when it works.
+Future<bool> _save(BuildContext context, Future<void> Function() action) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context);
+  try {
+    await action();
+    return true;
+  } on Object {
+    showFincySnack(messenger, l10n.txnSaveFailed);
+    return false;
+  }
+}
+
+Future<void> _setExcluded(
+  BuildContext context,
+  WidgetRef ref,
+  LedgerEntry entry,
+  bool excluded,
+) => _save(
+  context,
+  () => ref.read(engineProvider).setExcluded(entry.id, excluded: excluded),
+);
+
+Future<void> _looksRight(
+  BuildContext context,
+  WidgetRef ref,
+  LedgerEntry entry,
+) => _save(context, () => ref.read(engineProvider).confirmLooksRight(entry.id));
+
+/// A user correction (#5): the chosen category applies to this payment only,
+/// or to every payment to this UPI ID (or payee) from now on. A payment with
+/// neither can only change itself.
 Future<void> _changeCategory(
   BuildContext context,
   WidgetRef ref,
   LedgerEntry entry,
 ) async {
-  final pattern = _rulePattern(entry)!;
+  final pattern = _rulePattern(entry);
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  final category = await showCategorySheet(context, entry);
-  if (category == null) return;
+  final choice = await showCategorySheet(context, entry);
+  if (choice == null) return;
   final String message;
   try {
-    await ref.read(engineProvider).upsertRule(pattern, category);
-    message = l10n.txnCategoryChanged(
-      entry.payeeName(l10n),
-      categoryLabel(l10n, category),
-    );
+    final engine = ref.read(engineProvider);
+    if (choice.always && pattern != null) {
+      await engine.upsertRule(pattern, choice.category);
+    } else {
+      await engine.setCategory(entry.id, choice.category);
+    }
+    // Fixing a held guess also confirms the read, so it joins the totals.
+    if (entry.isHeldGuess) await engine.confirmLooksRight(entry.id);
+    final label = categoryLabel(l10n, choice.category);
+    message = entry.isHeldGuess
+        ? l10n.txnCategoryChangedCounted(label)
+        : choice.always && pattern != null
+        ? l10n.txnCategoryChanged(entry.payeeName(l10n), label)
+        : l10n.txnCategoryChangedOne(label);
   } on Object {
     showFincySnack(messenger, l10n.txnCategoryFailed);
     return;
@@ -196,19 +260,43 @@ void _startSplit(BuildContext context, LedgerEntry entry) => context.push(
   ),
 );
 
+/// What a held guess was read as, in words.
+String _heldReading(AppLocalizations l10n, LedgerEntry entry) {
+  final amount = formatRupees(entry.amount, paise: true);
+  final payee = entry.payeeName(l10n);
+  return entry.direction == Direction.credit
+      ? l10n.txnHeldReceived(amount, payee)
+      : l10n.txnHeldSpent(amount, payee);
+}
+
+String _heldConfirmLabel(AppLocalizations l10n, LedgerEntry entry) =>
+    entry.direction == Direction.credit
+    ? l10n.txnYesReceived
+    : l10n.txnYesSpent;
+
 class _Detail extends StatelessWidget {
   const _Detail({
     required this.entry,
     required this.all,
     required this.now,
+    required this.pattern,
     required this.onChangeCategory,
+    required this.onLooksRight,
+    required this.onNotPayment,
   });
 
-  final VoidCallback? onChangeCategory;
+  final VoidCallback onChangeCategory;
+  final VoidCallback onLooksRight;
+
+  /// Marks the row as not a payment (true) or counts it again (false).
+  final ValueChanged<bool> onNotPayment;
 
   final LedgerEntry entry;
   final List<LedgerEntry> all;
   final DateTime now;
+
+  /// The pattern behind the category, when there is one.
+  final PatternCandidate? pattern;
 
   @override
   Widget build(BuildContext context) {
@@ -233,8 +321,13 @@ class _Detail extends StatelessWidget {
         Icons.arrow_downward_rounded,
         l10n.txnReceivedIn,
       ),
+      LedgerClass.transfer => (
+        entry.transferLabel(l10n),
+        Icons.swap_horiz_rounded,
+        l10n.txnAccount,
+      ),
       LedgerClass.needsReview => (
-        l10n.txnDirectionReview,
+        entry.excluded ? l10n.txnNotPayment : l10n.txnDirectionReview,
         Icons.help_outline_rounded,
         l10n.txnAccount,
       ),
@@ -244,6 +337,9 @@ class _Detail extends StatelessWidget {
     final category = entry.ledgerClass == LedgerClass.spend
         ? categoryLabel(l10n, entry.category)
         : null;
+    final why = category == null
+        ? null
+        : entry.whyCategory(l10n, pattern: pattern);
 
     return Column(
       children: [
@@ -300,9 +396,79 @@ class _Detail extends StatelessWidget {
                             FincyPill(label: category, icon: Icons.tag_rounded),
                         ],
                       ),
+                      if (why != null) ...[
+                        const SizedBox(height: Space.s8),
+                        Text(
+                          why,
+                          textAlign: TextAlign.center,
+                          style: text.bodySmall!.copyWith(color: colors.text2),
+                        ),
+                      ],
                     ],
                   ),
                 ),
+                if (entry.showsUnsure) ...[
+                  const SizedBox(height: Space.s16),
+                  FincyCard(
+                    padding: FincyCard.inset,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(l10n.txnUnsure, style: text.titleSmall),
+                        if (entry.isHeldGuess) ...[
+                          const SizedBox(height: Space.s8),
+                          Text(
+                            _heldReading(l10n, entry),
+                            key: const ValueKey('txn-held-reading'),
+                            style: text.bodyMedium,
+                          ),
+                        ],
+                        const SizedBox(height: Space.s12),
+                        _ButtonPair(
+                          first: FincyButton(
+                            key: const ValueKey('txn-looks-right'),
+                            label: entry.isHeldGuess
+                                ? _heldConfirmLabel(l10n, entry)
+                                : l10n.txnLooksRight,
+                            onPressed: onLooksRight,
+                          ),
+                          second: FincyButton(
+                            key: const ValueKey('txn-fix'),
+                            label: l10n.txnFix,
+                            kind: FincyButtonKind.secondary,
+                            onPressed: onChangeCategory,
+                          ),
+                        ),
+                        const SizedBox(height: Space.s12),
+                        FincyButton(
+                          key: const ValueKey('txn-not-payment'),
+                          label: l10n.txnNotPayment,
+                          kind: FincyButtonKind.text,
+                          onPressed: () => onNotPayment(true),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (entry.excluded) ...[
+                  const SizedBox(height: Space.s16),
+                  FincyCard(
+                    padding: FincyCard.inset,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(l10n.txnNotPaymentNote, style: text.titleSmall),
+                        const SizedBox(height: Space.s12),
+                        FincyButton(
+                          key: const ValueKey('txn-not-payment-undo'),
+                          label: l10n.txnNotPaymentUndo,
+                          kind: FincyButtonKind.secondary,
+                          onPressed: () => onNotPayment(false),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: Space.s24),
                 Entrance(
                   index: 1,
@@ -362,25 +528,17 @@ class _Detail extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Actions(
-                change: FincyButton(
+              _ButtonPair(
+                first: FincyButton(
                   label: l10n.txnChangeCategory,
                   kind: FincyButtonKind.secondary,
                   onPressed: onChangeCategory,
                 ),
-                split: FincyButton(
+                second: FincyButton(
                   label: l10n.txnSplitThis,
                   onPressed: () => _startSplit(context, entry),
                 ),
               ),
-              if (onChangeCategory == null) ...[
-                const SizedBox(height: Space.s8),
-                Text(
-                  l10n.txnNoCategoryRule,
-                  textAlign: TextAlign.center,
-                  style: text.bodySmall!.copyWith(color: colors.text3),
-                ),
-              ],
             ],
           ),
         ),
@@ -389,29 +547,29 @@ class _Detail extends StatelessWidget {
   }
 }
 
-/// Change category and Split this side by side, the longer label getting the
-/// wider half; stacked at large text sizes.
-class _Actions extends StatelessWidget {
-  const _Actions({required this.change, required this.split});
+/// Two buttons side by side, the first (longer label) getting the wider half;
+/// stacked at large text sizes.
+class _ButtonPair extends StatelessWidget {
+  const _ButtonPair({required this.first, required this.second});
 
-  final Widget change;
-  final Widget split;
+  final Widget first;
+  final Widget second;
 
   @override
   Widget build(BuildContext context) => stackButtons(context)
       ? Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            change,
+            first,
             const SizedBox(height: Space.s12),
-            split,
+            second,
           ],
         )
       : Row(
           children: [
-            Expanded(flex: 3, child: change),
+            Expanded(flex: 3, child: first),
             const SizedBox(width: Space.s12),
-            Expanded(flex: 2, child: split),
+            Expanded(flex: 2, child: second),
           ],
         );
 }

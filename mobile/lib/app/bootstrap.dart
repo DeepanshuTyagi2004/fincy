@@ -71,6 +71,7 @@ Future<AppStart> bootstrap({
   required KeyStore keys,
   required Directory dataDir,
   required String bundleJson,
+  required String merchantsJson,
   required FincyHostApi host,
   bool startOver = false,
   @visibleForTesting Future<void> Function(FincyEngine engine)? closeEngine,
@@ -96,6 +97,7 @@ Future<AppStart> bootstrap({
       },
     ),
     parserBundleJson: bundleJson,
+    merchantsJson: merchantsJson,
     fingerprintKey: fingerprintKey,
   );
 

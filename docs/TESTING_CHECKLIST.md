@@ -79,6 +79,26 @@ For each supported bank or provider template:
 - [ ] **App lock (app):** locks on cold start, after sign-in, after 60 s and after a set-back clock; unavailable device check stays locked; unlock needs a successful check.
 - [ ] **Engine v3:** budget usage over the IST month boundary, rule normalisation (messy payee and UPI id), recurring needs 3 months within 10%, `wipe()` empties the ledger, v1 to v3 and v2 to v3 migrations.
 
+## Smart ledger (unit and integration tests)
+- [ ] **New template:** its positive fixture, a promo or declined negative, and the safety cases (amount equal to balance, wrong verb, amount of ₹1 crore or more fall back to the unsure reader). Gate fixtures include hyphenless senders and a 5-character hyphenless header (rejected).
+- [ ] **Generic fallback:** reads a directed message as unsure; no direction gives `needsReview`; promos and declines never reach it; "Looks right" clears the unsure mark and survives a rescan; a read from an unlisted sender stays `needsReview` (out of totals) until "Looks right", and a bank SMS for the same payment counts only once; "Not a payment" leaves totals, review and unsure, and Undo restores it.
+- [ ] **Companion SMS:** `XXX773` and `XX2773` merge; different bank, amount, direction or more than 10 minutes do not; two real same-amount payments stay two rows.
+- [ ] **Rescan:** runs once after a bundle version rise; stored messages are skipped, skeletons that now parse are upgraded, transaction ids, decisions and budgets are unchanged.
+- [ ] **Merchant entry:** every alias matches its sample (data-driven test); ambiguous names (a common first name as a UPI ID) are not read as brands.
+- [ ] **Detector (transfers, patterns):** a fixture with two synthetic users, one that must trigger it and one that must not; arrival order does not change the result; a user decision wins and survives a re-run.
+- [ ] **Own-name rule:** off for a one-word name; a middle name never stands in for the surname.
+- [ ] **Engine `open`:** runs no query (a wrong key still fails at the bootstrap probe).
+- [ ] **Any engine change:** run the full app suite too (`flutter test` in `mobile/`), not only `dart test` in the engine.
+- [ ] **Bank requests (backend):** length 2-80, 5 per user per day, rows removed by account delete.
+
+## Scan to pay (unit and integration tests)
+- [ ] **QR tampering:** UPI URI with a repeated key (in any case), control character, userinfo or a non-`upi` scheme is rejected; Bharat QR with a bad or missing CRC is rejected; a valid one parses and a scanned UPI URI is forwarded as scanned, a Bharat QR as a `upi://pay` URI built from its parsed fields.
+- [ ] **Scan retention:** matched scans are kept; a payment read hours after its scan still matches by its own time, unmatched scans are deleted after 90 days; precedence userTxn > userRule > transfer > scan > merchant > pattern > keyword; schema v4 to v5 upgrade.
+- [ ] **Lock path:** while locked, the scan route opens and every other route redirects to `/lock`; closing the scanner while locked goes to `/lock`, not Home.
+- [ ] **Hand-off:** Android `openUpiPayment` and the iOS handler accept only `upi://` (and show a chooser when there is no default UPI app); the tile, widget and shortcut launch the scan route once and do not reopen it on activity recreation.
+- [ ] **Gallery:** the Android photo picker flag is set, and the cached copy (and its folder when empty) is deleted after the read, on success and on failure.
+- [ ] **Permission states:** camera granted, denied, permanently denied and no camera hardware each show the right screen; the gallery route works without any permission.
+
 ## UI (widget tests)
 - [ ] Each screen and shared component: safe-area padding, text scale 2.0, 320 × 568 dp, dark theme, keyboard open, every data state, long text and a very large amount — no overflow (`UI_RULES.md` §6).
 - [ ] Token test (`test/app/no_raw_style_test.dart`): no raw colours, font sizes, durations or numbers other than 0, 1 and infinity outside `lib/app/theme/`.
@@ -111,6 +131,7 @@ These behaviours depend on real OS and OEM behaviour that unit and integration t
 - [ ] Large inbox (10k+ SMS): scan time, memory, and no ANR.
 - [ ] Dual-SIM device.
 - [ ] Minimum supported Android version and the latest version.
+- [ ] Scan to pay: the home-screen widget (long-press home > Widgets > Fincy > Scan to pay), the Quick Settings tile and the long-press shortcut each open the scanner; Samsung side key > Fincy > gear > Scan to pay opens the scanner (One UI 7+); Nothing double-press power > App shortcut > Scan to pay; the app list shows one Fincy icon only (no "Fincy Scan"); camera permission prompt (grant, deny, don't ask again, revoke in settings); the system photo picker with a UPI QR screenshot; a real UPI QR hands off to the default UPI app and to the chooser when none is set; locked phone and locked app both go to the lock on close.
 
 
 ### iOS

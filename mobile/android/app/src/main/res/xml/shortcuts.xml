@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan_to_pay"
+        android:enabled="true"
+        android:icon="@drawable/ic_scan"
+        android:shortcutShortLabel="@string/scan_shortcut_short"
+        android:shortcutLongLabel="@string/scan_shortcut_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="fincy://scan"
+            android:targetPackage="com.fincy.fincy"
+            android:targetClass="com.fincy.fincy.MainActivity"/>
+    </shortcut>
+</shortcuts>

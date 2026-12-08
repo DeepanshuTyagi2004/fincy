@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:fincy/app/engine_user_name.dart';
 import 'package:fincy/app/import_controller.dart';
+import 'package:fincy/app/user_name.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/app/providers.dart';
@@ -34,6 +36,10 @@ void main() {
         hostApiProvider.overrideWithValue(host),
         platformProvider.overrideWithValue(platform),
         keyStoreProvider.overrideWithValue(keys),
+        emptyReadRetriesProvider.overrideWithValue(const [
+          Duration.zero,
+          Duration.zero,
+        ]),
       ],
     );
     seen = [];
@@ -99,19 +105,120 @@ void main() {
     await controller().start();
     host.inbox.addAll([
       inboxRow(60, 'hdfc_card_spent', DateTime.utc(2026, 12, 10)),
-      inboxRow(70, 'kotak_no_template', DateTime.utc(2026, 12, 11)),
+      inboxRow(70, 'hdfc_refund_for_failed', DateTime.utc(2026, 12, 11)),
     ]);
     host.calls.clear();
+    seen.clear();
     await controller().start();
     final done = status() as ImportDone;
-    // The five stored messages are re-read by the overlap probe, which
-    // counts nothing for them.
-    expect(done.progress.scanned, 2);
+    // The catch-up adds to the first run's totals. The five stored messages
+    // are re-read by the overlap probe, which counts nothing for them.
+    expect(done.progress.scanned, 5 + 2);
     expect(done.progress.duplicates, 0);
-    expect(done.progress.parsed, 1);
+    expect(done.progress.parsed, 5 + 1);
+    // A finished import stays finished: no flash back to running or zero.
+    expect(seen, everyElement(isA<ImportDone>()));
+    expect(
+      seen.map((s) => (s as ImportDone).progress.scanned),
+      everyElement(greaterThanOrEqualTo(5)),
+    );
     expect(host.calls.where((c) => c != 'policy'), everyElement('page-after'));
     expect(await ledger(), hasLength(6));
   });
+
+  Future<void> markBundleUpdated() => engine.database.customStatement(
+    "UPDATE cursors SET value = 0 WHERE name = 'bundleVersionScanned'",
+  );
+
+  test(
+    'after a finished import, a bundle update runs one rescan and shows it',
+    () async {
+      await controller().start();
+      await markBundleUpdated();
+      expect(await engine.needsRescan(), isTrue);
+      seen.clear();
+      await controller().start();
+      final rescans = seen.whereType<ImportRescanning>().toList();
+      expect(rescans, isNotEmpty);
+      // The rescan reads the same messages again: the earlier "checked" and
+      // duplicate counts stay as they were, never doubled and never zero.
+      expect(rescans.map((s) => s.progress.scanned), everyElement(5));
+      expect(rescans.map((s) => s.progress.admitted), everyElement(5));
+      final done = status() as ImportDone;
+      expect(done.progress.scanned, 5);
+      expect(done.progress.admitted, 5);
+      expect(done.progress.duplicates, 0);
+      expect(done.progress.parsed, greaterThanOrEqualTo(5));
+      expect(await engine.needsRescan(), isFalse);
+      expect(await ledger(), hasLength(5));
+    },
+  );
+
+  test('a rescan that fails ends failed', () async {
+    await controller().start();
+    await markBundleUpdated();
+    host.failFromPage = 1;
+    host.pageError = PlatformException(code: 'read-failed');
+    // The catch-up before the rescan reads page 1 and fails.
+    await controller().start();
+    expect(status(), isA<ImportFailed>());
+  });
+
+  test('no rescan when the bundle did not change', () async {
+    await controller().start();
+    seen.clear();
+    await controller().start();
+    expect(seen.whereType<ImportRescanning>(), isEmpty);
+    expect(await engine.needsRescan(), isFalse);
+  });
+
+  test('the user name reaches the engine and updates on change', () async {
+    await engine.ingest([
+      fixtureSms(
+        'hdfc_upi_sent',
+        receivedAt: DateTime.utc(2026, 12, 6),
+        rename: {'SWIGGY': 'ASHA DEVI RAO'},
+      ),
+    ]);
+    Future<LedgerClass> klass() async => (await ledger()).single.ledgerClass;
+    final name = NotifierProvider<_Name, String>(_Name.new);
+    final c = ProviderContainer(
+      overrides: [
+        engineProvider.overrideWithValue(engine),
+        userNameProvider.overrideWith((ref) => ref.watch(name)),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.listen(engineUserNameProvider, (_, _) {});
+    await pumpEventQueue();
+    expect(await klass(), LedgerClass.spend);
+    c.read(name.notifier).rename('Asha Rao');
+    await pumpEventQueue();
+    expect(await klass(), LedgerClass.transfer);
+    c.read(name.notifier).rename('');
+    await pumpEventQueue();
+    expect(await klass(), LedgerClass.spend);
+  });
+
+  test(
+    'a user name the engine cannot save is not an unhandled error',
+    () async {
+      final name = NotifierProvider<_Name, String>(_Name.new);
+      final c = ProviderContainer(
+        overrides: [
+          engineProvider.overrideWithValue(engine),
+          userNameProvider.overrideWith((ref) => ref.watch(name)),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(engineUserNameProvider, (_, _) {});
+      await pumpEventQueue();
+      await engine.database.customStatement('DROP TABLE transactions');
+      c.read(name.notifier).rename('Asha Rao');
+      // The failed save is swallowed; an escape would fail this test.
+      await pumpEventQueue();
+    },
+  );
 
   test('an unfinished backfill resumes from its cursor', () async {
     host
@@ -158,6 +265,35 @@ void main() {
     final message = (status() as ImportFailed).message;
     expect(message, 'StateError');
     expect(message, isNot(contains(body)));
+  });
+
+  test('an empty first read right after the grant is read again', () async {
+    host.emptyReads = 2;
+    await controller().start();
+    final done = status() as ImportDone;
+    expect(done.progress.scanned, 5);
+    expect(done.progress.parsed, 5);
+    expect(seen.whereType<ImportDone>(), hasLength(1));
+    expect((await engine.importState()).backfillDone, isTrue);
+  });
+
+  test('the app waits about 3.5 s in all for an empty first read', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final waits = c.read(emptyReadRetriesProvider);
+    expect(
+      waits.fold(Duration.zero, (a, b) => a + b),
+      const Duration(milliseconds: 3500),
+    );
+  });
+
+  test('an inbox that stays empty ends done after the retries', () async {
+    host.inbox.clear();
+    await controller().start();
+    expect((status() as ImportDone).progress.scanned, 0);
+    // The first read and one per retry wait.
+    expect(host.pageCalls, 3);
+    expect((await engine.importState()).backfillDone, isFalse);
   });
 
   test('only one run at a time', () async {
@@ -335,4 +471,11 @@ class _BrokenPermission extends FakeHostApi {
   @override
   Future<SmsPermissionStateMsg> smsPermissionState() =>
       throw PlatformException(code: 'channel-error');
+}
+
+class _Name extends Notifier<String> {
+  @override
+  String build() => '';
+
+  void rename(String value) => state = value;
 }

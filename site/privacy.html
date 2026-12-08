@@ -55,9 +55,13 @@
       <li><strong>Splits and groups</strong> with other Fincy users: amounts, who paid, who owes, settlements and notes.</li>
       <li><strong>Subscription:</strong> purchase and renewal records from Google Play or the App Store.</li>
       <li><strong>Referrals:</strong> your referral code and, for redeemed codes, a one-way hash so a code is not used twice.</li>
+      <li><strong>Bank requests:</strong> if you ask us to support a bank, only the bank name you typed, linked to your account. It is deleted with your account.</li>
       <li><strong>Merchant registry (optional, off by default):</strong> if you opt in, a one-way hash of a UPI ID with the category you gave it, so other users get better categories. Nothing that identifies you.</li>
     </ul>
     <p>Your bank transactions are <strong>not</strong> uploaded. A future option to sync them between your devices would be opt-in and described here first.</p>
+
+    <h2>Scan to pay (optional)</h2>
+    <p>If you use Scan to pay, Fincy uses the camera only to read a UPI QR code. The camera image is not saved and is not sent to us or anyone else; it is read on your phone and discarded. On Android, the Google ML Kit code that reads the QR sends Google technical diagnostics (device and app information, an install identifier, performance metrics and error codes), never the image. If you choose a photo from your gallery, Fincy uses the Android photo picker, gets only that one picture, reads it on your phone for the same purpose and deletes its copy right after; nothing is sent. The payee name, UPI ID and category from the QR are stored on your phone only, in the same encrypted storage as your transactions, to label the payment when it appears in your SMS. Fincy does not process the payment: your own UPI app does. You can turn Scan to pay off in Settings.</p>
 
     <h2>Sign-in and other services</h2>
     <p>Fincy uses these services, each under its own privacy policy:</p>

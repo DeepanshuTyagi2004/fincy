@@ -49,6 +49,18 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] A credential-shape change has Dart and Kotlin gate-parity fixtures.
 - [ ] Unknown direction never merges by proximity, only by a strong reference.
 - [ ] Non-financial messages leave no row (counter only).
+- [ ] **New bank template:** a positive fixture, a promo or declined negative from the same sender, and the safety checks (amount not the balance, direction verb agrees); unconfirmed formats are `verified: false`; a no-reference, no-payee template is `companion: true`; the bundle version is bumped (it triggers the rescan).
+- [ ] **Merchant entry:** an alias that is a common name or word is `ambiguous: true`; the alias matches its own sample and no person's UPI ID; category is one of the 14 keys; no duplicate alias.
+- [ ] **Pattern or transfer detector:** pure and deterministic; covered by two synthetic users (one it must fire for, one it must not); a pattern's decision stays in `pattern_candidates`; account digits compared by suffix; the user's decision beats the rule.
+- [ ] Engine behaviour changes were checked against the full app suite as well as the engine suite.
+
+## Scan to pay (`GOOGLE_PLAY_COMPLIANCE.md` §3.2, `SECURITY.md` §8)
+- [ ] **Lock path:** the scan route is the only route open while locked, shows no financial data, and every way out while locked lands on `/lock` (never Home).
+- [ ] **QR parsing:** tampered QRs are rejected (repeated keys, odd key names, a fragment, control characters, userinfo, bad or missing CRC or TLV length); a scanned UPI URI is forwarded as scanned and a Bharat QR is converted to a `upi://pay` URI from its parsed fields; the payee name is never taken from anything but the parsed QR.
+- [ ] **Hand-off:** only `upi://` leaves the app, guarded on the native side (Android and iOS), not only in Dart.
+- [ ] **Permissions:** `CAMERA` asked the first time the scanner opens, never at onboarding; `uses-feature camera required=false`; no storage or media permission added; gallery goes through the Android system photo picker (`useAndroidPhotoPicker` set), and the picked copy is deleted right after it is read.
+- [ ] **Entry points:** no launcher `activity-alias` and no second launcher icon (#90); the widget receiver is `exported=false` and its `PendingIntent` is immutable and explicit; the shortcut keeps id `scan_to_pay` and targets `MainActivity` with `fincy://scan`.
+- [ ] **Privacy:** no image is stored (the picked gallery copy is deleted right after reading), logged or sent (the ML Kit SDK sends diagnostics only, declared in the Data safety form and the privacy page); `scan_intents` stays on the phone and is covered by the retention rule and `wipe()`.
 
 ## Android and platform
 - [ ] Platform channel contracts are typed and versioned, and both the Kotlin and Dart sides are updated. The contract changes only in `pigeons/platform_contract.dart`, and the generated output is regenerated (`dart run tool/gen_contract.dart --check` passes). `lib/platform/contract.g.dart` is never hand-edited or `dart format`ted.

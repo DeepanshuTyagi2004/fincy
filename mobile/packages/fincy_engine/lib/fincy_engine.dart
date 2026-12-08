@@ -1,13 +1,32 @@
 export 'src/budgets/budgets.dart' show Budget, BudgetUsage;
+export 'src/domain/accounts.dart' show sameAccount;
 export 'src/domain/money.dart' show Paise;
 export 'src/domain/transaction.dart' show Direction, LedgerClass, PaymentMethod;
 export 'src/engine.dart'
     show FincyEngine, IngestReport, LedgerEntry, MonthSummary, manualBank;
+export 'src/classify/classifier.dart' show CategorySource;
+export 'src/classify/transfers.dart' show TransferKind;
 export 'src/ingest/incoming_sms.dart' show IncomingSms;
 export 'src/privacy/raw_text.dart' show RawText;
+export 'src/parse/banks.dart' show BankInfo, BankKind;
+export 'src/parse/generic.dart' show genericTemplateId;
 export 'src/parse/gate_policy.dart' show GatePolicy, GatePolicyWire;
+export 'src/patterns/patterns.dart'
+    show
+        PatternCandidate,
+        PatternKind,
+        PatternPolicy,
+        PatternRule,
+        PatternStatus,
+        PatternTxn,
+        PayeeScope,
+        detectPatterns,
+        matchesRule,
+        patternId;
 export 'src/pipeline/history.dart'
     show ImportProgress, ImportState, catchUpOverlap;
 export 'src/ports.dart' show SmsArchive, SmsPage;
 export 'src/recurring/recurring.dart' show RecurringPayment;
 export 'src/rules/rules.dart' show CategoryRule, defaultCategory;
+export 'src/scan/mcc.dart' show categoryForMcc;
+export 'src/scan/upi_qr.dart' show UpiQr, parseUpiQr;

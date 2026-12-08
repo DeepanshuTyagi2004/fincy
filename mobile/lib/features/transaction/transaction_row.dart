@@ -28,7 +28,10 @@ class TransactionRow extends StatelessWidget {
     return ListRow(
       icon: entry.icon,
       title: entry.payeeName(l10n),
-      subtitle: l10n.recentSubtitle(entry.methodLabel(l10n), when),
+      subtitle: l10n.recentSubtitle(
+        entry.isTransfer ? entry.transferLabel(l10n) : entry.methodLabel(l10n),
+        when,
+      ),
       trailing: AmountText(
         entry.amount,
         sign: entry.sign,

@@ -360,7 +360,7 @@ void main() {
     shellTest('switches are saved and filter the inbox', (tester) async {
       final keys = MemoryKeyStore();
       await _open(tester, '/settings/notifications', keys: keys);
-      expect(find.byType(Switch), findsNWidgets(4));
+      expect(find.byType(Switch), findsNWidgets(InboxKind.values.length));
       await tester.tap(
         find.descendant(
           of: find.widgetWithText(SwitchRow, 'Budget alerts'),
@@ -397,7 +397,11 @@ void main() {
       addTearDown(c.dispose);
       c.read(noticePrefsProvider);
       await Future<void>.delayed(Duration.zero);
-      expect(c.read(noticePrefsProvider), {InboxKind.budget, InboxKind.split});
+      expect(c.read(noticePrefsProvider), {
+        InboxKind.budget,
+        InboxKind.split,
+        InboxKind.pattern,
+      });
 
       final bad = ProviderContainer();
       addTearDown(bad.dispose);
@@ -480,6 +484,21 @@ void main() {
       expect(find.text('Reading your messages'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.text('Importing...'), findsOneWidget);
+      await tester.tap(find.text('Importing...'));
+      await tester.pump();
+      expect(fake.starts, 1);
+    });
+
+    shellTest('a rescan shows its title and a busy, disabled button', (
+      tester,
+    ) async {
+      final fake = await openImport(tester, const ImportIdle());
+      fake.onStart = const ImportRescanning(progress);
+      await tester.tap(find.text('Import again'));
+      await tester.pump();
+      expect(find.text('Reading your past SMS again'), findsOneWidget);
+      expect(find.textContaining('Checked 120 messages'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
       await tester.tap(find.text('Importing...'));
       await tester.pump();
       expect(fake.starts, 1);

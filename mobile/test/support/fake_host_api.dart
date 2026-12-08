@@ -55,8 +55,25 @@ class FakeHostApi extends FincyHostApi {
   /// Page calls wait for this before answering, to pause a run mid-flight.
   Future<void>? hold;
 
+  /// Answer of [openUpiPayment]; the URIs it was given, in call order.
+  OpenUpiResultMsg upiResult = OpenUpiResultMsg.opened;
+  final upiUris = <String>[];
+
+  /// Makes [openUpiPayment] throw.
+  bool upiFails = false;
+
+  /// The pending launch route; [consumeLaunchRoute] hands it out once.
+  String? launchRoute;
+
+  /// Makes [consumeLaunchRoute] throw.
+  bool launchFails = false;
+
   int? failFromPage;
   Object? pageError;
+
+  /// The first this-many page calls answer an empty page, like the SMS
+  /// provider while a just-granted READ_SMS has not reached it yet.
+  int emptyReads = 0;
 
   int get pageCalls => calls.where((c) => c.startsWith('page')).length;
 
@@ -90,6 +107,21 @@ class FakeHostApi extends FincyHostApi {
   }
 
   @override
+  Future<OpenUpiResultMsg> openUpiPayment(String uri) async {
+    upiUris.add(uri);
+    if (upiFails) throw PlatformException(code: 'upi-failed');
+    return upiResult;
+  }
+
+  @override
+  Future<String?> consumeLaunchRoute() async {
+    if (launchFails) throw PlatformException(code: 'launch-failed');
+    final route = launchRoute;
+    launchRoute = null;
+    return route;
+  }
+
+  @override
   Future<InboxPageMsg> inboxPageBefore(int? beforeId, int limit) async {
     await hold;
     _check('page-before');
@@ -120,6 +152,10 @@ class FakeHostApi extends FincyHostApi {
   }
 
   InboxPageMsg _page(List<InboxSmsMsg> rows) {
+    if (emptyReads > 0) {
+      emptyReads--;
+      return InboxPageMsg(admitted: const [], scanned: 0);
+    }
     final ids = rows.map((m) => m.id);
     return InboxPageMsg(
       admitted: rows,

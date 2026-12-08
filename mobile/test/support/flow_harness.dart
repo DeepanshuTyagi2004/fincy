@@ -11,6 +11,7 @@ import 'package:fincy/features/auth/sign_in_service.dart';
 import 'package:fincy/features/lock/app_lock.dart';
 import 'package:fincy/features/onboarding/notification_permission.dart';
 import 'package:fincy/platform/contract.g.dart';
+import 'package:fincy_engine/fincy_engine.dart' show FincyEngine;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -186,6 +187,7 @@ Future<FlowApp> pumpFlow(
   FakeSignIn? signIn,
   FakeHostApi? host,
   FakeAuthenticator? authenticator,
+  FincyEngine? engine,
   Widget Function(Widget child)? wrap,
 }) async {
   tester.view
@@ -201,7 +203,7 @@ Future<FlowApp> pumpFlow(
     tester.view.reset();
     tester.platformDispatcher.clearAllTestValues();
   });
-  final engine = await openEngine(tester);
+  final ledger = engine ?? await openEngine(tester);
   final api = FakeApi()
     ..on('POST', '/v1/auth/firebase', (_) => FakeReply(200, signInReply()))
     ..on('POST', '/v1/auth/truecaller', (_) => FakeReply(200, signInReply()))
@@ -220,10 +222,11 @@ Future<FlowApp> pumpFlow(
   final container = ProviderContainer(
     overrides: [
       initialAuthStateProvider.overrideWithValue(initial),
-      engineProvider.overrideWithValue(engine),
+      engineProvider.overrideWithValue(ledger),
       keyStoreProvider.overrideWithValue(keys),
       apiClientProvider.overrideWithValue(harness.client),
       hostApiProvider.overrideWithValue(fakeHost),
+      emptyReadRetriesProvider.overrideWithValue(const []),
       platformProvider.overrideWithValue(platform),
       signInServiceProvider.overrideWithValue(fake),
       authenticatorProvider.overrideWithValue(lock),

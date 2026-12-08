@@ -8,6 +8,7 @@ import { createStoreVerifiers } from '../modules/billing/adapters/index.js';
 import { cancelPlayRenewals } from '../modules/billing/account-deletion.js';
 import { healthRouter } from '../modules/health/health.routes.js';
 import { cleanupDeletedAccount, referralOnNewUser } from '../modules/wiring.js';
+import { bankRequestsRouter } from '../modules/bank-requests/bank-requests.routes.js';
 import { registryRouter } from '../modules/registry/registry.routes.js';
 
 /**
@@ -39,6 +40,7 @@ export function v1Router(orm: Orm, config: Config, extraRoutes?: Router, deps: V
     }),
   );
   router.use('/registry', registryRouter());
+  router.use('/bank-requests', bankRequestsRouter());
   router.use(splitsRouter(deps.splits));
   router.use(billingRouter(config, { ...deps.billing, verifiers }));
   if (extraRoutes !== undefined) router.use(extraRoutes);

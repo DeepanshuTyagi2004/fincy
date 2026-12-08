@@ -192,6 +192,12 @@ enum SmsPermissionStateMsg: Int, CaseIterable {
   case unsupported = 3
 }
 
+/// Result of handing a `upi://pay` URI to the phone's UPI apps.
+enum OpenUpiResultMsg: Int, CaseIterable {
+  case opened = 0
+  case noUpiApp = 1
+}
+
 /// The gate's patterns, pushed down from the Dart parser bundle. Matched
 /// case-insensitively with dot-matches-all.
 ///
@@ -355,10 +361,16 @@ private class PlatformContractPigeonCodecReader: FlutterStandardReader {
       }
       return nil
     case 130:
-      return GatePolicyWireMsg.fromList(self.readValue() as! [Any?])
+      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
+      if let enumResultAsInt = enumResultAsInt {
+        return OpenUpiResultMsg(rawValue: enumResultAsInt)
+      }
+      return nil
     case 131:
-      return InboxSmsMsg.fromList(self.readValue() as! [Any?])
+      return GatePolicyWireMsg.fromList(self.readValue() as! [Any?])
     case 132:
+      return InboxSmsMsg.fromList(self.readValue() as! [Any?])
+    case 133:
       return InboxPageMsg.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -371,14 +383,17 @@ private class PlatformContractPigeonCodecWriter: FlutterStandardWriter {
     if let value = value as? SmsPermissionStateMsg {
       super.writeByte(129)
       super.writeValue(value.rawValue)
-    } else if let value = value as? GatePolicyWireMsg {
+    } else if let value = value as? OpenUpiResultMsg {
       super.writeByte(130)
-      super.writeValue(value.toList())
-    } else if let value = value as? InboxSmsMsg {
+      super.writeValue(value.rawValue)
+    } else if let value = value as? GatePolicyWireMsg {
       super.writeByte(131)
       super.writeValue(value.toList())
-    } else if let value = value as? InboxPageMsg {
+    } else if let value = value as? InboxSmsMsg {
       super.writeByte(132)
+      super.writeValue(value.toList())
+    } else if let value = value as? InboxPageMsg {
+      super.writeByte(133)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -413,6 +428,14 @@ protocol FincyHostApi {
   func excludeFromBackup(path: String) throws
   func inboxPageBefore(beforeId: Int64?, limit: Int64) throws -> InboxPageMsg
   func inboxPageAfter(afterId: Int64, limit: Int64) throws -> InboxPageMsg
+  /// Opens [uri] (a `upi://pay?...` string, passed on unchanged) in a UPI app.
+  /// Android: the system chooser unless the user has a default app. iOS:
+  /// `UIApplication.open`. `noUpiApp` when nothing on the phone handles it.
+  func openUpiPayment(uri: String) throws -> OpenUpiResultMsg
+  /// `/scan` once when the app was opened from the Quick Settings tile,
+  /// the home-screen widget, the app shortcut or the iOS App Intent;
+  /// null otherwise and after it has been read.
+  func consumeLaunchRoute() throws -> String?
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -535,6 +558,40 @@ class FincyHostApiSetup {
       }
     } else {
       inboxPageAfterChannel.setMessageHandler(nil)
+    }
+    /// Opens [uri] (a `upi://pay?...` string, passed on unchanged) in a UPI app.
+    /// Android: the system chooser unless the user has a default app. iOS:
+    /// `UIApplication.open`. `noUpiApp` when nothing on the phone handles it.
+    let openUpiPaymentChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.openUpiPayment\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      openUpiPaymentChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let uriArg = args[0] as! String
+        do {
+          let result = try api.openUpiPayment(uri: uriArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      openUpiPaymentChannel.setMessageHandler(nil)
+    }
+    /// `/scan` once when the app was opened from the Quick Settings tile,
+    /// the home-screen widget, the app shortcut or the iOS App Intent;
+    /// null otherwise and after it has been read.
+    let consumeLaunchRouteChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.consumeLaunchRoute\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      consumeLaunchRouteChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.consumeLaunchRoute()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      consumeLaunchRouteChannel.setMessageHandler(nil)
     }
   }
 }

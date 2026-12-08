@@ -778,6 +778,18 @@ abstract class AppLocalizations {
   /// **'Reading your messages'**
   String get importTitleRunning;
 
+  /// Title of the import screen while the inbox is read again after a parser update.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your past SMS again'**
+  String get importRescanTitle;
+
+  /// Explains why the inbox is being read again.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy learned new bank formats.'**
+  String get importRescanBody;
+
   /// Title of the import screen when it is done.
   ///
   /// In en, this message translates to:
@@ -1125,6 +1137,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Personal transfer'**
   String get categoryPersonalTransfer;
+
+  /// Name of the health spending category.
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get categoryHealth;
+
+  /// Name of the investments category.
+  ///
+  /// In en, this message translates to:
+  /// **'Investments'**
+  String get categoryInvestments;
 
   /// Name of the other spending category.
   ///
@@ -3736,12 +3760,6 @@ abstract class AppLocalizations {
   /// **'Choose a category'**
   String get splitsCategoryTitle;
 
-  /// Why Change category is off: the payment has neither a UPI ID nor a payee.
-  ///
-  /// In en, this message translates to:
-  /// **'There is no payee to remember a category for on this payment.'**
-  String get txnNoCategoryRule;
-
   /// Re-verify screen title (account deletion step-up).
   ///
   /// In en, this message translates to:
@@ -4659,6 +4677,732 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Income by payer'**
   String get insightsPiesReceived;
+
+  /// Title of the supported-banks step in the first run.
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure your bank is listed'**
+  String get banksSupportedTitle;
+
+  /// Subtitle of the supported-banks step.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads messages from these. Search for yours.'**
+  String get banksSupportedBody;
+
+  /// Profile row and screen title for the list of banks Fincy can read.
+  ///
+  /// In en, this message translates to:
+  /// **'Supported banks'**
+  String get banksSupportedRow;
+
+  /// Hint of the search field on the supported-banks screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Search banks'**
+  String get banksSearchHint;
+
+  /// Button that ends the supported-banks step.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get banksContinue;
+
+  /// Heading over the banks whose messages were found in the inbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Found on your phone'**
+  String get banksFoundOnPhone;
+
+  /// Spoken label of a bank row that has a tick.
+  ///
+  /// In en, this message translates to:
+  /// **'{bank}, found on your phone'**
+  String banksFoundTick(String bank);
+
+  /// Shown when the inbox has bank-like senders that no bank covers.
+  ///
+  /// In en, this message translates to:
+  /// **'We saw messages from {count} senders we can\'t read yet.'**
+  String banksUnread(int count);
+
+  /// Button on the unread-senders card; opens the request sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Request your bank'**
+  String get banksRequestUnread;
+
+  /// Button that opens the sheet to request a bank.
+  ///
+  /// In en, this message translates to:
+  /// **'My bank isn\'t listed'**
+  String get banksRequest;
+
+  /// Label and hint of the bank name field in the request sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank name'**
+  String get banksRequestField;
+
+  /// Button that sends the bank request.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get banksRequestSend;
+
+  /// Shown after a bank request was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks. We\'ll add {bank} soon.'**
+  String banksRequestSent(String bank);
+
+  /// Button that closes the request sheet after it was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get banksRequestDone;
+
+  /// Shown when the bank request could not be sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send. Try again when you\'re online.'**
+  String get banksRequestFailed;
+
+  /// Empty state title when the search finds no bank.
+  ///
+  /// In en, this message translates to:
+  /// **'No bank matches'**
+  String get banksNoMatchTitle;
+
+  /// Empty state message when the search finds no bank.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the spelling, or tell us which bank to add.'**
+  String get banksNoMatchBody;
+
+  /// Group heading for banks.
+  ///
+  /// In en, this message translates to:
+  /// **'Banks'**
+  String get banksKindBank;
+
+  /// Group heading for small finance banks.
+  ///
+  /// In en, this message translates to:
+  /// **'Small finance banks'**
+  String get banksKindSmallFinance;
+
+  /// Group heading for payments banks.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments banks'**
+  String get banksKindPayments;
+
+  /// Group heading for wallets.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallets'**
+  String get banksKindWallet;
+
+  /// Group heading for card issuers.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards'**
+  String get banksKindCard;
+
+  /// Label of a payment between your own accounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-transfer'**
+  String get txnSelfTransfer;
+
+  /// Label of a credit card bill payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Card bill'**
+  String get txnCardBill;
+
+  /// More sheet: undo a self-transfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a self-transfer'**
+  String get txnNotTransfer;
+
+  /// More sheet: mark a payment as a self-transfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as self-transfer'**
+  String get txnMarkTransfer;
+
+  /// Detail note on a payment read by the generic fallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy isn\'t sure it read this right'**
+  String get txnUnsure;
+
+  /// Button: confirm a guessed payment is right.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks right'**
+  String get txnLooksRight;
+
+  /// Unsure card on a held guess that read as a debit: says the read direction in words, so it is not by colour alone.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy read this as money spent: {amount} to {payee}.'**
+  String txnHeldSpent(String amount, String payee);
+
+  /// Unsure card on a held guess that read as a credit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy read this as money received: {amount} from {payee}.'**
+  String txnHeldReceived(String amount, String payee);
+
+  /// Button on a held guess read as a debit: confirm it and count it as spend.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I spent this'**
+  String get txnYesSpent;
+
+  /// Button on a held guess read as a credit: confirm it and count it as income.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I received this'**
+  String get txnYesReceived;
+
+  /// Confirmation after fixing the category of a held guess: the read is also confirmed, so it joins the totals.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. This payment is now {category} and counted in your totals.'**
+  String txnCategoryChangedCounted(String category);
+
+  /// Button on an unsure payment, and the label of an excluded one: it is not a payment and stays out of the totals.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a payment'**
+  String get txnNotPayment;
+
+  /// Detail note on a message the user said is not a payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy leaves this out of your totals.'**
+  String get txnNotPaymentNote;
+
+  /// Button: count the message as a payment again.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get txnNotPaymentUndo;
+
+  /// Button on an unsure payment: open the category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix'**
+  String get txnFix;
+
+  /// Home hero note: payments this month Fincy is not sure about.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unsure'**
+  String heroUnsure(int count);
+
+  /// Detail: why the category, from a known merchant.
+  ///
+  /// In en, this message translates to:
+  /// **'{merchant} · {category}'**
+  String txnWhyMerchant(String merchant, String category);
+
+  /// Detail: why the category, from a confirmed pattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches your {pattern}'**
+  String txnWhyPattern(String pattern);
+
+  /// Detail: why the category, from the QR the user scanned before paying.
+  ///
+  /// In en, this message translates to:
+  /// **'From your scan · {category}'**
+  String txnWhyScan(String category);
+
+  /// Detail: why the category, from the user rule.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rule'**
+  String get txnWhyRule;
+
+  /// Category sheet scope: only this payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Just this payment'**
+  String get txnCategoryJustThis;
+
+  /// Category sheet scope: every payment to the payee.
+  ///
+  /// In en, this message translates to:
+  /// **'Always for {payee}'**
+  String txnCategoryAlways(String payee);
+
+  /// Category sheet note for the this-payment scope.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this payment changes. Others to the same payee keep their category.'**
+  String get txnCategorySheetNoteOne;
+
+  /// Category sheet note when the payment has neither a payee nor a UPI ID.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment has no payee, so only this payment changes.'**
+  String get txnCategorySheetNoteNoPayee;
+
+  /// Confirmation after changing one payment category.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. This payment is now {category}.'**
+  String txnCategoryChangedOne(String category);
+
+  /// Filter pill: only payments Fincy is unsure about.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsure'**
+  String get transactionsUnsureOnly;
+
+  /// Shown when saving a transfer or looks-right decision failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save that. Try again.'**
+  String get txnSaveFailed;
+
+  /// Pattern name: rides in a window of the day, e.g. Weekday morning rides.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, select, weekday{Weekday} weekend{Weekend} daily{Daily} other{Regular}} {part, select, morning{morning} other{evening}} rides'**
+  String patternTitleRides(String days, String part);
+
+  /// Pattern name: the same person paid again and again (payee unknown).
+  ///
+  /// In en, this message translates to:
+  /// **'Regular payments'**
+  String get patternTitleRegularPayee;
+
+  /// Pattern name: the same person paid again and again.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular payments to {payee}'**
+  String patternTitleRegularPayeeNamed(String payee);
+
+  /// Pattern name: a payment that repeats every month (payee unknown).
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring payments'**
+  String get patternTitleRecurring;
+
+  /// Pattern name: a payment that repeats every month.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring payments to {payee}'**
+  String patternTitleRecurringNamed(String payee);
+
+  /// Pattern name: food delivery habit.
+  ///
+  /// In en, this message translates to:
+  /// **'Food delivery'**
+  String get patternTitleFoodDelivery;
+
+  /// Pattern name: quick-commerce habit.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick delivery'**
+  String get patternTitleQuickCommerce;
+
+  /// Pattern name: spending by time of day.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily routine'**
+  String get patternTitleDayParts;
+
+  /// Pattern facts: how many payments, the usual amounts and the hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} payment} other{{count} payments}} · usually {range} · {hours}'**
+  String patternFactsPayments(int count, String range, String hours);
+
+  /// Pattern facts: a recurring payment's count and usual amounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} payment} other{{count} payments}} · usually {range}'**
+  String patternFactsRecurring(int count, String range);
+
+  /// Pattern facts: food orders a week and the busiest hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Food delivery: {orders} {unit, select, one{order} other{orders}} a week, mostly {hours}'**
+  String patternFactsFood(String orders, String unit, String hours);
+
+  /// Pattern facts: quick-delivery orders a week and the usual basket.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick delivery: {orders} {unit, select, one{order} other{orders}} a week, usually {amount} each'**
+  String patternFactsQuick(String orders, String unit, String amount);
+
+  /// Pattern facts: the busiest part of the day and the weekend share.
+  ///
+  /// In en, this message translates to:
+  /// **'Most of your spending is in the {part, select, morning{morning} afternoon{afternoon} evening{evening} other{night}}: {percent}% of it. {weekend}% falls on weekends.'**
+  String patternFactsDayParts(String part, int percent, int weekend);
+
+  /// Insights: heading of the habits Fincy noticed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your patterns'**
+  String get patternsTitle;
+
+  /// Insights: patterns are loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for your patterns'**
+  String get patternsLoading;
+
+  /// Insights: no habits found yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No patterns yet'**
+  String get patternsEmptyTitle;
+
+  /// Insights: why there are no patterns yet.
+  ///
+  /// In en, this message translates to:
+  /// **'As you spend, Fincy learns your routines. When it spots one, it asks you here.'**
+  String get patternsEmptyMessage;
+
+  /// Insights: patterns failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your patterns'**
+  String get patternsErrorTitle;
+
+  /// Insights: patterns failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on this phone. Try again.'**
+  String get patternsErrorMessage;
+
+  /// Pattern card status: waiting for Yes or Not this.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs your OK'**
+  String get patternStatusSuggested;
+
+  /// Pattern card status: the pattern is applied.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-categorising'**
+  String get patternStatusConfirmed;
+
+  /// Pattern card status: the pattern is no longer applied.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned off'**
+  String get patternStatusOff;
+
+  /// Pattern card: the category its payments get.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes to {category}'**
+  String patternGoesTo(String category);
+
+  /// Pattern card button: apply this pattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get patternYes;
+
+  /// Pattern card button: dismiss this pattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Not this'**
+  String get patternNotThis;
+
+  /// Pattern card button: stop applying this pattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get patternTurnOff;
+
+  /// Inbox: Fincy noticed a routine.
+  ///
+  /// In en, this message translates to:
+  /// **'New pattern: {pattern}'**
+  String inboxPatternTitle(String pattern);
+
+  /// Inbox: what to do about a new pattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Insights to say yes or no.'**
+  String get inboxPatternBody;
+
+  /// No description provided for @notifyPatterns.
+  ///
+  /// In en, this message translates to:
+  /// **'Your patterns'**
+  String get notifyPatterns;
+
+  /// No description provided for @notifyPatternsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'A routine Fincy wants you to confirm'**
+  String get notifyPatternsSub;
+
+  /// Chooser action: open the UPI QR scanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to pay'**
+  String get chooserScan;
+
+  /// Settings row and section title for the optional QR scanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to pay'**
+  String get settingsScan;
+
+  /// Switch: turn the scanner on or off.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to pay'**
+  String get settingsScanSwitch;
+
+  /// Under the Scan to pay switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows Scan to pay on Home and lets the quick gestures open the scanner.'**
+  String get settingsScanSwitchSub;
+
+  /// Settings row that opens the gesture guide.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a quick gesture'**
+  String get settingsScanGuide;
+
+  /// Under the gesture guide row.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the scanner with one press'**
+  String get settingsScanGuideSub;
+
+  /// Privacy note in the Scan to pay section.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads the QR code on your phone and hands the payment to your own UPI app. It never makes the payment and never sees your UPI PIN.'**
+  String get settingsScanNote;
+
+  /// Title of the scanner screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to pay'**
+  String get scanTitle;
+
+  /// Hint under the camera view.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at a UPI QR code. Your UPI app opens to pay.'**
+  String get scanHint;
+
+  /// Screen reader label of the torch button while it is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn torch on'**
+  String get scanTorchOn;
+
+  /// Screen reader label of the torch button while it is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn torch off'**
+  String get scanTorchOff;
+
+  /// Button: read a QR code from a saved picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick from gallery'**
+  String get scanGallery;
+
+  /// Message when the scanned code is not a UPI payment code.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn\'t a UPI QR'**
+  String get scanNotUpi;
+
+  /// Message when no UPI app could open the payment.
+  ///
+  /// In en, this message translates to:
+  /// **'No UPI app found'**
+  String get scanNoUpiApp;
+
+  /// Message when the chosen picture has no QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'No QR code found in that picture'**
+  String get scanNoCodeInPicture;
+
+  /// Message when the chosen picture could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read that picture'**
+  String get scanGalleryFailed;
+
+  /// Shown while the camera starts.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting the camera'**
+  String get scanStarting;
+
+  /// Title when the camera permission is denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off'**
+  String get scanPermissionTitle;
+
+  /// Message when the camera permission is denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy uses the camera only to read a UPI QR code. Nothing is saved or sent.'**
+  String get scanPermissionMessage;
+
+  /// Button: open the phone settings for Fincy.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get scanOpenSettings;
+
+  /// Title when the camera failed to start.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera didn\'t start'**
+  String get scanErrorTitle;
+
+  /// Message when the camera failed to start.
+  ///
+  /// In en, this message translates to:
+  /// **'Close other apps that use the camera, then try again.'**
+  String get scanErrorMessage;
+
+  /// Button: start the camera again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get scanRetry;
+
+  /// Title of the scanner route while the feature is switched off.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to pay is off'**
+  String get scanOffTitle;
+
+  /// Message of the scanner route while the feature is switched off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on to scan a UPI QR code with Fincy.'**
+  String get scanOffMessage;
+
+  /// Button: switch Scan to pay on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get scanOffAction;
+
+  /// Title of the gesture guide.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick gesture'**
+  String get guideTitle;
+
+  /// Intro of the gesture guide.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the way that suits your phone. Each one opens the scanner straight away.'**
+  String get guideIntro;
+
+  /// Gesture guide section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Samsung'**
+  String get guideSamsungTitle;
+
+  /// Gesture guide steps for Samsung phones.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings › Advanced features › Side button › Double press › Open app › Fincy › tap the gear › Scan to pay. (One UI 6 or older: it opens Fincy, and the scanner is one tap from Home.)'**
+  String get guideSamsungBody;
+
+  /// Gesture guide section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing'**
+  String get guideNothingTitle;
+
+  /// Gesture guide steps for Nothing phones.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings › System › Gestures › Double press power button › App shortcut › Scan to pay.'**
+  String get guideNothingBody;
+
+  /// Gesture guide section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Pixel'**
+  String get guidePixelTitle;
+
+  /// Gesture guide steps for Pixel phones.
+  ///
+  /// In en, this message translates to:
+  /// **'On a Pixel, double press of the power button can only open the camera or your wallet, so Fincy cannot use it. Use the Quick Settings tile or the Fincy home-screen widget instead.'**
+  String get guidePixelBody;
+
+  /// Gesture guide section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the Fincy scan widget'**
+  String get guideWidgetTitle;
+
+  /// Gesture guide steps for the Android home-screen widget.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press an empty spot on your home screen, tap Widgets, find Fincy and drag Scan to pay onto the screen.'**
+  String get guideWidgetBody;
+
+  /// Gesture guide section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Settings tile'**
+  String get guideTileTitle;
+
+  /// Gesture guide steps for the Quick Settings tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the Scan to pay tile: swipe down twice, tap the pencil, and drag it into your tiles.'**
+  String get guideTileBody;
+
+  /// Gesture guide section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press the Fincy icon'**
+  String get guideShortcutTitle;
+
+  /// Gesture guide steps for the app shortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press the Fincy icon on your home screen or app list and tap Scan to pay.'**
+  String get guideShortcutBody;
+
+  /// Gesture guide section title.
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone'**
+  String get guideIphoneTitle;
+
+  /// Gesture guide steps for iPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings › Accessibility › Touch › Back Tap, then pick the Scan to pay shortcut. Or set the Action button to Shortcuts › Scan to pay.'**
+  String get guideIphoneBody;
 }
 
 class _AppLocalizationsDelegate

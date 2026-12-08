@@ -14,6 +14,7 @@ void main() {
     engine = await FincyEngine.open(
       executor: NativeDatabase.memory(),
       parserBundleJson: bundleJson(),
+      merchantsJson: merchantsJson(),
       fingerprintKey: List<int>.generate(32, (i) => i),
     );
   });
@@ -232,28 +233,31 @@ void main() {
   });
 
   group('addManualExpense', () {
-    test('lands in the ledger as a spend, in integer paise, IST month', () async {
-      // 19:00 UTC on 31 Dec is 00:30 IST on 1 Jan.
-      final at = DateTime.utc(2026, 12, 31, 19);
-      final id = await engine.addManualExpense(
-        amount: const Paise(48650),
-        occurredAt: at,
-        label: 'Food & dining',
-        category: 'food',
-      );
-      final entry = (await engine.watchLedger().first).single;
-      expect(entry.id, id);
-      expect(entry.amount, const Paise(48650));
-      expect(entry.ledgerClass, LedgerClass.spend);
-      expect(entry.direction, Direction.debit);
-      expect(entry.bank, manualBank);
-      expect(entry.method, PaymentMethod.other);
-      expect(entry.counterparty, 'Food & dining');
-      expect(entry.category, 'food');
-      expect(entry.occurredAt, at);
-      expect((await engine.monthSummary(2026, 12)).spend, const Paise(0));
-      expect((await engine.monthSummary(2027, 1)).spend, const Paise(48650));
-    });
+    test(
+      'lands in the ledger as a spend, in integer paise, IST month',
+      () async {
+        // 19:00 UTC on 31 Dec is 00:30 IST on 1 Jan.
+        final at = DateTime.utc(2026, 12, 31, 19);
+        final id = await engine.addManualExpense(
+          amount: const Paise(48650),
+          occurredAt: at,
+          label: 'Food & dining',
+          category: 'food',
+        );
+        final entry = (await engine.watchLedger().first).single;
+        expect(entry.id, id);
+        expect(entry.amount, const Paise(48650));
+        expect(entry.ledgerClass, LedgerClass.spend);
+        expect(entry.direction, Direction.debit);
+        expect(entry.bank, manualBank);
+        expect(entry.method, PaymentMethod.other);
+        expect(entry.counterparty, 'Food & dining');
+        expect(entry.category, 'food');
+        expect(entry.occurredAt, at);
+        expect((await engine.monthSummary(2026, 12)).spend, const Paise(0));
+        expect((await engine.monthSummary(2027, 1)).spend, const Paise(48650));
+      },
+    );
 
     test('the default category stores no rule', () async {
       await engine.addManualExpense(

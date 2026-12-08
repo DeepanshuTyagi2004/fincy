@@ -1,19 +1,28 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 
 import 'budgets/budgets.dart' as budgets_;
+import 'classify/classifier.dart';
+import 'classify/merchants.dart';
+import 'classify/transfers.dart';
 import 'domain/money.dart';
 import 'domain/time.dart';
 import 'domain/transaction.dart';
 import 'ingest/incoming_sms.dart';
+import 'parse/banks.dart';
 import 'parse/bundle.dart';
 import 'parse/gate_policy.dart';
 import 'parse/parser.dart';
+import 'pipeline/classify_all.dart';
+import 'patterns/patterns.dart';
 import 'pipeline/history.dart';
 import 'pipeline/ingest.dart';
 import 'ports.dart';
 import 'recurring/recurring.dart';
 import 'rules/rules.dart' as rules_;
+import 'scan/upi_qr.dart';
 import 'store/database.dart';
 
 /// The `bank` of an entry the user typed in rather than read from a message.
@@ -49,11 +58,20 @@ final class LedgerEntry {
     this.counterparty,
     this.upiId,
     this.category = rules_.defaultCategory,
+    this.categorySource = CategorySource.none,
+    this.merchantName,
+    this.patternId,
+    this.transfer,
+    this.unsure = false,
+    this.looksRightConfirmed = false,
+    this.excluded = false,
   });
 
   final int id;
   final Paise amount;
   final Direction direction;
+
+  /// The effective class: it can be `transfer` although ingest said spend.
   final LedgerClass ledgerClass;
   final DateTime occurredAt;
   final String bank;
@@ -62,8 +80,28 @@ final class LedgerEntry {
   final String? upiId;
   final PaymentMethod method;
 
-  /// From the user's rules; `other` when none matches.
+  /// The classifier's category; `other` when nothing matches.
   final String category;
+
+  /// Who chose [category].
+  final CategorySource categorySource;
+
+  /// Display name of the matched merchant, if any.
+  final String? merchantName;
+
+  /// The confirmed pattern that chose [category], if any.
+  final String? patternId;
+
+  /// Why the row is a transfer; null for other rows.
+  final TransferKind? transfer;
+
+  /// Read by the generic fallback and not yet confirmed by the user.
+  final bool unsure;
+  final bool looksRightConfirmed;
+
+  /// The user said this is not a payment. It is in review and out of every
+  /// total, and it is not unsure.
+  final bool excluded;
 }
 
 /// Totals for one IST calendar month. [spend] is a positive amount.
@@ -72,25 +110,45 @@ final class MonthSummary {
     required this.spend,
     required this.income,
     required this.needsReview,
+    this.unsure = 0,
   });
 
   final Paise spend;
   final Paise income;
   final int needsReview;
+
+  /// Spend and income rows this month that Fincy guessed and the user has not
+  /// confirmed. A guess still held in review is in [needsReview] only.
+  final int unsure;
 }
 
 /// The one entry point the app uses: SMS in, ledger out.
 final class FincyEngine {
-  FincyEngine._(this._db, this._parser, this._gatePolicy, this._key);
+  FincyEngine._(
+    this._db,
+    this._parser,
+    this._gatePolicy,
+    this._banks,
+    this._merchants,
+    this._templates,
+    this._key,
+    this._bundleVersion,
+  );
 
   final FincyDatabase _db;
   final Parser _parser;
   final GatePolicy _gatePolicy;
+  final List<BankInfo> _banks;
+  final MerchantDirectory _merchants;
+  final Map<String, BankTemplate> _templates;
   final List<int> _key;
+  final int _bundleVersion;
+  String? _userName;
 
   static Future<FincyEngine> open({
     required QueryExecutor executor,
     required String parserBundleJson,
+    required String merchantsJson,
     required List<int> fingerprintKey,
   }) async {
     if (fingerprintKey.length != 32) {
@@ -100,28 +158,54 @@ final class FincyEngine {
         'must be 32 bytes',
       );
     }
-    // Parse first: a bad bundle must throw before the executor is used.
+    // Parse first: bad data must throw before the executor is used.
     final bundle = ParserBundle.fromJson(parserBundleJson);
+    final merchants = MerchantDirectory.fromJson(merchantsJson);
     return FincyEngine._(
       FincyDatabase(executor),
       Parser(bundle),
       GatePolicy.fromBundle(bundle),
+      List.unmodifiable(bundle.banks),
+      merchants,
+      {for (final t in bundle.templates) t.id: t},
       List.unmodifiable(fingerprintKey),
+      bundle.version,
     );
   }
 
+  bool _classifiedChecked = false;
+
+  /// An import that was cancelled or failed skipped its classify, so before
+  /// the first read or write after open, classify when a transaction has no
+  /// classification row. Not in [open]: that must stay free of queries, so a
+  /// wrong database key fails where the app's bootstrap expects it.
+  Future<void> _ensureClassified() async {
+    if (_classifiedChecked) return;
+    if (await _db.hasUnclassified()) await reclassify();
+    _classifiedChecked = true;
+  }
+
+  /// Every institution whose SMS the app can read.
+  List<BankInfo> get supportedBanks => _banks;
+
   /// Which messages are worth reading at all; see [GatePolicy].
   GatePolicy get gatePolicy => _gatePolicy;
+
+  /// The brand directory; later classification steps read it.
+  @internal
+  MerchantDirectory get merchants => _merchants;
 
   @visibleForTesting
   FincyDatabase get database => _db;
 
   Future<IngestReport> ingest(List<IncomingSms> messages) async {
+    await _ensureClassified();
     final counts = <IngestResult, int>{};
     for (final sms in messages) {
       final result = await ingestOne(_db, _parser, _key, sms);
       counts.update(result, (n) => n + 1, ifAbsent: () => 1);
     }
+    await reclassify();
     return IngestReport(
       parsed: counts[IngestResult.parsed] ?? 0,
       duplicates: counts[IngestResult.duplicate] ?? 0,
@@ -133,12 +217,51 @@ final class FincyEngine {
 
   /// Imports the inbox newest to oldest, resuming from the stored cursor.
   Stream<ImportProgress> backfill(SmsArchive archive, {int pageLimit = 200}) =>
-      _singleFlight(() => runBackfill(_db, _parser, _key, archive, pageLimit));
+      _singleFlight(
+        () => runBackfill(
+          _db,
+          _parser,
+          _key,
+          archive,
+          pageLimit,
+          reclassify,
+          _bundleVersion,
+        ),
+      );
 
   /// Imports messages newer than the last import; runs [backfill] first if it
   /// has not finished.
   Stream<ImportProgress> catchUp(SmsArchive archive, {int pageLimit = 200}) =>
-      _singleFlight(() => runCatchUp(_db, _parser, _key, archive, pageLimit));
+      _singleFlight(
+        () => runCatchUp(
+          _db,
+          _parser,
+          _key,
+          archive,
+          pageLimit,
+          reclassify,
+          _bundleVersion,
+        ),
+      );
+
+  /// True when the bundle has learned formats since the inbox was last read
+  /// in full, and the first import had finished.
+  Future<bool> needsRescan() => bundleNeedsRescan(_db, _bundleVersion);
+
+  /// Reads the inbox once more after a bundle update; see [runRescan]. Adds
+  /// messages the old bundle missed and keeps every existing transaction id.
+  Stream<ImportProgress> rescan(SmsArchive archive, {int pageLimit = 200}) =>
+      _singleFlight(
+        () => runRescan(
+          _db,
+          _parser,
+          _key,
+          archive,
+          pageLimit,
+          reclassify,
+          _bundleVersion,
+        ),
+      );
 
   bool _historyRunning = false;
 
@@ -150,32 +273,72 @@ final class FincyEngine {
     if (_historyRunning) throw StateError('history import already running');
     _historyRunning = true;
     try {
+      await _ensureClassified();
       yield* start();
     } finally {
       _historyRunning = false;
     }
   }
 
+  /// How many sender codes sent money messages the app could not read.
+  Future<int> unreadSenderCount() => _db.unreadSenderCount();
+
+  /// Ids of the banks that have messages in the inbox.
+  Future<Set<String>> seenBankIds() async => {
+    for (final sender in await _db.distinctSenders())
+      ?_parser.bankForSender(sender)?.id,
+  };
+
   Future<ImportState> importState() => readImportState(_db);
 
   /// Every transaction, newest first. Emits again whenever the ledger changes.
   Stream<List<LedgerEntry>> watchLedger() {
-    final query = _db.select(_db.transactions)
-      ..orderBy([
-        (t) => OrderingTerm.desc(t.occurredAt),
-        (t) => OrderingTerm.desc(t.id),
-      ]);
-    // Ledger rows and user rules both decide an entry, so watch both tables.
+    // The classification overlay, the user's decisions and rules all decide
+    // an entry, so watch every table that feeds it.
     return _db
         .customSelect(
           'SELECT 1',
-          readsFrom: {_db.transactions, _db.categoryRules},
+          readsFrom: {
+            _db.transactions,
+            _db.txnClassification,
+            _db.userDecisions,
+            _db.categoryRules,
+            _db.scanIntents,
+          },
         )
         .watch()
         .asyncMap((_) async {
           final resolver = await rules_.loadResolver(_db);
-          final rows = await query.get();
-          return rows.map((r) => _entryOf(r, resolver)).toList();
+          final decisions = await _db.select(_db.userDecisions).get();
+          final confirmed = {
+            for (final d in decisions)
+              if (d.kind == decisionLooksRight) d.txnId,
+          };
+          final excluded = {
+            for (final d in decisions)
+              if (d.kind == decisionExclude) d.txnId,
+          };
+          final scans = {
+            for (final s in await _db.select(_db.scanIntents).get())
+              if (s.matchedTxnId != null) s.matchedTxnId!: s,
+          };
+          final rows = await _db.classifiedTransactions();
+          rows.sort((a, b) {
+            final byTime = b.$1.occurredAt.compareTo(a.$1.occurredAt);
+            return byTime != 0 ? byTime : b.$1.id.compareTo(a.$1.id);
+          });
+          return [
+            for (final (txn, cls) in rows)
+              _entryOf(
+                txn,
+                cls,
+                resolver,
+                _merchants,
+                looksRight: confirmed.contains(txn.id),
+                excluded: excluded.contains(txn.id),
+                scan: scans[txn.id],
+              ),
+          ];
         });
   }
 
@@ -195,10 +358,15 @@ final class FincyEngine {
   Future<List<rules_.CategoryRule>> rules() => rules_.listRules(_db);
 
   /// Always map [pattern] (payee name or UPI id) to [category].
-  Future<void> upsertRule(String pattern, String category) =>
-      rules_.upsertRule(_db, pattern, category);
+  Future<void> upsertRule(String pattern, String category) async {
+    await rules_.upsertRule(_db, pattern, category);
+    await reclassify();
+  }
 
-  Future<void> removeRule(String pattern) => rules_.removeRule(_db, pattern);
+  Future<void> removeRule(String pattern) async {
+    await rules_.removeRule(_db, pattern);
+    await reclassify();
+  }
 
   /// Records an expense the user typed in, and returns its ledger id.
   ///
@@ -216,32 +384,43 @@ final class FincyEngine {
       throw ArgumentError.value(amount.value, 'amount', 'must be positive');
     }
     return _db.transaction(() async {
-      if (category != rules_.defaultCategory) {
-        await _db
-            .into(_db.categoryRules)
-            .insert(
-              CategoryRulesCompanion.insert(
-                pattern: rules_.normalizeRulePattern(label),
-                category: category.trim().toLowerCase(),
-                source: 'manual',
-              ),
-              mode: InsertMode.insertOrIgnore,
-            );
-      }
-      return _db
-          .into(_db.transactions)
-          .insert(
-            TransactionsCompanion.insert(
-              amountPaise: amount.value,
-              direction: Direction.debit.name,
-              ledgerClass: LedgerClass.spend.name,
-              occurredAt: occurredAt.toUtc(),
-              bank: manualBank,
-              method: PaymentMethod.other.name,
-              counterparty: Value(label.trim()),
-            ),
-          );
+      final id = await _addManualRow(amount, occurredAt, label, category);
+      await reclassify();
+      return id;
     });
+  }
+
+  Future<int> _addManualRow(
+    Paise amount,
+    DateTime occurredAt,
+    String label,
+    String category,
+  ) async {
+    if (category != rules_.defaultCategory) {
+      await _db
+          .into(_db.categoryRules)
+          .insert(
+            CategoryRulesCompanion.insert(
+              pattern: rules_.normalizeRulePattern(label),
+              category: category.trim().toLowerCase(),
+              source: 'manual',
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+    }
+    return _db
+        .into(_db.transactions)
+        .insert(
+          TransactionsCompanion.insert(
+            amountPaise: amount.value,
+            direction: Direction.debit.name,
+            ledgerClass: LedgerClass.spend.name,
+            occurredAt: occurredAt.toUtc(),
+            bank: manualBank,
+            method: PaymentMethod.other.name,
+            counterparty: Value(label.trim()),
+          ),
+        );
   }
 
   Future<MonthSummary> monthSummary(int year, int month) async {
@@ -249,25 +428,162 @@ final class FincyEngine {
       throw ArgumentError.value(month, 'month', 'must be 1..12');
     }
     final range = istMonthRangeUtc(year, month);
-    final rows =
-        await (_db.select(_db.transactions)..where(
-              (t) =>
-                  t.occurredAt.isBiggerOrEqualValue(range.fromUtc) &
-                  t.occurredAt.isSmallerThanValue(range.toUtc),
-            ))
-            .get();
+    await _ensureClassified();
+    final rows = await _db.classifiedTransactions(
+      where: (t) =>
+          t.occurredAt.isBiggerOrEqualValue(range.fromUtc) &
+          t.occurredAt.isSmallerThanValue(range.toUtc),
+    );
     var spend = const Paise(0);
     var income = const Paise(0);
     var needsReview = 0;
-    for (final row in rows) {
-      final amount = Paise(row.amountPaise);
-      final ledgerClass = LedgerClass.values.byName(row.ledgerClass);
+    var unsure = 0;
+    final excluded = await _excludedIds();
+    for (final (txn, cls) in rows) {
+      final amount = Paise(txn.amountPaise);
+      final ledgerClass = effectiveClassOf(txn, cls);
+      final isExcluded = excluded.contains(txn.id);
       if (ledgerClass == LedgerClass.spend) spend += amount;
       if (ledgerClass == LedgerClass.income) income += amount;
-      if (ledgerClass == LedgerClass.needsReview) needsReview++;
+      if (ledgerClass == LedgerClass.needsReview && !isExcluded) needsReview++;
+      // Only a guess already counted as spend or income is "unsure"; a guess
+      // held in review shows under needsReview alone.
+      final counted =
+          ledgerClass == LedgerClass.spend || ledgerClass == LedgerClass.income;
+      if (counted && (cls?.unsure ?? false)) unsure++;
     }
-    return MonthSummary(spend: spend, income: income, needsReview: needsReview);
+    return MonthSummary(
+      spend: spend,
+      income: income,
+      needsReview: needsReview,
+      unsure: unsure,
+    );
   }
+
+  Future<Set<int>> _excludedIds() async => {
+    for (final d in await (_db.select(
+      _db.userDecisions,
+    )..where((d) => d.kind.equals(decisionExclude))).get())
+      d.txnId,
+  };
+
+  /// Gives the engine the user's own name, which switches on the own-name
+  /// transfer rule (it needs two name parts). Kept in memory only.
+  Future<void> setUserName(String? name) async {
+    final trimmed = name?.trim();
+    final next = trimmed == null || trimmed.isEmpty ? null : trimmed;
+    if (next == _userName) return;
+    _userName = next;
+    await reclassify();
+  }
+
+  /// Marks a payment as a self-transfer, or undoes a detected one. The
+  /// decision survives later imports and rescans.
+  Future<void> setTransfer(int txnId, {required bool isTransfer}) =>
+      _decide(txnId, decisionTransfer, isTransfer.toString());
+
+  /// The user's category for one payment; it beats every rule.
+  Future<void> setCategory(int txnId, String category) {
+    final value = category.trim().toLowerCase();
+    if (value.isEmpty) throw ArgumentError.value(category, 'category', 'empty');
+    return _decide(txnId, decisionCategory, value);
+  }
+
+  /// The user checked a guessed row and it is right. A guess from a sender
+  /// the bank list does not know then counts as spend or income, as it read.
+  Future<void> confirmLooksRight(int txnId) =>
+      _decide(txnId, decisionLooksRight, 'true');
+
+  /// The user says this is not a payment (a bill reminder, a balance note): it
+  /// stays in review, out of every total, and leaves the unsure list. With
+  /// [excluded] false the decision is removed. It survives later imports and
+  /// rescans.
+  Future<void> setExcluded(int txnId, {required bool excluded}) async {
+    if (excluded) return _decide(txnId, decisionExclude, 'true');
+    await (_db.delete(
+          _db.userDecisions,
+        )..where((d) => d.txnId.equals(txnId) & d.kind.equals(decisionExclude)))
+        .go();
+    await reclassify();
+  }
+
+  Future<void> _decide(int txnId, String kind, String value) async {
+    await _db
+        .into(_db.userDecisions)
+        .insert(
+          UserDecisionsCompanion.insert(
+            txnId: txnId,
+            kind: kind,
+            value: value,
+            decidedAt: DateTime.now().toUtc(),
+          ),
+          mode: InsertMode.insertOrReplace,
+        );
+    await reclassify();
+  }
+
+  /// Suggested, confirmed, turned-off and insight patterns, never dismissed
+  /// ones. Emits again whenever a pattern changes.
+  Stream<List<PatternCandidate>> watchPatterns() =>
+      (_db.select(_db.patternCandidates)
+            ..where((p) => p.status.equals(PatternStatus.dismissed.name).not()))
+          .watch()
+          .map((rows) => [for (final p in rows) _candidateOf(p)]);
+
+  /// Applies the pattern to every matching payment. [category] is required
+  /// when the candidate has none; it also overrides the suggested one.
+  Future<void> confirmPattern(String id, {String? category}) =>
+      _answerPattern(id, PatternStatus.confirmed, category: category);
+
+  /// Hides the pattern for 60 days or until its evidence doubles.
+  Future<void> dismissPattern(String id) =>
+      _answerPattern(id, PatternStatus.dismissed);
+
+  /// Stops applying a confirmed pattern and keeps it listed.
+  Future<void> turnOffPattern(String id) =>
+      _answerPattern(id, PatternStatus.off);
+
+  Future<void> _answerPattern(
+    String id,
+    PatternStatus status, {
+    String? category,
+  }) async {
+    await setPatternStatus(
+      _db,
+      id,
+      status,
+      category: category,
+      nowUtc: DateTime.now().toUtc(),
+    );
+    await reclassify();
+  }
+
+  /// Remembers a QR the user scanned just before paying, so the payment's SMS
+  /// can take the payee's name, UPI ID and category from it. Stored on the
+  /// phone only. Only stores the scan, so the hand-off to the UPI app stays
+  /// fast; the next import or [reclassify] matches it.
+  Future<void> recordScan(UpiQr qr) async {
+    await _db
+        .into(_db.scanIntents)
+        .insert(
+          ScanIntentsCompanion.insert(
+            pa: qr.payeeAddress,
+            pn: Value(qr.payeeName),
+            mc: Value(qr.mcc),
+            amountPaise: Value(qr.amount?.value),
+            scannedAt: DateTime.now().toUtc(),
+          ),
+        );
+  }
+
+  /// Re-derives every class, category and pattern candidate.
+  Future<void> reclassify() => classifyAll(
+    _db,
+    merchants: _merchants,
+    templates: _templates,
+    userName: _userName,
+    nowUtc: DateTime.now().toUtc(),
+  );
 
   /// Deletes every row of every table: the ledger, the budgets and the rules.
   /// Used once the account is deleted on the server.
@@ -280,20 +596,57 @@ final class FincyEngine {
   Future<void> close() => _db.close();
 }
 
-LedgerEntry _entryOf(TxnRow row, rules_.RuleResolver resolver) => LedgerEntry(
-  id: row.id,
-  amount: Paise(row.amountPaise),
-  direction: Direction.values.byName(row.direction),
-  ledgerClass: LedgerClass.values.byName(row.ledgerClass),
-  // Drift reads DateTime columns back in local time.
-  occurredAt: row.occurredAt.toUtc(),
-  bank: row.bank,
-  accountLast4: row.accountLast4,
-  counterparty: row.counterparty,
-  upiId: row.upiId,
-  method: PaymentMethod.values.byName(row.method),
-  category: resolver.categoryOf(
+LedgerEntry _entryOf(
+  TxnRow row,
+  ClassRow? cls,
+  rules_.RuleResolver resolver,
+  MerchantDirectory merchants, {
+  required bool looksRight,
+  required bool excluded,
+  ScanRow? scan,
+}) {
+  final ruleCategory = resolver.ruleCategoryOf(
     upiId: row.upiId,
     counterparty: row.counterparty,
-  ),
+  );
+  final merchantId = cls?.merchantId;
+  return LedgerEntry(
+    id: row.id,
+    amount: Paise(row.amountPaise),
+    direction: Direction.values.byName(row.direction),
+    ledgerClass: effectiveClassOf(row, cls),
+    // Drift reads DateTime columns back in local time.
+    occurredAt: row.occurredAt.toUtc(),
+    bank: row.bank,
+    accountLast4: row.accountLast4,
+    // A matched scan names the payee when the message did not.
+    counterparty: row.counterparty ?? scan?.pn,
+    upiId: row.upiId ?? scan?.pa,
+    method: PaymentMethod.values.byName(row.method),
+    category: cls?.category ?? ruleCategory ?? rules_.defaultCategory,
+    categorySource: cls == null
+        ? (ruleCategory == null ? CategorySource.none : CategorySource.userRule)
+        : CategorySource.values.byName(cls.categorySource),
+    merchantName: merchantId == null ? null : merchants.byId(merchantId)?.name,
+    patternId: cls?.patternId,
+    transfer: cls?.transferKind == null
+        ? null
+        : TransferKind.values.byName(cls!.transferKind!),
+    unsure: cls?.unsure ?? false,
+    looksRightConfirmed: looksRight,
+    excluded: excluded,
+  );
+}
+
+PatternCandidate _candidateOf(PatternRow row) => PatternCandidate(
+  id: row.id,
+  kind: PatternKind.values.byName(row.kind),
+  rule: row.ruleJson == null
+      ? null
+      : PatternRule.fromJson(jsonDecode(row.ruleJson!) as Map<String, Object?>),
+  category: row.category,
+  status: PatternStatus.values.byName(row.status),
+  evidence: row.evidence,
+  facts: (jsonDecode(row.factsJson) as Map<String, Object?>)
+      .cast<String, int>(),
 );

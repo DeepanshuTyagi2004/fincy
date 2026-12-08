@@ -222,7 +222,9 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
       );
     }
-    if (status case ImportRunning(:final progress)) {
+    if (status
+        case ImportRunning(:final progress) ||
+            ImportRescanning(:final progress)) {
       return _EmptyRecent(
         title: l10n.homeLoading,
         message: l10n.importProgress(progress.scanned, progress.parsed),
@@ -270,6 +272,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final spent = summary?.spend ?? const Paise(0);
     final received = summary?.income ?? const Paise(0);
     final toReview = summary?.needsReview ?? 0;
+    final unsure = summary?.unsure ?? 0;
 
     final String? pill;
     if (summary == null) {
@@ -342,6 +345,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                         ? l10n.heroReceivedLabel(month)
                         : l10n.heroSpentLabel(month),
                     pill: pill,
+                    note: unsure > 0 ? l10n.heroUnsure(unsure) : null,
+                    onNote: () => context.push(Routes.transactionsUnsure),
                   ),
                 ),
                 const SizedBox(height: Space.s16),

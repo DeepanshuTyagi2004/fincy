@@ -1,0 +1,105 @@
+import 'package:fincy_engine/fincy_engine.dart';
+
+import '../../app/format.dart';
+import '../../l10n/gen/app_localizations.dart';
+
+/// A habit's "mostly" window: the busiest hour and the two after it.
+const _peakWindowHours = 3;
+
+/// `perWeekX10` is orders a week times ten.
+const _tenths = 10;
+const _weekdays = {1, 2, 3, 4, 5};
+const _weekend = {6, 7};
+const _everyDay = {1, 2, 3, 4, 5, 6, 7};
+const _noon = 12;
+
+/// The name of the pattern, for its card and the "Matches your ..." line:
+/// "Weekday morning rides", "Recurring payments".
+String patternTitle(AppLocalizations l10n, PatternCandidate c) =>
+    switch (c.kind) {
+      PatternKind.rides => l10n.patternTitleRides(
+        _dayName(c.rule),
+        (c.rule?.startHour ?? 0) < _noon ? 'morning' : 'evening',
+      ),
+      PatternKind.regularPayee => switch (_payee(c.rule)) {
+        final payee? => l10n.patternTitleRegularPayeeNamed(payee),
+        null => l10n.patternTitleRegularPayee,
+      },
+      PatternKind.recurring => switch (_payee(c.rule)) {
+        final payee? => l10n.patternTitleRecurringNamed(payee),
+        null => l10n.patternTitleRecurring,
+      },
+      PatternKind.foodDelivery => l10n.patternTitleFoodDelivery,
+      PatternKind.quickCommerce => l10n.patternTitleQuickCommerce,
+      PatternKind.dayParts => l10n.patternTitleDayParts,
+    };
+
+/// What Fincy saw, in plain words, e.g. "75 payments · usually ₹80-150 ·
+/// 8-10am". Hours are IST on the 12-hour clock; money is exact paise.
+String patternFacts(AppLocalizations l10n, PatternCandidate c) {
+  final f = c.facts;
+  int fact(String key) => f[key] ?? 0;
+  final range = _range(fact('minPaise'), fact('maxPaise'));
+  final perWeek = fact('perWeekX10');
+  final orders = perWeek % _tenths == 0
+      ? '${perWeek ~/ _tenths}'
+      : '${perWeek ~/ _tenths}.${perWeek % _tenths}';
+  final unit = perWeek == _tenths ? 'one' : 'other';
+  return switch (c.kind) {
+    PatternKind.rides || PatternKind.regularPayee => l10n.patternFactsPayments(
+      fact('count'),
+      range,
+      formatHourRange(fact('startHour'), fact('endHour')),
+    ),
+    PatternKind.recurring => l10n.patternFactsRecurring(fact('count'), range),
+    PatternKind.foodDelivery => l10n.patternFactsFood(
+      orders,
+      unit,
+      formatHourRange(fact('peakHour'), fact('peakHour') + _peakWindowHours),
+    ),
+    PatternKind.quickCommerce => l10n.patternFactsQuick(
+      orders,
+      unit,
+      formatRupees(Paise(fact('medianPaise'))),
+    ),
+    PatternKind.dayParts => _dayPartsFacts(l10n, f),
+  };
+}
+
+/// Who the pattern is about: the payee as the bank wrote it, else its
+/// matching key. Null for a pattern about no one in particular.
+String? _payee(PatternRule? rule) {
+  final name = rule?.payeeName ?? rule?.payeeKey;
+  return name == null || name.trim().isEmpty ? null : name.trim();
+}
+
+String _dayName(PatternRule? rule) {
+  final days = rule?.weekdays;
+  if (days == null) return 'other';
+  if (days.length == _weekdays.length && days.containsAll(_weekdays)) {
+    return 'weekday';
+  }
+  if (days.length == _weekend.length && days.containsAll(_weekend)) {
+    return 'weekend';
+  }
+  return days.length == _everyDay.length ? 'daily' : 'other';
+}
+
+/// "₹80-150": the rupee sign once, like the design's example.
+String _range(int minPaise, int maxPaise) =>
+    '${formatRupees(Paise(minPaise))}-'
+    '${formatRupees(Paise(maxPaise)).replaceFirst('₹', '')}';
+
+/// The day part with the biggest share of spending, first one on a tie.
+String _dayPartsFacts(AppLocalizations l10n, Map<String, int> f) {
+  const parts = ['morning', 'afternoon', 'evening', 'night'];
+  var top = parts.first;
+  for (final part in parts) {
+    if ((f['${part}Pct'] ?? 0) > (f['${top}Pct'] ?? 0)) top = part;
+  }
+  return l10n.patternFactsDayParts(
+    top,
+    f['${top}Pct'] ?? 0,
+    f['weekendPct'] ?? 0,
+  );
+}

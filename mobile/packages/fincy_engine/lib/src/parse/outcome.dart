@@ -1,4 +1,5 @@
 import '../domain/transaction.dart';
+import 'bundle.dart';
 
 enum NonFinancialKind {
   notBankSender,
@@ -7,6 +8,7 @@ enum NonFinancialKind {
   promo,
   reminder,
   balanceOnly,
+  notCompleted,
   other,
 }
 
@@ -30,10 +32,17 @@ sealed class ParseOutcome {
 }
 
 final class Parsed extends ParseOutcome {
-  const Parsed(this.facts, this.stamp);
+  const Parsed(
+    this.facts,
+    this.stamp, {
+    this.kind = TemplateKind.payment,
+    this.companion = false,
+  });
 
   final TransactionFacts facts;
   final ParserStamp stamp;
+  final TemplateKind kind;
+  final bool companion;
 }
 
 final class NonFinancial extends ParseOutcome {

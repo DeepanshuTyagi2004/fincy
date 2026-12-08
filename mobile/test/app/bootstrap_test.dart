@@ -7,6 +7,7 @@ import 'package:fincy/app/providers.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../support/entries.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/common.dart';
 
@@ -97,6 +98,7 @@ IncomingSms _sms(String name, {DateTime? receivedAt}) {
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final bundleJson = File('assets/parser/bundle.json').readAsStringSync();
+  final merchantsJson = File('assets/parser/merchants.json').readAsStringSync();
   late Directory dir;
   late MemoryKeyStore keys;
   late FakeHostApi host;
@@ -108,8 +110,13 @@ void main() {
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
-  Future<AppStart> start() =>
-      bootstrap(keys: keys, dataDir: dir, bundleJson: bundleJson, host: host);
+  Future<AppStart> start() => bootstrap(
+    keys: keys,
+    dataDir: dir,
+    bundleJson: bundleJson,
+    merchantsJson: merchantsJson,
+    host: host,
+  );
 
   test('database file is encrypted on disk', () async {
     final first = await start();
@@ -215,6 +222,7 @@ void main() {
       keys: keys,
       dataDir: dir,
       bundleJson: bundleJson,
+      merchantsJson: merchantsJson,
       host: host,
       closeEngine: (e) async {
         await e.close();
@@ -273,6 +281,7 @@ void main() {
     keys: store,
     dataDir: dir,
     bundleJson: bundleJson,
+    merchantsJson: merchantsJson,
     host: host,
     startOver: startOver,
     wait: (d) async => waits?.add(d),
@@ -346,6 +355,7 @@ void main() {
       keys: flaky,
       dataDir: dir,
       bundleJson: bundleJson,
+      merchantsJson: merchantsJson,
       host: host,
     );
     addTearDown(second.engine.close);
@@ -508,6 +518,32 @@ void main() {
       final recent = container.read(recentDebitsProvider);
       expect(recent.map((e) => e.amount.value), [149900, 12000, 25000]);
     });
+
+    test(
+      'recentDebitsProvider skips transfers, bills and excluded rows',
+      () async {
+        final c = ProviderContainer(
+          overrides: [
+            ledgerOf([
+              entry(id: 1, paise: 600000, ledgerClass: LedgerClass.transfer),
+              entry(id: 2, paise: 700000, ledgerClass: LedgerClass.needsReview),
+              entry(id: 3, paise: 11100),
+              entry(
+                id: 4,
+                paise: 22200,
+                ledgerClass: LedgerClass.income,
+                direction: Direction.credit,
+              ),
+              entry(id: 5, paise: 33300),
+            ]),
+          ],
+        );
+        addTearDown(c.dispose);
+        c.listen(ledgerProvider, (_, _) {});
+        await c.read(ledgerProvider.future);
+        expect(c.read(recentDebitsProvider).map((e) => e.id), [3, 5]);
+      },
+    );
 
     test('monthSummaryProvider reads the engine for the month', () async {
       await app.engine.ingest([_sms('hdfc_upi_sent')]);

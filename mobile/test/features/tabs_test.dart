@@ -75,7 +75,7 @@ void main() {
     });
 
     shellTest('uncategorised spending is one Other slice', (tester) async {
-      final engine = await openEngine(tester, messages: sampleMessages);
+      final engine = await openEngine(tester, messages: unbrandedMessages);
       await pumpApp(tester, engine, initialLocation: '/insights');
       expect(find.byType(CategoryBreakdown), findsOneWidget);
       expect(find.text('1 category'), findsOneWidget);
@@ -86,7 +86,7 @@ void main() {
     shellTest('rules split the spending into ranked category slices', (
       tester,
     ) async {
-      final engine = await openEngine(tester, messages: sampleMessages);
+      final engine = await openEngine(tester, messages: unbrandedMessages);
       final ledger = (await tester.runAsync(() => engine.watchLedger().first))!;
       final debits = ledger.where((e) => e.direction == Direction.debit);
       await tester.runAsync(
@@ -123,7 +123,8 @@ void main() {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, initialLocation: '/insights');
       expect(find.text('Nothing to show yet'), findsOneWidget);
-      expect(find.byType(EmptyState), findsOneWidget);
+      // The second is "Your patterns", which has nothing yet either.
+      expect(find.byType(EmptyState), findsNWidgets(2));
       expect(find.byType(CategoryBreakdown), findsNothing);
     });
 
@@ -142,7 +143,7 @@ void main() {
     shellTest('the card title stays on one line at 360 dp, count at the end', (
       tester,
     ) async {
-      final engine = await openEngine(tester, messages: sampleMessages);
+      final engine = await openEngine(tester, messages: unbrandedMessages);
       await pumpApp(
         tester,
         engine,

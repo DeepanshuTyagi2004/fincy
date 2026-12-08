@@ -1,17 +1,152 @@
 [
-  { "name": "bank UPI debit", "sender": "AD-HDFCBK", "body": "Rs.250.00 debited from a/c XX1234 via UPI to SAMPLE STORE on 01-01-26. Ref 000000000001", "admit": true },
-  { "name": "bank debit with Rs.", "sender": "VM-SBIINB", "body": "Rs.1,200 debited from your account XX4321 at SAMPLE MART", "admit": true },
-  { "name": "bank debit with INR", "sender": "AX-ICICIB", "body": "INR 3500.50 spent on card XX9999 at SAMPLE CAFE", "admit": true },
-  { "name": "bank debit with rupee sign", "sender": "JD-AXISBK", "body": "₹499 credited to your account XX1111", "admit": true },
-  { "name": "bank debit with suffix sender", "sender": "AD-HDFCBK-S", "body": "Rs 75 debited from a/c XX1234", "admit": true },
-  { "name": "phone number sender with amount", "sender": "+919999900000", "body": "Rs.500 debited from your account", "admit": false },
-  { "name": "bank OTP", "sender": "AD-HDFCBK", "body": "123456 is your OTP for a payment of Rs.500. Do not share it.", "admit": false },
-  { "name": "bank promo without amount", "sender": "AD-HDFCBK", "body": "Get a new credit card today. Apply now on our sample site.", "admit": false },
-  { "name": "personal message", "sender": "+919999900001", "body": "Dinner at 8? I will pay you back.", "admit": false },
-  { "name": "sender without bank prefix", "sender": "hdfcbk", "body": "Rs.250.00 debited from a/c XX1234", "admit": false },
-  { "name": "lower-case bank sender", "sender": "ad-hdfcbk", "body": "Rs.250.00 debited from a/c XX1234", "admit": true },
-  { "name": "bank debit with Rs dot space", "sender": "AD-HDFCBK", "body": "Rs. 250 debited from a/c XX1234", "admit": true },
-  { "name": "bank debit with INR no space", "sender": "AX-ICICIB", "body": "INR1200.00 debited from a/c XX1234", "admit": true },
-  { "name": "bank debit with no-break space after Rs.", "sender": "AD-HDFCBK", "body": "Rs.\u00a0250 debited from a/c XX1234", "admit": true },
-  { "name": "bank OTP amount-first pattern", "sender": "AD-HDFCBK", "body": "OTP is 482913 for txn of Rs.500 at Shop", "admit": false }
+  {
+    "name": "bank UPI debit",
+    "sender": "AD-HDFCBK",
+    "body": "Rs.250.00 debited from a/c XX1234 via UPI to SAMPLE STORE on 01-01-26. Ref 000000000001",
+    "admit": true
+  },
+  {
+    "name": "bank debit with Rs.",
+    "sender": "VM-SBIINB",
+    "body": "Rs.1,200 debited from your account XX4321 at SAMPLE MART",
+    "admit": true
+  },
+  {
+    "name": "bank debit with INR",
+    "sender": "AX-ICICIB",
+    "body": "INR 3500.50 spent on card XX9999 at SAMPLE CAFE",
+    "admit": true
+  },
+  {
+    "name": "bank debit with rupee sign",
+    "sender": "JD-AXISBK",
+    "body": "₹499 credited to your account XX1111",
+    "admit": true
+  },
+  {
+    "name": "bank debit with suffix sender",
+    "sender": "AD-HDFCBK-S",
+    "body": "Rs 75 debited from a/c XX1234",
+    "admit": true
+  },
+  {
+    "name": "phone number sender with amount",
+    "sender": "+919999900000",
+    "body": "Rs.500 debited from your account",
+    "admit": false
+  },
+  {
+    "name": "bank OTP",
+    "sender": "AD-HDFCBK",
+    "body": "123456 is your OTP for a payment of Rs.500. Do not share it.",
+    "admit": false
+  },
+  {
+    "name": "bank promo without amount",
+    "sender": "AD-HDFCBK",
+    "body": "Get a new credit card today. Apply now on our sample site.",
+    "admit": false
+  },
+  {
+    "name": "personal message",
+    "sender": "+919999900001",
+    "body": "Dinner at 8? I will pay you back.",
+    "admit": false
+  },
+  {
+    "name": "sender without bank prefix",
+    "sender": "hdfcbk",
+    "body": "Rs.250.00 debited from a/c XX1234",
+    "admit": false
+  },
+  {
+    "name": "lower-case bank sender",
+    "sender": "ad-hdfcbk",
+    "body": "Rs.250.00 debited from a/c XX1234",
+    "admit": true
+  },
+  {
+    "name": "bank debit with Rs dot space",
+    "sender": "AD-HDFCBK",
+    "body": "Rs. 250 debited from a/c XX1234",
+    "admit": true
+  },
+  {
+    "name": "bank debit with INR no space",
+    "sender": "AX-ICICIB",
+    "body": "INR1200.00 debited from a/c XX1234",
+    "admit": true
+  },
+  {
+    "name": "bank debit with no-break space after Rs.",
+    "sender": "AD-HDFCBK",
+    "body": "Rs.\u00a0250 debited from a/c XX1234",
+    "admit": true
+  },
+  {
+    "name": "bank OTP amount-first pattern",
+    "sender": "AD-HDFCBK",
+    "body": "OTP is 482913 for txn of Rs.500 at Shop",
+    "admit": false
+  },
+  {
+    "name": "sender VM-HDFCBK admitted",
+    "sender": "VM-HDFCBK",
+    "body": "Rs.250.00 debited from a/c XX1234",
+    "admit": true
+  },
+  {
+    "name": "sender VMHDFCBK admitted",
+    "sender": "VMHDFCBK",
+    "body": "Rs.250.00 debited from a/c XX1234",
+    "admit": true
+  },
+  {
+    "name": "sender AD-HDFCBK-S admitted",
+    "sender": "AD-HDFCBK-S",
+    "body": "Rs.250.00 debited from a/c XX1234",
+    "admit": true
+  },
+  {
+    "name": "sender ADHDFCBKS admitted",
+    "sender": "ADHDFCBKS",
+    "body": "Rs.250.00 debited from a/c XX1234",
+    "admit": true
+  },
+  {
+    "name": "sender JD-SLCBNK-T admitted",
+    "sender": "JD-SLCBNK-T",
+    "body": "Rs.250.00 debited from a/c XX1234",
+    "admit": true
+  },
+  {
+    "name": "sender VMCANBNK admitted",
+    "sender": "VMCANBNK",
+    "body": "Rs.250.00 debited from a/c XX1234",
+    "admit": true
+  },
+  {
+    "name": "sender JD620016 rejected",
+    "sender": "JD620016",
+    "body": "Rs.250.00 debited from a/c XX1234",
+    "admit": false
+  },
+  {
+    "name": "sender 916358740371 rejected",
+    "sender": "916358740371",
+    "body": "Rs.250.00 debited from a/c XX1234",
+    "admit": false
+  },
+  {
+    "name": "sender +919999900000 rejected",
+    "sender": "+919999900000",
+    "body": "Rs.250.00 debited from a/c XX1234",
+    "admit": false
+  },
+  {
+    "name": "sender HDFCBK rejected",
+    "sender": "HDFCBK",
+    "body": "Rs.250.00 debited from a/c XX1234",
+    "admit": false
+  }
 ]

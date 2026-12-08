@@ -77,6 +77,28 @@ void main() {
     expect(find.text('1 payment'), findsOneWidget);
   });
 
+  shellTest('payments count follows the Spent view', (tester) async {
+    final engine = await openEngine(tester);
+    final at = DateTime.utc(2026, 12, 9, 5);
+    await pumpApp(
+      tester,
+      engine,
+      reducedMotion: true,
+      initialLocation: '/transactions',
+      size: _tall,
+      overrides: [
+        ledgerOf([
+          entry(id: 1, at: at),
+          entry(id: 2, at: at, ledgerClass: LedgerClass.transfer),
+        ]),
+      ],
+    );
+    expect(find.text('2 payments'), findsOneWidget);
+    await tester.tap(find.text('Spent'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 payment'), findsOneWidget);
+  });
+
   shellTest('lists every transaction newest first from the ledger', (
     tester,
   ) async {
@@ -389,6 +411,91 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('All transactions'), findsOneWidget);
       expect(tester.widget<TextField>(_search).autofocus, isFalse);
+    });
+  });
+
+  group('unsure and transfers', () {
+    final list = [
+      entry(id: 1, counterparty: 'Guessed', unsure: true),
+      entry(id: 2, counterparty: 'Sure'),
+      entry(
+        id: 3,
+        counterparty: 'Own account',
+        ledgerClass: LedgerClass.transfer,
+        transfer: TransferKind.pair,
+      ),
+    ];
+
+    shellTest('?unsure=1 lists only unsure payments and clears', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/transactions?unsure=1',
+        overrides: [ledgerOf(list), _premium],
+        size: _tall,
+      );
+      expect(_row(1), findsOneWidget);
+      expect(_row(2), findsNothing);
+      expect(_row(3), findsNothing);
+      Future<void> toggle() async {
+        await tester.ensureVisible(find.text('Unsure'));
+        await tester.tap(find.text('Unsure'));
+        await tester.pumpAndSettle();
+      }
+
+      await toggle();
+      expect(_row(2), findsOneWidget);
+      await toggle();
+      expect(_row(2), findsNothing);
+    });
+
+    shellTest('a transfer row is labelled Self-transfer', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/transactions',
+        overrides: [ledgerOf(list), _premium],
+        size: _tall,
+      );
+      expect(
+        find.descendant(
+          of: _row(3),
+          matching: find.textContaining('Self-transfer'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: _row(3),
+          matching: find.byIcon(Icons.swap_horiz_rounded),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('no unsure payments shows the empty state', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/transactions?unsure=1',
+        overrides: [
+          ledgerOf([entry(id: 2)]),
+          _premium,
+        ],
+        size: _tall,
+      );
+      expect(find.text('No matches'), findsOneWidget);
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      expect(_row(2), findsOneWidget);
     });
   });
 

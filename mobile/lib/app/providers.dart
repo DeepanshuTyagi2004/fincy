@@ -21,6 +21,13 @@ final ledgerProvider = StreamProvider<List<LedgerEntry>>(
   retry: (_, _) => null,
 );
 
+/// The behaviour patterns Fincy noticed, with the user's answers (never the
+/// dismissed ones). No automatic retry, like [ledgerProvider].
+final patternsProvider = StreamProvider<List<PatternCandidate>>(
+  (ref) => ref.watch(engineProvider).watchPatterns(),
+  retry: (_, _) => null,
+);
+
 /// Where the first-run flag and the keys live. Overridden at start.
 final keyStoreProvider = Provider<KeyStore>(
   (ref) => throw UnimplementedError('keyStoreProvider must be overridden'),
@@ -68,10 +75,14 @@ final weekSpendProvider = Provider<WeekSpend>((ref) {
   return (perDay: perDay, todayIndex: istNow(now).weekday - DateTime.monday);
 });
 
-/// The three newest debits, for the chooser.
+/// The three newest spend entries, for the chooser. Transfers, card bills,
+/// rows to review and excluded rows are not payments worth splitting.
 final recentDebitsProvider = Provider<List<LedgerEntry>>((ref) {
   final entries = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
-  return entries.where((e) => e.direction == Direction.debit).take(3).toList();
+  return entries
+      .where((e) => e.ledgerClass == LedgerClass.spend)
+      .take(3)
+      .toList();
 });
 
 /// Whether ambient motion (the hero sculpture's drift) runs. Overridden off

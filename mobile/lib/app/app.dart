@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -21,6 +22,8 @@ import 'import_lifecycle.dart';
 import 'key_store.dart';
 import 'onboarding_flag.dart';
 import 'providers.dart';
+import 'routes.dart';
+import 'scan_to_pay.dart';
 import '../features/splits/pending_people.dart';
 import 'router.dart';
 import 'startup_error_app.dart';
@@ -36,6 +39,7 @@ Future<Widget> startApp({
   required KeyStore keys,
   required Future<Directory> Function() dataDir,
   required Future<String> Function() bundleJson,
+  required Future<String> Function() merchantsJson,
   required FincyHostApi host,
   SignInService signIn = const UnavailableSignInService(),
   Authenticator authenticator = const UnavailableAuthenticator(),
@@ -48,6 +52,7 @@ Future<Widget> startApp({
         keys: keys,
         dataDir: await dataDir(),
         bundleJson: await bundleJson(),
+        merchantsJson: await merchantsJson(),
         host: host,
         startOver: startOver,
         signIn: signIn,
@@ -72,6 +77,7 @@ Future<Widget> _open({
   required KeyStore keys,
   required Directory dataDir,
   required String bundleJson,
+  required String merchantsJson,
   required FincyHostApi host,
   required bool startOver,
   required SignInService signIn,
@@ -82,6 +88,7 @@ Future<Widget> _open({
     keys: keys,
     dataDir: dataDir,
     bundleJson: bundleJson,
+    merchantsJson: merchantsJson,
     host: host,
     startOver: startOver,
   );
@@ -102,15 +109,23 @@ Future<Widget> _open({
       notificationPermissionProvider.overrideWithValue(notifications),
       initialAuthStateProvider.overrideWithValue(await initialAuthState(keys)),
       initialAppLockProvider.overrideWithValue(await readAppLock(keys)),
+      initialScanToPayProvider.overrideWithValue(await readScanToPay(keys)),
     ],
   );
+  // Opened from a scan entry point: start on the scanner, never on
+  // Home first. Flutter's own deep linking is off (manifest and Info.plist),
+  // so this is the only way a launch reaches the scan route.
+  final launch = await consumeScanLaunch(container.read(upiHandoffProvider));
   return UncontrolledProviderScope(
     container: container,
     child: ImportLifecycle(
       child: LockLifecycle(
         child: FincyApp(
           startedFresh: start.startedFresh,
-          router: createRouter(auth: AuthRouting(container)),
+          router: createRouter(
+            initialLocation: launch ?? Routes.home,
+            auth: AuthRouting(container),
+          ),
         ),
       ),
     ),
@@ -131,13 +146,33 @@ class FincyApp extends ConsumerStatefulWidget {
   ConsumerState<FincyApp> createState() => _FincyAppState();
 }
 
-class _FincyAppState extends ConsumerState<FincyApp> {
+class _FincyAppState extends ConsumerState<FincyApp>
+    with WidgetsBindingObserver {
   late final GoRouter _router = widget.router ?? createRouter();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     if (widget.router == null) _router.dispose();
     super.dispose();
+  }
+
+  /// A scan entry point that finds the app already running brings it
+  /// back to the front: open the scanner there. `go` leaves nothing under it.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_openScanIfLaunched());
+  }
+
+  Future<void> _openScanIfLaunched() async {
+    final route = await consumeScanLaunch(ref.read(upiHandoffProvider));
+    if (route != null && mounted) _router.go(route);
   }
 
   @override

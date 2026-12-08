@@ -51,6 +51,9 @@ class InboxPageMsg {
   int? highestId;
 }
 
+/// Result of handing a `upi://pay` URI to the phone's UPI apps.
+enum OpenUpiResultMsg { opened, noUpiApp }
+
 @HostApi()
 abstract class FincyHostApi {
   void applyGatePolicy(GatePolicyWireMsg policy);
@@ -72,4 +75,14 @@ abstract class FincyHostApi {
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   InboxPageMsg inboxPageAfter(int afterId, int limit);
+
+  /// Opens [uri] (a `upi://pay?...` string, passed on unchanged) in a UPI app.
+  /// Android: the system chooser unless the user has a default app. iOS:
+  /// `UIApplication.open`. `noUpiApp` when nothing on the phone handles it.
+  OpenUpiResultMsg openUpiPayment(String uri);
+
+  /// `/scan` once when the app was opened from the Quick Settings tile,
+  /// the home-screen widget, the app shortcut or the iOS App Intent;
+  /// null otherwise and after it has been read.
+  String? consumeLaunchRoute();
 }

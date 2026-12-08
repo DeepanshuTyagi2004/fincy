@@ -33,11 +33,20 @@ List<Map<String, Object?>> _fixtures() =>
         .cast<Map<String, Object?>>();
 
 /// A synthetic message from `sms.json`, received at [receivedAt] when given.
-IncomingSms fixtureSms(String name, {DateTime? receivedAt}) {
+///
+/// [rename] replaces payee names in the body, to make a payment to a shop the
+/// merchant directory does not know.
+IncomingSms fixtureSms(
+  String name, {
+  DateTime? receivedAt,
+  Map<String, String> rename = const {},
+}) {
   final f = _fixtures().firstWhere((f) => f['name'] == name);
+  var body = f['body']! as String;
+  rename.forEach((from, to) => body = body.replaceAll(from, to));
   return IncomingSms(
     sender: f['sender']! as String,
-    body: RawText(f['body']! as String),
+    body: RawText(body),
     receivedAt: receivedAt ?? DateTime.parse(f['receivedAt']! as String),
   );
 }
@@ -52,12 +61,39 @@ final sampleMessages = [
   fixtureSms('axis_upi_debit', receivedAt: DateTime.utc(2026, 12, 5, 6)),
 ];
 
+/// The same four debits and credit as [sampleMessages], paid to shops the
+/// merchant directory does not know, so every debit is uncategorised.
+final unbrandedMessages = [
+  fixtureSms(
+    'hdfc_upi_sent',
+    receivedAt: DateTime.utc(2026, 12, 6),
+    rename: {'SWIGGY': 'RAMESH STALL'},
+  ),
+  fixtureSms(
+    'sbi_upi_debit',
+    receivedAt: DateTime.utc(2026, 12, 7),
+    rename: {'CHAI POINT': 'MOHAN STALL'},
+  ),
+  fixtureSms(
+    'icici_upi_debit',
+    receivedAt: DateTime.utc(2026, 12, 8),
+    rename: {'AMAZON PAY': 'LOCAL SHOP'},
+  ),
+  fixtureSms('hdfc_upi_credit', receivedAt: DateTime.utc(2026, 12, 9)),
+  fixtureSms(
+    'axis_upi_debit',
+    receivedAt: DateTime.utc(2026, 12, 5, 6),
+    rename: {'BIGBASKET': 'RAJU STORE'},
+  ),
+];
+
 /// A real in-memory engine. The caller closes it.
 Future<FincyEngine> openMemoryEngine() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   return FincyEngine.open(
     executor: NativeDatabase.memory(),
     parserBundleJson: File('assets/parser/bundle.json').readAsStringSync(),
+    merchantsJson: File('assets/parser/merchants.json').readAsStringSync(),
     fingerprintKey: List<int>.filled(32, 7),
   );
 }
@@ -163,6 +199,8 @@ Future<void> pumpApp(
         if (api != null || !overrides.any((o) => o.origin == apiClientProvider))
           apiClientProvider.overrideWithValue(api ?? _emptyApi()),
         if (host != null) hostApiProvider.overrideWithValue(host),
+        // No waits: an empty test inbox is read once, like before the retry.
+        emptyReadRetriesProvider.overrideWithValue(const []),
         if (platform != null) platformProvider.overrideWithValue(platform),
         ...overrides,
       ],

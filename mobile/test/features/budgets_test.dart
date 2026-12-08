@@ -141,7 +141,7 @@ void main() {
     });
 
     shellTest('shows overall gauge and category rows', (tester) async {
-      final engine = await openEngine(tester, messages: sampleMessages);
+      final engine = await openEngine(tester, messages: unbrandedMessages);
       await tester.runAsync(() async {
         await engine.setBudget(monthlyPaise: 100000000);
         await engine.setBudget(category: 'other', monthlyPaise: 100);
