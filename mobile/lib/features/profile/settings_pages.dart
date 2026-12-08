@@ -777,7 +777,8 @@ class _DeleteSectionState extends ConsumerState<_DeleteSection> {
       );
     }
     final entitlement = ref.watch(entitlementProvider);
-    final subscribed = entitlement.premium && entitlement.source != 'referral';
+    // Only a store purchase renews; referral and comp (support grant) Premium have nothing to cancel.
+    final subscribed = entitlement.premium && entitlement.source == 'store';
     final ios = ref.watch(platformProvider) == TargetPlatform.iOS;
     final text = Theme.of(context).textTheme;
     return _ConfirmScreen(

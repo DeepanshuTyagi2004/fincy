@@ -11,6 +11,7 @@ import { Migration20261206006000_fk_indexes } from './Migration20261206006000_fk
 import { Migration20261206007000_referral_referee_hash } from './Migration20261206007000_referral_referee_hash.js';
 import { Migration20261207000100_bank_requests } from './Migration20261207000100_bank_requests.js';
 import { Migration20261207000200_registry_categories } from './Migration20261207000200_registry_categories.js';
+import { Migration20261209000100_comp_grants } from './Migration20261209000100_comp_grants.js';
 
 /**
  * Explicit list (no glob), so it works the same under tsx, vitest and the
@@ -30,4 +31,5 @@ export const migrationsList = [
   { name: 'Migration20261206007000_referral_referee_hash', class: Migration20261206007000_referral_referee_hash },
   { name: 'Migration20261207000100_bank_requests', class: Migration20261207000100_bank_requests },
   { name: 'Migration20261207000200_registry_categories', class: Migration20261207000200_registry_categories },
+  { name: 'Migration20261209000100_comp_grants', class: Migration20261209000100_comp_grants },
 ];
