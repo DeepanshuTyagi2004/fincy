@@ -445,7 +445,8 @@ class _TapTarget extends StatelessWidget {
           minWidth: Space.minTarget,
           minHeight: Space.minTarget,
         ),
-        child: Center(child: child),
+        // widthFactor: the Yes pill takes its own width, not the whole row.
+        child: Center(widthFactor: 1, child: child),
       ),
     ),
   );
