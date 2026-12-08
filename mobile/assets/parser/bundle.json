@@ -50,11 +50,13 @@
       ],
       "verified": true,
       "emailSenders": [
+        "alerts@hdfcbank.net",
+        "alerts@hdfcbank.bank.in",
         "@hdfcbank.net",
         "@hdfcbank.bank.in",
         "@hdfc.bank.in"
       ],
-      "emailVerified": false
+      "emailVerified": true
     },
     {
       "id": "canara",
@@ -63,7 +65,13 @@
       "senders": [
         "CANBNK"
       ],
-      "verified": true
+      "verified": true,
+      "emailSenders": [
+        "canarabank@canarabank.com",
+        "@canarabank.com",
+        "@canara.bank.in"
+      ],
+      "emailVerified": true
     },
     {
       "id": "slice",
@@ -73,7 +81,12 @@
         "SLCBNK",
         "SLCEIT"
       ],
-      "verified": true
+      "verified": true,
+      "emailSenders": [
+        "noreply@slice.bank.in",
+        "@slice.bank.in"
+      ],
+      "emailVerified": true
     },
     {
       "id": "sbi",
@@ -86,7 +99,10 @@
       ],
       "verified": true,
       "emailSenders": [
+        "donotreply.sbiatm@alerts.sbi.co.in",
+        "cbssbi.cas@alerts.sbi.co.in",
         "@alerts.sbi.co.in",
+        "@alerts.sbi.bank.in",
         "@sbi.co.in",
         "@sbi.bank.in"
       ],
@@ -120,10 +136,13 @@
       ],
       "verified": false,
       "emailSenders": [
+        "credit_cards@icicibank.com",
+        "credit_cards@icici.bank.in",
+        "customernotification@icici.bank.in",
         "@icicibank.com",
         "@icici.bank.in"
       ],
-      "emailVerified": false
+      "emailVerified": true
     },
     {
       "id": "axis",
@@ -134,6 +153,9 @@
       ],
       "verified": false,
       "emailSenders": [
+        "alerts@axis.bank.in",
+        "axisbank.alerts@axis.bank.in",
+        "alerts@axisbank.com",
         "@axisbank.com",
         "@axis.bank.in"
       ],
@@ -148,10 +170,12 @@
       ],
       "verified": false,
       "emailSenders": [
-        "@kotak.com",
-        "@kotak.bank.in"
+        "no-reply@kotak.com",
+        "@kotakalert.bank.in",
+        "@kotak.bank.in",
+        "@kotak.com"
       ],
-      "emailVerified": false
+      "emailVerified": true
     },
     {
       "id": "pnb",
@@ -179,7 +203,13 @@
       "senders": [
         "UNIONB"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "noreplyubi-txn@ubi.bank.in",
+        "@ubi.bank.in",
+        "@unionbankofindia.co.in"
+      ],
+      "emailVerified": true
     },
     {
       "id": "indian",
@@ -188,7 +218,12 @@
       "senders": [
         "INDBNK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@indianbank.co.in",
+        "@indianbank.bank.in"
+      ],
+      "emailVerified": false
     },
     {
       "id": "boi",
@@ -215,7 +250,12 @@
       "senders": [
         "IDFCFB"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@idfcfirstbank.com",
+        "@idfcfirst.bank.in"
+      ],
+      "emailVerified": false
     },
     {
       "id": "yes",
@@ -224,7 +264,12 @@
       "senders": [
         "YESBNK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@yesbank.in",
+        "@yes.bank.in"
+      ],
+      "emailVerified": false
     },
     {
       "id": "indusind",
@@ -233,7 +278,13 @@
       "senders": [
         "INDUSB"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "indusind_bank@indusind.com",
+        "@indusind.com",
+        "@indusind.bank.in"
+      ],
+      "emailVerified": true
     },
     {
       "id": "au",
@@ -242,7 +293,11 @@
       "senders": [
         "AUBANK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@aubank.in"
+      ],
+      "emailVerified": false
     },
     {
       "id": "federal",
@@ -251,7 +306,12 @@
       "senders": [
         "FEDBNK"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@federalbank.co.in",
+        "@federal.bank.in"
+      ],
+      "emailVerified": false
     },
     {
       "id": "idbi",
@@ -269,7 +329,13 @@
       "senders": [
         "SBICRD"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "onlinesbicard@sbicard.com",
+        "donotreply@sbicard.com",
+        "@sbicard.com"
+      ],
+      "emailVerified": false
     },
     {
       "id": "amex",
@@ -278,7 +344,16 @@
       "senders": [
         "AMEXIN"
       ],
-      "verified": false
+      "verified": false,
+      "emailSenders": [
+        "@americanexpress.com",
+        "@americanexpress.co.in",
+        "@aexp.com",
+        "@welcome.aexp.com",
+        "@email.americanexpress.com",
+        "@welcome.americanexpress.com"
+      ],
+      "emailVerified": false
     },
     {
       "id": "onecard",
@@ -306,6 +381,48 @@
         "JIOPBS"
       ],
       "verified": false
+    },
+    {
+      "id": "bobcard",
+      "name": "BOBCARD",
+      "kind": "card",
+      "senders": [
+        "BOBCRD"
+      ],
+      "verified": false,
+      "emailSenders": [
+        "@bobcard.co.in",
+        "@mybobcard.co.in"
+      ],
+      "emailVerified": false
+    },
+    {
+      "id": "rbl",
+      "name": "RBL Bank",
+      "kind": "bank",
+      "senders": [
+        "RBLBNK"
+      ],
+      "verified": false,
+      "emailSenders": [
+        "@rblbank.com",
+        "@rbl.bank.in"
+      ],
+      "emailVerified": false
+    },
+    {
+      "id": "bandhan",
+      "name": "Bandhan Bank",
+      "kind": "bank",
+      "senders": [
+        "BANDHN"
+      ],
+      "verified": false,
+      "emailSenders": [
+        "@bandhanbank.com",
+        "@bandhan.bank.in"
+      ],
+      "emailVerified": false
     }
   ],
   "templates": [
@@ -1194,6 +1311,36 @@
       "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited from your slice savings account [x*]*(?<account>\\d+) towards (?<counterparty>.+?) \\(Ref No (?<ref>\\d+)\\)"
     },
     {
+      "id": "hdfc_email_nach_debit",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "channels": [
+        "email"
+      ],
+      "verified": true,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited from HDFC Bank Account Number [x*]*(?<account>\\d+) towards (?<counterparty>.+?)(?: with UMRN|\\s*$)"
+    },
+    {
+      "id": "hdfc_email_upi_debit_old",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": true,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited from account (?<account>\\d+) to VPA (?<upi>\\S+)(?: (?<counterparty>.+?))? on \\d{2}-\\d{2}-\\d{2}(?:.*?reference number is (?<ref>\\d+))?"
+    },
+    {
       "id": "hdfc_email_upi_debit",
       "rev": 1,
       "bank": "HDFC",
@@ -1205,8 +1352,38 @@
       "channels": [
         "email"
       ],
+      "verified": true,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) is debited from your account ending [x*]*(?<account>\\d+) towards VPA (?<upi>\\S+)(?: \\((?<counterparty>[^)]*)\\))? on \\d{2}-\\d{2}-\\d{2}(?:.*?UPI transaction reference (?:no\\.?:?|number is) (?<ref>\\d+))?"
+    },
+    {
+      "id": "hdfc_email_upi_card_rupay",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": true,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited from your RuPay Credit Card \\(ending (?<account>\\d+)\\) Paid to (?<upi>\\S+)"
+    },
+    {
+      "id": "hdfc_email_upi_card_rupay_alt",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
       "verified": false,
-      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited from account (?<account>\\d+) to VPA (?<upi>\\S+)(?:.*?(?:reference number is|UPI Ref) (?<ref>\\d+))?"
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited from your HDFC Bank RuPay Credit Card [x*]*(?<account>\\d+)? to (?<upi>\\S+) on \\d{2}-\\d{2}-\\d{2}"
     },
     {
       "id": "hdfc_email_upi_credit",
@@ -1220,11 +1397,41 @@
       "channels": [
         "email"
       ],
-      "verified": false,
-      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been credited to account (?<account>\\d+) from VPA (?<upi>\\S+)(?:.*?(?:reference number is|UPI Ref) (?<ref>\\d+))?"
+      "verified": true,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) is successfully credited to your account [x*]*(?<account>\\d+) by VPA (?<upi>\\S+)(?: (?<counterparty>.+?))? on \\d{2}-\\d{2}-\\d{2}(?:.*?reference number is (?<ref>\\d+))?"
     },
     {
-      "id": "hdfc_email_card_debit",
+      "id": "hdfc_email_upi_credit_details",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been successfully credited to your HDFC Bank account ending in [x*]*(?<account>\\d+)\\.\\s*Transaction Details:\\s*a\\.\\s*Date:\\s*[\\d-]+\\s*b\\.\\s*Sender:\\s*(?<counterparty>.+?)\\s*\\(VPA:\\s*(?<upi>\\S+?)\\)\\s*c\\.\\s*UPI Reference No\\.:?\\s*(?<ref>\\d+)"
+    },
+    {
+      "id": "hdfc_email_cc_reversal",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "credit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?),? on your HDFC Bank Credit Card ending [x*]*(?<account>\\d+) at (?<counterparty>.+?) on \\d{2}-\\d{2}-\\d{4} \\d{2}:\\d{2}:\\d{2} (?:is|has been) reversed"
+    },
+    {
+      "id": "hdfc_email_cc_purchase",
       "rev": 1,
       "bank": "HDFC",
       "senders": [
@@ -1235,56 +1442,193 @@
       "channels": [
         "email"
       ],
-      "verified": false,
-      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) is debited from your HDFC Bank Credit Card ending (?<account>\\d+) towards (?<counterparty>.+?) on \\d{1,2} [a-z]{3},? \\d{4}"
+      "verified": true,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) (?:has been|is) debited from your HDFC Bank Credit Card ending [x*]*(?<account>\\d+)? towards (?<counterparty>.+?) on \\d{1,2} [a-z]{3},? \\d{4}"
     },
     {
-      "id": "sbi_email_upi_debit",
+      "id": "hdfc_email_atm",
       "rev": 1,
-      "bank": "SBI",
+      "bank": "HDFC",
       "senders": [
-        "SBIUPI",
-        "SBIINB"
+        "HDFCBK"
       ],
       "direction": "debit",
-      "method": "upi",
+      "method": "other",
       "channels": [
         "email"
       ],
       "verified": false,
-      "pattern": "A/C [x*]*(?<account>\\d+) has been debited with (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) .*?(?:trf|transfer) to (?<counterparty>.+?)(?: Ref ?no\\.? (?<ref>\\d+))?[.\\n]"
+      "pattern": "Thank you for using your HDFC Bank Debit Card ending [x*]*(?<account>\\d+) for ATM withdrawal for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) in (?<counterparty>.+?) at .+? on \\d{2}-\\d{2}-\\d{4}"
     },
     {
-      "id": "sbi_email_upi_credit",
+      "id": "hdfc_email_card_purchase",
       "rev": 1,
-      "bank": "SBI",
+      "bank": "HDFC",
       "senders": [
-        "SBIUPI",
-        "SBIINB"
-      ],
-      "direction": "credit",
-      "method": "upi",
-      "channels": [
-        "email"
-      ],
-      "verified": false,
-      "pattern": "A/C [x*]*(?<account>\\d+) has been credited with (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) .*?(?:from|by) (?<counterparty>.+?)(?: Ref ?no\\.? (?<ref>\\d+))?[.\\n]"
-    },
-    {
-      "id": "sbi_email_card_debit",
-      "rev": 1,
-      "bank": "SBI",
-      "senders": [
-        "SBIUPI",
-        "SBIINB"
+        "HDFCBK"
       ],
       "direction": "debit",
       "method": "card",
       "channels": [
         "email"
       ],
+      "verified": true,
+      "pattern": "Thank you for using your HDFC Bank (?:Credit |Debit )?Card (?:ending )?[x*]*(?<account>\\d+) for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) at (?<counterparty>.+?) on \\d{2}-\\d{2}-\\d{4}"
+    },
+    {
+      "id": "hdfc_email_neft_credit",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "credit",
+      "method": "other",
+      "channels": [
+        "email"
+      ],
       "verified": false,
-      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent using your SBI Debit Card ending (?<account>\\d+) at (?<counterparty>.+?) on \\d"
+      "pattern": "Amount of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been credited to A/c [x*]*(?<account>\\d+) at .+? on account of (?<counterparty>.+?) on \\d{2}-[a-z]{3}-\\d{4}"
+    },
+    {
+      "id": "hdfc_email_neft_debit",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "Amount of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited from A/c [x*]*(?<account>\\d+) at .+? on account of (?<counterparty>.+?) on \\d{2}-[a-z]{3}-\\d{4}"
+    },
+    {
+      "id": "hdfc_email_imps_debit",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "Your A/c [x*]*(?<account>\\d+) is debited for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4} and A/c (?<counterparty>.+?) is credited\\.\\s*\\(IMPS Ref No\\.\\s*(?<ref>\\d+)\\)"
+    },
+    {
+      "id": "hdfc_email_netbanking_neft",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "an amount of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited from your account No\\.? [x*]*(?<account>\\d+) on account of National Electronic Funds Transfer transaction using HDFC Bank NetBanking"
+    },
+    {
+      "id": "hdfc_email_netbanking_transfer",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "an amount of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited from your account No\\.? [x*]*(?<account>\\d+) on account of (?<counterparty>.+?) done using HDFC Bank NetBanking"
+    },
+    {
+      "id": "hdfc_email_netbanking_billpay",
+      "rev": 1,
+      "bank": "HDFC",
+      "senders": [
+        "HDFCBK"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "Thank you for using HDFC Bank NetBanking for payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) from A/c [x*]*(?<account>\\d+) to (?<counterparty>.+?)(?:\\s+As a thank you|\\s*$)"
+    },
+    {
+      "id": "icici_email_cc_purchase",
+      "rev": 1,
+      "bank": "ICICI",
+      "senders": [
+        "ICICIB",
+        "ICICIT"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": true,
+      "pattern": "Your ICICI Bank Credit Card [x*]*(?<account>\\d+) has been used for a transaction of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on [a-z]{3} \\d{1,2}, \\d{4} at \\d{2}:\\d{2}:\\d{2}\\. Info: (?<counterparty>.+?)\\.(?: The Available|\\s*$)"
+    },
+    {
+      "id": "icici_email_cc_refund",
+      "rev": 1,
+      "bank": "ICICI",
+      "senders": [
+        "ICICIB",
+        "ICICIT"
+      ],
+      "direction": "credit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "refund on your ICICI Bank Credit Card [x*]*(?<account>\\d+) for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on [a-z]{3} \\d{1,2}, \\d{4} from (?<counterparty>.+?)\\. We wish"
+    },
+    {
+      "id": "icici_email_cc_payment",
+      "rev": 1,
+      "bank": "ICICI",
+      "senders": [
+        "ICICIB",
+        "ICICIT"
+      ],
+      "direction": "credit",
+      "method": "card",
+      "kind": "cardPayment",
+      "channels": [
+        "email"
+      ],
+      "verified": true,
+      "pattern": "received payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on your ICICI Bank Credit Card account [\\dx* ]*(?<account>\\d{4})(?!\\d)"
+    },
+    {
+      "id": "icici_email_netbanking_transfer",
+      "rev": 1,
+      "bank": "ICICI",
+      "senders": [
+        "ICICIB",
+        "ICICIT"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "channels": [
+        "email"
+      ],
+      "verified": true,
+      "pattern": "You have made an online (?:NEFT|IMPS|RTGS) payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) towards (?<counterparty>.+?) on [a-z]{3} \\d{1,2}, \\d{4} at .+? from your ICICI Bank Savings Account [x*]*(?<account>\\d+)(?:\\.\\s*The Transaction ID is (?<ref>\\d+))?"
     },
     {
       "id": "icici_email_upi_debit",
@@ -1299,27 +1643,11 @@
       "channels": [
         "email"
       ],
-      "verified": false,
-      "pattern": "Account [x*]*(?<account>\\d+) has been debited with (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on [^.]*?\\. Info: UPI/(?<ref>\\d+)/(?<counterparty>[^\\n.]+)"
+      "verified": true,
+      "pattern": "You have successfully made a UPI payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) using the iMobile app to (?<counterparty>.+?)\\. The payment was initiated from your ICICI bank account [x*]*(?<account>\\d+)"
     },
     {
-      "id": "icici_email_upi_credit",
-      "rev": 1,
-      "bank": "ICICI",
-      "senders": [
-        "ICICIB",
-        "ICICIT"
-      ],
-      "direction": "credit",
-      "method": "upi",
-      "channels": [
-        "email"
-      ],
-      "verified": false,
-      "pattern": "Account [x*]*(?<account>\\d+) has been credited with (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on [^.]*?\\. Info: UPI/(?<ref>\\d+)/(?<counterparty>[^\\n.]+)"
-    },
-    {
-      "id": "icici_email_card_debit",
+      "id": "icici_email_prepaid_purchase",
       "rev": 1,
       "bank": "ICICI",
       "senders": [
@@ -1332,7 +1660,7 @@
         "email"
       ],
       "verified": false,
-      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent (?:using|on) ICICI Bank Card [x*]*(?<account>\\d+) on \\d{2}-[a-z]{3}-\\d{2} on (?<counterparty>[^\\n.]+)"
+      "pattern": "of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been done using your ICICI Bank Prepaid Card [x*]*(?<account>\\d+)? at (?<counterparty>.+?) on \\d{2}-[a-z]{3}-\\d{4}"
     },
     {
       "id": "axis_email_upi_debit",
@@ -1346,26 +1674,56 @@
       "channels": [
         "email"
       ],
-      "verified": false,
-      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) was debited from your A/c(?: no\\.?)? [x*]*(?<account>\\d+)\\.\\s*Transaction Info: UPI/[^/]+/(?<ref>\\d+)/(?<counterparty>[^\\n]+)"
+      "verified": true,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) was debited from your A/c no\\.? [x*]*(?<account>\\d+)?.*?Transaction Info:\\s*UPI/[^/\\s]+/(?<ref>\\d+)/(?<counterparty>.+?)(?:\\s+If this transaction|\\s*$)"
     },
     {
-      "id": "axis_email_upi_credit",
+      "id": "axis_email_atm",
       "rev": 1,
       "bank": "AXIS",
       "senders": [
         "AXISBK"
       ],
-      "direction": "credit",
-      "method": "upi",
+      "direction": "debit",
+      "method": "other",
       "channels": [
         "email"
       ],
-      "verified": false,
-      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) was credited to your A/c(?: no\\.?)? [x*]*(?<account>\\d+)\\.\\s*Transaction Info: UPI/[^/]+/(?<ref>\\d+)/(?<counterparty>[^\\n]+)"
+      "verified": true,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited from your A/c no\\. [x*]*(?<account>\\d+) on \\S+ \\S+ at (?<counterparty>ATM-\\S+?)\\.?\\s"
     },
     {
-      "id": "axis_email_card_debit",
+      "id": "axis_email_savings_debit",
+      "rev": 1,
+      "bank": "AXIS",
+      "senders": [
+        "AXISBK"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "channels": [
+        "email"
+      ],
+      "verified": true,
+      "pattern": "your A/c no\\. [x*]*(?<account>\\d+) has been debited with (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\S+ \\S+ IST by (?<counterparty>.+?)(?:\\.\\s|\\s*$)"
+    },
+    {
+      "id": "axis_email_cc_purchase",
+      "rev": 1,
+      "bank": "AXIS",
+      "senders": [
+        "AXISBK"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": true,
+      "pattern": "Transaction Amount:?\\s*(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)\\s+Merchant Name:?\\s*(?<counterparty>.+?)\\s+Axis Bank Credit Card No\\.?:?\\s*[x*]*(?<account>\\d+)"
+    },
+    {
+      "id": "axis_email_cc_purchase_card_no",
       "rev": 1,
       "bank": "AXIS",
       "senders": [
@@ -1377,7 +1735,52 @@
         "email"
       ],
       "verified": false,
-      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent on Axis Bank Credit Card(?: no\\.?)? [x*]*(?<account>\\d+) at (?<counterparty>.+?) on \\d"
+      "pattern": "Card no\\. [x*]*(?<account>\\d+) for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) at (?<counterparty>.+?) on \\d{2}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}"
+    },
+    {
+      "id": "axis_email_cc_purchase_old",
+      "rev": 1,
+      "bank": "AXIS",
+      "senders": [
+        "AXISBK"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) was spent on your Axis Bank Credit Card [x*]*(?<account>\\d+) on \\S+ \\d{2}:\\d{2}:\\d{2} [ap]m at (?<counterparty>.+?)\\.(?: Your available|\\s*$)"
+    },
+    {
+      "id": "axis_email_neft_credit",
+      "rev": 1,
+      "bank": "AXIS",
+      "senders": [
+        "AXISBK"
+      ],
+      "direction": "credit",
+      "method": "other",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "NEFT Txn\\. with Ref\\. no\\.? (?<ref>\\S+) for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been credited"
+    },
+    {
+      "id": "axis_email_neft_debit",
+      "rev": 1,
+      "bank": "AXIS",
+      "senders": [
+        "AXISBK"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "NEFT Txn\\. with Ref\\. no\\.? (?<ref>\\S+) for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been debited"
     },
     {
       "id": "kotak_email_upi_debit",
@@ -1391,30 +1794,15 @@
       "channels": [
         "email"
       ],
-      "verified": false,
-      "pattern": "Sent (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) from Kotak Bank AC [x*]*(?<account>\\d+) to (?<upi>[\\w.\\-]+@[a-z0-9]+) on \\d{2}-\\d{2}-\\d{2}(?:.*?(?:reference number is|UPI Ref) (?<ref>\\d+))?"
+      "verified": true,
+      "pattern": "You have successfully made a UPI payment of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) towards (?<counterparty>.+?) through the Kotak811 App(?:.*?UPI ID:\\s*(?<upi>\\S+))?(?:.*?UPI Reference Number:?\\s*(?<ref>\\d+))?"
     },
     {
-      "id": "kotak_email_upi_credit",
+      "id": "idfc_email_cc_purchase",
       "rev": 1,
-      "bank": "Kotak",
+      "bank": "IDFC First",
       "senders": [
-        "KOTAKB"
-      ],
-      "direction": "credit",
-      "method": "upi",
-      "channels": [
-        "email"
-      ],
-      "verified": false,
-      "pattern": "Received (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) in your Kotak Bank AC [x*]*(?<account>\\d+) from (?<upi>[\\w.\\-]+@[a-z0-9]+) on \\d{2}-\\d{2}-\\d{2}(?:.*?(?:reference number is|UPI Ref) (?<ref>\\d+))?"
-    },
-    {
-      "id": "kotak_email_card_debit",
-      "rev": 1,
-      "bank": "Kotak",
-      "senders": [
-        "KOTAKB"
+        "IDFCFB"
       ],
       "direction": "debit",
       "method": "card",
@@ -1422,7 +1810,236 @@
         "email"
       ],
       "verified": false,
-      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent on your Kotak Credit Card [x*]*(?<account>\\d+) at (?<counterparty>.+?) on \\d"
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) was spent using your IDFC FIRST Bank Credit Card ending [x*]*(?<account>\\d+) at (?<counterparty>.+?) on \\d{1,2} [a-z]{3} \\d{4}"
+    },
+    {
+      "id": "indusind_email_upi_debit",
+      "rev": 1,
+      "bank": "IndusInd",
+      "senders": [
+        "INDUSB"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": true,
+      "pattern": "Account No\\. [\\dx*]*?(?<account>\\d{4}) has been Debited for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) towards UPI/(?<ref>\\d+)/DR/(?<counterparty>[^/]+)/[^/]+/(?<upi>\\S+)"
+    },
+    {
+      "id": "indusind_email_upi_credit",
+      "rev": 1,
+      "bank": "IndusInd",
+      "senders": [
+        "INDUSB"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": true,
+      "pattern": "Account No\\. [\\dx*]*?(?<account>\\d{4}) has been Credited for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) towards UPI/(?<ref>\\d+)/CR/(?<counterparty>[^/]+)/[^/]+/(?<upi>\\S+)"
+    },
+    {
+      "id": "indusind_email_atm",
+      "rev": 1,
+      "bank": "IndusInd",
+      "senders": [
+        "INDUSB"
+      ],
+      "direction": "debit",
+      "method": "other",
+      "channels": [
+        "email"
+      ],
+      "verified": true,
+      "pattern": "ATM Cash transaction from your Debit Card ending with (?<account>\\d+) was successful\\..*?Terminal Name\\s*:\\s*(?<counterparty>.+?)\\s+Amount\\s*:\\s*(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)"
+    },
+    {
+      "id": "indusind_email_cc_purchase",
+      "rev": 1,
+      "bank": "IndusInd",
+      "senders": [
+        "INDUSB"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "The transaction on your IndusInd Bank Credit Card ending (?<account>\\d+) for (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) on \\d{2}-\\d{2}-\\d{4} \\d{2}:\\d{2}:\\d{2} [ap]m at (?<counterparty>.+?) is Approved"
+    },
+    {
+      "id": "sbi_email_debit_card",
+      "rev": 1,
+      "bank": "SBI",
+      "senders": [
+        "SBIUPI",
+        "SBIINB"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "Terminal Owner Name\\W+(?<counterparty>.+?)\\s+Terminal Id\\b.*?Amount \\(INR\\)\\W+(?<amount>[\\d,]+(?:\\.\\d+)?)\\s+Last 4 Digit of Card\\W+[x*]*(?<account>\\d+)"
+    },
+    {
+      "id": "sbi_email_neft_credit",
+      "rev": 1,
+      "bank": "SBI",
+      "senders": [
+        "SBIUPI",
+        "SBIINB"
+      ],
+      "direction": "credit",
+      "method": "other",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "Credited to Your A/c:?\\s*[x*]*(?<account>\\d+)\\s+Amount:?\\s*(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)\\s+UTR No\\.?:?\\s*(?<ref>\\S+).*?Sent by:?\\s*(?<counterparty>.+?)\\s+Sender Bank"
+    },
+    {
+      "id": "sbicard_email_cc_purchase",
+      "rev": 1,
+      "bank": "SBI Card",
+      "senders": [
+        "SBICRD"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent on your SBI Credit Card ending (?<account>\\d+) at (?<counterparty>.+?) on \\d{2}/\\d{2}/\\d{2,4}"
+    },
+    {
+      "id": "sbicard_email_emandate_debit",
+      "rev": 1,
+      "bank": "SBI Card",
+      "senders": [
+        "SBICRD"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "Transaction of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) at (?<counterparty>.+?) against E-mandate .*? has been debited to your SBI Credit Card ending (?<account>\\d+)"
+    },
+    {
+      "id": "bobcard_email_cc_purchase",
+      "rev": 1,
+      "bank": "BOBCARD",
+      "senders": [
+        "BOBCRD"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "Thank you for using your BOBCARD [x*]*(?<account>\\d+) for a transaction of\\s+(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)\\s+at (?<counterparty>.+?) on \\d{2}-\\d{2}-\\d{4}"
+    },
+    {
+      "id": "canara_email_upi_debit",
+      "rev": 1,
+      "bank": "Canara",
+      "senders": [
+        "CANBNK"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": true,
+      "pattern": "An amount of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been DEBITED on [\\d/]+ from your account [x*]*(?<account>\\d+) to (?<counterparty>.+?) with UPI Ref No\\.?:?\\s*(?<ref>\\d+)"
+    },
+    {
+      "id": "canara_email_upi_credit",
+      "rev": 1,
+      "bank": "Canara",
+      "senders": [
+        "CANBNK"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": true,
+      "pattern": "An amount of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been CREDITED on [\\d/]+ to your account [x*]*(?<account>\\d+) from (?<counterparty>.+?) with UPI Ref No\\.?:?\\s*(?<ref>\\d+)"
+    },
+    {
+      "id": "canara_email_neft_credit",
+      "rev": 1,
+      "bank": "Canara",
+      "senders": [
+        "CANBNK"
+      ],
+      "direction": "credit",
+      "method": "other",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "An amount of (?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) has been credited to [x*]*(?<account>\\d+) on [\\d/]+ towards NEFT by (?:Sender )?(?<counterparty>[^,]+), IFSC .*?UTR (?<ref>\\w+)"
+    },
+    {
+      "id": "union_email_upi_debit",
+      "rev": 1,
+      "bank": "Union Bank",
+      "senders": [
+        "UNIONB"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "Payee Name\\s*:\\s*(?<counterparty>.+?)\\s+(?:\\d\\.\\s*)?Amount\\s*:\\s*(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)\\s+(?:\\d\\.\\s*)?Channel\\s*:\\s*UPI.*?Transaction ID/RRN\\s*:\\s*(?<ref>\\d+).*?Debit Account Number\\s*:\\s*[x*]*(?<account>\\d+)"
+    },
+    {
+      "id": "slice_email_upi_debit",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLCBNK",
+        "SLCEIT"
+      ],
+      "direction": "debit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": true,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) debited from your slice account [x*]*(?<account>\\d+) via UPI\\b.*?\\bTo\\s+(?<counterparty>.+?)\\s+RRN\\s*:?\\s*(?<ref>\\d+)"
+    },
+    {
+      "id": "slice_email_upi_credit",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLCBNK",
+        "SLCEIT"
+      ],
+      "direction": "credit",
+      "method": "upi",
+      "channels": [
+        "email"
+      ],
+      "verified": false,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited to your slice account [x*]*(?<account>\\d+) via UPI\\b.*?\\bFrom\\s+(?<counterparty>.+?)\\s+RRN\\s*:?\\s*(?<ref>\\d+)"
     },
     {
       "id": "gpay_notif_paid",
