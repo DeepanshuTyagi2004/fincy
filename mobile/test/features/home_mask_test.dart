@@ -89,4 +89,23 @@ void main() {
       findsOneWidget,
     );
   });
+
+  // A const constructor only counts as covered when it runs non-const, so
+  // build these at run time (the app and other tests only use them const).
+  testWidgets('the mask widgets build with a run-time child', (tester) async {
+    final label = 'amount ${DateTime.now().year}';
+    await pumpFincy(
+      tester,
+      ProviderScope(
+        child: Material(
+          child: AmountMaskScope(
+            child: PeekMask(
+              child: AmountMask(masked: false, child: Text(label)),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text(label), findsOneWidget);
+  });
 }

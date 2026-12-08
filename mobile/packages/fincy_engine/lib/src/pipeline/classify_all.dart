@@ -235,56 +235,74 @@ Future<List<ClassInput>> _withGroups(
   List<ClassInput> inputs,
   DateTime nowUtc,
 ) async {
-  final counted = {LedgerClass.spend, LedgerClass.income};
-  final found = findLinkedGroups([
-    for (final i in inputs)
-      if (counted.contains(effectiveClass(i)) &&
-          i.direction != Direction.unknown &&
-          payeeKeyOf(upiId: i.upiId, counterparty: i.counterparty) != null)
-        LinkTxn(
-          id: i.id,
-          amount: i.amount,
-          direction: i.direction,
-          at: i.occurredAt,
-          key: payeeKeyOf(upiId: i.upiId, counterparty: i.counterparty)!,
-        ),
-  ]);
+  final links = <LinkTxn>[];
+  for (final i in inputs) {
+    if (i.direction == Direction.unknown) continue;
+    final cls = effectiveClass(i);
+    if (cls != LedgerClass.spend && cls != LedgerClass.income) continue;
+    final key = payeeKeyOf(upiId: i.upiId, counterparty: i.counterparty);
+    if (key == null) continue;
+    links.add(
+      LinkTxn(
+        id: i.id,
+        amount: i.amount,
+        direction: i.direction,
+        at: i.occurredAt,
+        key: key,
+      ),
+    );
+  }
+  final found = findLinkedGroups(links);
+  final foundKeys = {for (final f in found) f.memberKey};
   final stored = {
     for (final g in await db.select(db.txnGroups).get()) g.memberKey: g,
   };
   final stale = [
     for (final g in stored.values)
-      if (g.status == groupSuggested &&
-          !found.any((f) => f.memberKey == g.memberKey))
-        g.id,
+      if (g.status == groupSuggested && !foundKeys.contains(g.memberKey)) g.id,
   ];
-  await (db.delete(db.txnGroups)..where((g) => g.id.isIn(stale))).go();
-  await (db.delete(
-    db.txnGroupMembers,
-  )..where((m) => m.groupId.isIn(stale))).go();
+  if (stale.isNotEmpty) {
+    await (db.delete(db.txnGroups)..where((g) => g.id.isIn(stale))).go();
+    await (db.delete(
+      db.txnGroupMembers,
+    )..where((m) => m.groupId.isIn(stale))).go();
+  }
+  final known = {for (final g in stored.values) g.memberKey: (g.id, g.status)};
+  final fresh = [
+    for (final g in found)
+      if (!stored.containsKey(g.memberKey)) g,
+  ];
+  if (fresh.isNotEmpty) {
+    await db.batch(
+      (b) => b.insertAll(db.txnGroups, [
+        for (final g in fresh)
+          TxnGroupsCompanion.insert(
+            memberKey: g.memberKey,
+            status: groupSuggested,
+            createdAt: nowUtc,
+          ),
+      ]),
+    );
+    final idOf = {
+      for (final g in await db.select(db.txnGroups).get()) g.memberKey: g.id,
+    };
+    await db.batch(
+      (b) => b.insertAll(db.txnGroupMembers, [
+        for (final g in fresh)
+          for (final txnId in g.memberIds)
+            TxnGroupMembersCompanion.insert(
+              groupId: idOf[g.memberKey]!,
+              txnId: txnId,
+            ),
+      ]),
+    );
+    for (final g in fresh) {
+      known[g.memberKey] = (idOf[g.memberKey]!, groupSuggested);
+    }
+  }
   final marks = <int, GroupMark>{};
   for (final g in found) {
-    final old = stored[g.memberKey];
-    final id =
-        old?.id ??
-        await db
-            .into(db.txnGroups)
-            .insert(
-              TxnGroupsCompanion.insert(
-                memberKey: g.memberKey,
-                status: groupSuggested,
-                createdAt: nowUtc,
-              ),
-            );
-    if (old == null) {
-      await db.batch(
-        (b) => b.insertAll(db.txnGroupMembers, [
-          for (final txnId in g.memberIds)
-            TxnGroupMembersCompanion.insert(groupId: id, txnId: txnId),
-        ]),
-      );
-    }
-    final status = old?.status ?? groupSuggested;
+    final (id, status) = known[g.memberKey]!;
     if (status == groupSeparate) continue;
     for (final txnId in g.memberIds) {
       marks[txnId] = status != groupClubbed
