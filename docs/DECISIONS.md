@@ -138,7 +138,7 @@ Do not record routine implementation choices that the code already makes obvious
 | 111 | 2026-12-09 | Users can create their own spending categories (name, icon, colour) and use them everywhere a category is picked; they stay on the phone | Owner asked for it; PROJECT_OVERVIEW already lists custom categories | Active |
 | 112 | 2026-12-09 | Refines #105. In a linked-payment group the user can include or exclude each payment before clubbing and edit the members of a clubbed group; the Home card, the suggestions list and the group page get a clearer card design | Owner wants control over which payments are clubbed | Active |
 | 113 | 2026-12-09 | Premium can be granted without a store purchase through a server-side complimentary grant (support action, logged in `entitlement_events`), never by a client-side switch; the owner's account gets one for testing | Owner wants the installed test build to be premium; a client bypass would ship in release builds | Active |
-| 114 | 2026-12-09 | Partly supersedes #108 (Simple Icons only). Merchants may use their original full-colour logo on their brand accent background, bundled in the app (never fetched at runtime); first for Blinkit, Swiggy Dineout and District. Legal check before launch | Owner found the one-colour marks for these merchants unlike the real brands | Active |
+| 114 | 2026-12-09 | Partly supersedes #108 (Simple Icons only). Merchants may use their original full-colour logo on their brand accent background, bundled in the app (never fetched at runtime); for every merchant in the directory (Blinkit, Swiggy Dineout and District first). Legal check before launch | Owner found the one-colour marks for these merchants unlike the real brands | Active |
 
 ## Details
 
