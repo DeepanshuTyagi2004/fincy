@@ -521,6 +521,21 @@ void main() {
       expect(passesSafety(card, Paise(10000), 'Rs.100 debited'), isFalse);
     });
 
+    test('"sent you" and "sent ₹N to you" read as credits, not debits', () {
+      final credit = templateWith({'direction': 'credit'});
+      expect(passesSafety(credit, Paise(100), 'A sent ₹1 to you.'), isTrue);
+      expect(passesSafety(credit, Paise(100), 'A sent you ₹1'), isTrue);
+      expect(passesSafety(debit, Paise(100), 'A sent ₹1 to you.'), isFalse);
+      expect(passesSafety(debit, Paise(100), 'Sent ₹1 to Anita'), isTrue);
+    });
+
+    test('a card bill payment wording does not count as a debit verb', () {
+      final card = templateWith({'kind': 'cardPayment'});
+      const text = 'paid ₹5,000 to HDFC Bank credit card. payment successful';
+      expect(passesSafety(card, Paise(500000), text), isTrue);
+      expect(passesSafety(debit, Paise(500000), text), isTrue);
+    });
+
     test('an amount of ₹1 crore or more fails the safety check', () {
       expect(passesSafety(debit, Paise(1000000000), 'Rs. debited'), isFalse);
       expect(passesSafety(debit, Paise(999999999), 'Rs. debited'), isTrue);

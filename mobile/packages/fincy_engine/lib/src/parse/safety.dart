@@ -15,12 +15,18 @@ final _balance = RegExp(
   r'(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d+)?)',
   caseSensitive: false,
 );
+const _amount = r'(?:rs\.?|inr|₹)\s*[\d,]+(?:\.\d+)?';
+
+/// "sent you ₹N" and "sent ₹N to you" are credits; "paid ₹N to X credit card"
+/// is a card bill payment, which a `cardPayment` template reads as a credit.
 final _debitVerb = RegExp(
-  r'\b(?:debited|spent|sent|withdrawn|paid(?! you\b))\b',
+  '\\b(?:debited|spent|withdrawn|sent(?! you\\b)(?!\\s*$_amount to you\\b)'
+  '|paid(?! you\\b)(?!\\s*$_amount to [^\\n]*? credit card))\\b',
   caseSensitive: false,
 );
 final _creditVerb = RegExp(
-  r'\b(?:credited|received|deposited|refund|paid you\b)',
+  '\\b(?:credited|received|deposited|refund|paid you\\b|sent you\\b'
+  '|sent\\s*$_amount to you\\b)',
   caseSensitive: false,
 );
 

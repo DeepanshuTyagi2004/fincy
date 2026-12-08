@@ -155,4 +155,137 @@ void main() {
     }
     expect(await ledger(), hasLength(1));
   });
+
+  group('payment-app notifications that are not a completed payment', () {
+    const gpay = 'com.google.android.apps.nbu.paisa.user';
+    const phonepe = 'com.phonepe.app';
+    const paytm = 'net.one97.paytm';
+    const hdfc = 'com.snapwork.hdfc';
+    final ignored = <String, (String, String, String)>{
+      'otp': (phonepe, 'PhonePe', '482913 is your OTP to pay ₹500'),
+      'bill due title': (
+        gpay,
+        'Due date for Andhra Pradesh electricity',
+        '₹821.00 due on Nov 21, 2026.',
+      ),
+      'collect request': (gpay, '', 'Asha Rao requested ₹200 from you'),
+      'collect request on PhonePe': (
+        phonepe,
+        'Payment request',
+        'Asha Rao requested ₹200 from you',
+      ),
+      'cashback': (
+        phonepe,
+        'Cashback',
+        'You received cashback of ₹50 on your payment',
+      ),
+      'reward credited': (
+        paytm,
+        'Rewards',
+        'Cashback of ₹25 credited to your Paytm wallet',
+      ),
+      'offer': (gpay, 'Offer', 'Get ₹100 off. Sent to you as a reward offer'),
+      'failed': (
+        gpay,
+        'Payment Failed',
+        'Payment of ₹500 to Cafe Mocha failed. Amount will not be deducted.',
+      ),
+      'failed on PhonePe': (
+        phonepe,
+        '',
+        'Payment of ₹500 to Cafe Mocha failed. Money will not be deducted.',
+      ),
+      'pending': (
+        phonepe,
+        'Payment pending',
+        'Your payment of ₹500 to Cafe Mocha is pending',
+      ),
+      'initiated': (
+        phonepe,
+        'Payment initiated',
+        'Payment of ₹500 to Cafe Mocha initiated',
+      ),
+      'processing': (
+        paytm,
+        'Processing',
+        'Your payment of ₹500 to Cafe Mocha is being processed',
+      ),
+      'refund initiated': (
+        gpay,
+        'Refund initiated',
+        'Refund of ₹299.00 from Cafe Mocha initiated. It will be credited in 3-5 days.',
+      ),
+      'balance check': (
+        hdfc,
+        'Balance',
+        'Your available balance is ₹12,000.00',
+      ),
+      'circle without amount': (
+        phonepe,
+        'Payment successful!',
+        'Asha Rao has paid Meera Stores.',
+      ),
+    };
+    for (final e in ignored.entries) {
+      test('${e.key} makes no row', () async {
+        final (package, title, text) = e.value;
+        final report = await engine.ingestNotifications([
+          notificationOf(package: package, title: title, text: text, at: at),
+        ]);
+        expect(report.parsed, 0);
+        expect(await ledger(), isEmpty);
+      });
+    }
+  });
+
+  test('CRED card bill payment is a card payment, not spend', () async {
+    final report = await engine.ingestNotifications([
+      notificationOf(
+        package: 'com.dreamplug.androidapp',
+        title: 'CRED',
+        text: 'paid ₹5,000 to HDFC Bank credit card. payment successful',
+        at: at,
+      ),
+    ]);
+    expect(report.parsed, 1);
+    final entry = (await ledger()).single;
+    expect(entry.amount.value, 500000);
+    expect(entry.counterparty, 'HDFC Bank');
+    expect(entry.method, PaymentMethod.card);
+    expect(entry.ledgerClass, LedgerClass.transfer);
+    expect(await storedTemplateIds(engine), ['cred_notif_card_bill']);
+  });
+
+  test('CRED UPI payment is read', () async {
+    await engine.ingestNotifications([
+      notificationOf(
+        package: 'com.dreamplug.androidapp',
+        title: '',
+        text: '₹650 paid to Cafe Mocha via CRED UPI',
+        at: at,
+      ),
+    ]);
+    final entry = (await ledger()).single;
+    expect(entry.amount.value, 65000);
+    expect(entry.direction, Direction.debit);
+    expect(entry.counterparty, 'Cafe Mocha');
+  });
+
+  test('notification templates never read an SMS or an email', () async {
+    final sms = await engine.ingest([
+      smsOf('Asha Rao sent ₹300 to you.', at, sender: 'VM-PHONEPE'),
+      smsOf('Received ₹50 from Asha Rao on Paytm', at, sender: 'VM-PAYTM'),
+      smsOf('Paid ₹10 to Asha Rao', at, sender: 'AD-HDFCBK'),
+    ]);
+    final mail = await engine.ingestEmails([
+      emailOf(body: 'Asha Rao sent you ₹240.00.', at: at),
+      emailOf(id: 'm2', body: 'Payment of ₹962 to BILLER successful', at: at),
+    ]);
+    expect(sms.parsed + mail.parsed, 0);
+    final ids = await storedTemplateIds(engine);
+    expect(
+      ids.whereType<String>().where((id) => id.contains('_notif_')),
+      isEmpty,
+    );
+  });
 }
