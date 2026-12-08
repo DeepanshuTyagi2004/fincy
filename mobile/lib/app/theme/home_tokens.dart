@@ -56,7 +56,7 @@ abstract final class InsightsTokens {
   static const double detailGlyph = 16;
 
   /// The change-vs-last-month chip: vertical padding and its arrow.
-  static const double changePadV = 2;
+  static const double changePadV = 5;
   static const double changeArrow = 12;
 }
 
