@@ -3755,4 +3755,115 @@ class AppLocalizationsEn extends AppLocalizations {
   String insightsHabitsBadge(int count) {
     return '$count to confirm';
   }
+
+  @override
+  String get habitsTitle => 'Your habits';
+
+  @override
+  String get habitsLoading => 'Looking at your habits';
+
+  @override
+  String get habitsErrorTitle => 'Could not load your habits';
+
+  @override
+  String get habitsErrorMessage =>
+      'Something went wrong on this phone. Try again.';
+
+  @override
+  String get habitsHeatTitle => 'When you spend';
+
+  @override
+  String get habitsHeatRange => 'last 3 months';
+
+  @override
+  String get habitsHeatEmpty => 'No spending in the last 3 months yet.';
+
+  @override
+  String get habitsAxisMorning => '6 am';
+
+  @override
+  String get habitsAxisNoon => 'Noon';
+
+  @override
+  String get habitsAxisEvening => '6 pm';
+
+  @override
+  String get habitsAxisMidnight => '12 am';
+
+  @override
+  String habitsHeatSemantics(String when) {
+    return 'Spending by weekday and time of day. Peak: $when.';
+  }
+
+  @override
+  String habitsPeak(String when, String category) {
+    return 'Peak: $when · mostly $category';
+  }
+
+  @override
+  String habitsPeakWhen(String day, String hours) {
+    return '$day $hours';
+  }
+
+  @override
+  String get habitsSalaryTitle => 'After salary day';
+
+  @override
+  String get habitsSalaryShare =>
+      'of the month goes in the first week after salary';
+
+  @override
+  String get habitsSalaryEmpty => 'Fincy hasn\'t spotted a regular salary yet.';
+
+  @override
+  String habitsSalarySemantics(int percent, String weeks) {
+    return '$percent percent in the first week. $weeks';
+  }
+
+  @override
+  String habitsWeekLabel(int n) {
+    return 'W$n';
+  }
+
+  @override
+  String habitsWeekSemantics(int n, String amount) {
+    return 'Week $n $amount';
+  }
+
+  @override
+  String habitsPatternsConfirm(int count) {
+    return '$count to confirm';
+  }
+
+  @override
+  String get habitsPatternsViewAll => 'View all';
+
+  @override
+  String get habitsPatternsNone => 'Nothing needs your OK right now.';
+
+  @override
+  String habitsYesLabel(String category) {
+    return 'Yes, $category';
+  }
+
+  @override
+  String habitsPerWeek(String orders) {
+    return '$orders× a week';
+  }
+
+  @override
+  String habitsBiggestDayNote(int percent) {
+    return 'Your biggest day: $percent% of your spend';
+  }
+
+  @override
+  String get habitsMedianNote => 'Half your payments are under this';
+
+  @override
+  String habitsPeopleValue(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get habitsPeopleNote => 'Of your spend goes to people, not shops';
 }

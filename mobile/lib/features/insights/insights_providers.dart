@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/format.dart';
 import '../../app/providers.dart';
+import '../../app/theme/habits_tokens.dart';
 import '../../app/theme/insights_tokens.dart';
 import 'compare_periods.dart';
 
@@ -159,3 +160,152 @@ final spendHeatmapProvider = FutureProvider<List<List<Paise>>>((ref) {
         nextIstMidnightUtc(now),
       );
 });
+
+/// The busiest heatmap cell: [weekday] 1 (Monday) to 7, [band] 0 to 11 from
+/// 06:00 IST, and the category that took most of that cell's spend.
+typedef HeatPeak = ({int weekday, int band, String category});
+
+/// Share of the first week in the month after salary, and the average spend
+/// of each of the four weeks, over the completed salary cycles.
+typedef AfterSalary = ({int firstWeekPercent, List<Paise> weeks});
+
+/// Everything the Your habits screen draws from the ledger.
+final class HabitsData {
+  const HabitsData({
+    required this.heat,
+    required this.peak,
+    required this.afterSalary,
+    required this.medianPayment,
+    required this.peoplePercent,
+    required this.biggestDay,
+  });
+
+  /// Spend by weekday (Monday first) and two-hour band, last three months.
+  final List<List<Paise>> heat;
+  final HeatPeak? peak;
+
+  /// Null when Fincy found no regular salary (or nothing was spent after it).
+  final AfterSalary? afterSalary;
+
+  /// Half of the payments are under this. Null with no spend.
+  final Paise? medianPayment;
+
+  /// Share of spend that goes to people, not shops. Null with no spend.
+  final int? peoplePercent;
+
+  /// The weekday (1 to 7) with the most spend and its share of the total.
+  final ({int weekday, int percent})? biggestDay;
+}
+
+/// The habits figures, or null while the ledger is not settled (#95): a
+/// half-read ledger never shows a figure.
+final habitsProvider = FutureProvider<HabitsData?>((ref) async {
+  final settled = await ref.watch(settledProvider.future);
+  if (!settled) return null;
+  final entries = await ref.watch(ledgerProvider.future);
+  return readHabits(ref.watch(engineProvider), entries, ref.watch(nowProvider));
+}, retry: (_, _) => null);
+
+/// Reads the habits for this IST month and the two before it, up to [now].
+Future<HabitsData> readHabits(
+  FincyEngine engine,
+  List<LedgerEntry> entries,
+  DateTime now,
+) async {
+  final from = istMonthStartUtc(now, monthsBack: 2);
+  final heat = await engine.spendHeatmap(from, now);
+  final total = await engine.periodSummary(from, now);
+  final people = await engine.periodSummary(
+    from,
+    now,
+    filters: const InsightFilters(payeeKind: PayeeKind.person),
+  );
+  final spends = [
+    for (final e in entries)
+      if (e.ledgerClass == LedgerClass.spend &&
+          !e.excluded &&
+          !e.occurredAt.isBefore(from) &&
+          e.occurredAt.isBefore(now))
+        e,
+  ];
+  return HabitsData(
+    heat: heat,
+    peak: peakOf(heat, spends),
+    afterSalary: afterSalaryOf(await engine.salaryCycles(nowUtc: now)),
+    medianPayment: _median(spends),
+    peoplePercent: total.spend.value == 0
+        ? null
+        : _percent(people.spend.value, total.spend.value),
+    biggestDay: _biggestDay(heat),
+  );
+}
+
+/// The heatmap band (0 to 11) of an IST hour.
+int _band(int hour) =>
+    ((hour - HabitsTokens.firstBandHour) % Duration.hoursPerDay) ~/
+    HabitsTokens.bandHours;
+
+int _percent(int part, int whole) =>
+    (part * HabitsTokens.percent / whole).round();
+
+HeatPeak? peakOf(List<List<Paise>> heat, List<LedgerEntry> spends) {
+  var best = 0;
+  var weekday = 0;
+  var band = 0;
+  for (var d = 0; d < heat.length; d++) {
+    for (var b = 0; b < heat[d].length; b++) {
+      if (heat[d][b].value > best) {
+        best = heat[d][b].value;
+        weekday = d + 1;
+        band = b;
+      }
+    }
+  }
+  if (best == 0) return null;
+  final byCategory = <String, int>{};
+  for (final e in spends) {
+    final wall = istNow(e.occurredAt);
+    if (wall.weekday == weekday && _band(wall.hour) == band) {
+      byCategory.update(
+        e.category,
+        (v) => v + e.amount.value,
+        ifAbsent: () => e.amount.value,
+      );
+    }
+  }
+  final top = byCategory.entries.reduce((a, b) => b.value > a.value ? b : a);
+  return (weekday: weekday, band: band, category: top.key);
+}
+
+AfterSalary? afterSalaryOf(List<SalaryCycle> cycles) {
+  if (cycles.isEmpty) return null;
+  final sums = List<int>.filled(cycles.first.weekSpend.length, 0);
+  for (final c in cycles) {
+    for (var w = 0; w < sums.length; w++) {
+      sums[w] += c.weekSpend[w].value;
+    }
+  }
+  final total = sums.fold(0, (a, b) => a + b);
+  if (total == 0) return null;
+  return (
+    firstWeekPercent: _percent(sums.first, total),
+    weeks: [for (final s in sums) Paise(s ~/ cycles.length)],
+  );
+}
+
+Paise? _median(List<LedgerEntry> spends) {
+  if (spends.isEmpty) return null;
+  final sorted = [for (final e in spends) e.amount.value]..sort();
+  return Paise(sorted[sorted.length ~/ 2]);
+}
+
+({int weekday, int percent})? _biggestDay(List<List<Paise>> heat) {
+  final days = [for (final row in heat) row.fold(0, (sum, v) => sum + v.value)];
+  final total = days.fold(0, (a, b) => a + b);
+  if (total == 0) return null;
+  var top = 0;
+  for (var d = 1; d < days.length; d++) {
+    if (days[d] > days[top]) top = d;
+  }
+  return (weekday: top + 1, percent: _percent(days[top], total));
+}

@@ -4643,5 +4643,188 @@
         "type": "int"
       }
     }
+  },
+  "habitsTitle": "Your habits",
+  "@habitsTitle": {
+    "description": "Your habits screen title."
+  },
+  "habitsLoading": "Looking at your habits",
+  "@habitsLoading": {
+    "description": "Your habits: loading."
+  },
+  "habitsErrorTitle": "Could not load your habits",
+  "@habitsErrorTitle": {
+    "description": "Your habits: failed to load."
+  },
+  "habitsErrorMessage": "Something went wrong on this phone. Try again.",
+  "@habitsErrorMessage": {
+    "description": "Your habits: failed to load."
+  },
+  "habitsHeatTitle": "When you spend",
+  "@habitsHeatTitle": {
+    "description": "Your habits: heatmap card heading."
+  },
+  "habitsHeatRange": "last 3 months",
+  "@habitsHeatRange": {
+    "description": "Your habits: the heatmap covers this month and the two before."
+  },
+  "habitsHeatEmpty": "No spending in the last 3 months yet.",
+  "@habitsHeatEmpty": {
+    "description": "Your habits: why the heatmap is empty."
+  },
+  "habitsAxisMorning": "6 am",
+  "@habitsAxisMorning": {
+    "description": "Heatmap axis label: first band."
+  },
+  "habitsAxisNoon": "Noon",
+  "@habitsAxisNoon": {
+    "description": "Heatmap axis label."
+  },
+  "habitsAxisEvening": "6 pm",
+  "@habitsAxisEvening": {
+    "description": "Heatmap axis label."
+  },
+  "habitsAxisMidnight": "12 am",
+  "@habitsAxisMidnight": {
+    "description": "Heatmap axis label."
+  },
+  "habitsHeatSemantics": "Spending by weekday and time of day. Peak: {when}.",
+  "@habitsHeatSemantics": {
+    "description": "Screen reader label of the heatmap.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "habitsPeak": "Peak: {when} · mostly {category}",
+  "@habitsPeak": {
+    "description": "Your habits: the busiest weekday and hours, and the category that took most of it.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "habitsPeakWhen": "{day} {hours}",
+  "@habitsPeakWhen": {
+    "description": "A weekday and an hour range, e.g. Friday 8-10pm.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "habitsSalaryTitle": "After salary day",
+  "@habitsSalaryTitle": {
+    "description": "Your habits: after-salary card heading."
+  },
+  "habitsSalaryShare": "of the month goes in the first week after salary",
+  "@habitsSalaryShare": {
+    "description": "Your habits: caption under the first-week percentage."
+  },
+  "habitsSalaryEmpty": "Fincy hasn't spotted a regular salary yet.",
+  "@habitsSalaryEmpty": {
+    "description": "Your habits: no salary found."
+  },
+  "habitsSalarySemantics": "{percent} percent in the first week. {weeks}",
+  "@habitsSalarySemantics": {
+    "description": "Screen reader label of the after-salary card.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "weeks": {
+        "type": "String"
+      }
+    }
+  },
+  "habitsWeekLabel": "W{n}",
+  "@habitsWeekLabel": {
+    "description": "Short name of week n after salary.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "habitsWeekSemantics": "Week {n} {amount}",
+  "@habitsWeekSemantics": {
+    "description": "Screen reader text for one week after salary.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "habitsPatternsConfirm": "{count} to confirm",
+  "@habitsPatternsConfirm": {
+    "description": "Your habits: how many patterns wait for an answer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "habitsPatternsViewAll": "View all",
+  "@habitsPatternsViewAll": {
+    "description": "Your habits: link to every pattern."
+  },
+  "habitsPatternsNone": "Nothing needs your OK right now.",
+  "@habitsPatternsNone": {
+    "description": "Your habits: no pattern waits for an answer."
+  },
+  "habitsYesLabel": "Yes, {category}",
+  "@habitsYesLabel": {
+    "description": "Screen reader label of the button that applies a pattern.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "habitsPerWeek": "{orders}× a week",
+  "@habitsPerWeek": {
+    "description": "Habit tile value: how often, e.g. 4× a week.",
+    "placeholders": {
+      "orders": {
+        "type": "String"
+      }
+    }
+  },
+  "habitsBiggestDayNote": "Your biggest day: {percent}% of your spend",
+  "@habitsBiggestDayNote": {
+    "description": "Habit tile note under the weekday with the most spend.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "habitsMedianNote": "Half your payments are under this",
+  "@habitsMedianNote": {
+    "description": "Habit tile note under the typical payment."
+  },
+  "habitsPeopleValue": "{percent}%",
+  "@habitsPeopleValue": {
+    "description": "Habit tile value: share of spend that goes to people.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "habitsPeopleNote": "Of your spend goes to people, not shops",
+  "@habitsPeopleNote": {
+    "description": "Habit tile note under the share to people."
   }
 }

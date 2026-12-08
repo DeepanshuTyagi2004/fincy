@@ -6247,6 +6247,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} to confirm'**
   String insightsHabitsBadge(int count);
+
+  /// Your habits screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your habits'**
+  String get habitsTitle;
+
+  /// Your habits: loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking at your habits'**
+  String get habitsLoading;
+
+  /// Your habits: failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your habits'**
+  String get habitsErrorTitle;
+
+  /// Your habits: failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on this phone. Try again.'**
+  String get habitsErrorMessage;
+
+  /// Your habits: heatmap card heading.
+  ///
+  /// In en, this message translates to:
+  /// **'When you spend'**
+  String get habitsHeatTitle;
+
+  /// Your habits: the heatmap covers this month and the two before.
+  ///
+  /// In en, this message translates to:
+  /// **'last 3 months'**
+  String get habitsHeatRange;
+
+  /// Your habits: why the heatmap is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No spending in the last 3 months yet.'**
+  String get habitsHeatEmpty;
+
+  /// Heatmap axis label: first band.
+  ///
+  /// In en, this message translates to:
+  /// **'6 am'**
+  String get habitsAxisMorning;
+
+  /// Heatmap axis label.
+  ///
+  /// In en, this message translates to:
+  /// **'Noon'**
+  String get habitsAxisNoon;
+
+  /// Heatmap axis label.
+  ///
+  /// In en, this message translates to:
+  /// **'6 pm'**
+  String get habitsAxisEvening;
+
+  /// Heatmap axis label.
+  ///
+  /// In en, this message translates to:
+  /// **'12 am'**
+  String get habitsAxisMidnight;
+
+  /// Screen reader label of the heatmap.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending by weekday and time of day. Peak: {when}.'**
+  String habitsHeatSemantics(String when);
+
+  /// Your habits: the busiest weekday and hours, and the category that took most of it.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak: {when} · mostly {category}'**
+  String habitsPeak(String when, String category);
+
+  /// A weekday and an hour range, e.g. Friday 8-10pm.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {hours}'**
+  String habitsPeakWhen(String day, String hours);
+
+  /// Your habits: after-salary card heading.
+  ///
+  /// In en, this message translates to:
+  /// **'After salary day'**
+  String get habitsSalaryTitle;
+
+  /// Your habits: caption under the first-week percentage.
+  ///
+  /// In en, this message translates to:
+  /// **'of the month goes in the first week after salary'**
+  String get habitsSalaryShare;
+
+  /// Your habits: no salary found.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy hasn\'t spotted a regular salary yet.'**
+  String get habitsSalaryEmpty;
+
+  /// Screen reader label of the after-salary card.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} percent in the first week. {weeks}'**
+  String habitsSalarySemantics(int percent, String weeks);
+
+  /// Short name of week n after salary.
+  ///
+  /// In en, this message translates to:
+  /// **'W{n}'**
+  String habitsWeekLabel(int n);
+
+  /// Screen reader text for one week after salary.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {n} {amount}'**
+  String habitsWeekSemantics(int n, String amount);
+
+  /// Your habits: how many patterns wait for an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to confirm'**
+  String habitsPatternsConfirm(int count);
+
+  /// Your habits: link to every pattern.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get habitsPatternsViewAll;
+
+  /// Your habits: no pattern waits for an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs your OK right now.'**
+  String get habitsPatternsNone;
+
+  /// Screen reader label of the button that applies a pattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, {category}'**
+  String habitsYesLabel(String category);
+
+  /// Habit tile value: how often, e.g. 4× a week.
+  ///
+  /// In en, this message translates to:
+  /// **'{orders}× a week'**
+  String habitsPerWeek(String orders);
+
+  /// Habit tile note under the weekday with the most spend.
+  ///
+  /// In en, this message translates to:
+  /// **'Your biggest day: {percent}% of your spend'**
+  String habitsBiggestDayNote(int percent);
+
+  /// Habit tile note under the typical payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Half your payments are under this'**
+  String get habitsMedianNote;
+
+  /// Habit tile value: share of spend that goes to people.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String habitsPeopleValue(int percent);
+
+  /// Habit tile note under the share to people.
+  ///
+  /// In en, this message translates to:
+  /// **'Of your spend goes to people, not shops'**
+  String get habitsPeopleNote;
 }
 
 class _AppLocalizationsDelegate
