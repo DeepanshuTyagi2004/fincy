@@ -69,6 +69,7 @@ export async function cleanupDeletedAccount(em: EntityManager, userId: string): 
   await run('delete from referral_redemptions where referrer_id = ?');
   await run('update users set referral_code = null, updated_at = now() where id = ?');
   await run('delete from entitlements where user_id = ?');
+  await run('delete from comp_grants where user_id = ?');
   // Sessions and devices are revoked by auth; here they are erased, since a device id and attestation key are re-linkable.
   await run('delete from refresh_tokens where user_id = ?');
   await run('delete from security_events where user_id = ?');

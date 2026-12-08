@@ -15,6 +15,7 @@ import {
   SplitTicketSchema,
 } from '../modules/splits/splits.entity.js';
 import {
+  CompGrantSchema,
   EntitlementEventSchema,
   EntitlementSchema,
   StoreNotificationSchema,
@@ -49,6 +50,7 @@ export const entities = [
   EntitlementSchema,
   StoreNotificationSchema,
   EntitlementEventSchema,
+  CompGrantSchema,
 ];
 
 export async function createOrm(config: Pick<Config, 'DATABASE_URL'>, extraEntities: typeof entities = []) {

@@ -450,10 +450,13 @@ void main() {
       });
     }
 
-    shellTest('no warning for Free or a referral Premium', (tester) async {
+    shellTest('no warning for Free, a referral or a comp Premium', (
+      tester,
+    ) async {
       for (final e in [
         Entitlement.free,
         const Entitlement(premium: true, source: 'referral'),
+        const Entitlement(premium: true, source: 'comp'),
       ]) {
         final rig = ProfileRig(FakeApi());
         final engine = await openEngine(tester);

@@ -14,7 +14,8 @@ export type EntitlementState = (typeof ENTITLEMENT_STATES)[number];
 export const PLATFORMS = ['google', 'apple'] as const;
 export type StorePlatform = (typeof PLATFORMS)[number];
 
-export const ENTITLEMENT_SOURCES = ['store', 'referral'] as const;
+/** `comp`: a complimentary grant made by support from the CLI (DECISIONS #113). */
+export const ENTITLEMENT_SOURCES = ['store', 'referral', 'comp'] as const;
 export type EntitlementSource = (typeof ENTITLEMENT_SOURCES)[number];
 
 export const ENVIRONMENTS = ['production', 'sandbox'] as const;
