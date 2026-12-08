@@ -9,6 +9,7 @@ const ledgerCsvHeader = [
   'Date (IST)',
   'Time (IST)',
   'Type',
+  'Direction',
   'Amount (INR)',
   'Category',
   'Payee',
@@ -16,10 +17,13 @@ const ledgerCsvHeader = [
   'Bank',
   'Account (last 4)',
   'Method',
+  'Linked group',
 ];
 
 /// The ledger as CSV (RFC 4180, CRLF line ends): one row per transaction,
-/// amounts in rupees with two decimals (from integer paise, never floats),
+/// each with its own amount and direction as on the bank statement (see
+/// [withOwnAmounts]; a clubbed group's net is not exported), and a "Linked
+/// group" cell with the group id and status or blank. Amounts in rupees with two decimals (from integer paise, never floats),
 /// dates and times as IST wall clock. A cell that starts with `=`, `+`, `-`,
 /// `@`, a tab or a return is prefixed with an apostrophe, so a payee read
 /// from an SMS cannot run as a spreadsheet formula.
@@ -39,13 +43,21 @@ List<String> _row(LedgerEntry e) {
     '${ist.year}-${two(ist.month)}-${two(ist.day)}',
     '${two(ist.hour)}:${two(ist.minute)}',
     // The class decides, so a self-transfer or a guess held in review is not
-    // labelled as money spent or received.
-    switch (e.ledgerClass) {
-      LedgerClass.spend => 'Spent',
-      LedgerClass.income => 'Received',
-      LedgerClass.transfer => 'Transfer',
-      LedgerClass.needsReview => 'Needs review',
-      LedgerClass.grouped => 'Linked',
+    // labelled as money spent or received. Every payment in a clubbed group,
+    // its anchor too, is "Linked": the anchor's class is the group's net.
+    e.groupStatus == GroupStatus.clubbed
+        ? 'Linked'
+        : switch (e.ledgerClass) {
+            LedgerClass.spend => 'Spent',
+            LedgerClass.income => 'Received',
+            LedgerClass.transfer => 'Transfer',
+            LedgerClass.needsReview => 'Needs review',
+            LedgerClass.grouped => 'Linked',
+          },
+    switch (e.direction) {
+      Direction.debit => 'Debit',
+      Direction.credit => 'Credit',
+      Direction.unknown => 'Unknown',
     },
     '${paise ~/ 100}.${two(paise % 100)}',
     e.category,
@@ -54,7 +66,27 @@ List<String> _row(LedgerEntry e) {
     e.bank,
     e.accountLast4 ?? '',
     e.method.name,
+    e.groupId == null ? '' : '${e.groupId} ${e.groupStatus!.name}',
   ];
+}
+
+/// [entries] with each clubbed group's anchor swapped for its own amount and
+/// direction: the ledger shows the anchor as the group's net, a bank
+/// statement does not. [groupOf] reads one group with its payments.
+Future<List<LedgerEntry>> withOwnAmounts(
+  List<LedgerEntry> entries,
+  Future<LinkSuggestion?> Function(int id) groupOf,
+) async {
+  final own = <int, LedgerEntry>{};
+  for (final id in {
+    for (final e in entries)
+      if (e.groupStatus == GroupStatus.clubbed) e.groupId!,
+  }) {
+    for (final m in (await groupOf(id))?.members ?? const <LedgerEntry>[]) {
+      own[m.id] = m;
+    }
+  }
+  return [for (final e in entries) own[e.id] ?? e];
 }
 
 String _cell(String v) {
