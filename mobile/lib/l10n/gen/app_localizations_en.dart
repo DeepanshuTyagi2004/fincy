@@ -4142,9 +4142,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emailUnlinkConfirm => 'Unlink';
 
   @override
-  String get emailUnlinkFailed => 'Could not unlink Gmail. Try again.';
-
-  @override
   String patternGoesTo(String category) {
     return 'Goes to $category';
   }

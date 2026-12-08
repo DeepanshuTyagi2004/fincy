@@ -6854,12 +6854,6 @@ abstract class AppLocalizations {
   /// **'Unlink'**
   String get emailUnlinkConfirm;
 
-  /// Settings: unlinking failed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not unlink Gmail. Try again.'**
-  String get emailUnlinkFailed;
-
   /// Pattern card: the category its payments get.
   ///
   /// In en, this message translates to:

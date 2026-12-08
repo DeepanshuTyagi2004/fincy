@@ -5213,10 +5213,6 @@
   "@emailUnlinkConfirm": {
     "description": "Settings: confirm button of the unlink sheet."
   },
-  "emailUnlinkFailed": "Could not unlink Gmail. Try again.",
-  "@emailUnlinkFailed": {
-    "description": "Settings: unlinking failed."
-  },
   "patternGoesTo": "Goes to {category}",
   "@patternGoesTo": {
     "description": "Pattern card: the category its payments get.",
