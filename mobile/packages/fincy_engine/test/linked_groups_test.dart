@@ -464,6 +464,160 @@ void main() {
       expect(await engine.groupDetail(id), isNotNull);
     });
 
+    group('include and exclude (#112)', () {
+      Future<(List<int>, int)> clubbedPair() async {
+        final ids = await ownerExample();
+        await engine.reclassify();
+        final id = (await suggestions()).single.id;
+        await engine.clubGroup(id, memberTxnIds: {ids[0], ids[1]});
+        return (ids, id);
+      }
+
+      test('club only the chosen payments; the rest counts normally', () async {
+        final (ids, id) = await clubbedPair();
+        final summary = await december();
+        // +2000 and -600 net to 1400 in; the other +600 counts on its own.
+        expect(summary.income, const Paise(200000));
+        expect(summary.spend, const Paise(0));
+        final anchor = await entry(ids[0]);
+        expect(anchor.amount, const Paise(140000));
+        expect(anchor.groupRole, GroupRole.anchor);
+        expect((await entry(ids[1])).ledgerClass, LedgerClass.grouped);
+        final left = await entry(ids[2]);
+        expect(left.ledgerClass, LedgerClass.income);
+        expect(left.groupId, isNull);
+        final detail = (await engine.groupDetail(id))!;
+        expect([for (final m in detail.members) m.id], [ids[0], ids[1]]);
+        expect(detail.net, const Paise(140000));
+        expect(await suggestions(), isEmpty);
+      });
+
+      test('the chosen set survives reclassify, not re-suggested', () async {
+        final (ids, id) = await clubbedPair();
+        await engine.reclassify();
+        await engine.reclassify();
+        expect(await suggestions(), isEmpty);
+        expect((await december()).income, const Paise(200000));
+        expect((await entry(ids[0])).groupId, id);
+        expect((await entry(ids[2])).groupId, isNull);
+      });
+
+      test('a later payment with the same person is not suggested', () async {
+        await clubbedPair();
+        await add(50, ist(2026, 12, 6, 10), direction: 'credit');
+        await engine.reclassify();
+        expect(await suggestions(), isEmpty);
+      });
+
+      test('club validates the chosen set', () async {
+        final ids = await ownerExample();
+        await engine.reclassify();
+        final id = (await suggestions()).single.id;
+        expect(
+          () => engine.clubGroup(id, memberTxnIds: {ids[0]}),
+          throwsArgumentError,
+        );
+        expect(
+          () => engine.clubGroup(id, memberTxnIds: {ids[0], 999}),
+          throwsArgumentError,
+        );
+        expect(
+          () => engine.clubGroup(99, memberTxnIds: {1, 2}),
+          throwsArgumentError,
+        );
+        expect((await suggestions()).single.id, id);
+      });
+
+      test('a chosen set replaces an answered group with its set', () async {
+        final ids = await ownerExample();
+        await engine.setExcluded(ids[2], excluded: true);
+        final old = (await suggestions()).single.id;
+        await engine.keepSeparate(old);
+        await engine.setExcluded(ids[2], excluded: false);
+        final fresh = (await suggestions()).single.id;
+        await engine.clubGroup(fresh, memberTxnIds: {ids[0], ids[1]});
+        expect(await engine.groupDetail(old), isNull);
+        expect((await entry(ids[0])).groupId, fresh);
+      });
+
+      test('edit adds a payment and recomputes the net', () async {
+        final (ids, id) = await clubbedPair();
+        await engine.editGroup(id, memberTxnIds: ids.toSet());
+        final anchor = await entry(ids[0]);
+        expect(anchor.amount, const Paise(200000));
+        expect((await entry(ids[2])).ledgerClass, LedgerClass.grouped);
+        expect((await december()).income, const Paise(200000));
+      });
+
+      test('edit removes a payment; one direction is fine', () async {
+        final ids = await ownerExample();
+        await engine.reclassify();
+        final id = (await suggestions()).single.id;
+        await engine.clubGroup(id);
+        await engine.editGroup(id, memberTxnIds: {ids[0], ids[2]});
+        final anchor = await entry(ids[0]);
+        expect(anchor.amount, const Paise(260000));
+        expect(anchor.direction, Direction.credit);
+        final out = await entry(ids[1]);
+        expect(out.ledgerClass, LedgerClass.spend);
+        expect(out.groupId, isNull);
+        final summary = await december();
+        expect(summary.income, const Paise(260000));
+        expect(summary.spend, const Paise(60000));
+      });
+
+      test('removing down to one payment unclubs', () async {
+        final (ids, id) = await clubbedPair();
+        await engine.editGroup(id, memberTxnIds: {ids[0]});
+        final summary = await december();
+        expect(summary.income, const Paise(260000));
+        expect(summary.spend, const Paise(60000));
+        // Counted on their own again; the group is kept as answered, and the
+        // full set the owner first saw is offered anew.
+        expect((await entry(ids[0])).groupStatus, GroupStatus.suggested);
+        expect((await suggestions()).single.id, isNot(id));
+        await engine.reclassify();
+        expect(await suggestions(), hasLength(1));
+        expect(await engine.groupDetail(id), isNotNull);
+      });
+
+      test('edit validates', () async {
+        final (ids, id) = await clubbedPair();
+        expect(
+          () => engine.editGroup(id, memberTxnIds: {ids[0], 999}),
+          throwsArgumentError,
+        );
+        expect(
+          () => engine.editGroup(99, memberTxnIds: ids.toSet()),
+          throwsArgumentError,
+        );
+        await engine.unclub(id);
+        expect(
+          () => engine.editGroup(id, memberTxnIds: ids.toSet()),
+          throwsArgumentError,
+        );
+      });
+
+      test('candidates: same person within 7 days, not in a club', () async {
+        final (ids, id) = await clubbedPair();
+        final near = await add(70, ist(2026, 12, 10, 10));
+        await add(70, ist(2026, 12, 20, 10));
+        await add(70, ist(2026, 12, 4, 11), who: 'OTHER ONE');
+        final taken = await add(90, ist(2026, 12, 8, 10), who: 'ZED');
+        await add(90, ist(2026, 12, 8, 11), who: 'ZED', direction: 'credit');
+        await engine.reclassify();
+        await engine.clubGroup((await suggestions()).single.id);
+        final candidates = await engine.groupCandidates(id);
+        expect([for (final c in candidates) c.id], [ids[2], near]);
+        expect(candidates.first.amount, const Paise(60000));
+        expect(
+          candidates.every((c) => c.id != taken && c.groupId == null),
+          isTrue,
+        );
+        expect(await engine.groupCandidates(99), isEmpty);
+      });
+    });
+
     test(
       'an answered group survives its payment leaving and returning',
       () async {
