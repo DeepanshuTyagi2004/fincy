@@ -54,7 +54,8 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] **Pattern or transfer detector:** pure and deterministic; covered by two synthetic users (one it must fire for, one it must not); a pattern's decision stays in `pattern_candidates`; account digits compared by suffix; the user's decision beats the rule.
 - [ ] Engine behaviour changes were checked against the full app suite as well as the engine suite.
 
-## Scan to pay (`GOOGLE_PLAY_COMPLIANCE.md` §3.2, `SECURITY.md` §8)
+## Scan to pay (`GOOGLE_PLAY_COMPLIANCE.md` §3.2, `SECURITY.md` §8): only when re-enabled
+Scan to pay is switched off (#92, #94). Check the items below only if you turn it on again. While it is off, check that no scan entry point is reachable and that the merged release manifest has no `CAMERA`, camera `uses-feature`, `ScanWidgetProvider`, `ScanTileService` or `android.app.shortcuts`.
 - [ ] **Lock path:** the scan route is the only route open while locked, shows no financial data, and every way out while locked lands on `/lock` (never Home).
 - [ ] **QR parsing:** tampered QRs are rejected (repeated keys, odd key names, a fragment, control characters, userinfo, bad or missing CRC or TLV length); a scanned UPI URI is forwarded as scanned and a Bharat QR is converted to a `upi://pay` URI from its parsed fields; the payee name is never taken from anything but the parsed QR.
 - [ ] **Hand-off:** only `upi://` leaves the app, guarded on the native side (Android and iOS), not only in Dart.

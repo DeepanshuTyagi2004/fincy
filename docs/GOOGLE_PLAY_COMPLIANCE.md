@@ -106,7 +106,7 @@ Every app on Play must complete Play Console > App content > Financial features,
 | Need | Approach | Play status |
 |---|---|---|
 | Read payment app notifications | `NotificationListenerService`, user-granted in system settings, allowlisted packages only | No Play declaration form found (2026-12-05). The User Data policy (disclosure and consent) applies. Android 15+ hides OTP notifications from ordinary listeners, which suits Fincy since it never wants OTPs. |
-| Open UPI apps for settle-up (`DECISIONS.md` #22) | `<queries>` element with a `upi://pay` intent signature | Do **not** use `QUERY_ALL_PACKAGES`. It is a high-risk permission that needs its own declaration, and Play requires the narrower `<queries>` route when it works. |
+| Open UPI apps (`DECISIONS.md` #22; settle-up no longer uses it since #93, kept for Scan to pay if it is turned on again) | `<queries>` element with a `upi://pay` intent signature | Do **not** use `QUERY_ALL_PACKAGES`. It is a high-risk permission that needs its own declaration, and Play requires the narrower `<queries>` route when it works. |
 | Popups over other apps | `SYSTEM_ALERT_WINDOW` | Deferred (`DECISIONS.md` #23). Check its policy before adopting. |
 | Background drain | WorkManager | No special permission. Avoid foreground services unless needed; foreground service types have their own Play declarations. |
 | Accessibility services | Not used | Never use them to read other apps' screens. That is a policy violation (REVIEW_CHECKLIST.md). |
@@ -122,15 +122,17 @@ Every app on Play must complete Play Console > App content > Financial features,
 | `local_auth` | Optional app lock (biometric, device PIN fallback) | Nothing leaves the device | `USE_BIOMETRIC` |
 | `sms_autofill` | The SIM phone-number hint only | The user picks a number in the system sheet | None. It is not used to read SMS, so no `READ_SMS` or `RECEIVE_SMS` is added for OTP: Firebase reads its own code through the system SMS Retriever |
 | `permission_handler` | The notifications prompt only | None | `POST_NOTIFICATIONS` (Android 13+) |
-| Scan to pay (own code, decision #89) | Camera reads a UPI QR on screen; images are never stored or sent | None | `CAMERA`, with `uses-feature camera required=false` (section 3.2) |
-| `mobile_scanner` (bundled Google ML Kit barcode model) | Reads the QR on the phone | No image, no scanned text. The SDK sends diagnostics to Google over HTTPS: device information, application information, per-installation identifiers, performance metrics, API configuration, error codes | `CAMERA` (above) |
+| Scan to pay (own code, decision #89; switched off 2026-12-08, #92 and #94) | Off: nothing runs. If turned on again, the camera reads a UPI QR on screen; images are never stored or sent | None | None while off (`CAMERA` is stripped from the manifest). If turned on again: `CAMERA`, with `uses-feature camera required=false` (section 3.2) |
+| `mobile_scanner` (bundled Google ML Kit barcode model; linked but never run while Scan to pay is off) | Reads the QR on the phone | No image, no scanned text. The SDK sends diagnostics to Google over HTTPS: device information, application information, per-installation identifiers, performance metrics, API configuration, error codes | `CAMERA` (above) |
 | `image_picker` (Android system photo picker) | Gallery route: one picture the user picks | Only that file, read on the phone and deleted after; nothing is sent | None |
 
 **Merged manifest (read 2026-12-06, milestone 2 build):** `ACCESS_NETWORK_STATE`, `INTERNET`, `POST_NOTIFICATIONS`, `READ_SMS` (milestone 1), `USE_BIOMETRIC`, `USE_FINGERPRINT`, `com.android.vending.BILLING`, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (AndroidX), `READ_GSERVICES` (Google Play services) and `com.truecaller...read_account_state` (Truecaller SDK). `RECEIVE_SMS` is not declared yet (live ingestion is not built); there is no phone, call-log or contacts permission. `permission_handler_android` is pinned to 13.0.1 (see `COMMON_FOOTSHOTS.md`). The paywall lists only features that are built (history, trends, per-category budgets, recurring, unlimited splits), so the store listing must not claim more.
 
 None of these SDKs receives SMS-derived data. Before the first release: add the sign-in data (phone number, name, email, ID tokens, device id) to the privacy policy and the Data safety form (collected; used for account management; encrypted in transit), and re-check the Truecaller and Firebase terms (#64).
 
-### 3.2 Scan to pay: camera (added 2026-12-08, `DECISIONS.md` #89)
+### 3.2 Scan to pay: camera (added 2026-12-08, `DECISIONS.md` #89; switched off, #92 and #94)
+
+**Status (2026-12-08):** Scan to pay is switched off. The release manifest has no `CAMERA` permission (stripped with `tools:node="remove"`), no camera `uses-feature`, no widget, tile or shortcut, and the app never asks for the camera. The ML Kit barcode code stays linked through `mobile_scanner` but never runs while the switch is off. Note for the Data safety form: because the ML Kit code never runs, it sends no diagnostics while the feature is off; re-check this before filling the form, and treat the rest of this section as the plan for turning the feature on again.
 
 - **Permission:** `CAMERA`, with `<uses-feature android:name="android.hardware.camera" android:required="false"/>` so Play does not hide Fincy from devices without a camera. Camera is not a restricted permission and needs no declaration form, but the User Data policy applies.
 - **Purpose:** the camera reads a UPI QR code on screen so Fincy can open the user's UPI app and remember who was paid. Nothing else uses it.
@@ -157,7 +159,7 @@ Before the first submission, and again before any release that changes how SMS d
 - [ ] Sign-in SDKs (section 3.1) listed in the privacy policy and the Data safety form; merged manifest read once (`./gradlew :app:processReleaseManifest`) to confirm only `READ_SMS`, `RECEIVE_SMS` (once live ingestion exists), `POST_NOTIFICATIONS` and `USE_BIOMETRIC` come from our config and the SDK permissions listed in section 3.1 and no unexpected phone or call-log permission is merged in.
 - [ ] Every SDK in the build checked: no SMS-derived data reaches analytics, crash reporting or ads SDKs, and no SDK resells data.
 - [ ] Notification listener allowlist contains no SMS apps.
-- [ ] Scan to pay (section 3.2): `CAMERA` is requested only when the scanner first opens (never at onboarding); `uses-feature camera required=false`; no storage or media permission merged; Data safety and privacy policy say images never leave the phone; only `upi://` is handed over.
+- [ ] Scan to pay is switched off (#94): the merged release manifest has no `CAMERA`, no camera `uses-feature`, no `ScanWidgetProvider`, no `ScanTileService` and no `android.app.shortcuts`. Only if it is turned on again (section 3.2): `CAMERA` is requested only when the scanner first opens (never at onboarding); `uses-feature camera required=false`; no storage or media permission merged; Data safety and privacy policy say images never leave the phone; only `upi://` is handed over.
 - [ ] No `QUERY_ALL_PACKAGES`; UPI apps found through `<queries>`.
 - [ ] Submitted to an internal or closed testing track first, with weeks of slack before launch.
 

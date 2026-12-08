@@ -34,7 +34,7 @@ Shared spending is common (flatmates, trips, group dinners), but bill-splitting 
 
 - **Full bill-splitting functionality**, in the style of Splitwise: groups, shared expenses, who owes whom, running balances and settle-ups.
 - **Works with people who do not use Fincy yet.** Users can split with other Fincy users, or keep adding splits with someone who has not joined. That person is identified by phone number, and the splits attach to them when they join. (If a legal check finds that storing a non-user's number is not allowed, people will need to join first; see `DECISIONS.md` #25.)
-- **Settle-up without Fincy handling money.** Fincy can open the user's UPI app with the amount filled in, and the user pays there. The user can also record a settlement they have already made themselves.
+- **Settle-up without Fincy handling money.** The user records a settlement they made themselves, outside Fincy. Fincy does not open a UPI app or start a payment (#93).
 - **Little manual entry.** Fincy infers splits from the user's patterns, for example a payment that recurs with the same flatmates, or money received back from the same people after a group payment. When it needs the user, it asks for the minimum input through whichever surface gives the best experience in that moment: a notification, a home-screen widget, or an in-app prompt.
 
 ### Analytics and insight
@@ -49,8 +49,8 @@ Shared spending is common (flatmates, trips, group dinners), but bill-splitting 
 
 ## What Fincy does not do
 
-- It does not make, intercept, route or modify payments. (Settle-up only opens the user's own UPI app with the amount filled in.)
-- It does not add a required step to the user's payment journey, or interrupt it. By default Fincy observes a payment only after it has happened. The optional "Scan to pay" (#89) scans a UPI QR and hands the payment to the user's own UPI app; using it is the user's choice.
+- It does not make, intercept, route or modify payments. (Settle-up is a manual record only.)
+- It does not add a required step to the user's payment journey, or interrupt it. Fincy observes a payment only after it has happened. The optional "Scan to pay" (#89) is switched off (#92, #94): UPI apps refuse payments that another app starts, and Fincy will not ask for a second scan.
 - It does not replace UPI apps or require users to change banks or accounts.
 - It does not make manual entry the normal workflow.
 - It does not collect OTPs, UPI PINs, passwords or unrelated personal messages.
@@ -74,7 +74,7 @@ Individuals in India who pay digitally (UPI, cards, net banking) and want to und
 4. User corrections are authoritative.
 5. Any learning shared across users (including the UPI ID category registry) is opt-in and never exposes an individual's transactions.
 6. Build a reliable, maintainable foundation before scaling.
-7. Fincy is a minimal background analyser. It never interferes with the payment journey or makes a step mandatory. Optional features that touch payment time, such as "Scan to pay" (#89), must be at least as fast as the user's UPI app and never hold, route or alter the payment.
+7. Fincy is a minimal background analyser. It never interferes with the payment journey or makes a step mandatory. Features that touch payment time are not offered (#92): "Scan to pay" (#89) is switched off. If one is ever added, it must be at least as fast as the user's UPI app and never hold, route or alter the payment.
 8. When Fincy needs the user, it asks for the least input possible, at a moment and on a surface that does not get in the way.
 
 ## Current status

@@ -168,3 +168,8 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 
 - **Trap:** a test file that builds a widget with `const X()` and imports its file can zero the const constructor lines of every class in that file in the merged lcov, failing the 100% gate (four lines in `settings_extra_pages.dart`).
 - **Fix:** test a Settings section through the router (`pumpFlow`, then `go(Routes.settingsOf(...))`) like the other settings tests, not by pumping the section directly.
+
+## UPI intents from another app are refused (2026-12-08)
+
+- **Trap:** a `upi://pay` intent that Fincy sends is refused by the UPI app for P2P payments and for payments to non-verified merchants (NPCI circular OC-76A, in force since 2024-04-01). The owner saw this on a device with several UPI apps. The hand-off cannot be fixed on Fincy's side.
+- **Fix:** Fincy starts no payment (#92, #93). Scan to pay is switched off and Settle up is a manual record. Categories come only from sources that add no step to the payment (`docs/research/2026-12-08-payment-categorisation-strategy.md`).
