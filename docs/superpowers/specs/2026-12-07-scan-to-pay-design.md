@@ -23,7 +23,7 @@ It must be optional and as fast as opening a UPI app's own scanner. Passive SMS 
 3. Make the scanner reachable in one gesture:
    - an app shortcut (long-press the icon),
    - a Quick Settings tile,
-   - a separate launcher entry ("Fincy Scan") that phone settings can bind.
+   - a home-screen widget with a scan button (#90 dropped the separate "Fincy Scan" launcher entry).
      - Samsung: Settings > Advanced features > Side button > Double press > Open app.
      - Nothing: double press power, which can open any app or app shortcut.
    - On iPhone: an App Intent for the Action button, Back Tap, Control Center and Siri.
@@ -93,7 +93,8 @@ It must be optional and as fast as opening a UPI app's own scanner. Passive SMS 
   - Home gets a "Scan to pay" action in the chooser card.
   - A static app shortcut is `fincy://scan`.
   - A `TileService` provides the Quick Settings tile.
-  - An `activity-alias` named "Fincy Scan" with its own launcher icon opens the scanner directly, for side-key binding.
+  - A native `AppWidgetProvider` home-screen widget ("Scan to pay", teal, no periodic updates) starts `MainActivity` with the tile's scan marker through an immutable explicit `PendingIntent`.
+  - Decision #90 (2026-12-08, partly supersedes #89): there is no separate "Fincy Scan" launcher alias or icon. The scanner is reached from inside Fincy, the widget, the tile and the long-press shortcut. Samsung (One UI 7+): Settings > Advanced features > Side button > Double press > Open app > Fincy > gear > Scan to pay uses the static shortcut; One UI 6 or older opens Fincy only.
   - Cold start goes straight to the scan route.
 - **iOS:**
   - An `AppIntent` "Scan to pay" opens the app on the scan route.

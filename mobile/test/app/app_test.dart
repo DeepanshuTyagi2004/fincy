@@ -151,7 +151,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('a cold start from a Fincy Scan entry opens the scan route, '
+  testWidgets('a cold start from a scan entry opens the scan route, '
       'never Home, and ignores a failing host', (tester) async {
     await _signIn(keys);
     await markOnboarded(keys);
@@ -169,7 +169,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('a cold start from a Fincy Scan entry opens the scan route '
+  testWidgets('a cold start from a scan entry opens the scan route '
       'behind the app lock', (tester) async {
     await _signIn(keys);
     await markOnboarded(keys);

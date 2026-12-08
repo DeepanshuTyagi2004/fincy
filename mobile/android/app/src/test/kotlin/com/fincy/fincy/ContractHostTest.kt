@@ -91,7 +91,7 @@ class ContractHostTest {
 
     @Test
     fun `the launch route is read once`() {
-        route.capture(null, "fincy://scan", false)
+        route.capture("fincy://scan", false)
         val h = host()
         assertEquals("/scan", h.consumeLaunchRoute())
         assertNull(h.consumeLaunchRoute())

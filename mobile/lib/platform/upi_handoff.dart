@@ -1,7 +1,7 @@
 import 'contract.g.dart';
 
 /// Opens a `upi://pay` URI in the phone's UPI app, and reads the launch route
-/// of the "Fincy Scan" entry points. Over the Pigeon host; tests use a fake.
+/// of the scan entry points. Over the Pigeon host; tests use a fake.
 class UpiHandoff {
   UpiHandoff(this._host);
 

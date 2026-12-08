@@ -5329,7 +5329,7 @@ abstract class AppLocalizations {
   /// Gesture guide steps for Samsung phones.
   ///
   /// In en, this message translates to:
-  /// **'Settings › Advanced features › Side button › Double press › Open app › Fincy Scan.'**
+  /// **'Settings › Advanced features › Side button › Double press › Open app › Fincy › tap the gear › Scan to pay. (One UI 6 or older: it opens Fincy, and the scanner is one tap from Home.)'**
   String get guideSamsungBody;
 
   /// Gesture guide section title.
@@ -5341,7 +5341,7 @@ abstract class AppLocalizations {
   /// Gesture guide steps for Nothing phones.
   ///
   /// In en, this message translates to:
-  /// **'Settings › System › Gestures › Double press power button › Fincy Scan.'**
+  /// **'Settings › System › Gestures › Double press power button › App shortcut › Scan to pay.'**
   String get guideNothingBody;
 
   /// Gesture guide section title.
@@ -5353,20 +5353,44 @@ abstract class AppLocalizations {
   /// Gesture guide steps for Pixel phones.
   ///
   /// In en, this message translates to:
-  /// **'On a Pixel, double press of the power button can only open the camera or your wallet, so Fincy cannot use it. Add the Fincy Scan tile to Quick Settings, or long-press the Fincy icon and tap Scan to pay.'**
+  /// **'On a Pixel, double press of the power button can only open the camera or your wallet, so Fincy cannot use it. Use the Quick Settings tile or the Fincy home-screen widget instead.'**
   String get guidePixelBody;
 
   /// Gesture guide section title.
   ///
   /// In en, this message translates to:
-  /// **'Other Android phones'**
-  String get guideAndroidTitle;
+  /// **'Add the Fincy scan widget'**
+  String get guideWidgetTitle;
 
-  /// Gesture guide steps for other Android phones.
+  /// Gesture guide steps for the Android home-screen widget.
   ///
   /// In en, this message translates to:
-  /// **'Add the Fincy Scan tile: swipe down twice, tap the pencil, and drag Fincy Scan into your tiles. Or long-press the Fincy icon and tap Scan to pay. Some phones can also open the Fincy Scan app from a button in their settings.'**
-  String get guideAndroidBody;
+  /// **'Long-press an empty spot on your home screen, tap Widgets, find Fincy and drag Scan to pay onto the screen.'**
+  String get guideWidgetBody;
+
+  /// Gesture guide section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Settings tile'**
+  String get guideTileTitle;
+
+  /// Gesture guide steps for the Quick Settings tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the Scan to pay tile: swipe down twice, tap the pencil, and drag it into your tiles.'**
+  String get guideTileBody;
+
+  /// Gesture guide section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press the Fincy icon'**
+  String get guideShortcutTitle;
+
+  /// Gesture guide steps for the app shortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press the Fincy icon on your home screen or app list and tap Scan to pay.'**
+  String get guideShortcutBody;
 
   /// Gesture guide section title.
   ///

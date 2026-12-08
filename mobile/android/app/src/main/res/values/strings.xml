@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="scan_label">Fincy Scan</string>
     <string name="scan_tile_label">Scan to pay</string>
     <string name="scan_shortcut_short">Scan to pay</string>
     <string name="scan_shortcut_long">Scan a UPI QR to pay</string>
+    <string name="scan_widget_label">Scan to pay</string>
+    <string name="scan_widget_description">One tap to scan a UPI QR with Fincy</string>
+    <string name="scan_widget_wordmark">fincy</string>
 </resources>

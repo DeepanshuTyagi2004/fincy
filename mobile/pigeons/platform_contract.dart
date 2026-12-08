@@ -81,8 +81,8 @@ abstract class FincyHostApi {
   /// `UIApplication.open`. `noUpiApp` when nothing on the phone handles it.
   OpenUpiResultMsg openUpiPayment(String uri);
 
-  /// `/scan` once when the app was opened from the "Fincy Scan" launcher
-  /// alias, the Quick Settings tile, the app shortcut or the iOS App Intent;
+  /// `/scan` once when the app was opened from the Quick Settings tile,
+  /// the home-screen widget, the app shortcut or the iOS App Intent;
   /// null otherwise and after it has been read.
   String? consumeLaunchRoute();
 }

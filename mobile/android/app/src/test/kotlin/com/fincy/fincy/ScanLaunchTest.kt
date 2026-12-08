@@ -2,6 +2,7 @@ package com.fincy.fincy
 
 import com.fincy.fincy.scan.LaunchRouteStore
 import com.fincy.fincy.scan.ScanLaunch
+import com.fincy.fincy.scan.ScanWidgetLaunch
 import com.fincy.fincy.scan.TileLaunch
 import com.fincy.fincy.scan.UpiHandoff
 import com.fincy.fincy.scan.UpiLauncher
@@ -9,6 +10,8 @@ import com.fincy.fincy.scan.UpiResolution
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import android.app.PendingIntent
+import android.content.Intent
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -46,20 +49,19 @@ class ScanLaunchTest {
     }
 
     @Test
-    fun `the alias, the shortcut uri and the tile extra all mean scan`() {
-        assertEquals("/scan", ScanLaunch.routeFor(ScanLaunch.ALIAS_CLASS, null, false))
-        assertEquals("/scan", ScanLaunch.routeFor("com.fincy.fincy.MainActivity", "fincy://scan", false))
-        assertEquals("/scan", ScanLaunch.routeFor("com.fincy.fincy.MainActivity", null, true))
-        assertNull(ScanLaunch.routeFor("com.fincy.fincy.MainActivity", null, false))
-        assertNull(ScanLaunch.routeFor(null, "fincy://other", false))
+    fun `the shortcut uri and the tile or widget extra mean scan`() {
+        assertEquals("/scan", ScanLaunch.routeFor("fincy://scan", false))
+        assertEquals("/scan", ScanLaunch.routeFor(null, true))
+        assertNull(ScanLaunch.routeFor(null, false))
+        assertNull(ScanLaunch.routeFor("fincy://other", false))
     }
 
     @Test
     fun `the store keeps a pending scan across a plain launch and hands it out once`() {
         val s = LaunchRouteStore()
         assertNull(s.consume())
-        s.capture(null, null, true)
-        s.capture("com.fincy.fincy.MainActivity", null, false)
+        s.capture(null, true)
+        s.capture(null, false)
         assertEquals("/scan", s.consume())
         assertNull(s.consume())
     }
@@ -95,5 +97,16 @@ class ScanLaunchTest {
         assertFalse(old.usePendingIntent)
         assertTrue(TileLaunch.forSdk(34).usePendingIntent)
         assertTrue(TileLaunch.forSdk(35).usePendingIntent)
+    }
+
+    @Test
+    fun `the widget starts MainActivity with the scan extra through an immutable PendingIntent`() {
+        val w = ScanWidgetLaunch.create()
+        assertEquals("com.fincy.fincy.MainActivity", w.componentClass)
+        assertEquals(ScanLaunch.EXTRA, w.extra)
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, w.intentFlags)
+        assertEquals(PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT, w.pendingFlags)
+        assertTrue(w.pendingFlags and PendingIntent.FLAG_IMMUTABLE != 0)
+        assertEquals("/scan", ScanLaunch.routeFor(null, true))
     }
 }

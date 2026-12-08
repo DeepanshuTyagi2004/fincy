@@ -508,8 +508,8 @@ class FincyHostApi {
     return pigeonVar_replyValue! as OpenUpiResultMsg;
   }
 
-  /// `/scan` once when the app was opened from the "Fincy Scan" launcher
-  /// alias, the Quick Settings tile, the app shortcut or the iOS App Intent;
+  /// `/scan` once when the app was opened from the Quick Settings tile,
+  /// the home-screen widget, the app shortcut or the iOS App Intent;
   /// null otherwise and after it has been read.
   Future<String?> consumeLaunchRoute() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.consumeLaunchRoute$pigeonVar_messageChannelSuffix';

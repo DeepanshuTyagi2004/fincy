@@ -10,7 +10,8 @@ import '../profile/profile_frame.dart';
 
 /// How to open the scanner with one press, for the phone in hand. Only the
 /// phone itself knows its make, and no plugin here reads it, so an Android
-/// phone sees every make's steps; an iPhone sees its own.
+/// phone sees every make's notes and the three ways that work on any
+/// Android (widget, tile, app shortcut); an iPhone sees its own.
 class GestureGuidePage extends ConsumerWidget {
   const GestureGuidePage({super.key});
 
@@ -24,7 +25,9 @@ class GestureGuidePage extends ConsumerWidget {
             (l10n.guideSamsungTitle, l10n.guideSamsungBody),
             (l10n.guideNothingTitle, l10n.guideNothingBody),
             (l10n.guidePixelTitle, l10n.guidePixelBody),
-            (l10n.guideAndroidTitle, l10n.guideAndroidBody),
+            (l10n.guideWidgetTitle, l10n.guideWidgetBody),
+            (l10n.guideTileTitle, l10n.guideTileBody),
+            (l10n.guideShortcutTitle, l10n.guideShortcutBody),
           ];
     return ProfileFrame(
       title: l10n.guideTitle,

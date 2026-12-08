@@ -37,7 +37,7 @@ final scanToPayProvider = NotifierProvider<ScanToPayNotifier, bool>(
   ScanToPayNotifier.new,
 );
 
-/// The UPI hand-off and the launch route of the "Fincy Scan" entry points.
+/// The UPI hand-off and the launch route of the scan entry points.
 final upiHandoffProvider = Provider<UpiHandoff>(
   (ref) => UpiHandoff(ref.watch(hostApiProvider)),
 );

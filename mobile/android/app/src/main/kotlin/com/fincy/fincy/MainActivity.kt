@@ -32,7 +32,6 @@ class MainActivity : FlutterFragmentActivity() {
 
     private fun captureLaunch(intent: Intent?) {
         launchRoute.capture(
-            intent?.component?.className,
             intent?.dataString,
             intent?.getBooleanExtra(ScanLaunch.EXTRA, false) == true,
         )

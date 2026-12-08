@@ -39,26 +39,23 @@
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts"/>
-            <!-- The "Fincy Scan" entry points open the scanner through consumeLaunchRoute.
+            <!-- The scan entry points (tile, widget, shortcut) open the scanner through consumeLaunchRoute.
                  Flutter must not also take the fincy://scan VIEW intent as an initial route. -->
             <meta-data
                 android:name="flutter_deeplinking_enabled"
                 android:value="false"/>
         </activity>
-        <!-- "Fincy Scan": a second launcher icon that opens the scanner (side-key binding).
-             No VIEW or BROWSABLE filter: the static shortcut names MainActivity itself, and a
-             web page must not be able to fire fincy://scan. -->
-        <activity-alias
-            android:name=".ScanAlias"
-            android:targetActivity=".MainActivity"
-            android:exported="true"
-            android:label="@string/scan_label"
-            android:icon="@mipmap/ic_scan_launcher">
+        <!-- Home-screen widget: one tap opens the scanner (decision #90). -->
+        <receiver
+            android:name=".scan.ScanWidgetProvider"
+            android:exported="false">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
-        </activity-alias>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/scan_widget_info"/>
+        </receiver>
         <service
             android:name=".scan.ScanTileService"
             android:exported="true"

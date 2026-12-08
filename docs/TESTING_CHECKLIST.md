@@ -95,7 +95,7 @@ For each supported bank or provider template:
 - [ ] **QR tampering:** UPI URI with a repeated key (in any case), control character, userinfo or a non-`upi` scheme is rejected; Bharat QR with a bad or missing CRC is rejected; a valid one parses and a scanned UPI URI is forwarded as scanned, a Bharat QR as a `upi://pay` URI built from its parsed fields.
 - [ ] **Scan retention:** matched scans are kept; a payment read hours after its scan still matches by its own time, unmatched scans are deleted after 90 days; precedence userTxn > userRule > transfer > scan > merchant > pattern > keyword; schema v4 to v5 upgrade.
 - [ ] **Lock path:** while locked, the scan route opens and every other route redirects to `/lock`; closing the scanner while locked goes to `/lock`, not Home.
-- [ ] **Hand-off:** Android `openUpiPayment` and the iOS handler accept only `upi://` (and show a chooser when there is no default UPI app); the tile and shortcut launch the scan route once and do not reopen it on activity recreation.
+- [ ] **Hand-off:** Android `openUpiPayment` and the iOS handler accept only `upi://` (and show a chooser when there is no default UPI app); the tile, widget and shortcut launch the scan route once and do not reopen it on activity recreation.
 - [ ] **Gallery:** the Android photo picker flag is set, and the cached copy (and its folder when empty) is deleted after the read, on success and on failure.
 - [ ] **Permission states:** camera granted, denied, permanently denied and no camera hardware each show the right screen; the gallery route works without any permission.
 
@@ -131,7 +131,7 @@ These behaviours depend on real OS and OEM behaviour that unit and integration t
 - [ ] Large inbox (10k+ SMS): scan time, memory, and no ANR.
 - [ ] Dual-SIM device.
 - [ ] Minimum supported Android version and the latest version.
-- [ ] Scan to pay: the side-key binding (Samsung, Nothing), the Quick Settings tile and the `fincy://scan` shortcut each open the scanner; camera permission prompt (grant, deny, don't ask again, revoke in settings); the system photo picker with a UPI QR screenshot; a real UPI QR hands off to the default UPI app and to the chooser when none is set; locked phone and locked app both go to the lock on close.
+- [ ] Scan to pay: the home-screen widget (long-press home > Widgets > Fincy > Scan to pay), the Quick Settings tile and the long-press shortcut each open the scanner; Samsung side key > Fincy > gear > Scan to pay opens the scanner (One UI 7+); Nothing double-press power > App shortcut > Scan to pay; the app list shows one Fincy icon only (no "Fincy Scan"); camera permission prompt (grant, deny, don't ask again, revoke in settings); the system photo picker with a UPI QR screenshot; a real UPI QR hands off to the default UPI app and to the chooser when none is set; locked phone and locked app both go to the lock on close.
 
 
 ### iOS

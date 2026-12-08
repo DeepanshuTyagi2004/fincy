@@ -112,7 +112,7 @@ Future<Widget> _open({
       initialScanToPayProvider.overrideWithValue(await readScanToPay(keys)),
     ],
   );
-  // Opened from a "Fincy Scan" entry point: start on the scanner, never on
+  // Opened from a scan entry point: start on the scanner, never on
   // Home first. Flutter's own deep linking is off (manifest and Info.plist),
   // so this is the only way a launch reaches the scan route.
   final launch = await consumeScanLaunch(container.read(upiHandoffProvider));
@@ -163,7 +163,7 @@ class _FincyAppState extends ConsumerState<FincyApp>
     super.dispose();
   }
 
-  /// A "Fincy Scan" entry point that finds the app already running brings it
+  /// A scan entry point that finds the app already running brings it
   /// back to the front: open the scanner there. `go` leaves nothing under it.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {

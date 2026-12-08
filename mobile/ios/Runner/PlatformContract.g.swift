@@ -432,8 +432,8 @@ protocol FincyHostApi {
   /// Android: the system chooser unless the user has a default app. iOS:
   /// `UIApplication.open`. `noUpiApp` when nothing on the phone handles it.
   func openUpiPayment(uri: String) throws -> OpenUpiResultMsg
-  /// `/scan` once when the app was opened from the "Fincy Scan" launcher
-  /// alias, the Quick Settings tile, the app shortcut or the iOS App Intent;
+  /// `/scan` once when the app was opened from the Quick Settings tile,
+  /// the home-screen widget, the app shortcut or the iOS App Intent;
   /// null otherwise and after it has been read.
   func consumeLaunchRoute() throws -> String?
 }
@@ -577,8 +577,8 @@ class FincyHostApiSetup {
     } else {
       openUpiPaymentChannel.setMessageHandler(nil)
     }
-    /// `/scan` once when the app was opened from the "Fincy Scan" launcher
-    /// alias, the Quick Settings tile, the app shortcut or the iOS App Intent;
+    /// `/scan` once when the app was opened from the Quick Settings tile,
+    /// the home-screen widget, the app shortcut or the iOS App Intent;
     /// null otherwise and after it has been read.
     let consumeLaunchRouteChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.consumeLaunchRoute\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

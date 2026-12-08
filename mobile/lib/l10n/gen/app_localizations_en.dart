@@ -3128,28 +3128,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideSamsungBody =>
-      'Settings › Advanced features › Side button › Double press › Open app › Fincy Scan.';
+      'Settings › Advanced features › Side button › Double press › Open app › Fincy › tap the gear › Scan to pay. (One UI 6 or older: it opens Fincy, and the scanner is one tap from Home.)';
 
   @override
   String get guideNothingTitle => 'Nothing';
 
   @override
   String get guideNothingBody =>
-      'Settings › System › Gestures › Double press power button › Fincy Scan.';
+      'Settings › System › Gestures › Double press power button › App shortcut › Scan to pay.';
 
   @override
   String get guidePixelTitle => 'Pixel';
 
   @override
   String get guidePixelBody =>
-      'On a Pixel, double press of the power button can only open the camera or your wallet, so Fincy cannot use it. Add the Fincy Scan tile to Quick Settings, or long-press the Fincy icon and tap Scan to pay.';
+      'On a Pixel, double press of the power button can only open the camera or your wallet, so Fincy cannot use it. Use the Quick Settings tile or the Fincy home-screen widget instead.';
 
   @override
-  String get guideAndroidTitle => 'Other Android phones';
+  String get guideWidgetTitle => 'Add the Fincy scan widget';
 
   @override
-  String get guideAndroidBody =>
-      'Add the Fincy Scan tile: swipe down twice, tap the pencil, and drag Fincy Scan into your tiles. Or long-press the Fincy icon and tap Scan to pay. Some phones can also open the Fincy Scan app from a button in their settings.';
+  String get guideWidgetBody =>
+      'Long-press an empty spot on your home screen, tap Widgets, find Fincy and drag Scan to pay onto the screen.';
+
+  @override
+  String get guideTileTitle => 'Quick Settings tile';
+
+  @override
+  String get guideTileBody =>
+      'Add the Scan to pay tile: swipe down twice, tap the pencil, and drag it into your tiles.';
+
+  @override
+  String get guideShortcutTitle => 'Long-press the Fincy icon';
+
+  @override
+  String get guideShortcutBody =>
+      'Long-press the Fincy icon on your home screen or app list and tap Scan to pay.';
 
   @override
   String get guideIphoneTitle => 'iPhone';
