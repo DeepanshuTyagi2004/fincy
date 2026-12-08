@@ -304,6 +304,31 @@ void main() {
       );
     });
 
+    shellTest('a screen reader opens the first salary week', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _open(
+        tester,
+        Routes.insightsHabits,
+        overrides: [
+          habitsProvider.overrideWith(
+            (ref) async => _habits(
+              afterSalary: (
+                firstWeekPercent: 41,
+                weeks: const [Paise(900), Paise(700), Paise(500), Paise(0)],
+                lastCycleStart: DateTime.utc(2026, 11, 30, 20),
+              ),
+            ),
+          ),
+          patternsProvider.overrideWith((ref) => Stream.value(const [])),
+        ],
+        size: _tall,
+      );
+      tester.semantics.tap(find.semantics.byHint('Opens these payments').last);
+      await tester.pumpAndSettle();
+      expect(_where(tester), contains('from=2026-12-01&to=2026-12-07'));
+      semantics.dispose();
+    });
+
     shellTest('the save more gauge opens the payments behind the tips', (
       tester,
     ) async {

@@ -29,9 +29,6 @@ abstract final class Radii {
   static const double button = 14;
   static const double small = 12;
 
-  /// Today's chip under the week chart.
-  static const double chip = 11;
-
   /// Large enough to make any button or pill fully rounded.
   static const double pill = 999;
 }
@@ -88,13 +85,12 @@ abstract final class Sizes {
   /// Home: height of the fluted hero art behind the greeting and hero card.
   static const double homeArtHeight = 448;
 
-  /// Pill and its icon (`.pill`), and the day label chip under the week chart.
+  /// Pill and its icon (`.pill`).
   static const double pillHeight = 32;
   static const double pillIcon = 14;
 
   /// A third-party brand mark inside a button (the Google "G").
   static const double brandMark = 22;
-  static const double dayChipHeight = 22;
 
   /// Large icon tile on the detail screen, its icon, and a detail row's icon.
   static const double heroTile = 72;
@@ -108,8 +104,7 @@ abstract final class Sizes {
   /// Icon in the Home action buttons.
   static const double actionIcon = 19;
 
-  /// Dot columns per weekday and rows of the payee strip.
-  static const int weekDotCols = 3;
+  /// Rows of the payee strip.
   static const int payeeStripRows = 4;
 
   /// Dot matrix: pitch and dot radius for digits (amount display) and charts.

@@ -1,5 +1,5 @@
-/// Transaction rows (#101, `docs/design/home/transactions-colour-coded.html`)
-/// and the Home week chart (#100, `docs/design/home/week-graph-a.html`).
+/// Transaction rows (#101, `docs/design/home/transactions-colour-coded.html`).
+/// The Home week chart of #100 was replaced by the month calendar (#106).
 abstract final class TxnTokens {
   /// Round tile, its icon and initial, the gap to the text and the row's
   /// minimum height.

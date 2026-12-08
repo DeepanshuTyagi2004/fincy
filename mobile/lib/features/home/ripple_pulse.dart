@@ -7,11 +7,11 @@ import '../../app/clock.dart';
 import '../../app/ripple.dart';
 import '../../app/theme/fincy_motion.dart';
 
-/// Where each Home element sits in the ripple: the orb first, then the week
-/// strip, then the recent row, one `FincyDurations.rippleStep` apart.
+/// Where each Home element sits in the ripple: the orb first, then the
+/// month calendar, then the recent row, one `FincyDurations.rippleStep` apart.
 abstract final class RippleStep {
   static const orb = 0;
-  static const week = 1;
+  static const calendar = 1;
   static const recent = 2;
 }
 
