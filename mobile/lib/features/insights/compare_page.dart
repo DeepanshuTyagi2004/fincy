@@ -268,7 +268,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           current: _category,
           options: [
             (null, l10n.compareFilterCategories),
-            for (final c in kCategories) (c, categoryLabel(l10n, c)),
+            for (final c in allCategories()) (c, categoryLabel(l10n, c)),
           ],
           apply: (v) => _category = v,
         ),

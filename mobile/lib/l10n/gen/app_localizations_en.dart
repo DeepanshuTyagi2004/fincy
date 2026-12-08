@@ -4220,4 +4220,85 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkedNotFoundMessage => 'This group of payments is gone.';
+
+  @override
+  String get categoryNew => 'New category';
+
+  @override
+  String get categoryYoursTitle => 'Your categories';
+
+  @override
+  String get categoryYoursEmpty =>
+      'None yet. Make one for something you spend on that is not listed.';
+
+  @override
+  String get categoryBuiltInTitle => 'Built in';
+
+  @override
+  String get categoryEditorNewTitle => 'New category';
+
+  @override
+  String get categoryEditorEditTitle => 'Edit category';
+
+  @override
+  String get categoryNameLabel => 'Name';
+
+  @override
+  String categoryNameCounter(int count, int max) {
+    return '$count of $max';
+  }
+
+  @override
+  String get categoryIconTitle => 'Icon';
+
+  @override
+  String get categoryColourTitle => 'Colour';
+
+  @override
+  String categoryIconOption(int n) {
+    return 'Icon $n';
+  }
+
+  @override
+  String categoryColourOption(int n) {
+    return 'Colour $n';
+  }
+
+  @override
+  String get categorySave => 'Save';
+
+  @override
+  String get categoryErrorEmpty => 'Give it a name.';
+
+  @override
+  String get categoryErrorTooLong => 'Use 24 characters or fewer.';
+
+  @override
+  String get categoryErrorDuplicate =>
+      'You already have a category with that name.';
+
+  @override
+  String categoryEditTooltip(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String categoryDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get categoryDeleteMessage =>
+      'Its payments, rules and budget move to the category you pick.';
+
+  @override
+  String get categoryMoveToTitle => 'Move them to';
+
+  @override
+  String get categoryDeleteAction => 'Delete category';
+
+  @override
+  String categoryDeleteTooltip(String name) {
+    return 'Delete $name';
+  }
 }

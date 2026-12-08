@@ -14,6 +14,7 @@ class ListRow extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.icon,
+    this.iconColor,
     this.leading,
     this.trailing,
     this.onTap,
@@ -24,6 +25,9 @@ class ListRow extends StatelessWidget {
   final String title;
   final String? subtitle;
   final IconData? icon;
+
+  /// The icon's colour; the text colour when null.
+  final Color? iconColor;
 
   /// A widget in place of the round icon tile, such as an app's own icon.
   final Widget? leading;
@@ -58,7 +62,11 @@ class ListRow extends StatelessWidget {
                   radius: Radii.pill,
                   child: SizedBox.square(
                     dimension: Sizes.tile,
-                    child: Icon(icon, color: colors.text, size: Sizes.tileIcon),
+                    child: Icon(
+                      icon,
+                      color: iconColor ?? colors.text,
+                      size: Sizes.tileIcon,
+                    ),
                   ),
                 ),
                 const SizedBox(width: Space.s12),

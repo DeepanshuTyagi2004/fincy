@@ -186,7 +186,13 @@ class _FincyAppState extends ConsumerState<FincyApp>
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
+  Widget build(BuildContext context) {
+    // Keeps `CustomCategories` current, and rebuilds the app on a rename.
+    ref.watch(customCategoriesProvider);
+    return _app();
+  }
+
+  Widget _app() => MaterialApp.router(
     routerConfig: _router,
     onGenerateTitle: (context) => AppLocalizations.of(context).appName,
     theme: FincyTheme.light(),

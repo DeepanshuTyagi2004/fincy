@@ -2,7 +2,7 @@
 
 The handoff between sessions. Read it at the start of every session. Update it before the session ends.
 
-**Last updated:** 2026-12-08 (Gmail and notification sources, linked payments, month calendar, tappable charts, pattern cards B3, merchant logos)
+**Last updated:** 2026-12-09 (user categories, #111; earlier: Gmail and notification sources, linked payments, month calendar, tappable charts, pattern cards B3, merchant logos)
 
 ## Phase
 
@@ -30,6 +30,8 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 - Readable rows, week graph and original SMS (2026-12-08, #100-#102): colour-coded transaction rows (type colours in both themes, brand-colour initials for 194 merchants, logo slot), "Unknown payee" replaced by labels from the transfer pair, card bill or bank and method; Home week graph design A; "View original SMS" reads the message live from the inbox (Pigeon `readSmsBody`), nothing stored.
 
 - Gmail, notifications, linked payments and ledger polish (2026-12-08, #103-#109, branch `feat/gmail-and-ledger-polish`, spec `docs/superpowers/specs/2026-12-08-gmail-and-ledger-polish-design.md`, plan `docs/superpowers/plans/2026-12-08-gmail-and-ledger-polish.md`): engine channels (SMS, email, notification), `ingestEmails`/`ingestNotifications`, bundle v3 (email senders by old and new `.bank.in` domains, 15 email and 7 notification templates, 13 notification apps), cross-channel merge (SMS wins; email 6 h, notification 15 min), schema v7-v8; linked payments (detect, Club / Keep separate / Unclub, net counted once, magenta rows, group page); Gmail link on the phone (`gmail.readonly`, bank senders only, 12-month backfill and catch-up, Settings › Email with senders and Unlink, onboarding step, `docs/GMAIL_SETUP.md`, privacy page Limited Use text); Android notification listener (allowlist, gate, peek/ack queue, onboarding step, Settings row); Home month calendar and full-screen calendar replacing the week graph; every chart tappable with a filtered transactions list; colour-coded Top spends; pattern cards design B3; 63 Simple Icons merchant logos with a ring on dark brand tiles.
+
+- User categories (2026-12-09, #111): engine schema v9 table `custom_categories` and `createCategory`, `updateCategory`, `deleteCategory(id, moveTo)`, `registryCategory` (never shares a custom id); app: Settings > Categories (new, edit, delete with "move its payments to", default Other), "New category" in the category sheet, Add expense, New budget and the rules pickers, custom categories in filters, Compare, Insights and budgets with their icon and colour (`lib/app/categories.dart`, `category_tokens.dart`, `features/categories/`). Tests: engine `custom_categories_test.dart`, v8 to v9 migration, app `custom_categories_test.dart`, `custom_category_pickers_test.dart`, `custom_category_lookup_test.dart`.
 
 ## In progress
 
@@ -103,6 +105,8 @@ Proposals and questions that need an owner decision. Once decided, move the resu
 ## Session log
 
 Newest first. One entry per session: date, what changed, what is left open. Keep about the last 10 entries and delete older ones once git history holds them.
+
+- **2026-12-09 (user categories, #111):** built user-created categories end to end (engine v9, Settings, every picker, delete with move-to, never sent to the UPI registry). Open: no registry contribution code exists yet; when it is built it must call `registryCategory`. Full suite and coverage gate not run in this session, only the affected tests.
 
 - **2026-12-09:** On `feat/gmail-and-ledger-polish` (PR #18): bank alert-email research (`docs/research/2026-12-09-bank-email-formats.md`, 30 issuers) turned into 48 email templates for 18 banks (19 verified; slice confirmed from the owner's inbox, `noreply@slice.bank.in`) and 22 notification templates (all unverified); CI fixes (classify benchmark 0.59 s to 0.15 s, const-constructor coverage); preview fixes (Email senders card, notification-access page, filtered list summary). Open: real-message checks for unverified senders and formats, device run, merge.
 - **2026-12-08:** Decisions #103-#109 (Gmail on the phone, notification listener, linked payments, month calendar and tappable charts, coloured Top spends, pattern cards B3, merchant logos) designed, planned and built on `feat/gmail-and-ledger-polish` with parallel agents (up to 7), three review agents and three fix waves. Research: Gmail restricted-scope verification needs (brand, scope reason, demo video, Limited Use; CASA likely not needed if data stays on the phone, to confirm with Google), bank alert senders and the `.bank.in` move. Final review fixes merged; full suite green (app 1,929, engine 653, both 100%). Open: push and PR, owner's Google Cloud setup and real-message checks (see Waiting on owner).

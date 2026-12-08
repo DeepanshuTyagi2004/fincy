@@ -1,6 +1,7 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'categories.dart';
 import 'format.dart';
 import 'key_store.dart';
 
@@ -18,6 +19,16 @@ final nowProvider = Provider<DateTime>((ref) => DateTime.now().toUtc());
 /// at once instead of staying in a loading state while Riverpod retries.
 final ledgerProvider = StreamProvider<List<LedgerEntry>>(
   (ref) => ref.watch(engineProvider).watchLedger(),
+  retry: (_, _) => null,
+);
+
+/// The categories the user made. Each read also refreshes
+/// [CustomCategories], which the labels and icons are looked up from.
+final customCategoriesProvider = StreamProvider<List<CustomCategory>>(
+  (ref) => ref.watch(engineProvider).watchCustomCategories().map((all) {
+    CustomCategories.replace(all);
+    return all;
+  }),
   retry: (_, _) => null,
 );
 

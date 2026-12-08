@@ -5335,5 +5335,126 @@
   "linkedNotFoundMessage": "This group of payments is gone.",
   "@linkedNotFoundMessage": {
     "description": "Message of the screen for a group that no longer exists."
+  },
+  "categoryNew": "New category",
+  "@categoryNew": {
+    "description": "Row that opens the new-category sheet."
+  },
+  "categoryYoursTitle": "Your categories",
+  "@categoryYoursTitle": {
+    "description": "Settings: header of the categories the user made."
+  },
+  "categoryYoursEmpty": "None yet. Make one for something you spend on that is not listed.",
+  "@categoryYoursEmpty": {
+    "description": "Settings: no user categories yet."
+  },
+  "categoryBuiltInTitle": "Built in",
+  "@categoryBuiltInTitle": {
+    "description": "Settings: header of the built-in categories."
+  },
+  "categoryEditorNewTitle": "New category",
+  "@categoryEditorNewTitle": {
+    "description": "Title of the sheet that makes a category."
+  },
+  "categoryEditorEditTitle": "Edit category",
+  "@categoryEditorEditTitle": {
+    "description": "Title of the sheet that changes a category."
+  },
+  "categoryNameLabel": "Name",
+  "@categoryNameLabel": {
+    "description": "Label of the category name field."
+  },
+  "categoryNameCounter": "{count} of {max}",
+  "@categoryNameCounter": {
+    "description": "Counter under the category name field.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "categoryIconTitle": "Icon",
+  "@categoryIconTitle": {
+    "description": "Header of the icon choices."
+  },
+  "categoryColourTitle": "Colour",
+  "@categoryColourTitle": {
+    "description": "Header of the colour choices."
+  },
+  "categoryIconOption": "Icon {n}",
+  "@categoryIconOption": {
+    "description": "Spoken label of one icon choice.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "categoryColourOption": "Colour {n}",
+  "@categoryColourOption": {
+    "description": "Spoken label of one colour choice.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "categorySave": "Save",
+  "@categorySave": {
+    "description": "Button that saves a category."
+  },
+  "categoryErrorEmpty": "Give it a name.",
+  "@categoryErrorEmpty": {
+    "description": "Shown when the category name is empty."
+  },
+  "categoryErrorTooLong": "Use 24 characters or fewer.",
+  "@categoryErrorTooLong": {
+    "description": "Shown when the category name is too long."
+  },
+  "categoryErrorDuplicate": "You already have a category with that name.",
+  "@categoryErrorDuplicate": {
+    "description": "Shown when the category name is taken."
+  },
+  "categoryEditTooltip": "Edit {name}",
+  "@categoryEditTooltip": {
+    "description": "Tooltip of the edit button of a category.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryDeleteTitle": "Delete {name}?",
+  "@categoryDeleteTitle": {
+    "description": "Title of the delete-category sheet.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryDeleteMessage": "Its payments, rules and budget move to the category you pick.",
+  "@categoryDeleteMessage": {
+    "description": "Message of the delete-category sheet."
+  },
+  "categoryMoveToTitle": "Move them to",
+  "@categoryMoveToTitle": {
+    "description": "Header of the choice of where deleted category payments go."
+  },
+  "categoryDeleteAction": "Delete category",
+  "@categoryDeleteAction": {
+    "description": "Button that deletes a category."
+  },
+  "categoryDeleteTooltip": "Delete {name}",
+  "@categoryDeleteTooltip": {
+    "description": "Tooltip of the delete button of a category.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

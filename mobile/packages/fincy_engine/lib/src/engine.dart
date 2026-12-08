@@ -5,6 +5,8 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 
 import 'budgets/budgets.dart' as budgets_;
+import 'categories/custom_categories.dart' as custom_;
+import 'categories/custom_categories.dart' show CustomCategory;
 import 'classify/classifier.dart';
 import 'classify/merchants.dart';
 import 'classify/transfers.dart';
@@ -790,6 +792,57 @@ final class FincyEngine {
         ),
         mode: InsertMode.insertOrIgnore,
       );
+
+  /// The categories the user made, oldest first.
+  Future<List<CustomCategory>> customCategories() =>
+      custom_.listCustomCategories(_db);
+
+  /// [customCategories], again after every change.
+  Stream<List<CustomCategory>> watchCustomCategories() =>
+      custom_.watchCustomCategories(_db);
+
+  /// Makes a category (`custom:<uuid>`). [name] is trimmed, at most 24
+  /// characters and unique ignoring case among the user's categories and
+  /// [reservedNames] (the built-in labels); else a `CategoryException`.
+  Future<CustomCategory> createCategory({
+    required String name,
+    required String icon,
+    required int colorIndex,
+    Set<String> reservedNames = const {},
+  }) => custom_.createCustomCategory(
+    _db,
+    name: name,
+    icon: icon,
+    colorIndex: colorIndex,
+    reserved: reservedNames,
+  );
+
+  /// Renames and restyles a category; payments keep it. Same name rules as
+  /// [createCategory].
+  Future<void> updateCategory(
+    String id, {
+    required String name,
+    required String icon,
+    required int colorIndex,
+    Set<String> reservedNames = const {},
+  }) => custom_.updateCustomCategory(
+    _db,
+    id,
+    name: name,
+    icon: icon,
+    colorIndex: colorIndex,
+    reserved: reservedNames,
+  );
+
+  /// Deletes a category; its payments, rules, pattern answers and budget move
+  /// to [moveTo] (default `other`).
+  Future<void> deleteCategory(
+    String id, {
+    String moveTo = rules_.defaultCategory,
+  }) async {
+    await custom_.deleteCustomCategory(_db, id, moveTo: moveTo);
+    await reclassify();
+  }
 
   Future<List<rules_.CategoryRule>> rules() => rules_.listRules(_db);
 

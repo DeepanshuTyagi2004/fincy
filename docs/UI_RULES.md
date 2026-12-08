@@ -91,6 +91,15 @@ Design B3 (`docs/design/patterns/futuristic-options.html`, without the teal left
 - **`PatternAutoRow`** (confirmed or turned off): the same surface, compact: title, facts ("40 payments · 6-9pm"), a category pill and a `Switch`. The switch (or the row) asks before turning off; a turned-off row shows a "Turned off" pill and a disabled switch.
 - **`HabitTile`**: the same surface with the figure as `DotDigits` in the accent (`patternFigure`: count, orders a week or the day part's share; a decimal point draws as "2.5") and the habit sentence under it; two to a row, one at large text.
 
+## 4c. User categories (#111)
+
+A user can make categories (`features/categories/category_editor.dart`): a name (24 characters, counter under the field, empty and duplicate names refused under the field), one of about 30 outlined Material icons (`kCategoryIcons`) and one of 8 colours (`CategoryPalette`, one list per theme, each 3:1 on the card surface; the category stores the slot, not the colour). The colour tints the icon wherever the category is shown with an icon (`categoryColor`); built-in categories keep the plain ink colour.
+
+- **Where:** Settings > Categories (`CategoriesSection`: "Your categories" with edit and delete per row and a "New category" button, then the built-in ones, then the rules link) and a "New category" row or chip in every picker that assigns a category: the category sheet (transaction detail, patterns), Add expense, New budget (a free plan only gets the category, a budget per category is Premium) and the rules add and edit pickers. Filters and Compare list the user's categories but do not offer "New category".
+- **Always use** `allCategories()`, `categoryLabel`, `categoryIcon` and `categoryColor`, never `kCategories` alone, so a user's category shows everywhere a built-in does.
+- **Delete** asks where its payments go ("Move them to", default Other); its rules, pattern answers and budget move with them.
+- **Layout:** the editor and the delete sheet are `FincyBottomSheet`s, wrap at 320 dp and grow at 200% text (`test/features/custom_categories_test.dart`).
+
 ## 5. Edge cases every screen handles
 
 ### Safe areas and system bars

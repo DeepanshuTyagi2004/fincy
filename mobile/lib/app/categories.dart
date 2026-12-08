@@ -1,6 +1,9 @@
+import 'package:fincy_engine/fincy_engine.dart'
+    show CustomCategory, isCustomCategory;
 import 'package:flutter/material.dart';
 
 import '../l10n/gen/app_localizations.dart';
+import 'theme/category_tokens.dart';
 
 /// The one app-wide set of spending categories, as the engine stores them
 /// (lower-case keys).
@@ -39,6 +42,8 @@ String categoryLabel(AppLocalizations l10n, String category) =>
       'health' => l10n.categoryHealth,
       'investments' => l10n.categoryInvestments,
       'other' => l10n.categoryOther,
+      _ when isCustomCategory(category) =>
+        CustomCategories.of(category)?.name ?? l10n.categoryOther,
       _ => category[0].toUpperCase() + category.substring(1),
     };
 
@@ -57,5 +62,90 @@ IconData categoryIcon(String category) => switch (category) {
   'personal_transfer' => Icons.people_outline_rounded,
   'health' => Icons.local_hospital_outlined,
   'investments' => Icons.trending_up_rounded,
+  _ when isCustomCategory(category) => _customIcon(category),
   _ => Icons.tag_rounded,
 };
+
+IconData _customIcon(String category) {
+  final key = CustomCategories.of(category)?.icon;
+  return kCategoryIcons[key] ?? Icons.tag_rounded;
+}
+
+/// The colour of a user's own category in the current theme, or null for a
+/// built-in one (those keep the plain ink colour).
+Color? categoryColor(BuildContext context, String category) {
+  final custom = CustomCategories.of(category);
+  if (custom == null) return null;
+  return CategoryPalette.of(Theme.of(context).brightness, custom.colorIndex);
+}
+
+/// Every category a payment can be put in: the built-in ones, then the
+/// user's own in the order they were made. "Other" stays last of the
+/// built-in ones.
+List<String> allCategories() => [...kCategories, ...CustomCategories.ids];
+
+/// The icons a user can give a category, by the key the engine stores.
+const Map<String, IconData> kCategoryIcons = {
+  'pets': Icons.pets_outlined,
+  'child': Icons.child_care_outlined,
+  'school': Icons.school_outlined,
+  'gym': Icons.fitness_center_outlined,
+  'sports': Icons.sports_esports_outlined,
+  'music': Icons.music_note_outlined,
+  'book': Icons.menu_book_outlined,
+  'gift': Icons.card_giftcard_outlined,
+  'cake': Icons.cake_outlined,
+  'coffee': Icons.local_cafe_outlined,
+  'bar': Icons.local_bar_outlined,
+  'pizza': Icons.local_pizza_outlined,
+  'beauty': Icons.spa_outlined,
+  'clothes': Icons.checkroom_outlined,
+  'phone': Icons.smartphone_outlined,
+  'laptop': Icons.laptop_outlined,
+  'tools': Icons.build_outlined,
+  'garden': Icons.yard_outlined,
+  'car': Icons.directions_car_outlined,
+  'bike': Icons.two_wheeler_outlined,
+  'train': Icons.train_outlined,
+  'hotel': Icons.hotel_outlined,
+  'medicine': Icons.medication_outlined,
+  'savings': Icons.savings_outlined,
+  'bank': Icons.account_balance_outlined,
+  'work': Icons.work_outline_rounded,
+  'family': Icons.family_restroom_outlined,
+  'heart': Icons.favorite_border_rounded,
+  'star': Icons.star_border_rounded,
+  'celebration': Icons.celebration_outlined,
+};
+
+/// The icon a new category starts with.
+const String kDefaultCategoryIcon = 'star';
+
+/// The user's own categories, as the app last read them from the engine.
+///
+/// A category label, icon or colour is looked up from a key with no
+/// `BuildContext` at hand in many places, so the current set is kept here.
+/// `customCategoriesProvider` keeps it in step with the engine, and the
+/// create, rename and delete flows update it at once.
+abstract final class CustomCategories {
+  static Map<String, CustomCategory> _byId = const {};
+
+  static void replace(Iterable<CustomCategory> all) =>
+      _byId = {for (final c in all) c.id: c};
+
+  static void put(CustomCategory c) => _byId = {..._byId, c.id: c};
+
+  static void remove(String id) => _byId = {
+    for (final e in _byId.entries)
+      if (e.key != id) e.key: e.value,
+  };
+
+  static CustomCategory? of(String id) => _byId[id];
+
+  static Iterable<String> get ids => _byId.keys;
+
+  static List<CustomCategory> get all => _byId.values.toList();
+
+  /// The set is empty again (tests).
+  static void clear() => _byId = const {};
+}

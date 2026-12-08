@@ -1,4 +1,12 @@
 export 'src/budgets/budgets.dart' show Budget, BudgetUsage;
+export 'src/categories/custom_categories.dart'
+    show
+        CategoryException,
+        CategoryProblem,
+        CustomCategory,
+        isCustomCategory,
+        maxCategoryNameLength,
+        registryCategory;
 export 'src/domain/accounts.dart' show sameAccount;
 export 'src/domain/money.dart' show Paise;
 export 'src/domain/transaction.dart' show Direction, LedgerClass, PaymentMethod;

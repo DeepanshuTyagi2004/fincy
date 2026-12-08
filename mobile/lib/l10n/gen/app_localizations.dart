@@ -6979,6 +6979,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This group of payments is gone.'**
   String get linkedNotFoundMessage;
+
+  /// Row that opens the new-category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get categoryNew;
+
+  /// Settings: header of the categories the user made.
+  ///
+  /// In en, this message translates to:
+  /// **'Your categories'**
+  String get categoryYoursTitle;
+
+  /// Settings: no user categories yet.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet. Make one for something you spend on that is not listed.'**
+  String get categoryYoursEmpty;
+
+  /// Settings: header of the built-in categories.
+  ///
+  /// In en, this message translates to:
+  /// **'Built in'**
+  String get categoryBuiltInTitle;
+
+  /// Title of the sheet that makes a category.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get categoryEditorNewTitle;
+
+  /// Title of the sheet that changes a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit category'**
+  String get categoryEditorEditTitle;
+
+  /// Label of the category name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get categoryNameLabel;
+
+  /// Counter under the category name field.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max}'**
+  String categoryNameCounter(int count, int max);
+
+  /// Header of the icon choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get categoryIconTitle;
+
+  /// Header of the colour choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get categoryColourTitle;
+
+  /// Spoken label of one icon choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon {n}'**
+  String categoryIconOption(int n);
+
+  /// Spoken label of one colour choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour {n}'**
+  String categoryColourOption(int n);
+
+  /// Button that saves a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get categorySave;
+
+  /// Shown when the category name is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name.'**
+  String get categoryErrorEmpty;
+
+  /// Shown when the category name is too long.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 24 characters or fewer.'**
+  String get categoryErrorTooLong;
+
+  /// Shown when the category name is taken.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a category with that name.'**
+  String get categoryErrorDuplicate;
+
+  /// Tooltip of the edit button of a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String categoryEditTooltip(String name);
+
+  /// Title of the delete-category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String categoryDeleteTitle(String name);
+
+  /// Message of the delete-category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Its payments, rules and budget move to the category you pick.'**
+  String get categoryDeleteMessage;
+
+  /// Header of the choice of where deleted category payments go.
+  ///
+  /// In en, this message translates to:
+  /// **'Move them to'**
+  String get categoryMoveToTitle;
+
+  /// Button that deletes a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete category'**
+  String get categoryDeleteAction;
+
+  /// Tooltip of the delete button of a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String categoryDeleteTooltip(String name);
 }
 
 class _AppLocalizationsDelegate
