@@ -91,6 +91,16 @@ int heatLevel(Paise value, Paise max) => value.value == 0
     ? 0
     : (value.value * HabitsTokens.heatLevels / max.value).ceil();
 
+/// The five dot colours of a heat level: 0 (nothing) to 4 (the strongest).
+/// The month calendar lights its days with the same ones.
+List<Color> heatLevelColors(FincyColors colors) => [
+  colors.dmOff,
+  colors.accent.withValues(alpha: HabitsTokens.level1),
+  colors.accent.withValues(alpha: HabitsTokens.level2),
+  colors.accent.withValues(alpha: HabitsTokens.level3),
+  colors.accent,
+];
+
 class _HeatCard extends StatelessWidget {
   const _HeatCard({required this.data});
 
@@ -199,13 +209,7 @@ class _Heatmap extends StatelessWidget {
     final max = heat
         .expand((row) => row)
         .reduce((a, b) => a.value > b.value ? a : b);
-    final levels = [
-      colors.dmOff,
-      colors.accent.withValues(alpha: HabitsTokens.level1),
-      colors.accent.withValues(alpha: HabitsTokens.level2),
-      colors.accent.withValues(alpha: HabitsTokens.level3),
-      colors.accent,
-    ];
+    final levels = heatLevelColors(colors);
     final axis = text.bodySmall!.copyWith(color: colors.text2);
     return Column(
       children: [

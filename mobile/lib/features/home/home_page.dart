@@ -22,12 +22,13 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../auth/sign_in_controller.dart' show dataClearedNoticeProvider;
+import '../calendar/calendar_providers.dart';
+import '../calendar/month_calendar_card.dart';
 import 'hero_card.dart';
 import 'home_header.dart';
 import 'home_backdrop.dart';
 import 'recent_list.dart';
 import 'ripple_pulse.dart';
-import 'week_card.dart';
 import '../shell/fincy_snack.dart';
 
 /// Percent of a month-on-month change is rounded to nearest: x * 100 plus half
@@ -161,16 +162,24 @@ class _HomePageState extends ConsumerState<HomePage> {
     };
   }
 
-  /// This week's card, or the reading / loading / error state in a card of the
-  /// same footprint. No zero bars while the week is not known.
-  Widget _week(BuildContext context, bool reading) {
+  /// This month's calendar card, or the reading / loading / error state in a
+  /// card of the same footprint. No empty days while the month is not known.
+  Widget _calendar(BuildContext context, bool reading) {
     final l10n = AppLocalizations.of(context);
-    final week = ref.watch(weekSpendProvider);
-    if (reading) return const _WeekWait(child: ReadingState());
-    return week.when(
-      data: (w) => WeekCard(week: w),
-      loading: () => _WeekWait(child: LoadingState(message: l10n.homeLoading)),
-      error: (_, _) => _WeekWait(
+    final now = ref.watch(nowProvider);
+    final month = istYearMonth(now);
+    final spend = ref.watch(monthSpendProvider(month));
+    if (reading) return const _CalendarWait(child: ReadingState());
+    return spend.when(
+      data: (days) => MonthCalendarCard(
+        year: month.year,
+        month: month.month,
+        spend: days,
+        now: now,
+      ),
+      loading: () =>
+          _CalendarWait(child: LoadingState(message: l10n.homeLoading)),
+      error: (_, _) => _CalendarWait(
         child: ErrorState(
           title: l10n.homeErrorTitle,
           message: l10n.homeErrorMessage,
@@ -396,7 +405,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                           ),
                         ],
                       ),
-                      child: _week(context, reading),
+                      child: _calendar(context, reading),
                     ),
                   ),
                 ),
@@ -439,9 +448,9 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 }
 
-/// A card the height of an empty state, holding a week-card stand-in.
-class _WeekWait extends StatelessWidget {
-  const _WeekWait({required this.child});
+/// A card the height of an empty state, holding a calendar-card stand-in.
+class _CalendarWait extends StatelessWidget {
+  const _CalendarWait({required this.child});
 
   final Widget child;
 

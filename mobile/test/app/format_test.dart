@@ -83,27 +83,6 @@ void main() {
     });
   });
 
-  group('istWeekRangeUtc', () {
-    test('Thursday gives its Monday 00:00 IST to the next Monday', () {
-      // Thu 2026-12-03 10:00 IST.
-      final r = istWeekRangeUtc(DateTime.utc(2026, 12, 3, 4, 30));
-      expect(r.fromUtc, DateTime.utc(2026, 11, 29, 18, 30));
-      expect(r.toUtc, DateTime.utc(2026, 12, 6, 18, 30));
-    });
-
-    test('Sunday late night IST stays in the same week', () {
-      // Sun 2026-12-06 23:30 IST.
-      final r = istWeekRangeUtc(DateTime.utc(2026, 12, 6, 18, 0));
-      expect(r.fromUtc, DateTime.utc(2026, 11, 29, 18, 30));
-    });
-
-    test('Monday 00:10 IST starts a new week', () {
-      final r = istWeekRangeUtc(DateTime.utc(2026, 12, 6, 18, 40));
-      expect(r.fromUtc, DateTime.utc(2026, 12, 6, 18, 30));
-      expect(r.toUtc, DateTime.utc(2026, 12, 13, 18, 30));
-    });
-  });
-
   group('istMonthStartUtc', () {
     test('is 00:00 IST on the first of the month', () {
       expect(

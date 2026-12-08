@@ -127,19 +127,6 @@ int _hour12(int hour) => hour % 12 == 0 ? 12 : hour % 12;
 
 String _meridiem(int hour) => hour % 24 < 12 ? 'am' : 'pm';
 
-/// UTC bounds of the IST week (Monday to Sunday) holding [nowUtc].
-/// [toUtc] is exclusive.
-({DateTime fromUtc, DateTime toUtc}) istWeekRangeUtc(DateTime nowUtc) {
-  final ist = istNow(nowUtc);
-  final monday = DateTime.utc(
-    ist.year,
-    ist.month,
-    ist.day - (ist.weekday - DateTime.monday),
-  );
-  final from = monday.subtract(_istOffset);
-  return (fromUtc: from, toUtc: from.add(const Duration(days: 7)));
-}
-
 /// Full month name (`December`) for [month] 1-12 in [locale].
 String monthName(int month, String locale) =>
     DateFormat.MMMM(locale).format(DateTime.utc(_nameYear, month));

@@ -376,18 +376,6 @@ abstract class AppLocalizations {
   /// **'Split'**
   String get homeSplit;
 
-  /// Title of the weekly spending card.
-  ///
-  /// In en, this message translates to:
-  /// **'This week'**
-  String get weekTitle;
-
-  /// Caption of the weekly card with no spending.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing spent this week yet'**
-  String get weekEmpty;
-
   /// Title of the recent transactions list.
   ///
   /// In en, this message translates to:
@@ -6428,71 +6416,71 @@ abstract class AppLocalizations {
   /// **'{payee}, {type}, {when}'**
   String txnRowSemantics(String payee, String type, String when);
 
-  /// Chip on the week card: spending so far is lower than the same days last week.
+  /// Title of the full-screen month calendar.
   ///
   /// In en, this message translates to:
-  /// **'−{percent}% vs last week'**
-  String weekVsLess(int percent);
+  /// **'Calendar'**
+  String get calendarTitle;
 
-  /// Chip on the week card: spending so far is higher than the same days last week.
+  /// Month and year heading of the calendar, for example December 2026.
   ///
   /// In en, this message translates to:
-  /// **'+{percent}% vs last week'**
-  String weekVsMore(int percent);
+  /// **'{month} {year}'**
+  String calendarMonthTitle(String month, String year);
 
-  /// Chip on the week card: spending so far equals the same days last week.
+  /// Screen reader label of the Home month card: the month, what was spent and what a tap does.
   ///
   /// In en, this message translates to:
-  /// **'Same as last week'**
-  String get weekVsSame;
+  /// **'{month}, {amount} spent. Opens the calendar'**
+  String calendarCardLabel(String month, String amount);
 
-  /// Label of the dashed average line on the week chart.
+  /// Screen reader label of the Home month card while amounts are hidden.
   ///
   /// In en, this message translates to:
-  /// **'avg {amount}'**
-  String weekAverage(String amount);
+  /// **'{month}. Opens the calendar'**
+  String calendarCardLabelMasked(String month);
 
-  /// Caption of the week card: the day with the most spending.
+  /// Tooltip of the button that shows the previous month.
   ///
   /// In en, this message translates to:
-  /// **'{day} was your biggest day'**
-  String weekPeak(String day);
+  /// **'Previous month'**
+  String get calendarPrevMonth;
 
-  /// Caption of the week card with the biggest payees of that day.
+  /// Tooltip of the button that shows the next month.
   ///
   /// In en, this message translates to:
-  /// **'{day} was your biggest day · {payees}'**
-  String weekPeakWith(String day, String payees);
+  /// **'Next month'**
+  String get calendarNextMonth;
 
-  /// Two payees joined in the week card caption.
+  /// Shown under the calendar when the chosen day has no transactions.
   ///
   /// In en, this message translates to:
-  /// **'{first} and {second}'**
-  String weekPayeesTwo(String first, String second);
+  /// **'No spending'**
+  String get calendarNoSpending;
 
-  /// Spoken: the amount spent on a past day of the week.
+  /// Heading above the chosen day's transactions, for example Tuesday, 8 December.
   ///
   /// In en, this message translates to:
-  /// **'{day} {amount}'**
-  String weekDaySpent(String day, String amount);
+  /// **'{weekday}, {day} {month}'**
+  String calendarDayTitle(String weekday, String day, String month);
 
-  /// Spoken: nothing was spent on a past day of the week.
+  /// Screen reader label of a calendar day with spending.
   ///
   /// In en, this message translates to:
-  /// **'{day} nothing'**
-  String weekDayNone(String day);
+  /// **'{date}, {amount} spent'**
+  String calendarDaySpent(String date, String amount);
 
-  /// Spoken: the amount spent so far today.
+  /// Screen reader label of a calendar day with no spending.
   ///
   /// In en, this message translates to:
-  /// **'{day} {amount} so far'**
-  String weekDayTodaySpent(String day, String amount);
+  /// **'{date}, no spending'**
+  String calendarDayNone(String date);
 
-  /// Spoken: nothing spent so far today.
+  /// Screen reader label of a calendar day while amounts are hidden.
   ///
   /// In en, this message translates to:
-  /// **'{day} nothing so far'**
-  String weekDayTodayNone(String day);
+  /// **'{date}'**
+  String calendarDayHidden(String date);
 }
 
 class _AppLocalizationsDelegate

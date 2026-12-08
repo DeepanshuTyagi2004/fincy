@@ -180,12 +180,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeSplit => 'Split';
 
   @override
-  String get weekTitle => 'This week';
-
-  @override
-  String get weekEmpty => 'Nothing spent this week yet';
-
-  @override
   String get recentTitle => 'Recent';
 
   @override
@@ -3875,55 +3869,49 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String weekVsLess(int percent) {
-    return '−$percent% vs last week';
+  String get calendarTitle => 'Calendar';
+
+  @override
+  String calendarMonthTitle(String month, String year) {
+    return '$month $year';
   }
 
   @override
-  String weekVsMore(int percent) {
-    return '+$percent% vs last week';
+  String calendarCardLabel(String month, String amount) {
+    return '$month, $amount spent. Opens the calendar';
   }
 
   @override
-  String get weekVsSame => 'Same as last week';
-
-  @override
-  String weekAverage(String amount) {
-    return 'avg $amount';
+  String calendarCardLabelMasked(String month) {
+    return '$month. Opens the calendar';
   }
 
   @override
-  String weekPeak(String day) {
-    return '$day was your biggest day';
+  String get calendarPrevMonth => 'Previous month';
+
+  @override
+  String get calendarNextMonth => 'Next month';
+
+  @override
+  String get calendarNoSpending => 'No spending';
+
+  @override
+  String calendarDayTitle(String weekday, String day, String month) {
+    return '$weekday, $day $month';
   }
 
   @override
-  String weekPeakWith(String day, String payees) {
-    return '$day was your biggest day · $payees';
+  String calendarDaySpent(String date, String amount) {
+    return '$date, $amount spent';
   }
 
   @override
-  String weekPayeesTwo(String first, String second) {
-    return '$first and $second';
+  String calendarDayNone(String date) {
+    return '$date, no spending';
   }
 
   @override
-  String weekDaySpent(String day, String amount) {
-    return '$day $amount';
-  }
-
-  @override
-  String weekDayNone(String day) {
-    return '$day nothing';
-  }
-
-  @override
-  String weekDayTodaySpent(String day, String amount) {
-    return '$day $amount so far';
-  }
-
-  @override
-  String weekDayTodayNone(String day) {
-    return '$day nothing so far';
+  String calendarDayHidden(String date) {
+    return '$date';
   }
 }

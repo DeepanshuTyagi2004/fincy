@@ -66,64 +66,6 @@ final monthSummaryProvider = FutureProvider.family<MonthSummary, YearMonth>((
   return ref.watch(engineProvider).monthSummary(month.year, month.month);
 });
 
-/// Spend per day of the current Monday-to-Sunday IST week, what was spent on
-/// the same days last week ([lastWeekSoFar], Monday to today), and the payees
-/// of the biggest day, biggest first (at most [weekPeakPayees]). Loading and
-/// error follow the ledger; the screen also waits for [settledProvider].
-typedef WeekSpend = ({
-  List<Paise> perDay,
-  int todayIndex,
-  Paise lastWeekSoFar,
-  List<String> peakPayees,
-});
-
-/// How many payees the week card names for its biggest day.
-const weekPeakPayees = 2;
-
-final weekSpendProvider = Provider<AsyncValue<WeekSpend>>((ref) {
-  final now = ref.watch(nowProvider);
-  final week = istWeekRangeUtc(now);
-  final last = istWeekRangeUtc(week.fromUtc.subtract(const Duration(days: 1)));
-  final todayIndex = istNow(now).weekday - DateTime.monday;
-  return ref.watch(ledgerProvider).whenData((entries) {
-    final perDay = List<Paise>.filled(7, const Paise(0));
-    final byDay = List.generate(7, (_) => <String, Paise>{});
-    var lastWeekSoFar = const Paise(0);
-    for (final e in entries) {
-      if (e.ledgerClass != LedgerClass.spend) continue;
-      final inLast =
-          !e.occurredAt.isBefore(last.fromUtc) &&
-          e.occurredAt.isBefore(last.toUtc);
-      if (inLast &&
-          istNow(e.occurredAt).weekday - DateTime.monday <= todayIndex) {
-        lastWeekSoFar += e.amount;
-      }
-      if (e.occurredAt.isBefore(week.fromUtc) ||
-          !e.occurredAt.isBefore(week.toUtc)) {
-        continue;
-      }
-      final day = istNow(e.occurredAt).weekday - DateTime.monday;
-      perDay[day] += e.amount;
-      final name = e.merchantName ?? e.counterparty;
-      if (name != null) {
-        byDay[day][name] = (byDay[day][name] ?? const Paise(0)) + e.amount;
-      }
-    }
-    var peak = 0;
-    for (var i = 1; i < perDay.length; i++) {
-      if (perDay[i].value > perDay[peak].value) peak = i;
-    }
-    final payees = byDay[peak].entries.toList()
-      ..sort((a, b) => b.value.value.compareTo(a.value.value));
-    return (
-      perDay: perDay,
-      todayIndex: todayIndex,
-      lastWeekSoFar: lastWeekSoFar,
-      peakPayees: [for (final p in payees.take(weekPeakPayees)) p.key],
-    );
-  });
-});
-
 /// The three newest spend entries, for the chooser. Transfers, card bills,
 /// rows to review and excluded rows are not payments worth splitting, and
 /// which rows are those is known only once the ledger is settled, so until

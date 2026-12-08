@@ -21,33 +21,4 @@ abstract final class TxnTokens {
   /// Glow behind a brand-coloured tile.
   static const double glowAlpha = .25;
   static const double glowBlur = 18;
-
-  /// Week chart: dots per column, rows, dot size, gap and column width.
-  static const int weekCols = 2;
-  static const int weekRows = 10;
-  static const double weekDot = 7;
-  static const double weekDotGap = 3;
-  static const double weekColumnWidth = 40;
-
-  /// Amount label above a column and the room above the chart for it.
-  static const double weekLabelHeight = 14;
-  static const double weekLabelGap = 6;
-  static const double weekTopInset = 22;
-
-  /// Day pill under a column.
-  static const double weekPillMinWidth = 38;
-  static const double weekPillHeight = 26;
-  static const double weekPillGap = 4;
-
-  /// Lit dots of an ordinary day, glow of the biggest day's top dot, and the
-  /// dash and gap of the average line.
-  static const double weekLitAlpha = .7;
-  static const double weekGlowAlpha = .8;
-  static const double weekGlowBlur = 8;
-  static const double weekAvgDash = 4;
-  static const double weekAvgGap = 3;
-  static const double weekFutureAlpha = .5;
-
-  /// Fill of the "vs last week" chip.
-  static const double chipAlpha = .12;
 }
