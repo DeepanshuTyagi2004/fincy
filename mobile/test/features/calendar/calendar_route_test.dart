@@ -37,11 +37,7 @@ void main() {
 
   shellTest('d=31 in February selects nothing', (tester) async {
     final engine = await openEngine(tester, messages: sampleMessages);
-    await pumpApp(
-      tester,
-      engine,
-      initialLocation: '/calendar?m=2026-02&d=31',
-    );
+    await pumpApp(tester, engine, initialLocation: '/calendar?m=2026-02&d=31');
     expect(find.text('February 2026'), findsOneWidget);
     expect(find.textContaining('31 February'), findsNothing);
     expect(find.textContaining('March'), findsNothing);

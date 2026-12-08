@@ -124,9 +124,7 @@ void main() {
     expect(host.drainLimits.length, greaterThanOrEqualTo(2));
   });
 
-  shellTest('no access shows nothing and empties the queue', (
-    tester,
-  ) async {
+  shellTest('no access shows nothing and empties the queue', (tester) async {
     final engine = await openEngine(tester);
     final host = FakeHostApi(inbox: [])..notificationQueue.add(_gpay('k1'));
     await pumpApp(tester, engine, host: host, importOnOpen: true);
