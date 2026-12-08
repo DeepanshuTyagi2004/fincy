@@ -3588,14 +3588,56 @@
   "@patternStatusOff": {
     "description": "Pattern card status: the pattern is no longer applied."
   },
-  "patternGoesTo": "Goes to {category}",
-  "@patternGoesTo": {
-    "description": "Pattern card: the category its payments get.",
+  "patternTagGoesTo": "Detected · Goes to {category}",
+  "@patternTagGoesTo": {
+    "description": "Pattern card: grey tag above the title when the category is known.",
     "placeholders": {
       "category": {
         "type": "String"
       }
     }
+  },
+  "patternTagKind": "Detected · {kind}",
+  "@patternTagKind": {
+    "description": "Pattern card: grey tag above the title when there is no category yet.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "patternKind": "{kind, select, rides{Rides} regularPayee{Regular payee} recurring{Recurring} foodDelivery{Food delivery} quickCommerce{Quick delivery} other{Daily routine}}",
+  "@patternKind": {
+    "description": "Pattern card: what kind of pattern it is, in the tag.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "patternReadCount": "Count",
+  "@patternReadCount": {
+    "description": "Pattern card readout label: how many payments."
+  },
+  "patternReadTypical": "Typical",
+  "@patternReadTypical": {
+    "description": "Pattern card readout label: the usual amount range."
+  },
+  "patternReadAmount": "Amount",
+  "@patternReadAmount": {
+    "description": "Pattern card readout label: the one amount every payment had."
+  },
+  "patternReadWindow": "Window",
+  "@patternReadWindow": {
+    "description": "Pattern card readout label: the hours of the day."
+  },
+  "patternPickCategory": "Pick category",
+  "@patternPickCategory": {
+    "description": "Pattern card button: no category yet, so Yes opens the category list."
+  },
+  "patternWeekdayInitials": "MTWTFSS",
+  "@patternWeekdayInitials": {
+    "description": "Pattern card: the seven weekday letters under the dots, Monday first. Exactly seven characters."
   },
   "patternYes": "Yes",
   "@patternYes": {
@@ -3621,7 +3663,7 @@
   "@patternsGroupHabits": {
     "description": "Your patterns: group of insight-only habits."
   },
-  "patternsViewAll": "View all",
+  "patternsViewAll": "View all ›",
   "@patternsViewAll": {
     "description": "Insights: opens the full list of patterns."
   },

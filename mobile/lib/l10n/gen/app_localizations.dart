@@ -5164,11 +5164,59 @@ abstract class AppLocalizations {
   /// **'Turned off'**
   String get patternStatusOff;
 
-  /// Pattern card: the category its payments get.
+  /// Pattern card: grey tag above the title when the category is known.
   ///
   /// In en, this message translates to:
-  /// **'Goes to {category}'**
-  String patternGoesTo(String category);
+  /// **'Detected · Goes to {category}'**
+  String patternTagGoesTo(String category);
+
+  /// Pattern card: grey tag above the title when there is no category yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected · {kind}'**
+  String patternTagKind(String kind);
+
+  /// Pattern card: what kind of pattern it is, in the tag.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, rides{Rides} regularPayee{Regular payee} recurring{Recurring} foodDelivery{Food delivery} quickCommerce{Quick delivery} other{Daily routine}}'**
+  String patternKind(String kind);
+
+  /// Pattern card readout label: how many payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get patternReadCount;
+
+  /// Pattern card readout label: the usual amount range.
+  ///
+  /// In en, this message translates to:
+  /// **'Typical'**
+  String get patternReadTypical;
+
+  /// Pattern card readout label: the one amount every payment had.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get patternReadAmount;
+
+  /// Pattern card readout label: the hours of the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Window'**
+  String get patternReadWindow;
+
+  /// Pattern card button: no category yet, so Yes opens the category list.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick category'**
+  String get patternPickCategory;
+
+  /// Pattern card: the seven weekday letters under the dots, Monday first. Exactly seven characters.
+  ///
+  /// In en, this message translates to:
+  /// **'MTWTFSS'**
+  String get patternWeekdayInitials;
 
   /// Pattern card button: apply this pattern.
   ///
@@ -5209,7 +5257,7 @@ abstract class AppLocalizations {
   /// Insights: opens the full list of patterns.
   ///
   /// In en, this message translates to:
-  /// **'View all'**
+  /// **'View all ›'**
   String get patternsViewAll;
 
   /// Pattern row: screen reader label of the Yes button when the category is known.

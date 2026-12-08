@@ -159,6 +159,43 @@ abstract final class HeroFade {
   static const double topTintUntil = .28;
 }
 
+/// "Your patterns" cards (#109, design B3): a dark gradient card with a soft
+/// accent glow in its top-right corner, a lit icon tile, readouts, weekday
+/// dots and two small buttons.
+abstract final class PatternTokens {
+  static const double radius = 22;
+  static const double autoRadius = 16;
+
+  /// The glow: a square pushed [glowOffset] out of the corner, clipped by the
+  /// card, fading from [glowAlpha] to nothing by [glowStop] of the way out.
+  static const double glowSize = 140;
+  static const double glowOffset = -40;
+  static const double glowAlpha = .16;
+  static const double glowStop = .7;
+
+  /// The icon tile: size, corner and the accent fill and border strengths.
+  static const double iconTile = 40;
+  static const double iconSize = 20;
+  static const double tileFill = .12;
+  static const double tileBorder = .35;
+
+  /// The tag and the readout labels (10 sp, spaced capitals) and the values.
+  static const double tagSize = 10;
+  static const double tagSpacing = 1.2;
+  static const double valueSize = 15;
+
+  /// The visible size of the Not this circle and the Yes pill; both sit in a
+  /// 48 dp touch target.
+  static const double buttonSize = 32;
+  static const double yesFill = .1;
+  static const double yesBorder = .55;
+  static const double closeIconSize = 14;
+
+  /// One weekday dot, and the gap between two weekday columns.
+  static const double dayDot = 5;
+  static const double dayGap = 7;
+}
+
 /// Text scale thresholds for layout changes.
 abstract final class TextScaling {
   /// From this text scale on, side-by-side buttons stack so a long word such as

@@ -11,6 +11,7 @@ class SectionHeader extends StatelessWidget {
     required this.title,
     this.actionLabel,
     this.onAction,
+    this.actionColor,
   }) : assert(
          (actionLabel == null) == (onAction == null),
          'actionLabel and onAction go together',
@@ -19,6 +20,9 @@ class SectionHeader extends StatelessWidget {
   final String title;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// The action's colour; secondary text when null.
+  final Color? actionColor;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +54,9 @@ class SectionHeader extends StatelessWidget {
                   widthFactor: 1,
                   child: Text(
                     actionLabel!,
-                    style: text.bodyMedium!.copyWith(color: colors.text2),
+                    style: text.bodyMedium!.copyWith(
+                      color: actionColor ?? colors.text2,
+                    ),
                   ),
                 ),
               ),

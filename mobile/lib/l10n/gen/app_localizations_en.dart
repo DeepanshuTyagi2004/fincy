@@ -3051,9 +3051,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get patternStatusOff => 'Turned off';
 
   @override
-  String patternGoesTo(String category) {
-    return 'Goes to $category';
+  String patternTagGoesTo(String category) {
+    return 'Detected · Goes to $category';
   }
+
+  @override
+  String patternTagKind(String kind) {
+    return 'Detected · $kind';
+  }
+
+  @override
+  String patternKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'rides': 'Rides',
+      'regularPayee': 'Regular payee',
+      'recurring': 'Recurring',
+      'foodDelivery': 'Food delivery',
+      'quickCommerce': 'Quick delivery',
+      'other': 'Daily routine',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get patternReadCount => 'Count';
+
+  @override
+  String get patternReadTypical => 'Typical';
+
+  @override
+  String get patternReadAmount => 'Amount';
+
+  @override
+  String get patternReadWindow => 'Window';
+
+  @override
+  String get patternPickCategory => 'Pick category';
+
+  @override
+  String get patternWeekdayInitials => 'MTWTFSS';
 
   @override
   String get patternYes => 'Yes';
@@ -3075,7 +3111,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get patternsGroupHabits => 'Habits';
 
   @override
-  String get patternsViewAll => 'View all';
+  String get patternsViewAll => 'View all ›';
 
   @override
   String patternYesCategory(String category) {

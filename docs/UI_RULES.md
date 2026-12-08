@@ -73,13 +73,16 @@ One shared row, `TransactionRow` (`features/transaction/transaction_row.dart`), 
 
 **Top spends (Insights):** each row uses `TxnTile` (built from the `TopSpend`'s `merchantId`, `merchantColor` and payee, so the tile falls back exactly as above) and the spend amount in `txn.spend`. A tap opens the payment when there is one, else the transactions list.
 
-## 4b. Your patterns cards (#96, #107)
+## 4b. Your patterns cards (#96, #107, #109)
 
-Shared by Insights, the patterns page and Your habits (`features/insights/pattern_rows.dart`); never copy a card into a screen.
+Design B3 (`docs/design/patterns/futuristic-options.html`, without the teal left edge). Shared by Insights, the patterns page and Your habits (`features/insights/pattern_rows.dart`); never copy a card into a screen. Sizes live in `PatternTokens`; colours come from `context.fincyColors`, so light theme works with no hard-coded hexes.
 
-- **`PatternAskCard`** (a pattern waiting for an answer): its own `FincyCard`, inner padding `FincyCard.inset`. Top row: a lit (`selected`) `Radii.tile` category tile with the icon in the accent, and the title. Then the facts as small `surface2` chips (`patternChips`, wrapping), then a "Goes to {category}" outline pill when there is a category, then a full-width button row: primary "Yes, {category}" and secondary "Not this", equal height, side by side. From `TextScaling.stackButtons` the buttons stack, one per row. Keys `pattern-yes`, `pattern-not-this`. Cards in a group are separated by `Space.s12` (`PatternCardStack`).
-- **`PatternAutoRow`** (confirmed or turned off): compact row in a `PatternListCard` with title, facts, a category pill and a `Switch`. The switch (or the row) asks before turning off; a turned-off row shows a "Turned off" pill and a disabled switch.
-- **`HabitTile`**: a lit card with the figure as `DotDigits` in the accent (`patternFigure`: count, orders a week or the day part's share), the habit sentence under it; two to a row, one at large text.
+- **Section header (Insights only):** "Your patterns" with a "View all ›" text action (accent colour, `SectionHeader.actionColor`) on the same line, always shown, opening `Routes.insightsPatterns`. The patterns page has no link. There is no "View all" button under the list.
+- **Card surface (`_PatternSurface`):** the lit card gradient (`litCard.top` to `bottom`), a 1 px `line` border, radius `PatternTokens.radius` (22; 16 for an auto row, `Radii.card` for a habit tile). The ask card also has a clipped accent radial glow (16% alpha) in its top-right corner.
+- **`PatternAskCard`** (a pattern waiting for an answer), inner padding 16. Row 1: a 40 dp lit tile (accent 12% fill, accent 35% border, category icon in accent) and a column with a grey uppercase 10 sp tag ("Detected · Goes to {category}", or "Detected · {kind}" with no category) over the title (`titleMedium`, 600). Under a hairline: three readouts (`patternReadouts`: Count, Typical or Amount, Window; 10 sp labels, 15 sp semibold tabular values). One amount (min equals max) shows "₹250", never "₹250-250". A recurring payment has no Window; a kind with no payment facts has no readouts. Bottom row: seven weekday dots with M T W T F S S under them (accent for `rule.weekdays`) on the left; on the right a 32 dp outlined circular ✕ (`pattern-not-this`) and a 32 dp outlined accent pill "✓ Yes" or "✓ Pick category" (`pattern-yes`), each inside a 48 dp touch target with a Semantics label. Yes with no category opens the picker; ✕ dismisses.
+- **Large text** (from `TextScaling.stackButtons`) and 320 dp: the readouts become a wrapping flow and the bottom row wraps, so the buttons drop below the dots. No fixed heights, no overflow. Cards are separated by `Space.s12` (`PatternCardStack`).
+- **`PatternAutoRow`** (confirmed or turned off): the same surface, compact: title, facts ("40 payments · 6-9pm"), a category pill and a `Switch`. The switch (or the row) asks before turning off; a turned-off row shows a "Turned off" pill and a disabled switch.
+- **`HabitTile`**: the same surface with the figure as `DotDigits` in the accent (`patternFigure`: count, orders a week or the day part's share; a decimal point draws as "2.5") and the habit sentence under it; two to a row, one at large text.
 
 ## 5. Edge cases every screen handles
 

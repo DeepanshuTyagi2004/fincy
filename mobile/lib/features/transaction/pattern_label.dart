@@ -12,7 +12,6 @@ const _weekdays = {1, 2, 3, 4, 5};
 const _weekend = {6, 7};
 const _everyDay = {1, 2, 3, 4, 5, 6, 7};
 const _noon = 12;
-const _factSeparator = ' · ';
 
 /// The name of the pattern, for its card and the "Matches your ..." line:
 /// "Weekday morning rides", "Recurring payments".
@@ -64,10 +63,40 @@ String patternFacts(AppLocalizations l10n, PatternCandidate c) {
   };
 }
 
-/// The facts as short chips: "75 payments", "usually ₹80-150", "8-10am". A
-/// habit sentence stays one chip.
-List<String> patternChips(AppLocalizations l10n, PatternCandidate c) =>
-    patternFacts(l10n, c).split(_factSeparator);
+/// The kind in plain words for the card's tag: "Rides", "Regular payee".
+String patternKindLabel(AppLocalizations l10n, PatternKind kind) =>
+    l10n.patternKind(kind.name);
+
+/// The readouts of a question card as (label, value): "Count" 75, "Typical"
+/// ₹80-150 ("Amount" ₹250 when every payment was the same) and "Window"
+/// 8-10am. A recurring payment has no window; kinds that are not about
+/// payments have no readouts.
+List<(String, String)> patternReadouts(
+  AppLocalizations l10n,
+  PatternCandidate c,
+) {
+  final f = c.facts;
+  int fact(String key) => f[key] ?? 0;
+  final amount = (
+    fact('minPaise') == fact('maxPaise')
+        ? l10n.patternReadAmount
+        : l10n.patternReadTypical,
+    _range(fact('minPaise'), fact('maxPaise')),
+  );
+  final count = (l10n.patternReadCount, '${fact('count')}');
+  return switch (c.kind) {
+    PatternKind.rides || PatternKind.regularPayee => [
+      count,
+      amount,
+      (
+        l10n.patternReadWindow,
+        formatHourRange(fact('startHour'), fact('endHour')),
+      ),
+    ],
+    PatternKind.recurring => [count, amount],
+    _ => const [],
+  };
+}
 
 /// The big number of a habit tile: how many payments, orders a week, or the
 /// biggest day part's share.
@@ -109,10 +138,12 @@ String _dayName(PatternRule? rule) {
   return days.length == _everyDay.length ? 'daily' : 'other';
 }
 
-/// "₹80-150": the rupee sign once, like the design's example.
-String _range(int minPaise, int maxPaise) =>
-    '${formatRupees(Paise(minPaise))}-'
-    '${formatRupees(Paise(maxPaise)).replaceFirst('₹', '')}';
+/// "₹80-150": the rupee sign once, like the design's example. One amount
+/// (min equals max) is just "₹250".
+String _range(int minPaise, int maxPaise) => minPaise == maxPaise
+    ? formatRupees(Paise(minPaise))
+    : '${formatRupees(Paise(minPaise))}-'
+          '${formatRupees(Paise(maxPaise)).replaceFirst('₹', '')}';
 
 /// The day part with the biggest share of spending, first one on a tie.
 String _topPart(Map<String, int> f) {
