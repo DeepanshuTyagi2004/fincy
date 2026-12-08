@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -111,6 +112,7 @@ final class MonthSummary {
     required this.income,
     required this.needsReview,
     this.unsure = 0,
+    this.settled = true,
   });
 
   final Paise spend;
@@ -120,6 +122,11 @@ final class MonthSummary {
   /// Spend and income rows this month that Fincy guessed and the user has not
   /// confirmed. A guess still held in review is in [needsReview] only.
   final int unsure;
+
+  /// False while a history run is in progress or a transaction has no
+  /// classification row. Until then [spend] and [income] count some rows at
+  /// their raw class and are not the real totals.
+  final bool settled;
 }
 
 /// The one entry point the app uses: SMS in, ledger out.
@@ -265,6 +272,51 @@ final class FincyEngine {
 
   bool _historyRunning = false;
 
+  /// Pings when a history run starts or ends, so [watchSettled] re-reads.
+  final _runChanges = StreamController<void>.broadcast(sync: true);
+
+  void _ping() {
+    if (!_runChanges.isClosed) _runChanges.add(null);
+  }
+
+  /// True when no history run is in progress and every transaction has a
+  /// classification row, so totals read now are the real ones.
+  Future<bool> isSettled() async =>
+      !_historyRunning && !await _db.hasUnclassified();
+
+  /// [isSettled] now, and again on every run start or end and ledger change.
+  /// Distinct values only.
+  Stream<bool> watchSettled() {
+    late StreamController<bool> out;
+    StreamSubscription<void>? runs;
+    StreamSubscription<void>? ledger;
+    var reading = Future<void>.value();
+    void read(Object? _) {
+      // Reads queue, so values come out in the order the changes happened.
+      reading = reading.then((_) async {
+        if (!out.isClosed) out.add(await isSettled());
+      });
+    }
+
+    out = StreamController<bool>(
+      onListen: () {
+        runs = _runChanges.stream.listen(read);
+        ledger = _db
+            .customSelect(
+              'SELECT 1',
+              readsFrom: {_db.transactions, _db.txnClassification},
+            )
+            .watch()
+            .listen(read);
+      },
+      onCancel: () async {
+        await runs?.cancel();
+        await ledger?.cancel();
+      },
+    );
+    return out.stream.distinct();
+  }
+
   /// At most one history run per engine. The flag is taken when the stream is
   /// listened to and cleared on completion, error and cancellation.
   Stream<ImportProgress> _singleFlight(
@@ -272,11 +324,17 @@ final class FincyEngine {
   ) async* {
     if (_historyRunning) throw StateError('history import already running');
     _historyRunning = true;
+    _ping();
+    var finished = false;
     try {
       await _ensureClassified();
       yield* start();
+      finished = true;
     } finally {
       _historyRunning = false;
+      // A run that did not finish may have failed its own classify: look again.
+      if (!finished) _classifiedChecked = false;
+      _ping();
     }
   }
 
@@ -457,6 +515,7 @@ final class FincyEngine {
       income: income,
       needsReview: needsReview,
       unsure: unsure,
+      settled: await isSettled(),
     );
   }
 
@@ -593,7 +652,10 @@ final class FincyEngine {
     }
   });
 
-  Future<void> close() => _db.close();
+  Future<void> close() async {
+    await _runChanges.close();
+    await _db.close();
+  }
 }
 
 LedgerEntry _entryOf(

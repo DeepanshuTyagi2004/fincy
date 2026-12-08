@@ -761,7 +761,9 @@ void main() {
     test('rows of a cancelled backfill are classified after reopen', () async {
       engine = await openOn(bundleJson());
       await engine.backfill(inbox(), pageLimit: 2).first; // then cancelled
-      expect(await engine.database.hasUnclassified(), isTrue);
+      // The cancel classifies; wipe that as if the classify had failed.
+      expect(await engine.database.hasUnclassified(), isFalse);
+      await engine.database.customStatement('DELETE FROM txn_classification');
       await engine.close();
 
       engine = await openOn(bundleJson());

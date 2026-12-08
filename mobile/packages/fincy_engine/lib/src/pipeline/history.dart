@@ -218,8 +218,13 @@ Stream<ImportProgress> runBackfill(
   int bundleVersion,
 ) async* {
   final run = _Run(db, parser, key);
-  yield* _backfillPass(run, archive, pageLimit, bundleVersion);
-  await classify();
+  final end = _ClassifyAtEnd(classify);
+  try {
+    yield* _backfillPass(run, archive, pageLimit, bundleVersion);
+    await end.finish();
+  } finally {
+    await end.afterAbort();
+  }
   yield run.progress(done: true);
 }
 
@@ -235,11 +240,16 @@ Stream<ImportProgress> runCatchUp(
   int bundleVersion,
 ) async* {
   final run = _Run(db, parser, key);
-  if ((await db.cursor(smsBackfillDone)) != 1) {
-    yield* _backfillPass(run, archive, pageLimit, bundleVersion);
+  final end = _ClassifyAtEnd(classify);
+  try {
+    if ((await db.cursor(smsBackfillDone)) != 1) {
+      yield* _backfillPass(run, archive, pageLimit, bundleVersion);
+    }
+    yield* _catchUpPass(run, archive, pageLimit);
+    await end.finish();
+  } finally {
+    await end.afterAbort();
   }
-  yield* _catchUpPass(run, archive, pageLimit);
-  await classify();
   yield run.progress(done: true);
 }
 
@@ -263,21 +273,55 @@ Stream<ImportProgress> runRescan(
   int bundleVersion,
 ) async* {
   final run = _Run(db, parser, key, rescan: true);
+  final end = _ClassifyAtEnd(classify);
   int? before;
-  while (true) {
-    final page = await archive.pageBefore(before, pageLimit);
-    if (page.scanned == 0) break;
-    final from = before;
-    await run.commitPage(page, () async {
-      if (from != null && page.lowestId! >= from) {
-        throw StateError('rescan page did not move the cursor down');
-      }
-    });
-    before = page.lowestId;
-    yield run.progress();
+  try {
+    while (true) {
+      final page = await archive.pageBefore(before, pageLimit);
+      if (page.scanned == 0) break;
+      final from = before;
+      await run.commitPage(page, () async {
+        if (from != null && page.lowestId! >= from) {
+          throw StateError('rescan page did not move the cursor down');
+        }
+      });
+      before = page.lowestId;
+      yield run.progress();
+    }
+    await end.finish();
+  } finally {
+    await end.afterAbort();
   }
-  await classify();
   // An empty answer proves nothing (see `_backfillPass`): ask again next time.
   if (before != null) await db.setCursor(bundleVersionScanned, bundleVersion);
   yield run.progress(done: true);
+}
+
+/// Classifies the ledger when a history run ends, however it ends. Pages
+/// commit raw rows, so a run that is cancelled or fails would otherwise leave
+/// every row it read counted at its raw class.
+final class _ClassifyAtEnd {
+  _ClassifyAtEnd(this._classify);
+
+  final Future<void> Function() _classify;
+  bool _attempted = false;
+
+  /// The classify of a run that finished: a failure is the run's failure.
+  Future<void> finish() {
+    _attempted = true;
+    return _classify();
+  }
+
+  /// The classify of a run that did not finish. It must not replace the
+  /// error that stopped the run, so its own failure is dropped: the engine
+  /// classifies again on the next read, because it knows the run aborted.
+  Future<void> afterAbort() async {
+    if (_attempted) return;
+    _attempted = true;
+    try {
+      await _classify();
+    } on Object {
+      return;
+    }
+  }
 }
