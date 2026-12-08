@@ -1,15 +1,13 @@
 /// The month calendar (#106): the Home card and the full-screen page.
 abstract final class CalendarTokens {
-  /// A day's dot as a share of its cell on the Home card, and the ring round
-  /// today's dot.
-  static const double dotShare = .62;
+  /// The ring round today's dot. The Home card's dot size and spacing are the
+  /// habits heatmap's (`HabitsTokens.heatDotMax`, `heatGap`).
   static const double ringWidth = 1.5;
 
   /// Opacity of the dot and the date of a day still to come.
   static const double futureAlpha = .35;
 
-  /// Space inside a Home card cell, and under the weekday labels.
-  static const double cardGap = 2;
+  /// Space under the weekday labels.
   static const double headerGap = 4;
 
   /// Full-screen cell: width over height, the space inside it, the dot's
