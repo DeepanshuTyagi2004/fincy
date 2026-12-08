@@ -120,10 +120,10 @@ class _Groups extends StatelessWidget {
         _Group(
           label: l10n.patternStatusSuggested,
           count: asks.length,
-          child: PatternListCard(
-            rows: [
+          child: PatternCardStack(
+            cards: [
               for (final c in shownAsks)
-                AskRow(key: ValueKey('pattern-${c.id}'), candidate: c),
+                PatternAskCard(key: ValueKey('pattern-${c.id}'), candidate: c),
             ],
           ),
         ),
@@ -133,7 +133,7 @@ class _Groups extends StatelessWidget {
           child: PatternListCard(
             rows: [
               for (final c in shownAuto)
-                AutoRow(key: ValueKey('pattern-${c.id}'), candidate: c),
+                PatternAutoRow(key: ValueKey('pattern-${c.id}'), candidate: c),
             ],
           ),
         ),

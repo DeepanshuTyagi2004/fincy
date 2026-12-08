@@ -1,7 +1,10 @@
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/widgets/amount_text.dart';
 import 'package:fincy/features/insights/compare_page.dart';
 import 'package:fincy/features/insights/insights_providers.dart';
+import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
+import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy/features/transactions/transactions_page.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -43,6 +46,8 @@ TopSpend _top(
   int id, {
   String? merchant,
   String category = 'food',
+  String? merchantId,
+  int? merchantColor,
 }) => TopSpend(
   payee: payee,
   merchantName: merchant,
@@ -50,6 +55,8 @@ TopSpend _top(
   total: Paise(total),
   count: count,
   latestTxnId: id,
+  merchantId: merchantId,
+  merchantColor: merchantColor,
 );
 
 SavingsReport _report({int tips = 0, int monthly = 0, int? rate, int? reach}) =>
@@ -189,6 +196,55 @@ void main() {
     expect(find.text('Ramesh'), findsOneWidget);
     expect(find.text('Groceries · 1 payment'), findsOneWidget);
     expect(find.text('−₹1,250'), findsOneWidget);
+  });
+
+  shellTest('top spend row uses TxnTile with the brand colour', (tester) async {
+    await _open(
+      tester,
+      top: [
+        _top(
+          'swiggy@icici',
+          125000,
+          3,
+          9,
+          merchant: 'Swiggy',
+          merchantId: 'swiggy',
+          merchantColor: 0xFFFC8019,
+        ),
+      ],
+    );
+    final row = find.byKey(const ValueKey('top-spend-9'));
+    await _see(tester, row);
+    final tile = find.descendant(of: row, matching: find.byType(TxnTile));
+    expect(tile, findsOneWidget);
+    final fills = tester
+        .widgetList<DecoratedBox>(
+          find.descendant(of: tile, matching: find.byType(DecoratedBox)),
+        )
+        .map((b) => (b.decoration as BoxDecoration).color);
+    expect(fills, contains(const Color(0xFFFC8019)));
+    final context = tester.element(row);
+    final spend = context.fincyColors.txn.spend;
+    final amount = tester.widget<AmountText>(
+      find.descendant(of: row, matching: find.byType(AmountText)),
+    );
+    expect(amount.color, spend);
+  });
+
+  shellTest('top spend without a merchant uses a neutral tile', (tester) async {
+    await _open(tester, top: [_top('Ramesh', 40000, 1, 4)]);
+    final row = find.byKey(const ValueKey('top-spend-4'));
+    await _see(tester, row);
+    final tile = find.descendant(of: row, matching: find.byType(TxnTile));
+    expect(tile, findsOneWidget);
+    expect(find.descendant(of: tile, matching: find.text('R')), findsOneWidget);
+    final neutral = tester.element(row).fincyColors.txn.neutralTiles;
+    final fills = tester
+        .widgetList<DecoratedBox>(
+          find.descendant(of: tile, matching: find.byType(DecoratedBox)),
+        )
+        .map((b) => (b.decoration as BoxDecoration).color);
+    expect(fills.any(neutral.contains), isTrue);
   });
 
   shellTest('top spends: one payment opens it', (tester) async {

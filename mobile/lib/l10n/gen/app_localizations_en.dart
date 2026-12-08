@@ -3823,11 +3823,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get habitsPatternsNone => 'Nothing needs your OK right now.';
 
   @override
-  String habitsYesLabel(String category) {
-    return 'Yes, $category';
-  }
-
-  @override
   String habitsPerWeek(String orders) {
     return '$orders× a week';
   }

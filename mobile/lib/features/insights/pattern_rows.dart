@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/dot_digits.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
@@ -102,6 +103,24 @@ class PatternListCard extends StatelessWidget {
   }
 }
 
+/// [cards] one under the other with a gap, each its own card.
+class PatternCardStack extends StatelessWidget {
+  const PatternCardStack({super.key, required this.cards});
+
+  final List<Widget> cards;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (var i = 0; i < cards.length; i++) ...[
+        if (i > 0) const SizedBox(height: Space.s12),
+        cards[i],
+      ],
+    ],
+  );
+}
+
 /// Runs a pattern answer once at a time; a failure shows the usual snack.
 mixin _Answering<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   // True while an answer is being saved, so a double tap cannot send a second
@@ -124,17 +143,20 @@ mixin _Answering<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 }
 
-/// A suggested pattern: icon tile, words, and Yes / Not this.
-class AskRow extends ConsumerStatefulWidget {
-  const AskRow({super.key, required this.candidate});
+/// A suggested pattern as its own lit card: a lit category tile, the name,
+/// the facts as small chips, where its payments go, and a full-width Yes /
+/// Not this row (stacked at large text). Insights and Your habits both show it.
+class PatternAskCard extends ConsumerStatefulWidget {
+  const PatternAskCard({super.key, required this.candidate});
 
   final PatternCandidate candidate;
 
   @override
-  ConsumerState<AskRow> createState() => _AskRowState();
+  ConsumerState<PatternAskCard> createState() => _PatternAskCardState();
 }
 
-class _AskRowState extends ConsumerState<AskRow> with _Answering {
+class _PatternAskCardState extends ConsumerState<PatternAskCard>
+    with _Answering {
   Future<void> _yes() => run((engine) async {
     final c = widget.candidate;
     // A pattern with no suggested category asks for one first.
@@ -151,92 +173,108 @@ class _AskRowState extends ConsumerState<AskRow> with _Answering {
     final c = widget.candidate;
     final category = c.category;
     final name = category == null ? null : categoryLabel(l10n, category);
-    return Padding(
-      padding: _rowPadding,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final yes = FincyButton(
+      key: const ValueKey('pattern-yes'),
+      label: name == null ? l10n.patternYes : l10n.patternYesCategory(name),
+      onPressed: busy ? null : _yes,
+    );
+    final no = FincyButton(
+      key: const ValueKey('pattern-not-this'),
+      label: l10n.patternNotThis,
+      kind: FincyButtonKind.secondary,
+      onPressed: busy ? null : () => run((e) => e.dismissPattern(c.id)),
+    );
+    return FincyCard(
+      padding: FincyCard.inset,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surface2,
-              borderRadius: BorderRadius.circular(Radii.tile),
-            ),
-            child: SizedBox.square(
-              dimension: Sizes.tile,
-              child: ExcludeSemantics(
-                child: Icon(
-                  category == null
-                      ? Icons.auto_awesome_outlined
-                      : categoryIcon(category),
-                  size: Sizes.tileIcon,
-                  color: colors.text,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: Space.s12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(patternTitle(l10n, c), style: text.titleMedium),
-                Text(
-                  patternFacts(l10n, c),
-                  style: text.bodySmall!.copyWith(color: colors.text2),
-                ),
-                if (name != null) ...[
-                  const SizedBox(height: Space.s8),
-                  _Pill(
-                    label: l10n.patternGoesTo(name),
-                    background: colors.surface3,
-                    foreground: colors.text,
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: Space.s12),
-          Column(
+          Row(
             children: [
-              _ActionButton(
-                key: const ValueKey('pattern-yes'),
-                label: name == null
-                    ? l10n.patternYes
-                    : l10n.patternYesCategory(name),
-                icon: Icons.check_rounded,
-                primary: true,
-                onPressed: busy ? null : _yes,
+              FincyCard(
+                selected: true,
+                radius: Radii.tile,
+                child: SizedBox.square(
+                  dimension: Sizes.tile,
+                  child: ExcludeSemantics(
+                    child: Icon(
+                      category == null
+                          ? Icons.auto_awesome_outlined
+                          : categoryIcon(category),
+                      size: Sizes.tileIcon,
+                      color: colors.accent,
+                    ),
+                  ),
+                ),
               ),
-              const SizedBox(height: Space.s8),
-              _ActionButton(
-                key: const ValueKey('pattern-not-this'),
-                label: l10n.patternNotThis,
-                icon: Icons.close_rounded,
-                primary: false,
-                onPressed: busy
-                    ? null
-                    : () => run((e) => e.dismissPattern(c.id)),
+              const SizedBox(width: Space.s12),
+              Expanded(
+                child: Text(patternTitle(l10n, c), style: text.titleMedium),
               ),
             ],
           ),
+          const SizedBox(height: Space.s12),
+          Wrap(
+            spacing: Space.s8,
+            runSpacing: Space.s8,
+            children: [
+              for (final chip in patternChips(l10n, c))
+                _Pill(
+                  label: chip,
+                  background: colors.surface2,
+                  foreground: colors.text2,
+                ),
+            ],
+          ),
+          if (name != null) ...[
+            const SizedBox(height: Space.s12),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _Pill(
+                label: l10n.patternGoesTo(name),
+                foreground: colors.accent,
+                outline: colors.accent,
+              ),
+            ),
+          ],
+          const SizedBox(height: Space.s16),
+          if (stackButtons(context)) ...[
+            yes,
+            const SizedBox(height: Space.s8),
+            no,
+          ] else
+            // Stretched, so one wrapping label does not make the buttons
+            // different heights.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: yes),
+                  const SizedBox(width: Space.s8),
+                  Expanded(child: no),
+                ],
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-/// A confirmed or turned-off pattern: words, category pill and, when applied,
-/// a chevron; a tap offers Turn off.
-class AutoRow extends ConsumerStatefulWidget {
-  const AutoRow({super.key, required this.candidate});
+/// A confirmed or turned-off pattern as a compact row with a switch. Turning
+/// a confirmed one off (the switch or the row) asks first; a turned-off one
+/// shows a dimmed switch and cannot be turned back on here.
+class PatternAutoRow extends ConsumerStatefulWidget {
+  const PatternAutoRow({super.key, required this.candidate});
 
   final PatternCandidate candidate;
 
   @override
-  ConsumerState<AutoRow> createState() => _AutoRowState();
+  ConsumerState<PatternAutoRow> createState() => _PatternAutoRowState();
 }
 
-class _AutoRowState extends ConsumerState<AutoRow> with _Answering {
+class _PatternAutoRowState extends ConsumerState<PatternAutoRow>
+    with _Answering {
   Future<void> _offer() async {
     final l10n = AppLocalizations.of(context);
     final c = widget.candidate;
@@ -274,6 +312,7 @@ class _AutoRowState extends ConsumerState<AutoRow> with _Answering {
     final c = widget.candidate;
     final on = c.status == PatternStatus.confirmed;
     final category = c.category;
+    final title = patternTitle(l10n, c);
     final body = Padding(
       padding: _rowPadding,
       child: Row(
@@ -282,33 +321,40 @@ class _AutoRowState extends ConsumerState<AutoRow> with _Answering {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(patternTitle(l10n, c), style: text.titleMedium),
+                Text(title, style: text.titleMedium),
                 Text(
                   patternFacts(l10n, c),
                   style: text.bodySmall!.copyWith(color: colors.text2),
                 ),
+                if (!on)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.s8),
+                    child: _Pill(
+                      label: l10n.patternStatusOff,
+                      background: colors.surface3,
+                      foreground: colors.text2,
+                    ),
+                  )
+                else if (category != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.s8),
+                    child: _Pill(
+                      label: categoryLabel(l10n, category),
+                      foreground: colors.accent,
+                      outline: colors.accent,
+                    ),
+                  ),
               ],
             ),
           ),
           const SizedBox(width: Space.s12),
-          if (!on)
-            _Pill(
-              label: l10n.patternStatusOff,
-              background: colors.surface3,
-              foreground: colors.text2,
-            )
-          else ...[
-            if (category != null)
-              _Pill(
-                label: categoryLabel(l10n, category),
-                foreground: colors.accent,
-                outline: colors.accent,
-              ),
-            const SizedBox(width: Space.s8),
-            ExcludeSemantics(
-              child: Icon(Icons.chevron_right_rounded, color: colors.text3),
+          Semantics(
+            label: title,
+            child: Switch(
+              value: on,
+              onChanged: on && !busy ? (_) => _offer() : null,
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -326,20 +372,38 @@ class _AutoRowState extends ConsumerState<AutoRow> with _Answering {
   }
 }
 
-/// A habit: its facts in a small tile.
+/// A habit: a big dot-digit number and what it counts, in a lit tile.
 class HabitTile extends StatelessWidget {
   const HabitTile({super.key, required this.candidate});
 
   final PatternCandidate candidate;
 
   @override
-  Widget build(BuildContext context) => FincyCard(
-    padding: FincyCard.inset,
-    child: Text(
-      patternFacts(AppLocalizations.of(context), candidate),
-      style: Theme.of(context).textTheme.bodyMedium,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return FincyCard(
+      padding: FincyCard.inset,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: Sizes.habitDigitsMax),
+              child: DotDigits(patternFigure(candidate), on: colors.accent),
+            ),
+          ),
+          const SizedBox(height: Space.s12),
+          Text(
+            patternFacts(AppLocalizations.of(context), candidate),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium!.copyWith(color: colors.text2),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Pill extends StatelessWidget {
@@ -375,59 +439,4 @@ class _Pill extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// A square icon button, [Sizes.patternAction] wide. [label] is the tooltip
-/// and what screen readers say.
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.primary,
-    required this.onPressed,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool primary;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final enabled = onPressed != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      child: Tooltip(
-        message: label,
-        excludeFromSemantics: true,
-        child: Opacity(
-          opacity: enabled ? 1 : Opacities.disabled,
-          child: FincyCard(
-            style: primary ? colors.litButton : colors.litCard,
-            radius: Radii.button,
-            child: Material(
-              type: MaterialType.transparency,
-              borderRadius: BorderRadius.circular(Radii.button),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: onPressed,
-                child: SizedBox.square(
-                  dimension: Sizes.patternAction,
-                  child: Icon(
-                    icon,
-                    size: Sizes.patternActionIcon,
-                    color: primary ? colors.onAccent : colors.text2,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

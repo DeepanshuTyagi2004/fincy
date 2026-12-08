@@ -4747,15 +4747,6 @@
   "@habitsPatternsNone": {
     "description": "Your habits: no pattern waits for an answer."
   },
-  "habitsYesLabel": "Yes, {category}",
-  "@habitsYesLabel": {
-    "description": "Screen reader label of the button that applies a pattern.",
-    "placeholders": {
-      "category": {
-        "type": "String"
-      }
-    }
-  },
   "habitsPerWeek": "{orders}× a week",
   "@habitsPerWeek": {
     "description": "Habit tile value: how often, e.g. 4× a week.",
