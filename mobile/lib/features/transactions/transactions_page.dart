@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/catch_up.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
@@ -14,6 +15,7 @@ import '../../app/theme/habits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txinbox_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_refresh.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/dot_arc.dart';
 import '../../widgets/fincy_scaffold.dart';
@@ -96,26 +98,30 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     // The header is the first sliver in every state and scrolls with the
     // list (prototype), so rows never slide under a fixed bar and get cut.
     return FincyScaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: FincyScreenHeader(title: l10n.transactionsTitle),
-          ),
-          ...ledger.when(
-            loading: () => [fill(LoadingState(message: l10n.homeLoading))],
-            error: (_, _) => [
-              fill(
-                ErrorState(
-                  title: l10n.homeErrorTitle,
-                  message: l10n.homeErrorMessage,
-                  actionLabel: l10n.homeErrorRetry,
-                  onAction: () => ref.invalidate(ledgerProvider),
+      body: FincyRefresh(
+        onRefresh: () => ref.read(catchUpProvider).pull(),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(
+              child: FincyScreenHeader(title: l10n.transactionsTitle),
+            ),
+            ...ledger.when(
+              loading: () => [fill(LoadingState(message: l10n.homeLoading))],
+              error: (_, _) => [
+                fill(
+                  ErrorState(
+                    title: l10n.homeErrorTitle,
+                    message: l10n.homeErrorMessage,
+                    actionLabel: l10n.homeErrorRetry,
+                    onAction: () => ref.invalidate(ledgerProvider),
+                  ),
                 ),
-              ),
-            ],
-            data: _content,
-          ),
-        ],
+              ],
+              data: _content,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -286,7 +292,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
               ? _MonthCard(
                   now: now,
                   summary: _sliceSummary(visible),
-                  reading: ref.watch(settledProvider).value != true,
+                  reading: ref.watch(firstReadProvider),
                   count: visible.length,
                   label: _sliceLabel(l10n, subject),
                   direction: _filter.direction,
@@ -296,7 +302,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                   summary: ref
                       .watch(monthSummaryProvider(istYearMonth(now)))
                       .value,
-                  reading: ref.watch(settledProvider).value != true,
+                  reading: ref.watch(firstReadProvider),
                   count: [
                     for (final e in entries)
                       if (!e.occurredAt.isBefore(istMonthStartUtc(now)) &&

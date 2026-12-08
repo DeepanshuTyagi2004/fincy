@@ -201,3 +201,15 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Trap:** a user's category is stored in the same text columns as a built-in key (`custom:<uuid>`), so any code that checks "is this a known category" against `kCategories` drops it, and any share to the UPI registry would leak it.
 - **Fix:** use `allCategories()` for lists, `categoryLabel`, `categoryIcon` and `categoryColor` for display, and pass every outgoing category through `registryCategory` (null for a custom one). The engine lower-cases category keys on write (`setCategory`, `upsertRule`, `setBudget`); ids are lower-case hex, so they survive.
 - **Trap:** deleting a category must move its rules, pattern answers and budget too, or they point at a gone id; `budgets.category` is the primary key, so a clash with the target's own budget is resolved by keeping the target's (`insertOrIgnore`).
+
+## A write from `runAsync` waits forever once the app is pumped (2026-12-09)
+
+A widget test that calls `tester.runAsync(() => engine.ingest(...))` after `pumpApp` hangs for real time (`--timeout 60s` does not catch it: it is measured on the fake clock). The app's drift watch queries run in the test's fake zone; the write's transaction waits for the database lock that a fake-zone query holds, and that query only finishes when the fake clock is pumped, which `runAsync` does not do. A single write without a transaction (`setBudget`) gets through, so the trap shows only on some calls.
+
+**Fix:** start the write without `runAsync` and pump until it completes (`_ingest` in `settled_gate_test.dart`). Use `runAsync` for engine writes only before the app is pumped.
+
+## A total provider read with nobody listening never settles (2026-12-09)
+
+Total providers await `untilSettled(ref)`, which waits on `ref.listen(settledProvider)` (#115). Riverpod 3 pauses a provider that no widget or container listens to, and a paused provider's `ref.listen` callbacks do not fire. So `container.read(budgetUsageProvider.future)` in a plain test (or any code that reads a total's `.future` without listening) hangs when the settled signal is not yet `true` at the first read. Screens are unaffected: they watch the provider.
+
+**Fix:** listen first, like a screen: `container.listen(budgetUsageProvider, (_, _) {})`, then read `.future` (`budget_usage_month_test.dart`). App code reads totals with `ref.watch`, never a bare `.future` read.

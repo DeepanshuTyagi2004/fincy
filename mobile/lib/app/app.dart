@@ -19,6 +19,7 @@ import 'auth/auth_redirect.dart';
 import 'auth/auth_state.dart';
 import 'auth/initial_auth.dart';
 import 'bootstrap.dart';
+import 'catch_up.dart';
 import 'import_controller.dart';
 import 'import_lifecycle.dart';
 import 'key_store.dart';
@@ -30,6 +31,7 @@ import '../features/splits/pending_people.dart';
 import 'router.dart';
 import 'startup_error_app.dart';
 import 'theme/fincy_theme.dart';
+import '../widgets/read_glow.dart';
 
 /// Opens the encrypted ledger and returns the running app, ready for
 /// `runApp`. The platform lookups (key store, data directory, bundle asset)
@@ -207,8 +209,33 @@ class _FincyAppState extends ConsumerState<FincyApp>
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => _FreshStartNotice(
       show: widget.startedFresh,
-      child: PremiumLifecycle(child: child!),
+      child: PremiumLifecycle(child: _ReadGlowLayer(child: child!)),
     ),
+  );
+}
+
+/// The progress glow (#115) over every tab and pushed page, just under the
+/// status bar, while a message read is going.
+class _ReadGlowLayer extends ConsumerWidget {
+  const _ReadGlowLayer({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Stack(
+    children: [
+      child,
+      Positioned(
+        top: MediaQuery.paddingOf(context).top,
+        left: 0,
+        right: 0,
+        child: ReadGlow(
+          visible: ref.watch(readGoingProvider),
+          label: AppLocalizations.of(context).readGlowUpdating,
+          animate: ref.watch(ambientMotionProvider),
+        ),
+      ),
+    ],
   );
 }
 

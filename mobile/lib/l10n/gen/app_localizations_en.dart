@@ -1797,6 +1797,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stateReadingTitle => 'Reading your messages';
 
   @override
+  String get readGlowUpdating => 'Updating';
+
+  @override
   String get stateReadingMessage =>
       'Totals appear when Fincy has read them all.';
 

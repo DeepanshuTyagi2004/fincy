@@ -30,6 +30,9 @@ void main() {
         ],
       );
       addTearDown(c.dispose);
+      // Listened, like a screen: a provider nobody listens to is paused, and
+      // its wait for the settled ledger would never end.
+      c.listen(budgetUsageProvider, (_, _) {});
       final usage = await c.read(budgetUsageProvider.future);
       return usage.single.spent.value;
     }

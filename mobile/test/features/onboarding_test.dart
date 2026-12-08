@@ -193,12 +193,14 @@ void main() {
   shellTest('resume catches up new messages', (tester) async {
     final engine = await openEngine(tester);
     final host = FakeHostApi(inbox: sampleInbox());
+    var now = DateTime.utc(2026, 12, 9, 6);
     await pumpApp(
       tester,
       engine,
       host: host,
       smsGranted: null,
       importOnOpen: true,
+      clock: () => now,
     );
     expect(
       _container(tester).read(importControllerProvider),
@@ -207,6 +209,8 @@ void main() {
     expect(find.byType(HomePage), findsOneWidget);
     host.inbox.add(inboxRow(60, 'hdfc_card_spent', DateTime.utc(2026, 12, 10)));
     host.calls.clear();
+    // Past the catch-up gap (#115).
+    now = now.add(const Duration(minutes: 16));
 
     for (final s in [
       AppLifecycleState.inactive,

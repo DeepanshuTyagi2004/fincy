@@ -22,6 +22,19 @@ final notificationAccessProvider = NotifierProvider<NotificationAccess, bool?>(
   NotificationAccess.new,
 );
 
+/// True while queued notifications are read into the engine: one of the reads
+/// the progress glow shows (#115).
+final notificationDrainProvider = NotifierProvider<NotificationDrain, bool>(
+  NotificationDrain.new,
+);
+
+class NotificationDrain extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool draining) => state = draining;
+}
+
 class NotificationAccess extends Notifier<bool?> {
   bool _running = false;
 
@@ -61,9 +74,11 @@ class NotificationAccess extends Notifier<bool?> {
         await host.clearNotifications();
         return;
       }
+      final drain = ref.read(notificationDrainProvider.notifier);
       while (ref.mounted) {
         final batch = await host.peekNotifications(notificationBatch);
         if (batch.isEmpty) break;
+        drain.set(true);
         await engine.ingestNotifications([
           for (final m in batch)
             IncomingNotification(
@@ -86,6 +101,7 @@ class NotificationAccess extends Notifier<bool?> {
       // Recoverable: the next open or resume tries again.
     } finally {
       _running = false;
+      if (ref.mounted) ref.read(notificationDrainProvider.notifier).set(false);
     }
   }
 }

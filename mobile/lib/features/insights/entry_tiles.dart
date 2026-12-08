@@ -17,14 +17,15 @@ import 'insights_providers.dart';
 
 /// The three ways into the money coach (#98): the Save more card, then the
 /// Compare and Your habits tiles side by side. Every figure waits for
-/// [settledProvider] (#95).
+/// the settled snapshot; during the first read they show the reading state
+/// ([firstReadProvider], #95).
 class EntryTiles extends ConsumerWidget {
   const EntryTiles({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    if (ref.watch(settledProvider).value != true) {
+    if (ref.watch(firstReadProvider)) {
       return const FincyCard(
         child: SizedBox(height: Sizes.emptyCardHeight, child: ReadingState()),
       );

@@ -22,15 +22,15 @@ import 'insights_providers.dart';
 
 /// Under the Spending overview amount (#98): the pace pill (this month so far
 /// against the same days of last month, with a month-end forecast from day
-/// [InsightsTokens.forecastFromDay]) and the month's biggest spends. Every
-/// figure waits for [settledProvider] (#95); until then the amount above it
-/// already says the messages are being read, so this shows nothing.
+/// [InsightsTokens.forecastFromDay]) and the month's biggest spends. During
+/// the first read ([firstReadProvider], #95) the amount above it already says
+/// the messages are being read, so this shows nothing.
 class SpendInsights extends ConsumerWidget {
   const SpendInsights({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(settledProvider).value != true) {
+    if (ref.watch(firstReadProvider)) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);

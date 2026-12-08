@@ -1920,6 +1920,10 @@
   "@stateReadingTitle": {
     "description": "Title shown instead of a total while Fincy is still reading the user's messages."
   },
+  "readGlowUpdating": "Updating",
+  "@readGlowUpdating": {
+    "description": "Said once by the screen reader when the thin progress line at the top of the app appears while Fincy reads new messages."
+  },
   "stateReadingMessage": "Totals appear when Fincy has read them all.",
   "@stateReadingMessage": {
     "description": "Explains why a total is not shown yet."

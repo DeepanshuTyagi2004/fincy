@@ -4,13 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 
-/// Budget usage for the current IST month. Re-read whenever the ledger
-/// changes; invalidate it after `setBudget`, which does not touch the ledger.
-final budgetUsageProvider = FutureProvider<List<BudgetUsage>>((ref) {
+/// Budget usage for the current IST month. Re-read whenever the settled
+/// ledger changes; invalidate it after `setBudget`, which does not touch the
+/// ledger.
+final budgetUsageProvider = FutureProvider<List<BudgetUsage>>((ref) async {
   ref.watch(ledgerProvider);
-  ref.watch(settledProvider);
   final ist = istNow(ref.watch(nowProvider));
-  return ref.watch(engineProvider).budgetUsage(ist.year, ist.month);
+  final engine = ref.watch(engineProvider);
+  await untilSettled(ref);
+  return engine.budgetUsage(ist.year, ist.month);
 });
 
 typedef SaveBudget =

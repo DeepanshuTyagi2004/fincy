@@ -228,6 +228,24 @@ class ImportController extends Notifier<ImportStatus> {
     }
   }
 
+  /// Re-reads only the SMS permission: what a resume inside the catch-up
+  /// debounce does (#115). A revoke shows at once; a grant made in Android's
+  /// settings starts the import there and then. Before any run this session
+  /// it starts the backfill if that has not finished, else marks the import
+  /// done without reading, so Home does not wait on it.
+  Future<void> recheckPermission() async {
+    if (_running || state is ImportUnsupported || !_allowed) return;
+    final granted = await _granted(ref.read(androidBridgeProvider));
+    if (!ref.mounted || _running) return;
+    if (!granted) return _set(const ImportPermissionMissing());
+    if (state is ImportPermissionMissing) return start();
+    if (state is! ImportIdle) return;
+    if (!(await ref.read(engineProvider).importState()).backfillDone) {
+      return start();
+    }
+    if (state is ImportIdle) _set(const ImportDone(_noProgress));
+  }
+
   /// Runs the backfill. A run that reads nothing is read again after each
   /// wait in [emptyReadRetriesProvider] and only then reported done, so an
   /// import started the moment READ_SMS is granted does not end at zero.

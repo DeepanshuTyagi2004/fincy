@@ -74,7 +74,7 @@ class _RecurringBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     // Recurring amounts and totals need classified rows (#95).
-    if (ref.watch(settledProvider).value != true) {
+    if (ref.watch(firstReadProvider)) {
       return const SizedBox(
         height: Sizes.emptyCardHeight,
         child: ReadingState(),
