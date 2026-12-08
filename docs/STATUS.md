@@ -29,7 +29,7 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 Branch `chore/remove-scan-to-pay` (#92-#94, plan `docs/superpowers/plans/2026-12-08-scan-off-settle-manual.md`): scan to pay switched off and Settle up manual, with the docs and site updated. Awaiting the final review, the PR and the owner's OK to push and merge. Not tested on a device.
 
-Smart ledger and scan to pay are merged into `main` (PR #15, 2026-12-08, merge commit `6b8101b`): smart ledger Tasks 1-17 (spec `docs/superpowers/specs/2026-12-07-smart-ledger-design.md`), scan to pay Tasks 18-21 and #90 (spec `docs/superpowers/specs/2026-12-07-scan-to-pay-design.md`), plan `docs/superpowers/plans/2026-12-07-smart-ledger.md`. Installed on the owner's phone as a release build; scan to pay checked on the device (camera opens, the UPI app chooser opens).
+Smart ledger and scan to pay are merged into `main` (PR #15, 2026-12-08, merge commit `6b8101b`): smart ledger Tasks 1-17 (spec `docs/superpowers/specs/2026-12-07-smart-ledger-design.md`), scan to pay Tasks 18-21 and #90 (spec `docs/superpowers/specs/2026-12-07-scan-to-pay-design.md`), plan `docs/superpowers/plans/2026-12-07-smart-ledger.md`. Installed on the owner's phone as a release build. Scan to pay was later switched off (#92, #94) after device tests.
 
 Smart ledger open items after the final review (2026-12-07). The residual fixes are done (held-guess direction in the unsure card, held and excluded rows kept out of `findTransfers`, payee dot rule, Home unsure count). Still open:
 - **Left as is (low impact):** the Done footer flickers during a rescan; the rescan-failure test exercises a catch-up failure. (Spent/Received filters and the split chooser no longer list transfers, fixed 2026-12-08.)
@@ -45,7 +45,6 @@ Known gaps from review (deferred, small): cancelling an import takes up to one p
 Candidates. The order is not agreed. Confirm with the owner before starting one.
 
 - On-device categorisation per `docs/research/2026-12-08-payment-categorisation-strategy.md`: a person-or-shop classifier and payee memory, a review queue, and directory growth. Setu UPI Insights waits for the owner's sales inquiry.
-- `feat/smart-ledger` (smart ledger and scan to pay): final whole-branch review and fix wave, then push, PR and merge (owner OK needed).
 - Push, open the PR and merge milestone 2 (owner OK needed).
 - Real-device run once the credentials below exist (spec §10): sign-in, purchases, webhooks, lock, orb visuals.
 - Deploy the backend (AWS Mumbai, #78) and add Redis only if needed.
@@ -53,7 +52,7 @@ Candidates. The order is not agreed. Confirm with the owner before starting one.
 - Push channel: delivery of security notices, budget and split alerts; persist the inbox.
 - Savings goals, invite deep links, statement import and export, a real classifier.
 - Account relink or merge path (same phone, new Firebase uid).
-- Minor review leftovers (ledger in the SDD folder): inbox in memory survives sign-out, app-switcher privacy overlay, lock covers only the UPI hand-off (not store or re-auth sheets), refresh_tokens purge job, pagination of group endpoints.
+- Minor review leftovers (ledger in the SDD folder): inbox in memory survives sign-out, app-switcher privacy overlay, lock is not suspended for store or re-auth sheets, refresh_tokens purge job, pagination of group endpoints.
 
 Prototype design gaps left open (also in `docs/design/fincy-theme/README.md` "Still open"): Recurring and Bank accounts empty states, OTP expired, the dot-matrix loading shimmer, a notifications empty state (unreachable in the prototype).
 
