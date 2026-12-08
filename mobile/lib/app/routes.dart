@@ -12,6 +12,7 @@ abstract final class Routes {
   static const savePayments = '/insights/save/payments';
   static String savePaymentsOf(List<int> ids) =>
       '$savePayments?ids=${ids.join(',')}';
+  static const insightsHabits = '/insights/habits';
   static const budgets = '/budgets';
   static const splits = '/splits';
   static String txn(int id) => '/txn/$id';

@@ -3630,4 +3630,129 @@ class AppLocalizationsEn extends AppLocalizations {
   String saveTipLateWhy(int count, String total) {
     return '$count orders after 11 pm in the last 4 weeks, $total in all.';
   }
+
+  @override
+  String insightsDayRange(int last, String month) {
+    String _temp0 = intl.Intl.pluralLogic(
+      last,
+      locale: localeName,
+      other: '1–$last $month',
+      one: '1 $month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String insightsPaceLess(String amount, String range) {
+    return '$amount less than $range';
+  }
+
+  @override
+  String insightsPaceMore(String amount, String range) {
+    return '$amount more than $range';
+  }
+
+  @override
+  String insightsPaceSame(String range) {
+    return 'Same as $range';
+  }
+
+  @override
+  String insightsPaceNone(String range) {
+    return 'Nothing spent in $range to compare';
+  }
+
+  @override
+  String insightsPaceForecast(String amount) {
+    return 'On pace for $amount';
+  }
+
+  @override
+  String get insightsTopSpendsTitle => 'Top spends this month';
+
+  @override
+  String get insightsTopSpendsEmptyTitle => 'No spending yet';
+
+  @override
+  String get insightsTopSpendsEmptyMessage =>
+      'Payments you make this month will rank here.';
+
+  @override
+  String insightsTopSpendMeta(String category, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return '$category · $_temp0';
+  }
+
+  @override
+  String get insightsSaveEyebrow => 'Save more';
+
+  @override
+  String insightsSaveAmount(String amount) {
+    return '$amount / month';
+  }
+
+  @override
+  String insightsSaveFrom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'you could keep, from $count small changes',
+      one: 'you could keep, from 1 small change',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get insightsSaveEmptyTitle => 'No savings tips yet';
+
+  @override
+  String get insightsSaveEmptyMessage =>
+      'Fincy needs about four weeks of payments to spot where you could save.';
+
+  @override
+  String insightsSaveRate(int rate, int reach) {
+    return 'Keeping $rate% of last month\'s income, could reach $reach%';
+  }
+
+  @override
+  String insightsSaveRateOnly(int rate) {
+    return 'Keeping $rate% of last month\'s income';
+  }
+
+  @override
+  String get insightsCompareTile => 'Compare';
+
+  @override
+  String insightsCompareChange(String change, String month) {
+    return '$change vs same days of $month';
+  }
+
+  @override
+  String insightsCompareNone(String month) {
+    return 'Nothing spent on the same days of $month to compare';
+  }
+
+  @override
+  String get insightsHabitsTile => 'Your habits';
+
+  @override
+  String get insightsHabitsSub => 'When you spend';
+
+  @override
+  String insightsHabitsSubConfirm(int count) {
+    return 'When you spend · $count to confirm';
+  }
+
+  @override
+  String get insightsHabitsEmpty => 'No payments to chart yet';
+
+  @override
+  String insightsHabitsBadge(int count) {
+    return '$count to confirm';
+  }
 }

@@ -19,7 +19,9 @@ import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'breakdown.dart';
 import 'category_breakdown.dart';
+import 'entry_tiles.dart';
 import 'patterns_section.dart';
+import 'top_spends.dart';
 import '../../widgets/fincy_segmented.dart';
 
 enum _InsightTab { overview, spent, received }
@@ -226,10 +228,17 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                             ),
                     ),
             ),
+            // Pace and top spends are about spending, so not on Received.
+            if (_tab != _InsightTab.received) ...[
+              const SizedBox(height: Space.s16),
+              const Entrance(index: 5, child: SpendInsights()),
+            ],
+            const SizedBox(height: Space.s24),
+            const Entrance(index: 6, child: EntryTiles()),
           ],
           // Free for everyone (#66); independent of the ledger totals above.
           const SizedBox(height: Space.s24),
-          const Entrance(index: 5, child: PatternsSection()),
+          const Entrance(index: 7, child: PatternsSection()),
         ],
       ),
     );

@@ -1,0 +1,290 @@
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/insights/compare_page.dart';
+import 'package:fincy/features/insights/insights_providers.dart';
+import 'package:fincy/features/transaction/transaction_page.dart';
+import 'package:fincy/features/transactions/transactions_page.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/shell_harness.dart';
+
+PeriodSummary _sum(int spend, List<int> days) => PeriodSummary(
+  spend: Paise(spend),
+  income: const Paise(0),
+  count: 1,
+  byCategory: const {},
+  byDay: [for (final d in days) Paise(d)],
+  settled: true,
+);
+
+CompareResult _compare(int a, int b, {List<int>? days}) {
+  final range = (
+    fromUtc: DateTime.utc(2026, 12, 1),
+    toUtc: DateTime.utc(2026, 12, 2),
+  );
+  return CompareResult(
+    comparison: Comparison(
+      a: _sum(a, days ?? [a]),
+      b: _sum(b, [b]),
+      categoryDeltas: const {},
+    ),
+    a: range,
+    b: [range],
+  );
+}
+
+TopSpend _top(
+  String payee,
+  int total,
+  int count,
+  int id, {
+  String? merchant,
+  String category = 'food',
+}) => TopSpend(
+  payee: payee,
+  merchantName: merchant,
+  category: category,
+  total: Paise(total),
+  count: count,
+  latestTxnId: id,
+);
+
+SavingsReport _report({int tips = 0, int monthly = 0, int? rate, int? reach}) =>
+    SavingsReport(
+      tips: [
+        for (var i = 0; i < tips; i++)
+          SavingsTip(
+            kind: TipKind.values.first,
+            subject: 's$i',
+            monthlySaving: Paise(monthly ~/ (tips == 0 ? 1 : tips)),
+            evidenceTxnIds: const [1],
+            facts: const {},
+          ),
+      ],
+      totalMonthly: Paise(monthly),
+      settled: true,
+      savingsRate: rate,
+      couldReach: reach,
+    );
+
+List<List<Paise>> _heat({bool spent = true}) => [
+  for (var r = 0; r < 7; r++)
+    [for (var c = 0; c < 12; c++) Paise(spent && r == 5 && c == 6 ? 50000 : 0)],
+];
+
+PatternCandidate _ask(String id) => PatternCandidate(
+  id: id,
+  kind: PatternKind.recurring,
+  rule: null,
+  category: 'rent',
+  status: PatternStatus.suggested,
+  evidence: 4,
+  facts: const {'count': 4, 'minPaise': 1500000, 'maxPaise': 1500000},
+);
+
+Future<void> _open(
+  WidgetTester tester, {
+  CompareResult? compare,
+  List<TopSpend>? top,
+  SavingsReport? report,
+  List<List<Paise>>? heat,
+  List<PatternCandidate> patterns = const [],
+  DateTime? now,
+  List<Override> overrides = const [],
+}) async {
+  final engine = await openEngine(tester);
+  await pumpApp(
+    tester,
+    engine,
+    initialLocation: '/insights',
+    now: now,
+    overrides: [
+      compareProvider.overrideWith(
+        (ref, q) async => compare ?? _compare(800000, 1000000),
+      ),
+      topSpendsProvider.overrideWith(
+        (ref) async => top ?? [_top('Swiggy', 40000, 1, 7)],
+      ),
+      savingsReportProvider.overrideWith((ref) async => report ?? _report()),
+      spendHeatmapProvider.overrideWith((ref) async => heat ?? _heat()),
+      patternsProvider.overrideWith((ref) => Stream.value(patterns)),
+      ...overrides,
+    ],
+  );
+}
+
+Future<void> _see(WidgetTester tester, Finder f) => tester.scrollUntilVisible(
+  f,
+  200,
+  scrollable: find.byType(Scrollable).first,
+);
+
+void main() {
+  shellTest('pace pill: below last month, with the forecast from day 4', (
+    tester,
+  ) async {
+    await _open(tester);
+    await _see(tester, find.byKey(const ValueKey('pace-pill')));
+    expect(find.text('₹2,000 less than 1–9 Nov'), findsOneWidget);
+    // 8,000 / 9 days * 31 days.
+    expect(find.text('On pace for ₹27,556'), findsOneWidget);
+  });
+
+  shellTest('pace pill: above last month', (tester) async {
+    await _open(tester, compare: _compare(1500000, 1000000));
+    await _see(tester, find.byKey(const ValueKey('pace-pill')));
+    expect(find.text('₹5,000 more than 1–9 Nov'), findsOneWidget);
+  });
+
+  shellTest('pace pill: same, and nothing to compare', (tester) async {
+    await _open(tester, compare: _compare(1000000, 1000000));
+    await _see(tester, find.byKey(const ValueKey('pace-pill')));
+    expect(find.text('Same as 1–9 Nov'), findsOneWidget);
+  });
+
+  shellTest('pace pill: last month has no spending, says so', (tester) async {
+    await _open(tester, compare: _compare(1000000, 0));
+    await _see(tester, find.byKey(const ValueKey('pace-pill')));
+    expect(find.text('Nothing spent in 1–9 Nov to compare'), findsOneWidget);
+    // The compare tile never invents a percentage either.
+    expect(
+      find.text('Nothing spent on the same days of Nov to compare'),
+      findsOneWidget,
+    );
+  });
+
+  shellTest('no forecast before day 4', (tester) async {
+    await _open(tester, now: DateTime.utc(2026, 12, 3, 6));
+    await _see(tester, find.byKey(const ValueKey('pace-pill')));
+    expect(find.byKey(const ValueKey('pace-forecast')), findsNothing);
+    expect(find.text('₹2,000 less than 1–3 Nov'), findsOneWidget);
+  });
+
+  shellTest('top spends: rows, count and merchant name', (tester) async {
+    await _open(
+      tester,
+      top: [
+        _top('swiggy@icici', 125000, 3, 9, merchant: 'Swiggy'),
+        _top('Ramesh', 40000, 1, 4, category: 'groceries'),
+      ],
+    );
+    await _see(tester, find.text('TOP SPENDS THIS MONTH'));
+    expect(find.text('Swiggy'), findsOneWidget);
+    expect(find.text('Food · 3 payments'), findsOneWidget);
+    expect(find.text('Ramesh'), findsOneWidget);
+    expect(find.text('Groceries · 1 payment'), findsOneWidget);
+    expect(find.text('−₹1,250'), findsOneWidget);
+  });
+
+  shellTest('top spends: one payment opens it', (tester) async {
+    await _open(tester, top: [_top('Ramesh', 40000, 1, 4)]);
+    final row = find.byKey(const ValueKey('top-spend-4'));
+    await _see(tester, row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(TransactionPage), findsOneWidget);
+  });
+
+  shellTest('top spends: several payments open the list', (tester) async {
+    await _open(tester, top: [_top('Swiggy', 125000, 3, 9)]);
+    final row = find.byKey(const ValueKey('top-spend-9'));
+    await _see(tester, row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(TransactionsPage), findsOneWidget);
+  });
+
+  shellTest('top spends: empty month says why', (tester) async {
+    await _open(tester, top: const [], compare: _compare(0, 1000000));
+    await _see(tester, find.text('No spending yet'));
+    expect(
+      find.text('Payments you make this month will rank here.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('pace-pill')), findsNothing);
+  });
+
+  shellTest('entry tiles: amounts, change and badge', (tester) async {
+    await _open(
+      tester,
+      compare: _compare(870000, 1000000, days: [100000, 0, 770000]),
+      report: _report(tips: 9, monthly: 420000, rate: 26, reach: 40),
+      patterns: [_ask('a'), _ask('b'), _ask('c')],
+    );
+    await _see(tester, find.byKey(const ValueKey('entry-habits')));
+    expect(find.text('SAVE MORE'), findsOneWidget);
+    expect(find.text('₹4,200 / month'), findsOneWidget);
+    expect(find.text('you could keep, from 9 small changes'), findsOneWidget);
+    expect(find.text('26%'), findsOneWidget);
+    expect(find.text('−13% vs same days of Nov'), findsOneWidget);
+    expect(find.text('Your habits'), findsOneWidget);
+    expect(find.text('When you spend · 3 to confirm'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('entry-habits')),
+        matching: find.text('3'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  shellTest('entry tiles: no tips, no heat, no questions', (tester) async {
+    await _open(tester, heat: _heat(spent: false));
+    await _see(tester, find.byKey(const ValueKey('entry-habits')));
+    expect(find.text('No savings tips yet'), findsOneWidget);
+    expect(find.textContaining('about four weeks'), findsOneWidget);
+    expect(find.text('No payments to chart yet'), findsOneWidget);
+    // No ring, and no badge (the tile holds its title and subtitle only).
+    expect(find.text('0%'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('entry-habits')),
+        matching: find.byType(Text),
+      ),
+      findsNWidgets(2),
+    );
+  });
+
+  shellTest('entry tiles: no savings rate without income, no ring', (
+    tester,
+  ) async {
+    await _open(tester, report: _report(tips: 2, monthly: 100000));
+    await _see(tester, find.byKey(const ValueKey('entry-habits')));
+    expect(find.text('₹1,000 / month'), findsOneWidget);
+    expect(find.text('you could keep, from 2 small changes'), findsOneWidget);
+    expect(find.text('0%'), findsNothing);
+  });
+
+  shellTest('Compare tile opens Compare', (tester) async {
+    await _open(tester);
+    final tile = find.byKey(const ValueKey('entry-compare'));
+    await _see(tester, tile);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.byType(ComparePage), findsOneWidget);
+  });
+
+  shellTest('Save more and Your habits go to their own routes', (tester) async {
+    await _open(tester);
+    final save = find.byKey(const ValueKey('entry-save'));
+    await _see(tester, save);
+    // The pages are built elsewhere: the tap leaves Insights.
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('SAVE MORE'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  shellTest('nothing shows until the ledger is settled', (tester) async {
+    await _open(
+      tester,
+      overrides: [settledProvider.overrideWith((ref) => Stream.value(false))],
+    );
+    expect(find.text('Reading your messages'), findsWidgets);
+    expect(find.byKey(const ValueKey('pace-pill')), findsNothing);
+    expect(find.text('SAVE MORE'), findsNothing);
+    expect(find.byKey(const ValueKey('entry-compare')), findsNothing);
+  });
+}

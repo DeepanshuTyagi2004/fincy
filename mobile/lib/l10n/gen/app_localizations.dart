@@ -6097,6 +6097,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} orders after 11 pm in the last 4 weeks, {total} in all.'**
   String saveTipLateWhy(int count, String total);
+
+  /// Day 1 to a day of a month, such as 1–8 Nov. {month} is the short month name.
+  ///
+  /// In en, this message translates to:
+  /// **'{last, plural, =1{1 {month}} other{1–{last} {month}}}'**
+  String insightsDayRange(int last, String month);
+
+  /// Pace pill: spending so far is below the same days of last month. {range} is such as 1–8 Nov.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} less than {range}'**
+  String insightsPaceLess(String amount, String range);
+
+  /// Pace pill: spending so far is above the same days of last month.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} more than {range}'**
+  String insightsPaceMore(String amount, String range);
+
+  /// Pace pill: spending so far equals the same days of last month.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as {range}'**
+  String insightsPaceSame(String range);
+
+  /// Pace pill: last month's same days have no spending to compare with.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing spent in {range} to compare'**
+  String insightsPaceNone(String range);
+
+  /// Month-end forecast next to the pace pill.
+  ///
+  /// In en, this message translates to:
+  /// **'On pace for {amount}'**
+  String insightsPaceForecast(String amount);
+
+  /// Label above the biggest payees of the month on Insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Top spends this month'**
+  String get insightsTopSpendsTitle;
+
+  /// Title when there is no spending this month to rank.
+  ///
+  /// In en, this message translates to:
+  /// **'No spending yet'**
+  String get insightsTopSpendsEmptyTitle;
+
+  /// Reason shown with the empty top spends.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments you make this month will rank here.'**
+  String get insightsTopSpendsEmptyMessage;
+
+  /// Subtitle of a top spends row: category and number of payments.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} · {count, plural, =1{1 payment} other{{count} payments}}'**
+  String insightsTopSpendMeta(String category, int count);
+
+  /// Label of the Save more card on Insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Save more'**
+  String get insightsSaveEyebrow;
+
+  /// Save more card: what could be kept each month.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / month'**
+  String insightsSaveAmount(String amount);
+
+  /// Save more card: how many tips the amount comes from.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{you could keep, from 1 small change} other{you could keep, from {count} small changes}}'**
+  String insightsSaveFrom(int count);
+
+  /// Save more card title when no tip is open.
+  ///
+  /// In en, this message translates to:
+  /// **'No savings tips yet'**
+  String get insightsSaveEmptyTitle;
+
+  /// Save more card reason when no tip is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy needs about four weeks of payments to spot where you could save.'**
+  String get insightsSaveEmptyMessage;
+
+  /// Spoken label of the savings ring.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeping {rate}% of last month\'s income, could reach {reach}%'**
+  String insightsSaveRate(int rate, int reach);
+
+  /// Spoken label of the savings ring without a target.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeping {rate}% of last month\'s income'**
+  String insightsSaveRateOnly(int rate);
+
+  /// Title of the Compare tile on Insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get insightsCompareTile;
+
+  /// Compare tile: the change in spending against last month. {change} is such as −13%.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} vs same days of {month}'**
+  String insightsCompareChange(String change, String month);
+
+  /// Compare tile reason when last month's same days have no spending.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing spent on the same days of {month} to compare'**
+  String insightsCompareNone(String month);
+
+  /// Title of the Your habits tile on Insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Your habits'**
+  String get insightsHabitsTile;
+
+  /// Your habits tile subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When you spend'**
+  String get insightsHabitsSub;
+
+  /// Your habits tile subtitle with patterns waiting for an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'When you spend · {count} to confirm'**
+  String insightsHabitsSubConfirm(int count);
+
+  /// Your habits tile reason when the heatmap has no spend.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments to chart yet'**
+  String get insightsHabitsEmpty;
+
+  /// Spoken label of the habits tile badge.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to confirm'**
+  String insightsHabitsBadge(int count);
 }
 
 class _AppLocalizationsDelegate

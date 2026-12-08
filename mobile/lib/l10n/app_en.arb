@@ -4450,5 +4450,198 @@
         "type": "String"
       }
     }
+  },
+  "insightsDayRange": "{last, plural, =1{1 {month}} other{1–{last} {month}}}",
+  "@insightsDayRange": {
+    "description": "Day 1 to a day of a month, such as 1–8 Nov. {month} is the short month name.",
+    "placeholders": {
+      "last": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsPaceLess": "{amount} less than {range}",
+  "@insightsPaceLess": {
+    "description": "Pace pill: spending so far is below the same days of last month. {range} is such as 1–8 Nov.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsPaceMore": "{amount} more than {range}",
+  "@insightsPaceMore": {
+    "description": "Pace pill: spending so far is above the same days of last month.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsPaceSame": "Same as {range}",
+  "@insightsPaceSame": {
+    "description": "Pace pill: spending so far equals the same days of last month.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsPaceNone": "Nothing spent in {range} to compare",
+  "@insightsPaceNone": {
+    "description": "Pace pill: last month's same days have no spending to compare with.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsPaceForecast": "On pace for {amount}",
+  "@insightsPaceForecast": {
+    "description": "Month-end forecast next to the pace pill.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsTopSpendsTitle": "Top spends this month",
+  "@insightsTopSpendsTitle": {
+    "description": "Label above the biggest payees of the month on Insights."
+  },
+  "insightsTopSpendsEmptyTitle": "No spending yet",
+  "@insightsTopSpendsEmptyTitle": {
+    "description": "Title when there is no spending this month to rank."
+  },
+  "insightsTopSpendsEmptyMessage": "Payments you make this month will rank here.",
+  "@insightsTopSpendsEmptyMessage": {
+    "description": "Reason shown with the empty top spends."
+  },
+  "insightsTopSpendMeta": "{category} · {count, plural, =1{1 payment} other{{count} payments}}",
+  "@insightsTopSpendMeta": {
+    "description": "Subtitle of a top spends row: category and number of payments.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsSaveEyebrow": "Save more",
+  "@insightsSaveEyebrow": {
+    "description": "Label of the Save more card on Insights."
+  },
+  "insightsSaveAmount": "{amount} / month",
+  "@insightsSaveAmount": {
+    "description": "Save more card: what could be kept each month.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsSaveFrom": "{count, plural, =1{you could keep, from 1 small change} other{you could keep, from {count} small changes}}",
+  "@insightsSaveFrom": {
+    "description": "Save more card: how many tips the amount comes from.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsSaveEmptyTitle": "No savings tips yet",
+  "@insightsSaveEmptyTitle": {
+    "description": "Save more card title when no tip is open."
+  },
+  "insightsSaveEmptyMessage": "Fincy needs about four weeks of payments to spot where you could save.",
+  "@insightsSaveEmptyMessage": {
+    "description": "Save more card reason when no tip is open."
+  },
+  "insightsSaveRate": "Keeping {rate}% of last month's income, could reach {reach}%",
+  "@insightsSaveRate": {
+    "description": "Spoken label of the savings ring.",
+    "placeholders": {
+      "rate": {
+        "type": "int"
+      },
+      "reach": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsSaveRateOnly": "Keeping {rate}% of last month's income",
+  "@insightsSaveRateOnly": {
+    "description": "Spoken label of the savings ring without a target.",
+    "placeholders": {
+      "rate": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsCompareTile": "Compare",
+  "@insightsCompareTile": {
+    "description": "Title of the Compare tile on Insights."
+  },
+  "insightsCompareChange": "{change} vs same days of {month}",
+  "@insightsCompareChange": {
+    "description": "Compare tile: the change in spending against last month. {change} is such as −13%.",
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsCompareNone": "Nothing spent on the same days of {month} to compare",
+  "@insightsCompareNone": {
+    "description": "Compare tile reason when last month's same days have no spending.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsHabitsTile": "Your habits",
+  "@insightsHabitsTile": {
+    "description": "Title of the Your habits tile on Insights."
+  },
+  "insightsHabitsSub": "When you spend",
+  "@insightsHabitsSub": {
+    "description": "Your habits tile subtitle."
+  },
+  "insightsHabitsSubConfirm": "When you spend · {count} to confirm",
+  "@insightsHabitsSubConfirm": {
+    "description": "Your habits tile subtitle with patterns waiting for an answer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsHabitsEmpty": "No payments to chart yet",
+  "@insightsHabitsEmpty": {
+    "description": "Your habits tile reason when the heatmap has no spend."
+  },
+  "insightsHabitsBadge": "{count} to confirm",
+  "@insightsHabitsBadge": {
+    "description": "Spoken label of the habits tile badge.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

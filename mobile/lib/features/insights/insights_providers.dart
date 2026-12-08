@@ -1,7 +1,9 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/format.dart';
 import '../../app/providers.dart';
+import '../../app/theme/insights_tokens.dart';
 import 'compare_periods.dart';
 
 /// The filters of the Compare screen; a null field matches everything.
@@ -115,4 +117,45 @@ final savingsReportProvider = FutureProvider<SavingsReport>((ref) {
   ref.watch(ledgerProvider);
   ref.watch(settledProvider);
   return ref.watch(engineProvider).savingsTips(ref.watch(nowProvider));
+});
+
+/// This month so far against the same days of last month: what the Insights
+/// pace pill and Compare tile show.
+const monthSoFarQuery = (
+  period: ComparePeriod.monthSoFar,
+  custom: null,
+  filters: noCompareFilters,
+);
+
+/// The biggest spends of the month so far, grouped by merchant or payee.
+final topSpendsProvider = FutureProvider<List<TopSpend>>((ref) {
+  ref
+    ..watch(ledgerProvider)
+    ..watch(settledProvider);
+  final range = monthSoFarRange(ref.watch(nowProvider));
+  return ref
+      .watch(engineProvider)
+      .topSpends(
+        range.fromUtc,
+        range.toUtc,
+        limit: InsightsTokens.topSpendsLimit,
+      );
+});
+
+/// Months before this one the heatmap reaches back.
+const heatmapMonthsBack = 2;
+
+/// Spend by weekday (Mon..Sun) and two-hour band over the last three months,
+/// for the mini heatmap.
+final spendHeatmapProvider = FutureProvider<List<List<Paise>>>((ref) {
+  ref
+    ..watch(ledgerProvider)
+    ..watch(settledProvider);
+  final now = ref.watch(nowProvider);
+  return ref
+      .watch(engineProvider)
+      .spendHeatmap(
+        istMonthStartUtc(now, monthsBack: heatmapMonthsBack),
+        nextIstMidnightUtc(now),
+      );
 });
