@@ -304,15 +304,20 @@ final class FincyEngine {
 
   /// Reads bank emails the app fetched. Only transaction facts are kept, never
   /// the text. A sender that is neither bundled nor added by the user counts
-  /// as non-financial.
-  Future<IngestReport> ingestEmails(List<IncomingEmail> emails) async {
+  /// as non-financial. Without [classify] the rows wait for the classify that
+  /// [endExternalRun] runs once, so a long backfill does not classify the
+  /// whole ledger after every page.
+  Future<IngestReport> ingestEmails(
+    List<IncomingEmail> emails, {
+    bool classify = true,
+  }) async {
     final senders = {
       for (final s in await _db.select(_db.emailSenders).get())
         s.address: s.bankId,
     };
     return _ingestAll([
       for (final e in emails) () => ingestEmail(_db, _parser, _key, e, senders),
-    ]);
+    ], classify: classify);
   }
 
   /// Reads payment-app notifications the platform queued. Only packages the
@@ -325,14 +330,15 @@ final class FincyEngine {
   ]);
 
   Future<IngestReport> _ingestAll(
-    List<Future<IngestResult> Function()> steps,
-  ) async {
+    List<Future<IngestResult> Function()> steps, {
+    bool classify = true,
+  }) async {
     await _ensureClassified();
     final counts = <IngestResult, int>{};
     for (final step in steps) {
       counts.update(await step(), (n) => n + 1, ifAbsent: () => 1);
     }
-    await reclassify();
+    if (classify) await reclassify();
     return IngestReport(
       parsed: counts[IngestResult.parsed] ?? 0,
       duplicates: counts[IngestResult.duplicate] ?? 0,
@@ -468,10 +474,36 @@ final class FincyEngine {
     if (!_runChanges.isClosed) _runChanges.add(null);
   }
 
+  /// History reads the app drives itself (the Gmail backfill) now going.
+  int _externalRuns = 0;
+
+  /// Marks a history read the app drives itself (the Gmail backfill) as
+  /// going: [isSettled] is false until the matching [endExternalRun]. Pair
+  /// every call, in a `finally`.
+  void beginExternalRun() {
+    _externalRuns++;
+    _ping();
+  }
+
+  /// Ends a run begun with [beginExternalRun]: classifies once, then the
+  /// run no longer holds the ledger unsettled, even when the classify fails.
+  Future<void> endExternalRun() async {
+    try {
+      await reclassify();
+    } on Object {
+      // The rows stay unclassified: the next read or write classifies them.
+      _classifiedChecked = false;
+      rethrow;
+    } finally {
+      _externalRuns--;
+      _ping();
+    }
+  }
+
   /// True when no history run is in progress and every transaction has a
   /// classification row, so totals read now are the real ones.
   Future<bool> isSettled() async =>
-      !_historyRunning && !await _db.hasUnclassified();
+      !_historyRunning && _externalRuns == 0 && !await _db.hasUnclassified();
 
   /// [isSettled] now, and again on every run start or end and ledger change.
   /// Distinct values only.

@@ -285,4 +285,66 @@ void main() {
     expect(await engine.knownEmailIds(['a', 'b', 'c']), {'a', 'b'});
     expect(await engine.knownEmailIds(const []), isEmpty);
   });
+
+  group('a backfill the app drives', () {
+    Future<int> unclassified() async =>
+        (await engine.database
+                .customSelect(
+                  'SELECT COUNT(*) AS n FROM transactions t '
+                  'LEFT JOIN txn_classification c ON c.txn_id = t.id '
+                  'WHERE c.txn_id IS NULL',
+                )
+                .getSingle())
+            .read<int>('n');
+
+    test(
+      'is unsettled from begin to end, and classifies once at the end',
+      () async {
+        final seen = <bool>[];
+        final sub = engine.watchSettled().listen(seen.add);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        engine.beginExternalRun();
+        expect(await engine.isSettled(), isFalse);
+        await engine.ingestEmails([
+          emailFromFixture(loadEmailFixtures().first),
+        ], classify: false);
+        expect(await unclassified(), 1);
+        expect((await engine.monthSummary(2026, 12)).settled, isFalse);
+        await engine.endExternalRun();
+        expect(await unclassified(), 0);
+        expect(await engine.isSettled(), isTrue);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await sub.cancel();
+        expect(seen.first, isTrue);
+        expect(seen, contains(false));
+        expect(seen.last, isTrue);
+      },
+    );
+
+    test('stays unsettled while any run is going', () async {
+      engine.beginExternalRun();
+      engine.beginExternalRun();
+      await engine.endExternalRun();
+      expect(await engine.isSettled(), isFalse);
+      await engine.endExternalRun();
+      expect(await engine.isSettled(), isTrue);
+    });
+
+    test('a classify that fails at the end still ends the run', () async {
+      engine.beginExternalRun();
+      await engine.ingestEmails([
+        emailFromFixture(loadEmailFixtures().first),
+      ], classify: false);
+      await engine.database.customStatement(
+        'CREATE TRIGGER no_class BEFORE INSERT ON txn_classification '
+        "BEGIN SELECT RAISE(ABORT, 'classify broke'); END",
+      );
+      await expectLater(engine.endExternalRun(), throwsA(anything));
+      await engine.database.customStatement('DROP TRIGGER no_class');
+      // The next read classifies what the run left.
+      await engine.monthSummary(2026, 12);
+      expect(await unclassified(), 0);
+      expect(await engine.isSettled(), isTrue);
+    });
+  });
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
@@ -159,7 +160,30 @@ class GmailSync {
     }
   }
 
+  /// Reads every page of every sender query. The first run (no [last]) is a
+  /// history read: the totals stay unsettled until it ends (#95) and it
+  /// classifies once at the end; a catch-up is small and classifies per page.
+  /// False when it was cancelled or unlinked part-way.
   Future<bool> _read(
+    String token,
+    String email,
+    DateTime? last,
+    DateTime since,
+    bool Function() cancelled,
+    void Function(GmailState) set,
+  ) async {
+    final engine = _ref.read(engineProvider);
+    final backfill = last == null;
+    if (!backfill) return _readPages(token, email, last, since, cancelled, set);
+    engine.beginExternalRun();
+    try {
+      return await _readPages(token, email, last, since, cancelled, set);
+    } finally {
+      await engine.endExternalRun();
+    }
+  }
+
+  Future<bool> _readPages(
     String token,
     String email,
     DateTime? last,
@@ -186,18 +210,23 @@ class GmailSync {
           for (final id in listed)
             if (!known.contains(id)) id,
         ];
+        final mails = <IncomingEmail>[];
         for (var i = 0; i < fresh.length; i += _fetchBatch) {
           final batch = fresh.skip(i).take(_fetchBatch);
-          final mails = await Future.wait([
+          final got = await Future.wait([
             for (final id in batch) client.get(token, id),
           ]);
           // Unlinked mid-run: ingest nothing more.
           if (cancelled() || _ref.read(gmailStateProvider) is NotLinked) {
             return false;
           }
-          await engine.ingestEmails([...mails.nonNulls]);
-          fetched += mails.length;
+          mails.addAll(got.nonNulls);
+          fetched += got.length;
           set(Syncing(email, last, fetched));
+        }
+        // One ingest per page; the first run classifies once at its end.
+        if (mails.isNotEmpty) {
+          await engine.ingestEmails(mails, classify: last != null);
         }
       } while (page != null);
     }

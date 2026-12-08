@@ -388,21 +388,22 @@ void main() {
 
   test('a second run does not fetch mail already read', () async {
     await linkStore();
-    for (var i = 0; i < 9; i++) {
+    // Gmail lists 100 ids a page: the first page is read, the second fails.
+    for (var i = 0; i < 101; i++) {
       gmail.add(
         gmailMessage(
           'm$i',
           plain: debitBody
               .replaceFirst('499.00', '${100 + i}.00')
-              .replaceFirst('634512345678', '63451234567$i'),
+              .replaceFirst('634512345678', '634512345${600 + i}'),
         ),
       );
     }
     gmail.override = (u) =>
-        u.pathSegments.last == 'm8' ? http.Response('{}', 500) : null;
+        u.pathSegments.last == 'm100' ? http.Response('{}', 500) : null;
     await sync().catchUp();
     expect(state(), isA<Offline>());
-    expect(await ledger(), hasLength(8));
+    expect(await ledger(), hasLength(100));
 
     gmail.override = null;
     gmail.requests.clear();
@@ -412,8 +413,71 @@ void main() {
         if (!{'messages', 'profile'}.contains(u.pathSegments.last))
           u.pathSegments.last,
     ];
-    expect(fetched, ['m8']);
-    expect(await ledger(), hasLength(9));
+    expect(fetched, ['m100']);
+    expect(await ledger(), hasLength(101));
+  });
+
+  test('the first run holds the totals unsettled until it ends', () async {
+    await linkStore();
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    final gate = Completer<void>();
+    gmail.hold = (u) =>
+        u.pathSegments.last == 'm1' ? gate.future : Future<void>.value();
+    final run = sync().catchUp();
+    await pumpEventQueue();
+    expect(await engine.isSettled(), isFalse);
+    gate.complete();
+    await run;
+    expect(await engine.isSettled(), isTrue);
+    expect(await ledger(), hasLength(1));
+  });
+
+  test('a run that fails still ends the unsettled hold', () async {
+    await linkStore();
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    gmail.override = (u) =>
+        u.pathSegments.last == 'm1' ? http.Response('{}', 500) : null;
+    await sync().catchUp();
+    expect(state(), isA<Offline>());
+    expect(await engine.isSettled(), isTrue);
+  });
+
+  test('a catch-up leaves the totals settled', () async {
+    await linkStore(lastSync: DateTime.utc(2026, 12, 6));
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    final gate = Completer<void>();
+    gmail.hold = (u) =>
+        u.pathSegments.last == 'm1' ? gate.future : Future<void>.value();
+    final run = sync().catchUp();
+    await pumpEventQueue();
+    expect(await engine.isSettled(), isTrue);
+    gate.complete();
+    await run;
+    expect(await ledger(), hasLength(1));
+  });
+
+  test('mail is ingested once per list page, not per fetch batch', () async {
+    await linkStore(lastSync: DateTime.utc(2026, 12, 6));
+    for (var i = 0; i < 10; i++) {
+      gmail.add(
+        gmailMessage(
+          'm$i',
+          plain: debitBody
+              .replaceFirst('499.00', '${100 + i}.00')
+              .replaceFirst('634512345678', '63451234567$i'),
+        ),
+      );
+    }
+    final gate = Completer<void>();
+    gmail.hold = (u) =>
+        u.pathSegments.last == 'm9' ? gate.future : Future<void>.value();
+    final run = sync().catchUp();
+    await pumpEventQueue(times: 100);
+    // The first 8 are fetched; none is ingested before the page is.
+    expect(await engine.knownEmailIds(['m0']), isEmpty);
+    gate.complete();
+    await run;
+    expect(await engine.knownEmailIds(['m0', 'm9']), {'m0', 'm9'});
   });
 
   test('a disabled Gmail API is not a reconnect loop', () async {
