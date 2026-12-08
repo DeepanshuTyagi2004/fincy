@@ -6823,6 +6823,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not unlink Gmail. Try again.'**
   String get emailUnlinkFailed;
+
+  /// Pattern card: the category its payments get.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes to {category}'**
+  String patternGoesTo(String category);
+
+  /// Type label of a clubbed group of linked payments on a transaction row.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked · {count} payments'**
+  String txnTypeLinked(int count);
+
+  /// Type label of a linked payment when its group size is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked'**
+  String get txnTypeLinkedPlain;
+
+  /// Printed before the zero amount of a linked group that nets to nothing; the amount follows, so it reads Settled · ₹0.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled · '**
+  String get linkedSettledPrefix;
+
+  /// Small chip on a payment Fincy thinks belongs to a group of linked payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked?'**
+  String get linkedChip;
+
+  /// Title of the card that suggests clubbing payments with one person.
+  ///
+  /// In en, this message translates to:
+  /// **'These look like one payment'**
+  String get linkedCardTitle;
+
+  /// Label before the net amount of a group of linked payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get linkedNet;
+
+  /// Button that counts a group of linked payments once, as its net.
+  ///
+  /// In en, this message translates to:
+  /// **'Club'**
+  String get linkedClub;
+
+  /// Button that counts every payment of a suggested group on its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep separate'**
+  String get linkedKeepSeparate;
+
+  /// Button that undoes a club so each payment counts on its own again.
+  ///
+  /// In en, this message translates to:
+  /// **'Unclub'**
+  String get linkedUnclub;
+
+  /// Link under the suggestion card to the rest of the suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} more'**
+  String linkedMore(int count);
+
+  /// Spoken label of the suggestion card.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee}, {count} payments that look like one'**
+  String linkedCardSemantics(String payee, int count);
+
+  /// Title of the screen for one group of linked payments and of the list of suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked payments'**
+  String get linkedGroupTitle;
+
+  /// Heading above the payments of a linked group.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get linkedPaymentsHeader;
+
+  /// Note on the group screen while the group is only a suggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted on their own until you decide.'**
+  String get linkedSuggestedNote;
+
+  /// Note on the group screen once the payments are clubbed.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted once, as the net.'**
+  String get linkedClubbedNote;
+
+  /// Message on the list of suggestions when every one has been answered.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to decide right now.'**
+  String get linkedNoSuggestions;
+
+  /// Title of the screen for a group that no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Group not found'**
+  String get linkedNotFoundTitle;
+
+  /// Message of the screen for a group that no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'This group of payments is gone.'**
+  String get linkedNotFoundMessage;
 }
 
 class _AppLocalizationsDelegate

@@ -19,6 +19,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/states.dart';
 import '../../app/routes.dart';
+import '../linked/linked_providers.dart';
 import '../splits/more_sheet.dart';
 import '../splits/new_split_page.dart';
 import 'category_sheet.dart';
@@ -70,8 +71,20 @@ class TransactionPage extends ConsumerWidget {
             ),
           );
         }
+        // A payment inside a clubbed group is reached from the group page:
+        // show it as it reads on its own, not as the group's net (#105).
+        var shown = matches.first;
+        if (shown.groupStatus == GroupStatus.clubbed) {
+          final own = ref
+              .watch(linkedGroupProvider(shown.groupId!))
+              .value
+              ?.members
+              .where((m) => m.id == id)
+              .firstOrNull;
+          if (own != null) shown = ownEntry(own);
+        }
         return _Detail(
-          entry: matches.first,
+          entry: shown,
           all: entries,
           now: ref.watch(nowProvider),
           pattern: ref
@@ -323,9 +336,14 @@ class _Detail extends StatelessWidget {
         Icons.arrow_downward_rounded,
         l10n.txnReceivedIn,
       ),
-      LedgerClass.transfer || LedgerClass.grouped => (
+      LedgerClass.transfer => (
         entry.transferLabel(l10n),
         Icons.swap_horiz_rounded,
+        l10n.txnAccount,
+      ),
+      LedgerClass.grouped => (
+        l10n.txnTypeLinkedPlain,
+        Icons.link_rounded,
         l10n.txnAccount,
       ),
       LedgerClass.needsReview => (

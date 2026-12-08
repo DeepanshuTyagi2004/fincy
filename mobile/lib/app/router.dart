@@ -23,6 +23,8 @@ import '../features/insights/insights_page.dart';
 import '../features/insights/patterns_page.dart';
 import '../features/insights/save_more_page.dart';
 import '../features/insights/save_payments_page.dart';
+import '../features/linked/linked_group_page.dart';
+import '../features/linked/linked_suggestions_page.dart';
 import '../features/lock/lock_page.dart';
 import '../features/onboarding/email_page.dart';
 import '../features/onboarding/import_page.dart';
@@ -276,6 +278,17 @@ GoRouter createRouter({
     ),
     GoRoute(path: Routes.splitWait, builder: (_, _) => const CountdownPage()),
     GoRoute(path: Routes.splitLimit, builder: (_, _) => const LimitPage()),
+    GoRoute(
+      path: Routes.linked,
+      builder: (_, _) => const LinkedSuggestionsPage(),
+    ),
+    GoRoute(
+      path: Routes.linkedGroup,
+      redirect: (context, state) =>
+          int.tryParse(state.pathParameters['id']!) == null ? '/home' : null,
+      builder: (_, state) =>
+          LinkedGroupPage(id: int.parse(state.pathParameters['id']!)),
+    ),
     GoRoute(
       path: '/txn/:id',
       redirect: (context, state) =>

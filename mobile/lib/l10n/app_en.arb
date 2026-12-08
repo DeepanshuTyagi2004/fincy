@@ -5179,5 +5179,104 @@
   "emailUnlinkFailed": "Could not unlink Gmail. Try again.",
   "@emailUnlinkFailed": {
     "description": "Settings: unlinking failed."
+  },
+  "patternGoesTo": "Goes to {category}",
+  "@patternGoesTo": {
+    "description": "Pattern card: the category its payments get.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "txnTypeLinked": "Linked · {count} payments",
+  "@txnTypeLinked": {
+    "description": "Type label of a clubbed group of linked payments on a transaction row.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "txnTypeLinkedPlain": "Linked",
+  "@txnTypeLinkedPlain": {
+    "description": "Type label of a linked payment when its group size is not known."
+  },
+  "linkedSettledPrefix": "Settled · ",
+  "@linkedSettledPrefix": {
+    "description": "Printed before the zero amount of a linked group that nets to nothing; the amount follows, so it reads Settled · ₹0."
+  },
+  "linkedChip": "Linked?",
+  "@linkedChip": {
+    "description": "Small chip on a payment Fincy thinks belongs to a group of linked payments."
+  },
+  "linkedCardTitle": "These look like one payment",
+  "@linkedCardTitle": {
+    "description": "Title of the card that suggests clubbing payments with one person."
+  },
+  "linkedNet": "Net",
+  "@linkedNet": {
+    "description": "Label before the net amount of a group of linked payments."
+  },
+  "linkedClub": "Club",
+  "@linkedClub": {
+    "description": "Button that counts a group of linked payments once, as its net."
+  },
+  "linkedKeepSeparate": "Keep separate",
+  "@linkedKeepSeparate": {
+    "description": "Button that counts every payment of a suggested group on its own."
+  },
+  "linkedUnclub": "Unclub",
+  "@linkedUnclub": {
+    "description": "Button that undoes a club so each payment counts on its own again."
+  },
+  "linkedMore": "+{count} more",
+  "@linkedMore": {
+    "description": "Link under the suggestion card to the rest of the suggestions.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedCardSemantics": "{payee}, {count} payments that look like one",
+  "@linkedCardSemantics": {
+    "description": "Spoken label of the suggestion card.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedGroupTitle": "Linked payments",
+  "@linkedGroupTitle": {
+    "description": "Title of the screen for one group of linked payments and of the list of suggestions."
+  },
+  "linkedPaymentsHeader": "Payments",
+  "@linkedPaymentsHeader": {
+    "description": "Heading above the payments of a linked group."
+  },
+  "linkedSuggestedNote": "Counted on their own until you decide.",
+  "@linkedSuggestedNote": {
+    "description": "Note on the group screen while the group is only a suggestion."
+  },
+  "linkedClubbedNote": "Counted once, as the net.",
+  "@linkedClubbedNote": {
+    "description": "Note on the group screen once the payments are clubbed."
+  },
+  "linkedNoSuggestions": "Nothing to decide right now.",
+  "@linkedNoSuggestions": {
+    "description": "Message on the list of suggestions when every one has been answered."
+  },
+  "linkedNotFoundTitle": "Group not found",
+  "@linkedNotFoundTitle": {
+    "description": "Title of the screen for a group that no longer exists."
+  },
+  "linkedNotFoundMessage": "This group of payments is gone.",
+  "@linkedNotFoundMessage": {
+    "description": "Message of the screen for a group that no longer exists."
   }
 }

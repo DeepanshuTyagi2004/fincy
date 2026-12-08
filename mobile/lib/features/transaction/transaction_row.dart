@@ -9,6 +9,8 @@ import '../../app/theme/tokens.dart';
 import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/fincy_card.dart';
+import '../linked/link_suggestion_card.dart';
 import 'entry_display.dart';
 import 'txn_tile.dart';
 
@@ -18,12 +20,16 @@ import 'txn_tile.dart';
 /// type's colour. Home Recent, the transactions list and its search results
 /// all use it. A tap opens the detail, growing it out of the tapped row.
 /// [now] (UTC) decides whether the row shows a time (today) or a date.
+///
+/// A clubbed group shows as one linked row with its net, opening the group
+/// page; a payment Fincy suggests clubbing carries a "Linked?" chip (#105).
 class TransactionRow extends StatelessWidget {
   const TransactionRow({
     super.key,
     required this.entry,
     required this.now,
     this.bundledLogos,
+    this.linkedCount,
   });
 
   final LedgerEntry entry;
@@ -31,6 +37,9 @@ class TransactionRow extends StatelessWidget {
 
   /// Merchants with a bundled logo, when a test supplies its own.
   final Set<String>? bundledLogos;
+
+  /// How many payments the entry's clubbed group holds (`linkedCounts`).
+  final int? linkedCount;
 
   @override
   Widget build(BuildContext context) {
@@ -44,18 +53,20 @@ class TransactionRow extends StatelessWidget {
         ? formatIstTime(entry.occurredAt)
         : formatIstDate(entry.occurredAt);
     final payee = entry.payeeLabelText(l10n);
-    final type = entry.typeLabel(l10n);
-    final amount = AmountText(
-      entry.amount,
-      size: AmountSize.medium,
-      color: tone,
-      sign: kind == TxnKind.spend
-          ? AmountSign.spend
-          : kind == TxnKind.received
-          ? AmountSign.income
-          : AmountSign.none,
-      prefix: kind == TxnKind.selfTransfer ? transferArrow : '',
-    );
+    final type = entry.typeLabel(l10n, linkedCount: linkedCount);
+    final amount = kind == TxnKind.linked
+        ? LinkedNetAmount(net: entry.amount, direction: entry.direction)
+        : AmountText(
+            entry.amount,
+            size: AmountSize.medium,
+            color: tone,
+            sign: kind == TxnKind.spend
+                ? AmountSign.spend
+                : kind == TxnKind.received
+                ? AmountSign.income
+                : AmountSign.none,
+            prefix: kind == TxnKind.selfTransfer ? transferArrow : '',
+          );
 
     return Semantics(
       container: true,
@@ -65,6 +76,10 @@ class TransactionRow extends StatelessWidget {
         type: MaterialType.transparency,
         child: InkWell(
           onTap: () {
+            if (kind == TxnKind.linked) {
+              context.push(Routes.linkedGroupOf(entry.groupId!));
+              return;
+            }
             final box = context.findRenderObject()! as RenderBox;
             context.push(
               Routes.txn(entry.id),
@@ -113,6 +128,10 @@ class TransactionRow extends StatelessWidget {
                               color: colors.text2,
                             ),
                           ),
+                          if (entry.groupStatus == GroupStatus.suggested) ...[
+                            const SizedBox(height: Space.s4),
+                            _LinkedChip(groupId: entry.groupId!),
+                          ],
                         ],
                       ),
                     ),
@@ -126,6 +145,54 @@ class TransactionRow extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The small "Linked?" chip on a payment that may belong to a group; a tap
+/// opens the group to answer (#105).
+class _LinkedChip extends StatelessWidget {
+  const _LinkedChip({required this.groupId});
+
+  final int groupId;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: FincyCard(
+        key: const ValueKey('linked-chip'),
+        radius: Radii.pill,
+        onTap: () => context.push(Routes.linkedGroupOf(groupId)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Sizes.pillHeight),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.s12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.link_rounded,
+                    size: Sizes.pillIcon,
+                    color: colors.txn.linked,
+                  ),
+                ),
+                const SizedBox(width: Space.s4),
+                Flexible(
+                  child: Text(
+                    AppLocalizations.of(context).linkedChip,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelMedium!.copyWith(color: colors.txn.linked),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

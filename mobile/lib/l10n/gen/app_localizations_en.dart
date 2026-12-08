@@ -4119,4 +4119,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get emailUnlinkFailed => 'Could not unlink Gmail. Try again.';
+
+  @override
+  String patternGoesTo(String category) {
+    return 'Goes to $category';
+  }
+
+  @override
+  String txnTypeLinked(int count) {
+    return 'Linked · $count payments';
+  }
+
+  @override
+  String get txnTypeLinkedPlain => 'Linked';
+
+  @override
+  String get linkedSettledPrefix => 'Settled · ';
+
+  @override
+  String get linkedChip => 'Linked?';
+
+  @override
+  String get linkedCardTitle => 'These look like one payment';
+
+  @override
+  String get linkedNet => 'Net';
+
+  @override
+  String get linkedClub => 'Club';
+
+  @override
+  String get linkedKeepSeparate => 'Keep separate';
+
+  @override
+  String get linkedUnclub => 'Unclub';
+
+  @override
+  String linkedMore(int count) {
+    return '+$count more';
+  }
+
+  @override
+  String linkedCardSemantics(String payee, int count) {
+    return '$payee, $count payments that look like one';
+  }
+
+  @override
+  String get linkedGroupTitle => 'Linked payments';
+
+  @override
+  String get linkedPaymentsHeader => 'Payments';
+
+  @override
+  String get linkedSuggestedNote => 'Counted on their own until you decide.';
+
+  @override
+  String get linkedClubbedNote => 'Counted once, as the net.';
+
+  @override
+  String get linkedNoSuggestions => 'Nothing to decide right now.';
+
+  @override
+  String get linkedNotFoundTitle => 'Group not found';
+
+  @override
+  String get linkedNotFoundMessage => 'This group of payments is gone.';
 }

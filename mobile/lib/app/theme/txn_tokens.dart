@@ -21,6 +21,11 @@ abstract final class TxnTokens {
   static const double ringAlpha = .5;
   static const double checkRingAlpha = .7;
 
+  /// A brand colour below the first luminance blends into the dark page; one
+  /// above the second blends into the light page. Both get the hairline ring.
+  static const double darkBrandLuminance = .05;
+  static const double lightBrandLuminance = .85;
+
   /// Glow behind a brand-coloured tile.
   static const double glowAlpha = .25;
   static const double glowBlur = 18;
