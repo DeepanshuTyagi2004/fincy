@@ -81,6 +81,51 @@
 .pill{font-size:11px;color:var(--a);border:1px solid rgba(92,200,178,.4);border-radius:99px;padding:2px 8px}
 .at{flex:1;min-width:0}.at b{display:block;font-size:14px;font-weight:600}.at span{font-size:12px;color:var(--t2)}
 .ht{font-size:12px;color:var(--t2);margin-top:8px;line-height:1.4}
+
+/* ---------- B2: HUD subtle ---------- */
+.S .card{position:relative;background:linear-gradient(180deg,#121215,#0D0D0F);border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:16px;margin-bottom:12px}
+.S .c{position:absolute;width:9px;height:9px;border-color:rgba(92,200,178,.45);border-style:solid}
+.S .c1{left:-1px;top:-1px;border-width:1.5px 0 0 1.5px;border-radius:6px 0 0 0}.S .c4{right:-1px;bottom:-1px;border-width:0 1.5px 1.5px 0;border-radius:0 0 6px 0}
+.S .row1{display:flex;align-items:center;gap:12px}
+.S .ico{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.1);color:var(--a);background:rgba(92,200,178,.07);font-size:15px}
+.S .ttl{font-weight:600;font-size:15px}.S .tag{font-size:10px;letter-spacing:.12em;color:var(--t3);text-transform:uppercase;margin-bottom:2px}
+.S .ib{display:flex;gap:6px;margin-left:auto}
+.S .r{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.1);color:var(--t3);font-size:13px}
+.S .r.y{border-color:rgba(92,200,178,.55);color:var(--a);background:rgba(92,200,178,.08)}
+.S .read{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.05)}
+.S .read div{font-size:10px;color:var(--t3);letter-spacing:.08em;text-transform:uppercase}
+.S .read b{display:block;font-size:15px;color:var(--t);letter-spacing:0;margin-top:3px;font-weight:600}
+.S .wk{display:flex;gap:8px;margin-top:12px;align-items:center;font-size:10px;color:var(--t3)}
+.S .wk span{display:flex;flex-direction:column;align-items:center;gap:4px}
+.S .wk i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.12);display:block}.S .wk .on i{background:var(--a)}
+.S .wk .on{color:var(--t2)}
+.S .wk em{margin-left:auto;font-style:normal;font-size:12px;color:var(--t2)}.S .wk em b{color:var(--a);font-weight:500}
+.S .auto{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;background:#0E0E10}
+.S .habits{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.S .hab{border:1px solid var(--line);border-radius:16px;padding:14px;background:linear-gradient(180deg,#121215,#0D0D0F)}
+.S .num{font-size:28px;font-weight:600;line-height:1}.S .num small{font-size:12px;color:var(--t3);margin-left:4px;font-weight:500}
+
+/* ---------- B3: HUD subtle on Signal card, actions at the bottom ---------- */
+.T .card{position:relative;background:linear-gradient(180deg,#121215,#0C0C0E);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:16px;margin-bottom:12px;overflow:hidden}
+.T .card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(var(--a),transparent);opacity:.9}
+.T .card:after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;background:radial-gradient(rgba(92,200,178,.16),transparent 70%);pointer-events:none}
+.T .row1{display:flex;align-items:center;gap:12px}
+.T .ico{width:40px;height:40px;border-radius:12px;background:rgba(92,200,178,.12);border:1px solid rgba(92,200,178,.35);color:var(--a);box-shadow:0 0 18px rgba(92,200,178,.25) inset;font-size:16px}
+.T .ttl{font-weight:600;font-size:15px}.T .tag{font-size:10px;letter-spacing:.12em;color:var(--t3);text-transform:uppercase;margin-bottom:2px}
+.T .read{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.05)}
+.T .read div{font-size:10px;color:var(--t3);letter-spacing:.08em;text-transform:uppercase}
+.T .read b{display:block;font-size:15px;color:var(--t);letter-spacing:0;margin-top:3px;font-weight:600}
+.T .bot{display:flex;align-items:center;margin-top:14px;gap:8px}
+.T .wk{display:flex;gap:7px;font-size:10px;color:var(--t3)}
+.T .wk span{display:flex;flex-direction:column;align-items:center;gap:4px}
+.T .wk i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.12);display:block}.T .wk .on i{background:var(--a)}.T .wk .on{color:var(--t2)}
+.T .acts{display:flex;gap:8px;margin-left:auto}
+.T .x{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.1);color:var(--t3);font-size:13px}
+.T .y{height:32px;border-radius:99px;padding:0 14px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border:1px solid rgba(92,200,178,.55);background:rgba(92,200,178,.1);color:var(--a)}
+.T .auto{display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px 14px;margin-bottom:8px;background:linear-gradient(180deg,#121215,#0C0C0E)}
+.T .habits{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.T .hab{border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:14px;background:linear-gradient(180deg,#121215,#0C0C0E)}
+.T .num{font-size:28px;font-weight:600;line-height:1}.T .num small{font-size:12px;color:var(--t3);margin-left:4px;font-weight:500}
 </style></head><body>
 
 <!-- ================= A ================= -->
@@ -121,6 +166,48 @@
 <div class="auto"><span class="pill">Transport</span><div class="at"><b>Weekend evening rides</b><span class="mono">40 · 6–9pm</span></div><div class="sw"></div></div>
 <div class="grp">Habits</div>
 <div class="habits"><div class="hab"><div class="num mono">4<small>/wk</small></div><div class="ht">Food delivery · 7–10pm</div></div><div class="hab"><div class="num mono">2.5<small>/wk</small></div><div class="ht">Quick delivery · ₹320</div></div></div>
+</div>
+
+
+<!-- ================= B2 ================= -->
+<div class="phone S">
+<p class="opt">Option B2 · HUD, subtle</p><p class="optd">B toned down: no scanlines or glow, two faint corner ticks, grey tag, smaller outline buttons, weekdays as dots.</p>
+<div class="hd"><h2>Your patterns</h2><a class="va" href="#">View all <span>›</span></a></div>
+<p class="sub">Habits Fincy noticed on this phone. Confirm once and they sort themselves.</p>
+<div class="grp">Needs your OK <span class="badge">2</span></div>
+<div class="card"><i class="c c1"></i><i class="c c4"></i>
+<div class="row1"><div class="ico">🚕</div><div><div class="tag">Detected · Transport</div><div class="ttl">Weekday morning rides</div></div><div class="ib"><div class="r">✕</div><div class="r y">✓</div></div></div>
+<div class="read mono"><div>Count<b>75</b></div><div>Typical<b>₹80–150</b></div><div>Window<b>8–10am</b></div></div>
+<div class="wk"><span class="on"><i></i>M</span><span class="on"><i></i>T</span><span class="on"><i></i>W</span><span class="on"><i></i>T</span><span class="on"><i></i>F</span><span class=""><i></i>S</span><span class=""><i></i>S</span><em>Goes to <b>Transport</b></em></div></div>
+<div class="card"><i class="c c1"></i><i class="c c4"></i>
+<div class="row1"><div class="ico">✦</div><div><div class="tag">Detected · Regular</div><div class="ttl">Lunch at Canteen</div></div><div class="ib"><div class="r">✕</div><div class="r y">✓</div></div></div>
+<div class="read mono"><div>Count<b>12</b></div><div>Amount<b>₹250</b></div><div>Window<b>12–2pm</b></div></div>
+<div class="wk"><span class="on"><i></i>M</span><span class="on"><i></i>T</span><span class="on"><i></i>W</span><span class="on"><i></i>T</span><span class="on"><i></i>F</span><span class=""><i></i>S</span><span class=""><i></i>S</span><em>Pick a category</em></div></div>
+<div class="grp">Sorting automatically</div>
+<div class="auto"><div class="at"><b>Weekend evening rides</b><span class="mono">40 payments · 6–9pm</span></div><span class="pill">Transport</span><div class="sw"></div></div>
+<div class="grp">Habits</div>
+<div class="habits"><div class="hab"><div class="num mono">4<small>/ week</small></div><div class="ht">Food delivery · 7–10pm</div></div><div class="hab"><div class="num mono">2.5<small>/ week</small></div><div class="ht">Quick delivery · ₹320</div></div></div>
+</div>
+
+
+<!-- ================= B3 ================= -->
+<div class="phone T">
+<p class="opt">Option B3 · HUD subtle, Signal card</p><p class="optd">B2 content on A's card (teal edge light, corner glow). Weekday dots and the two buttons share the bottom row.</p>
+<div class="hd"><h2>Your patterns</h2><a class="va" href="#">View all <span>›</span></a></div>
+<p class="sub">Habits Fincy noticed on this phone. Confirm once and they sort themselves.</p>
+<div class="grp">Needs your OK <span class="badge">2</span></div>
+<div class="card">
+<div class="row1"><div class="ico">🚕</div><div><div class="tag">Detected · Goes to Transport</div><div class="ttl">Weekday morning rides</div></div></div>
+<div class="read mono"><div>Count<b>75</b></div><div>Typical<b>₹80–150</b></div><div>Window<b>8–10am</b></div></div>
+<div class="bot"><div class="wk"><span class="on"><i></i>M</span><span class="on"><i></i>T</span><span class="on"><i></i>W</span><span class="on"><i></i>T</span><span class="on"><i></i>F</span><span class=""><i></i>S</span><span class=""><i></i>S</span></div><div class="acts"><div class="x">✕</div><div class="y">✓ Yes</div></div></div></div>
+<div class="card">
+<div class="row1"><div class="ico">✦</div><div><div class="tag">Detected · Regular payee</div><div class="ttl">Lunch at Canteen</div></div></div>
+<div class="read mono"><div>Count<b>12</b></div><div>Amount<b>₹250</b></div><div>Window<b>12–2pm</b></div></div>
+<div class="bot"><div class="wk"><span class="on"><i></i>M</span><span class="on"><i></i>T</span><span class="on"><i></i>W</span><span class="on"><i></i>T</span><span class="on"><i></i>F</span><span class=""><i></i>S</span><span class=""><i></i>S</span></div><div class="acts"><div class="x">✕</div><div class="y">✓ Pick category</div></div></div></div>
+<div class="grp">Sorting automatically</div>
+<div class="auto"><div class="at"><b>Weekend evening rides</b><span class="mono">40 payments · 6–9pm</span></div><span class="pill">Transport</span><div class="sw"></div></div>
+<div class="grp">Habits</div>
+<div class="habits"><div class="hab"><div class="num mono">4<small>/ week</small></div><div class="ht">Food delivery · 7–10pm</div></div><div class="hab"><div class="num mono">2.5<small>/ week</small></div><div class="ht">Quick delivery · ₹320</div></div></div>
 </div>
 
 <!-- ================= C ================= -->
