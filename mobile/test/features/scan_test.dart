@@ -4,6 +4,7 @@ import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/routes.dart';
+import 'package:fincy/app/providers.dart' show ambientMotionProvider;
 import 'package:fincy/app/scan_to_pay.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/lock/app_lock.dart';
@@ -14,9 +15,10 @@ import 'package:fincy/features/shell/chooser.dart';
 import 'package:fincy/features/scan/scan_camera.dart';
 import 'package:fincy/features/scan/scan_page.dart';
 import 'package:fincy/platform/contract.g.dart';
-import 'package:fincy/widgets/fincy_button.dart';
+import 'package:fincy/features/scan/scan_frame.dart';
 import 'package:fincy/widgets/list_row.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -25,8 +27,10 @@ import '../support/fake_host_api.dart';
 import '../support/fake_scan_camera.dart';
 import '../support/flow_harness.dart';
 import '../support/memory_key_store.dart';
+import '../support/pump_fincy.dart';
 import '../support/shell_harness.dart';
 
+const _hint = 'Point the camera at a UPI QR code. Your UPI app opens to pay.';
 const _upi = 'upi://pay?pa=ravi.k@okbank&pn=Ravi%20K&mc=5411';
 
 class _Rig {
@@ -97,11 +101,56 @@ Future<void> _see(WidgetTester tester, FakeScanCamera cam, String raw) async {
 }
 
 void main() {
+  group('frame motion', () {
+    Future<void> frame(
+      WidgetTester tester, {
+      required bool ambient,
+      required bool reduced,
+    }) => pumpFincy(
+      tester,
+      UncontrolledProviderScope(
+        container: ProviderContainer(
+          overrides: [ambientMotionProvider.overrideWithValue(ambient)],
+        ),
+        child: const Scaffold(body: ScanFrame()),
+      ),
+      disableAnimations: reduced,
+      settle: false,
+    );
+
+    testWidgets('pulses slowly while motion is on', (tester) async {
+      await frame(tester, ambient: true, reduced: false);
+      expect(tester.hasRunningAnimations, isTrue);
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(tester.hasRunningAnimations, isTrue);
+    });
+
+    testWidgets('is still under reduced motion', (tester) async {
+      await frame(tester, ambient: true, reduced: true);
+      expect(find.byType(ScanFrame), findsOneWidget);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('is still when ambient motion is off', (tester) async {
+      await frame(tester, ambient: false, reduced: false);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('stops when motion is turned off while it runs', (
+      tester,
+    ) async {
+      await frame(tester, ambient: true, reduced: false);
+      expect(tester.hasRunningAnimations, isTrue);
+      await frame(tester, ambient: true, reduced: true);
+      await tester.pump();
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
+
   // The real camera must live as long as the scanner screen: freeing it early
   // left the preview on "Starting the camera" for good (2026-12-08, device).
-  shellTest('the camera stays alive while the scanner is open', (
-    tester,
-  ) async {
+  shellTest('the camera stays alive while the scanner is open', (tester) async {
     final rig = await _open(tester, route: Routes.scan);
     await tester.pump(const Duration(seconds: 2));
     expect(find.byType(ScanPage), findsOneWidget);
@@ -246,11 +295,75 @@ void main() {
       tester,
     ) async {
       final r = await _open(tester, route: Routes.scan);
-      expect(find.widgetWithText(FincyButton, 'Pick from gallery'), findsOne);
+      expect(find.text('Pick from gallery'), findsOneWidget);
       await tester.tap(find.byTooltip('Turn torch on'));
       await tester.pumpAndSettle();
       expect(r.camera.torchToggles, 1);
       expect(find.byTooltip('Turn torch off'), findsOneWidget);
+    });
+
+    shellTest('the preview fills the screen, under the status bar', (
+      tester,
+    ) async {
+      await _open(tester, route: Routes.scan);
+      final screen = tester.getRect(find.byType(Scaffold).last);
+      expect(tester.getRect(find.byKey(const ValueKey('preview'))), screen);
+      // Floating controls: back top left, torch top right, gallery bottom.
+      final back = tester.getRect(find.byType(BackButton));
+      final torch = tester.getRect(find.byTooltip('Turn torch on'));
+      final gallery = tester.getRect(find.text('Pick from gallery'));
+      expect(back.center.dx, lessThan(screen.center.dx));
+      expect(torch.center.dx, greaterThan(screen.center.dx));
+      expect(back.top, lessThan(screen.height / 4));
+      expect(gallery.center.dy, greaterThan(screen.height * 3 / 4));
+      expect(find.text(_hint), findsOneWidget);
+    });
+
+    shellTest('the aiming frame is 70% of the short side and centred', (
+      tester,
+    ) async {
+      await _open(tester, route: Routes.scan);
+      final frame = find.byKey(const ValueKey('scan-frame'));
+      expect(frame, findsOneWidget);
+      final rect = ScanFrame.rectFor(tester.getSize(frame));
+      expect(rect.width, closeTo(390 * 0.7, 0.01));
+      expect(rect.center, tester.getRect(frame).center);
+    });
+
+    shellTest('the frame is not shown while the camera is not running', (
+      tester,
+    ) async {
+      final cam = FakeScanCamera()..view = FakeView.denied;
+      await _open(tester, camera: cam, route: Routes.scan);
+      expect(find.byType(ScanFrame), findsNothing);
+      // Back stays reachable.
+      expect(find.byType(BackButton), findsOneWidget);
+    });
+
+    shellTest('a UPI read taps the phone at once; a non-UPI code does not', (
+      tester,
+    ) async {
+      final taps = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') {
+            taps.add(call.arguments as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final r = await _open(tester, route: Routes.scan);
+      await _see(tester, r.camera, 'https://example.com/menu');
+      expect(taps, isEmpty);
+      await _see(tester, r.camera, _upi);
+      expect(taps, ['HapticFeedbackType.mediumImpact']);
     });
 
     shellTest('gallery: a picture with a UPI QR is handed over', (
@@ -321,6 +434,8 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(find.text('Pick from gallery'), findsOneWidget);
+        // The hint gives way at large text.
+        expect(find.text(_hint), findsNothing);
       });
     }
 

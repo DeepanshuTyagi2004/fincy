@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fincy_engine/fincy_engine.dart' show UpiQr, parseUpiQr;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/auth/auth_state.dart';
@@ -12,15 +13,17 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/scan_to_pay.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/scan_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
 import 'scan_camera.dart';
+import 'scan_frame.dart';
+import 'upi_app_choice.dart';
 
 /// The UPI QR scanner (`/scan`). A UPI QR is remembered for matching the
 /// payment's SMS, then handed to the user's UPI app at once, with no screen
@@ -127,6 +130,8 @@ class _ScannerState extends ConsumerState<_Scanner> {
       if (qr == null) {
         _say(AppLocalizations.of(context).scanNotUpi);
       } else {
+        // A light tap the moment the code is read: the scan feels instant.
+        unawaited(HapticFeedback.mediumImpact());
         await _handOff(qr);
       }
     } finally {
@@ -140,7 +145,7 @@ class _ScannerState extends ConsumerState<_Scanner> {
     unawaited(_remember(qr));
     var opened = false;
     try {
-      opened = await ref.read(upiHandoffProvider).open(qr.uri);
+      opened = await openUpiPayment(context, ref, qr.uri);
     } on Object {
       // A hand-off that fails is the same to the user as no UPI app.
     }
@@ -188,84 +193,167 @@ class _ScannerState extends ConsumerState<_Scanner> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final locked = ref.watch(authStateProvider) is Locked;
+    final inset = MediaQuery.paddingOf(context);
     return PopScope(
       canPop: !locked,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _close();
       },
-      child: FincyScaffold(
-        body: Column(
-          children: [
-            FincyScreenHeader(
-              title: l10n.scanTitle,
-              onBack: _close,
-              action: _TorchButton(camera: _camera),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.screen,
-                  vertical: Space.s8,
-                ),
-                child: _preview(l10n),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s8,
-                Space.screen,
-                MediaQuery.paddingOf(context).bottom + Space.s16,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // At large text the hint would squeeze the camera away; the
-                  // screen explains itself without it.
-                  if (!stackButtons(context)) ...[
-                    Text(
-                      l10n.scanHint,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium!.copyWith(color: colors.text2),
+      // The picture runs under the status bar and the home indicator, so no
+      // FincyScaffold; the camera is dark, so the bar icons stay light.
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: context.fincyColors.bg,
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              _preview(l10n),
+              _hint(context, l10n),
+              Positioned(
+                top: inset.top + Space.s8,
+                left: Space.s16,
+                right: Space.s16,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    ScanGlass(
+                      child: SizedBox.square(
+                        dimension: Space.minTarget,
+                        child: BackButton(
+                          color: ScanLook.onGlass,
+                          onPressed: _close,
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: Space.s12),
+                    _TorchButton(camera: _camera),
                   ],
-                  FincyButton(
-                    label: l10n.scanGallery,
-                    icon: Icons.photo_library_outlined,
-                    kind: FincyButtonKind.secondary,
-                    onPressed: () => unawaited(_pickFromGallery()),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
+              Positioned(
+                bottom: inset.bottom + Space.s24,
+                left: Space.s16,
+                right: Space.s16,
+                child: Center(child: _GalleryPill(onTap: _pickFromGallery)),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _preview(AppLocalizations l10n) => FincyCard(
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.card),
-      child: _camera.preview(
-        loading: (_) => LoadingState(message: l10n.scanStarting),
-        denied: (_) => PermissionState(
-          title: l10n.scanPermissionTitle,
-          message: l10n.scanPermissionMessage,
-          actionLabel: l10n.scanOpenSettings,
-          onAction: () =>
-              unawaited(ref.read(hostApiProvider).openAppSettings()),
+  /// A short line under the frame. At large text it would crowd the frame and
+  /// the buttons, and the screen explains itself without it.
+  Widget _hint(BuildContext context, AppLocalizations l10n) {
+    if (stackButtons(context)) return const SizedBox.shrink();
+    final size = MediaQuery.sizeOf(context);
+    return Positioned(
+      top: ScanFrame.rectFor(size).bottom + Space.s24,
+      left: Space.s24,
+      right: Space.s24,
+      child: ScanHint(text: l10n.scanHint),
+    );
+  }
+
+  /// A state that is not the camera: the plain screen with one translucent
+  /// card, centred.
+  Widget _stateCard(Widget state) => ColoredBox(
+    color: context.fincyColors.bg,
+    child: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: ScanLook.cardMaxWidth,
+              maxHeight: ScanLook.cardMaxHeight,
+            ),
+            child: ScanGlass(radius: Radii.card, themed: true, child: state),
+          ),
         ),
-        failed: (_) => ErrorState(
-          title: l10n.scanErrorTitle,
-          message: l10n.scanErrorMessage,
-          actionLabel: l10n.scanRetry,
-          onAction: () => unawaited(_camera.restart()),
+      ),
+    ),
+  );
+
+  Widget _preview(AppLocalizations l10n) => _camera.preview(
+    overlay: (_) => const ScanFrame(),
+    loading: (_) => _stateCard(LoadingState(message: l10n.scanStarting)),
+    denied: (_) => _stateCard(
+      PermissionState(
+        title: l10n.scanPermissionTitle,
+        message: l10n.scanPermissionMessage,
+        actionLabel: l10n.scanOpenSettings,
+        onAction: () => unawaited(ref.read(hostApiProvider).openAppSettings()),
+      ),
+    ),
+    failed: (_) => _stateCard(
+      ErrorState(
+        title: l10n.scanErrorTitle,
+        message: l10n.scanErrorMessage,
+        actionLabel: l10n.scanRetry,
+        onAction: () => unawaited(_camera.restart()),
+      ),
+    ),
+  );
+}
+
+/// The hint under the frame: light text with a soft shadow, readable on any
+/// picture.
+class ScanHint extends StatelessWidget {
+  const ScanHint({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    textAlign: TextAlign.center,
+    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+      color: ScanLook.onGlass,
+      shadows: const [
+        Shadow(blurRadius: ScanLook.hintShadowBlur, color: ScanLook.hintShadow),
+      ],
+    ),
+  );
+}
+
+class _GalleryPill extends StatelessWidget {
+  const _GalleryPill({required this.onTap});
+
+  final Future<void> Function() onTap;
+
+  @override
+  Widget build(BuildContext context) => ScanGlass(
+    child: Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Radii.pill),
+        onTap: () => unawaited(onTap()),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.minTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.s16),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.photo_library_outlined,
+                  size: ScanLook.pillIcon,
+                ),
+                const SizedBox(width: Space.s8),
+                Flexible(
+                  child: Text(
+                    AppLocalizations.of(context).scanGallery,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelLarge!.copyWith(color: ScanLook.onGlass),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     ),
@@ -282,12 +370,12 @@ class _TorchButton extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return ValueListenableBuilder<bool>(
       valueListenable: camera.torchOn,
-      builder: (context, on, _) => FincyCard(
-        radius: Radii.pill,
+      builder: (context, on, _) => ScanGlass(
         selected: on,
         child: SizedBox.square(
           dimension: Space.minTarget,
           child: IconButton(
+            color: ScanLook.onGlass,
             tooltip: on ? l10n.scanTorchOff : l10n.scanTorchOn,
             icon: Icon(on ? Icons.flash_on : Icons.flash_off),
             onPressed: () => unawaited(camera.toggleTorch()),
