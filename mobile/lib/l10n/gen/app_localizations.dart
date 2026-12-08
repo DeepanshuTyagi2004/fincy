@@ -5888,6 +5888,215 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Comparing your spending'**
   String get compareLoading;
+
+  /// Save more screen: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Save more'**
+  String get saveTitle;
+
+  /// Save more: small label over the monthly amount.
+  ///
+  /// In en, this message translates to:
+  /// **'You could keep'**
+  String get saveHeroLabel;
+
+  /// Save more: after the monthly amount.
+  ///
+  /// In en, this message translates to:
+  /// **'/ month'**
+  String get saveHeroUnit;
+
+  /// Save more: screen-reader label of the dot-matrix amount.
+  ///
+  /// In en, this message translates to:
+  /// **'You could keep {amount} a month'**
+  String saveHeroSemantics(String amount);
+
+  /// Save more gauge: the savings rate now, under the rate with the tips.
+  ///
+  /// In en, this message translates to:
+  /// **'from {percent}%'**
+  String saveGaugeNow(int percent);
+
+  /// Save more gauge: screen-reader label.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings rate {now} percent now, {reach} percent with the changes'**
+  String saveGaugeSemantics(int now, int reach);
+
+  /// Save more: sentence beside the gauge.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month you kept {now}% of what you received. {count, plural, =1{One small change} other{{count} small changes}} from your own payments would take it to {reach}%.'**
+  String saveGaugeText(int now, int count, int reach);
+
+  /// Save more tip: button that lists the payments behind the tip.
+  ///
+  /// In en, this message translates to:
+  /// **'See the payments'**
+  String get saveSeePayments;
+
+  /// Save more tip: button that hides the tip for good.
+  ///
+  /// In en, this message translates to:
+  /// **'Not for me'**
+  String get saveNotForMe;
+
+  /// Save more: over the blurred Premium tips, their count and combined monthly amount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more tip} other{{count} more tips}} · {amount} a month'**
+  String saveLockedSummary(int count, String amount);
+
+  /// Save more: loading message.
+  ///
+  /// In en, this message translates to:
+  /// **'Working out your tips'**
+  String get saveLoading;
+
+  /// Save more: error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not work out your tips'**
+  String get saveErrorTitle;
+
+  /// Save more: error message.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong reading the data on this phone.'**
+  String get saveErrorMessage;
+
+  /// Save more: shown when there are no tips.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to suggest yet'**
+  String get saveEmptyTitle;
+
+  /// Save more: why there are no tips.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy looks for habits in four weeks of your payments. Tips show here once there is enough, and a tip you dismiss does not come back.'**
+  String get saveEmptyMessage;
+
+  /// Payments behind a tip: screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'The payments'**
+  String get savePaymentsTitle;
+
+  /// Payments behind a tip: shown when none of them is on this phone any more.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to show'**
+  String get savePaymentsEmptyTitle;
+
+  /// Payments behind a tip: why the list is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'These payments are no longer in your ledger.'**
+  String get savePaymentsEmptyMessage;
+
+  /// Save more tip: food delivery headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer food delivery orders'**
+  String get saveTipFoodTitle;
+
+  /// Save more tip: food delivery reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} orders in the last 4 weeks, {total} in all, about {each} each.'**
+  String saveTipFoodWhy(int count, String total, String each);
+
+  /// Save more tip: small payments headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Small payments add up'**
+  String get saveTipSmallTitle;
+
+  /// Save more tip: small payments reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} payments under ₹100 in the last 4 weeks, {total} in all.'**
+  String saveTipSmallWhy(int count, String total);
+
+  /// Save more tip: recurring payment headline; name is the payee.
+  ///
+  /// In en, this message translates to:
+  /// **'Is {name} still worth it?'**
+  String saveTipSubscriptionTitle(String name);
+
+  /// Save more tip: recurring payment reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} goes out each month, seen in {months, plural, =1{1 month} other{{months} months}}.'**
+  String saveTipSubscriptionWhy(String amount, int months);
+
+  /// Save more tip: weekend spend headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekends cost more than weekdays'**
+  String get saveTipWeekendTitle;
+
+  /// Save more tip: weekend spend reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekend} on weekends against {weekday} on weekdays in the last 4 weeks.'**
+  String saveTipWeekendWhy(String weekend, String weekday);
+
+  /// Save more tip: category above its average headline.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} is above your usual'**
+  String saveTipCategoryTitle(String category);
+
+  /// Save more tip: category above its average reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} payments, {total} in the last 4 weeks. Your usual is {average}.'**
+  String saveTipCategoryWhy(int count, String total, String average);
+
+  /// Save more tip: after-salary headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first week after salary is the heaviest'**
+  String get saveTipSalaryTitle;
+
+  /// Save more tip: after-salary reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Over your last {cycles, plural, =1{salary} other{{cycles} salaries}} the first week cost about {first} and a later week about {later}.'**
+  String saveTipSalaryWhy(int cycles, String first, String later);
+
+  /// Save more tip: cabs versus metro headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Cabs where the metro runs'**
+  String get saveTipCabsTitle;
+
+  /// Save more tip: cabs versus metro reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{cabCount} cab rides at about {cabFare} each, and {metroCount} metro trips at about {metroFare} each.'**
+  String saveTipCabsWhy(
+    int cabCount,
+    String cabFare,
+    int metroCount,
+    String metroFare,
+  );
+
+  /// Save more tip: late-night orders headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Late-night orders'**
+  String get saveTipLateTitle;
+
+  /// Save more tip: late-night orders reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} orders after 11 pm in the last 4 weeks, {total} in all.'**
+  String saveTipLateWhy(int count, String total);
 }
 
 class _AppLocalizationsDelegate

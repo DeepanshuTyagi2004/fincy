@@ -19,6 +19,8 @@ import '../features/inbox/inbox_page.dart';
 import '../features/insights/compare_page.dart';
 import '../features/insights/insights_page.dart';
 import '../features/insights/patterns_page.dart';
+import '../features/insights/save_more_page.dart';
+import '../features/insights/save_payments_page.dart';
 import '../features/lock/lock_page.dart';
 import '../features/onboarding/import_page.dart';
 import '../features/onboarding/name_page.dart';
@@ -139,6 +141,16 @@ GoRouter createRouter({
       builder: (_, state) => TransactionsPage(
         focusSearch: state.extra == true,
         unsureOnly: state.uri.queryParameters['unsure'] == '1',
+      ),
+    ),
+    GoRoute(path: Routes.saveMore, builder: (_, _) => const SaveMorePage()),
+    GoRoute(
+      path: Routes.savePayments,
+      builder: (_, state) => SavePaymentsPage(
+        ids: {
+          for (final id in (state.uri.queryParameters['ids'] ?? '').split(','))
+            ?int.tryParse(id),
+        },
       ),
     ),
     GoRoute(path: Routes.inbox, builder: (_, _) => const InboxPage()),

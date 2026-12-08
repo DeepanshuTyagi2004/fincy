@@ -3465,4 +3465,169 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get compareLoading => 'Comparing your spending';
+
+  @override
+  String get saveTitle => 'Save more';
+
+  @override
+  String get saveHeroLabel => 'You could keep';
+
+  @override
+  String get saveHeroUnit => '/ month';
+
+  @override
+  String saveHeroSemantics(String amount) {
+    return 'You could keep $amount a month';
+  }
+
+  @override
+  String saveGaugeNow(int percent) {
+    return 'from $percent%';
+  }
+
+  @override
+  String saveGaugeSemantics(int now, int reach) {
+    return 'Savings rate $now percent now, $reach percent with the changes';
+  }
+
+  @override
+  String saveGaugeText(int now, int count, int reach) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count small changes',
+      one: 'One small change',
+    );
+    return 'Last month you kept $now% of what you received. $_temp0 from your own payments would take it to $reach%.';
+  }
+
+  @override
+  String get saveSeePayments => 'See the payments';
+
+  @override
+  String get saveNotForMe => 'Not for me';
+
+  @override
+  String saveLockedSummary(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more tips',
+      one: '1 more tip',
+    );
+    return '$_temp0 · $amount a month';
+  }
+
+  @override
+  String get saveLoading => 'Working out your tips';
+
+  @override
+  String get saveErrorTitle => 'Could not work out your tips';
+
+  @override
+  String get saveErrorMessage =>
+      'Something went wrong reading the data on this phone.';
+
+  @override
+  String get saveEmptyTitle => 'Nothing to suggest yet';
+
+  @override
+  String get saveEmptyMessage =>
+      'Fincy looks for habits in four weeks of your payments. Tips show here once there is enough, and a tip you dismiss does not come back.';
+
+  @override
+  String get savePaymentsTitle => 'The payments';
+
+  @override
+  String get savePaymentsEmptyTitle => 'Nothing to show';
+
+  @override
+  String get savePaymentsEmptyMessage =>
+      'These payments are no longer in your ledger.';
+
+  @override
+  String get saveTipFoodTitle => 'Fewer food delivery orders';
+
+  @override
+  String saveTipFoodWhy(int count, String total, String each) {
+    return '$count orders in the last 4 weeks, $total in all, about $each each.';
+  }
+
+  @override
+  String get saveTipSmallTitle => 'Small payments add up';
+
+  @override
+  String saveTipSmallWhy(int count, String total) {
+    return '$count payments under ₹100 in the last 4 weeks, $total in all.';
+  }
+
+  @override
+  String saveTipSubscriptionTitle(String name) {
+    return 'Is $name still worth it?';
+  }
+
+  @override
+  String saveTipSubscriptionWhy(String amount, int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months months',
+      one: '1 month',
+    );
+    return '$amount goes out each month, seen in $_temp0.';
+  }
+
+  @override
+  String get saveTipWeekendTitle => 'Weekends cost more than weekdays';
+
+  @override
+  String saveTipWeekendWhy(String weekend, String weekday) {
+    return '$weekend on weekends against $weekday on weekdays in the last 4 weeks.';
+  }
+
+  @override
+  String saveTipCategoryTitle(String category) {
+    return '$category is above your usual';
+  }
+
+  @override
+  String saveTipCategoryWhy(int count, String total, String average) {
+    return '$count payments, $total in the last 4 weeks. Your usual is $average.';
+  }
+
+  @override
+  String get saveTipSalaryTitle =>
+      'Your first week after salary is the heaviest';
+
+  @override
+  String saveTipSalaryWhy(int cycles, String first, String later) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cycles,
+      locale: localeName,
+      other: '$cycles salaries',
+      one: 'salary',
+    );
+    return 'Over your last $_temp0 the first week cost about $first and a later week about $later.';
+  }
+
+  @override
+  String get saveTipCabsTitle => 'Cabs where the metro runs';
+
+  @override
+  String saveTipCabsWhy(
+    int cabCount,
+    String cabFare,
+    int metroCount,
+    String metroFare,
+  ) {
+    return '$cabCount cab rides at about $cabFare each, and $metroCount metro trips at about $metroFare each.';
+  }
+
+  @override
+  String get saveTipLateTitle => 'Late-night orders';
+
+  @override
+  String saveTipLateWhy(int count, String total) {
+    return '$count orders after 11 pm in the last 4 weeks, $total in all.';
+  }
 }

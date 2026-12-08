@@ -104,3 +104,15 @@ final compareBanksProvider = Provider<List<String>>((ref) {
   final entries = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
   return ({for (final e in entries) e.bank}.toList()..sort());
 });
+
+// ponytail: Save more's own copy of the settled signal; the merge keeps one.
+
+/// The savings tips and the figures over them, worked out on this phone.
+///
+/// Recomputed when the ledger changes or the first read finishes. A dismissed
+/// tip changes neither, so the page invalidates this after `dismissTip`.
+final savingsReportProvider = FutureProvider<SavingsReport>((ref) {
+  ref.watch(ledgerProvider);
+  ref.watch(settledProvider);
+  return ref.watch(engineProvider).savingsTips(ref.watch(nowProvider));
+});
