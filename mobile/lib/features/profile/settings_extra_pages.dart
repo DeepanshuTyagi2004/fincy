@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/fincy_config.dart';
 import '../../app/import_controller.dart';
+import '../../app/notification_ingest.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/scan_to_pay.dart';
@@ -202,6 +203,67 @@ class _DefaultUpiAppRow extends ConsumerWidget {
   }
 }
 
+/// Payment-app notification access: whether it is on, and a button to the
+/// Android screen where the user switches it. The state is re-read on resume
+/// by `ImportLifecycle`; opening the page reads it once too.
+class PaymentNotificationsSection extends ConsumerStatefulWidget {
+  const PaymentNotificationsSection({super.key});
+
+  @override
+  ConsumerState<PaymentNotificationsSection> createState() =>
+      _PaymentNotificationsSectionState();
+}
+
+class _PaymentNotificationsSectionState
+    extends ConsumerState<PaymentNotificationsSection> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => ref.read(notificationAccessProvider.notifier).sync(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final on = ref.watch(notificationAccessProvider) ?? false;
+    return ProfileFrame(
+      title: l10n.settingsPaymentNotifications,
+      bottom: FincyButton(
+        label: l10n.settingsPaymentNotificationsOpen,
+        onPressed: () =>
+            ref.read(notificationAccessProvider.notifier).openSettings(),
+      ),
+      children: [
+        Text(
+          l10n.settingsPaymentNotificationsIntro,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
+        ),
+        const SizedBox(height: Space.s16),
+        Semantics(
+          liveRegion: true,
+          container: true,
+          child: RowGroup(
+            rows: [
+              ListRow(
+                icon: on
+                    ? Icons.notifications_active_outlined
+                    : Icons.notifications_off_outlined,
+                title: on
+                    ? l10n.settingsPaymentNotificationsStatusOn
+                    : l10n.settingsPaymentNotificationsStatusOff,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// The last import's status and a button to run it again.
 class ImportSection extends ConsumerWidget {
   const ImportSection({super.key});
@@ -299,7 +361,11 @@ class _ExportSectionState extends ConsumerState<ExportSection> {
       _failed = false;
     });
     try {
-      await ref.read(csvSharerProvider)(ledgerCsv(entries));
+      final own = await withOwnAmounts(
+        entries,
+        ref.read(engineProvider).groupDetail,
+      );
+      await ref.read(csvSharerProvider)(ledgerCsv(own));
       if (mounted) setState(() => _busy = false);
     } on Object {
       if (mounted) {

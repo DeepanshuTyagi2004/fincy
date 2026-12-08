@@ -1,0 +1,134 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../key_store.dart';
+import '../providers.dart';
+
+/// Where the Gmail link stands. Only the linked address and the last sync
+/// time are ever stored; mail text never is.
+sealed class GmailState {
+  const GmailState();
+}
+
+/// A state with a linked account.
+sealed class GmailAccount extends GmailState {
+  const GmailAccount(this.email, this.lastSync);
+
+  /// The linked address.
+  final String email;
+
+  /// When the last complete run began; null before the first.
+  final DateTime? lastSync;
+}
+
+/// No Gmail account is linked.
+final class NotLinked extends GmailState {
+  const NotLinked();
+}
+
+/// A linked account, idle. [lastSync] is null until the first run ends.
+final class Linked extends GmailAccount {
+  const Linked(super.email, super.lastSync);
+}
+
+/// A run is reading mail. [fetched] counts the messages read so far.
+final class Syncing extends GmailAccount {
+  const Syncing(super.email, super.lastSync, this.fetched);
+
+  final int fetched;
+}
+
+/// Google no longer honours the consent (the user revoked it, or the grant
+/// expired). Nothing is lost; linking again resumes.
+final class NeedsReconnect extends GmailAccount {
+  const NeedsReconnect(super.email, super.lastSync);
+}
+
+/// The last run could not reach Gmail; the next open or resume tries again.
+final class Offline extends GmailAccount {
+  const Offline(super.email, super.lastSync);
+}
+
+/// Gmail answers but cannot be used (the API is off for the app, or the grant
+/// lacks the scope). Reconnecting would not help, so it is no reconnect state.
+final class Unreachable extends GmailAccount {
+  const Unreachable(super.email, super.lastSync);
+}
+
+const _emailKey = 'gmail_email';
+const _syncKey = 'gmail_last_sync';
+
+/// The two values kept for the link, in secure storage. The key store cannot
+/// delete, so a cleared value is an empty one.
+class GmailStore {
+  const GmailStore(this._keys);
+
+  final KeyStore _keys;
+
+  /// The linked address, or null.
+  Future<String?> email() async {
+    final bytes = await _keys.read(_emailKey);
+    if (bytes == null || bytes.isEmpty) return null;
+    return utf8.decode(bytes, allowMalformed: true);
+  }
+
+  /// When the last complete run began (UTC), or null before the first.
+  Future<DateTime?> lastSync() async {
+    final bytes = await _keys.read(_syncKey);
+    if (bytes == null || bytes.isEmpty) return null;
+    final millis = int.tryParse(utf8.decode(bytes, allowMalformed: true));
+    return millis == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true);
+  }
+
+  Future<void> saveEmail(String email) =>
+      _keys.write(_emailKey, utf8.encode(email));
+
+  Future<void> saveLastSync(DateTime at) => _keys.write(
+    _syncKey,
+    utf8.encode('${at.toUtc().millisecondsSinceEpoch}'),
+  );
+
+  /// Forgets the last run, so the next one reads the whole 12 months again.
+  Future<void> clearLastSync() => _keys.write(_syncKey, const []);
+
+  Future<void> clear() async {
+    await _keys.write(_emailKey, const []);
+    await _keys.write(_syncKey, const []);
+  }
+}
+
+final gmailStoreProvider = Provider<GmailStore>(
+  (ref) => GmailStore(ref.watch(keyStoreProvider)),
+);
+
+/// Holds the [GmailState]. Starts as [NotLinked] and reads the store once,
+/// unless a link or run has already set it.
+class GmailController extends Notifier<GmailState> {
+  @override
+  GmailState build() {
+    unawaited(_load());
+    return const NotLinked();
+  }
+
+  Future<void> _load() async {
+    try {
+      final store = ref.read(gmailStoreProvider);
+      final email = await store.email();
+      if (email == null) return;
+      final last = await store.lastSync();
+      if (state is NotLinked && ref.mounted) state = Linked(email, last);
+    } on Object {
+      // An unreadable store looks like no link; the Settings page offers it.
+    }
+  }
+
+  void set(GmailState next) => state = next;
+}
+
+final gmailStateProvider = NotifierProvider<GmailController, GmailState>(
+  GmailController.new,
+);

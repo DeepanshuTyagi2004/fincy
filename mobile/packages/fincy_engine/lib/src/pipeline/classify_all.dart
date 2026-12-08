@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../classify/classifier.dart';
+import '../classify/linked_groups.dart';
 import '../classify/merchants.dart';
 import '../classify/transfers.dart';
 import '../domain/money.dart';
@@ -43,6 +44,7 @@ Future<void> classifyAll(
   final rows = await db.select(db.transactions).get();
   final decisions = await _decisionsByTxn(db);
   final templateIds = await _templateIdsByTxn(db);
+  final ambiguous = await _ambiguousTxns(db);
   final resolver = await loadResolver(db);
   // One directory search per distinct payee, not per row.
   final matched = <(String?, String?), Merchant?>{};
@@ -108,7 +110,11 @@ Future<void> classifyAll(
       ),
   ];
 
-  final inputs = await _withScans(db, unscanned, nowUtc);
+  final inputs = await _withGroups(
+    db,
+    await _withScans(db, unscanned, nowUtc),
+    nowUtc,
+  );
 
   final patternTxns = [for (final i in inputs) ?patternTxnOf(i)];
   final detected = detectPatterns(patternTxns, nowUtc: nowUtc);
@@ -126,8 +132,8 @@ Future<void> classifyAll(
     final result = classify(i, patterns: confirmed, payeeCounts: payeeCounts);
     final ids = templateIds[i.id] ?? const [];
     final unsure =
-        ids.isNotEmpty &&
-        ids.every((id) => id == genericTemplateId) &&
+        (ambiguous.contains(i.id) ||
+            ids.isNotEmpty && ids.every((id) => id == genericTemplateId)) &&
         decisions[i.id]?[decisionLooksRight] == null &&
         !i.excluded;
     classRows.add(
@@ -141,6 +147,10 @@ Future<void> classifyAll(
         transferKind: Value(result.transferKind?.name),
         linkedTxnId: Value(result.linkedTxnId),
         unsure: unsure,
+        groupId: Value(i.group?.id),
+        groupRole: Value(i.group?.role?.name),
+        effectiveAmountPaise: Value(i.group?.amount?.value),
+        effectiveDirection: Value(i.group?.direction?.name),
       ),
     );
   }
@@ -210,6 +220,106 @@ Future<List<ClassInput>> _withScans(
   return [for (final i in inputs) i.withScanCategory(categoryOf[i.id])];
 }
 
+/// `txn_groups.status` values.
+const groupSuggested = 'suggested';
+const groupClubbed = 'clubbed';
+const groupSeparate = 'separate';
+
+/// Finds the linked-payment groups among the payments that count, keeps
+/// `txn_groups` in step, and marks each payment with its group. A group is
+/// new when its member set is; the user's answer is kept per member set, so
+/// it survives every run. A suggested group that is no longer found is
+/// deleted; an answered one is kept for when its payments are found again.
+Future<List<ClassInput>> _withGroups(
+  FincyDatabase db,
+  List<ClassInput> inputs,
+  DateTime nowUtc,
+) async {
+  final links = <LinkTxn>[];
+  for (final i in inputs) {
+    if (i.direction == Direction.unknown) continue;
+    final cls = effectiveClass(i);
+    if (cls != LedgerClass.spend && cls != LedgerClass.income) continue;
+    final key = payeeKeyOf(upiId: i.upiId, counterparty: i.counterparty);
+    if (key == null) continue;
+    links.add(
+      LinkTxn(
+        id: i.id,
+        amount: i.amount,
+        direction: i.direction,
+        at: i.occurredAt,
+        key: key,
+      ),
+    );
+  }
+  final found = findLinkedGroups(links);
+  final foundKeys = {for (final f in found) f.memberKey};
+  final stored = {
+    for (final g in await db.select(db.txnGroups).get()) g.memberKey: g,
+  };
+  final stale = [
+    for (final g in stored.values)
+      if (g.status == groupSuggested && !foundKeys.contains(g.memberKey)) g.id,
+  ];
+  if (stale.isNotEmpty) {
+    await (db.delete(db.txnGroups)..where((g) => g.id.isIn(stale))).go();
+    await (db.delete(
+      db.txnGroupMembers,
+    )..where((m) => m.groupId.isIn(stale))).go();
+  }
+  final known = {for (final g in stored.values) g.memberKey: (g.id, g.status)};
+  final fresh = [
+    for (final g in found)
+      if (!stored.containsKey(g.memberKey)) g,
+  ];
+  if (fresh.isNotEmpty) {
+    await db.batch(
+      (b) => b.insertAll(db.txnGroups, [
+        for (final g in fresh)
+          TxnGroupsCompanion.insert(
+            memberKey: g.memberKey,
+            status: groupSuggested,
+            createdAt: nowUtc,
+          ),
+      ]),
+    );
+    final idOf = {
+      for (final g in await db.select(db.txnGroups).get()) g.memberKey: g.id,
+    };
+    await db.batch(
+      (b) => b.insertAll(db.txnGroupMembers, [
+        for (final g in fresh)
+          for (final txnId in g.memberIds)
+            TxnGroupMembersCompanion.insert(
+              groupId: idOf[g.memberKey]!,
+              txnId: txnId,
+            ),
+      ]),
+    );
+    for (final g in fresh) {
+      known[g.memberKey] = (idOf[g.memberKey]!, groupSuggested);
+    }
+  }
+  final marks = <int, GroupMark>{};
+  for (final g in found) {
+    final (id, status) = known[g.memberKey]!;
+    if (status == groupSeparate) continue;
+    for (final txnId in g.memberIds) {
+      marks[txnId] = status != groupClubbed
+          ? GroupMark(id)
+          : txnId == g.anchorId
+          ? GroupMark(
+              id,
+              role: GroupRole.anchor,
+              amount: g.net,
+              direction: g.netDirection,
+            )
+          : GroupMark(id, role: GroupRole.member);
+    }
+  }
+  return [for (final i in inputs) i.withGroup(marks[i.id])];
+}
+
 /// The class ingest stored. A guessed read from a sender the bank list does
 /// not know is stored as `needsReview`; once the user says it looks right it
 /// counts as its read direction.
@@ -247,6 +357,18 @@ Future<Map<int, List<String?>>> _templateIdsByTxn(FincyDatabase db) async {
         .add(row.read(db.sourceEvents.templateId));
   }
   return byTxn;
+}
+
+/// Transactions an email or notification could not be told apart from
+/// another payment for, so Fincy kept it separate and is unsure of it.
+Future<Set<int>> _ambiguousTxns(FincyDatabase db) async {
+  final query = db.select(db.txnEvents).join([
+    innerJoin(
+      db.sourceEvents,
+      db.sourceEvents.id.equalsExp(db.txnEvents.eventId),
+    ),
+  ])..where(db.sourceEvents.reason.equals(ambiguousReason));
+  return {for (final row in await query.get()) row.read(db.txnEvents.txnId)!};
 }
 
 Future<List<ConfirmedPattern>> _confirmedPatterns(FincyDatabase db) async {

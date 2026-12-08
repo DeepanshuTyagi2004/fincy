@@ -1,3 +1,5 @@
+import 'dart:ui' show Offset, Size;
+
 /// Spacing on the 4-point scale (UI_RULES.md §2). No other numbers in layouts.
 abstract final class Space {
   static const double s4 = 4;
@@ -27,9 +29,6 @@ abstract final class Radii {
   static const double button = 14;
   static const double small = 12;
 
-  /// Today's chip under the week chart.
-  static const double chip = 11;
-
   /// Large enough to make any button or pill fully rounded.
   static const double pill = 999;
 }
@@ -47,9 +46,8 @@ abstract final class Sizes {
   static const double tile = 46;
   static const double tileIcon = 20;
 
-  /// Square Yes and Not this buttons on a pattern row (#96).
-  static const double patternAction = 48;
-  static const double patternActionIcon = 18;
+  /// Widest a habit tile's dot-digit number grows.
+  static const double habitDigitsMax = 120;
 
   /// A UPI app's icon in the picker and in the Settings row.
   static const double upiIcon = 40;
@@ -87,13 +85,12 @@ abstract final class Sizes {
   /// Home: height of the fluted hero art behind the greeting and hero card.
   static const double homeArtHeight = 448;
 
-  /// Pill and its icon (`.pill`), and the day label chip under the week chart.
+  /// Pill and its icon (`.pill`).
   static const double pillHeight = 32;
   static const double pillIcon = 14;
 
   /// A third-party brand mark inside a button (the Google "G").
   static const double brandMark = 22;
-  static const double dayChipHeight = 22;
 
   /// Large icon tile on the detail screen, its icon, and a detail row's icon.
   static const double heroTile = 72;
@@ -107,8 +104,7 @@ abstract final class Sizes {
   /// Icon in the Home action buttons.
   static const double actionIcon = 19;
 
-  /// Dot columns per weekday and rows of the payee strip.
-  static const int weekDotCols = 3;
+  /// Rows of the payee strip.
   static const int payeeStripRows = 4;
 
   /// Dot matrix: pitch and dot radius for digits (amount display) and charts.
@@ -160,11 +156,58 @@ abstract final class HeroFade {
   static const double topTintUntil = .28;
 }
 
+/// "Your patterns" cards (#109, design B3): a dark gradient card with a soft
+/// accent glow in its top-right corner, a lit icon tile, readouts, weekday
+/// dots and two small buttons.
+abstract final class PatternTokens {
+  static const double radius = 22;
+  static const double autoRadius = 16;
+
+  /// The glow: a square pushed [glowOffset] out of the corner, clipped by the
+  /// card, fading from [glowAlpha] to nothing by [glowStop] of the way out.
+  static const double glowSize = 140;
+  static const double glowOffset = -40;
+  static const double glowAlpha = .16;
+  static const double glowStop = .7;
+
+  /// The icon tile: size, corner and the accent fill and border strengths.
+  static const double iconTile = 40;
+  static const double iconSize = 20;
+  static const double tileFill = .12;
+  static const double tileBorder = .35;
+
+  /// The tag and the readout labels (10 sp, spaced capitals) and the values.
+  static const double tagSize = 10;
+  static const double tagSpacing = 1.2;
+  static const double valueSize = 15;
+
+  /// The visible size of the Not this circle and the Yes pill; both sit in a
+  /// 48 dp touch target.
+  static const double buttonSize = 32;
+  static const double yesFill = .1;
+  static const double yesBorder = .55;
+  static const double closeIconSize = 14;
+
+  /// One weekday dot, and the gap between two weekday columns.
+  static const double dayDot = 5;
+  static const double dayGap = 7;
+}
+
 /// Text scale thresholds for layout changes.
 abstract final class TextScaling {
   /// From this text scale on, side-by-side buttons stack so a long word such as
   /// "category" is never squeezed into half the width.
   static const double stackButtons = 1.25;
+}
+
+/// Where a chart's tappable slot is, for the screen-reader tap point.
+abstract final class ChartSlots {
+  /// The middle of slot [index] (0-based) of [count] equal-width slots.
+  static Offset centre(Size size, int index, int count) =>
+      Offset(size.width * (index + .5) / count, size.height / 2);
+
+  /// The middle of the right edge.
+  static Offset rightEdge(Size size) => size.centerRight(Offset.zero);
 }
 
 /// Section header: the widest share of the row a text action may take.
@@ -176,4 +219,10 @@ abstract final class SectionHeaderTokens {
 /// camera sees it again.
 abstract final class ScanTokens {
   static const Duration repeatWindow = Duration(seconds: 3);
+}
+
+/// Profile email section.
+abstract final class EmailSectionTokens {
+  /// How long the "could not confirm the revoke" snack stays.
+  static const Duration unconfirmedSnack = Duration(seconds: 10);
 }

@@ -247,14 +247,6 @@
   "@homeSplit": {
     "description": "Home action that splits a payment."
   },
-  "weekTitle": "This week",
-  "@weekTitle": {
-    "description": "Title of the weekly spending card."
-  },
-  "weekEmpty": "Nothing spent this week yet",
-  "@weekEmpty": {
-    "description": "Caption of the weekly card with no spending."
-  },
   "recentTitle": "Recent",
   "@recentTitle": {
     "description": "Title of the recent transactions list."
@@ -1328,6 +1320,35 @@
   "@transactionsClearFilters": {
     "description": "Button that resets the search and filters."
   },
+  "transactionsRangeChip": "{from} to {to}",
+  "@transactionsRangeChip": {
+    "description": "A date range on the filter chip of a chart's slice, e.g. 1 Oct to 9 Dec.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionsClearChip": "Clear filter {filter}",
+  "@transactionsClearChip": {
+    "description": "Screen reader label of the chart-slice chip, which clears it.",
+    "placeholders": {
+      "filter": {
+        "type": "String"
+      }
+    }
+  },
+  "chartOpensPayments": "Opens these payments",
+  "@chartOpensPayments": {
+    "description": "Screen reader hint of a chart that opens the matching transactions."
+  },
+  "chartOpensCalendar": "Opens the calendar",
+  "@chartOpensCalendar": {
+    "description": "Screen reader hint of a chart that opens the month calendar."
+  },
   "transactionsLockedTitle": "Older transactions",
   "@transactionsLockedTitle": {
     "description": "Title of the locked card under the last three months for Free users."
@@ -1357,6 +1378,30 @@
   "transactionsMonthTotal": "Month total",
   "@transactionsMonthTotal": {
     "description": "Label above the month's spent total on the All transactions summary card."
+  },
+  "transactionsSummaryRange": "{from}-{to}",
+  "@transactionsSummaryRange": {
+    "description": "Days a filtered summary covers, e.g. 1-7 Dec or 28 Nov-4 Dec.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionsSummarySlice": "{kind, select, spent{Spent {range}} received{Received {range}} other{Matching {range}}}",
+  "@transactionsSummarySlice": {
+    "description": "Label above the total on the All transactions summary while a filter narrows the list, e.g. Spent 1-7 Dec.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
   },
   "transactionsMonthIn": "{amount} in",
   "@transactionsMonthIn": {
@@ -3596,14 +3641,56 @@
   "@patternStatusOff": {
     "description": "Pattern card status: the pattern is no longer applied."
   },
-  "patternGoesTo": "Goes to {category}",
-  "@patternGoesTo": {
-    "description": "Pattern card: the category its payments get.",
+  "patternTagGoesTo": "Detected · Goes to {category}",
+  "@patternTagGoesTo": {
+    "description": "Pattern card: grey tag above the title when the category is known.",
     "placeholders": {
       "category": {
         "type": "String"
       }
     }
+  },
+  "patternTagKind": "Detected · {kind}",
+  "@patternTagKind": {
+    "description": "Pattern card: grey tag above the title when there is no category yet.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "patternKind": "{kind, select, rides{Rides} regularPayee{Regular payee} recurring{Recurring} foodDelivery{Food delivery} quickCommerce{Quick delivery} other{Daily routine}}",
+  "@patternKind": {
+    "description": "Pattern card: what kind of pattern it is, in the tag.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "patternReadCount": "Count",
+  "@patternReadCount": {
+    "description": "Pattern card readout label: how many payments."
+  },
+  "patternReadTypical": "Typical",
+  "@patternReadTypical": {
+    "description": "Pattern card readout label: the usual amount range."
+  },
+  "patternReadAmount": "Amount",
+  "@patternReadAmount": {
+    "description": "Pattern card readout label: the one amount every payment had."
+  },
+  "patternReadWindow": "Window",
+  "@patternReadWindow": {
+    "description": "Pattern card readout label: the hours of the day."
+  },
+  "patternPickCategory": "Pick category",
+  "@patternPickCategory": {
+    "description": "Pattern card button: no category yet, so Yes opens the category list."
+  },
+  "patternWeekdayInitials": "MTWTFSS",
+  "@patternWeekdayInitials": {
+    "description": "Pattern card: the seven weekday letters under the dots, Monday first. Exactly seven characters."
   },
   "patternYes": "Yes",
   "@patternYes": {
@@ -3629,7 +3716,7 @@
   "@patternsGroupHabits": {
     "description": "Your patterns: group of insight-only habits."
   },
-  "patternsViewAll": "View all",
+  "patternsViewAll": "View all ›",
   "@patternsViewAll": {
     "description": "Insights: opens the full list of patterns."
   },
@@ -4747,15 +4834,6 @@
   "@habitsPatternsNone": {
     "description": "Your habits: no pattern waits for an answer."
   },
-  "habitsYesLabel": "Yes, {category}",
-  "@habitsYesLabel": {
-    "description": "Screen reader label of the button that applies a pattern.",
-    "placeholders": {
-      "category": {
-        "type": "String"
-      }
-    }
-  },
   "habitsPerWeek": "{orders}× a week",
   "@habitsPerWeek": {
     "description": "Habit tile value: how often, e.g. 4× a week.",
@@ -4841,110 +4919,421 @@
       }
     }
   },
-  "weekVsLess": "−{percent}% vs last week",
-  "@weekVsLess": {
-    "description": "Chip on the week card: spending so far is lower than the same days last week.",
+  "calendarTitle": "Calendar",
+  "@calendarTitle": {
+    "description": "Title of the full-screen month calendar."
+  },
+  "calendarMonthTitle": "{month} {year}",
+  "@calendarMonthTitle": {
+    "description": "Month and year heading of the calendar, for example December 2026.",
     "placeholders": {
-      "percent": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarCardLabel": "{month}, {amount} spent. Opens the calendar",
+  "@calendarCardLabel": {
+    "description": "Screen reader label of the Home month card: the month, what was spent and what a tap does.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarCardLabelMasked": "{month}. Opens the calendar",
+  "@calendarCardLabelMasked": {
+    "description": "Screen reader label of the Home month card while amounts are hidden.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarPrevMonth": "Previous month",
+  "@calendarPrevMonth": {
+    "description": "Tooltip of the button that shows the previous month."
+  },
+  "calendarNextMonth": "Next month",
+  "@calendarNextMonth": {
+    "description": "Tooltip of the button that shows the next month."
+  },
+  "calendarNoSpending": "No spending",
+  "@calendarNoSpending": {
+    "description": "Shown under the calendar when the chosen day has no transactions."
+  },
+  "calendarDayTitle": "{weekday}, {day} {month}",
+  "@calendarDayTitle": {
+    "description": "Heading above the chosen day's transactions, for example Tuesday, 8 December.",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarDaySpent": "{date}, {amount} spent",
+  "@calendarDaySpent": {
+    "description": "Screen reader label of a calendar day with spending.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarDayNone": "{date}, no spending",
+  "@calendarDayNone": {
+    "description": "Screen reader label of a calendar day with no spending.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarDayHidden": "{date}",
+  "@calendarDayHidden": {
+    "description": "Screen reader label of a calendar day while amounts are hidden.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notifAccessTitle": "Read payment notifications",
+  "@notifAccessTitle": {
+    "description": "Title of the notification-access disclosure screen shown before the system Notification access screen."
+  },
+  "notifAccessReadsHead": "Reads",
+  "@notifAccessReadsHead": {
+    "description": "Notification-access disclosure: heading of what is read."
+  },
+  "notifAccessReads": "Fincy reads notifications from payment and bank apps, such as Google Pay, PhonePe and Paytm, to catch payments with no SMS.",
+  "@notifAccessReads": {
+    "description": "Notification-access disclosure: what is read."
+  },
+  "notifAccessNeverHead": "Never reads",
+  "@notifAccessNeverHead": {
+    "description": "Notification-access disclosure: heading of what is not read."
+  },
+  "notifAccessIgnores": "It ignores all other apps, your chats and one-time passwords (OTPs). It does not read SMS this way.",
+  "@notifAccessIgnores": {
+    "description": "Notification-access disclosure: what is ignored."
+  },
+  "notifAccessStays": "The text of notifications never leaves your phone. You can switch this off any time in Android settings.",
+  "@notifAccessStays": {
+    "description": "Notification-access disclosure: where the text stays and how to stop."
+  },
+  "notifAccessAllow": "Allow notification access",
+  "@notifAccessAllow": {
+    "description": "Notification-access disclosure: the button that opens Android Notification access."
+  },
+  "notifAccessNotNow": "Not now",
+  "@notifAccessNotNow": {
+    "description": "Notification-access disclosure: the button that skips the step."
+  },
+  "notifAccessOpenNote": "Android opens a settings screen. Switch Fincy on there, then come back.",
+  "@notifAccessOpenNote": {
+    "description": "Notification-access disclosure: what happens after the button."
+  },
+  "notifAccessChipPay": "Payment apps",
+  "@notifAccessChipPay": {
+    "description": "Notification-access disclosure: ring chip for what is read."
+  },
+  "notifAccessChipBank": "Bank apps",
+  "@notifAccessChipBank": {
+    "description": "Notification-access disclosure: ring chip for what is read."
+  },
+  "settingsPaymentNotifications": "Payment app notifications",
+  "@settingsPaymentNotifications": {
+    "description": "Settings row and screen title for reading payment-app notifications."
+  },
+  "settingsPaymentNotificationsOn": "On",
+  "@settingsPaymentNotificationsOn": {
+    "description": "Settings row: notification access is on."
+  },
+  "settingsPaymentNotificationsOff": "Off",
+  "@settingsPaymentNotificationsOff": {
+    "description": "Settings row: notification access is off."
+  },
+  "settingsPaymentNotificationsIntro": "Fincy can read notifications from payment and bank apps on this phone, such as Google Pay, PhonePe and your bank, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.",
+  "@settingsPaymentNotificationsIntro": {
+    "description": "Settings screen: what notification access does."
+  },
+  "settingsPaymentNotificationsStatusOn": "Notification access is on",
+  "@settingsPaymentNotificationsStatusOn": {
+    "description": "Settings screen: status row when access is on."
+  },
+  "settingsPaymentNotificationsStatusOff": "Notification access is off",
+  "@settingsPaymentNotificationsStatusOff": {
+    "description": "Settings screen: status row when access is off."
+  },
+  "settingsPaymentNotificationsOpen": "Open Android settings",
+  "@settingsPaymentNotificationsOpen": {
+    "description": "Settings screen: button that opens Android Notification access."
+  },
+  "emailTitle": "Read bank emails on this phone",
+  "@emailTitle": {
+    "description": "Title of the Gmail disclosure screen shown before Google asks for consent."
+  },
+  "emailReadsHead": "Reads",
+  "@emailReadsHead": {
+    "description": "Gmail disclosure: heading of what is read."
+  },
+  "emailReads": "Only bank and card alert emails, found by the sender address. Your other mail is never opened.",
+  "@emailReads": {
+    "description": "Gmail disclosure: what is read."
+  },
+  "emailStaysHead": "Stays here",
+  "@emailStaysHead": {
+    "description": "Gmail disclosure: heading of where the data stays."
+  },
+  "emailStays": "Everything is processed on this phone. Only transaction details are kept; the email text never leaves it.",
+  "@emailStays": {
+    "description": "Gmail disclosure: processing and storage."
+  },
+  "emailUnlinkNote": "You can unlink Gmail any time in Settings. Google will ask for read-only access to your mail next.",
+  "@emailUnlinkNote": {
+    "description": "Gmail disclosure: unlinking, and what Google asks next."
+  },
+  "emailLink": "Link Gmail",
+  "@emailLink": {
+    "description": "Button that starts the Google consent for Gmail."
+  },
+  "emailNotNow": "Not now",
+  "@emailNotNow": {
+    "description": "Button that skips the Gmail step."
+  },
+  "emailCancelled": "Gmail was not linked. You can try again, or continue without it.",
+  "@emailCancelled": {
+    "description": "Gmail step: the user closed the Google screen."
+  },
+  "emailFailed": "Could not link Gmail. Try again.",
+  "@emailFailed": {
+    "description": "Gmail step: linking failed."
+  },
+  "settingsEmail": "Email",
+  "@settingsEmail": {
+    "description": "Settings row and page title for the Gmail link."
+  },
+  "emailLinkedAs": "Linked: {email}",
+  "@emailLinkedAs": {
+    "description": "Settings: the linked Gmail address.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailLastSync": "Last synced {when}",
+  "@emailLastSync": {
+    "description": "Settings: when the last Gmail run finished.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "emailNeverSynced": "Not synced yet",
+  "@emailNeverSynced": {
+    "description": "Settings: no Gmail run has finished."
+  },
+  "emailSyncing": "Reading bank emails: {count} so far",
+  "@emailSyncing": {
+    "description": "Settings: a Gmail run is going.",
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }
   },
-  "weekVsMore": "+{percent}% vs last week",
-  "@weekVsMore": {
-    "description": "Chip on the week card: spending so far is higher than the same days last week.",
+  "emailSyncNow": "Sync now",
+  "@emailSyncNow": {
+    "description": "Settings: button that reads new bank emails."
+  },
+  "emailReconnect": "Reconnect Gmail",
+  "@emailReconnect": {
+    "description": "Settings: button shown when Google no longer honours the consent."
+  },
+  "emailReconnectNote": "Gmail access has ended, so new bank emails are not being read. Reconnect to carry on. Nothing you have is lost.",
+  "@emailReconnectNote": {
+    "description": "Settings: explains the reconnect state."
+  },
+  "emailOfflineNote": "Could not reach Gmail. Fincy tries again the next time you open it.",
+  "@emailOfflineNote": {
+    "description": "Settings: the last Gmail run could not connect."
+  },
+  "emailUnreachableNote": "Gmail can't be reached right now. Fincy tries again the next time you open it.",
+  "@emailUnreachableNote": {
+    "description": "Settings: Gmail refuses the app for a reason reconnecting does not fix."
+  },
+  "emailUnlinkUnconfirmed": "Gmail is unlinked on this phone, but Google could not confirm it. Also remove Fincy at myaccount.google.com/permissions.",
+  "@emailUnlinkUnconfirmed": {
+    "description": "Settings: shown after unlink when Google's revoke was not confirmed."
+  },
+  "emailSendersTitle": "Bank senders",
+  "@emailSendersTitle": {
+    "description": "Settings: heading of the list of sender addresses that are read."
+  },
+  "emailSendersNote": "Fincy reads mail from these senders and the banks it already knows. Add one if your bank is missing.",
+  "@emailSendersNote": {
+    "description": "Settings: explains the sender list."
+  },
+  "emailSenderAdd": "Add a sender",
+  "@emailSenderAdd": {
+    "description": "Settings: label of the field for a new sender address."
+  },
+  "emailSenderAddAction": "Add",
+  "@emailSenderAddAction": {
+    "description": "Settings: button that adds the typed sender."
+  },
+  "emailSenderInvalid": "Enter an address like alerts@yourbank.com",
+  "@emailSenderInvalid": {
+    "description": "Settings: the typed sender is not an email address."
+  },
+  "emailSenderRemove": "Remove {address}",
+  "@emailSenderRemove": {
+    "description": "Settings: label of the button that removes a sender.",
     "placeholders": {
-      "percent": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "emailSenderNone": "No senders added.",
+  "@emailSenderNone": {
+    "description": "Settings: the user has added no senders."
+  },
+  "emailUnlink": "Unlink Gmail",
+  "@emailUnlink": {
+    "description": "Settings: button that unlinks Gmail."
+  },
+  "emailUnlinkTitle": "Unlink Gmail?",
+  "@emailUnlinkTitle": {
+    "description": "Settings: title of the unlink confirmation."
+  },
+  "emailUnlinkMessage": "Fincy stops reading your mail and Google is told to end its access. Transactions already found stay unless you choose to remove them.",
+  "@emailUnlinkMessage": {
+    "description": "Settings: unlink confirmation text."
+  },
+  "emailUnlinkRemove": "Also remove transactions found only in email",
+  "@emailUnlinkRemove": {
+    "description": "Settings: option to delete email-only transactions on unlink."
+  },
+  "emailUnlinkConfirm": "Unlink",
+  "@emailUnlinkConfirm": {
+    "description": "Settings: confirm button of the unlink sheet."
+  },
+  "patternGoesTo": "Goes to {category}",
+  "@patternGoesTo": {
+    "description": "Pattern card: the category its payments get.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "txnTypeLinked": "Linked · {count} payments",
+  "@txnTypeLinked": {
+    "description": "Type label of a clubbed group of linked payments on a transaction row.",
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }
   },
-  "weekVsSame": "Same as last week",
-  "@weekVsSame": {
-    "description": "Chip on the week card: spending so far equals the same days last week."
+  "txnTypeLinkedPlain": "Linked",
+  "@txnTypeLinkedPlain": {
+    "description": "Type label of a linked payment when its group size is not known."
   },
-  "weekAverage": "avg {amount}",
-  "@weekAverage": {
-    "description": "Label of the dashed average line on the week chart.",
+  "linkedSettledPrefix": "Settled · ",
+  "@linkedSettledPrefix": {
+    "description": "Printed before the zero amount of a linked group that nets to nothing; the amount follows, so it reads Settled · ₹0."
+  },
+  "linkedChip": "Linked?",
+  "@linkedChip": {
+    "description": "Small chip on a payment Fincy thinks belongs to a group of linked payments."
+  },
+  "linkedCardTitle": "These look like one payment",
+  "@linkedCardTitle": {
+    "description": "Title of the card that suggests clubbing payments with one person."
+  },
+  "linkedNet": "Net",
+  "@linkedNet": {
+    "description": "Label before the net amount of a group of linked payments."
+  },
+  "linkedClub": "Club",
+  "@linkedClub": {
+    "description": "Button that counts a group of linked payments once, as its net."
+  },
+  "linkedKeepSeparate": "Keep separate",
+  "@linkedKeepSeparate": {
+    "description": "Button that counts every payment of a suggested group on its own."
+  },
+  "linkedUnclub": "Unclub",
+  "@linkedUnclub": {
+    "description": "Button that undoes a club so each payment counts on its own again."
+  },
+  "linkedMore": "+{count} more",
+  "@linkedMore": {
+    "description": "Link under the suggestion card to the rest of the suggestions.",
     "placeholders": {
-      "amount": {
-        "type": "String"
+      "count": {
+        "type": "int"
       }
     }
   },
-  "weekPeak": "{day} was your biggest day",
-  "@weekPeak": {
-    "description": "Caption of the week card: the day with the most spending.",
+  "linkedCardSemantics": "{payee}, {count} payments that look like one",
+  "@linkedCardSemantics": {
+    "description": "Spoken label of the suggestion card.",
     "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
-  "weekPeakWith": "{day} was your biggest day · {payees}",
-  "@weekPeakWith": {
-    "description": "Caption of the week card with the biggest payees of that day.",
-    "placeholders": {
-      "day": {
+      "payee": {
         "type": "String"
       },
-      "payees": {
-        "type": "String"
+      "count": {
+        "type": "int"
       }
     }
   },
-  "weekPayeesTwo": "{first} and {second}",
-  "@weekPayeesTwo": {
-    "description": "Two payees joined in the week card caption.",
-    "placeholders": {
-      "first": {
-        "type": "String"
-      },
-      "second": {
-        "type": "String"
-      }
-    }
+  "linkedGroupTitle": "Linked payments",
+  "@linkedGroupTitle": {
+    "description": "Title of the screen for one group of linked payments and of the list of suggestions."
   },
-  "weekDaySpent": "{day} {amount}",
-  "@weekDaySpent": {
-    "description": "Spoken: the amount spent on a past day of the week.",
-    "placeholders": {
-      "day": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
+  "linkedPaymentsHeader": "Payments",
+  "@linkedPaymentsHeader": {
+    "description": "Heading above the payments of a linked group."
   },
-  "weekDayNone": "{day} nothing",
-  "@weekDayNone": {
-    "description": "Spoken: nothing was spent on a past day of the week.",
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
+  "linkedSuggestedNote": "Counted on their own until you decide.",
+  "@linkedSuggestedNote": {
+    "description": "Note on the group screen while the group is only a suggestion."
   },
-  "weekDayTodaySpent": "{day} {amount} so far",
-  "@weekDayTodaySpent": {
-    "description": "Spoken: the amount spent so far today.",
-    "placeholders": {
-      "day": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
+  "linkedClubbedNote": "Counted once, as the net.",
+  "@linkedClubbedNote": {
+    "description": "Note on the group screen once the payments are clubbed."
   },
-  "weekDayTodayNone": "{day} nothing so far",
-  "@weekDayTodayNone": {
-    "description": "Spoken: nothing spent so far today.",
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
+  "linkedNoSuggestions": "Nothing to decide right now.",
+  "@linkedNoSuggestions": {
+    "description": "Message on the list of suggestions when every one has been answered."
+  },
+  "linkedNotFoundTitle": "Group not found",
+  "@linkedNotFoundTitle": {
+    "description": "Title of the screen for a group that no longer exists."
+  },
+  "linkedNotFoundMessage": "This group of payments is gone.",
+  "@linkedNotFoundMessage": {
+    "description": "Message of the screen for a group that no longer exists."
   }
 }

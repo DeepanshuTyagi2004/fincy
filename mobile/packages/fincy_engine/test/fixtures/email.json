@@ -1,0 +1,1083 @@
+[
+  {
+    "name": "hdfc_email_nach_debit",
+    "confidence": "confirmed",
+    "from": "alerts@hdfcbank.bank.in",
+    "subject": "Account update",
+    "body": "Dear Customer, Rs.2000.00 has been debited from HDFC Bank Account Number XXXXXXXXXX1234 towards INDIAN CLEARING CORP/11561328 with UMRN HDFC70117",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_nach_debit",
+      "direction": "debit",
+      "method": "other",
+      "bank": "HDFC",
+      "amount": 200000,
+      "account": "1234"
+    }
+  },
+  {
+    "name": "hdfc_email_upi_debit_old",
+    "confidence": "confirmed",
+    "from": "alerts@hdfcbank.net",
+    "subject": "You have done a UPI txn. Check details!",
+    "body": "Dear Customer, Rs.1.00 has been debited from account 0000 to VPA 048320284092@ibl X on 30-11-25. Your UPI transaction reference number is 114889000060. If you did not authorize this transaction, please report it immediately by calling 18002586161 Or SMS BLOCK UPI to 7308080808. Warm Regards, HDFC Bank",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_upi_debit_old",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "HDFC",
+      "amount": 100,
+      "account": "0000",
+      "counterparty": "X",
+      "upi": "048320284092@ibl",
+      "ref": "114889000060"
+    }
+  },
+  {
+    "name": "hdfc_email_upi_debit_old_2",
+    "confidence": "likely",
+    "note": "earlier memory-based fixture, same wording shape as the confirmed sample without the payee name",
+    "from": "alerts@hdfcbank.net",
+    "subject": "You have done a UPI txn. Check details!",
+    "body": "Dear Customer,\nRs. 499.00 has been debited from account 1234 to VPA swiggy@icici on 08-12-26. Your UPI transaction reference number is 634512345678.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_upi_debit_old",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "HDFC",
+      "amount": 49900,
+      "account": "1234",
+      "upi": "swiggy@icici",
+      "ref": "634512345678"
+    }
+  },
+  {
+    "name": "hdfc_email_upi_debit",
+    "confidence": "confirmed",
+    "from": "alerts@hdfcbank.bank.in",
+    "subject": "You have done a UPI txn. Check details!",
+    "body": "Rs.1902.00 is debited from your account ending 1234 towards VPA user@ibl (NAME) on 13-10-26.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "HDFC",
+      "amount": 190200,
+      "account": "1234",
+      "counterparty": "NAME",
+      "upi": "user@ibl"
+    }
+  },
+  {
+    "name": "hdfc_email_upi_debit_2",
+    "confidence": "likely",
+    "note": "promo line before the greeting; masked VPA is not kept",
+    "from": "alerts@hdfcbank.bank.in",
+    "subject": "You have done a UPI txn. Check details!",
+    "body": "Go big with 10,000+ offers on Loans | Cards | Accounts | EASYEMI\nExplore Now>>\n\nDear Customer,\n\nGreetings from HDFC Bank!\n\nRs.1630.00 is debited from your account ending 1234 towards VPA ********play@okpayaxis (NAME) on 19-10-26.\n\nUPI transaction reference no.: 123456789012.\n\nIf you did not authorize this transaction, please report it immediately at:\na. When in India (Toll free): 1800 258 6161\nb. When abroad: 9122 61606160\nc. Or SMS 'BLOCK UPI' to 7308080808.\n\nWe're here to support you in every step of the way.\n\nWarm regards,\nHDFC Bank",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "HDFC",
+      "amount": 163000,
+      "account": "1234",
+      "counterparty": "NAME",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "hdfc_email_upi_debit_3",
+    "confidence": "likely",
+    "from": "alerts@hdfcbank.bank.in",
+    "subject": "You have done a UPI txn. Check details!",
+    "body": "Rs.130.00 is debited from your account ending 1111 towards VPA sample.abc123@pty (SAMPLE SNACK BAR) on 15-09-26. UPI transaction reference no.: 120000000001",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "HDFC",
+      "amount": 13000,
+      "account": "1111",
+      "counterparty": "SAMPLE SNACK BAR",
+      "upi": "sample.abc123@pty",
+      "ref": "120000000001"
+    }
+  },
+  {
+    "name": "hdfc_email_upi_card_rupay",
+    "confidence": "confirmed",
+    "from": "alerts@hdfcbank.bank.in",
+    "subject": "You have done a UPI txn. Check details!",
+    "body": "Transaction Details: Rs.1480.00 has been debited from your RuPay Credit Card (ending 4091) Paid to ***************1388@hdfcbank Date: 19-10-26",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_upi_card_rupay",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "HDFC",
+      "amount": 148000,
+      "account": "4091"
+    }
+  },
+  {
+    "name": "hdfc_email_upi_card_rupay_alt",
+    "confidence": "likely",
+    "from": "alerts@hdfcbank.bank.in",
+    "subject": "You have done a UPI txn. Check details!",
+    "body": "Rs.40.00 has been debited from your HDFC Bank RuPay Credit Card XXXXXX to merchant@upi on 18-01-26",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_upi_card_rupay_alt",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "HDFC",
+      "amount": 4000,
+      "upi": "merchant@upi"
+    }
+  },
+  {
+    "name": "hdfc_email_upi_credit",
+    "confidence": "confirmed",
+    "from": "alerts@hdfcbank.net",
+    "subject": "View: HDFC Bank A/c update",
+    "body": "Dear Customer, Rs. 1.00 is successfully credited to your account **0000 by VPA user@oksbi NAME on 30-11-25. Your UPI transaction reference number is 123456789012. Thank you for banking with us. Warm Regards, HDFC Bank",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "HDFC",
+      "amount": 100,
+      "account": "0000",
+      "counterparty": "NAME",
+      "upi": "user@oksbi",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "hdfc_email_upi_credit_details",
+    "confidence": "likely",
+    "note": "digits filled in where the source had NNNN placeholders",
+    "from": "alerts@hdfcbank.bank.in",
+    "subject": "View: HDFC Bank A/c update",
+    "body": "Rs.1000.00 has been successfully credited to your HDFC Bank account ending in 1234. Transaction Details: a. Date: 08-09-26 b. Sender: SENDER NAME (VPA: handle@psp) c. UPI Reference No.: 123456789012",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_upi_credit_details",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "HDFC",
+      "amount": 100000,
+      "account": "1234",
+      "counterparty": "SENDER NAME",
+      "upi": "handle@psp",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "hdfc_email_cc_reversal",
+    "confidence": "likely",
+    "note": "matching fragment only; subject not found",
+    "from": "alerts@hdfcbank.net",
+    "subject": "Alert",
+    "body": "Rs 1,234.50, on your HDFC Bank Credit Card ending 1234 at MERCHANT on 05-09-2025 19:42:11 is reversed",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_cc_reversal",
+      "direction": "credit",
+      "method": "card",
+      "bank": "HDFC",
+      "amount": 123450,
+      "account": "1234",
+      "counterparty": "MERCHANT"
+    }
+  },
+  {
+    "name": "hdfc_email_cc_purchase",
+    "confidence": "confirmed",
+    "from": "alerts@hdfcbank.bank.in",
+    "subject": "A payment was made using your Credit Card",
+    "body": "Dear Customer, Greetings from HDFC Bank. We would like to inform you that Rs. 316.00 has been debited from your HDFC Bank Credit Card ending 1234 towards Swiggy on 17 Oct, 2026 at 17:41:29. To check",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_cc_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "HDFC",
+      "amount": 31600,
+      "account": "1234",
+      "counterparty": "Swiggy"
+    }
+  },
+  {
+    "name": "hdfc_email_cc_purchase_2",
+    "confidence": "likely",
+    "from": "alerts@hdfcbank.bank.in",
+    "subject": "A payment was made using your Credit Card",
+    "body": "Rs.3181.12 is debited from your HDFC Bank Credit Card ending XXXX towards Merchant Name on 08 Jan, 2026 at 10:22:58",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_cc_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "HDFC",
+      "amount": 318112,
+      "counterparty": "Merchant Name"
+    }
+  },
+  {
+    "name": "hdfc_email_cc_purchase_3",
+    "confidence": "likely",
+    "from": "alerts@hdfcbank.net",
+    "subject": "Alert : Update on your HDFC Bank Credit Card",
+    "body": "We would like to inform you that Rs. 450.00 has been debited from your HDFC Bank Credit Card ending 9999 towards SAMPLE TRADERS on 14 Sep, 2026 at 18:22:07.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_cc_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "HDFC",
+      "amount": 45000,
+      "account": "9999",
+      "counterparty": "SAMPLE TRADERS"
+    }
+  },
+  {
+    "name": "hdfc_email_atm",
+    "confidence": "likely",
+    "note": "reconstructed from a regex built on real mails",
+    "from": "alerts@hdfcbank.net",
+    "subject": "Alert",
+    "body": "Dear Card Member,  Thank you for using your HDFC Bank Debit Card ending 1234 for ATM withdrawal for Rs 1,234.50 in LOCATION at ATM_ID on 05-09-2025 19:42:11.  After the above transaction, the total available balance on your card is Rs 10,000.00.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_atm",
+      "direction": "debit",
+      "method": "other",
+      "bank": "HDFC",
+      "amount": 123450,
+      "account": "1234",
+      "counterparty": "LOCATION"
+    }
+  },
+  {
+    "name": "hdfc_email_atm_2",
+    "confidence": "likely",
+    "from": "alerts@hdfcbank.net",
+    "subject": "Alert",
+    "body": "Thank you for using your HDFC Bank Debit Card ending 1234 for ATM withdrawal for Rs 1000.00 in CHENNAI at MAIN ROAD on 08-09-2026 20:41:35.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_atm",
+      "direction": "debit",
+      "method": "other",
+      "bank": "HDFC",
+      "amount": 100000,
+      "account": "1234",
+      "counterparty": "CHENNAI"
+    }
+  },
+  {
+    "name": "hdfc_email_card_purchase",
+    "confidence": "confirmed",
+    "from": "alerts@hdfcbank.bank.in",
+    "subject": "A charge just happened on your Credit Card without OTP",
+    "body": "Dear Customer, Thank you for using your HDFC Bank Card XX1234 for Rs. 649.0 at NETFLIX on 18-10-2026 00:33:30. Authorization code",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_card_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "HDFC",
+      "amount": 64900,
+      "account": "1234",
+      "counterparty": "NETFLIX"
+    }
+  },
+  {
+    "name": "hdfc_email_card_purchase_2",
+    "confidence": "likely",
+    "from": "alerts@hdfcbank.net",
+    "subject": "Alert : Update on your HDFC Bank Credit Card",
+    "body": "Dear Card Member,  Thank you for using your HDFC Bank Credit Card ending 1234 for Rs 1,234.50 at MERCHANT on 05-09-2025 19:42:11.  After the above transaction, the available balance on your card is Rs 50,000.00 and the total outstanding is Rs 10,000.00",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_card_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "HDFC",
+      "amount": 123450,
+      "account": "1234",
+      "counterparty": "MERCHANT"
+    }
+  },
+  {
+    "name": "hdfc_email_card_purchase_3",
+    "confidence": "likely",
+    "note": "debit card; reconstructed from a regex",
+    "from": "alerts@hdfcbank.net",
+    "subject": "Alert",
+    "body": "Dear Card Member,  Thank you for using your HDFC Bank Debit Card ending 1234 for Rs 1,234.50 at MERCHANT on 05-09-2025 19:42:11.  After the above transaction, the available balance on your card is Rs 10,000.00.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_card_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "HDFC",
+      "amount": 123450,
+      "account": "1234",
+      "counterparty": "MERCHANT"
+    }
+  },
+  {
+    "name": "hdfc_email_neft_credit",
+    "confidence": "likely",
+    "from": "alerts@hdfcbank.net",
+    "subject": "Alert",
+    "body": "Dear Customer, Amount of INR 1,234.50 has been credited to A/c XX1234 at LOCATION on account of NAME on 05-SEP-2025.Available balance is INR 10,000.00",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_neft_credit",
+      "direction": "credit",
+      "method": "other",
+      "bank": "HDFC",
+      "amount": 123450,
+      "account": "1234",
+      "counterparty": "NAME"
+    }
+  },
+  {
+    "name": "hdfc_email_neft_debit",
+    "confidence": "likely",
+    "from": "alerts@hdfcbank.net",
+    "subject": "Alert",
+    "body": "Dear Customer, Amount of INR 1,234.50 has been debited from A/c XX1234 at LOCATION on account of NAME on 05-SEP-2025.Available balance is INR 10,000.00",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_neft_debit",
+      "direction": "debit",
+      "method": "other",
+      "bank": "HDFC",
+      "amount": 123450,
+      "account": "1234",
+      "counterparty": "NAME"
+    }
+  },
+  {
+    "name": "hdfc_email_imps_debit",
+    "confidence": "likely",
+    "from": "alerts@hdfcbank.net",
+    "subject": "Alert",
+    "body": "Dear Customer,Your A/c XXXX1234 is debited for INR 1,234.50 on 05-09-2025 and A/c NAME is credited.(IMPS Ref No. 123456789012).Available balance is INR 10,000.00.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_imps_debit",
+      "direction": "debit",
+      "method": "other",
+      "bank": "HDFC",
+      "amount": 123450,
+      "account": "1234",
+      "counterparty": "NAME",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "hdfc_email_netbanking_neft",
+    "confidence": "likely",
+    "from": "alerts@hdfcbank.net",
+    "subject": "Alert",
+    "body": "Dear Customer,    This is to inform you that an amount of Rs. 1,234.50 has been debited from your account No. XXXX1234 on account of National Electronic Funds Transfer transaction using HDFC Bank NetBanking.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_netbanking_neft",
+      "direction": "debit",
+      "method": "other",
+      "bank": "HDFC",
+      "amount": 123450,
+      "account": "1234"
+    }
+  },
+  {
+    "name": "hdfc_email_netbanking_transfer",
+    "confidence": "likely",
+    "from": "alerts@hdfcbank.net",
+    "subject": "Alert",
+    "body": "Dear Customer,   This is to inform you that an amount of Rs. 1,234.50 has been debited from your account No. XXXX1234 on account of NAME done using HDFC Bank NetBanking .",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_netbanking_transfer",
+      "direction": "debit",
+      "method": "other",
+      "bank": "HDFC",
+      "amount": 123450,
+      "account": "1234",
+      "counterparty": "NAME"
+    }
+  },
+  {
+    "name": "hdfc_email_netbanking_billpay",
+    "confidence": "likely",
+    "from": "alerts@hdfcbank.net",
+    "subject": "Alert",
+    "body": "Dear Customer,   Thank you for using HDFC Bank NetBanking for payment of Rs.1,234.50 from A/c XXXX1234 to NAME   As a thank you gesture from us, go ahead and enjoy this offer",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_email_netbanking_billpay",
+      "direction": "debit",
+      "method": "other",
+      "bank": "HDFC",
+      "amount": 123450,
+      "account": "1234",
+      "counterparty": "NAME"
+    }
+  },
+  {
+    "name": "icici_email_cc_purchase",
+    "confidence": "confirmed",
+    "from": "credit_cards@icicibank.com",
+    "subject": "Transaction alert for your ICICI Bank Credit Card",
+    "body": "Your ICICI Bank Credit Card XX1234 has been used for a transaction of INR 1,234.50 on Jan 05, 2026 at 10:15:00. Info: MERCHANT NAME. The Available Credit Limit on your card is INR 7,340.00 and Total Credit Limit is INR 10,000.00.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "icici_email_cc_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "ICICI",
+      "amount": 123450,
+      "account": "1234",
+      "counterparty": "MERCHANT NAME"
+    }
+  },
+  {
+    "name": "icici_email_cc_purchase_2",
+    "confidence": "confirmed",
+    "from": "credit_cards@icici.bank.in",
+    "subject": "Transaction alert for your ICICI Bank Credit Card",
+    "body": "Your ICICI Bank Credit Card XX9003 has been used for a transaction of INR 37152.00 on Oct 14, 2026 at 06:52:42. Info: AMAZON PAY IN E COMMERCE. The Available",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "icici_email_cc_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "ICICI",
+      "amount": 3715200,
+      "account": "9003",
+      "counterparty": "AMAZON PAY IN E COMMERCE"
+    }
+  },
+  {
+    "name": "icici_email_cc_refund",
+    "confidence": "likely",
+    "note": "matching fragment of the mail",
+    "from": "credit_cards@icici.bank.in",
+    "subject": "Merchant credit refund on your ICICI Bank Credit Card",
+    "body": "refund on your ICICI Bank Credit Card XX1234 for INR 1,234.50 on Jan 05, 2026 from MERCHANT. We wish to inform you that this refund",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "icici_email_cc_refund",
+      "direction": "credit",
+      "method": "card",
+      "bank": "ICICI",
+      "amount": 123450,
+      "account": "1234",
+      "counterparty": "MERCHANT"
+    }
+  },
+  {
+    "name": "icici_email_cc_payment",
+    "confidence": "confirmed",
+    "from": "credit_cards@icici.bank.in",
+    "subject": "Payment received",
+    "body": "We have received payment of INR 63050.43 on your ICICI Bank Credit Card account 4315 XXXX XXXX 9003",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "icici_email_cc_payment",
+      "direction": "credit",
+      "method": "card",
+      "bank": "ICICI",
+      "amount": 6305043,
+      "account": "9003"
+    }
+  },
+  {
+    "name": "icici_email_netbanking_transfer",
+    "confidence": "confirmed",
+    "from": "customernotification@icici.bank.in",
+    "subject": "NEFT transaction",
+    "body": "You have made an online NEFT payment of Rs. 10000.00 towards NAME on Oct 17, 2026 at 06:26 pm from your ICICI Bank Savings Account XXXX1234. The",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "icici_email_netbanking_transfer",
+      "direction": "debit",
+      "method": "other",
+      "bank": "ICICI",
+      "amount": 1000000,
+      "account": "1234",
+      "counterparty": "NAME"
+    }
+  },
+  {
+    "name": "icici_email_netbanking_transfer_2",
+    "confidence": "likely",
+    "note": "benchmark fixture consistent with the confirmed NEFT wording",
+    "from": "customernotification@icici.bank.in",
+    "subject": "Transaction alert: IMPS payment",
+    "body": "Dear Customer,\n\nYou have made an online IMPS payment of Rs. 3,000.00 towards NAME on Nov 10, 2026 at 09:15 hours from your ICICI Bank Savings Account XXXX0214. The Transaction ID is 631009876543.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "icici_email_netbanking_transfer",
+      "direction": "debit",
+      "method": "other",
+      "bank": "ICICI",
+      "amount": 300000,
+      "account": "0214",
+      "counterparty": "NAME",
+      "ref": "631009876543"
+    }
+  },
+  {
+    "name": "icici_email_upi_debit",
+    "confidence": "confirmed",
+    "from": "customernotification@icici.bank.in",
+    "subject": "Alert for transaction",
+    "body": "You have successfully made a UPI payment of ₹10000 using the iMobile app to NAME. The payment was initiated from your ICICI bank account XXXXXXXX1234 through",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "icici_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "ICICI",
+      "amount": 1000000,
+      "account": "1234",
+      "counterparty": "NAME"
+    }
+  },
+  {
+    "name": "icici_email_prepaid_purchase",
+    "confidence": "likely",
+    "note": "fragment reconstructed from a regex",
+    "from": "Prepaidcards@icicibank.com",
+    "subject": "Transaction Alert",
+    "body": "of INR 1,234.50 has been done using your ICICI Bank Prepaid Card XXXX at MERCHANT on 05-Sep-2025. The Available",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "icici_email_prepaid_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "ICICI",
+      "amount": 123450,
+      "counterparty": "MERCHANT"
+    }
+  },
+  {
+    "name": "axis_email_upi_debit",
+    "confidence": "confirmed",
+    "note": "the amount is only in the subject",
+    "from": "alerts@axis.bank.in",
+    "subject": "INR 25.00 was debited from your A/c no. XX1111",
+    "body": "02-10-2026\nDear NAME,\n\nHere's the summary of your transaction:\n\n\nAccount Number:\nXX1111\n\nDate & Time:\n02-10-26, 21:36:02 IST\n\nTransaction Info:\nUPI/P2M/100000000013/GUPTA STORES\n\nIf this transaction was not initiated by you:\nTo block UPI:\n\nSMS BLOCKUPI <Customer ID> to +919951860002 from your registered mobile number.\n\nCall us at:\n18001035577 (Toll Free)\n18604195555 (Charges Applicable)\nAlways open to help you.\n\nRegards,\nAxis Bank Ltd.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "axis_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "AXIS",
+      "amount": 2500,
+      "account": "1111",
+      "counterparty": "GUPTA STORES",
+      "ref": "100000000013"
+    }
+  },
+  {
+    "name": "axis_email_upi_debit_2",
+    "confidence": "likely",
+    "from": "alerts@axis.bank.in",
+    "subject": "INR 85.00 was debited from your A/c no. XXXXXX",
+    "body": "INR 85.00 was debited from your A/c no. XXXXXX.\n\nAmount Debited:\nINR 85.00\n\nAccount Number:\nXXXXXX\n\nDate & Time:\n18-01-26, 11:52:17 IST\n\nTransaction Info:\nUPI/P2M/601843139240/MERCHANT NAME",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "axis_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "AXIS",
+      "amount": 8500,
+      "counterparty": "MERCHANT NAME",
+      "ref": "601843139240"
+    }
+  },
+  {
+    "name": "axis_email_atm",
+    "confidence": "confirmed",
+    "from": "alerts@axis.bank.in",
+    "subject": "Debit transaction alert for Axis Bank A/c",
+    "body": "Dear Customer, Thank you for banking with us. We wish to inform you that INR 10000.00 has been debited from your A/c no. XX001111 on 07-10-2026 19:15:17 at ATM-WDL/AXPR/0000. Available balance: INR 4321.50. Please SMS BLOCKCARD 6666 to +919951860002 or call 1860 500 5555, if the transaction has not been initiated by you.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "axis_email_atm",
+      "direction": "debit",
+      "method": "other",
+      "bank": "AXIS",
+      "amount": 1000000,
+      "account": "1111",
+      "counterparty": "ATM-WDL/AXPR/0000"
+    }
+  },
+  {
+    "name": "axis_email_savings_debit",
+    "confidence": "confirmed",
+    "note": "a card bill paid from savings; the sentence start was cut in the source",
+    "from": "alerts@axis.bank.in",
+    "subject": "Debit transaction alert",
+    "body": "... your A/c no. XX4404 has been debited with INR 10526.69 on 17-10-2026 07:57:46 IST by CreditCard Payment XX 0142",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "axis_email_savings_debit",
+      "direction": "debit",
+      "method": "other",
+      "bank": "AXIS",
+      "amount": 1052669,
+      "account": "4404",
+      "counterparty": "CreditCard Payment XX 0142"
+    }
+  },
+  {
+    "name": "axis_email_cc_purchase",
+    "confidence": "confirmed",
+    "from": "alerts@axis.bank.in",
+    "subject": "INR 81.8 spent on credit card no. XX5205",
+    "body": "Transaction Amount: INR 81.8 Merchant Name: BIGTREE ENT Axis Bank Credit Card No. XX5205",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "axis_email_cc_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "AXIS",
+      "amount": 8180,
+      "account": "5205",
+      "counterparty": "BIGTREE ENT"
+    }
+  },
+  {
+    "name": "axis_email_cc_purchase_2",
+    "confidence": "likely",
+    "note": "label and value on separate lines",
+    "from": "alerts@axis.bank.in",
+    "subject": "Transaction alert on Axis Bank Credit Card no. XX8818",
+    "body": "Transaction alert on your Axis Bank Credit Card\n\nTransaction Amount\nINR 5830\nMerchant Name\nMAKEMYTRIP\nAxis Bank Credit Card No.\nXX8818\nDate & Time\n04-11-2026, 14:31:00 IST\nAvailable Limit\nINR 44170\nTotal Credit Limit\nINR 50000",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "axis_email_cc_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "AXIS",
+      "amount": 583000,
+      "account": "8818",
+      "counterparty": "MAKEMYTRIP"
+    }
+  },
+  {
+    "name": "axis_email_cc_purchase_card_no",
+    "confidence": "likely",
+    "note": "mid-era wording reconstructed from a regex",
+    "from": "alerts@axisbank.com",
+    "subject": "Transaction alert on Axis Bank Credit Card no. XX1234",
+    "body": "... Card no. XX1234 for INR 1,234.50 at MERCHANT on 05-09-26 12:30:11",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "axis_email_cc_purchase_card_no",
+      "direction": "debit",
+      "method": "card",
+      "bank": "AXIS",
+      "amount": 123450,
+      "account": "1234",
+      "counterparty": "MERCHANT"
+    }
+  },
+  {
+    "name": "axis_email_cc_purchase_old",
+    "confidence": "likely",
+    "note": "oldest wording reconstructed from a regex",
+    "from": "transaction.alert@axisbank.com",
+    "subject": "Alert",
+    "body": "Rs.1,234.50 was spent on your Axis Bank Credit Card xx1234 on 05-Sep-26 12:30:11 PM at MERCHANT. Your available Credit Limit ...",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "axis_email_cc_purchase_old",
+      "direction": "debit",
+      "method": "card",
+      "bank": "AXIS",
+      "amount": 123450,
+      "account": "1234",
+      "counterparty": "MERCHANT"
+    }
+  },
+  {
+    "name": "axis_email_neft_credit",
+    "confidence": "likely",
+    "note": "fragment from a pattern; reference and amount filled in",
+    "from": "AxisBank.Alerts@axis.bank.in",
+    "subject": "Alert",
+    "body": "NEFT Txn. with Ref. no N123456789 for Rs. 5000.00 has been credited",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "axis_email_neft_credit",
+      "direction": "credit",
+      "method": "other",
+      "bank": "AXIS",
+      "amount": 500000,
+      "ref": "N123456789"
+    }
+  },
+  {
+    "name": "axis_email_neft_debit",
+    "confidence": "likely",
+    "note": "fragment from a pattern; reference and amount filled in",
+    "from": "AxisBank.Alerts@axis.bank.in",
+    "subject": "Alert",
+    "body": "NEFT Txn. with Ref. no N123456790 for Rs. 5000.00 has been debited",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "axis_email_neft_debit",
+      "direction": "debit",
+      "method": "other",
+      "bank": "AXIS",
+      "amount": 500000,
+      "ref": "N123456790"
+    }
+  },
+  {
+    "name": "kotak_email_upi_debit",
+    "confidence": "confirmed",
+    "note": "no account number in the mail",
+    "from": "no-reply@kotak.com",
+    "subject": "Payment of INR 306.00 successful",
+    "body": "Dear customer,\n\nYou have successfully made a UPI payment of INR 306.00 towards SWIGGY through the Kotak811 App.\n\nMore details below.\n\nUPI ID: user@icici\nDate: 02-Oct-26\nUPI Reference Number: 100000000019\n",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "kotak_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "Kotak",
+      "amount": 30600,
+      "counterparty": "SWIGGY",
+      "upi": "user@icici",
+      "ref": "100000000019"
+    }
+  },
+  {
+    "name": "idfc_email_cc_purchase",
+    "confidence": "likely",
+    "note": "sender address not confirmed; quoted in a parser comment",
+    "from": "alerts@idfcfirstbank.com",
+    "subject": "Debit Alert: Your IDFC FIRST Bank Credit Card",
+    "body": "INR 120.00 was spent using your IDFC FIRST Bank Credit Card ending XX0000 at ACME STORE on 01 JAN 2026 at 10:00 AM. ... Available Limit: INR 10,000.00",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "idfc_email_cc_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "IDFC First",
+      "amount": 12000,
+      "account": "0000",
+      "counterparty": "ACME STORE"
+    }
+  },
+  {
+    "name": "indusind_email_upi_debit",
+    "confidence": "confirmed",
+    "from": "indusind_bank@indusind.com",
+    "subject": "IndusInd Bank Transaction Alert",
+    "body": "Your IndusInd Bank Account No. 15XXXXXX1234 has been Debited for INR 5600.00 towards UPI/480261460475/DR/NAME/CNRB/user@okaxis . The",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "indusind_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "IndusInd",
+      "amount": 560000,
+      "account": "1234",
+      "counterparty": "NAME",
+      "upi": "user@okaxis",
+      "ref": "480261460475"
+    }
+  },
+  {
+    "name": "indusind_email_upi_credit",
+    "confidence": "confirmed",
+    "from": "indusind_bank@indusind.com",
+    "subject": "IndusInd Bank Transaction Alert",
+    "body": "Your IndusInd Bank Account No. 15XXXXXX1234 has been Credited for INR 3234.00 towards UPI/217440594160/CR/NAME/BDBL/user@ybl",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "indusind_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "IndusInd",
+      "amount": 323400,
+      "account": "1234",
+      "counterparty": "NAME",
+      "upi": "user@ybl",
+      "ref": "217440594160"
+    }
+  },
+  {
+    "name": "indusind_email_atm",
+    "confidence": "confirmed",
+    "from": "indusind_bank@indusind.com",
+    "subject": "Important : Transaction Alert from IndusInd Bank",
+    "body": "ATM Cash transaction from your Debit Card ending with 1234 was successful. Details of transaction are as follows: Terminal Name : +SBI BALLYGUNGE Amount : INR 9,500.00 Transaction",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "indusind_email_atm",
+      "direction": "debit",
+      "method": "other",
+      "bank": "IndusInd",
+      "amount": 950000,
+      "account": "1234",
+      "counterparty": "+SBI BALLYGUNGE"
+    }
+  },
+  {
+    "name": "indusind_email_cc_purchase",
+    "confidence": "likely",
+    "note": "quoted in parser comments; sender address for card mails not confirmed",
+    "from": "indusind_bank@indusind.com",
+    "subject": "Alert",
+    "body": "The transaction on your IndusInd Bank Credit Card ending 3526 for INR 47,508.00 on 29-11-2026 02:50:44 pm at MERCHANT is Approved.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "indusind_email_cc_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "IndusInd",
+      "amount": 4750800,
+      "account": "3526",
+      "counterparty": "MERCHANT"
+    }
+  },
+  {
+    "name": "sbi_email_debit_card",
+    "confidence": "likely",
+    "note": "from a parser test; subject unverified",
+    "from": "donotreply.sbiatm@alerts.sbi.co.in",
+    "subject": "Transaction alert for your SBI Debit Card",
+    "body": "Dear Valued SBI Debit Card Holder, The below transaction has been done using your SBI debit card.\nDescription | Value\nTerminal Owner Name | SAMPLE MERCHANT\nTerminal Id | ABC00000\nDate & Time | Jan 15, 2026, 15:58\nTransaction Number | 000000000000\nAmount (INR) | 1234.00\nLast 4 Digit of Card | X0000\nTransaction Type | PURCHASE\nChannel | POS / ECOM\nCity | Mumbai\nLocation | SAMPLE MERCHANT\nIf not done by you, forward this email from email id registered with SBI to block your card.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "sbi_email_debit_card",
+      "direction": "debit",
+      "method": "card",
+      "bank": "SBI",
+      "amount": 123400,
+      "account": "0000",
+      "counterparty": "SAMPLE MERCHANT"
+    }
+  },
+  {
+    "name": "sbi_email_neft_credit",
+    "confidence": "likely",
+    "note": "subject unverified",
+    "from": "donotreply.sbiinb@alerts.sbi.co.in",
+    "subject": "NEFT credit to your account",
+    "body": "Dear Customer, Thank you for banking with State Bank of India. Your account has been credited for NEFT received as per the details given below Credited to Your A/c:  XX9999 Amount:  INR 12,345.00 UTR No.:  SAMP1234A5678901 Date:  15/01/2026 Sent by:  Mr SAMPLE SENDER Sender Bank IFSC:  SAMP0001234",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "sbi_email_neft_credit",
+      "direction": "credit",
+      "method": "other",
+      "bank": "SBI",
+      "amount": 1234500,
+      "account": "9999",
+      "counterparty": "Mr SAMPLE SENDER",
+      "ref": "SAMP1234A5678901"
+    }
+  },
+  {
+    "name": "sbicard_email_cc_purchase",
+    "confidence": "likely",
+    "from": "onlinesbicard@sbicard.com",
+    "subject": "Transaction Alert from SBI Card",
+    "body": "Dear Cardholder,\n\nRs.1,250.00 spent on your SBI Credit Card ending 1234 at SAMPLE MERCHANT on 09/11/26.\n\nIf not done by you, call 39 02 02 02.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "sbicard_email_cc_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "SBI Card",
+      "amount": 125000,
+      "account": "1234",
+      "counterparty": "SAMPLE MERCHANT"
+    }
+  },
+  {
+    "name": "sbicard_email_cc_purchase_2",
+    "confidence": "likely",
+    "from": "onlinesbicard@sbicard.com",
+    "subject": "Transaction Alert from SBI Card",
+    "body": "Rs.1,207.58 spent on your SBI Credit Card ending 9999 at SAMPLEPETROLSUPPLY on 10/09/26.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "sbicard_email_cc_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "SBI Card",
+      "amount": 120758,
+      "account": "9999",
+      "counterparty": "SAMPLEPETROLSUPPLY"
+    }
+  },
+  {
+    "name": "sbicard_email_emandate_debit",
+    "confidence": "likely",
+    "note": "subject unverified",
+    "from": "onlinesbicard@sbicard.com",
+    "subject": "E-mandate transaction on your SBI Card",
+    "body": "Transaction of Rs.200.00 at SAMPLE MERCHANT against E-mandate (SiHub ID - ABC123DEF4) registered by you at merchant has been debited to your SBI Credit Card ending 5678 on 15-01-26.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "sbicard_email_emandate_debit",
+      "direction": "debit",
+      "method": "card",
+      "bank": "SBI Card",
+      "amount": 20000,
+      "account": "5678",
+      "counterparty": "SAMPLE MERCHANT"
+    }
+  },
+  {
+    "name": "bobcard_email_cc_purchase",
+    "confidence": "likely",
+    "note": "sender address and subject unverified",
+    "from": "alerts@bobcard.co.in",
+    "subject": "Transaction alert on your BOBCARD",
+    "body": "Dear Customer,\n\nThank you for using your BOBCARD **0000 for a transaction of  INR 1,000.00  at samplestore on 30-09-2026.\n\nFollowing this transaction, the available balance on your card is  Rs 99,000.00, with a total outstanding of  Rs 0.00.\n\nTeam BOBCARD",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "bobcard_email_cc_purchase",
+      "direction": "debit",
+      "method": "card",
+      "bank": "BOBCARD",
+      "amount": 100000,
+      "account": "0000",
+      "counterparty": "samplestore"
+    }
+  },
+  {
+    "name": "canara_email_upi_debit",
+    "confidence": "confirmed",
+    "from": "canarabank@canarabank.com",
+    "subject": "UPI/IMPS/MB Transaction Alert",
+    "body": "Dear Customer, Thanking you for banking with Canara Bank. An amount of INR 57.00 has been DEBITED on 09/11/26 from your account XXX319 to NAME with UPI Ref No.:123456789012. Total Available Balance INR 457.87.To report fraud & stop further debit transaction, Call : 18001030.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "canara_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "Canara",
+      "amount": 5700,
+      "account": "319",
+      "counterparty": "NAME",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "canara_email_upi_credit",
+    "confidence": "confirmed",
+    "from": "canarabank@canarabank.com",
+    "subject": "UPI/IMPS/MB Transaction Alert",
+    "body": "Dear Customer, Thanking you for banking with Canara Bank. An amount of INR 2100.00 has been CREDITED on 04/11/26 to your account XXX319 from NAME with UPI Ref No.:123456789013. Total Available Balance INR 7,000.00.To report fraud & stop further debit transaction, Call : 18001030.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "canara_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "Canara",
+      "amount": 210000,
+      "account": "319",
+      "counterparty": "NAME",
+      "ref": "123456789013"
+    }
+  },
+  {
+    "name": "canara_email_neft_credit",
+    "confidence": "likely",
+    "note": "the SMS form of the sentence; the email parser regex matches it",
+    "from": "canarabank@canarabank.com",
+    "subject": "Incoming NEFT/RTGS Transaction",
+    "body": "An amount of INR 20,000.00 has been credited to XXX319 on 06/03/2025 towards NEFT by Sender NAME, IFSC IDFB0010204, Sender A/c XXXX5555, BANK LIMITED, CMS HUB, UTR IDFBH25000000663, Total Avail. Bal INR 2045.00- Canara Bank",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "canara_email_neft_credit",
+      "direction": "credit",
+      "method": "other",
+      "bank": "Canara",
+      "amount": 2000000,
+      "account": "319",
+      "counterparty": "NAME",
+      "ref": "IDFBH25000000663"
+    }
+  },
+  {
+    "name": "union_email_upi_debit",
+    "confidence": "likely",
+    "note": "sanitised sample from a parser test",
+    "from": "noreplyubi-txn@ubi.bank.in",
+    "subject": "DEBIT TRANSACTION ALERT",
+    "body": "Your fund transfer request through UPI has been processed successfully.\nTransaction Details\n1. Payee Name : NAME\n2. Amount : Rs.1,250.50\n3. Channel : UPI\n4. Transaction ID/RRN : 123456789012\n5. Transaction Status : Success\n6. Transaction Date and Time : 16-11-2026 01:17:41\n7. Debit Account Number : *0000",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "union_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "Union Bank",
+      "amount": 125050,
+      "account": "0000",
+      "counterparty": "NAME",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_debit",
+    "confidence": "confirmed",
+    "note": "real mail from the owner's inbox (2026-12-09), masked; HTML table flattened to one line",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹40 debited from your slice account",
+    "body": "Hi NAME, ₹40 debited from your slice account xx1234 via UPI. Transaction date 08-Dec-26 To Ramesh Kumar RRN 123456789012 Best, Team slice Digital safety tips To talk to us, drop an email to help@slice.bank.in © slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_debit",
+      "direction": "debit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 4000,
+      "account": "1234",
+      "counterparty": "Ramesh Kumar",
+      "ref": "123456789012"
+    }
+  },
+  {
+    "name": "slice_email_upi_credit",
+    "confidence": "guess",
+    "note": "mirror of the confirmed debit mail, not seen in a real inbox; template unverified",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹250 credited to your slice account",
+    "body": "Hi NAME, ₹250 credited to your slice account xx1234 via UPI. Transaction date 08-Dec-26 From Asha Devi RRN 123456789013 Best, Team slice",
+    "receivedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "slice_email_upi_credit",
+      "direction": "credit",
+      "method": "upi",
+      "bank": "slice",
+      "amount": 25000,
+      "account": "1234",
+      "counterparty": "Asha Devi",
+      "ref": "123456789013"
+    }
+  }
+]

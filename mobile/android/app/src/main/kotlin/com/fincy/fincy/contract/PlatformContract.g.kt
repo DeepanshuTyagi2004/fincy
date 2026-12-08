@@ -476,6 +476,65 @@ data class UpiAppMsg (
     return "UpiAppMsg(packageName=$packageName, label=$label, icon=${icon.contentToString()})"
   }
 }
+
+/**
+ * One payment-app notification the listener queued. Carries text: wrap in
+ * `RawText` on arrival. [key] is the system notification key; [postedAtMillis]
+ * is UTC epoch milliseconds.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class NotificationMsg (
+  val key: String,
+  val packageName: String,
+  val title: String,
+  val text: String,
+  val postedAtMillis: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): NotificationMsg {
+      val key = pigeonVar_list[0] as String
+      val packageName = pigeonVar_list[1] as String
+      val title = pigeonVar_list[2] as String
+      val text = pigeonVar_list[3] as String
+      val postedAtMillis = pigeonVar_list[4] as Long
+      return NotificationMsg(key, packageName, title, text, postedAtMillis)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      key,
+      packageName,
+      title,
+      text,
+      postedAtMillis,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as NotificationMsg
+    return PlatformContractPigeonUtils.deepEquals(this.key, other.key) && PlatformContractPigeonUtils.deepEquals(this.packageName, other.packageName) && PlatformContractPigeonUtils.deepEquals(this.title, other.title) && PlatformContractPigeonUtils.deepEquals(this.text, other.text) && PlatformContractPigeonUtils.deepEquals(this.postedAtMillis, other.postedAtMillis)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.key)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.packageName)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.title)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.text)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.postedAtMillis)
+    return result
+  }
+  override fun toString(): String {
+    return "NotificationMsg(key=$key, packageName=$packageName, title=$title, text=$text, postedAtMillis=$postedAtMillis)"
+  }
+}
 private open class PlatformContractPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -514,6 +573,11 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
           UpiAppMsg.fromList(it)
         }
       }
+      136.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          NotificationMsg.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -545,6 +609,10 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
       }
       is UpiAppMsg -> {
         stream.write(135)
+        writeValue(stream, value.toList())
+      }
+      is NotificationMsg -> {
+        stream.write(136)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -591,6 +659,28 @@ interface FincyHostApi {
    * null otherwise and after it has been read.
    */
   fun consumeLaunchRoute(): String?
+  /**
+   * Android: whether the user has switched Fincy on under Notification
+   * access. iOS: always false.
+   */
+  fun notificationAccessState(): Boolean
+  /** Android: opens the system Notification access screen. iOS: no-op. */
+  fun openNotificationAccessSettings()
+  /**
+   * Android: up to [limit] queued payment-app notifications, oldest first,
+   * left in the queue until [ackNotifications]. iOS: empty.
+   */
+  fun peekNotifications(limit: Long): List<NotificationMsg>
+  /**
+   * Android: removes the queued notifications with these keys, once the app
+   * has ingested them. Unknown keys are ignored. iOS: no-op.
+   */
+  fun ackNotifications(keys: List<String>)
+  /**
+   * Android: empties the notification queue (access switched off, or the
+   * user's data wiped). iOS: no-op.
+   */
+  fun clearNotifications()
 
   companion object {
     /** The codec used by FincyHostApi. */
@@ -780,6 +870,88 @@ interface FincyHostApi {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               listOf(api.consumeLaunchRoute())
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.notificationAccessState$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.notificationAccessState())
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.openNotificationAccessSettings$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.openNotificationAccessSettings()
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.peekNotifications$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val limitArg = args[0] as Long
+            val wrapped: List<Any?> = try {
+              listOf(api.peekNotifications(limitArg))
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.ackNotifications$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val keysArg = args[0] as List<String>
+            val wrapped: List<Any?> = try {
+              api.ackNotifications(keysArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.clearNotifications$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.clearNotifications()
+              listOf(null)
             } catch (exception: Throwable) {
               PlatformContractPigeonUtils.wrapError(exception)
             }

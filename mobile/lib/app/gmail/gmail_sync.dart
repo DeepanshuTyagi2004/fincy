@@ -1,0 +1,235 @@
+import 'dart:async';
+
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../providers.dart';
+import 'gmail_client.dart';
+import 'gmail_providers.dart';
+import 'gmail_state.dart';
+
+/// The first run reads this far back.
+const gmailBackfillWindow = Duration(days: 365);
+
+/// A catch-up starts this long before the last run, so mail that arrived
+/// while it ran is not missed. Duplicates are ignored by message id.
+const gmailOverlap = Duration(days: 1);
+
+/// The longest `q` sent to Gmail; longer sender lists use several queries.
+const gmailMaxQuery = 1500;
+
+/// Messages fetched at once.
+const _fetchBatch = 8;
+
+final gmailSyncProvider = Provider<GmailSync>(GmailSync.new);
+
+/// The sender queries for Gmail: one `from:(a OR b …) after:<epoch>` per
+/// group of [senders] that fits [maxLength]. A `@domain` entry loses its `@`.
+List<String> gmailQueries(
+  List<String> senders,
+  DateTime since, {
+  int maxLength = gmailMaxQuery,
+}) {
+  final after = ' after:${since.millisecondsSinceEpoch ~/ 1000}';
+  final names = {
+    for (final s in senders) s.startsWith('@') ? s.substring(1) : s,
+  };
+  final queries = <String>[];
+  var group = <String>[];
+  String build(List<String> g) => 'from:(${g.join(' OR ')})$after';
+  for (final name in names) {
+    if (group.isNotEmpty && build([...group, name]).length > maxLength) {
+      queries.add(build(group));
+      group = [];
+    }
+    group.add(name);
+  }
+  if (group.isNotEmpty) queries.add(build(group));
+  return queries;
+}
+
+/// Reads bank mail from Gmail into the engine. One run at a time: a start
+/// while one is going joins it. Mail text is parsed in memory and dropped.
+class GmailSync {
+  GmailSync(this._ref);
+
+  final Ref _ref;
+  Future<void>? _running;
+
+  /// Bumped by [cancel]; a run that started under an older number stops
+  /// writing anything.
+  int _generation = 0;
+
+  /// A rescan came in while a run was going: that run saves no sync time and
+  /// a fresh run follows it.
+  bool _rerun = false;
+
+  /// The first run (12 months, newest first) or a catch-up from the last
+  /// run minus a day. Never throws: the outcome is the [GmailState].
+  Future<void> catchUp() =>
+      _running ??= _loop().whenComplete(() => _running = null);
+
+  /// [catchUp] on an app open or resume. Skipped once Google needs the user
+  /// ([NeedsReconnect]): only a tap (Reconnect, Sync now) asks again.
+  Future<void> catchUpInBackground() async {
+    if (_ref.read(gmailStateProvider) is NeedsReconnect) return;
+    await catchUp();
+  }
+
+  /// A new sender needs its own history: forget the last run and read the
+  /// whole 12 months again (mail already read is skipped by message id). A run
+  /// that is going does not count: another follows it.
+  Future<void> rescan() async {
+    if (_running != null) _rerun = true;
+    await _ref.read(gmailStoreProvider).clearLastSync();
+    await catchUp();
+  }
+
+  /// Stops the run that is going, if any, and waits until it has ended. From
+  /// then on it ingests nothing and writes no state.
+  Future<void> cancel() async {
+    _generation++;
+    _rerun = false;
+    final running = _running;
+    if (running != null) await running;
+  }
+
+  Future<void> _loop() async {
+    final generation = _generation;
+    do {
+      _rerun = false;
+      await _guarded(generation);
+    } while (_rerun && generation == _generation);
+  }
+
+  Future<void> _guarded(int generation) async {
+    try {
+      await _run(generation);
+    } on Object {
+      // A store or engine failure: leave the state as it is, try next open.
+    }
+  }
+
+  Future<void> _run(int generation) async {
+    bool cancelled() => generation != _generation;
+    void set(GmailState s) {
+      if (!cancelled()) _ref.read(gmailStateProvider.notifier).set(s);
+    }
+
+    final store = _ref.read(gmailStoreProvider);
+    final email = await store.email();
+    if (email == null || cancelled()) return;
+    final last = await store.lastSync();
+    final started = _ref.read(nowProvider);
+    final since = last == null
+        ? started.subtract(gmailBackfillWindow)
+        : last.subtract(gmailOverlap);
+    final auth = _ref.read(gmailAuthorizerProvider);
+    final client = _ref.read(gmailClientProvider);
+    set(Syncing(email, last, 0));
+    try {
+      for (var attempt = 0; attempt < 2; attempt++) {
+        final token = await auth.silentToken();
+        if (cancelled()) return;
+        if (token == null) return set(NeedsReconnect(email, last));
+        try {
+          // The token may be for another Google account on the phone, which
+          // would read another mailbox.
+          final mine = await client.opensMailbox(token, email);
+          if (cancelled()) return;
+          if (!mine) return set(NeedsReconnect(email, last));
+          final done = await _read(token, email, last, since, cancelled, set);
+          // Unlinked or rescanned while it ran: save nothing.
+          if (!done || _rerun || cancelled()) return;
+          await store.saveLastSync(started);
+          set(Linked(email, started));
+          return;
+        } on GmailAuthError {
+          // An expired cached token: drop it and ask once more.
+          await auth.invalidate(token);
+        }
+      }
+      set(NeedsReconnect(email, last));
+    } on GmailQuotaStop {
+      set(Linked(email, last));
+    } on GmailConfigError {
+      set(Unreachable(email, last));
+    } on Object {
+      // Offline, or any other failure: the next open or resume tries again.
+      set(Offline(email, last));
+    }
+  }
+
+  /// Reads every page of every sender query. The first run (no [last]) is a
+  /// history read: the totals stay unsettled until it ends (#95) and it
+  /// classifies once at the end; a catch-up is small and classifies per page.
+  /// False when it was cancelled or unlinked part-way.
+  Future<bool> _read(
+    String token,
+    String email,
+    DateTime? last,
+    DateTime since,
+    bool Function() cancelled,
+    void Function(GmailState) set,
+  ) async {
+    final engine = _ref.read(engineProvider);
+    final backfill = last == null;
+    if (!backfill) return _readPages(token, email, last, since, cancelled, set);
+    engine.beginExternalRun();
+    try {
+      return await _readPages(token, email, last, since, cancelled, set);
+    } finally {
+      await engine.endExternalRun();
+    }
+  }
+
+  Future<bool> _readPages(
+    String token,
+    String email,
+    DateTime? last,
+    DateTime since,
+    bool Function() cancelled,
+    void Function(GmailState) set,
+  ) async {
+    final client = _ref.read(gmailClientProvider);
+    final engine = _ref.read(engineProvider);
+    final seen = <String>{};
+    var fetched = 0;
+    for (final q in gmailQueries(await engine.emailSenderQuery(), since)) {
+      String? page;
+      do {
+        final ids = await client.list(token, q, pageToken: page);
+        page = ids.nextPageToken;
+        final listed = [
+          for (final id in ids.ids)
+            if (seen.add(id)) id,
+        ];
+        // Mail an earlier (failed) run already read is not fetched again.
+        final known = await engine.knownEmailIds(listed);
+        final fresh = [
+          for (final id in listed)
+            if (!known.contains(id)) id,
+        ];
+        final mails = <IncomingEmail>[];
+        for (var i = 0; i < fresh.length; i += _fetchBatch) {
+          final batch = fresh.skip(i).take(_fetchBatch);
+          final got = await Future.wait([
+            for (final id in batch) client.get(token, id),
+          ]);
+          // Unlinked mid-run: ingest nothing more.
+          if (cancelled() || _ref.read(gmailStateProvider) is NotLinked) {
+            return false;
+          }
+          mails.addAll(got.nonNulls);
+          fetched += got.length;
+          set(Syncing(email, last, fetched));
+        }
+        // One ingest per page; the first run classifies once at its end.
+        if (mails.isNotEmpty) {
+          await engine.ingestEmails(mails, classify: last != null);
+        }
+      } while (page != null);
+    }
+    return true;
+  }
+}

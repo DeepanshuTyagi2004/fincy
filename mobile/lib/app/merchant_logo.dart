@@ -1,12 +1,11 @@
-/// Merchants whose logo file is bundled at `assets/merchants/logos/<id>.png`.
-/// Hand-kept: add the id here in the same change as the file, so a missing
-/// asset is never requested. Logos are bundled, never fetched.
-const bundledMerchantLogos = <String>{};
+import 'merchant_logos.g.dart';
 
-/// The bundled logo asset for a merchant, or null when there is none.
+/// The bundled logo asset for a merchant, or null when there is none. Logos
+/// are bundled Simple Icons SVGs (`tool/gen_merchant_logos.dart`), never
+/// fetched.
 String? merchantLogoAsset(
   String? merchantId, {
   Set<String> bundled = bundledMerchantLogos,
 }) => merchantId != null && bundled.contains(merchantId)
-    ? 'assets/merchants/logos/$merchantId.png'
+    ? 'assets/merchants/logos/$merchantId.svg'
     : null;

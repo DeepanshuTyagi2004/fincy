@@ -5,12 +5,14 @@ import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/inbox/inbox_store.dart';
 import 'package:fincy/features/inbox/notice_prefs.dart';
 import 'package:fincy/app/routes.dart';
+import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/insights/pattern_rows.dart';
 import 'package:fincy/features/insights/patterns_page.dart';
 import 'package:fincy/features/insights/patterns_section.dart';
 import 'package:fincy/features/transaction/pattern_label.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
+import 'package:fincy/widgets/dot_digits.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/store/database.dart'
     show TransactionsCompanion;
@@ -72,6 +74,20 @@ final _foodHabit = _candidate(
     'perWeekX10': 40,
     'peakHour': 19,
     'medianPaise': 40000,
+  },
+);
+
+/// A regular payee with one amount and no category: Yes asks for one.
+final _canteenAsk = _candidate(
+  id: 'regularPayee:canteen',
+  kind: PatternKind.regularPayee,
+  category: null,
+  facts: const {
+    'count': 12,
+    'minPaise': 25000,
+    'maxPaise': 25000,
+    'startHour': 12,
+    'endHour': 14,
   },
 );
 
@@ -175,6 +191,23 @@ void main() {
       expect(patternFacts(l10n, c), '75 payments · usually ₹80-150 · 8-10am');
     });
 
+    test('one amount reads as a single value, not a range', () {
+      expect(
+        patternFacts(l10n, _canteenAsk),
+        '12 payments · usually ₹250 · 12-2pm',
+      );
+      expect(patternReadouts(l10n, _canteenAsk), [
+        ('Count', '12'),
+        ('Amount', '₹250'),
+        ('Window', '12-2pm'),
+      ]);
+      expect(patternReadouts(l10n, _candidate()), [
+        ('Count', '75'),
+        ('Typical', '₹80-150'),
+        ('Window', '8-10am'),
+      ]);
+    });
+
     test('rides name their days and part of the day', () {
       expect(
         patternTitle(
@@ -207,7 +240,7 @@ void main() {
         facts: {},
       );
       expect(patternTitle(l10n, c), 'Regular morning rides');
-      expect(patternFacts(l10n, c), '0 payments · usually ₹0-0 · 12-12am');
+      expect(patternFacts(l10n, c), '0 payments · usually ₹0 · 12-12am');
     });
 
     test('every kind has a title and facts', () {
@@ -367,12 +400,11 @@ void main() {
         ],
       );
       expect(find.text('Weekday morning rides'), findsOneWidget);
-      expect(
-        find.text('75 payments · usually ₹80-150 · 8-10am'),
-        findsOneWidget,
-      );
+      expect(find.text('75'), findsOneWidget);
+      expect(find.text('₹80-150'), findsOneWidget);
+      expect(find.text('8-10am'), findsOneWidget);
       expect(find.text('Needs your OK'), findsOneWidget);
-      expect(find.text('Goes to Transport'), findsOneWidget);
+      expect(find.text('DETECTED · GOES TO TRANSPORT'), findsOneWidget);
       expect(_yes, findsOneWidget);
       expect(_notThis, findsOneWidget);
     });
@@ -393,7 +425,7 @@ void main() {
       expect(_yes, findsNothing);
       expect(_notThis, findsNothing);
       expect(find.text('Turn off'), findsNothing);
-      expect(find.text('Goes to Transport'), findsNothing);
+      expect(find.textContaining('GOES TO'), findsNothing);
     });
 
     shellTest('questions come first, then what is applied', (tester) async {
@@ -444,7 +476,7 @@ void main() {
       expect(_yes, findsNothing);
       expect(_turnOff, findsNothing);
 
-      await tester.tap(find.byType(AutoRow));
+      await tester.tap(find.byType(PatternAutoRow));
       await tester.pumpAndSettle();
       expect(_turnOff, findsOneWidget);
       await tester.tap(_turnOff);
@@ -460,7 +492,12 @@ void main() {
       await _seedCanteen(tester, engine);
       await _pump(tester, engine);
       expect(find.text('Needs your OK'), findsOneWidget);
-      expect(find.textContaining('Goes to'), findsNothing);
+      expect(find.textContaining('GOES TO'), findsNothing);
+      expect(find.text('DETECTED · REGULAR PAYEE'), findsOneWidget);
+      expect(find.text('Pick category'), findsOneWidget);
+      // One amount shows once, under "Amount".
+      expect(find.text('AMOUNT'), findsOneWidget);
+      expect(find.text('₹250'), findsOneWidget);
 
       await tester.tap(_yes);
       await tester.pumpAndSettle();
@@ -564,7 +601,7 @@ void main() {
         tester.widget<Text>(find.byKey(const ValueKey('pattern-count'))).data,
         '2',
       );
-      expect(find.byType(PatternListCard), findsNWidgets(2));
+      expect(find.byType(PatternAskCard), findsNWidgets(2));
       expect(find.byType(HabitTile), findsOneWidget);
       // A pattern with a category says where it goes; Yes names it.
       expect(find.bySemanticsLabel('Yes, Transport'), findsWidgets);
@@ -618,7 +655,7 @@ void main() {
       expect(_turnOff, findsNothing);
     });
 
-    shellTest('rows and buttons are inset from the card edge by the tokens', (
+    shellTest('ask card shows tag, readouts, weekday dots and small buttons', (
       tester,
     ) async {
       final engine = await openEngine(tester);
@@ -629,13 +666,145 @@ void main() {
           _patterns(Stream.value([ask])),
         ],
       );
-      final card = tester.getRect(find.byType(PatternListCard));
-      final title = tester.getTopLeft(find.text('Weekday morning rides'));
-      expect(title.dx - card.left, LitTokens.padX + Sizes.tile + Space.s12);
+      final card = tester.getRect(find.byType(PatternAskCard));
+      expect(find.text('DETECTED · GOES TO TRANSPORT'), findsOneWidget);
+      for (final label in ['COUNT', 'TYPICAL', 'WINDOW']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.text('75'), findsOneWidget);
+      expect(find.text('₹80-150'), findsOneWidget);
+      expect(find.text('8-10am'), findsOneWidget);
+      expect(find.text('Yes'), findsOneWidget);
       final yes = tester.getRect(_yes);
-      expect(card.right - yes.right, Space.s16);
-      expect(yes.size, const Size.square(Sizes.patternAction));
-      expect(yes.top - card.top, Space.s16);
+      final no = tester.getRect(_notThis);
+      // Small buttons on the right, on one row, 48 dp touch targets.
+      expect(yes.top, no.top);
+      expect(card.right - yes.right, greaterThanOrEqualTo(Space.s16));
+      expect(no.right, yes.left);
+      expect(yes.height, Space.minTarget);
+      final dot = tester.getRect(find.byKey(const ValueKey('pattern-day-1')));
+      expect(dot.left - card.left, greaterThanOrEqualTo(Space.s16));
+    });
+
+    shellTest('weekday dots are lit for the pattern days only', (tester) async {
+      final engine = await openEngine(tester);
+      await _pump(
+        tester,
+        engine,
+        overrides: [
+          _patterns(Stream.value([ask])),
+        ],
+      );
+      final accent = tester
+          .element(find.byType(PatternAskCard))
+          .fincyColors
+          .accent;
+      Color dotColor(int day) =>
+          (tester
+                      .widget<DecoratedBox>(
+                        find.byKey(ValueKey('pattern-day-$day')),
+                      )
+                      .decoration
+                  as BoxDecoration)
+              .color!;
+      for (var day = 1; day <= 5; day++) {
+        expect(dotColor(day), accent);
+      }
+      expect(dotColor(6), isNot(accent));
+      expect(dotColor(7), isNot(accent));
+      expect(find.text('M'), findsOneWidget);
+      expect(find.text('S'), findsNWidgets(2));
+    });
+
+    shellTest('a pattern with no rule lights no weekday', (tester) async {
+      final engine = await openEngine(tester);
+      await _pump(
+        tester,
+        engine,
+        overrides: [
+          _patterns(
+            Stream.value([
+              const PatternCandidate(
+                id: 'recurring::::',
+                kind: PatternKind.recurring,
+                rule: null,
+                category: 'bills',
+                status: PatternStatus.suggested,
+                evidence: 3,
+                facts: {'count': 3, 'minPaise': 5000, 'maxPaise': 9000},
+              ),
+            ]),
+          ),
+        ],
+      );
+      final accent = tester
+          .element(find.byType(PatternAskCard))
+          .fincyColors
+          .accent;
+      for (var day = 1; day <= 7; day++) {
+        final box = tester.widget<DecoratedBox>(
+          find.byKey(ValueKey('pattern-day-$day')),
+        );
+        expect((box.decoration as BoxDecoration).color, isNot(accent));
+      }
+      // A recurring payment has count and amount, no window.
+      expect(find.text('WINDOW'), findsNothing);
+      expect(find.text('COUNT'), findsOneWidget);
+    });
+
+    shellTest('a kind with no payment facts shows no readouts', (tester) async {
+      final engine = await openEngine(tester);
+      await _pump(
+        tester,
+        engine,
+        overrides: [
+          _patterns(
+            Stream.value([
+              _candidate(kind: PatternKind.foodDelivery, rule: null),
+            ]),
+          ),
+        ],
+      );
+      expect(find.text('COUNT'), findsNothing);
+      expect(_yes, findsOneWidget);
+    });
+
+    shellTest('ask card wraps at large text without overflow', (tester) async {
+      final engine = await openEngine(tester);
+      await _pump(
+        tester,
+        engine,
+        size: smallPhone,
+        textScale: 2,
+        overrides: [
+          _patterns(Stream.value([ask, _canteenAsk])),
+        ],
+      );
+      expect(tester.takeException(), isNull);
+      // The buttons sit below the weekday dots, side by side.
+      final dot = tester.getRect(
+        find.byKey(const ValueKey('pattern-day-1')).first,
+      );
+      final yes = tester.getRect(_yes.first);
+      final no = tester.getRect(_notThis.first);
+      expect(yes.top, greaterThanOrEqualTo(dot.bottom));
+      expect(no.top, greaterThanOrEqualTo(dot.bottom));
+    });
+
+    shellTest('auto row switch turns the pattern off', (tester) async {
+      final engine = await openEngine(tester);
+      await _seedRides(tester, engine);
+      await _pump(tester, engine);
+      await tester.tap(_yes);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.tap(_turnOff);
+      await tester.pumpAndSettle();
+      expect(find.text('Turned off'), findsOneWidget);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
     });
 
     shellTest('habit tiles are inset and sit two to a row', (tester) async {
@@ -667,8 +836,13 @@ void main() {
       final text = tester.getTopLeft(
         find.descendant(of: tiles.at(0), matching: find.byType(Text)),
       );
-      expect(text.dx - a.left, LitTokens.padX);
-      expect(text.dy - a.top, LitTokens.padY);
+      expect(text.dx - a.left, Space.s16);
+      // The big number sits above the sentence.
+      expect(text.dy - a.top, greaterThan(Space.s16));
+      expect(
+        find.descendant(of: tiles.at(0), matching: find.byType(DotDigits)),
+        findsOneWidget,
+      );
     });
 
     shellTest('habit tiles fall back to one column at large text', (
@@ -732,8 +906,8 @@ void main() {
       _foodHabit,
     ];
     int rows() =>
-        find.byType(AskRow).evaluate().length +
-        find.byType(AutoRow).evaluate().length +
+        find.byType(PatternAskCard).evaluate().length +
+        find.byType(PatternAutoRow).evaluate().length +
         find.byType(HabitTile).evaluate().length;
 
     shellTest('Insights shows five rows, questions first, then View all', (
@@ -742,22 +916,35 @@ void main() {
       final engine = await openEngine(tester);
       await _pump(tester, engine, overrides: [_patterns(Stream.value(eight))]);
       expect(rows(), 5);
-      expect(find.byType(AskRow), findsNWidgets(4));
-      expect(find.byType(AutoRow), findsOneWidget);
+      expect(find.byType(PatternAskCard), findsNWidgets(4));
+      expect(find.byType(PatternAutoRow), findsOneWidget);
       expect(find.text('Habits'), findsNothing);
-      expect(find.byKey(const ValueKey('patterns-view-all')), findsOneWidget);
-      expect(find.text('View all'), findsOneWidget);
+      // The old bottom button is gone; the link sits in the header.
+      expect(find.byKey(const ValueKey('patterns-view-all')), findsNothing);
+      expect(find.text('View all ›'), findsOneWidget);
     });
 
-    shellTest('five or fewer rows have no View all', (tester) async {
+    shellTest('View all shows in the header on Insights even for few rows', (
+      tester,
+    ) async {
       final engine = await openEngine(tester);
       await _pump(
         tester,
         engine,
-        overrides: [_patterns(Stream.value(eight.take(5).toList()))],
+        overrides: [_patterns(Stream.value(eight.take(2).toList()))],
       );
-      expect(rows(), 5);
-      expect(find.byKey(const ValueKey('patterns-view-all')), findsNothing);
+      expect(rows(), 2);
+      expect(find.text('View all ›'), findsOneWidget);
+      final accent = tester
+          .element(find.byType(PatternsSection))
+          .fincyColors
+          .accent;
+      expect(tester.widget<Text>(find.text('View all ›')).style!.color, accent);
+      // Same line as the title, at the right.
+      final title = tester.getRect(find.text('Your patterns'));
+      final link = tester.getRect(find.text('View all ›'));
+      expect(link.center.dy, closeTo(title.center.dy, 4));
+      expect(link.left, greaterThan(title.right));
     });
 
     shellTest('View all opens the full list on its own page', (tester) async {
@@ -769,17 +956,17 @@ void main() {
         initialLocation: '/insights',
         overrides: [_patterns(Stream.value(eight))],
       );
-      final viewAll = find.byKey(const ValueKey('patterns-view-all'));
+      final viewAll = find.text('View all ›');
       await tester.scrollUntilVisible(
         viewAll,
-        200,
+        -200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.tap(viewAll);
       await tester.pumpAndSettle();
       expect(find.byType(PatternsPage), findsOneWidget);
       expect(rows(), 8);
-      expect(find.byKey(const ValueKey('patterns-view-all')), findsNothing);
+      expect(find.text('View all ›'), findsNothing);
       expect(find.text('Habits'), findsOneWidget);
     });
 
@@ -794,6 +981,7 @@ void main() {
       );
       expect(find.byType(PatternsPage), findsOneWidget);
       expect(find.text('Your patterns'), findsOneWidget);
+      expect(find.text('View all ›'), findsNothing);
       expect(find.text('Needs your OK'), findsOneWidget);
       expect(find.text('Sorting automatically'), findsOneWidget);
     });
@@ -802,7 +990,7 @@ void main() {
   group('layout', () {
     for (final dark in [true, false]) {
       shellTest(
-        '320 x 568 at text scale 2, ${dark ? 'dark' : 'light'}: buttons stack',
+        '320 x 568 at text scale 2, ${dark ? 'dark' : 'light'}: no overflow',
         (tester) async {
           final engine = await openEngine(tester);
           await _pump(
@@ -816,9 +1004,8 @@ void main() {
             ],
           );
           expect(tester.takeException(), isNull);
-          final yes = tester.getTopLeft(_yes);
-          final no = tester.getTopLeft(_notThis);
-          expect(no.dy, greaterThan(yes.dy));
+          expect(_yes, findsOneWidget);
+          expect(_notThis, findsOneWidget);
         },
       );
     }

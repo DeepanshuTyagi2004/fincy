@@ -22,6 +22,14 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] No Kotlin type that holds message text is a `data class`. Pigeon DTOs carrying text are built only in `ContractHost.kt`.
 - [ ] Nothing after `Parser.parse` accepts `RawText`. No new free-text field without a closed-construction type (like `CounterpartyName`).
 
+## Gmail link (`SECURITY.md`, `GMAIL_SETUP.md`)
+- [ ] Email text, subjects, headers and the sender list are never logged, stored or sent; only the address and the last-sync time are persisted.
+- [ ] The only scope is `gmail.readonly`; no server auth code, refresh token or backend call carries Gmail data.
+- [ ] Linking happens only after the in-app disclosure (onboarding `email` step or Settings page); "Not now" leaves a working app.
+- [ ] `GoogleSignIn.instance.initialize` runs once (`ensureGoogleSignIn`); no second call.
+- [ ] Unlink revokes, clears state and stops a running sync; "also remove" deletes only rows whose every event is email.
+- [ ] Revoked consent shows "Reconnect Gmail" and loses nothing; 429 backs off and stops the run.
+
 ## Payments, premium and security (`SECURITY.md`)
 - [ ] Purchases, entitlements and refunds are decided on the backend only; no feature unlocks from a client-side flag or client-supplied price, product or state.
 - [ ] Google purchases are verified server to server and acknowledged within 3 days; Apple transactions and notifications are verified to Apple's root; webhooks are authenticated, idempotent and re-read state from the store.
@@ -52,6 +60,7 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] **New bank template:** a positive fixture, a promo or declined negative from the same sender, and the safety checks (amount not the balance, direction verb agrees); unconfirmed formats are `verified: false`; a no-reference, no-payee template is `companion: true`; the bundle version is bumped (it triggers the rescan).
 - [ ] **Merchant entry:** an alias that is a common name or word is `ambiguous: true`; the alias matches its own sample and no person's UPI ID; category is one of the 14 keys; no duplicate alias.
 - [ ] **Pattern or transfer detector:** pure and deterministic; covered by two synthetic users (one it must fire for, one it must not); a pattern's decision stays in `pattern_candidates`; account digits compared by suffix; the user's decision beats the rule.
+- [ ] **Notification allowlist:** `NotificationAllowlist.kt` equals `notificationApps` in `bundle.json` (test-checked); no SMS or messaging app is on it; a new package is a payment or bank app and its name was verified; the queue still holds only package, title, text, time and key, is capped, and is deleted only on ack (peek never deletes); nothing logs notification text.
 - [ ] Engine behaviour changes were checked against the full app suite as well as the engine suite.
 
 ## Scan to pay (`GOOGLE_PLAY_COMPLIANCE.md` §3.2, `SECURITY.md` §8): only when re-enabled

@@ -37,6 +37,25 @@ final class ConfirmedPattern {
   final String category;
 }
 
+/// Where a payment stands in a linked-payment group.
+enum GroupRole { anchor, member }
+
+/// A payment's membership of a group. [role], [amount] and [direction] are
+/// set only once the group is clubbed; until then the payment counts as it
+/// is and only carries the flag.
+final class GroupMark {
+  const GroupMark(this.id, {this.role, this.amount, this.direction});
+
+  final int id;
+  final GroupRole? role;
+
+  /// The net, on the anchor only.
+  final Paise? amount;
+
+  /// The net's direction, on the anchor only; `unknown` for a zero net.
+  final Direction? direction;
+}
+
 /// Everything the classifier knows about one transaction.
 final class ClassInput {
   const ClassInput({
@@ -54,6 +73,7 @@ final class ClassInput {
     this.merchant,
     this.ruleCategory,
     this.scanCategory,
+    this.group,
   });
 
   final int id;
@@ -86,8 +106,17 @@ final class ClassInput {
   /// The category from the MCC of a scan that matched this payment.
   final String? scanCategory;
 
+  /// The group this payment belongs to, if it is suggested or clubbed.
+  final GroupMark? group;
+
   /// This input with [scanCategory] set.
-  ClassInput withScanCategory(String? category) => ClassInput(
+  ClassInput withScanCategory(String? category) =>
+      _copy(scanCategory: category);
+
+  /// This input with [group] set.
+  ClassInput withGroup(GroupMark? group) => _copy(group: group);
+
+  ClassInput _copy({String? scanCategory, GroupMark? group}) => ClassInput(
     id: id,
     amount: amount,
     direction: direction,
@@ -101,7 +130,8 @@ final class ClassInput {
     mark: mark,
     merchant: merchant,
     ruleCategory: ruleCategory,
-    scanCategory: category,
+    scanCategory: scanCategory ?? this.scanCategory,
+    group: group ?? this.group,
   );
 }
 
@@ -143,13 +173,24 @@ TransferMark? _effectiveMark(ClassInput i) {
   return i.ingestClass == LedgerClass.needsReview ? null : i.mark;
 }
 
-/// The class after the user's decisions and the detected marks. A row the
-/// user excluded is `needsReview` whatever else says.
-LedgerClass effectiveClass(ClassInput i) => i.excluded
-    ? LedgerClass.needsReview
-    : _effectiveMark(i) == null
-    ? i.ingestClass
-    : LedgerClass.transfer;
+/// The class after the user's decisions, the detected marks and a clubbed
+/// group. A row the user excluded is `needsReview` whatever else says. A
+/// clubbed group's anchor takes the class of its net, and its other members
+/// are `grouped`; so is the anchor of a group that nets to zero.
+LedgerClass effectiveClass(ClassInput i) {
+  if (i.excluded) return LedgerClass.needsReview;
+  if (_effectiveMark(i) != null) return LedgerClass.transfer;
+  final group = i.group;
+  if (group?.role == GroupRole.member) return LedgerClass.grouped;
+  if (group?.role == GroupRole.anchor) {
+    return switch (group!.direction) {
+      Direction.debit => LedgerClass.spend,
+      Direction.credit => LedgerClass.income,
+      _ => LedgerClass.grouped,
+    };
+  }
+  return i.ingestClass;
+}
 
 /// A spend payment as the pattern detectors read it. Null unless [i] is
 /// spend. [PatternTxn.atIst] is IST wall time, built as a non-UTC value.
@@ -158,7 +199,7 @@ PatternTxn? patternTxnOf(ClassInput i) {
   final ist = i.occurredAt.toUtc().add(_istShift);
   return PatternTxn(
     id: i.id,
-    paise: i.amount.value,
+    paise: (i.group?.amount ?? i.amount).value,
     atIst: DateTime(
       ist.year,
       ist.month,

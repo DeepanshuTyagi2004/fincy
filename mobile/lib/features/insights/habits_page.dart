@@ -11,6 +11,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/habits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/chart_tap.dart';
 import '../../widgets/dot_digits.dart';
 import '../../widgets/dot_matrix.dart';
 import '../../widgets/fincy_card.dart';
@@ -18,10 +19,9 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
-import '../shell/fincy_snack.dart';
-import '../transaction/category_sheet.dart';
 import '../transaction/pattern_label.dart';
 import 'insights_providers.dart';
+import 'pattern_rows.dart';
 
 /// Your habits (#98): when you spend (a weekday by time-of-day heatmap), what
 /// happens after salary day, the patterns waiting for an answer and a few
@@ -91,6 +91,16 @@ int heatLevel(Paise value, Paise max) => value.value == 0
     ? 0
     : (value.value * HabitsTokens.heatLevels / max.value).ceil();
 
+/// The five dot colours of a heat level: 0 (nothing) to 4 (the strongest).
+/// The month calendar lights its days with the same ones.
+List<Color> heatLevelColors(FincyColors colors) => [
+  colors.dmOff,
+  colors.accent.withValues(alpha: HabitsTokens.level1),
+  colors.accent.withValues(alpha: HabitsTokens.level2),
+  colors.accent.withValues(alpha: HabitsTokens.level3),
+  colors.accent,
+];
+
 class _HeatCard extends StatelessWidget {
   const _HeatCard({required this.data});
 
@@ -130,11 +140,10 @@ class _HeatCard extends StatelessWidget {
               style: text.bodyMedium!.copyWith(color: colors.text2),
             )
           else ...[
-            Semantics(
+            _Heatmap(
+              heat: data.heat,
+              peak: peak,
               label: l10n.habitsHeatSemantics(_when(l10n, locale, peak)),
-              child: ExcludeSemantics(
-                child: _Heatmap(heat: data.heat, peak: peak),
-              ),
             ),
             const SizedBox(height: Space.s16),
             FincyCard(
@@ -184,14 +193,17 @@ String _when(AppLocalizations l10n, String locale, HeatPeak peak) {
   );
 }
 
-class _Heatmap extends StatelessWidget {
-  const _Heatmap({required this.heat, required this.peak});
+/// The weekday by time-of-day dots. A tap opens the payments of the cell it
+/// lands on over the same three months (#106); a screen reader gets the peak.
+class _Heatmap extends ConsumerWidget {
+  const _Heatmap({required this.heat, required this.peak, required this.label});
 
   final List<List<Paise>> heat;
   final HeatPeak peak;
+  final String label;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
@@ -199,15 +211,9 @@ class _Heatmap extends StatelessWidget {
     final max = heat
         .expand((row) => row)
         .reduce((a, b) => a.value > b.value ? a : b);
-    final levels = [
-      colors.dmOff,
-      colors.accent.withValues(alpha: HabitsTokens.level1),
-      colors.accent.withValues(alpha: HabitsTokens.level2),
-      colors.accent.withValues(alpha: HabitsTokens.level3),
-      colors.accent,
-    ];
+    final levels = heatLevelColors(colors);
     final axis = text.bodySmall!.copyWith(color: colors.text2);
-    return Column(
+    final grid = Column(
       children: [
         for (var d = 0; d < heat.length; d++) ...[
           Row(
@@ -254,6 +260,41 @@ class _Heatmap extends StatelessWidget {
             ],
           ),
         ],
+      ],
+    );
+    final now = ref.watch(nowProvider);
+    final today = istNow(now);
+    final since = istNow(istMonthStartUtc(now, monthsBack: heatmapMonthsBack));
+    // Dot columns share the width left of the weekday labels.
+    double dotsLeft(Size size) =>
+        HabitsTokens.dayLabelWidth +
+        (size.width - HabitsTokens.dayLabelWidth) *
+            (peak.band + .5) /
+            HabitsTokens.heatCols;
+    return Column(
+      children: [
+        ChartTap(
+          label: label,
+          hint: l10n.chartOpensPayments,
+          semanticAt: (size) => Offset(
+            dotsLeft(size),
+            size.height * (peak.weekday - .5) / HabitsTokens.heatRows,
+          ),
+          onTap: (p, size) => context.push(
+            Routes.transactionsFiltered(
+              from: DateTime.utc(since.year, since.month),
+              to: DateTime.utc(today.year, today.month, today.day),
+              weekday: slotOf(p.dy, size.height, HabitsTokens.heatRows) + 1,
+              band: slotOf(
+                p.dx - HabitsTokens.dayLabelWidth,
+                size.width - HabitsTokens.dayLabelWidth,
+                HabitsTokens.heatCols,
+              ),
+              spentOnly: true,
+            ),
+          ),
+          child: grid,
+        ),
         const SizedBox(height: Space.s4),
         Padding(
           padding: const EdgeInsets.only(left: HabitsTokens.dayLabelWidth),
@@ -350,7 +391,26 @@ class _SalaryCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: Space.s16),
-          ExcludeSemantics(
+          ChartTap(
+            label: weeks,
+            hint: l10n.chartOpensPayments,
+            semanticAt: (_) => Offset.zero,
+            onTap: (p, size) {
+              final w = slotOf(p.dx, size.width, salary.weeks.length);
+              final start = istNow(salary.lastCycleStart);
+              final first = DateTime.utc(
+                start.year,
+                start.month,
+                start.day + 7 * w,
+              );
+              context.push(
+                Routes.transactionsFiltered(
+                  from: first,
+                  to: DateTime.utc(first.year, first.month, first.day + 6),
+                  spentOnly: true,
+                ),
+              );
+            },
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -415,138 +475,27 @@ class _PatternsBlock extends ConsumerWidget {
           onAction: () => context.push(Routes.insightsPatterns),
         ),
         const SizedBox(height: Space.s12),
-        FincyCard(
-          padding: shown.isEmpty ? FincyCard.inset : EdgeInsets.zero,
-          child: shown.isEmpty
-              ? Text(
-                  l10n.habitsPatternsNone,
-                  key: const ValueKey('habits-patterns-none'),
-                  style: text.bodyMedium!.copyWith(color: colors.text2),
-                )
-              : Column(
-                  children: [
-                    for (final c in shown)
-                      _AskRow(
-                        key: ValueKey('habits-ask-${c.id}'),
-                        candidate: c,
-                      ),
-                  ],
+        if (shown.isEmpty)
+          FincyCard(
+            padding: FincyCard.inset,
+            child: Text(
+              l10n.habitsPatternsNone,
+              key: const ValueKey('habits-patterns-none'),
+              style: text.bodyMedium!.copyWith(color: colors.text2),
+            ),
+          )
+        else
+          PatternCardStack(
+            cards: [
+              for (final c in shown)
+                PatternAskCard(
+                  key: ValueKey('habits-ask-${c.id}'),
+                  candidate: c,
                 ),
-        ),
+            ],
+          ),
         const SizedBox(height: Space.s16),
       ],
-    );
-  }
-}
-
-/// One pattern waiting for an answer: its name and facts, Yes and Not this.
-class _AskRow extends ConsumerWidget {
-  const _AskRow({super.key, required this.candidate});
-
-  final PatternCandidate candidate;
-
-  Future<void> _answer(
-    BuildContext context,
-    WidgetRef ref,
-    Future<void> Function(FincyEngine engine, String? category) run, {
-    required bool pick,
-  }) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final engine = ref.read(engineProvider);
-    try {
-      // A pattern with no suggested category asks for one first.
-      final category = pick
-          ? candidate.category ?? await showCategoryPicker(context)
-          : null;
-      if (pick && category == null) return;
-      await run(engine, category);
-    } on Object {
-      showFincySnack(messenger, l10n.txnSaveFailed);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final c = candidate;
-    final category = c.category;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.s16,
-        vertical: Space.s12,
-      ),
-      child: Row(
-        children: [
-          FincyCard(
-            radius: Radii.pill,
-            child: SizedBox.square(
-              dimension: Sizes.tile,
-              child: Icon(
-                categoryIcon(category ?? ''),
-                size: Sizes.tileIcon,
-                color: colors.text,
-              ),
-            ),
-          ),
-          const SizedBox(width: Space.s12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(patternTitle(l10n, c), style: text.titleMedium),
-                const SizedBox(height: Space.s4),
-                Text(
-                  patternFacts(l10n, c),
-                  style: text.bodySmall!.copyWith(color: colors.text2),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: Space.s8),
-          FincyCard(
-            radius: Radii.pill,
-            style: colors.litButton,
-            child: SizedBox.square(
-              dimension: HabitsTokens.answerSize,
-              child: IconButton(
-                key: const ValueKey('habits-yes'),
-                tooltip: l10n.habitsYesLabel(
-                  category == null ? '' : categoryLabel(l10n, category),
-                ),
-                icon: Icon(Icons.check_rounded, color: colors.onAccent),
-                onPressed: () => _answer(
-                  context,
-                  ref,
-                  (engine, picked) =>
-                      engine.confirmPattern(c.id, category: picked!),
-                  pick: true,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: Space.s8),
-          FincyCard(
-            radius: Radii.pill,
-            child: SizedBox.square(
-              dimension: HabitsTokens.answerSize,
-              child: IconButton(
-                key: const ValueKey('habits-not-this'),
-                tooltip: l10n.patternNotThis,
-                icon: Icon(Icons.close_rounded, color: colors.text2),
-                onPressed: () => _answer(
-                  context,
-                  ref,
-                  (engine, _) => engine.dismissPattern(c.id),
-                  pick: false,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

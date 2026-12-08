@@ -7,13 +7,18 @@ export 'src/domain/payee_label.dart'
 export 'src/engine.dart'
     show
         FincyEngine,
+        GroupStatus,
         IngestReport,
         LedgerEntry,
+        LinkSuggestion,
         MonthSummary,
         SourceSmsRef,
         manualBank;
-export 'src/classify/classifier.dart' show CategorySource;
+export 'src/classify/classifier.dart' show CategorySource, GroupRole;
 export 'src/classify/transfers.dart' show TransferKind;
+export 'src/ingest/channel.dart' show Channel;
+export 'src/ingest/incoming_email.dart' show IncomingEmail;
+export 'src/ingest/incoming_notification.dart' show IncomingNotification;
 export 'src/ingest/incoming_sms.dart' show IncomingSms;
 export 'src/privacy/raw_text.dart' show RawText;
 export 'src/parse/banks.dart' show BankInfo, BankKind;

@@ -18,6 +18,7 @@ import '../../widgets/pill.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'breakdown.dart';
+import '../linked/link_suggestion_card.dart';
 import 'category_breakdown.dart';
 import 'entry_tiles.dart';
 import 'patterns_section.dart';
@@ -46,6 +47,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     final locale = Localizations.localeOf(context).toString();
     final now = ref.watch(nowProvider);
     final ist = istNow(now);
+    void openMonth() => context.push(Routes.calendarOf(ist.year, ist.month));
     final month = monthName(ist.month, locale);
     // DateTime rolls month 0 back to December.
     final lastMonth = DateTime.utc(ist.year, ist.month - 1).month;
@@ -70,6 +72,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const LinkSuggestionSection(
+            padding: EdgeInsets.only(bottom: Space.s16),
+          ),
           Entrance(
             index: 0,
             // The month pill ends flush right; it gets at most its share of
@@ -210,6 +215,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                                   child: _Total(
                                     caption: l10n.insightsTabSpent,
                                     amount: s.spend,
+                                    onTap: openMonth,
                                   ),
                                 ),
                                 const SizedBox(width: Space.s16),
@@ -217,6 +223,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                                   child: _Total(
                                     caption: l10n.insightsTabReceived,
                                     amount: s.income,
+                                    onTap: openMonth,
                                   ),
                                 ),
                               ],
@@ -225,6 +232,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                               amount: _tab == _InsightTab.spent
                                   ? s.spend
                                   : s.income,
+                              onTap: openMonth,
                             ),
                     ),
             ),
@@ -258,9 +266,12 @@ class _Reading extends StatelessWidget {
 /// An amount as a Geist ₹ and dot digits, scaled down to fit. The exact
 /// amount, paise included, is the spoken value.
 class _Total extends StatelessWidget {
-  const _Total({required this.amount, this.caption});
+  const _Total({required this.amount, required this.onTap, this.caption});
 
   final Paise amount;
+
+  /// Opens this month's calendar (#106).
+  final VoidCallback onTap;
   final String? caption;
 
   @override
@@ -277,30 +288,40 @@ class _Total extends StatelessWidget {
       label: caption,
       value: l10n.amountLabel(exact),
       excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (caption != null) ...[
-            Text(caption, style: text.bodySmall!.copyWith(color: colors.text2)),
-            const SizedBox(height: Space.s8),
-          ],
-          Row(
-            children: [
+      button: true,
+      hint: l10n.chartOpensCalendar,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (caption != null) ...[
               Text(
-                '₹',
-                style: text.displaySmall!.copyWith(color: colors.text2),
+                caption,
+                style: text.bodySmall!.copyWith(color: colors.text2),
               ),
-              const SizedBox(width: Space.s12),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: DotMatrix.digits(digits),
-                ),
-              ),
+              const SizedBox(height: Space.s8),
             ],
-          ),
-        ],
+            Row(
+              children: [
+                Text(
+                  '₹',
+                  style: text.displaySmall!.copyWith(color: colors.text2),
+                ),
+                const SizedBox(width: Space.s12),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: DotMatrix.digits(digits),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

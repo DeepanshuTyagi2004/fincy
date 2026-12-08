@@ -1,10 +1,13 @@
-/// Transaction rows (#101, `docs/design/home/transactions-colour-coded.html`)
-/// and the Home week chart (#100, `docs/design/home/week-graph-a.html`).
+/// Transaction rows (#101, `docs/design/home/transactions-colour-coded.html`).
+/// The Home week chart of #100 was replaced by the month calendar (#106).
 abstract final class TxnTokens {
   /// Round tile, its icon and initial, the gap to the text and the row's
   /// minimum height.
   static const double tile = 54;
   static const double tileIcon = 20;
+
+  /// A merchant logo glyph, padded inside the round tile.
+  static const double tileLogo = 28;
   static const double tileGap = 14;
   static const double rowMinHeight = 76;
 
@@ -18,36 +21,12 @@ abstract final class TxnTokens {
   static const double ringAlpha = .5;
   static const double checkRingAlpha = .7;
 
+  /// A brand colour below the first luminance blends into the dark page; one
+  /// above the second blends into the light page. Both get the hairline ring.
+  static const double darkBrandLuminance = .05;
+  static const double lightBrandLuminance = .85;
+
   /// Glow behind a brand-coloured tile.
   static const double glowAlpha = .25;
   static const double glowBlur = 18;
-
-  /// Week chart: dots per column, rows, dot size, gap and column width.
-  static const int weekCols = 2;
-  static const int weekRows = 10;
-  static const double weekDot = 7;
-  static const double weekDotGap = 3;
-  static const double weekColumnWidth = 40;
-
-  /// Amount label above a column and the room above the chart for it.
-  static const double weekLabelHeight = 14;
-  static const double weekLabelGap = 6;
-  static const double weekTopInset = 22;
-
-  /// Day pill under a column.
-  static const double weekPillMinWidth = 38;
-  static const double weekPillHeight = 26;
-  static const double weekPillGap = 4;
-
-  /// Lit dots of an ordinary day, glow of the biggest day's top dot, and the
-  /// dash and gap of the average line.
-  static const double weekLitAlpha = .7;
-  static const double weekGlowAlpha = .8;
-  static const double weekGlowBlur = 8;
-  static const double weekAvgDash = 4;
-  static const double weekAvgGap = 3;
-  static const double weekFutureAlpha = .5;
-
-  /// Fill of the "vs last week" chip.
-  static const double chipAlpha = .12;
 }

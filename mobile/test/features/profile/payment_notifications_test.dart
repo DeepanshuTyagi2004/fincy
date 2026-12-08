@@ -1,0 +1,106 @@
+import 'package:fincy/app/import_controller.dart';
+import 'package:fincy/app/notification_ingest.dart';
+import 'package:fincy/widgets/fincy_button.dart';
+import 'package:fincy/widgets/list_row.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/fake_api.dart';
+import '../../support/profile_harness.dart';
+import '../../support/shell_harness.dart';
+
+/// Access state fixed by the test; counts the syncs and settings opens.
+class _Access extends NotificationAccess {
+  _Access(this.initial);
+
+  final bool? initial;
+  int syncs = 0;
+  int opened = 0;
+
+  @override
+  bool? build() => initial;
+
+  @override
+  Future<void> sync() async => syncs++;
+
+  @override
+  Future<void> openSettings() async => opened++;
+}
+
+Future<void> _open(
+  WidgetTester tester,
+  _Access access, {
+  String location = '/settings',
+  TargetPlatform? platform,
+}) async {
+  final rig = ProfileRig(FakeApi());
+  final engine = await openEngine(tester);
+  await rig.pump(
+    tester,
+    engine,
+    location: location,
+    overrides: <Override>[
+      notificationAccessProvider.overrideWith(() => access),
+      if (platform != null) platformProvider.overrideWithValue(platform),
+    ],
+  );
+}
+
+final _row = find.widgetWithText(ListRow, 'Payment app notifications');
+
+void main() {
+  shellTest('the Your data row reflects an access that is on', (tester) async {
+    await _open(tester, _Access(true));
+    await see(tester, _row);
+    expect(
+      find.descendant(of: _row, matching: find.text('On')),
+      findsOneWidget,
+    );
+  });
+
+  shellTest('the Your data row reflects an access that is off', (tester) async {
+    await _open(tester, _Access(false));
+    await see(tester, _row);
+    expect(
+      find.descendant(of: _row, matching: find.text('Off')),
+      findsOneWidget,
+    );
+  });
+
+  shellTest('the row has no state until the first check ends', (tester) async {
+    await _open(tester, _Access(null));
+    await see(tester, _row);
+    expect(find.descendant(of: _row, matching: find.text('On')), findsNothing);
+    expect(find.descendant(of: _row, matching: find.text('Off')), findsNothing);
+  });
+
+  shellTest('iPhone has no row', (tester) async {
+    await _open(tester, _Access(false), platform: TargetPlatform.iOS);
+    expect(_row, findsNothing);
+  });
+
+  shellTest('the section shows the state and opens Android settings', (
+    tester,
+  ) async {
+    final access = _Access(false);
+    await _open(tester, access);
+    await see(tester, _row);
+    await tester.tap(_row);
+    await settleReal(tester);
+    expect(find.text('Notification access is off'), findsOneWidget);
+    expect(access.syncs, 1);
+    await tester.tap(find.widgetWithText(FincyButton, 'Open Android settings'));
+    await tester.pump();
+    expect(access.opened, 1);
+  });
+
+  shellTest('the section shows access that is on', (tester) async {
+    await _open(
+      tester,
+      _Access(true),
+      location: '/settings/payment-notifications',
+    );
+    expect(find.text('Notification access is on'), findsOneWidget);
+  });
+}

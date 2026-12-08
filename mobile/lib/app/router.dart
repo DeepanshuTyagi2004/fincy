@@ -14,6 +14,7 @@ import '../features/auth/sign_in_page.dart';
 import '../features/banks/supported_banks_page.dart';
 import '../features/budgets/budget_new_page.dart';
 import '../features/budgets/budgets_page.dart';
+import '../features/calendar/calendar_page.dart';
 import '../features/home/home_page.dart';
 import '../features/inbox/inbox_page.dart';
 import '../features/insights/compare_page.dart';
@@ -22,12 +23,16 @@ import '../features/insights/insights_page.dart';
 import '../features/insights/patterns_page.dart';
 import '../features/insights/save_more_page.dart';
 import '../features/insights/save_payments_page.dart';
+import '../features/linked/linked_group_page.dart';
+import '../features/linked/linked_suggestions_page.dart';
 import '../features/lock/lock_page.dart';
+import '../features/onboarding/email_page.dart';
 import '../features/onboarding/import_page.dart';
 import '../features/onboarding/name_page.dart';
 import '../features/onboarding/notifications_page.dart';
 import '../features/onboarding/shortcuts_page.dart';
 import '../features/onboarding/swipes_page.dart';
+import '../features/onboarding/notif_access_page.dart';
 import '../features/onboarding/sms_disclosure_page.dart';
 import '../features/onboarding/welcome_page.dart';
 import '../features/premium/paywall_page.dart';
@@ -56,6 +61,7 @@ import '../features/splits/settle_page.dart';
 import '../features/splits/splits_page.dart';
 import '../features/transaction/container_transform.dart';
 import '../features/transaction/transaction_page.dart';
+import '../features/transactions/transaction_filter.dart';
 import '../features/transactions/transactions_page.dart';
 
 /// Sends the scan routes to Home while Scan to pay is switched off (#92, #94),
@@ -106,6 +112,12 @@ GoRouter createRouter({
       path: Routes.supportedBanksStep,
       builder: (_, _) => const SupportedBanksPage(step: OnboardingStep.banks),
     ),
+    GoRoute(path: Routes.email, builder: (_, _) => const EmailPage()),
+    GoRoute(
+      path: Routes.notifAccess,
+      builder: (_, _) =>
+          const NotifAccessPage(step: OnboardingStep.notifAccess),
+    ),
     GoRoute(path: Routes.shortcuts, builder: (_, _) => const ShortcutsPage()),
     GoRoute(path: Routes.notif, builder: (_, _) => const NotificationsPage()),
     GoRoute(
@@ -141,8 +153,21 @@ GoRouter createRouter({
       path: Routes.transactions,
       builder: (_, state) => TransactionsPage(
         focusSearch: state.extra == true,
-        unsureOnly: state.uri.queryParameters['unsure'] == '1',
+        initial: TransactionFilter.fromQuery(state.uri.queryParameters),
       ),
+    ),
+    GoRoute(
+      path: Routes.calendar,
+      builder: (_, state) {
+        final m = RegExp(
+          r'^(?!0000)(\d{4})-(0[1-9]|1[0-2])$',
+        ).firstMatch(state.uri.queryParameters['m'] ?? '');
+        return CalendarPage(
+          year: m == null ? null : int.parse(m[1]!),
+          month: m == null ? null : int.parse(m[2]!),
+          day: int.tryParse(state.uri.queryParameters['d'] ?? ''),
+        );
+      },
     ),
     GoRoute(path: Routes.saveMore, builder: (_, _) => const SaveMorePage()),
     GoRoute(
@@ -254,6 +279,17 @@ GoRouter createRouter({
     ),
     GoRoute(path: Routes.splitWait, builder: (_, _) => const CountdownPage()),
     GoRoute(path: Routes.splitLimit, builder: (_, _) => const LimitPage()),
+    GoRoute(
+      path: Routes.linked,
+      builder: (_, _) => const LinkedSuggestionsPage(),
+    ),
+    GoRoute(
+      path: Routes.linkedGroup,
+      redirect: (context, state) =>
+          int.tryParse(state.pathParameters['id']!) == null ? '/home' : null,
+      builder: (_, state) =>
+          LinkedGroupPage(id: int.parse(state.pathParameters['id']!)),
+    ),
     GoRoute(
       path: '/txn/:id',
       redirect: (context, state) =>

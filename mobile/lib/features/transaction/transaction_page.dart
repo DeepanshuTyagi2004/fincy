@@ -11,6 +11,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/chart_tap.dart';
 import '../../widgets/dot_matrix.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
@@ -19,6 +20,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/states.dart';
 import '../../app/routes.dart';
+import '../linked/linked_providers.dart';
 import '../splits/more_sheet.dart';
 import '../splits/new_split_page.dart';
 import 'category_sheet.dart';
@@ -70,8 +72,20 @@ class TransactionPage extends ConsumerWidget {
             ),
           );
         }
+        // A payment inside a clubbed group is reached from the group page:
+        // show it as it reads on its own, not as the group's net (#105).
+        var shown = matches.first;
+        if (shown.groupStatus == GroupStatus.clubbed) {
+          final own = ref
+              .watch(linkedGroupProvider(shown.groupId!))
+              .value
+              ?.members
+              .where((m) => m.id == id)
+              .firstOrNull;
+          if (own != null) shown = ownEntry(own);
+        }
         return _Detail(
-          entry: matches.first,
+          entry: shown,
           all: entries,
           now: ref.watch(nowProvider),
           pattern: ref
@@ -326,6 +340,11 @@ class _Detail extends StatelessWidget {
       LedgerClass.transfer => (
         entry.transferLabel(l10n),
         Icons.swap_horiz_rounded,
+        l10n.txnAccount,
+      ),
+      LedgerClass.grouped => (
+        l10n.txnTypeLinkedPlain,
+        Icons.link_rounded,
         l10n.txnAccount,
       ),
       LedgerClass.needsReview => (
@@ -725,14 +744,28 @@ class _PayeeMonth extends StatelessWidget {
           Text(title, style: text.titleMedium),
           Text(summary, style: text.bodySmall!.copyWith(color: colors.text3)),
           const SizedBox(height: Space.s12),
-          DotMatrix.bars(
-            [
-              for (final n in perDay)
-                n > Sizes.payeeStripRows ? Sizes.payeeStripRows : n,
-            ],
-            semanticsLabel: '$title, $summary',
-            rows: Sizes.payeeStripRows,
-            accentIndex: when.day - 1,
+          // A tap on a day opens that day in the calendar (#106).
+          ChartTap(
+            label: '$title, $summary',
+            hint: l10n.chartOpensCalendar,
+            semanticAt: (size) =>
+                ChartSlots.centre(size, when.day - 1, perDay.length),
+            onTap: (p, size) => context.push(
+              Routes.calendarOf(
+                when.year,
+                when.month,
+                day: slotOf(p.dx, size.width, perDay.length) + 1,
+              ),
+            ),
+            child: DotMatrix.bars(
+              [
+                for (final n in perDay)
+                  n > Sizes.payeeStripRows ? Sizes.payeeStripRows : n,
+              ],
+              semanticsLabel: '$title, $summary',
+              rows: Sizes.payeeStripRows,
+              accentIndex: when.day - 1,
+            ),
           ),
         ],
       ),

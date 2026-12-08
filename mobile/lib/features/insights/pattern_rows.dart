@@ -5,23 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/categories.dart';
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/dot_digits.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_card.dart';
 import '../shell/fincy_snack.dart';
 import '../transaction/category_sheet.dart';
 import '../transaction/pattern_label.dart';
-
-/// Inner padding of a row in a pattern list: 20 on the left, 16 elsewhere
-/// (design A, #96).
-const _rowPadding = EdgeInsets.fromLTRB(
-  LitTokens.padX,
-  Space.s16,
-  Space.s16,
-  Space.s16,
-);
 
 /// A group's heading: small label, with an optional count badge at the end.
 class PatternGroupLabel extends StatelessWidget {
@@ -74,27 +66,80 @@ class PatternGroupLabel extends StatelessWidget {
   }
 }
 
-/// One FincyCard holding [rows] with a hairline between them.
-class PatternListCard extends StatelessWidget {
-  const PatternListCard({super.key, required this.rows});
+/// [cards] one under the other with a gap, each its own card.
+class PatternCardStack extends StatelessWidget {
+  const PatternCardStack({super.key, required this.cards});
 
-  final List<Widget> rows;
+  final List<Widget> cards;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (var i = 0; i < cards.length; i++) ...[
+        if (i > 0) const SizedBox(height: Space.s12),
+        cards[i],
+      ],
+    ],
+  );
+}
+
+/// The card behind every pattern (#109): the theme's lit card gradient, a
+/// hairline border and rounded corners, with an optional soft accent glow in
+/// the top-right corner. The glow is clipped by the card.
+class _PatternSurface extends StatelessWidget {
+  const _PatternSurface({
+    required this.child,
+    this.radius = Radii.card,
+    this.glow = false,
+  });
+
+  final Widget child;
+  final double radius;
+  final bool glow;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    return FincyCard(
-      // The rows' ink stays inside the card's rounded corners.
+    final shape = BorderRadius.circular(radius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: shape,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [colors.litCard.top, colors.litCard.bottom],
+        ),
+        border: Border.all(color: colors.line),
+      ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(Radii.card),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        borderRadius: shape,
+        child: Stack(
+          fit: StackFit.passthrough,
           children: [
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0)
-                Divider(height: 1, thickness: 1, color: colors.litCard.ring),
-              rows[i],
-            ],
+            if (glow)
+              Positioned(
+                top: PatternTokens.glowOffset,
+                right: PatternTokens.glowOffset,
+                width: PatternTokens.glowSize,
+                height: PatternTokens.glowSize,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        colors: [
+                          colors.accent.withValues(
+                            alpha: PatternTokens.glowAlpha,
+                          ),
+                          colors.accent.withValues(alpha: 0),
+                        ],
+                        stops: const [0, PatternTokens.glowStop],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            child,
           ],
         ),
       ),
@@ -124,17 +169,22 @@ mixin _Answering<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 }
 
-/// A suggested pattern: icon tile, words, and Yes / Not this.
-class AskRow extends ConsumerStatefulWidget {
-  const AskRow({super.key, required this.candidate});
+/// A suggested pattern as a dark card with a corner glow (#109, design B3): a
+/// lit category tile with a grey tag and the name, three readouts (count,
+/// typical amount, window), then the weekdays as dots on the left and a small
+/// Not this circle and Yes pill on the right. At large text the readouts wrap
+/// and the buttons drop below the dots. Insights and Your habits both show it.
+class PatternAskCard extends ConsumerStatefulWidget {
+  const PatternAskCard({super.key, required this.candidate});
 
   final PatternCandidate candidate;
 
   @override
-  ConsumerState<AskRow> createState() => _AskRowState();
+  ConsumerState<PatternAskCard> createState() => _PatternAskCardState();
 }
 
-class _AskRowState extends ConsumerState<AskRow> with _Answering {
+class _PatternAskCardState extends ConsumerState<PatternAskCard>
+    with _Answering {
   Future<void> _yes() => run((engine) async {
     final c = widget.candidate;
     // A pattern with no suggested category asks for one first.
@@ -151,92 +201,348 @@ class _AskRowState extends ConsumerState<AskRow> with _Answering {
     final c = widget.candidate;
     final category = c.category;
     final name = category == null ? null : categoryLabel(l10n, category);
-    return Padding(
-      padding: _rowPadding,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surface2,
-              borderRadius: BorderRadius.circular(Radii.tile),
-            ),
-            child: SizedBox.square(
-              dimension: Sizes.tile,
-              child: ExcludeSemantics(
-                child: Icon(
-                  category == null
+    final tag = name == null
+        ? l10n.patternTagKind(patternKindLabel(l10n, c.kind))
+        : l10n.patternTagGoesTo(name);
+    final readouts = patternReadouts(l10n, c);
+    return _PatternSurface(
+      radius: PatternTokens.radius,
+      glow: true,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                _IconTile(
+                  icon: category == null
                       ? Icons.auto_awesome_outlined
                       : categoryIcon(category),
-                  size: Sizes.tileIcon,
-                  color: colors.text,
                 ),
-              ),
-            ),
-          ),
-          const SizedBox(width: Space.s12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(patternTitle(l10n, c), style: text.titleMedium),
-                Text(
-                  patternFacts(l10n, c),
-                  style: text.bodySmall!.copyWith(color: colors.text2),
-                ),
-                if (name != null) ...[
-                  const SizedBox(height: Space.s8),
-                  _Pill(
-                    label: l10n.patternGoesTo(name),
-                    background: colors.surface3,
-                    foreground: colors.text,
+                const SizedBox(width: Space.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(tag.toUpperCase(), style: _tagStyle(context)),
+                      Text(
+                        patternTitle(l10n, c),
+                        style: text.titleMedium!.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ],
             ),
-          ),
-          const SizedBox(width: Space.s12),
-          Column(
-            children: [
-              _ActionButton(
-                key: const ValueKey('pattern-yes'),
-                label: name == null
-                    ? l10n.patternYes
-                    : l10n.patternYesCategory(name),
-                icon: Icons.check_rounded,
-                primary: true,
-                onPressed: busy ? null : _yes,
-              ),
-              const SizedBox(height: Space.s8),
-              _ActionButton(
-                key: const ValueKey('pattern-not-this'),
-                label: l10n.patternNotThis,
-                icon: Icons.close_rounded,
-                primary: false,
-                onPressed: busy
-                    ? null
-                    : () => run((e) => e.dismissPattern(c.id)),
+            if (readouts.isNotEmpty) ...[
+              const SizedBox(height: Space.s12),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: colors.line)),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: Space.s12),
+                  child: _Readouts(readouts),
+                ),
               ),
             ],
-          ),
+            const SizedBox(height: Space.s12),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: Space.s8,
+              runSpacing: Space.s8,
+              children: [
+                _WeekDots(c.rule?.weekdays ?? const {}),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _TapTarget(
+                      key: const ValueKey('pattern-not-this'),
+                      label: l10n.patternNotThis,
+                      onTap: busy
+                          ? null
+                          : () => run((e) => e.dismissPattern(c.id)),
+                      child: const _NotThisCircle(),
+                    ),
+                    Flexible(
+                      child: _TapTarget(
+                        key: const ValueKey('pattern-yes'),
+                        label: name == null
+                            ? l10n.patternPickCategory
+                            : l10n.patternYesCategory(name),
+                        onTap: busy ? null : _yes,
+                        child: _YesPill(
+                          label: name == null
+                              ? l10n.patternPickCategory
+                              : l10n.patternYes,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+TextStyle _tagStyle(BuildContext context) =>
+    FincyType.sized(
+      Theme.of(context).textTheme.labelSmall!,
+      PatternTokens.tagSize,
+    ).copyWith(
+      letterSpacing: PatternTokens.tagSpacing,
+      color: context.fincyColors.text3,
+    );
+
+/// The 40 dp lit category tile: faint accent fill, accent border and icon.
+class _IconTile extends StatelessWidget {
+  const _IconTile({required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = context.fincyColors.accent;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: PatternTokens.tileFill),
+        border: Border.all(
+          color: accent.withValues(alpha: PatternTokens.tileBorder),
+        ),
+        borderRadius: BorderRadius.circular(Radii.small),
+      ),
+      child: SizedBox.square(
+        dimension: PatternTokens.iconTile,
+        child: ExcludeSemantics(
+          child: Icon(icon, size: PatternTokens.iconSize, color: accent),
+        ),
+      ),
+    );
+  }
+}
+
+/// Count, Typical (or Amount) and Window: tiny capital labels over 15 sp
+/// values. Three equal columns, or a wrapping flow at large text.
+class _Readouts extends StatelessWidget {
+  const _Readouts(this.items);
+
+  final List<(String, String)> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final cells = [
+      for (final (label, value) in items) _Readout(label: label, value: value),
+    ];
+    if (stackButtons(context)) {
+      return Wrap(spacing: Space.s24, runSpacing: Space.s8, children: cells);
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [for (final cell in cells) Expanded(child: cell)],
+    );
+  }
+}
+
+class _Readout extends StatelessWidget {
+  const _Readout({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label.toUpperCase(), style: _tagStyle(context)),
+      Text(
+        value,
+        style:
+            FincyType.sized(
+              Theme.of(context).textTheme.bodyLarge!,
+              PatternTokens.valueSize,
+            ).copyWith(
+              fontWeight: FontWeight.w600,
+              color: context.fincyColors.text,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+      ),
+    ],
+  );
+}
+
+/// Seven small dots, Monday first, with the day letters under them; the
+/// pattern's days are lit in the accent.
+class _WeekDots extends StatelessWidget {
+  const _WeekDots(this.days);
+
+  final Set<int> days;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final letters = AppLocalizations.of(context).patternWeekdayInitials;
+    return ExcludeSemantics(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < DateTime.daysPerWeek; i++) ...[
+            if (i > 0) const SizedBox(width: PatternTokens.dayGap),
+            Column(
+              children: [
+                DecoratedBox(
+                  key: ValueKey('pattern-day-${i + 1}'),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: days.contains(i + 1) ? colors.accent : colors.dmOff,
+                  ),
+                  child: const SizedBox.square(dimension: PatternTokens.dayDot),
+                ),
+                const SizedBox(height: Space.s4),
+                Text(
+                  letters[i],
+                  style: _tagStyle(context).copyWith(
+                    letterSpacing: 0,
+                    color: days.contains(i + 1) ? colors.text2 : colors.text3,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-/// A confirmed or turned-off pattern: words, category pill and, when applied,
-/// a chevron; a tap offers Turn off.
-class AutoRow extends ConsumerStatefulWidget {
-  const AutoRow({super.key, required this.candidate});
+/// A button with a 48 dp touch target around a smaller [child] (the circle
+/// and the pill are 32 dp tall). A null [onTap] disables it.
+class _TapTarget extends StatelessWidget {
+  const _TapTarget({
+    super.key,
+    required this.label,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String label;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    label: label,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: InkWell(
+      onTap: onTap,
+      customBorder: const StadiumBorder(),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: Space.minTarget,
+          minHeight: Space.minTarget,
+        ),
+        // widthFactor: the Yes pill takes its own width, not the whole row.
+        child: Center(widthFactor: 1, child: child),
+      ),
+    ),
+  );
+}
+
+/// The outlined round ✕.
+class _NotThisCircle extends StatelessWidget {
+  const _NotThisCircle();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: colors.line),
+      ),
+      child: SizedBox.square(
+        dimension: PatternTokens.buttonSize,
+        child: Icon(
+          Icons.close,
+          size: PatternTokens.closeIconSize,
+          color: colors.text3,
+        ),
+      ),
+    );
+  }
+}
+
+/// The outlined accent pill: a check mark and "Yes" or "Pick category".
+class _YesPill extends StatelessWidget {
+  const _YesPill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = context.fincyColors.accent;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: PatternTokens.yesFill),
+        border: Border.all(
+          color: accent.withValues(alpha: PatternTokens.yesBorder),
+        ),
+        borderRadius: BorderRadius.circular(Radii.pill),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: PatternTokens.buttonSize),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.s12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.check,
+                size: PatternTokens.closeIconSize,
+                color: accent,
+              ),
+              const SizedBox(width: Space.s4),
+              Flexible(
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: accent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A confirmed or turned-off pattern as a compact card with a switch. Turning
+/// a confirmed one off (the switch or the card) asks first; a turned-off one
+/// shows a dimmed switch and cannot be turned back on here.
+class PatternAutoRow extends ConsumerStatefulWidget {
+  const PatternAutoRow({super.key, required this.candidate});
 
   final PatternCandidate candidate;
 
   @override
-  ConsumerState<AutoRow> createState() => _AutoRowState();
+  ConsumerState<PatternAutoRow> createState() => _PatternAutoRowState();
 }
 
-class _AutoRowState extends ConsumerState<AutoRow> with _Answering {
+class _PatternAutoRowState extends ConsumerState<PatternAutoRow>
+    with _Answering {
   Future<void> _offer() async {
     final l10n = AppLocalizations.of(context);
     final c = widget.candidate;
@@ -274,72 +580,109 @@ class _AutoRowState extends ConsumerState<AutoRow> with _Answering {
     final c = widget.candidate;
     final on = c.status == PatternStatus.confirmed;
     final category = c.category;
+    final title = patternTitle(l10n, c);
     final body = Padding(
-      padding: _rowPadding,
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.s16,
+        vertical: Space.s12,
+      ),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(patternTitle(l10n, c), style: text.titleMedium),
+                Text(title, style: text.titleMedium),
                 Text(
                   patternFacts(l10n, c),
                   style: text.bodySmall!.copyWith(color: colors.text2),
                 ),
+                if (!on)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.s8),
+                    child: _Pill(
+                      label: l10n.patternStatusOff,
+                      background: colors.surface3,
+                      foreground: colors.text2,
+                    ),
+                  )
+                else if (category != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.s8),
+                    child: _Pill(
+                      label: categoryLabel(l10n, category),
+                      foreground: colors.accent,
+                      outline: colors.accent,
+                    ),
+                  ),
               ],
             ),
           ),
           const SizedBox(width: Space.s12),
-          if (!on)
-            _Pill(
-              label: l10n.patternStatusOff,
-              background: colors.surface3,
-              foreground: colors.text2,
-            )
-          else ...[
-            if (category != null)
-              _Pill(
-                label: categoryLabel(l10n, category),
-                foreground: colors.accent,
-                outline: colors.accent,
-              ),
-            const SizedBox(width: Space.s8),
-            ExcludeSemantics(
-              child: Icon(Icons.chevron_right_rounded, color: colors.text3),
+          Semantics(
+            label: title,
+            child: Switch(
+              value: on,
+              onChanged: on && !busy ? (_) => _offer() : null,
             ),
-          ],
+          ),
         ],
       ),
     );
-    if (!on) return body;
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: busy ? null : _offer,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Space.minTarget),
-          child: body,
-        ),
-      ),
+    return _PatternSurface(
+      radius: PatternTokens.autoRadius,
+      child: on
+          ? Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: busy ? null : _offer,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: Space.minTarget),
+                  child: body,
+                ),
+              ),
+            )
+          : body,
     );
   }
 }
 
-/// A habit: its facts in a small tile.
+/// A habit: a big dot-digit number and what it counts, on a pattern card.
 class HabitTile extends StatelessWidget {
   const HabitTile({super.key, required this.candidate});
 
   final PatternCandidate candidate;
 
   @override
-  Widget build(BuildContext context) => FincyCard(
-    padding: FincyCard.inset,
-    child: Text(
-      patternFacts(AppLocalizations.of(context), candidate),
-      style: Theme.of(context).textTheme.bodyMedium,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return _PatternSurface(
+      child: Padding(
+        padding: const EdgeInsets.all(Space.s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: Sizes.habitDigitsMax,
+                ),
+                child: DotDigits(patternFigure(candidate), on: colors.accent),
+              ),
+            ),
+            const SizedBox(height: Space.s12),
+            Text(
+              patternFacts(AppLocalizations.of(context), candidate),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium!.copyWith(color: colors.text2),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _Pill extends StatelessWidget {
@@ -375,59 +718,4 @@ class _Pill extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// A square icon button, [Sizes.patternAction] wide. [label] is the tooltip
-/// and what screen readers say.
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.primary,
-    required this.onPressed,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool primary;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final enabled = onPressed != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      child: Tooltip(
-        message: label,
-        excludeFromSemantics: true,
-        child: Opacity(
-          opacity: enabled ? 1 : Opacities.disabled,
-          child: FincyCard(
-            style: primary ? colors.litButton : colors.litCard,
-            radius: Radii.button,
-            child: Material(
-              type: MaterialType.transparency,
-              borderRadius: BorderRadius.circular(Radii.button),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: onPressed,
-                child: SizedBox.square(
-                  dimension: Sizes.patternAction,
-                  child: Icon(
-                    icon,
-                    size: Sizes.patternActionIcon,
-                    color: primary ? colors.onAccent : colors.text2,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

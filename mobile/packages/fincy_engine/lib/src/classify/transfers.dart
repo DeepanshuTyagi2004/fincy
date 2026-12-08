@@ -65,9 +65,11 @@ final class TransferMark {
 
 const _titles = {'MR', 'MRS', 'MS', 'SHRI', 'SMT', 'DR'};
 
+final _notLetters = RegExp(r'[^A-Z]+');
+
 List<String> _tokens(String name) => name
     .toUpperCase()
-    .split(RegExp(r'[^A-Z]+'))
+    .split(_notLetters)
     .where((t) => t.isNotEmpty && !_titles.contains(t))
     .toList();
 
@@ -76,8 +78,13 @@ List<String> _tokens(String name) => name
 /// then be the user's last token or cut it short (`DEEPANSHU TY`, 2 letters or
 /// more). A middle name may be present or missing, but never stands in for the
 /// surname (`RAVI KUMAR` is not Ravi Kumar Singh).
-bool nameMatches(String userName, String payee) {
-  final mine = _tokens(userName).where((t) => t.length >= 3).toList();
+bool nameMatches(String userName, String payee) =>
+    _matchesTokens(_userTokens(userName), payee);
+
+List<String> _userTokens(String userName) =>
+    _tokens(userName).where((t) => t.length >= 3).toList();
+
+bool _matchesTokens(List<String> mine, String payee) {
   if (mine.length < 2) return false;
   final theirs = _tokens(payee);
   final start = theirs.indexOf(mine.first);
@@ -103,13 +110,14 @@ Map<int, TransferMark> findTransfers(
   }
   _pair(txns, marks);
   if (userName != null) {
+    final mine = _userTokens(userName);
     for (final t in txns) {
       final who = t.counterparty;
       if (marks.containsKey(t.id) || t.merchant != null || who == null) {
         continue;
       }
       if (t.direction == Direction.unknown) continue;
-      if (nameMatches(userName, who)) {
+      if (_matchesTokens(mine, who)) {
         marks[t.id] = const TransferMark(TransferKind.ownName);
       }
     }

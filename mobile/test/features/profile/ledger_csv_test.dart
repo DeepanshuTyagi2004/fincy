@@ -33,15 +33,15 @@ void main() {
       ]).split('\r\n');
       expect(
         lines(csv, 1),
-        '2026-12-08,21:42,Spent,486.50,other,Swiggy,,HDFC,4521,upi',
+        '2026-12-08,21:42,Spent,Debit,486.50,other,Swiggy,,HDFC,4521,upi,',
       );
       expect(
         lines(csv, 2),
-        '2026-12-09,01:30,Received,0.05,other,,a@upi,HDFC,,upi',
+        '2026-12-09,01:30,Received,Credit,0.05,other,,a@upi,HDFC,,upi,',
       );
       expect(
         lines(csv, 3),
-        '2027-01-01,01:30,Needs review,12345678.90,other,Swiggy,,HDFC,4521,card',
+        '2027-01-01,01:30,Needs review,Unknown,12345678.90,other,Swiggy,,HDFC,4521,card,',
       );
       expect(csv.last, '');
     });
@@ -51,10 +51,67 @@ void main() {
         entry(ledgerClass: LedgerClass.transfer),
         // A guess held in review has a direction but is not spent money.
         entry(id: 2, ledgerClass: LedgerClass.needsReview),
+        entry(id: 3, ledgerClass: LedgerClass.grouped),
       ]).split('\r\n');
       expect(lines(csv, 1), contains(',Transfer,'));
       expect(lines(csv, 2), contains(',Needs review,'));
+      expect(lines(csv, 3), contains(',Linked,'));
     });
+
+    test(
+      'a clubbed group exports each payment as it is on the statement',
+      () async {
+        LedgerEntry row(
+          int id,
+          int paise,
+          Direction direction, {
+          GroupStatus? status = GroupStatus.clubbed,
+          int? group = 7,
+          LedgerClass cls = LedgerClass.grouped,
+        }) => LedgerEntry(
+          id: id,
+          amount: Paise(paise),
+          direction: direction,
+          ledgerClass: cls,
+          occurredAt: DateTime.utc(2026, 12, 8, 16, 12),
+          bank: 'HDFC',
+          method: PaymentMethod.upi,
+          groupId: group,
+          groupStatus: status,
+        );
+        // The ledger shows the anchor as the net (200 credit); the group holds
+        // its own 500 credit, and the member's own 300 debit.
+        final ledger = [
+          row(1, 20000, Direction.credit, cls: LedgerClass.income),
+          row(2, 30000, Direction.debit),
+          row(3, 900, Direction.debit, status: GroupStatus.suggested, group: 9),
+          row(4, 100, Direction.debit, status: null, group: null),
+        ];
+        var asked = <int>[];
+        final own = await withOwnAmounts(ledger, (id) async {
+          asked.add(id);
+          return LinkSuggestion(
+            id: id,
+            counterparty: 'Asha',
+            members: [row(1, 50000, Direction.credit), ledger[1]],
+            net: const Paise(20000),
+            netDirection: Direction.credit,
+          );
+        });
+        expect(asked, [7]);
+        final csv = ledgerCsv(own).split('\r\n');
+        expect(csv[0], contains(',Linked group'));
+        expect(lines(csv, 1), contains(',Linked,Credit,500.00,'));
+        expect(lines(csv, 1), endsWith(',upi,7 clubbed'));
+        expect(lines(csv, 2), contains(',Linked,Debit,300.00,'));
+        expect(lines(csv, 2), endsWith(',upi,7 clubbed'));
+        expect(lines(csv, 3), endsWith(',upi,9 suggested'));
+        expect(lines(csv, 4), endsWith(',upi,'));
+        // A group the engine no longer knows keeps the ledger's own row.
+        final gone = await withOwnAmounts(ledger, (_) async => null);
+        expect(gone.first.amount, const Paise(20000));
+      },
+    );
 
     test('quotes commas, quotes and line breaks', () {
       final csv = ledgerCsv([entry(counterparty: 'Raj, "Sons"\nLtd')]);

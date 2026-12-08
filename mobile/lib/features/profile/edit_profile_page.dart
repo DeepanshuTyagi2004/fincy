@@ -98,7 +98,9 @@ class _EditFormState extends ConsumerState<_EditForm> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
-              color: hue == _hue ? colors.accent : colors.bg.withValues(alpha: 0),
+              color: hue == _hue
+                  ? colors.accent
+                  : colors.bg.withValues(alpha: 0),
             ),
           ),
           child: ExcludeSemantics(

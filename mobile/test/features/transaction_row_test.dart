@@ -4,6 +4,7 @@ import 'package:fincy/features/transaction/transaction_row.dart';
 import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/contrast.dart';
@@ -183,16 +184,37 @@ void main() {
   }
 
   group('tile fallback order', () {
-    testWidgets('a bundled logo comes first', (tester) async {
+    testWidgets('a bundled logo is drawn in the ink colour on the brand tile', (
+      tester,
+    ) async {
       await _pump(
         tester,
         entry(merchantId: 'swiggy', merchantColor: 0xFFFC8019),
         logos: {'swiggy'},
       );
-      expect(find.byType(Image), findsOneWidget);
-      // The test bundle has no such file, so the error builder shows the
-      // brand-colour initial instead of a broken image.
-      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.byType(SvgPicture), findsOneWidget);
+      expect(find.text('S'), findsNothing);
+      expect(_tile(tester).color, const Color(0xFFFC8019));
+      final svg = tester.widget<SvgPicture>(find.byType(SvgPicture));
+      expect(
+        svg.colorFilter,
+        ColorFilter.mode(
+          TxnColors.initialOn(const Color(0xFFFC8019)),
+          BlendMode.srcIn,
+        ),
+      );
+    });
+
+    testWidgets('a logo file that fails to load falls back to the initial', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        entry(merchantId: 'nologo', merchantColor: 0xFFFC8019),
+        logos: {'nologo'},
+      );
+      await tester.pumpAndSettle();
       expect(find.text('S'), findsOneWidget);
     });
 
@@ -202,8 +224,9 @@ void main() {
       await _pump(
         tester,
         entry(merchantId: 'swiggy', merchantColor: 0xFFFC8019),
+        logos: {},
       );
-      expect(find.byType(Image), findsNothing);
+      expect(find.byType(SvgPicture), findsNothing);
       expect(_tile(tester).color, const Color(0xFFFC8019));
       final initial = tester.widget<Text>(find.text('S'));
       expect(

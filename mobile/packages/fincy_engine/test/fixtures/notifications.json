@@ -1,0 +1,422 @@
+[
+  {
+    "name": "gpay_notif_paid",
+    "package": "com.google.android.apps.nbu.paisa.user",
+    "title": "Paid ₹499 to Swiggy",
+    "text": "Payment successful",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "gpay_notif_paid",
+      "direction": "debit",
+      "bank": "Google Pay",
+      "amount": 49900,
+      "counterparty": "Swiggy"
+    }
+  },
+  {
+    "name": "gpay_notif_received",
+    "package": "com.google.android.apps.nbu.paisa.user",
+    "title": "Ravi Kumar paid you ₹250",
+    "text": "Tap to see details",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "gpay_notif_received",
+      "direction": "credit",
+      "bank": "Google Pay",
+      "amount": 25000,
+      "counterparty": "Ravi Kumar"
+    }
+  },
+  {
+    "name": "phonepe_notif_paid",
+    "package": "com.phonepe.app",
+    "title": "Sent ₹300 to Anita",
+    "text": "Payment successful",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "phonepe_notif_paid",
+      "direction": "debit",
+      "bank": "PhonePe",
+      "amount": 30000,
+      "counterparty": "Anita"
+    }
+  },
+  {
+    "name": "phonepe_notif_received",
+    "package": "com.phonepe.app",
+    "title": "Money received",
+    "text": "You received ₹1,000 from Suresh",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "phonepe_notif_received",
+      "direction": "credit",
+      "bank": "PhonePe",
+      "amount": 100000,
+      "counterparty": "Suresh"
+    }
+  },
+  {
+    "name": "paytm_notif_paid",
+    "package": "net.one97.paytm",
+    "title": "Paid ₹80 to Chai Point",
+    "text": "Paid via Paytm UPI",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "paytm_notif_paid",
+      "direction": "debit",
+      "bank": "Paytm",
+      "amount": 8000,
+      "counterparty": "Chai Point"
+    }
+  },
+  {
+    "name": "paytm_notif_sent",
+    "package": "net.one97.paytm",
+    "title": "₹150 sent to Mohan",
+    "text": "UPI payment successful",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "paytm_notif_sent",
+      "direction": "debit",
+      "bank": "Paytm",
+      "amount": 15000,
+      "counterparty": "Mohan"
+    }
+  },
+  {
+    "name": "paytm_notif_received",
+    "package": "net.one97.paytm",
+    "title": "Payment received",
+    "text": "You received ₹600 from Geeta",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "paytm_notif_received",
+      "direction": "credit",
+      "bank": "Paytm",
+      "amount": 60000,
+      "counterparty": "Geeta"
+    }
+  },
+  {
+    "name": "gpay_received_empty_title",
+    "package": "com.google.android.apps.nbu.paisa.user",
+    "title": "",
+    "text": "Ravi Kumar paid you ₹250",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "gpay_notif_received",
+      "direction": "credit",
+      "bank": "Google Pay",
+      "amount": 25000,
+      "counterparty": "Ravi Kumar"
+    }
+  },
+  {
+    "name": "gpay_paid_for_recharge",
+    "package": "com.google.android.apps.nbu.paisa.user",
+    "title": "Google Pay",
+    "text": "You paid ₹299 for Jio recharge",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "gpay_notif_paid_for",
+      "direction": "debit",
+      "bank": "Google Pay",
+      "amount": 29900,
+      "counterparty": "Jio recharge"
+    }
+  },
+  {
+    "name": "gpay_paid_via_upi",
+    "package": "com.google.android.apps.nbu.paisa.user",
+    "title": "Paid to Asha Rao",
+    "text": "You paid ₹340.00 to Asha Rao via UPI",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "gpay_notif_paid",
+      "direction": "debit",
+      "bank": "Google Pay",
+      "amount": 34000,
+      "counterparty": "Asha Rao"
+    }
+  },
+  {
+    "name": "phonepe_credit_title_amount",
+    "package": "com.phonepe.app",
+    "title": "Received ₹1",
+    "text": "Asha Rao sent ₹1 to you.",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "phonepe_notif_sent_to_you",
+      "direction": "credit",
+      "bank": "PhonePe",
+      "amount": 100,
+      "counterparty": "Asha Rao"
+    }
+  },
+  {
+    "name": "phonepe_credit_text_only",
+    "package": "com.phonepe.app",
+    "title": "GH",
+    "text": "sent ₹2,000 to you.",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "phonepe_notif_sent_to_you",
+      "direction": "credit",
+      "bank": "PhonePe",
+      "amount": 200000,
+      "counterparty": null
+    }
+  },
+  {
+    "name": "phonepe_credit_sent_you",
+    "package": "com.phonepe.app",
+    "title": "Money received",
+    "text": "Asha Rao sent you ₹300",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "phonepe_notif_sent_you",
+      "direction": "credit",
+      "bank": "PhonePe",
+      "amount": 30000,
+      "counterparty": "Asha Rao"
+    }
+  },
+  {
+    "name": "phonepe_credit_with_vpa",
+    "package": "com.phonepe.app",
+    "title": "Received ₹300",
+    "text": "Asha Rao (9876543210@ybl) has sent ₹300 to you",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "phonepe_notif_sent_to_you",
+      "direction": "credit",
+      "bank": "PhonePe",
+      "amount": 30000,
+      "counterparty": "Asha Rao"
+    }
+  },
+  {
+    "name": "phonepe_credit_to_account",
+    "package": "com.phonepe.app",
+    "title": "Received ₹3,000",
+    "text": "Asha Rao sent ₹3,000 to your ICICI Bank account",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "phonepe_notif_sent_to_you",
+      "direction": "credit",
+      "bank": "PhonePe",
+      "amount": 300000,
+      "counterparty": "Asha Rao"
+    }
+  },
+  {
+    "name": "phonepe_credit_amount_in_title",
+    "package": "com.phonepe.app",
+    "title": "₹300 received",
+    "text": "from Asha Rao",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "phonepe_notif_amount_received",
+      "direction": "credit",
+      "bank": "PhonePe",
+      "amount": 30000,
+      "counterparty": "Asha Rao"
+    }
+  },
+  {
+    "name": "phonepe_debit_no_title",
+    "package": "com.phonepe.app",
+    "title": "",
+    "text": "Paid ₹10 to Asha Rao",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "phonepe_notif_paid",
+      "direction": "debit",
+      "bank": "PhonePe",
+      "amount": 1000,
+      "counterparty": "Asha Rao"
+    }
+  },
+  {
+    "name": "phonepe_debit_decimal",
+    "package": "com.phonepe.app",
+    "title": "Money Sent",
+    "text": "Paid Rs. 1,250.50 to Cafe Mocha",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "phonepe_notif_paid",
+      "direction": "debit",
+      "bank": "PhonePe",
+      "amount": 125050,
+      "counterparty": "Cafe Mocha"
+    }
+  },
+  {
+    "name": "phonepe_circle_paid",
+    "package": "com.phonepe.app",
+    "title": "Payment of ₹2 successful by 2283",
+    "text": "Asha Rao has paid Meera Stores.",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "phonepe_notif_circle_paid",
+      "direction": "debit",
+      "bank": "PhonePe",
+      "amount": 200,
+      "counterparty": "Meera Stores"
+    }
+  },
+  {
+    "name": "phonepe_bill_paid",
+    "package": "com.phonepe.app",
+    "title": "Bill Payment Successful",
+    "text": "₹962 paid for APCPDL electricity bill",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "phonepe_notif_bill_paid",
+      "direction": "debit",
+      "bank": "PhonePe",
+      "amount": 96200,
+      "counterparty": "APCPDL electricity"
+    }
+  },
+  {
+    "name": "phonepe_payment_of",
+    "package": "com.phonepe.app",
+    "title": "PhonePe",
+    "text": "Payment of ₹962 to BILLER successful",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "phonepe_notif_payment_of",
+      "direction": "debit",
+      "bank": "PhonePe",
+      "amount": 96200,
+      "counterparty": "BILLER"
+    }
+  },
+  {
+    "name": "paytm_received_on_paytm",
+    "package": "net.one97.paytm",
+    "title": "",
+    "text": "Received ₹50 from Asha Rao on Paytm",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "paytm_notif_received",
+      "direction": "credit",
+      "bank": "Paytm",
+      "amount": 5000,
+      "counterparty": "Asha Rao"
+    }
+  },
+  {
+    "name": "paytm_received_via_upi_ref",
+    "package": "net.one97.paytm",
+    "title": "Money received",
+    "text": "You received ₹50,000 from Asha Rao via UPI Ref 112233445566",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "paytm_notif_received",
+      "direction": "credit",
+      "bank": "Paytm",
+      "amount": 5000000,
+      "counterparty": "Asha Rao"
+    }
+  },
+  {
+    "name": "paytm_paid_inr",
+    "package": "net.one97.paytm",
+    "title": "Paytm Payment",
+    "text": "Paid INR 99 to Cafe Mocha",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "paytm_notif_paid",
+      "direction": "debit",
+      "bank": "Paytm",
+      "amount": 9900,
+      "counterparty": "Cafe Mocha"
+    }
+  },
+  {
+    "name": "paytm_paid_from_paytm_upi",
+    "package": "net.one97.paytm",
+    "title": "",
+    "text": "Paid Rs.45 to Asha Rao from Paytm UPI",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "paytm_notif_paid",
+      "direction": "debit",
+      "bank": "Paytm",
+      "amount": 4500,
+      "counterparty": "Asha Rao"
+    }
+  },
+  {
+    "name": "paytm_bill_payment",
+    "package": "net.one97.paytm",
+    "title": "",
+    "text": "Electricity bill payment of ₹962 is successful",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "paytm_notif_bill_payment",
+      "direction": "debit",
+      "bank": "Paytm",
+      "amount": 96200,
+      "counterparty": "Electricity bill"
+    }
+  },
+  {
+    "name": "bhim_payment_successful",
+    "package": "in.org.npci.upiapp",
+    "title": "",
+    "text": "Payment of ₹99 to irctc@sbi is successful",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "bhim_notif_paid",
+      "direction": "debit",
+      "bank": "BHIM",
+      "amount": 9900,
+      "counterparty": "irctc@sbi"
+    }
+  },
+  {
+    "name": "amazon_bill_payment",
+    "package": "in.amazon.mShop.android.shopping",
+    "title": "Amazon Pay",
+    "text": "Your bill payment of ₹962 for APSPDCL was successful",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "amazon_notif_bill_paid",
+      "direction": "debit",
+      "bank": "Amazon Pay",
+      "amount": 96200,
+      "counterparty": "APSPDCL"
+    }
+  },
+  {
+    "name": "amazon_upi_paid",
+    "package": "in.amazon.mShop.android.shopping",
+    "title": "",
+    "text": "₹349 paid to Cafe Mocha using Amazon Pay UPI",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "amazon_notif_upi_paid",
+      "direction": "debit",
+      "bank": "Amazon Pay",
+      "amount": 34900,
+      "counterparty": "Cafe Mocha"
+    }
+  },
+  {
+    "name": "hdfc_app_money_received",
+    "package": "com.snapwork.hdfc",
+    "title": "Money Received!",
+    "text": "Asha Rao (9876543210@ibl) sent you ₹240.00.",
+    "postedAt": "2026-12-08T04:30:00Z",
+    "expect": {
+      "template": "hdfc_notif_received",
+      "direction": "credit",
+      "bank": "HDFC",
+      "amount": 24000,
+      "counterparty": "Asha Rao"
+    }
+  }
+]

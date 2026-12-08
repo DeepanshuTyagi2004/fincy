@@ -10,6 +10,7 @@ import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/habits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txinbox_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -22,6 +23,7 @@ import '../../widgets/pill.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
+import '../linked/linked_providers.dart';
 import '../transaction/transaction_row.dart';
 import 'filter_chip.dart';
 import 'transaction_filter.dart';
@@ -34,13 +36,14 @@ class TransactionsPage extends ConsumerStatefulWidget {
   const TransactionsPage({
     super.key,
     this.focusSearch = false,
-    this.unsureOnly = false,
+    this.initial = const TransactionFilter(),
   });
 
   final bool focusSearch;
 
-  /// Opens with only the unsure payments showing.
-  final bool unsureOnly;
+  /// What the list opens on: the unsure payments, or a chart's own slice (the
+  /// link's query, see [TransactionFilter.fromQuery]).
+  final TransactionFilter initial;
 
   @override
   ConsumerState<TransactionsPage> createState() => _TransactionsPageState();
@@ -48,9 +51,7 @@ class TransactionsPage extends ConsumerStatefulWidget {
 
 class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   final _search = TextEditingController();
-  late TransactionFilter _filter = TransactionFilter(
-    unsureOnly: widget.unsureOnly,
-  );
+  late TransactionFilter _filter = widget.initial;
 
   @override
   void dispose() {
@@ -71,8 +72,14 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       direction: direction == null ? _filter.direction : direction(),
       date: date ?? _filter.date,
       unsureOnly: unsureOnly ?? _filter.unsureOnly,
+      from: _filter.from,
+      to: _filter.to,
+      weekday: _filter.weekday,
+      band: _filter.band,
     ),
   );
+
+  void _clearLinked() => setState(() => _filter = _filter.withoutLinkedPart());
 
   void _clear() {
     _search.clear();
@@ -135,9 +142,54 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     return out;
   }
 
+  /// Spent and received over exactly the rows the list shows.
+  MonthSummary _sliceSummary(List<LedgerEntry> rows) {
+    var spend = 0;
+    var income = 0;
+    for (final e in rows) {
+      if (e.ledgerClass == LedgerClass.spend) spend += e.amount.value;
+      if (e.ledgerClass == LedgerClass.income) income += e.amount.value;
+    }
+    return MonthSummary(
+      spend: Paise(spend),
+      income: Paise(income),
+      needsReview: 0,
+    );
+  }
+
+  /// "Spent 1-7 Dec": what the totals count, and over which days.
+  String _sliceLabel(AppLocalizations l10n) {
+    final locale = Localizations.localeOf(context).toString();
+    final from = _filter.from;
+    final to = _filter.to;
+    var range = '';
+    if (from != null || to != null) {
+      final sameMonth =
+          from != null &&
+          to != null &&
+          from.year == to.year &&
+          from.month == to.month;
+      final start = sameMonth
+          ? DateFormat.d(locale)
+          : DateFormat('d MMM', locale);
+      range = l10n.transactionsSummaryRange(
+        from == null ? '…' : start.format(from),
+        to == null ? '…' : DateFormat('d MMM', locale).format(to),
+      );
+    }
+    return l10n.transactionsSummarySlice(switch (_filter.direction) {
+      Direction.debit => 'spent',
+      Direction.credit => 'received',
+      _ => 'other',
+    }, range).trim();
+  }
+
   /// The slivers under the header.
-  List<Widget> _content(List<LedgerEntry> entries) {
+  List<Widget> _content(List<LedgerEntry> ledger) {
     final l10n = AppLocalizations.of(context);
+    // A clubbed group shows as its anchor; its payments show on its page.
+    final entries = withoutClubbedMembers(ledger);
+    final linked = linkedCounts(ledger);
     if (entries.isEmpty) {
       return [
         SliverFillRemaining(
@@ -198,6 +250,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                     key: ValueKey('txn-row-${(row as LedgerEntry).id}'),
                     entry: row,
                     now: now,
+                    linkedCount: linked[row.groupId],
                   );
           },
         ),
@@ -218,22 +271,36 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           onDirection: (d) => _set(direction: () => d),
           onDate: (d) => _set(date: d),
           onUnsure: (v) => _set(unsureOnly: v),
+          onClearLinked: _clearLinked,
         ),
       ),
       if (_filter.query.trim().isEmpty)
         SliverToBoxAdapter(
-          child: _MonthCard(
-            now: now,
-            summary: ref.watch(monthSummaryProvider(istYearMonth(now))).value,
-            reading: ref.watch(settledProvider).value != true,
-            count: [
-              for (final e in entries)
-                if (!e.occurredAt.isBefore(istMonthStartUtc(now)) &&
-                    matchesDirection(e, _filter.direction) &&
-                    (premium || !e.occurredAt.isBefore(cutoff)))
-                  e,
-            ].length,
-          ),
+          child: _filter.narrowsMonth
+              ? _MonthCard(
+                  now: now,
+                  summary: _sliceSummary(visible),
+                  reading: ref.watch(settledProvider).value != true,
+                  count: visible.length,
+                  label: _sliceLabel(l10n),
+                  direction: _filter.direction,
+                )
+              : _MonthCard(
+                  now: now,
+                  summary: ref
+                      .watch(monthSummaryProvider(istYearMonth(now)))
+                      .value,
+                  reading: ref.watch(settledProvider).value != true,
+                  count: [
+                    for (final e in entries)
+                      if (!e.occurredAt.isBefore(istMonthStartUtc(now)) &&
+                          matchesDirection(e, _filter.direction) &&
+                          (premium || !e.occurredAt.isBefore(cutoff)))
+                        e,
+                  ].length,
+                  label: l10n.transactionsMonthTotal,
+                  direction: _filter.direction,
+                ),
         ),
       results,
       SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),
@@ -251,6 +318,7 @@ class _Filters extends StatelessWidget {
     required this.onDirection,
     required this.onDate,
     required this.onUnsure,
+    required this.onClearLinked,
   });
 
   final TextEditingController search;
@@ -261,6 +329,7 @@ class _Filters extends StatelessWidget {
   final ValueChanged<Direction?> onDirection;
   final ValueChanged<DatePreset> onDate;
   final ValueChanged<bool> onUnsure;
+  final VoidCallback onClearLinked;
 
   @override
   Widget build(BuildContext context) {
@@ -309,6 +378,18 @@ class _Filters extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Space.s12),
+        if (filter.hasLinkedPart)
+          Padding(
+            padding: const EdgeInsets.only(
+              left: Space.screen,
+              right: Space.screen,
+              bottom: Space.s8,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _LinkedChip(filter: filter, onClear: onClearLinked),
+            ),
+          ),
         pills([
           FilterPill(
             label: l10n.transactionsDirectionAll,
@@ -362,6 +443,94 @@ class _Filters extends StatelessWidget {
   }
 }
 
+/// The chip that says which chart slice the list shows (a weekday and time,
+/// a date range), with a clear button.
+class _LinkedChip extends StatelessWidget {
+  const _LinkedChip({required this.filter, required this.onClear});
+
+  final TransactionFilter filter;
+  final VoidCallback onClear;
+
+  String _label(AppLocalizations l10n, String locale) {
+    final weekday = filter.weekday;
+    final band = filter.band;
+    final start =
+        HabitsTokens.firstBandHour + (band ?? 0) * HabitsTokens.bandHours;
+    final parts = <String>[
+      [
+        if (weekday != null) weekdayName(weekday, locale, full: true),
+        if (band != null)
+          formatHourRange(
+            start % Duration.hoursPerDay,
+            (start + HabitsTokens.bandHours) % Duration.hoursPerDay,
+          ),
+      ].join(' '),
+    ];
+    final from = filter.from;
+    final to = filter.to;
+    if (from != null || to != null) {
+      final fmt = DateFormat.MMMd(locale);
+      parts.add(
+        l10n.transactionsRangeChip(
+          from == null ? '…' : fmt.format(from),
+          to == null ? '…' : fmt.format(to),
+        ),
+      );
+    }
+    return parts.where((p) => p.isNotEmpty).join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final label = _label(l10n, Localizations.localeOf(context).toString());
+    return Semantics(
+      button: true,
+      excludeSemantics: true,
+      label: l10n.transactionsClearChip(label),
+      child: InkWell(
+        key: const ValueKey('transactions-linked-chip'),
+        onTap: onClear,
+        borderRadius: BorderRadius.circular(Radii.pill),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.minTarget),
+          child: Center(
+            widthFactor: 1,
+            child: FincyCard(
+              radius: Radii.pill,
+              selected: true,
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.s16,
+                vertical: Space.s8,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.labelLarge!.copyWith(color: colors.text),
+                    ),
+                  ),
+                  const SizedBox(width: Space.s8),
+                  Icon(
+                    Icons.close_rounded,
+                    size: Space.s16,
+                    color: colors.text2,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The day label over a group of rows (prototype `.dayh`).
 class _DayHeader extends StatelessWidget {
   const _DayHeader({required this.label});
@@ -392,6 +561,8 @@ class _MonthCard extends StatelessWidget {
     required this.summary,
     required this.reading,
     required this.count,
+    required this.label,
+    required this.direction,
   });
 
   final DateTime now;
@@ -404,6 +575,12 @@ class _MonthCard extends StatelessWidget {
   final bool reading;
   final int count;
 
+  /// What the figure counts: "Month total" or a filter's "Spent 1-7 Dec".
+  final String label;
+
+  /// Received view: the figure is what came in, and there is no "in" pill.
+  final Direction? direction;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -415,6 +592,7 @@ class _MonthCard extends StatelessWidget {
     final month = DateFormat.MMM(locale).format(ist);
     final waiting = reading || summary?.settled == false;
     final s = waiting ? null : summary;
+    final received = direction == Direction.credit;
     return Padding(
       padding: const EdgeInsets.only(
         left: Space.screen,
@@ -453,7 +631,7 @@ class _MonthCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l10n.transactionsMonthTotal,
+                    label,
                     style: text.bodySmall!.copyWith(color: colors.text2),
                   ),
                   const SizedBox(height: Space.s4),
@@ -466,8 +644,8 @@ class _MonthCard extends StatelessWidget {
                     Text('—', style: text.headlineMedium)
                   else
                     AmountText(
-                      s.spend,
-                      sign: AmountSign.spend,
+                      received ? s.income : s.spend,
+                      sign: received ? AmountSign.income : AmountSign.spend,
                       size: AmountSize.large,
                       alignment: AlignmentDirectional.centerStart,
                     ),
@@ -476,7 +654,7 @@ class _MonthCard extends StatelessWidget {
                     spacing: Space.s8,
                     runSpacing: Space.s8,
                     children: [
-                      if (s != null && s.income.value > 0)
+                      if (s != null && !received && s.income.value > 0)
                         _InPill(
                           label: l10n.transactionsMonthIn(
                             formatRupees(s.income, sign: AmountSign.income),

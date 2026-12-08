@@ -7,7 +7,7 @@ import '../../l10n/gen/app_localizations.dart';
 import 'pattern_label.dart';
 
 /// What a transaction is, as a row shows it (#101).
-enum TxnKind { spend, received, selfTransfer, cardBill, check }
+enum TxnKind { spend, received, selfTransfer, cardBill, check, linked }
 
 /// The words for a [PayeeLabel], from the app's own strings.
 String payeeLabelString(PayeeLabel label, AppLocalizations l10n) {
@@ -44,18 +44,34 @@ extension EntryDisplay on LedgerEntry {
       payeeLabelString(payeeLabel, l10n);
 
   /// The row's type (#101): decides its colour, tile and amount.
-  TxnKind get txnKind => switch (ledgerClass) {
-    LedgerClass.spend => TxnKind.spend,
-    LedgerClass.income => TxnKind.received,
-    LedgerClass.needsReview => TxnKind.check,
-    LedgerClass.transfer =>
-      transfer == TransferKind.cardBill
-          ? TxnKind.cardBill
-          : TxnKind.selfTransfer,
-  };
+  TxnKind get txnKind {
+    // The anchor of a clubbed group carries the net and takes the group's kind
+    // whatever its class (#105).
+    if (isClubbedAnchor) return TxnKind.linked;
+    return switch (ledgerClass) {
+      LedgerClass.spend => TxnKind.spend,
+      LedgerClass.income => TxnKind.received,
+      LedgerClass.needsReview => TxnKind.check,
+      LedgerClass.grouped => TxnKind.linked,
+      LedgerClass.transfer =>
+        transfer == TransferKind.cardBill
+            ? TxnKind.cardBill
+            : TxnKind.selfTransfer,
+    };
+  }
+
+  /// The one row that stands for a clubbed group in every list (#105).
+  bool get isClubbedAnchor =>
+      groupStatus == GroupStatus.clubbed && groupRole == GroupRole.anchor;
+
+  /// A payment folded into a clubbed group: it shows only on the group page.
+  bool get isClubbedMember =>
+      groupStatus == GroupStatus.clubbed && groupRole == GroupRole.member;
 
   /// The coloured word on a row: the category for a spend, else the type.
-  String typeLabel(AppLocalizations l10n) {
+  ///
+  /// A linked group says how many payments it holds when [linkedCount] is known.
+  String typeLabel(AppLocalizations l10n, {int? linkedCount}) {
     final name = categoryLabel(l10n, category);
     return switch (txnKind) {
       TxnKind.spend =>
@@ -67,13 +83,19 @@ extension EntryDisplay on LedgerEntry {
       TxnKind.received => l10n.txnTypeReceived,
       TxnKind.selfTransfer || TxnKind.cardBill => transferLabel(l10n),
       TxnKind.check => l10n.txnTypeCheck,
+      TxnKind.linked =>
+        linkedCount == null
+            ? l10n.txnTypeLinkedPlain
+            : l10n.txnTypeLinked(linkedCount),
     };
   }
 
   AmountSign get sign => switch (ledgerClass) {
     LedgerClass.spend => AmountSign.spend,
     LedgerClass.income => AmountSign.income,
-    LedgerClass.needsReview || LedgerClass.transfer => AmountSign.none,
+    LedgerClass.needsReview ||
+    LedgerClass.transfer ||
+    LedgerClass.grouped => AmountSign.none,
   };
 
   /// Typed in by the user rather than read from a message.

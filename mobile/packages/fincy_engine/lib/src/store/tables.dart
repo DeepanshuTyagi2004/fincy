@@ -4,6 +4,11 @@ import 'package:drift/drift.dart';
 @TableIndex(name: 'source_events_inbox_id', columns: {#inboxId})
 @TableIndex(name: 'source_events_fingerprint', columns: {#fingerprint})
 @TableIndex(name: 'source_events_reference', columns: {#reference})
+@TableIndex(
+  name: 'source_events_channel_external',
+  columns: {#channel, #externalId},
+  unique: true,
+)
 class SourceEvents extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get sender => text()();
@@ -27,6 +32,12 @@ class SourceEvents extends Table {
   TextColumn get upiId => text().nullable()();
   TextColumn get reference => text().nullable()();
   TextColumn get method => text().nullable()();
+
+  /// `Channel.name`: where the message came from.
+  TextColumn get channel => text().withDefault(const Constant('sms'))();
+
+  /// The Gmail message id or notification key; null for SMS.
+  TextColumn get externalId => text().nullable()();
 }
 
 @DataClassName('TxnRow')
@@ -110,6 +121,20 @@ class TxnClassification extends Table {
   IntColumn get linkedTxnId => integer().nullable()();
   BoolColumn get unsure => boolean()();
 
+  /// The linked-payment group the row belongs to, while it is suggested or
+  /// clubbed.
+  IntColumn get groupId => integer().nullable()();
+
+  /// `anchor` or `member`, only once the group is clubbed.
+  TextColumn get groupRole => text().nullable()();
+
+  /// The net of a clubbed group, on its anchor row. Null: the row's own
+  /// amount counts.
+  IntColumn get effectiveAmountPaise => integer().nullable()();
+
+  /// `Direction.name` of the net; null: the row's own direction.
+  TextColumn get effectiveDirection => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {txnId};
 }
@@ -169,4 +194,39 @@ class TipDismissals extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+/// A bank sender address the user added for email. [bankId] is the bundled
+/// bank it belongs to, or null when it is just a sender.
+@DataClassName('EmailSenderRow')
+class EmailSenders extends Table {
+  TextColumn get address => text()();
+  TextColumn get bankId => text().nullable()();
+  DateTimeColumn get addedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {address};
+}
+
+/// A set of payments with one counterparty the user may club into one.
+/// [memberKey] is the sorted member ids joined by commas; [status] is
+/// `suggested`, `clubbed` or `separate`. Only `classifyAll` creates a row;
+/// only the user's choice changes [status].
+@DataClassName('GroupRow')
+@TableIndex(name: 'txn_groups_member_key', columns: {#memberKey}, unique: true)
+class TxnGroups extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get memberKey => text()();
+  TextColumn get status => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get decidedAt => dateTime().nullable()();
+}
+
+/// The transactions of one group.
+class TxnGroupMembers extends Table {
+  IntColumn get groupId => integer()();
+  IntColumn get txnId => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {groupId, txnId};
 }

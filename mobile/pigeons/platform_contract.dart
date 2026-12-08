@@ -81,6 +81,25 @@ class UpiAppMsg {
   Uint8List icon;
 }
 
+/// One payment-app notification the listener queued. Carries text: wrap in
+/// `RawText` on arrival. [key] is the system notification key; [postedAtMillis]
+/// is UTC epoch milliseconds.
+class NotificationMsg {
+  NotificationMsg({
+    required this.key,
+    required this.packageName,
+    required this.title,
+    required this.text,
+    required this.postedAtMillis,
+  });
+
+  String key;
+  String packageName;
+  String title;
+  String text;
+  int postedAtMillis;
+}
+
 @HostApi()
 abstract class FincyHostApi {
   void applyGatePolicy(GatePolicyWireMsg policy);
@@ -123,4 +142,26 @@ abstract class FincyHostApi {
   /// the home-screen widget, the app shortcut or the iOS App Intent;
   /// null otherwise and after it has been read.
   String? consumeLaunchRoute();
+
+  /// Android: whether the user has switched Fincy on under Notification
+  /// access. iOS: always false.
+  bool notificationAccessState();
+
+  /// Android: opens the system Notification access screen. iOS: no-op.
+  void openNotificationAccessSettings();
+
+  /// Android: up to [limit] queued payment-app notifications, oldest first,
+  /// left in the queue until [ackNotifications]. iOS: empty.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  List<NotificationMsg> peekNotifications(int limit);
+
+  /// Android: removes the queued notifications with these keys, once the app
+  /// has ingested them. Unknown keys are ignored. iOS: no-op.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  void ackNotifications(List<String> keys);
+
+  /// Android: empties the notification queue (access switched off, or the
+  /// user's data wiped). iOS: no-op.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  void clearNotifications();
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/splits/pending_people.dart';
+import 'gmail/gmail_link.dart';
 import 'import_controller.dart';
 import 'key_store.dart';
 import 'onboarding_flag.dart';
@@ -16,11 +17,16 @@ class LocalWipeFailed implements Exception {
 }
 
 /// Erases what this phone keeps for the signed-in user: the ledger, budgets
-/// and rules (the engine), pending split people, the entitlement cache and
-/// the first-run flag. A running import is stopped first, or it would insert
-/// again after the wipe. Throws [LocalWipeFailed] when the engine fails.
+/// and rules (the engine), pending split people, the entitlement cache, the
+/// first-run flag, the Gmail link and the notification queue. A running
+/// import is stopped first, or it would insert again after the wipe. Throws
+/// [LocalWipeFailed] when the engine fails.
 Future<void> wipeLocalData(Ref ref) async {
   await ref.read(importControllerProvider.notifier).stop();
+  // Gmail and the notification queue end before the ledger is wiped: a
+  // resume in between would read them into the fresh database.
+  final gmail = await _detachGmail(ref);
+  await _clearNotificationQueue(ref);
   try {
     await ref.read(engineProvider).wipe();
   } on Object {
@@ -31,6 +37,50 @@ Future<void> wipeLocalData(Ref ref) async {
   await ref.read(entitlementControllerProvider.notifier).clear();
   await clearOnboarded(keys);
   await _wipeLegacyPendingSettle(keys);
+  if (gmail != null) await _revokeGmail(ref, gmail);
+}
+
+/// How long a wipe waits for Google or the host before moving on.
+final wipeStepTimeoutProvider = Provider<Duration>(
+  (ref) => const Duration(seconds: 5),
+);
+
+/// Stops a running Gmail sync and forgets the link (no-op when not linked).
+/// Returns the address that was linked. A store that fails does not fail
+/// the wipe: the ledger the sync would write to is wiped next.
+Future<String?> _detachGmail(Ref ref) async {
+  try {
+    return await ref.read(gmailLinkProvider).detach();
+  } on Object {
+    return null;
+  }
+}
+
+/// Best effort, never a screen and time-boxed: a revoke that Google cannot
+/// answer must not hold up or fail sign-out or account deletion. The
+/// unconfirmed revoke is left to the user's Google account page.
+Future<void> _revokeGmail(Ref ref, String email) async {
+  try {
+    await ref
+        .read(gmailLinkProvider)
+        .revokeQuietly(email)
+        .timeout(ref.read(wipeStepTimeoutProvider));
+  } on Object {
+    // Timeout or error: carry on.
+  }
+}
+
+/// Best effort: the queue holds payment-app text, so it is emptied with the
+/// rest, but a host that cannot answer must not fail the wipe.
+Future<void> _clearNotificationQueue(Ref ref) async {
+  try {
+    await ref
+        .read(hostApiProvider)
+        .clearNotifications()
+        .timeout(ref.read(wipeStepTimeoutProvider));
+  } on Object {
+    // The next sync with access off clears it again.
+  }
 }
 
 /// Older builds kept a person's name and amount under `pending_settle` for

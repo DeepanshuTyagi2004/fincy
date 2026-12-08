@@ -1,0 +1,90 @@
+[
+  {
+    "name": "hdfc_balance_update",
+    "from": "alerts@hdfcbank.bank.in",
+    "subject": "View: Account update for your HDFC Bank A/c",
+    "body": "Dear Customer, Greetings from HDFC Bank! The available balance in your account ending XX0682 is Rs. INR 9,569.45 as of 29-NOV-25. The balance in the account does not include the uncleared cheque amount, if any. For real-time balance updates, call us at 1800 270 3333. Thank you for banking with us! Warm Regards, HDFC Bank",
+    "note": "confirmed sample: a balance, not a payment",
+    "receivedAt": "2026-12-08T04:30:00Z"
+  },
+  {
+    "name": "hdfc_emandate_upcoming",
+    "from": "alerts@hdfcbank.bank.in",
+    "subject": "Account update",
+    "body": "There is an upcoming E-mandate (Auto payment) of INR 149.00 for Youtube. Amount will be debited from your HDFC Bank Credit Card ending 1234 on 01/11/2026.",
+    "note": "confirmed sample: a future debit notice",
+    "receivedAt": "2026-12-08T04:30:00Z"
+  },
+  {
+    "name": "hdfc_otp",
+    "from": "alerts@hdfcbank.bank.in",
+    "subject": "OTP for transaction",
+    "body": "482913 is your OTP for a payment of Rs 500.00 on your HDFC Bank Credit Card ending 1234. Do not share it.",
+    "note": "OTP mail (reject signature)",
+    "receivedAt": "2026-12-08T04:30:00Z"
+  },
+  {
+    "name": "hdfc_statement",
+    "from": "emailstatements.cards@hdfcbank.net",
+    "subject": "Your HDFC Bank Credit Card statement",
+    "body": "Your monthly statement for HDFC Bank Credit Card ending 1234 is ready. Total amount due Rs 5,000.00, minimum amount due Rs 250.00, due on 20-12-2026.",
+    "note": "statement (reject signature)",
+    "receivedAt": "2026-12-08T04:30:00Z"
+  },
+  {
+    "name": "hdfc_smartemi",
+    "from": "alerts@hdfcbank.bank.in",
+    "subject": "Convert to SmartEMI",
+    "body": "Your recent transaction of Rs 12,000.00 on HDFC Bank Credit Card ending 1234 is eligible for conversion to SmartEMI. T&C apply.",
+    "note": "SmartEMI offer (reject signature)",
+    "receivedAt": "2026-12-08T04:30:00Z"
+  },
+  {
+    "name": "hdfc_reward_points",
+    "from": "alerts@hdfcbank.bank.in",
+    "subject": "Your reward points",
+    "body": "You earned 250 reward points on your spend of Rs 5,000.00 on HDFC Bank Credit Card ending 1234.",
+    "note": "reward points (reject signature)",
+    "receivedAt": "2026-12-08T04:30:00Z"
+  },
+  {
+    "name": "indusind_declined",
+    "from": "indusind_bank@indusind.com",
+    "subject": "Alert",
+    "body": "The transaction on your IndusInd Bank Credit Card ending 3526 for INR 47,508.00 on 29-11-2026 02:50:44 pm at MERCHANT is Declined.",
+    "note": "declined variant of the approved wording",
+    "receivedAt": "2026-12-08T04:30:00Z"
+  },
+  {
+    "name": "sbicard_si_declined",
+    "from": "onlinesbicard@sbicard.com",
+    "subject": "Standing instruction declined",
+    "body": "Standing Instruction (SI) transaction of USD10.00 on your SBI Credit Card ending 5678 at merchant SAMPLE MERCHANT on date 15-01-26 has been declined basis RBI guidelines.",
+    "note": "likely sample: declined",
+    "receivedAt": "2026-12-08T04:30:00Z"
+  },
+  {
+    "name": "sbicard_forex_not_rupees",
+    "from": "onlinesbicard@sbicard.com",
+    "subject": "Transaction Alert from SBI Card",
+    "body": "This is to inform you that, USD10.00 spent on your SBI Credit Card ending 5678 at SAMPLE MERCHANT on 15/01/26.",
+    "note": "likely sample: a foreign amount is never read as rupees",
+    "receivedAt": "2026-12-08T04:30:00Z"
+  },
+  {
+    "name": "sbicard_promo_lookalike",
+    "from": "onlinesbicard@sbicard.com",
+    "subject": "Get Flipkart e-Voucher on Your SBI Credit Card Spends",
+    "body": "Spend Rs.5000 on your SBI Credit Card XX7345 this month and get a Flipkart e-Voucher. T&C apply.",
+    "note": "wording written from the research note: marketing that names the card",
+    "receivedAt": "2026-12-08T04:30:00Z"
+  },
+  {
+    "name": "axis_failed",
+    "from": "alerts@axis.bank.in",
+    "subject": "Transaction failed",
+    "body": "INR 640.00 debit on your A/c no. XX1111 failed. Any amount debited will be refunded.",
+    "note": "failed debit",
+    "receivedAt": "2026-12-08T04:30:00Z"
+  }
+]

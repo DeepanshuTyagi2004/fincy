@@ -41,7 +41,9 @@ class RecurringLockPreview extends StatelessWidget {
       children: [
         for (var i = 0; i < 3; i++)
           Padding(
-            padding: const EdgeInsets.only(top: PremiumLockTokens.previewRowGap),
+            padding: const EdgeInsets.only(
+              top: PremiumLockTokens.previewRowGap,
+            ),
             child: Row(
               children: [
                 SizedBox.square(

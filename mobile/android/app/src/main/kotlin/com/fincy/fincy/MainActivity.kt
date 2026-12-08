@@ -5,6 +5,7 @@ import com.fincy.fincy.contract.FincyHostApi
 import com.fincy.fincy.gate.IngestGate
 import com.fincy.fincy.inbox.ContentResolverInboxSource
 import com.fincy.fincy.inbox.InboxReader
+import com.fincy.fincy.notify.AndroidNotificationPort
 import com.fincy.fincy.permission.SmsPermissions
 import com.fincy.fincy.scan.AndroidUpiLauncher
 import com.fincy.fincy.scan.LaunchRouteStore
@@ -43,7 +44,7 @@ class MainActivity : FlutterFragmentActivity() {
         val reader = InboxReader(ContentResolverInboxSource(contentResolver), gate)
         FincyHostApi.setUp(
             flutterEngine.dartExecutor.binaryMessenger,
-            ContractHost(gate, reader, permissions, UpiHandoff(AndroidUpiLauncher(this)), launchRoute),
+            ContractHost(gate, reader, permissions, UpiHandoff(AndroidUpiLauncher(this)), launchRoute, AndroidNotificationPort(this)),
         )
     }
 

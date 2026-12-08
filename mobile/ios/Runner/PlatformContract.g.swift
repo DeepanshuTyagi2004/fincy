@@ -449,6 +449,65 @@ struct UpiAppMsg: Hashable, CustomStringConvertible {
   }
 }
 
+/// One payment-app notification the listener queued. Carries text: wrap in
+/// `RawText` on arrival. [key] is the system notification key; [postedAtMillis]
+/// is UTC epoch milliseconds.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct NotificationMsg: Hashable, CustomStringConvertible {
+  var key: String
+  var packageName: String
+  var title: String
+  var text: String
+  var postedAtMillis: Int64
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> NotificationMsg? {
+    let key = pigeonVar_list[0] as! String
+    let packageName = pigeonVar_list[1] as! String
+    let title = pigeonVar_list[2] as! String
+    let text = pigeonVar_list[3] as! String
+    let postedAtMillis = pigeonVar_list[4] as! Int64
+
+    return NotificationMsg(
+      key: key,
+      packageName: packageName,
+      title: title,
+      text: text,
+      postedAtMillis: postedAtMillis
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      key,
+      packageName,
+      title,
+      text,
+      postedAtMillis,
+    ]
+  }
+  static func == (lhs: NotificationMsg, rhs: NotificationMsg) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return PlatformContractPigeonInternal.deepEquals(lhs.key, rhs.key) && PlatformContractPigeonInternal.deepEquals(lhs.packageName, rhs.packageName) && PlatformContractPigeonInternal.deepEquals(lhs.title, rhs.title) && PlatformContractPigeonInternal.deepEquals(lhs.text, rhs.text) && PlatformContractPigeonInternal.deepEquals(lhs.postedAtMillis, rhs.postedAtMillis)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("NotificationMsg")
+    PlatformContractPigeonInternal.deepHash(value: key, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: packageName, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: title, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: text, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: postedAtMillis, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "NotificationMsg(key: \(String(describing: key)), packageName: \(String(describing: packageName)), title: \(String(describing: title)), text: \(String(describing: text)), postedAtMillis: \(String(describing: postedAtMillis)))"
+  }
+}
+
 private class PlatformContractPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -474,6 +533,8 @@ private class PlatformContractPigeonCodecReader: FlutterStandardReader {
       return SmsBodyMsg.fromList(self.readValue() as! [Any?])
     case 135:
       return UpiAppMsg.fromList(self.readValue() as! [Any?])
+    case 136:
+      return NotificationMsg.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -502,6 +563,9 @@ private class PlatformContractPigeonCodecWriter: FlutterStandardWriter {
       super.writeValue(value.toList())
     } else if let value = value as? UpiAppMsg {
       super.writeByte(135)
+      super.writeValue(value.toList())
+    } else if let value = value as? NotificationMsg {
+      super.writeByte(136)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -552,6 +616,20 @@ protocol FincyHostApi {
   /// the home-screen widget, the app shortcut or the iOS App Intent;
   /// null otherwise and after it has been read.
   func consumeLaunchRoute() throws -> String?
+  /// Android: whether the user has switched Fincy on under Notification
+  /// access. iOS: always false.
+  func notificationAccessState() throws -> Bool
+  /// Android: opens the system Notification access screen. iOS: no-op.
+  func openNotificationAccessSettings() throws
+  /// Android: up to [limit] queued payment-app notifications, oldest first,
+  /// left in the queue until [ackNotifications]. iOS: empty.
+  func peekNotifications(limit: Int64) throws -> [NotificationMsg]
+  /// Android: removes the queued notifications with these keys, once the app
+  /// has ingested them. Unknown keys are ignored. iOS: no-op.
+  func ackNotifications(keys: [String]) throws
+  /// Android: empties the notification queue (access switched off, or the
+  /// user's data wiped). iOS: no-op.
+  func clearNotifications() throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -746,6 +824,90 @@ class FincyHostApiSetup {
       }
     } else {
       consumeLaunchRouteChannel.setMessageHandler(nil)
+    }
+    /// Android: whether the user has switched Fincy on under Notification
+    /// access. iOS: always false.
+    let notificationAccessStateChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.notificationAccessState\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      notificationAccessStateChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.notificationAccessState()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      notificationAccessStateChannel.setMessageHandler(nil)
+    }
+    /// Android: opens the system Notification access screen. iOS: no-op.
+    let openNotificationAccessSettingsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.openNotificationAccessSettings\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      openNotificationAccessSettingsChannel.setMessageHandler { _, reply in
+        do {
+          try api.openNotificationAccessSettings()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      openNotificationAccessSettingsChannel.setMessageHandler(nil)
+    }
+    /// Android: up to [limit] queued payment-app notifications, oldest first,
+    /// left in the queue until [ackNotifications]. iOS: empty.
+    let peekNotificationsChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.peekNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.peekNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      peekNotificationsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let limitArg = args[0] as! Int64
+        do {
+          let result = try api.peekNotifications(limit: limitArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      peekNotificationsChannel.setMessageHandler(nil)
+    }
+    /// Android: removes the queued notifications with these keys, once the app
+    /// has ingested them. Unknown keys are ignored. iOS: no-op.
+    let ackNotificationsChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.ackNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.ackNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      ackNotificationsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let keysArg = args[0] as! [String]
+        do {
+          try api.ackNotifications(keys: keysArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      ackNotificationsChannel.setMessageHandler(nil)
+    }
+    /// Android: empties the notification queue (access switched off, or the
+    /// user's data wiped). iOS: no-op.
+    let clearNotificationsChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.clearNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.clearNotifications\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      clearNotificationsChannel.setMessageHandler { _, reply in
+        do {
+          try api.clearNotifications()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      clearNotificationsChannel.setMessageHandler(nil)
     }
   }
 }

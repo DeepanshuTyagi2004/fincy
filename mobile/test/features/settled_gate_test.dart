@@ -4,7 +4,7 @@ import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/format.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/home/hero_card.dart';
-import 'package:fincy/features/home/week_card.dart';
+import 'package:fincy/features/calendar/month_calendar_card.dart';
 import 'package:fincy/features/transaction/transaction_row.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -69,7 +69,7 @@ void main() {
     final settled = await _open(tester, '/home');
     await _set(tester, settled, false);
     expect(_reading, findsWidgets);
-    expect(find.byType(WeekCard), findsNothing);
+    expect(find.byType(MonthCalendarCard), findsNothing);
     expect(
       find.descendant(
         of: find.byType(HeroCard),
@@ -79,7 +79,7 @@ void main() {
     );
 
     await _set(tester, settled, true);
-    expect(find.byType(WeekCard), findsOneWidget);
+    expect(find.byType(MonthCalendarCard), findsOneWidget);
     expect(find.byType(ReadingState), findsNothing);
     expect(
       find.descendant(
@@ -96,7 +96,7 @@ void main() {
     await _open(tester, '/home');
     await tester.pump(const Duration(seconds: 1));
     expect(_reading, findsWidgets);
-    expect(find.byType(WeekCard), findsNothing);
+    expect(find.byType(MonthCalendarCard), findsNothing);
   });
 
   shellTest('Insights: reading, then the figures', (tester) async {

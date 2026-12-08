@@ -3,15 +3,16 @@ import 'dart:async';
 import 'package:fincy/app/format.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/providers.dart';
-import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/shell/fincy_nav_bar.dart';
 import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
 import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
 import 'package:fincy/features/home/home_header.dart';
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/features/calendar/calendar_page.dart';
 import 'package:fincy/features/home/hero_card.dart';
-import 'package:fincy/features/home/week_card.dart';
+import 'package:fincy/features/calendar/calendar_providers.dart';
+import 'package:fincy/features/calendar/month_calendar_card.dart';
 import 'package:fincy/widgets/fluted_hero.dart';
 import 'package:fincy/features/home/recent_list.dart';
 import 'package:fincy/features/transaction/transaction_row.dart';
@@ -22,8 +23,6 @@ import 'package:fincy/widgets/pill.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart'
-    show AsyncData, AsyncError, AsyncLoading;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -402,22 +401,25 @@ void main() {
       expect(find.byType(AddExpensePage), findsOneWidget);
     });
 
-    shellTest('the week card shows its title and the week total', (
+    shellTest('the calendar card shows the month and its spend', (
       tester,
     ) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
       expect(
         find.descendant(
-          of: find.byType(WeekCard),
-          matching: find.text('This week'),
+          of: find.byType(MonthCalendarCard),
+          matching: find.text('December'),
         ),
         findsOneWidget,
       );
+      final month = (await tester.runAsync(
+        () => engine.monthSummary(2026, 12),
+      ))!;
       expect(
         find.descendant(
-          of: find.byType(WeekCard),
-          matching: find.text('₹1,619', findRichText: true),
+          of: find.byType(MonthCalendarCard),
+          matching: find.text(formatRupees(month.spend), findRichText: true),
         ),
         findsOneWidget,
       );
@@ -469,101 +471,46 @@ void main() {
     });
   });
 
-  group('this week', () {
-    shellTest('lights today and names the busiest day', (tester) async {
+  group('this month', () {
+    shellTest('shows the month with a labelled day grid', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
-      expect(find.text('This week'), findsOneWidget);
-      // Mon 12,000 and Tue 1,49,900 paise.
-      expect(find.text('₹1,619', findRichText: true), findsOneWidget);
       expect(
-        find.textContaining('Tuesday was your biggest day'),
+        find.descendant(
+          of: find.byType(MonthCalendarCard),
+          matching: find.text('December'),
+        ),
         findsOneWidget,
       );
-      final colors = FincyColors.dark;
-      Color? chip(int i) =>
-          ((tester.widget<DecoratedBox>(
-                    find
-                        .descendant(
-                          of: find.byKey(ValueKey('week-day-$i')),
-                          matching: find.byType(DecoratedBox),
-                        )
-                        .first,
-                  )).decoration
-                  as BoxDecoration)
-              .color;
-      expect(chip(2), colors.text, reason: 'Wednesday is today');
-      for (final i in [0, 1, 3, 4, 5, 6]) {
-        expect(chip(i), isNull, reason: 'day $i');
-      }
       for (final day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
         expect(find.text(day), findsOneWidget);
       }
     });
 
-    shellTest('each day column is centred over its own label', (tester) async {
-      final engine = await openEngine(tester, messages: sampleMessages);
-      await pumpApp(tester, engine);
-      final columns = find.descendant(
-        of: find.byType(WeekCard),
-        matching: find.byKey(const ValueKey('week-dots-0-0')),
-      );
-      expect(columns, findsOneWidget);
-      for (var i = 0; i < 7; i++) {
-        final label = tester.getCenter(find.byKey(ValueKey('week-day-$i')));
-        expect(
-          tester.getCenter(find.byKey(ValueKey('week-dots-$i-0'))).dx,
-          closeTo(label.dx, 0.5),
-          reason: 'day $i',
-        );
-      }
-    });
-
-    shellTest('a Sunday-night IST spend belongs to the week that ends', (
+    shellTest('tapping the card opens the calendar on this month', (
       tester,
     ) async {
-      final engine = await openEngine(tester);
-      // 23:30 IST Sun 6 Dec (18:00 UTC) is last week; 00:30 IST Mon 7 Dec
-      // (19:00 UTC Sun) is this one.
-      await pumpApp(
-        tester,
-        engine,
-        now: DateTime.utc(2026, 12, 7, 6),
-        overrides: [
-          ledgerOf([
-            entry(id: 1, paise: 10000, at: DateTime.utc(2026, 12, 6, 18)),
-            entry(id: 2, paise: 20000, at: DateTime.utc(2026, 12, 6, 19)),
-          ]),
-        ],
-      );
-      // The week total and Monday's label above its column.
-      expect(find.text('₹200', findRichText: true), findsNWidgets(2));
-      expect(
-        find.textContaining('Monday was your biggest day'),
-        findsOneWidget,
-      );
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      await tester.tap(find.byType(MonthCalendarCard));
+      await tester.pumpAndSettle();
+      expect(find.byType(CalendarPage), findsOneWidget);
+      expect(find.text('December 2026'), findsOneWidget);
     });
 
-    shellTest('says so when nothing was spent this week', (tester) async {
-      final engine = await openEngine(tester);
-      await pumpApp(
-        tester,
-        engine,
-        overrides: [
-          ledgerOf([entry(at: DateTime.utc(2026, 12, 1))]),
-        ],
-      );
-      expect(find.text('Nothing spent this week yet'), findsOneWidget);
-    });
-
-    shellTest('the chart carries the summary for screen readers', (
+    shellTest('the card carries the summary for screen readers', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine);
+      final month = (await tester.runAsync(
+        () => engine.monthSummary(2026, 12),
+      ))!;
       expect(
-        find.bySemanticsLabel(RegExp('Tuesday ₹1,499, Wednesday')),
+        find.bySemanticsLabel(
+          'December, ${formatRupees(month.spend)} spent. Opens the calendar',
+        ),
         findsOneWidget,
       );
       handle.dispose();
@@ -702,57 +649,49 @@ void main() {
       expect(find.text('Loading your transactions'), findsOneWidget);
     });
 
-    shellTest('the week card waits in a card of its own', (tester) async {
+    shellTest('the calendar card waits in a card of its own', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(
         tester,
         engine,
         reducedMotion: true,
-        overrides: [weekSpendProvider.overrideWithValue(const AsyncLoading())],
+        overrides: [
+          monthSpendProvider.overrideWith(
+            (ref, m) => Completer<Map<int, Paise>>().future,
+          ),
+        ],
       );
       expect(find.text('Loading your transactions'), findsOneWidget);
-      expect(find.byType(WeekCard), findsNothing);
+      expect(find.byType(MonthCalendarCard), findsNothing);
     });
 
-    shellTest('a failed week offers a retry that reads the ledger again', (
+    shellTest('a failed month offers a retry that reads the ledger again', (
       tester,
     ) async {
       final engine = await openEngine(tester, messages: sampleMessages);
-      var calls = 0;
+      var failing = true;
       await pumpApp(
         tester,
         engine,
         size: _tall,
         overrides: [
-          weekSpendProvider.overrideWith((ref) {
+          monthSpendProvider.overrideWith((ref, m) {
             ref.watch(ledgerProvider);
-            return calls++ == 0
-                ? AsyncError<WeekSpend>(StateError('boom'), StackTrace.empty)
-                : const AsyncData<WeekSpend>((
-                    perDay: [
-                      Paise(0),
-                      Paise(0),
-                      Paise(0),
-                      Paise(0),
-                      Paise(0),
-                      Paise(0),
-                      Paise(0),
-                    ],
-                    todayIndex: 1,
-                    lastWeekSoFar: Paise(0),
-                    peakPayees: <String>[],
-                  ));
+            return failing
+                ? Future<Map<int, Paise>>.error(StateError('boom'))
+                : Future.value(const <int, Paise>{});
           }),
         ],
       );
       expect(find.text('Could not load your transactions'), findsOneWidget);
-      expect(find.byType(WeekCard), findsNothing);
+      expect(find.byType(MonthCalendarCard), findsNothing);
       await tester.ensureVisible(find.text('Try again'));
       await tester.pumpAndSettle();
+      failing = false;
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('Could not load your transactions'), findsNothing);
-      expect(find.byType(WeekCard), findsOneWidget);
+      expect(find.byType(MonthCalendarCard), findsOneWidget);
     });
 
     shellTest('empty on Android without SMS access offers to allow it', (
@@ -949,7 +888,7 @@ void main() {
           );
           expect(find.byType(HomeHeader), findsOneWidget);
           expect(find.byType(HeroCard), findsOneWidget);
-          expect(find.byType(WeekCard), findsOneWidget);
+          expect(find.byType(MonthCalendarCard), findsOneWidget);
           expect(find.text('Spent in December'), findsOneWidget);
           expect(_money(const Paise(0)), findsOneWidget);
           expect(find.text(c.text), findsOneWidget);
@@ -1108,7 +1047,7 @@ void main() {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, dark: false);
       expect(find.text('Spent in December'), findsOneWidget);
-      expect(find.text('This week'), findsOneWidget);
+      expect(find.text('December'), findsOneWidget);
       expect(find.text('Recent'), findsOneWidget);
     });
   });

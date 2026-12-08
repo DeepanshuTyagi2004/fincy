@@ -14,6 +14,7 @@ import '../../app/theme/rings_tokens.dart';
 import '../../app/theme/save_more_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/chart_tap.dart';
 import '../../widgets/dot_arc.dart';
 import '../../widgets/dot_digits.dart';
 import '../../widgets/fincy_button.dart';
@@ -183,7 +184,14 @@ class _Hero extends StatelessWidget {
           ),
           if (now != null && reach != null) ...[
             const SizedBox(height: Space.s16),
-            _Gauge(now: now, reach: reach, tipCount: report.tips.length),
+            _Gauge(
+              now: now,
+              reach: reach,
+              tipCount: report.tips.length,
+              evidenceIds: {
+                for (final t in report.tips) ...t.evidenceTxnIds,
+              }.toList(),
+            ),
           ],
         ],
       ),
@@ -197,7 +205,11 @@ class _Gauge extends StatelessWidget {
     required this.now,
     required this.reach,
     required this.tipCount,
+    required this.evidenceIds,
   });
+
+  /// Every payment behind the tips, for the tap (#106).
+  final List<int> evidenceIds;
 
   final int now;
   final int reach;
@@ -217,9 +229,10 @@ class _Gauge extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Row(
       children: [
-        Semantics(
+        ChartTap(
           label: l10n.saveGaugeSemantics(now, reach),
-          excludeSemantics: true,
+          hint: l10n.chartOpensPayments,
+          onTap: (_, _) => context.push(Routes.savePaymentsOf(evidenceIds)),
           child: Stack(
             alignment: Alignment.center,
             children: [

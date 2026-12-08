@@ -83,10 +83,16 @@ final class TopSpend {
     required this.total,
     required this.count,
     required this.latestTxnId,
+    this.merchantId,
+    this.merchantColor,
   });
 
   final String payee;
   final String? merchantName;
+
+  /// The merchant's id and brand colour (ARGB), for its logo and tile.
+  final String? merchantId;
+  final int? merchantColor;
   final String category;
   final Paise total;
   final int count;
@@ -160,20 +166,21 @@ PeriodSummary summarizePeriod(
     }
     if (!_matches(txn, cls, filters)) continue;
     count++;
+    final amount = effectiveAmountOf(txn, cls);
     if (ledgerClass == LedgerClass.income) {
-      income += txn.amountPaise;
+      income += amount;
       continue;
     }
-    spend += txn.amountPaise;
+    spend += amount;
     final category = cls?.category ?? defaultCategory;
-    byCategory[category] = (byCategory[category] ?? 0) + txn.amountPaise;
+    byCategory[category] = (byCategory[category] ?? 0) + amount;
     final wall = _ist(txn.occurredAt);
     final index = DateTime.utc(
       wall.year,
       wall.month,
       wall.day,
     ).difference(firstDay).inDays;
-    byDay[index] += txn.amountPaise;
+    byDay[index] += amount;
   }
   return PeriodSummary(
     spend: Paise(spend),
@@ -204,6 +211,7 @@ List<TopSpend> summarizeTopSpends(
   List<PeriodRow> rows, {
   required Set<int> excluded,
   required String? Function(String merchantId) merchantName,
+  required int? Function(String merchantId) merchantColor,
   required int limit,
 }) {
   final groups = <String, _Group>{};
@@ -232,6 +240,10 @@ List<TopSpend> summarizeTopSpends(
         total: Paise(g.total),
         count: g.count,
         latestTxnId: g.latestId,
+        merchantId: g.merchantId,
+        merchantColor: g.merchantId == null
+            ? null
+            : merchantColor(g.merchantId!),
       ),
   ];
 }
@@ -248,7 +260,7 @@ final class _Group {
   DateTime? _latest;
 
   void add(TxnRow txn, ClassRow? cls, String name) {
-    total += txn.amountPaise;
+    total += effectiveAmountOf(txn, cls);
     count++;
     final at = txn.occurredAt;
     final newer =
@@ -275,11 +287,31 @@ List<List<Paise>> summarizeHeatmap(
     if (_countedClass(txn, cls, excluded) != LedgerClass.spend) continue;
     final wall = _ist(txn.occurredAt);
     final band = ((wall.hour - 6) % 24) ~/ 2;
-    cells[wall.weekday - 1][band] += txn.amountPaise;
+    cells[wall.weekday - 1][band] += effectiveAmountOf(txn, cls);
   }
   return [
     for (final row in cells) [for (final v in row) Paise(v)],
   ];
+}
+
+/// Spend per IST day, keyed by that day's first instant (IST midnight as a UTC
+/// instant). Days with no spend are absent. Effective spend rows only.
+Map<DateTime, Paise> summarizeDailySpend(
+  List<PeriodRow> rows, {
+  required Set<int> excluded,
+}) {
+  final days = <DateTime, int>{};
+  for (final (txn, cls) in rows) {
+    if (_countedClass(txn, cls, excluded) != LedgerClass.spend) continue;
+    final wall = _ist(txn.occurredAt);
+    final key = DateTime.utc(
+      wall.year,
+      wall.month,
+      wall.day,
+    ).subtract(_istOffset);
+    days[key] = (days[key] ?? 0) + effectiveAmountOf(txn, cls);
+  }
+  return {for (final e in days.entries) e.key: Paise(e.value)};
 }
 
 /// Day 1 to today's day of the previous IST month, for "same days last

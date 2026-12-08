@@ -1,9 +1,24 @@
 import 'package:fincy_engine/fincy_engine.dart';
 
 import '../../app/format.dart';
+import '../../app/routes.dart';
 
 /// UTC bounds of a period; [toUtc] is exclusive.
 typedef PeriodRange = ({DateTime fromUtc, DateTime toUtc});
+
+/// The transactions list for [range] (#106): its IST days, spend only,
+/// optionally one [category]. [PeriodRange.toUtc] is exclusive, so the last
+/// day shown is the one a minute before it.
+String periodListRoute(PeriodRange range, {String? category}) {
+  final from = istNow(range.fromUtc);
+  final to = istNow(range.toUtc.subtract(const Duration(minutes: 1)));
+  return Routes.transactionsFiltered(
+    from: DateTime.utc(from.year, from.month, from.day),
+    to: DateTime.utc(to.year, to.month, to.day),
+    category: category,
+    spentOnly: true,
+  );
+}
 
 /// What the current period is set against. The first two are free (#66); the
 /// rest need older data or a custom range and are Premium (#97).

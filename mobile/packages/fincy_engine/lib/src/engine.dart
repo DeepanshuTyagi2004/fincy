@@ -12,6 +12,9 @@ import 'domain/money.dart';
 import 'domain/payee_label.dart';
 import 'domain/time.dart';
 import 'domain/transaction.dart';
+import 'ingest/channel.dart';
+import 'ingest/incoming_email.dart';
+import 'ingest/incoming_notification.dart';
 import 'ingest/incoming_sms.dart';
 import 'insights/period.dart';
 import 'insights/salary.dart';
@@ -29,6 +32,8 @@ import 'recurring/recurring.dart';
 import 'rules/rules.dart' as rules_;
 import 'scan/upi_qr.dart';
 import 'store/database.dart';
+
+final _emailShape = RegExp(r'^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$');
 
 /// The `bank` of an entry the user typed in rather than read from a message.
 const manualBank = 'Manual';
@@ -81,10 +86,18 @@ final class LedgerEntry {
     this.unsure = false,
     this.looksRightConfirmed = false,
     this.excluded = false,
+    this.channels = const {Channel.sms},
+    this.groupId,
+    this.groupStatus,
+    this.groupRole,
   });
 
   final int id;
+
+  /// The amount that counts: for the anchor of a clubbed group, its net.
   final Paise amount;
+
+  /// The direction that counts, like [amount].
   final Direction direction;
 
   /// The effective class: it can be `transfer` although ingest said spend.
@@ -149,6 +162,40 @@ final class LedgerEntry {
   /// The user said this is not a payment. It is in review and out of every
   /// total, and it is not unsure.
   final bool excluded;
+
+  /// Where the messages behind this payment came from.
+  final Set<Channel> channels;
+
+  /// The linked-payment group this payment is in while it is suggested or
+  /// clubbed; null otherwise (also after Keep separate or Unclub).
+  final int? groupId;
+  final GroupStatus? groupStatus;
+
+  /// Anchor or member, once the group is clubbed.
+  final GroupRole? groupRole;
+}
+
+/// Where a payment's group stands; a separate group is not shown, so it has
+/// no value here.
+enum GroupStatus { suggested, clubbed }
+
+/// A set of payments that look like one exchange with one person. [members]
+/// carry their own amounts, oldest first. [net] is credits minus debits as a
+/// positive amount, [netDirection] its side (`unknown` when it nets to zero).
+final class LinkSuggestion {
+  const LinkSuggestion({
+    required this.id,
+    required this.counterparty,
+    required this.members,
+    required this.net,
+    required this.netDirection,
+  });
+
+  final int id;
+  final String counterparty;
+  final List<LedgerEntry> members;
+  final Paise net;
+  final Direction netDirection;
 }
 
 /// Totals for one IST calendar month. [spend] is a positive amount.
@@ -251,14 +298,47 @@ final class FincyEngine {
   @visibleForTesting
   FincyDatabase get database => _db;
 
-  Future<IngestReport> ingest(List<IncomingSms> messages) async {
+  Future<IngestReport> ingest(List<IncomingSms> messages) => _ingestAll([
+    for (final sms in messages) () => ingestOne(_db, _parser, _key, sms),
+  ]);
+
+  /// Reads bank emails the app fetched. Only transaction facts are kept, never
+  /// the text. A sender that is neither bundled nor added by the user counts
+  /// as non-financial. Without [classify] the rows wait for the classify that
+  /// [endExternalRun] runs once, so a long backfill does not classify the
+  /// whole ledger after every page.
+  Future<IngestReport> ingestEmails(
+    List<IncomingEmail> emails, {
+    bool classify = true,
+  }) async {
+    final senders = {
+      for (final s in await _db.select(_db.emailSenders).get())
+        s.address: s.bankId,
+    };
+    return _ingestAll([
+      for (final e in emails) () => ingestEmail(_db, _parser, _key, e, senders),
+    ], classify: classify);
+  }
+
+  /// Reads payment-app notifications the platform queued. Only packages the
+  /// bundle lists are read.
+  Future<IngestReport> ingestNotifications(
+    List<IncomingNotification> notifications,
+  ) => _ingestAll([
+    for (final n in notifications)
+      () => ingestNotification(_db, _parser, _key, n),
+  ]);
+
+  Future<IngestReport> _ingestAll(
+    List<Future<IngestResult> Function()> steps, {
+    bool classify = true,
+  }) async {
     await _ensureClassified();
     final counts = <IngestResult, int>{};
-    for (final sms in messages) {
-      final result = await ingestOne(_db, _parser, _key, sms);
-      counts.update(result, (n) => n + 1, ifAbsent: () => 1);
+    for (final step in steps) {
+      counts.update(await step(), (n) => n + 1, ifAbsent: () => 1);
     }
-    await reclassify();
+    if (classify) await reclassify();
     return IngestReport(
       parsed: counts[IngestResult.parsed] ?? 0,
       duplicates: counts[IngestResult.duplicate] ?? 0,
@@ -267,6 +347,80 @@ final class FincyEngine {
       unknown: counts[IngestResult.unknown] ?? 0,
     );
   }
+
+  /// Every bank email address to ask the mailbox for: the bundled ones (an
+  /// entry starting with `@` is a whole domain) and the user's, lower-case,
+  /// once each.
+  Future<List<String>> emailSenderQuery() async => {
+    for (final b in _banks) ...b.emailSenders,
+    for (final s in await _db.select(_db.emailSenders).get()) s.address,
+  }.toList();
+
+  /// The addresses the user added, now and whenever they change.
+  Stream<List<String>> watchUserEmailSenders() =>
+      (_db.select(_db.emailSenders)
+            ..orderBy([(s) => OrderingTerm.asc(s.addedAt)]))
+          .watch()
+          .map((rows) => [for (final r in rows) r.address]);
+
+  /// Adds a sender the user wants read. Throws [ArgumentError] unless
+  /// [address] looks like `name@host.tld`. Adding one twice changes nothing.
+  Future<void> addEmailSender(String address) {
+    final value = address.trim().toLowerCase();
+    if (!_emailShape.hasMatch(value)) {
+      throw ArgumentError.value(address, 'address', 'not an email address');
+    }
+    return _db
+        .into(_db.emailSenders)
+        .insert(
+          EmailSendersCompanion.insert(
+            address: value,
+            addedAt: DateTime.now().toUtc(),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
+
+  Future<void> removeEmailSender(String address) => (_db.delete(
+    _db.emailSenders,
+  )..where((s) => s.address.equals(address.trim().toLowerCase()))).go();
+
+  /// Which of the Gmail message [messageIds] were already read (kept, or
+  /// recorded as unknown or rejected), so a rerun does not fetch them again.
+  Future<Set<String>> knownEmailIds(Iterable<String> messageIds) async {
+    final ids = messageIds.toList();
+    if (ids.isEmpty) return {};
+    final rows =
+        await (_db.selectOnly(_db.sourceEvents)
+              ..addColumns([_db.sourceEvents.externalId])
+              ..where(
+                _db.sourceEvents.channel.equals(Channel.email.name) &
+                    _db.sourceEvents.externalId.isIn(ids),
+              ))
+            .get();
+    return {for (final r in rows) r.read(_db.sourceEvents.externalId)!};
+  }
+
+  /// Deletes every transaction whose events all came from email, with those
+  /// events, and returns how many. Email events no surviving transaction
+  /// uses (unknown or rejected ones) go too, so nothing of the mailbox
+  /// stays. What other channels hold stays. Used when the user unlinks Gmail
+  /// and asks for the email-only rows to go.
+  Future<int> deleteEmailOnlyTransactions() async {
+    final removed = await _db.transaction(() async {
+      final ids = await _db.emailOnlyTransactionIds();
+      await _db.deleteTransactions(ids);
+      await _db.deleteUnusedEmailEvents();
+      return ids.length;
+    });
+    await reclassify();
+    return removed;
+  }
+
+  /// Deletes every email event no transaction uses (mail that was read but
+  /// was no payment: its message id and sender address). Used when the user
+  /// unlinks Gmail and keeps the email rows: those keep their own events.
+  Future<void> deleteUnusedEmailEvents() => _db.deleteUnusedEmailEvents();
 
   /// Imports the inbox newest to oldest, resuming from the stored cursor.
   Stream<ImportProgress> backfill(SmsArchive archive, {int pageLimit = 200}) =>
@@ -325,10 +479,36 @@ final class FincyEngine {
     if (!_runChanges.isClosed) _runChanges.add(null);
   }
 
+  /// History reads the app drives itself (the Gmail backfill) now going.
+  int _externalRuns = 0;
+
+  /// Marks a history read the app drives itself (the Gmail backfill) as
+  /// going: [isSettled] is false until the matching [endExternalRun]. Pair
+  /// every call, in a `finally`.
+  void beginExternalRun() {
+    _externalRuns++;
+    _ping();
+  }
+
+  /// Ends a run begun with [beginExternalRun]: classifies once, then the
+  /// run no longer holds the ledger unsettled, even when the classify fails.
+  Future<void> endExternalRun() async {
+    try {
+      await reclassify();
+    } on Object {
+      // The rows stay unclassified: the next read or write classifies them.
+      _classifiedChecked = false;
+      rethrow;
+    } finally {
+      _externalRuns--;
+      _ping();
+    }
+  }
+
   /// True when no history run is in progress and every transaction has a
   /// classification row, so totals read now are the real ones.
   Future<bool> isSettled() async =>
-      !_historyRunning && !await _db.hasUnclassified();
+      !_historyRunning && _externalRuns == 0 && !await _db.hasUnclassified();
 
   /// [isSettled] now, and again on every run start or end and ledger change.
   /// Distinct values only.
@@ -421,46 +601,143 @@ final class FincyEngine {
             _db.userDecisions,
             _db.categoryRules,
             _db.scanIntents,
+            _db.txnEvents,
           },
         )
         .watch()
         .asyncMap((_) async {
-          final resolver = await rules_.loadResolver(_db);
-          final decisions = await _db.select(_db.userDecisions).get();
-          final confirmed = {
-            for (final d in decisions)
-              if (d.kind == decisionLooksRight) d.txnId,
-          };
-          final excluded = {
-            for (final d in decisions)
-              if (d.kind == decisionExclude) d.txnId,
-          };
-          final scans = {
-            for (final s in await _db.select(_db.scanIntents).get())
-              if (s.matchedTxnId != null) s.matchedTxnId!: s,
-          };
           final rows = await _db.classifiedTransactions();
           rows.sort((a, b) {
             final byTime = b.$1.occurredAt.compareTo(a.$1.occurredAt);
             return byTime != 0 ? byTime : b.$1.id.compareTo(a.$1.id);
           });
-          final byId = {for (final (txn, _) in rows) txn.id: txn};
-          return [
-            for (final (txn, cls) in rows)
-              _entryOf(
-                txn,
-                cls,
-                resolver,
-                _merchants,
-                looksRight: confirmed.contains(txn.id),
-                excluded: excluded.contains(txn.id),
-                scan: scans[txn.id],
-                linked: cls?.transferKind == TransferKind.pair.name
-                    ? byId[cls!.linkedTxnId]
-                    : null,
-              ),
-          ];
+          return _entriesOf(rows);
         });
+  }
+
+  /// Entries for [rows], in the order given. [original] shows each payment's
+  /// own amount and direction, as the members of a group do.
+  Future<List<LedgerEntry>> _entriesOf(
+    List<(TxnRow, ClassRow?)> rows, {
+    bool original = false,
+  }) async {
+    final resolver = await rules_.loadResolver(_db);
+    final decisions = await _db.select(_db.userDecisions).get();
+    final confirmed = {
+      for (final d in decisions)
+        if (d.kind == decisionLooksRight) d.txnId,
+    };
+    final excluded = {
+      for (final d in decisions)
+        if (d.kind == decisionExclude) d.txnId,
+    };
+    final scans = {
+      for (final s in await _db.select(_db.scanIntents).get())
+        if (s.matchedTxnId != null) s.matchedTxnId!: s,
+    };
+    final channels = await _db.channelsByTxn();
+    final byId = {for (final (txn, _) in rows) txn.id: txn};
+    return [
+      for (final (txn, cls) in rows)
+        _entryOf(
+          txn,
+          cls,
+          resolver,
+          _merchants,
+          looksRight: confirmed.contains(txn.id),
+          excluded: excluded.contains(txn.id),
+          scan: scans[txn.id],
+          channels: channels[txn.id],
+          original: original,
+          linked: cls?.transferKind == TransferKind.pair.name
+              ? byId[cls!.linkedTxnId]
+              : null,
+        ),
+    ];
+  }
+
+  /// The groups the user has not answered yet, newest first. Emits again
+  /// whenever a group or a payment changes.
+  Stream<List<LinkSuggestion>> watchLinkSuggestions() => _db
+      .customSelect(
+        'SELECT 1',
+        readsFrom: {
+          _db.txnGroups,
+          _db.txnGroupMembers,
+          _db.transactions,
+          _db.txnClassification,
+        },
+      )
+      .watch()
+      .asyncMap((_) async {
+        final groups =
+            await (_db.select(_db.txnGroups)
+                  ..where((g) => g.status.equals(groupSuggested))
+                  ..orderBy([(g) => OrderingTerm.desc(g.id)]))
+                .get();
+        return [for (final g in groups) await _suggestionOf(g.id)];
+      });
+
+  /// One group with its payments, whatever its state; null for an unknown id.
+  Future<LinkSuggestion?> groupDetail(int id) async {
+    final row = await (_db.select(
+      _db.txnGroups,
+    )..where((g) => g.id.equals(id))).getSingleOrNull();
+    return row == null ? null : _suggestionOf(id);
+  }
+
+  Future<LinkSuggestion> _suggestionOf(int id) async {
+    final memberIds = await (_db.select(
+      _db.txnGroupMembers,
+    )..where((m) => m.groupId.equals(id))).map((m) => m.txnId).get();
+    final rows = await _db.classifiedTransactions(
+      where: (t) => t.id.isIn(memberIds),
+    );
+    rows.sort((a, b) {
+      final byTime = a.$1.occurredAt.compareTo(b.$1.occurredAt);
+      return byTime != 0 ? byTime : a.$1.id.compareTo(b.$1.id);
+    });
+    final members = await _entriesOf(rows, original: true);
+    var net = 0;
+    for (final m in members) {
+      net += m.direction == Direction.credit ? m.amount.value : -m.amount.value;
+    }
+    final first = members.first;
+    return LinkSuggestion(
+      id: id,
+      counterparty: first.counterparty ?? first.upiId!,
+      members: members,
+      net: Paise(net.abs()),
+      netDirection: net > 0
+          ? Direction.credit
+          : net < 0
+          ? Direction.debit
+          : Direction.unknown,
+    );
+  }
+
+  /// Counts the group's net once: the earliest payment carries it and the
+  /// rest leave every total. Throws [ArgumentError] for an unknown [id].
+  Future<void> clubGroup(int id) => _answerGroup(id, groupClubbed);
+
+  /// Counts every payment of the group on its own, and never asks about this
+  /// set of payments again. A new payment with the same person is a new set.
+  Future<void> keepSeparate(int id) => _answerGroup(id, groupSeparate);
+
+  /// Undoes a club: every payment counts on its own again, and the group is
+  /// not suggested again.
+  Future<void> unclub(int id) => _answerGroup(id, groupSeparate);
+
+  Future<void> _answerGroup(int id, String status) async {
+    final changed =
+        await (_db.update(_db.txnGroups)..where((g) => g.id.equals(id))).write(
+          TxnGroupsCompanion(
+            status: Value(status),
+            decidedAt: Value(DateTime.now().toUtc()),
+          ),
+        );
+    if (changed == 0) throw ArgumentError.value(id, 'id', 'no such group');
+    await reclassify();
   }
 
   Future<List<budgets_.Budget>> budgets() => budgets_.listBudgets(_db);
@@ -599,7 +876,7 @@ final class FincyEngine {
     var unsure = 0;
     final excluded = await _excludedIds();
     for (final (txn, cls) in rows) {
-      final amount = Paise(txn.amountPaise);
+      final amount = Paise(effectiveAmountOf(txn, cls));
       final ledgerClass = effectiveClassOf(txn, cls);
       final isExcluded = excluded.contains(txn.id);
       if (ledgerClass == LedgerClass.spend) spend += amount;
@@ -662,6 +939,7 @@ final class FincyEngine {
     await _periodRows(fromUtc, toUtc),
     excluded: await _excludedIds(),
     merchantName: (id) => _merchants.byId(id)?.name,
+    merchantColor: (id) => _merchants.byId(id)?.color,
     limit: limit,
   );
 
@@ -670,6 +948,16 @@ final class FincyEngine {
     DateTime fromUtc,
     DateTime toUtc,
   ) async => summarizeHeatmap(
+    await _periodRows(fromUtc, toUtc),
+    excluded: await _excludedIds(),
+  );
+
+  /// Spend per IST day from [fromUtc] to [toUtc] (exclusive), keyed by the
+  /// day's IST midnight as a UTC instant. Days with no spend are absent.
+  Future<Map<DateTime, Paise>> dailySpend(
+    DateTime fromUtc,
+    DateTime toUtc,
+  ) async => summarizeDailySpend(
     await _periodRows(fromUtc, toUtc),
     excluded: await _excludedIds(),
   );
@@ -822,6 +1110,8 @@ LedgerEntry _entryOf(
   required bool excluded,
   ScanRow? scan,
   TxnRow? linked,
+  Set<Channel>? channels,
+  bool original = false,
 }) {
   final ruleCategory = resolver.ruleCategoryOf(
     upiId: row.upiId,
@@ -831,8 +1121,10 @@ LedgerEntry _entryOf(
   final merchant = merchantId == null ? null : merchants.byId(merchantId);
   return LedgerEntry(
     id: row.id,
-    amount: Paise(row.amountPaise),
-    direction: Direction.values.byName(row.direction),
+    amount: Paise(original ? row.amountPaise : effectiveAmountOf(row, cls)),
+    direction: Direction.values.byName(
+      (original ? null : cls?.effectiveDirection) ?? row.direction,
+    ),
     ledgerClass: effectiveClassOf(row, cls),
     // Drift reads DateTime columns back in local time.
     occurredAt: row.occurredAt.toUtc(),
@@ -859,6 +1151,16 @@ LedgerEntry _entryOf(
     unsure: cls?.unsure ?? false,
     looksRightConfirmed: looksRight,
     excluded: excluded,
+    channels: channels ?? const {Channel.sms},
+    groupId: cls?.groupId,
+    groupStatus: cls?.groupId == null
+        ? null
+        : cls!.groupRole == null
+        ? GroupStatus.suggested
+        : GroupStatus.clubbed,
+    groupRole: cls?.groupRole == null
+        ? null
+        : GroupRole.values.byName(cls!.groupRole!),
   );
 }
 

@@ -407,6 +407,74 @@ class UpiAppMsg {
   }
 }
 
+/// One payment-app notification the listener queued. Carries text: wrap in
+/// `RawText` on arrival. [key] is the system notification key; [postedAtMillis]
+/// is UTC epoch milliseconds.
+class NotificationMsg {
+  NotificationMsg({
+    required this.key,
+    required this.packageName,
+    required this.title,
+    required this.text,
+    required this.postedAtMillis,
+  });
+
+  String key;
+
+  String packageName;
+
+  String title;
+
+  String text;
+
+  int postedAtMillis;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      key,
+      packageName,
+      title,
+      text,
+      postedAtMillis,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static NotificationMsg decode(Object result) {
+    result as List<Object?>;
+    return NotificationMsg(
+      key: result[0]! as String,
+      packageName: result[1]! as String,
+      title: result[2]! as String,
+      text: result[3]! as String,
+      postedAtMillis: result[4]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! NotificationMsg || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(key, other.key) && _deepEquals(packageName, other.packageName) && _deepEquals(title, other.title) && _deepEquals(text, other.text) && _deepEquals(postedAtMillis, other.postedAtMillis);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'NotificationMsg(key: $key, packageName: $packageName, title: $title, text: $text, postedAtMillis: $postedAtMillis)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -436,6 +504,9 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is UpiAppMsg) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
+    }    else if (value is NotificationMsg) {
+      buffer.putUint8(136);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -460,6 +531,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return SmsBodyMsg.decode(readValue(buffer)!);
       case 135:
         return UpiAppMsg.decode(readValue(buffer)!);
+      case 136:
+        return NotificationMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -698,5 +771,106 @@ class FincyHostApi {
     )
     ;
     return pigeonVar_replyValue as String?;
+  }
+
+  /// Android: whether the user has switched Fincy on under Notification
+  /// access. iOS: always false.
+  Future<bool> notificationAccessState() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.notificationAccessState$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// Android: opens the system Notification access screen. iOS: no-op.
+  Future<void> openNotificationAccessSettings() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.openNotificationAccessSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Android: up to [limit] queued payment-app notifications, oldest first,
+  /// left in the queue until [ackNotifications]. iOS: empty.
+  Future<List<NotificationMsg>> peekNotifications(int limit) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.peekNotifications$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[limit]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return (pigeonVar_replyValue! as List<Object?>).cast<NotificationMsg>();
+  }
+
+  /// Android: removes the queued notifications with these keys, once the app
+  /// has ingested them. Unknown keys are ignored. iOS: no-op.
+  Future<void> ackNotifications(List<String> keys) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.ackNotifications$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[keys]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Android: empties the notification queue (access switched off, or the
+  /// user's data wiped). iOS: no-op.
+  Future<void> clearNotifications() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.clearNotifications$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }

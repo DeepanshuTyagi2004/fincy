@@ -19,6 +19,22 @@ abstract final class Routes {
   static const splits = '/splits';
   static String txn(int id) => '/txn/$id';
 
+  /// Payments Fincy thinks belong together (#105): the suggestions, and one
+  /// group with its payments.
+  static const linked = '/linked';
+  static const linkedGroup = '/linked/:id';
+  static String linkedGroupOf(int id) => '/linked/$id';
+
+  /// The full-screen month calendar (#106): `?m=YYYY-MM` is the month shown
+  /// and `&d=DD` the day chosen in it. Both are optional.
+  static const calendar = '/calendar';
+  static String calendarOf(int year, int month, {int? day}) {
+    final m = '$year-${month.toString().padLeft(2, '0')}';
+    return day == null
+        ? '$calendar?m=$m'
+        : '$calendar?m=$m&d=${day.toString().padLeft(2, '0')}';
+  }
+
   /// First-run screens that exist since milestone 1.
   static const onboarding = '/onboarding';
   static const onboardingSms = '/onboarding/sms';
@@ -33,8 +49,12 @@ abstract final class Routes {
   static const name = '/name';
   static const swipes = '/swipes';
   static const sms = '/sms';
+  static const email = '/email';
   static const shortcuts = '/shortcuts';
   static const notif = '/notif';
+
+  /// The payment-app notification access disclosure (Android only).
+  static const notifAccess = '/notif-access';
   static const import = '/import';
   static const lock = '/lock';
 
@@ -59,6 +79,36 @@ abstract final class Routes {
 
   /// The all-transactions list filtered to payments Fincy is unsure about.
   static const transactionsUnsure = '/transactions?unsure=1';
+
+  /// The transactions list opened on a chart's own slice (#106). [from] and
+  /// [to] are IST days (both included; only the date counts), [weekday] is 1
+  /// (Monday) to 7, [band] 0 to 11 (two hours each from 06:00 IST), and
+  /// [spentOnly] hides money received.
+  static String transactionsFiltered({
+    DateTime? from,
+    DateTime? to,
+    String? category,
+    int? weekday,
+    int? band,
+    bool spentOnly = false,
+  }) {
+    String day(DateTime d) =>
+        '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+    final query = {
+      if (from != null) 'from': day(from),
+      if (to != null) 'to': day(to),
+      'category': ?category,
+      if (weekday != null) 'weekday': '$weekday',
+      if (band != null) 'band': '$band',
+      if (spentOnly) 'dir': 'spent',
+    };
+    return Uri(
+      path: transactions,
+      queryParameters: query.isEmpty ? null : query,
+    ).toString();
+  }
+
   static const inbox = '/inbox';
   static const group = '/group/:id';
   static String groupOf(String id) => '/group/$id';

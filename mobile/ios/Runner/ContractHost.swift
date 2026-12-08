@@ -41,6 +41,15 @@ final class ContractHost: FincyHostApi {
     return .opened
   }
 
+  /// Notification access is an Android feature: iOS never has it.
+  func notificationAccessState() throws -> Bool { false }
+
+  func openNotificationAccessSettings() throws {}
+
+  func peekNotifications(limit: Int64) throws -> [NotificationMsg] { [] }
+  func ackNotifications(keys: [String]) throws {}
+  func clearNotifications() throws {}
+
   func consumeLaunchRoute() throws -> String? { ScanLaunchFlag.consume() }
 
   /// There is no inbox to read on iOS.

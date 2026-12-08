@@ -4,6 +4,7 @@ import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/insights/habits_page.dart';
 import 'package:fincy/features/insights/insights_providers.dart';
+import 'package:fincy/features/insights/pattern_rows.dart';
 import 'package:fincy/widgets/dot_digits.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -24,14 +25,17 @@ List<List<Paise>> _heat({int friday = 4000}) => [
 HabitsData _data({
   List<List<Paise>>? heat,
   HeatPeak? peak = (weekday: 5, band: 7, category: 'food'),
-  AfterSalary? afterSalary = (
-    firstWeekPercent: 41,
-    weeks: const [Paise(1420000), Paise(910000), Paise(640000), Paise(0)],
-  ),
+  bool salary = true,
 }) => HabitsData(
   heat: heat ?? _heat(),
   peak: peak,
-  afterSalary: afterSalary,
+  afterSalary: salary
+      ? (
+          firstWeekPercent: 41,
+          weeks: const [Paise(1420000), Paise(910000), Paise(640000), Paise(0)],
+          lastCycleStart: DateTime.utc(2026, 11, 30, 20),
+        )
+      : null,
   medianPayment: const Paise(18000),
   peoplePercent: 32,
   biggestDay: (weekday: 6, percent: 31),
@@ -144,7 +148,8 @@ void main() {
       200,
       scrollable: scroll,
     );
-    expect(find.byKey(const ValueKey('habits-yes')), findsNWidgets(5));
+    expect(find.byType(PatternAskCard), findsNWidgets(5));
+    expect(find.byKey(const ValueKey('pattern-yes')), findsNWidgets(5));
 
     await tester.scrollUntilVisible(
       find.text('Saturday'),
@@ -187,18 +192,24 @@ void main() {
     );
 
     // The engine does not know these ids, so answering fails and says so.
-    await tester.tap(find.byKey(const ValueKey('habits-not-this')).first);
+    final notThis = find.byKey(const ValueKey('pattern-not-this')).first;
+    await tester.ensureVisible(notThis);
+    await tester.tap(notThis);
     await tester.pumpAndSettle();
     expect(find.text('Could not save that. Try again.'), findsOneWidget);
 
     // No suggested category: the picker opens first; closing it answers nothing.
-    await tester.tap(find.byKey(const ValueKey('habits-yes')).last);
+    final lastYes = find.byKey(const ValueKey('pattern-yes')).last;
+    await tester.ensureVisible(lastYes);
+    await tester.tap(lastYes);
     await tester.pumpAndSettle();
     expect(find.text('Food'), findsWidgets);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('habits-yes')).first);
+    final firstYes = find.byKey(const ValueKey('pattern-yes')).first;
+    await tester.ensureVisible(firstYes);
+    await tester.tap(firstYes);
     await tester.pumpAndSettle();
     expect(find.text('Could not save that. Try again.'), findsWidgets);
   });
@@ -374,5 +385,6 @@ void main() {
     ])!;
     expect(r.firstWeekPercent, 53);
     expect(r.weeks.map((w) => w.value), [500, 200, 150, 100]);
+    expect(r.lastCycleStart, DateTime.utc(2026, 10));
   });
 }

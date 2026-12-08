@@ -180,12 +180,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeSplit => 'Split';
 
   @override
-  String get weekTitle => 'This week';
-
-  @override
-  String get weekEmpty => 'Nothing spent this week yet';
-
-  @override
   String get recentTitle => 'Recent';
 
   @override
@@ -1372,6 +1366,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionsClearFilters => 'Clear filters';
 
   @override
+  String transactionsRangeChip(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String transactionsClearChip(String filter) {
+    return 'Clear filter $filter';
+  }
+
+  @override
+  String get chartOpensPayments => 'Opens these payments';
+
+  @override
+  String get chartOpensCalendar => 'Opens the calendar';
+
+  @override
   String get transactionsLockedTitle => 'Older transactions';
 
   @override
@@ -1390,6 +1400,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transactionsMonthTotal => 'Month total';
+
+  @override
+  String transactionsSummaryRange(String from, String to) {
+    return '$from-$to';
+  }
+
+  @override
+  String transactionsSummarySlice(String kind, String range) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'spent': 'Spent $range',
+      'received': 'Received $range',
+      'other': 'Matching $range',
+    });
+    return '$_temp0';
+  }
 
   @override
   String transactionsMonthIn(String amount) {
@@ -3057,9 +3082,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get patternStatusOff => 'Turned off';
 
   @override
-  String patternGoesTo(String category) {
-    return 'Goes to $category';
+  String patternTagGoesTo(String category) {
+    return 'Detected · Goes to $category';
   }
+
+  @override
+  String patternTagKind(String kind) {
+    return 'Detected · $kind';
+  }
+
+  @override
+  String patternKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'rides': 'Rides',
+      'regularPayee': 'Regular payee',
+      'recurring': 'Recurring',
+      'foodDelivery': 'Food delivery',
+      'quickCommerce': 'Quick delivery',
+      'other': 'Daily routine',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get patternReadCount => 'Count';
+
+  @override
+  String get patternReadTypical => 'Typical';
+
+  @override
+  String get patternReadAmount => 'Amount';
+
+  @override
+  String get patternReadWindow => 'Window';
+
+  @override
+  String get patternPickCategory => 'Pick category';
+
+  @override
+  String get patternWeekdayInitials => 'MTWTFSS';
 
   @override
   String get patternYes => 'Yes';
@@ -3081,7 +3142,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get patternsGroupHabits => 'Habits';
 
   @override
-  String get patternsViewAll => 'View all';
+  String get patternsViewAll => 'View all ›';
 
   @override
   String patternYesCategory(String category) {
@@ -3823,11 +3884,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get habitsPatternsNone => 'Nothing needs your OK right now.';
 
   @override
-  String habitsYesLabel(String category) {
-    return 'Yes, $category';
-  }
-
-  @override
   String habitsPerWeek(String orders) {
     return '$orders× a week';
   }
@@ -3875,55 +3931,293 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String weekVsLess(int percent) {
-    return '−$percent% vs last week';
+  String get calendarTitle => 'Calendar';
+
+  @override
+  String calendarMonthTitle(String month, String year) {
+    return '$month $year';
   }
 
   @override
-  String weekVsMore(int percent) {
-    return '+$percent% vs last week';
+  String calendarCardLabel(String month, String amount) {
+    return '$month, $amount spent. Opens the calendar';
   }
 
   @override
-  String get weekVsSame => 'Same as last week';
-
-  @override
-  String weekAverage(String amount) {
-    return 'avg $amount';
+  String calendarCardLabelMasked(String month) {
+    return '$month. Opens the calendar';
   }
 
   @override
-  String weekPeak(String day) {
-    return '$day was your biggest day';
+  String get calendarPrevMonth => 'Previous month';
+
+  @override
+  String get calendarNextMonth => 'Next month';
+
+  @override
+  String get calendarNoSpending => 'No spending';
+
+  @override
+  String calendarDayTitle(String weekday, String day, String month) {
+    return '$weekday, $day $month';
   }
 
   @override
-  String weekPeakWith(String day, String payees) {
-    return '$day was your biggest day · $payees';
+  String calendarDaySpent(String date, String amount) {
+    return '$date, $amount spent';
   }
 
   @override
-  String weekPayeesTwo(String first, String second) {
-    return '$first and $second';
+  String calendarDayNone(String date) {
+    return '$date, no spending';
   }
 
   @override
-  String weekDaySpent(String day, String amount) {
-    return '$day $amount';
+  String calendarDayHidden(String date) {
+    return '$date';
   }
 
   @override
-  String weekDayNone(String day) {
-    return '$day nothing';
+  String get notifAccessTitle => 'Read payment notifications';
+
+  @override
+  String get notifAccessReadsHead => 'Reads';
+
+  @override
+  String get notifAccessReads =>
+      'Fincy reads notifications from payment and bank apps, such as Google Pay, PhonePe and Paytm, to catch payments with no SMS.';
+
+  @override
+  String get notifAccessNeverHead => 'Never reads';
+
+  @override
+  String get notifAccessIgnores =>
+      'It ignores all other apps, your chats and one-time passwords (OTPs). It does not read SMS this way.';
+
+  @override
+  String get notifAccessStays =>
+      'The text of notifications never leaves your phone. You can switch this off any time in Android settings.';
+
+  @override
+  String get notifAccessAllow => 'Allow notification access';
+
+  @override
+  String get notifAccessNotNow => 'Not now';
+
+  @override
+  String get notifAccessOpenNote =>
+      'Android opens a settings screen. Switch Fincy on there, then come back.';
+
+  @override
+  String get notifAccessChipPay => 'Payment apps';
+
+  @override
+  String get notifAccessChipBank => 'Bank apps';
+
+  @override
+  String get settingsPaymentNotifications => 'Payment app notifications';
+
+  @override
+  String get settingsPaymentNotificationsOn => 'On';
+
+  @override
+  String get settingsPaymentNotificationsOff => 'Off';
+
+  @override
+  String get settingsPaymentNotificationsIntro =>
+      'Fincy can read notifications from payment and bank apps on this phone, such as Google Pay, PhonePe and your bank, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.';
+
+  @override
+  String get settingsPaymentNotificationsStatusOn =>
+      'Notification access is on';
+
+  @override
+  String get settingsPaymentNotificationsStatusOff =>
+      'Notification access is off';
+
+  @override
+  String get settingsPaymentNotificationsOpen => 'Open Android settings';
+
+  @override
+  String get emailTitle => 'Read bank emails on this phone';
+
+  @override
+  String get emailReadsHead => 'Reads';
+
+  @override
+  String get emailReads =>
+      'Only bank and card alert emails, found by the sender address. Your other mail is never opened.';
+
+  @override
+  String get emailStaysHead => 'Stays here';
+
+  @override
+  String get emailStays =>
+      'Everything is processed on this phone. Only transaction details are kept; the email text never leaves it.';
+
+  @override
+  String get emailUnlinkNote =>
+      'You can unlink Gmail any time in Settings. Google will ask for read-only access to your mail next.';
+
+  @override
+  String get emailLink => 'Link Gmail';
+
+  @override
+  String get emailNotNow => 'Not now';
+
+  @override
+  String get emailCancelled =>
+      'Gmail was not linked. You can try again, or continue without it.';
+
+  @override
+  String get emailFailed => 'Could not link Gmail. Try again.';
+
+  @override
+  String get settingsEmail => 'Email';
+
+  @override
+  String emailLinkedAs(String email) {
+    return 'Linked: $email';
   }
 
   @override
-  String weekDayTodaySpent(String day, String amount) {
-    return '$day $amount so far';
+  String emailLastSync(String when) {
+    return 'Last synced $when';
   }
 
   @override
-  String weekDayTodayNone(String day) {
-    return '$day nothing so far';
+  String get emailNeverSynced => 'Not synced yet';
+
+  @override
+  String emailSyncing(int count) {
+    return 'Reading bank emails: $count so far';
   }
+
+  @override
+  String get emailSyncNow => 'Sync now';
+
+  @override
+  String get emailReconnect => 'Reconnect Gmail';
+
+  @override
+  String get emailReconnectNote =>
+      'Gmail access has ended, so new bank emails are not being read. Reconnect to carry on. Nothing you have is lost.';
+
+  @override
+  String get emailOfflineNote =>
+      'Could not reach Gmail. Fincy tries again the next time you open it.';
+
+  @override
+  String get emailUnreachableNote =>
+      'Gmail can\'t be reached right now. Fincy tries again the next time you open it.';
+
+  @override
+  String get emailUnlinkUnconfirmed =>
+      'Gmail is unlinked on this phone, but Google could not confirm it. Also remove Fincy at myaccount.google.com/permissions.';
+
+  @override
+  String get emailSendersTitle => 'Bank senders';
+
+  @override
+  String get emailSendersNote =>
+      'Fincy reads mail from these senders and the banks it already knows. Add one if your bank is missing.';
+
+  @override
+  String get emailSenderAdd => 'Add a sender';
+
+  @override
+  String get emailSenderAddAction => 'Add';
+
+  @override
+  String get emailSenderInvalid => 'Enter an address like alerts@yourbank.com';
+
+  @override
+  String emailSenderRemove(String address) {
+    return 'Remove $address';
+  }
+
+  @override
+  String get emailSenderNone => 'No senders added.';
+
+  @override
+  String get emailUnlink => 'Unlink Gmail';
+
+  @override
+  String get emailUnlinkTitle => 'Unlink Gmail?';
+
+  @override
+  String get emailUnlinkMessage =>
+      'Fincy stops reading your mail and Google is told to end its access. Transactions already found stay unless you choose to remove them.';
+
+  @override
+  String get emailUnlinkRemove =>
+      'Also remove transactions found only in email';
+
+  @override
+  String get emailUnlinkConfirm => 'Unlink';
+
+  @override
+  String patternGoesTo(String category) {
+    return 'Goes to $category';
+  }
+
+  @override
+  String txnTypeLinked(int count) {
+    return 'Linked · $count payments';
+  }
+
+  @override
+  String get txnTypeLinkedPlain => 'Linked';
+
+  @override
+  String get linkedSettledPrefix => 'Settled · ';
+
+  @override
+  String get linkedChip => 'Linked?';
+
+  @override
+  String get linkedCardTitle => 'These look like one payment';
+
+  @override
+  String get linkedNet => 'Net';
+
+  @override
+  String get linkedClub => 'Club';
+
+  @override
+  String get linkedKeepSeparate => 'Keep separate';
+
+  @override
+  String get linkedUnclub => 'Unclub';
+
+  @override
+  String linkedMore(int count) {
+    return '+$count more';
+  }
+
+  @override
+  String linkedCardSemantics(String payee, int count) {
+    return '$payee, $count payments that look like one';
+  }
+
+  @override
+  String get linkedGroupTitle => 'Linked payments';
+
+  @override
+  String get linkedPaymentsHeader => 'Payments';
+
+  @override
+  String get linkedSuggestedNote => 'Counted on their own until you decide.';
+
+  @override
+  String get linkedClubbedNote => 'Counted once, as the net.';
+
+  @override
+  String get linkedNoSuggestions => 'Nothing to decide right now.';
+
+  @override
+  String get linkedNotFoundTitle => 'Group not found';
+
+  @override
+  String get linkedNotFoundMessage => 'This group of payments is gone.';
 }

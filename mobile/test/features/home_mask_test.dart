@@ -1,7 +1,7 @@
 import 'package:fincy/app/format.dart';
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/features/home/hero_card.dart';
-import 'package:fincy/features/home/week_card.dart';
+import 'package:fincy/features/calendar/month_calendar_card.dart';
 import 'package:fincy/widgets/amount_text.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -32,7 +32,7 @@ void main() {
       expect(find.byType(AmountText), findsWidgets);
     });
 
-    shellTest('on: hero, week card and rows show the mask', (tester) async {
+    shellTest('on: hero, calendar card and rows show the mask', (tester) async {
       await _openHome(tester, hide: true);
       final hero = find.descendant(
         of: find.byType(HeroCard),
@@ -41,13 +41,13 @@ void main() {
       expect(hero, findsOneWidget);
       expect(
         find.descendant(
-          of: find.byType(WeekCard),
+          of: find.byType(MonthCalendarCard),
           matching: find.textContaining(maskedAmount, findRichText: true),
         ),
-        findsNWidgets(2),
+        findsOneWidget,
       );
-      // Every row's amount, the week total, and nothing with a rupee figure is left.
-      expect(_masked(), findsNWidgets(2 + 4 + 1));
+      // The hero, the month total, every row (five), and nothing with a rupee figure is left.
+      expect(_masked(), findsNWidgets(1 + 5 + 1));
       expect(find.textContaining('₹4', findRichText: true), findsNothing);
     });
 
@@ -88,5 +88,24 @@ void main() {
       find.text(formatRupees(const Paise(48600)), findRichText: true),
       findsOneWidget,
     );
+  });
+
+  // A const constructor only counts as covered when it runs non-const, so
+  // build these at run time (the app and other tests only use them const).
+  testWidgets('the mask widgets build with a run-time child', (tester) async {
+    final label = 'amount ${DateTime.now().year}';
+    await pumpFincy(
+      tester,
+      ProviderScope(
+        child: Material(
+          child: AmountMaskScope(
+            child: PeekMask(
+              child: AmountMask(masked: false, child: Text(label)),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text(label), findsOneWidget);
   });
 }

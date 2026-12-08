@@ -1,0 +1,739 @@
+import 'dart:async';
+
+import 'package:fincy/app/gmail/gmail_authorizer.dart';
+import 'package:fincy/app/gmail/gmail_client.dart';
+import 'package:fincy/app/gmail/gmail_link.dart';
+import 'package:fincy/app/gmail/gmail_providers.dart';
+import 'package:fincy/app/gmail/gmail_state.dart';
+import 'package:fincy/app/gmail/gmail_sync.dart';
+import 'package:fincy/app/import_controller.dart';
+import 'package:fincy/app/local_data.dart';
+import 'package:fincy/app/providers.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import '../../support/fake_host_api.dart';
+import '../../support/gmail_fakes.dart';
+import '../../support/memory_key_store.dart';
+import '../../support/shell_harness.dart';
+
+final _now = DateTime.utc(2026, 12, 8, 6);
+
+void main() {
+  late FincyEngine engine;
+  late MemoryKeyStore keys;
+  late FakeGmail gmail;
+  late FakeGmailAuthorizer auth;
+  late ProviderContainer container;
+  late List<Duration> waits;
+
+  ProviderContainer open() {
+    final c = ProviderContainer(
+      overrides: [
+        engineProvider.overrideWithValue(engine),
+        keyStoreProvider.overrideWithValue(keys),
+        nowProvider.overrideWithValue(_now),
+        gmailAuthorizerProvider.overrideWithValue(auth),
+        gmailClientProvider.overrideWithValue(
+          GmailClient(gmail.client, delay: (d) async => waits.add(d)),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    return c;
+  }
+
+  GmailState state() => container.read(gmailStateProvider);
+  GmailSync sync() => container.read(gmailSyncProvider);
+
+  Future<void> linkStore({DateTime? lastSync}) async {
+    final store = container.read(gmailStoreProvider);
+    await store.saveEmail('asha@example.com');
+    if (lastSync != null) await store.saveLastSync(lastSync);
+  }
+
+  setUp(() async {
+    engine = await openMemoryEngine();
+    keys = MemoryKeyStore();
+    gmail = FakeGmail();
+    auth = FakeGmailAuthorizer();
+    waits = [];
+    container = open();
+  });
+  tearDown(() => engine.close());
+
+  Future<List<LedgerEntry>> ledger() => engine.watchLedger().first;
+
+  test('nothing happens while no account is linked', () async {
+    await sync().catchUp();
+    expect(state(), isA<NotLinked>());
+    expect(gmail.requests, isEmpty);
+  });
+
+  test('link stores address and starts backfill', () async {
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    final linked = await container.read(gmailLinkProvider).link();
+    expect(linked, isTrue);
+    expect(
+      await container.read(gmailStoreProvider).email(),
+      'asha@example.com',
+    );
+    await sync().catchUp();
+    expect(state(), isA<Linked>());
+    expect((state() as Linked).lastSync, _now);
+    final rows = await ledger();
+    expect(rows, hasLength(1));
+    expect(rows.single.amount, Paise(49900));
+  });
+
+  test('query contains bundled and user senders and after', () async {
+    await engine.addEmailSender('Rent@Landlord.in');
+    await linkStore();
+    await sync().catchUp();
+    final q = gmail.lists.first.queryParameters['q']!;
+    expect(q, contains('hdfcbank.net'));
+    // A `@domain` entry loses its `@`; an exact address keeps it.
+    expect(q, contains(' OR alerts.sbi.co.in'));
+    expect(q, contains('donotreply.sbiatm@alerts.sbi.co.in'));
+    expect(q, contains('rent@landlord.in'));
+    expect(q, contains(' OR '));
+    final after =
+        _now.subtract(gmailBackfillWindow).millisecondsSinceEpoch ~/ 1000;
+    expect(q, endsWith(' after:$after'));
+  });
+
+  test('long sender list splits queries', () {
+    final senders = [
+      for (var i = 0; i < 30; i++) 'alerts$i@bank-number-$i.example.com',
+    ];
+    final queries = gmailQueries(senders, _now, maxLength: 300);
+    expect(queries.length, greaterThan(1));
+    expect(queries.every((q) => q.length <= 300), isTrue);
+    final all = queries.join(' ');
+    for (final s in senders) {
+      expect(all, contains(s));
+    }
+    expect(gmailQueries(const [], _now), isEmpty);
+  });
+
+  test('a long list sends several list calls and dedupes ids', () async {
+    for (var i = 0; i < 80; i++) {
+      await engine.addEmailSender(
+        'a$i@long-sender-domain-number-$i.example.com',
+      );
+    }
+    await linkStore();
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    await sync().catchUp();
+    expect(gmail.lists.length, greaterThan(1));
+    final gets = gmail.requests.where((u) => u.pathSegments.last == 'm1');
+    expect(gets, hasLength(1));
+  });
+
+  test('backfill reads every page and ingests the mail', () async {
+    for (var i = 0; i < 120; i++) {
+      gmail.add(gmailMessage('m$i', plain: 'Newsletter number $i', at: _now));
+    }
+    await linkStore();
+    final seen = <int>[];
+    container.listen(gmailStateProvider, (_, s) {
+      if (s is Syncing) seen.add(s.fetched);
+    });
+    await sync().catchUp();
+    expect(seen.last, 120);
+    expect(gmail.lists, hasLength(2));
+    expect(gmail.lists.last.queryParameters['pageToken'], isNotNull);
+  });
+
+  test('catch-up resumes from last sync minus a day', () async {
+    final last = DateTime.utc(2026, 12, 6, 12);
+    await linkStore(lastSync: last);
+    await sync().catchUp();
+    final q = gmail.lists.first.queryParameters['q']!;
+    final after = last.subtract(gmailOverlap).millisecondsSinceEpoch ~/ 1000;
+    expect(q, endsWith(' after:$after'));
+    expect((state() as Linked).lastSync, _now);
+    expect(await container.read(gmailStoreProvider).lastSync(), _now);
+  });
+
+  test('revoked token asks to reconnect', () async {
+    final last = DateTime.utc(2026, 12, 6);
+    await linkStore(lastSync: last);
+    auth.token = null;
+    await sync().catchUp();
+    expect(state(), isA<NeedsReconnect>());
+    expect((state() as NeedsReconnect).email, 'asha@example.com');
+    expect(await container.read(gmailStoreProvider).lastSync(), last);
+    expect(gmail.requests, isEmpty);
+  });
+
+  test('a token that opens another mailbox reads nothing', () async {
+    await linkStore();
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    gmail.profile = 'other@example.com';
+    await sync().catchUp();
+    expect(state(), isA<NeedsReconnect>());
+    expect(gmail.lists, isEmpty);
+    expect(await ledger(), isEmpty);
+  });
+
+  test('a profile without an address reads nothing', () async {
+    await linkStore();
+    gmail.profile = null;
+    await sync().catchUp();
+    expect(state(), isA<NeedsReconnect>());
+    expect(gmail.lists, isEmpty);
+  });
+
+  test('the mailbox address is compared without case', () async {
+    await linkStore();
+    gmail.profile = 'ASHA@Example.com';
+    await sync().catchUp();
+    expect(state(), isA<Linked>());
+  });
+
+  test('the mailbox is checked before any list call', () async {
+    await linkStore();
+    await sync().catchUp();
+    expect(gmail.requests.first.path, '/gmail/v1/users/me/profile');
+  });
+
+  group('in the background', () {
+    test('catches up while linked', () async {
+      await linkStore();
+      await sync().catchUpInBackground();
+      expect(auth.tokenRequests, 1);
+      expect(state(), isA<Linked>());
+    });
+
+    test('does not ask Google again once a reconnect is needed', () async {
+      await linkStore();
+      auth.token = null;
+      await sync().catchUpInBackground();
+      expect(state(), isA<NeedsReconnect>());
+      await sync().catchUpInBackground();
+      expect(auth.tokenRequests, 1);
+      // A tap (Sync now, or a new sender) still tries again.
+      await sync().catchUp();
+      expect(auth.tokenRequests, 2);
+    });
+  });
+
+  test('a token Gmail refuses is dropped and asked for once more', () async {
+    await linkStore();
+    auth.token = 'stale';
+    await sync().catchUp();
+    expect(auth.invalidated, ['stale', 'stale']);
+    expect(state(), isA<NeedsReconnect>());
+  });
+
+  test('offline keeps state and retries next open', () async {
+    final last = DateTime.utc(2026, 12, 6);
+    await linkStore(lastSync: last);
+    gmail.override = (_) => throw http.ClientException('offline');
+    await sync().catchUp();
+    expect(state(), isA<Offline>());
+    expect(await container.read(gmailStoreProvider).lastSync(), last);
+    gmail.override = null;
+    await sync().catchUp();
+    expect((state() as Linked).lastSync, _now);
+  });
+
+  test('a token lookup that fails counts as offline', () async {
+    await linkStore();
+    auth.tokenError = StateError('x');
+    await sync().catchUp();
+    expect(state(), isA<Offline>());
+  });
+
+  test('a server error counts as offline', () async {
+    await linkStore();
+    gmail.override = (_) => http.Response('', 500);
+    await sync().catchUp();
+    expect(state(), isA<Offline>());
+  });
+
+  test('429 backs off then stops', () async {
+    final last = DateTime.utc(2026, 12, 6);
+    await linkStore(lastSync: last);
+    gmail.override = (_) => http.Response('', 429);
+    await sync().catchUp();
+    expect(waits, gmailBackoff);
+    expect(state(), isA<Linked>());
+    expect((state() as Linked).lastSync, last);
+    expect(await container.read(gmailStoreProvider).lastSync(), last);
+  });
+
+  test('a store that fails leaves the state alone', () async {
+    final failing = ProviderContainer(
+      overrides: [
+        engineProvider.overrideWithValue(engine),
+        keyStoreProvider.overrideWithValue(_ThrowingKeys()),
+        gmailAuthorizerProvider.overrideWithValue(auth),
+      ],
+    );
+    addTearDown(failing.dispose);
+    await failing.read(gmailSyncProvider).catchUp();
+    expect(failing.read(gmailStateProvider), isA<NotLinked>());
+  });
+
+  test('single-flight: a second start joins the run', () async {
+    await linkStore();
+    final gate = Completer<void>();
+    gmail.override = (u) => null;
+    final held = MockClient((request) async {
+      await gate.future;
+      return http.Response('{}', 200);
+    });
+    final c = ProviderContainer(
+      overrides: [
+        engineProvider.overrideWithValue(engine),
+        keyStoreProvider.overrideWithValue(keys),
+        nowProvider.overrideWithValue(_now),
+        gmailAuthorizerProvider.overrideWithValue(auth),
+        gmailClientProvider.overrideWithValue(GmailClient(held)),
+      ],
+    );
+    addTearDown(c.dispose);
+    final first = c.read(gmailSyncProvider).catchUp();
+    final second = c.read(gmailSyncProvider).catchUp();
+    expect(identical(first, second), isTrue);
+    gate.complete();
+    await first;
+    // A later start runs again.
+    await c.read(gmailSyncProvider).catchUp();
+  });
+
+  test('unlinking mid-run stops it and keeps no sync time', () async {
+    await linkStore();
+    for (var i = 0; i < 3; i++) {
+      gmail.add(gmailMessage('m$i', plain: 'Newsletter $i'));
+    }
+    final run = sync().catchUp();
+    // After the first batch is read the user unlinks.
+    gmail.override = (u) {
+      if (u.pathSegments.last == 'm0') {
+        container.read(gmailStateProvider.notifier).set(const NotLinked());
+        unawaited(container.read(gmailStoreProvider).clear());
+      }
+      return null;
+    };
+    await run;
+    expect(state(), isA<NotLinked>());
+    expect(await container.read(gmailStoreProvider).lastSync(), isNull);
+  });
+
+  test('a rescan during a run is not lost to the old run', () async {
+    await linkStore(lastSync: DateTime.utc(2026, 12, 6));
+    gmail.add(gmailMessage('m1', plain: 'Newsletter'));
+    final gate = Completer<void>();
+    gmail.hold = (u) => u.pathSegments.last == 'messages' && !gate.isCompleted
+        ? gate.future
+        : Future<void>.value();
+    final run = sync().catchUp();
+    await pumpEventQueue();
+    final again = sync().rescan();
+    await pumpEventQueue();
+    gate.complete();
+    await run;
+    await again;
+    expect(gmail.lists, hasLength(2));
+    final whole = _now.subtract(gmailBackfillWindow).millisecondsSinceEpoch;
+    expect(
+      gmail.lists.last.queryParameters['q'],
+      endsWith(' after:${whole ~/ 1000}'),
+    );
+    expect(await container.read(gmailStoreProvider).lastSync(), _now);
+    expect(state(), isA<Linked>());
+  });
+
+  test('unlinking during a run ingests nothing and keeps no state', () async {
+    await linkStore();
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    final gate = Completer<void>();
+    gmail.hold = (u) =>
+        u.pathSegments.last == 'm1' ? gate.future : Future<void>.value();
+    final run = sync().catchUp();
+    await pumpEventQueue();
+    final unlinked = container
+        .read(gmailLinkProvider)
+        .unlink(removeEmailOnly: true);
+    await pumpEventQueue();
+    gate.complete();
+    await unlinked;
+    await run;
+    expect(state(), isA<NotLinked>());
+    expect(await container.read(gmailStoreProvider).email(), isNull);
+    expect(await container.read(gmailStoreProvider).lastSync(), isNull);
+    expect(await ledger(), isEmpty);
+    expect(await engine.knownEmailIds(['m1']), isEmpty);
+  });
+
+  test('wiping local data stops a running sync first', () async {
+    await linkStore();
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    final gate = Completer<void>();
+    gmail.hold = (u) =>
+        u.pathSegments.last == 'm1' ? gate.future : Future<void>.value();
+    final run = sync().catchUp();
+    await pumpEventQueue();
+    final wiped = wipeLocalData(container.read(Provider<Ref>((ref) => ref)));
+    await pumpEventQueue();
+    gate.complete();
+    await wiped;
+    await run;
+    expect(await ledger(), isEmpty);
+    expect(await container.read(gmailStoreProvider).email(), isNull);
+  });
+
+  test('a wipe ends Gmail and empties the queue before the ledger', () async {
+    await engine.ingestEmails([emailOf('m1', debitBody)]);
+    final order = <String>[];
+    Future<String> ledgerNow() async =>
+        (await engine.knownEmailIds(['m1'])).isEmpty ? 'wiped' : 'full';
+    final recording = _RecordingKeys((name) async {
+      if (name == 'gmail_email') order.add('gmail ${await ledgerNow()}');
+    })..values['gmail_email'] = 'asha@example.com'.codeUnits;
+    gmail.hold = (u) async {
+      if (u.host == 'oauth2.googleapis.com') {
+        order.add('revoke ${await ledgerNow()}');
+      }
+    };
+    final c = ProviderContainer(
+      overrides: [
+        engineProvider.overrideWithValue(engine),
+        keyStoreProvider.overrideWithValue(recording),
+        gmailAuthorizerProvider.overrideWithValue(auth),
+        gmailClientProvider.overrideWithValue(GmailClient(gmail.client)),
+        hostApiProvider.overrideWithValue(
+          _RecordingHost(() async => order.add('queue ${await ledgerNow()}')),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    await wipeLocalData(c.read(Provider<Ref>((ref) => ref)));
+    // A resume between the steps finds no link and no queue to read into
+    // the fresh ledger; Google is told last.
+    expect(order, ['gmail full', 'queue full', 'revoke wiped']);
+    expect(c.read(gmailStateProvider), isA<NotLinked>());
+  });
+
+  test('a Gmail store that fails does not fail the wipe', () async {
+    await engine.ingestEmails([emailOf('m1', debitBody)]);
+    final c = ProviderContainer(
+      overrides: [
+        engineProvider.overrideWithValue(engine),
+        keyStoreProvider.overrideWithValue(_NoGmailKeys()),
+        gmailAuthorizerProvider.overrideWithValue(auth),
+        hostApiProvider.overrideWithValue(FakeHostApi()),
+      ],
+    );
+    addTearDown(c.dispose);
+    await wipeLocalData(c.read(Provider<Ref>((ref) => ref)));
+    expect(await engine.knownEmailIds(['m1']), isEmpty);
+    expect(auth.tokenRequests, 0);
+  });
+
+  test('a second run does not fetch mail already read', () async {
+    await linkStore();
+    // Gmail lists 100 ids a page: the first page is read, the second fails.
+    for (var i = 0; i < 101; i++) {
+      gmail.add(
+        gmailMessage(
+          'm$i',
+          plain: debitBody
+              .replaceFirst('499.00', '${100 + i}.00')
+              .replaceFirst('634512345678', '634512345${600 + i}'),
+        ),
+      );
+    }
+    gmail.override = (u) =>
+        u.pathSegments.last == 'm100' ? http.Response('{}', 500) : null;
+    await sync().catchUp();
+    expect(state(), isA<Offline>());
+    expect(await ledger(), hasLength(100));
+
+    gmail.override = null;
+    gmail.requests.clear();
+    await sync().catchUp();
+    final fetched = [
+      for (final u in gmail.requests)
+        if (!{'messages', 'profile'}.contains(u.pathSegments.last))
+          u.pathSegments.last,
+    ];
+    expect(fetched, ['m100']);
+    expect(await ledger(), hasLength(101));
+  });
+
+  test('the first run holds the totals unsettled until it ends', () async {
+    await linkStore();
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    final gate = Completer<void>();
+    gmail.hold = (u) =>
+        u.pathSegments.last == 'm1' ? gate.future : Future<void>.value();
+    final run = sync().catchUp();
+    await pumpEventQueue();
+    expect(await engine.isSettled(), isFalse);
+    gate.complete();
+    await run;
+    expect(await engine.isSettled(), isTrue);
+    expect(await ledger(), hasLength(1));
+  });
+
+  test('a run that fails still ends the unsettled hold', () async {
+    await linkStore();
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    gmail.override = (u) =>
+        u.pathSegments.last == 'm1' ? http.Response('{}', 500) : null;
+    await sync().catchUp();
+    expect(state(), isA<Offline>());
+    expect(await engine.isSettled(), isTrue);
+  });
+
+  test('a catch-up leaves the totals settled', () async {
+    await linkStore(lastSync: DateTime.utc(2026, 12, 6));
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    final gate = Completer<void>();
+    gmail.hold = (u) =>
+        u.pathSegments.last == 'm1' ? gate.future : Future<void>.value();
+    final run = sync().catchUp();
+    await pumpEventQueue();
+    expect(await engine.isSettled(), isTrue);
+    gate.complete();
+    await run;
+    expect(await ledger(), hasLength(1));
+  });
+
+  test('mail is ingested once per list page, not per fetch batch', () async {
+    await linkStore(lastSync: DateTime.utc(2026, 12, 6));
+    for (var i = 0; i < 10; i++) {
+      gmail.add(
+        gmailMessage(
+          'm$i',
+          plain: debitBody
+              .replaceFirst('499.00', '${100 + i}.00')
+              .replaceFirst('634512345678', '63451234567$i'),
+        ),
+      );
+    }
+    final gate = Completer<void>();
+    gmail.hold = (u) =>
+        u.pathSegments.last == 'm9' ? gate.future : Future<void>.value();
+    final run = sync().catchUp();
+    await pumpEventQueue(times: 100);
+    // The first 8 are fetched; none is ingested before the page is.
+    expect(await engine.knownEmailIds(['m0']), isEmpty);
+    gate.complete();
+    await run;
+    expect(await engine.knownEmailIds(['m0', 'm9']), {'m0', 'm9'});
+  });
+
+  test('a disabled Gmail API is not a reconnect loop', () async {
+    await linkStore();
+    gmail.override = (_) => http.Response(
+      '{"error":{"errors":[{"reason":"accessNotConfigured"}]}}',
+      403,
+    );
+    await sync().catchUp();
+    expect(state(), isA<Unreachable>());
+    expect(auth.invalidated, isEmpty);
+    expect(gmail.requests, hasLength(1));
+  });
+
+  test('the state loads from the store at start', () async {
+    await linkStore(lastSync: _now);
+    final fresh = open();
+    expect(fresh.read(gmailStateProvider), isA<NotLinked>());
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    final s = fresh.read(gmailStateProvider);
+    expect(s, isA<Linked>());
+    expect((s as Linked).email, 'asha@example.com');
+  });
+
+  test('a message that cannot be read is skipped', () async {
+    await linkStore();
+    gmail.order.add('gone');
+    gmail.override = (u) => u.pathSegments.last == 'gone'
+        ? http.Response(
+            '{"id":"gone","internalDate":"1","payload":{"headers":[]}}',
+            200,
+          )
+        : null;
+    await sync().catchUp();
+    expect(state(), isA<Linked>());
+    expect(await ledger(), isEmpty);
+  });
+
+  test('the real providers build without touching a plugin', () {
+    final plain = ProviderContainer();
+    addTearDown(plain.dispose);
+    expect(plain.read(gmailAuthorizerProvider), isA<GmailAuthorizer>());
+    expect(plain.read(gmailHttpClientProvider), isA<http.Client>());
+  });
+
+  group('unlink', () {
+    test('revokes, clears state and removes email-only rows', () async {
+      gmail.add(gmailMessage('m1', plain: debitBody));
+      await container.read(gmailLinkProvider).link();
+      await sync().catchUp();
+      expect(await ledger(), hasLength(1));
+      await container.read(gmailLinkProvider).unlink(removeEmailOnly: true);
+      expect(gmail.revoked, ['tok']);
+      expect(state(), isA<NotLinked>());
+      expect(await container.read(gmailStoreProvider).email(), isNull);
+      expect(await container.read(gmailStoreProvider).lastSync(), isNull);
+      expect(await ledger(), isEmpty);
+    });
+
+    test(
+      'keeping the transactions still forgets mail that was not one',
+      () async {
+        gmail.add(gmailMessage('m1', plain: debitBody));
+        gmail.add(
+          gmailMessage(
+            'odd',
+            plain:
+                'UPI Payment of Rs. 105 to ACME has failed. Any debited amount '
+                'has been refunded to A/c XX4321.',
+          ),
+        );
+        await container.read(gmailLinkProvider).link();
+        await sync().catchUp();
+        expect(await engine.knownEmailIds(['m1', 'odd']), {'m1', 'odd'});
+        await container.read(gmailLinkProvider).unlink(removeEmailOnly: false);
+        // The kept row keeps its message id; nothing else of the mailbox stays.
+        expect(await engine.knownEmailIds(['m1', 'odd']), {'m1'});
+        expect(await ledger(), hasLength(1));
+      },
+    );
+
+    test('keeps the transactions when asked, even if revoke fails', () async {
+      gmail.add(gmailMessage('m1', plain: debitBody));
+      await container.read(gmailLinkProvider).link();
+      await sync().catchUp();
+      gmail.override = (u) => u.host == 'oauth2.googleapis.com'
+          ? throw http.ClientException('offline')
+          : null;
+      final revoked = await container
+          .read(gmailLinkProvider)
+          .unlink(removeEmailOnly: false);
+      expect(revoked, isFalse);
+      expect(state(), isA<NotLinked>());
+      expect(await ledger(), hasLength(1));
+    });
+
+    test('without a screen it never shows Google\'s picker', () async {
+      await container.read(gmailLinkProvider).link();
+      final revoked = await container
+          .read(gmailLinkProvider)
+          .unlink(removeEmailOnly: false);
+      expect(revoked, isTrue);
+      expect(auth.revokes, 0);
+      expect(gmail.revoked, ['tok']);
+    });
+
+    test('without a screen it never revokes another mailbox', () async {
+      await container.read(gmailLinkProvider).link();
+      gmail.profile = 'other@example.com';
+      final revoked = await container
+          .read(gmailLinkProvider)
+          .unlink(removeEmailOnly: false);
+      expect(revoked, isFalse);
+      expect(gmail.revoked, isEmpty);
+    });
+
+    test('without a screen or a token the revoke is skipped', () async {
+      await container.read(gmailLinkProvider).link();
+      auth.token = null;
+      final revoked = await container
+          .read(gmailLinkProvider)
+          .unlink(removeEmailOnly: false);
+      expect(revoked, isFalse);
+      expect(
+        gmail.requests.where((u) => u.host == 'oauth2.googleapis.com'),
+        isEmpty,
+      );
+      expect(state(), isA<NotLinked>());
+    });
+
+    test('asks Google for the linked address on the Unlink screen', () async {
+      await container.read(gmailLinkProvider).link();
+      final revoked = await container
+          .read(gmailLinkProvider)
+          .unlink(removeEmailOnly: false, interactive: true);
+      expect(revoked, isTrue);
+      expect(auth.revokeFor, 'asha@example.com');
+      expect(gmail.revoked, isEmpty);
+    });
+
+    test('an unconfirmed revoke still clears local state', () async {
+      await container.read(gmailLinkProvider).link();
+      auth.revoked = false;
+      final revoked = await container
+          .read(gmailLinkProvider)
+          .unlink(removeEmailOnly: false, interactive: true);
+      expect(revoked, isFalse);
+      expect(state(), isA<NotLinked>());
+      expect(await container.read(gmailStoreProvider).email(), isNull);
+    });
+
+    test('does nothing when nothing is linked', () async {
+      await container.read(gmailLinkProvider).unlink(removeEmailOnly: true);
+      expect(auth.revokes, 0);
+    });
+
+    test('cancelling the consent links nothing', () async {
+      auth.cancel = true;
+      expect(await container.read(gmailLinkProvider).link(), isFalse);
+      expect(state(), isA<NotLinked>());
+    });
+
+    test('a failed consent throws and changes nothing', () async {
+      auth.linkError = StateError('config');
+      await expectLater(
+        container.read(gmailLinkProvider).link(),
+        throwsStateError,
+      );
+      expect(await container.read(gmailStoreProvider).email(), isNull);
+    });
+  });
+}
+
+class _ThrowingKeys extends MemoryKeyStore {
+  @override
+  Future<List<int>?> read(String name) => throw StateError('keystore');
+}
+
+class _RecordingKeys extends MemoryKeyStore {
+  _RecordingKeys(this.onWrite);
+
+  final Future<void> Function(String name) onWrite;
+
+  @override
+  Future<void> write(String name, List<int> value) async {
+    await onWrite(name);
+    await super.write(name, value);
+  }
+}
+
+class _RecordingHost extends FakeHostApi {
+  _RecordingHost(this.onClear);
+
+  final Future<void> Function() onClear;
+
+  @override
+  Future<void> clearNotifications() async {
+    await onClear();
+    await super.clearNotifications();
+  }
+}
+
+class _NoGmailKeys extends MemoryKeyStore {
+  @override
+  Future<List<int>?> read(String name) =>
+      name == 'gmail_email' ? throw StateError('keystore') : super.read(name);
+}

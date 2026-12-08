@@ -8,7 +8,7 @@ import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_button.dart' show stackButtons;
 import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
@@ -20,9 +20,10 @@ import 'pattern_rows.dart';
 /// its facts as a tile. A group with nothing in it is hidden. Free for
 /// everyone (#66).
 ///
-/// On Insights it shows at most [limit] rows in all, questions first, then a
-/// "View all" button (#98); [PatternsSection.all] is the full list for its
-/// own page, where the page bar already holds the title.
+/// On Insights it shows at most [limit] rows in all, questions first, and a
+/// "View all ›" link beside the title (#98, #109); [PatternsSection.all] is
+/// the full list for its own page, where the page bar already holds the title
+/// and there is no link.
 class PatternsSection extends ConsumerWidget {
   const PatternsSection({super.key, this.limit = homeLimit}) : showTitle = true;
 
@@ -43,7 +44,12 @@ class PatternsSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (showTitle) ...[
-          SectionHeader(title: l10n.patternsTitle),
+          SectionHeader(
+            title: l10n.patternsTitle,
+            actionLabel: l10n.patternsViewAll,
+            actionColor: context.fincyColors.accent,
+            onAction: () => context.push(Routes.insightsPatterns),
+          ),
           const SizedBox(height: Space.s4),
         ],
         Text(
@@ -105,7 +111,6 @@ class _Groups extends StatelessWidget {
     final auto = pick({PatternStatus.confirmed, PatternStatus.off})
       ..sort((a, b) => a.status.index.compareTo(b.status.index));
     final habits = pick({PatternStatus.insight});
-    final total = asks.length + auto.length + habits.length;
     final cap = limit;
     // Rows left for each group once the ones before it took theirs.
     final shownAsks = cap == null ? asks : asks.take(cap).toList();
@@ -120,32 +125,25 @@ class _Groups extends StatelessWidget {
         _Group(
           label: l10n.patternStatusSuggested,
           count: asks.length,
-          child: PatternListCard(
-            rows: [
+          child: PatternCardStack(
+            cards: [
               for (final c in shownAsks)
-                AskRow(key: ValueKey('pattern-${c.id}'), candidate: c),
+                PatternAskCard(key: ValueKey('pattern-${c.id}'), candidate: c),
             ],
           ),
         ),
       if (shownAuto.isNotEmpty)
         _Group(
           label: l10n.patternsGroupAuto,
-          child: PatternListCard(
-            rows: [
+          child: PatternCardStack(
+            cards: [
               for (final c in shownAuto)
-                AutoRow(key: ValueKey('pattern-${c.id}'), candidate: c),
+                PatternAutoRow(key: ValueKey('pattern-${c.id}'), candidate: c),
             ],
           ),
         ),
       if (shownHabits.isNotEmpty)
         _Group(label: l10n.patternsGroupHabits, child: _HabitGrid(shownHabits)),
-      if (cap != null && total > cap)
-        FincyButton(
-          key: const ValueKey('patterns-view-all'),
-          label: l10n.patternsViewAll,
-          kind: FincyButtonKind.secondary,
-          onPressed: () => context.push(Routes.insightsPatterns),
-        ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

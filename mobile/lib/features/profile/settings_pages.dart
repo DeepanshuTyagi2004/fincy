@@ -6,6 +6,7 @@ import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
 import '../../app/import_controller.dart';
 import '../../app/mask_amounts.dart';
+import '../../app/notification_ingest.dart';
 import '../../app/premium/purchase_controller.dart';
 import '../../app/routes.dart';
 import '../../app/scan_to_pay.dart';
@@ -21,6 +22,7 @@ import '../../widgets/pill.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import '../splits/url_opener.dart';
+import 'email_section.dart';
 import 'profile_frame.dart';
 import 'settings_extra_pages.dart';
 import 'profile_providers.dart';
@@ -34,7 +36,9 @@ abstract final class SettingsSections {
   static const plan = 'plan';
   static const statementImport = 'import';
   static const export = 'export';
+  static const email = 'email';
   static const scan = 'scan';
+  static const paymentNotifications = 'payment-notifications';
   static const signOut = 'signout';
   static const deleteAccount = 'delete';
 }
@@ -203,6 +207,20 @@ class SettingsPage extends ConsumerWidget {
               SettingsSections.statementImport,
             ),
             nav(Icons.ios_share, l10n.settingsExport, SettingsSections.export),
+            nav(Icons.mail_outline, l10n.settingsEmail, SettingsSections.email),
+            // Android only: iPhone has no notification listener.
+            if (ref.watch(platformProvider) == TargetPlatform.android)
+              navRow(
+                context,
+                icon: Icons.notifications_active_outlined,
+                title: l10n.settingsPaymentNotifications,
+                subtitle: switch (ref.watch(notificationAccessProvider)) {
+                  true => l10n.settingsPaymentNotificationsOn,
+                  false => l10n.settingsPaymentNotificationsOff,
+                  null => null,
+                },
+                route: Routes.settingsOf(SettingsSections.paymentNotifications),
+              ),
           ],
         ),
         if (ref.watch(scanToPayAvailableProvider))
@@ -294,7 +312,10 @@ class SettingsSectionPage extends ConsumerWidget {
       SettingsSections.plan => const _PlanSection(),
       SettingsSections.statementImport => const ImportSection(),
       SettingsSections.export => const ExportSection(),
+      SettingsSections.email => const EmailSection(),
       SettingsSections.scan => const ScanSection(),
+      SettingsSections.paymentNotifications =>
+        const PaymentNotificationsSection(),
       SettingsSections.signOut => const _SignOutSection(),
       SettingsSections.deleteAccount => const _DeleteSection(),
       // Inside the settings frame, so the back button is there too.

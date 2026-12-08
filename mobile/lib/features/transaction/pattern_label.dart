@@ -40,11 +40,8 @@ String patternFacts(AppLocalizations l10n, PatternCandidate c) {
   final f = c.facts;
   int fact(String key) => f[key] ?? 0;
   final range = _range(fact('minPaise'), fact('maxPaise'));
-  final perWeek = fact('perWeekX10');
-  final orders = perWeek % _tenths == 0
-      ? '${perWeek ~/ _tenths}'
-      : '${perWeek ~/ _tenths}.${perWeek % _tenths}';
-  final unit = perWeek == _tenths ? 'one' : 'other';
+  final orders = _ordersPerWeek(f);
+  final unit = fact('perWeekX10') == _tenths ? 'one' : 'other';
   return switch (c.kind) {
     PatternKind.rides || PatternKind.regularPayee => l10n.patternFactsPayments(
       fact('count'),
@@ -66,6 +63,62 @@ String patternFacts(AppLocalizations l10n, PatternCandidate c) {
   };
 }
 
+/// The kind in plain words for the card's tag: "Rides", "Regular payee".
+String patternKindLabel(AppLocalizations l10n, PatternKind kind) =>
+    l10n.patternKind(kind.name);
+
+/// The readouts of a question card as (label, value): "Count" 75, "Typical"
+/// ₹80-150 ("Amount" ₹250 when every payment was the same) and "Window"
+/// 8-10am. A recurring payment has no window; kinds that are not about
+/// payments have no readouts.
+List<(String, String)> patternReadouts(
+  AppLocalizations l10n,
+  PatternCandidate c,
+) {
+  final f = c.facts;
+  int fact(String key) => f[key] ?? 0;
+  final amount = (
+    fact('minPaise') == fact('maxPaise')
+        ? l10n.patternReadAmount
+        : l10n.patternReadTypical,
+    _range(fact('minPaise'), fact('maxPaise')),
+  );
+  final count = (l10n.patternReadCount, '${fact('count')}');
+  return switch (c.kind) {
+    PatternKind.rides || PatternKind.regularPayee => [
+      count,
+      amount,
+      (
+        l10n.patternReadWindow,
+        formatHourRange(fact('startHour'), fact('endHour')),
+      ),
+    ],
+    PatternKind.recurring => [count, amount],
+    _ => const [],
+  };
+}
+
+/// The big number of a habit tile: how many payments, orders a week, or the
+/// biggest day part's share.
+String patternFigure(PatternCandidate c) {
+  final f = c.facts;
+  return switch (c.kind) {
+    PatternKind.rides ||
+    PatternKind.regularPayee ||
+    PatternKind.recurring => '${f['count'] ?? 0}',
+    PatternKind.foodDelivery || PatternKind.quickCommerce => _ordersPerWeek(f),
+    PatternKind.dayParts => '${f['${_topPart(f)}Pct'] ?? 0}%',
+  };
+}
+
+/// Orders a week, from tenths: "4" or "2.5".
+String _ordersPerWeek(Map<String, int> f) {
+  final perWeek = f['perWeekX10'] ?? 0;
+  return perWeek % _tenths == 0
+      ? '${perWeek ~/ _tenths}'
+      : '${perWeek ~/ _tenths}.${perWeek % _tenths}';
+}
+
 /// Who the pattern is about: the payee as the bank wrote it, else its
 /// matching key. Null for a pattern about no one in particular.
 String? _payee(PatternRule? rule) {
@@ -85,18 +138,25 @@ String _dayName(PatternRule? rule) {
   return days.length == _everyDay.length ? 'daily' : 'other';
 }
 
-/// "₹80-150": the rupee sign once, like the design's example.
-String _range(int minPaise, int maxPaise) =>
-    '${formatRupees(Paise(minPaise))}-'
-    '${formatRupees(Paise(maxPaise)).replaceFirst('₹', '')}';
+/// "₹80-150": the rupee sign once, like the design's example. One amount
+/// (min equals max) is just "₹250".
+String _range(int minPaise, int maxPaise) => minPaise == maxPaise
+    ? formatRupees(Paise(minPaise))
+    : '${formatRupees(Paise(minPaise))}-'
+          '${formatRupees(Paise(maxPaise)).replaceFirst('₹', '')}';
 
 /// The day part with the biggest share of spending, first one on a tie.
-String _dayPartsFacts(AppLocalizations l10n, Map<String, int> f) {
+String _topPart(Map<String, int> f) {
   const parts = ['morning', 'afternoon', 'evening', 'night'];
   var top = parts.first;
   for (final part in parts) {
     if ((f['${part}Pct'] ?? 0) > (f['${top}Pct'] ?? 0)) top = part;
   }
+  return top;
+}
+
+String _dayPartsFacts(AppLocalizations l10n, Map<String, int> f) {
+  final top = _topPart(f);
   return l10n.patternFactsDayParts(
     top,
     f['${top}Pct'] ?? 0,

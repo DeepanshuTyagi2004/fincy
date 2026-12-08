@@ -5,6 +5,10 @@ import 'package:flutter/material.dart';
 abstract final class FincyType {
   static const String family = 'Geist';
 
+  /// [base] at an explicit [size], for the few readouts that sit between roles.
+  static TextStyle sized(TextStyle base, double size) =>
+      base.copyWith(fontSize: size);
+
   /// Money: tabular figures so amounts line up (UI_RULES.md §2).
   static const TextStyle amount = TextStyle(
     fontFamily: family,

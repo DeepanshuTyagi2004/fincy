@@ -1,0 +1,336 @@
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:test/test.dart';
+
+import 'support.dart';
+
+void main() {
+  late FincyEngine engine;
+
+  setUp(() async => engine = await openTestEngine());
+  tearDown(() => engine.close());
+
+  Future<List<LedgerEntry>> ledger() => engine.watchLedger().first;
+
+  DateTime t(int h, int m) => DateTime.utc(2026, 12, 8, h, m);
+
+  // HDFC card SMS. The IST date in the body is `h:m` + 5:30.
+  IncomingSms cardSms(int h, int m, {int amount = 499}) => smsOf(
+    'Rs.$amount spent on HDFC Bank Card x1234 at SWIGGY on '
+    '2026-12-08:${(h + 5 + (m + 30) ~/ 60).toString().padLeft(2, '0')}:'
+    '${((m + 30) % 60).toString().padLeft(2, '0')}:00.',
+    t(h, m),
+  );
+
+  IncomingEmail cardEmail(int h, int m, {String id = 'e1', int amount = 499}) =>
+      emailOf(
+        id: id,
+        body:
+            'Rs.$amount.00 is debited from your HDFC Bank Credit Card ending '
+            '1234 towards SWIGGY on 08 Dec, 2026 at 15:30:00.',
+        at: t(h, m),
+      );
+
+  test('merges email into SMS without reference', () async {
+    await engine.ingest([cardSms(10, 0)]);
+    final report = await engine.ingestEmails([cardEmail(10, 20)]);
+    expect(report.parsed, 1);
+    final entry = (await ledger()).single;
+    expect(entry.channels, {Channel.sms, Channel.email});
+    expect(entry.amount.value, 49900);
+    expect(entry.unsure, isFalse);
+  });
+
+  test('merges SMS into an email-first row, and SMS facts win', () async {
+    await engine.ingestEmails([
+      emailOf(
+        from: 'alerts@hdfcbank.net',
+        body:
+            'Rs.499.00 is debited from your HDFC Bank Credit Card ending 1234 '
+            'towards Swiggy Instamart on 08 Dec, 2026.',
+        at: t(10, 20),
+      ),
+    ]);
+    await engine.ingest([cardSms(10, 0)]);
+    final entry = (await ledger()).single;
+    expect(entry.channels, {Channel.sms, Channel.email});
+    expect(entry.counterparty, 'SWIGGY');
+    expect(entry.occurredAt, t(10, 0));
+  });
+
+  test('ambiguous email stays separate and unsure', () async {
+    await engine.ingest([cardSms(10, 0), cardSms(10, 5)]);
+    await engine.ingestEmails([cardEmail(10, 20)]);
+    final entries = await ledger();
+    expect(entries, hasLength(3));
+    final fromEmail = entries.singleWhere(
+      (e) => e.channels.contains(Channel.email),
+    );
+    expect(fromEmail.channels, {Channel.email});
+    expect(fromEmail.unsure, isTrue);
+    expect(entries.where((e) => e.unsure), hasLength(1));
+    // Confirming it clears the doubt and survives the next import.
+    await engine.confirmLooksRight(fromEmail.id);
+    expect((await ledger()).where((e) => e.unsure), isEmpty);
+  });
+
+  test('a second email finds the one SMS row left without an email', () async {
+    await engine.ingest([cardSms(10, 0), cardSms(16, 50)]);
+    await engine.ingestEmails([cardEmail(10, 10, id: 'e1')]);
+    await engine.ingestEmails([cardEmail(10, 20, id: 'e2')]);
+    final entries = await ledger();
+    // e1 merged into the 10:00 SMS; e2 has no free candidate in 6 h, so it
+    // stands alone and is not asked about.
+    expect(entries, hasLength(3));
+    expect(entries.where((e) => e.unsure), isEmpty);
+  });
+
+  test('email outside 6 h is not merged', () async {
+    await engine.ingest([cardSms(10, 0)]);
+    await engine.ingestEmails([cardEmail(17, 0)]);
+    expect(await ledger(), hasLength(2));
+  });
+
+  test('notification merges into SMS inside 15 min', () async {
+    await engine.ingest([cardSms(10, 0)]);
+    await engine.ingestNotifications([
+      notificationOf(title: 'Paid ₹499 to Swiggy', text: 'Done', at: t(10, 10)),
+    ]);
+    final entry = (await ledger()).single;
+    expect(entry.channels, {Channel.sms, Channel.notification});
+    expect(entry.bank, 'HDFC');
+  });
+
+  test('notification outside 15 min not merged', () async {
+    await engine.ingest([cardSms(10, 0)]);
+    await engine.ingestNotifications([
+      notificationOf(title: 'Paid ₹499 to Swiggy', text: 'Done', at: t(10, 20)),
+    ]);
+    final entries = await ledger();
+    expect(entries, hasLength(2));
+    expect(entries.where((e) => e.unsure), isEmpty);
+  });
+
+  test(
+    'a notification row learns its bank from the SMS that follows',
+    () async {
+      await engine.ingestNotifications([
+        notificationOf(
+          title: 'Paid ₹499 to Swiggy',
+          text: 'Done',
+          at: t(10, 10),
+        ),
+      ]);
+      expect((await ledger()).single.bank, 'Google Pay');
+      await engine.ingest([cardSms(10, 0)]);
+      final entry = (await ledger()).single;
+      expect(entry.bank, 'HDFC');
+      expect(entry.channels, {Channel.sms, Channel.notification});
+    },
+  );
+
+  test('email, notification and SMS of one payment are one row', () async {
+    await engine.ingest([cardSms(10, 0)]);
+    await engine.ingestNotifications([
+      notificationOf(title: 'Paid ₹499 to Swiggy', text: 'Done', at: t(10, 5)),
+    ]);
+    await engine.ingestEmails([cardEmail(10, 8)]);
+    expect((await ledger()).single.channels, {
+      Channel.sms,
+      Channel.notification,
+      Channel.email,
+    });
+  });
+
+  test('different bank or account is not merged', () async {
+    await engine.ingest([cardSms(10, 0)]);
+    await engine.ingestEmails([
+      emailOf(
+        from: 'alerts@icicibank.com',
+        body:
+            'INR 499.00 spent using ICICI Bank Card XX4321 on 08-Dec-26 on SWIGGY.',
+        at: t(10, 10),
+      ),
+      emailOf(
+        id: 'm2',
+        body:
+            'Rs.499.00 is debited from your HDFC Bank Credit Card ending '
+            '9999 towards SWIGGY on 08 Dec, 2026.',
+        at: t(10, 11),
+      ),
+    ]);
+    expect(await ledger(), hasLength(3));
+  });
+
+  test('a different amount or direction is not merged', () async {
+    await engine.ingest([cardSms(10, 0)]);
+    await engine.ingestEmails([
+      cardEmail(10, 10, id: 'a', amount: 500),
+      emailOf(
+        id: 'b',
+        body: 'Rs. 499.00 has been credited to account 1234 from VPA x@okaxis',
+        at: t(10, 11),
+      ),
+    ]);
+    expect(await ledger(), hasLength(3));
+  });
+
+  test('an unclear direction is never merged', () async {
+    await engine.ingest([cardSms(10, 0)]);
+    await engine.addEmailSender('x@y.example');
+    await engine.ingestEmails([
+      emailOf(
+        from: 'x@y.example',
+        body: 'Rs.499.00 debited and credited on card x1234',
+        at: t(10, 10),
+      ),
+    ]);
+    expect(await ledger(), hasLength(2));
+  });
+
+  test('a typed-in entry is not a candidate', () async {
+    await engine.addManualExpense(
+      amount: const Paise(49900),
+      occurredAt: t(10, 0),
+      label: 'Swiggy',
+    );
+    await engine.ingestEmails([cardEmail(10, 10)]);
+    expect(await ledger(), hasLength(2));
+  });
+
+  test('reference match wins over window', () async {
+    await engine.ingest([
+      smsOf(
+        'Sent Rs.499.00\nFrom HDFC Bank A/C x1234\nTo SWIGGY\nOn 08/12/26\nRef 111111111111',
+        t(10, 0),
+      ),
+      smsOf(
+        'Sent Rs.499.00\nFrom HDFC Bank A/C x1234\nTo SWIGGY\nOn 08/12/26\nRef 222222222222',
+        t(10, 5),
+      ),
+    ]);
+    final report = await engine.ingestEmails([
+      emailOf(
+        body:
+            'Dear Customer,\nRs. 499.00 has been debited from account 1234 to '
+            'VPA swiggy@icici on 08-12-26. Your UPI transaction reference '
+            'number is 111111111111.',
+        at: t(10, 30),
+      ),
+    ]);
+    expect(report.parsed, 1);
+    final entries = await ledger();
+    expect(entries, hasLength(2));
+    final merged = entries.singleWhere(
+      (e) => e.channels.contains(Channel.email),
+    );
+    expect(merged.occurredAt, t(10, 0));
+    expect(merged.unsure, isFalse);
+    expect(merged.upiId, 'swiggy@icici');
+  });
+
+  test('SMS fields win, email fills null counterparty', () async {
+    await engine.ingest([
+      smsOf('Rs 499.00 debited from HDFC Bank Card x1234', t(10, 0)),
+    ]);
+    expect((await ledger()).single.counterparty, isNull);
+    await engine.ingestEmails([cardEmail(10, 20)]);
+    final entry = (await ledger()).single;
+    expect(entry.counterparty, 'SWIGGY');
+    expect(entry.occurredAt, t(10, 0));
+    expect(entry.bank, 'HDFC');
+    expect(entry.channels, {Channel.sms, Channel.email});
+  });
+
+  test(
+    'a notification fills what an SMS row lacks and keeps its bank',
+    () async {
+      await engine.ingest([
+        smsOf('Rs 499.00 debited from HDFC Bank Card x1234', t(10, 0)),
+      ]);
+      await engine.ingestNotifications([
+        notificationOf(
+          title: 'Paid ₹499 to Swiggy',
+          text: 'Done',
+          at: t(10, 3),
+        ),
+      ]);
+      final entry = (await ledger()).single;
+      expect(entry.counterparty, 'Swiggy');
+      expect(entry.bank, 'HDFC');
+      expect(entry.method, PaymentMethod.card);
+    },
+  );
+
+  test('an email names the bank of a notification row', () async {
+    await engine.ingestNotifications([
+      notificationOf(title: 'Paid ₹499 to Swiggy', text: 'Done', at: t(10, 10)),
+    ]);
+    await engine.ingestEmails([cardEmail(10, 20)]);
+    final entry = (await ledger()).single;
+    expect(entry.bank, 'HDFC');
+    expect(entry.channels, {Channel.notification, Channel.email});
+  });
+
+  test(
+    'email first then SMS with same reference takes SMS bank and time',
+    () async {
+      await engine.ingestEmails([
+        emailOf(
+          from: 'alerts@hdfcbank.net',
+          body:
+              'Dear Customer,\nRs. 499.00 has been debited from account 1234 to '
+              'VPA swiggy@icici on 08-12-26. Your UPI transaction reference '
+              'number is 111111111111.',
+          at: t(10, 20),
+        ),
+      ]);
+      await engine.ingest([
+        smsOf(
+          'Sent Rs.499.00\nFrom HDFC Bank A/C x1234\nTo SWIGGY\nOn 08/12/26\nRef 111111111111',
+          t(10, 0),
+        ),
+      ]);
+      final entry = (await ledger()).single;
+      expect(entry.channels, {Channel.sms, Channel.email});
+      expect(entry.bank, 'HDFC');
+      expect(entry.occurredAt, t(10, 0));
+    },
+  );
+
+  test(
+    'companion SMS does not overwrite notification time and method',
+    () async {
+      await engine.ingestNotifications([
+        notificationOf(title: 'Paid ₹106 to Ravi', text: 'Done', at: t(10, 0)),
+      ]);
+      await engine.ingest([
+        IncomingSms(
+          sender: 'VM-CANBNK',
+          body: RawText(
+            'An amount of INR 106.00 has been DEBITED to your account XXX111 on '
+            '21/02/2026. Total Avail.bal INR 2,703.13.. Dial 1930 to report '
+            'cyber fraud- Canara Bank',
+          ),
+          receivedAt: t(10, 2),
+        ),
+      ]);
+      final entry = (await ledger()).single;
+      expect(entry.channels, {Channel.sms, Channel.notification});
+      expect(entry.occurredAt, t(10, 0));
+      expect(entry.method, PaymentMethod.upi);
+    },
+  );
+
+  test('email 2 h after SMS+notification row merges', () async {
+    await engine.ingest([cardSms(10, 0)]);
+    await engine.ingestNotifications([
+      notificationOf(title: 'Paid ₹499 to Swiggy', text: 'Done', at: t(10, 5)),
+    ]);
+    await engine.ingestEmails([cardEmail(12, 0)]);
+    expect((await ledger()).single.channels, {
+      Channel.sms,
+      Channel.notification,
+      Channel.email,
+    });
+  });
+}

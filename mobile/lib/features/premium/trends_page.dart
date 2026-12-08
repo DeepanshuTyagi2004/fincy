@@ -12,6 +12,7 @@ import '../../app/theme/premium_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/chart_tap.dart';
 import '../../widgets/dot_matrix.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_scaffold.dart';
@@ -196,13 +197,23 @@ class _TrendsData extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        DotMatrix.bars(
-                          bars,
-                          semanticsLabel: l10n.trendsBarsLabel,
-                          rows: PremiumTokens.barRows,
-                          accentIndex: bars.length - 1,
-                          step: PremiumTokens.barStep,
-                          radius: PremiumTokens.barRadius,
+                        // A tap on a bar opens that month's calendar (#106).
+                        ChartTap(
+                          label: l10n.trendsBarsLabel,
+                          hint: l10n.chartOpensCalendar,
+                          onTap: (p, size) {
+                            final m =
+                                months[slotOf(p.dx, size.width, months.length)];
+                            context.push(Routes.calendarOf(m.year, m.month));
+                          },
+                          child: DotMatrix.bars(
+                            bars,
+                            semanticsLabel: l10n.trendsBarsLabel,
+                            rows: PremiumTokens.barRows,
+                            accentIndex: bars.length - 1,
+                            step: PremiumTokens.barStep,
+                            radius: PremiumTokens.barRadius,
+                          ),
                         ),
                         const SizedBox(height: Space.s8),
                         ExcludeSemantics(

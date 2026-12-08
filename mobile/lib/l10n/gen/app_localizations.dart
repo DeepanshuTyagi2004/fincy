@@ -376,18 +376,6 @@ abstract class AppLocalizations {
   /// **'Split'**
   String get homeSplit;
 
-  /// Title of the weekly spending card.
-  ///
-  /// In en, this message translates to:
-  /// **'This week'**
-  String get weekTitle;
-
-  /// Caption of the weekly card with no spending.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing spent this week yet'**
-  String get weekEmpty;
-
   /// Title of the recent transactions list.
   ///
   /// In en, this message translates to:
@@ -2362,6 +2350,30 @@ abstract class AppLocalizations {
   /// **'Clear filters'**
   String get transactionsClearFilters;
 
+  /// A date range on the filter chip of a chart's slice, e.g. 1 Oct to 9 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String transactionsRangeChip(String from, String to);
+
+  /// Screen reader label of the chart-slice chip, which clears it.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filter {filter}'**
+  String transactionsClearChip(String filter);
+
+  /// Screen reader hint of a chart that opens the matching transactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens these payments'**
+  String get chartOpensPayments;
+
+  /// Screen reader hint of a chart that opens the month calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the calendar'**
+  String get chartOpensCalendar;
+
   /// Title of the locked card under the last three months for Free users.
   ///
   /// In en, this message translates to:
@@ -2391,6 +2403,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Month total'**
   String get transactionsMonthTotal;
+
+  /// Days a filtered summary covers, e.g. 1-7 Dec or 28 Nov-4 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{from}-{to}'**
+  String transactionsSummaryRange(String from, String to);
+
+  /// Label above the total on the All transactions summary while a filter narrows the list, e.g. Spent 1-7 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, spent{Spent {range}} received{Received {range}} other{Matching {range}}}'**
+  String transactionsSummarySlice(String kind, String range);
 
   /// Pill on the summary card: money received this month, amount with a plus sign.
   ///
@@ -5176,11 +5200,59 @@ abstract class AppLocalizations {
   /// **'Turned off'**
   String get patternStatusOff;
 
-  /// Pattern card: the category its payments get.
+  /// Pattern card: grey tag above the title when the category is known.
   ///
   /// In en, this message translates to:
-  /// **'Goes to {category}'**
-  String patternGoesTo(String category);
+  /// **'Detected · Goes to {category}'**
+  String patternTagGoesTo(String category);
+
+  /// Pattern card: grey tag above the title when there is no category yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected · {kind}'**
+  String patternTagKind(String kind);
+
+  /// Pattern card: what kind of pattern it is, in the tag.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, rides{Rides} regularPayee{Regular payee} recurring{Recurring} foodDelivery{Food delivery} quickCommerce{Quick delivery} other{Daily routine}}'**
+  String patternKind(String kind);
+
+  /// Pattern card readout label: how many payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get patternReadCount;
+
+  /// Pattern card readout label: the usual amount range.
+  ///
+  /// In en, this message translates to:
+  /// **'Typical'**
+  String get patternReadTypical;
+
+  /// Pattern card readout label: the one amount every payment had.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get patternReadAmount;
+
+  /// Pattern card readout label: the hours of the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Window'**
+  String get patternReadWindow;
+
+  /// Pattern card button: no category yet, so Yes opens the category list.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick category'**
+  String get patternPickCategory;
+
+  /// Pattern card: the seven weekday letters under the dots, Monday first. Exactly seven characters.
+  ///
+  /// In en, this message translates to:
+  /// **'MTWTFSS'**
+  String get patternWeekdayInitials;
 
   /// Pattern card button: apply this pattern.
   ///
@@ -5221,7 +5293,7 @@ abstract class AppLocalizations {
   /// Insights: opens the full list of patterns.
   ///
   /// In en, this message translates to:
-  /// **'View all'**
+  /// **'View all ›'**
   String get patternsViewAll;
 
   /// Pattern row: screen reader label of the Yes button when the category is known.
@@ -6356,12 +6428,6 @@ abstract class AppLocalizations {
   /// **'Nothing needs your OK right now.'**
   String get habitsPatternsNone;
 
-  /// Screen reader label of the button that applies a pattern.
-  ///
-  /// In en, this message translates to:
-  /// **'Yes, {category}'**
-  String habitsYesLabel(String category);
-
   /// Habit tile value: how often, e.g. 4× a week.
   ///
   /// In en, this message translates to:
@@ -6428,71 +6494,491 @@ abstract class AppLocalizations {
   /// **'{payee}, {type}, {when}'**
   String txnRowSemantics(String payee, String type, String when);
 
-  /// Chip on the week card: spending so far is lower than the same days last week.
+  /// Title of the full-screen month calendar.
   ///
   /// In en, this message translates to:
-  /// **'−{percent}% vs last week'**
-  String weekVsLess(int percent);
+  /// **'Calendar'**
+  String get calendarTitle;
 
-  /// Chip on the week card: spending so far is higher than the same days last week.
+  /// Month and year heading of the calendar, for example December 2026.
   ///
   /// In en, this message translates to:
-  /// **'+{percent}% vs last week'**
-  String weekVsMore(int percent);
+  /// **'{month} {year}'**
+  String calendarMonthTitle(String month, String year);
 
-  /// Chip on the week card: spending so far equals the same days last week.
+  /// Screen reader label of the Home month card: the month, what was spent and what a tap does.
   ///
   /// In en, this message translates to:
-  /// **'Same as last week'**
-  String get weekVsSame;
+  /// **'{month}, {amount} spent. Opens the calendar'**
+  String calendarCardLabel(String month, String amount);
 
-  /// Label of the dashed average line on the week chart.
+  /// Screen reader label of the Home month card while amounts are hidden.
   ///
   /// In en, this message translates to:
-  /// **'avg {amount}'**
-  String weekAverage(String amount);
+  /// **'{month}. Opens the calendar'**
+  String calendarCardLabelMasked(String month);
 
-  /// Caption of the week card: the day with the most spending.
+  /// Tooltip of the button that shows the previous month.
   ///
   /// In en, this message translates to:
-  /// **'{day} was your biggest day'**
-  String weekPeak(String day);
+  /// **'Previous month'**
+  String get calendarPrevMonth;
 
-  /// Caption of the week card with the biggest payees of that day.
+  /// Tooltip of the button that shows the next month.
   ///
   /// In en, this message translates to:
-  /// **'{day} was your biggest day · {payees}'**
-  String weekPeakWith(String day, String payees);
+  /// **'Next month'**
+  String get calendarNextMonth;
 
-  /// Two payees joined in the week card caption.
+  /// Shown under the calendar when the chosen day has no transactions.
   ///
   /// In en, this message translates to:
-  /// **'{first} and {second}'**
-  String weekPayeesTwo(String first, String second);
+  /// **'No spending'**
+  String get calendarNoSpending;
 
-  /// Spoken: the amount spent on a past day of the week.
+  /// Heading above the chosen day's transactions, for example Tuesday, 8 December.
   ///
   /// In en, this message translates to:
-  /// **'{day} {amount}'**
-  String weekDaySpent(String day, String amount);
+  /// **'{weekday}, {day} {month}'**
+  String calendarDayTitle(String weekday, String day, String month);
 
-  /// Spoken: nothing was spent on a past day of the week.
+  /// Screen reader label of a calendar day with spending.
   ///
   /// In en, this message translates to:
-  /// **'{day} nothing'**
-  String weekDayNone(String day);
+  /// **'{date}, {amount} spent'**
+  String calendarDaySpent(String date, String amount);
 
-  /// Spoken: the amount spent so far today.
+  /// Screen reader label of a calendar day with no spending.
   ///
   /// In en, this message translates to:
-  /// **'{day} {amount} so far'**
-  String weekDayTodaySpent(String day, String amount);
+  /// **'{date}, no spending'**
+  String calendarDayNone(String date);
 
-  /// Spoken: nothing spent so far today.
+  /// Screen reader label of a calendar day while amounts are hidden.
   ///
   /// In en, this message translates to:
-  /// **'{day} nothing so far'**
-  String weekDayTodayNone(String day);
+  /// **'{date}'**
+  String calendarDayHidden(String date);
+
+  /// Title of the notification-access disclosure screen shown before the system Notification access screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Read payment notifications'**
+  String get notifAccessTitle;
+
+  /// Notification-access disclosure: heading of what is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads'**
+  String get notifAccessReadsHead;
+
+  /// Notification-access disclosure: what is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads notifications from payment and bank apps, such as Google Pay, PhonePe and Paytm, to catch payments with no SMS.'**
+  String get notifAccessReads;
+
+  /// Notification-access disclosure: heading of what is not read.
+  ///
+  /// In en, this message translates to:
+  /// **'Never reads'**
+  String get notifAccessNeverHead;
+
+  /// Notification-access disclosure: what is ignored.
+  ///
+  /// In en, this message translates to:
+  /// **'It ignores all other apps, your chats and one-time passwords (OTPs). It does not read SMS this way.'**
+  String get notifAccessIgnores;
+
+  /// Notification-access disclosure: where the text stays and how to stop.
+  ///
+  /// In en, this message translates to:
+  /// **'The text of notifications never leaves your phone. You can switch this off any time in Android settings.'**
+  String get notifAccessStays;
+
+  /// Notification-access disclosure: the button that opens Android Notification access.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notification access'**
+  String get notifAccessAllow;
+
+  /// Notification-access disclosure: the button that skips the step.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notifAccessNotNow;
+
+  /// Notification-access disclosure: what happens after the button.
+  ///
+  /// In en, this message translates to:
+  /// **'Android opens a settings screen. Switch Fincy on there, then come back.'**
+  String get notifAccessOpenNote;
+
+  /// Notification-access disclosure: ring chip for what is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment apps'**
+  String get notifAccessChipPay;
+
+  /// Notification-access disclosure: ring chip for what is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank apps'**
+  String get notifAccessChipBank;
+
+  /// Settings row and screen title for reading payment-app notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment app notifications'**
+  String get settingsPaymentNotifications;
+
+  /// Settings row: notification access is on.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get settingsPaymentNotificationsOn;
+
+  /// Settings row: notification access is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsPaymentNotificationsOff;
+
+  /// Settings screen: what notification access does.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy can read notifications from payment and bank apps on this phone, such as Google Pay, PhonePe and your bank, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.'**
+  String get settingsPaymentNotificationsIntro;
+
+  /// Settings screen: status row when access is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification access is on'**
+  String get settingsPaymentNotificationsStatusOn;
+
+  /// Settings screen: status row when access is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification access is off'**
+  String get settingsPaymentNotificationsStatusOff;
+
+  /// Settings screen: button that opens Android Notification access.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Android settings'**
+  String get settingsPaymentNotificationsOpen;
+
+  /// Title of the Gmail disclosure screen shown before Google asks for consent.
+  ///
+  /// In en, this message translates to:
+  /// **'Read bank emails on this phone'**
+  String get emailTitle;
+
+  /// Gmail disclosure: heading of what is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads'**
+  String get emailReadsHead;
+
+  /// Gmail disclosure: what is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Only bank and card alert emails, found by the sender address. Your other mail is never opened.'**
+  String get emailReads;
+
+  /// Gmail disclosure: heading of where the data stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays here'**
+  String get emailStaysHead;
+
+  /// Gmail disclosure: processing and storage.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is processed on this phone. Only transaction details are kept; the email text never leaves it.'**
+  String get emailStays;
+
+  /// Gmail disclosure: unlinking, and what Google asks next.
+  ///
+  /// In en, this message translates to:
+  /// **'You can unlink Gmail any time in Settings. Google will ask for read-only access to your mail next.'**
+  String get emailUnlinkNote;
+
+  /// Button that starts the Google consent for Gmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Gmail'**
+  String get emailLink;
+
+  /// Button that skips the Gmail step.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get emailNotNow;
+
+  /// Gmail step: the user closed the Google screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Gmail was not linked. You can try again, or continue without it.'**
+  String get emailCancelled;
+
+  /// Gmail step: linking failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not link Gmail. Try again.'**
+  String get emailFailed;
+
+  /// Settings row and page title for the Gmail link.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get settingsEmail;
+
+  /// Settings: the linked Gmail address.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked: {email}'**
+  String emailLinkedAs(String email);
+
+  /// Settings: when the last Gmail run finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {when}'**
+  String emailLastSync(String when);
+
+  /// Settings: no Gmail run has finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get emailNeverSynced;
+
+  /// Settings: a Gmail run is going.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading bank emails: {count} so far'**
+  String emailSyncing(int count);
+
+  /// Settings: button that reads new bank emails.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get emailSyncNow;
+
+  /// Settings: button shown when Google no longer honours the consent.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect Gmail'**
+  String get emailReconnect;
+
+  /// Settings: explains the reconnect state.
+  ///
+  /// In en, this message translates to:
+  /// **'Gmail access has ended, so new bank emails are not being read. Reconnect to carry on. Nothing you have is lost.'**
+  String get emailReconnectNote;
+
+  /// Settings: the last Gmail run could not connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach Gmail. Fincy tries again the next time you open it.'**
+  String get emailOfflineNote;
+
+  /// Settings: Gmail refuses the app for a reason reconnecting does not fix.
+  ///
+  /// In en, this message translates to:
+  /// **'Gmail can\'t be reached right now. Fincy tries again the next time you open it.'**
+  String get emailUnreachableNote;
+
+  /// Settings: shown after unlink when Google's revoke was not confirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Gmail is unlinked on this phone, but Google could not confirm it. Also remove Fincy at myaccount.google.com/permissions.'**
+  String get emailUnlinkUnconfirmed;
+
+  /// Settings: heading of the list of sender addresses that are read.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank senders'**
+  String get emailSendersTitle;
+
+  /// Settings: explains the sender list.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads mail from these senders and the banks it already knows. Add one if your bank is missing.'**
+  String get emailSendersNote;
+
+  /// Settings: label of the field for a new sender address.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a sender'**
+  String get emailSenderAdd;
+
+  /// Settings: button that adds the typed sender.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get emailSenderAddAction;
+
+  /// Settings: the typed sender is not an email address.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an address like alerts@yourbank.com'**
+  String get emailSenderInvalid;
+
+  /// Settings: label of the button that removes a sender.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {address}'**
+  String emailSenderRemove(String address);
+
+  /// Settings: the user has added no senders.
+  ///
+  /// In en, this message translates to:
+  /// **'No senders added.'**
+  String get emailSenderNone;
+
+  /// Settings: button that unlinks Gmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink Gmail'**
+  String get emailUnlink;
+
+  /// Settings: title of the unlink confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink Gmail?'**
+  String get emailUnlinkTitle;
+
+  /// Settings: unlink confirmation text.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy stops reading your mail and Google is told to end its access. Transactions already found stay unless you choose to remove them.'**
+  String get emailUnlinkMessage;
+
+  /// Settings: option to delete email-only transactions on unlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Also remove transactions found only in email'**
+  String get emailUnlinkRemove;
+
+  /// Settings: confirm button of the unlink sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get emailUnlinkConfirm;
+
+  /// Pattern card: the category its payments get.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes to {category}'**
+  String patternGoesTo(String category);
+
+  /// Type label of a clubbed group of linked payments on a transaction row.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked · {count} payments'**
+  String txnTypeLinked(int count);
+
+  /// Type label of a linked payment when its group size is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked'**
+  String get txnTypeLinkedPlain;
+
+  /// Printed before the zero amount of a linked group that nets to nothing; the amount follows, so it reads Settled · ₹0.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled · '**
+  String get linkedSettledPrefix;
+
+  /// Small chip on a payment Fincy thinks belongs to a group of linked payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked?'**
+  String get linkedChip;
+
+  /// Title of the card that suggests clubbing payments with one person.
+  ///
+  /// In en, this message translates to:
+  /// **'These look like one payment'**
+  String get linkedCardTitle;
+
+  /// Label before the net amount of a group of linked payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get linkedNet;
+
+  /// Button that counts a group of linked payments once, as its net.
+  ///
+  /// In en, this message translates to:
+  /// **'Club'**
+  String get linkedClub;
+
+  /// Button that counts every payment of a suggested group on its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep separate'**
+  String get linkedKeepSeparate;
+
+  /// Button that undoes a club so each payment counts on its own again.
+  ///
+  /// In en, this message translates to:
+  /// **'Unclub'**
+  String get linkedUnclub;
+
+  /// Link under the suggestion card to the rest of the suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} more'**
+  String linkedMore(int count);
+
+  /// Spoken label of the suggestion card.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee}, {count} payments that look like one'**
+  String linkedCardSemantics(String payee, int count);
+
+  /// Title of the screen for one group of linked payments and of the list of suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked payments'**
+  String get linkedGroupTitle;
+
+  /// Heading above the payments of a linked group.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get linkedPaymentsHeader;
+
+  /// Note on the group screen while the group is only a suggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted on their own until you decide.'**
+  String get linkedSuggestedNote;
+
+  /// Note on the group screen once the payments are clubbed.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted once, as the net.'**
+  String get linkedClubbedNote;
+
+  /// Message on the list of suggestions when every one has been answered.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to decide right now.'**
+  String get linkedNoSuggestions;
+
+  /// Title of the screen for a group that no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Group not found'**
+  String get linkedNotFoundTitle;
+
+  /// Message of the screen for a group that no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'This group of payments is gone.'**
+  String get linkedNotFoundMessage;
 }
 
 class _AppLocalizationsDelegate
