@@ -1,3 +1,5 @@
+import 'gmail_client.dart';
+
 /// The result of a successful consent: the account and a short-lived token.
 class GmailGrant {
   const GmailGrant(this.email, this.accessToken);
@@ -18,17 +20,19 @@ abstract interface class GmailAuthorizer {
   /// [GmailLinkCancelled] when they back out.
   Future<GmailGrant> link();
 
-  /// A short-lived access token for the mailbox [email] without any screen,
-  /// with the address it belongs to. Null when Google needs the user again
-  /// (consent revoked or expired, or [email] is not signed in on the phone).
-  Future<GmailGrant?> silentToken(String email);
+  /// A short-lived `gmail.readonly` token from Google's account-less client,
+  /// never with a screen: background syncs and the wipe use it. The client may
+  /// answer for any Google account on the phone, so the caller checks the
+  /// mailbox ([GmailClient.opensMailbox]) before using it. Null when Google
+  /// needs the user (consent revoked or expired, or no grant on the phone).
+  Future<String?> silentToken();
 
   /// Drops a token Gmail refused from Google's local cache.
   Future<void> invalidate(String token);
 
-  /// Revokes the consent of [email] at Google and signs the plugin out.
-  /// Rebuilds the account first, since a restarted app has none cached; with
-  /// [interactive] it may show the account picker when that fails. True only
-  /// when Google confirmed the revoke.
-  Future<bool> revoke(String email, {required bool interactive});
+  /// Revokes the consent of [email] at Google and signs the plugin out. Only
+  /// from a user tap (the Unlink screen): it rebuilds the account first, since
+  /// a restarted app has none cached, and may show the account picker. True
+  /// only when Google confirmed the revoke.
+  Future<bool> revoke(String email);
 }

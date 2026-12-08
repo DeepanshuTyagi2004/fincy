@@ -75,7 +75,7 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     unawaited(ref.read(notificationAccessProvider.notifier).sync());
     // Linked Gmail catches up on every open and resume, once signed in.
     if (ref.read(authStateProvider) is Ready) {
-      unawaited(ref.read(gmailSyncProvider).catchUp());
+      unawaited(ref.read(gmailSyncProvider).catchUpInBackground());
     }
   }
 

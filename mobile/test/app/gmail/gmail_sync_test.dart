@@ -167,21 +167,56 @@ void main() {
     expect(gmail.requests, isEmpty);
   });
 
-  test('token for a different account is refused', () async {
+  test('a token that opens another mailbox reads nothing', () async {
     await linkStore();
     gmail.add(gmailMessage('m1', plain: debitBody));
-    auth.signedInAs = 'other@example.com';
+    gmail.profile = 'other@example.com';
     await sync().catchUp();
     expect(state(), isA<NeedsReconnect>());
-    expect(gmail.requests, isEmpty);
+    expect(gmail.lists, isEmpty);
     expect(await ledger(), isEmpty);
   });
 
-  test('the account address is compared without case', () async {
+  test('a profile without an address reads nothing', () async {
     await linkStore();
-    auth.signedInAs = 'ASHA@Example.com';
+    gmail.profile = null;
+    await sync().catchUp();
+    expect(state(), isA<NeedsReconnect>());
+    expect(gmail.lists, isEmpty);
+  });
+
+  test('the mailbox address is compared without case', () async {
+    await linkStore();
+    gmail.profile = 'ASHA@Example.com';
     await sync().catchUp();
     expect(state(), isA<Linked>());
+  });
+
+  test('the mailbox is checked before any list call', () async {
+    await linkStore();
+    await sync().catchUp();
+    expect(gmail.requests.first.path, '/gmail/v1/users/me/profile');
+  });
+
+  group('in the background', () {
+    test('catches up while linked', () async {
+      await linkStore();
+      await sync().catchUpInBackground();
+      expect(auth.tokenRequests, 1);
+      expect(state(), isA<Linked>());
+    });
+
+    test('does not ask Google again once a reconnect is needed', () async {
+      await linkStore();
+      auth.token = null;
+      await sync().catchUpInBackground();
+      expect(state(), isA<NeedsReconnect>());
+      await sync().catchUpInBackground();
+      expect(auth.tokenRequests, 1);
+      // A tap (Sync now, or a new sender) still tries again.
+      await sync().catchUp();
+      expect(auth.tokenRequests, 2);
+    });
   });
 
   test('a token Gmail refuses is dropped and asked for once more', () async {
@@ -374,7 +409,8 @@ void main() {
     await sync().catchUp();
     final fetched = [
       for (final u in gmail.requests)
-        if (u.pathSegments.last != 'messages') u.pathSegments.last,
+        if (!{'messages', 'profile'}.contains(u.pathSegments.last))
+          u.pathSegments.last,
     ];
     expect(fetched, ['m8']);
     expect(await ledger(), hasLength(9));
@@ -431,7 +467,7 @@ void main() {
       await sync().catchUp();
       expect(await ledger(), hasLength(1));
       await container.read(gmailLinkProvider).unlink(removeEmailOnly: true);
-      expect(auth.revokes, 1);
+      expect(gmail.revoked, ['tok']);
       expect(state(), isA<NotLinked>());
       expect(await container.read(gmailStoreProvider).email(), isNull);
       expect(await container.read(gmailStoreProvider).lastSync(), isNull);
@@ -442,13 +478,49 @@ void main() {
       gmail.add(gmailMessage('m1', plain: debitBody));
       await container.read(gmailLinkProvider).link();
       await sync().catchUp();
-      auth.revokeError = StateError('offline');
+      gmail.override = (u) => u.host == 'oauth2.googleapis.com'
+          ? throw http.ClientException('offline')
+          : null;
       final revoked = await container
           .read(gmailLinkProvider)
           .unlink(removeEmailOnly: false);
       expect(revoked, isFalse);
       expect(state(), isA<NotLinked>());
       expect(await ledger(), hasLength(1));
+    });
+
+    test('without a screen it never shows Google\'s picker', () async {
+      await container.read(gmailLinkProvider).link();
+      final revoked = await container
+          .read(gmailLinkProvider)
+          .unlink(removeEmailOnly: false);
+      expect(revoked, isTrue);
+      expect(auth.revokes, 0);
+      expect(gmail.revoked, ['tok']);
+    });
+
+    test('without a screen it never revokes another mailbox', () async {
+      await container.read(gmailLinkProvider).link();
+      gmail.profile = 'other@example.com';
+      final revoked = await container
+          .read(gmailLinkProvider)
+          .unlink(removeEmailOnly: false);
+      expect(revoked, isFalse);
+      expect(gmail.revoked, isEmpty);
+    });
+
+    test('without a screen or a token the revoke is skipped', () async {
+      await container.read(gmailLinkProvider).link();
+      auth.token = null;
+      final revoked = await container
+          .read(gmailLinkProvider)
+          .unlink(removeEmailOnly: false);
+      expect(revoked, isFalse);
+      expect(
+        gmail.requests.where((u) => u.host == 'oauth2.googleapis.com'),
+        isEmpty,
+      );
+      expect(state(), isA<NotLinked>());
     });
 
     test('asks Google for the linked address on the Unlink screen', () async {
@@ -458,7 +530,7 @@ void main() {
           .unlink(removeEmailOnly: false, interactive: true);
       expect(revoked, isTrue);
       expect(auth.revokeFor, 'asha@example.com');
-      expect(auth.revokeInteractive, isTrue);
+      expect(gmail.revoked, isEmpty);
     });
 
     test('an unconfirmed revoke still clears local state', () async {
@@ -466,7 +538,7 @@ void main() {
       auth.revoked = false;
       final revoked = await container
           .read(gmailLinkProvider)
-          .unlink(removeEmailOnly: false);
+          .unlink(removeEmailOnly: false, interactive: true);
       expect(revoked, isFalse);
       expect(state(), isA<NotLinked>());
       expect(await container.read(gmailStoreProvider).email(), isNull);

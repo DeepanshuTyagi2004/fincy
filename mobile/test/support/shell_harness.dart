@@ -205,6 +205,8 @@ Future<void> pumpApp(
         hostApiProvider.overrideWithValue(host ?? FakeHostApi()),
         if (!overrides.any((o) => o.origin == gmailAuthorizerProvider))
           gmailAuthorizerProvider.overrideWithValue(FakeGmailAuthorizer()),
+        if (!overrides.any((o) => o.origin == gmailHttpClientProvider))
+          gmailHttpClientProvider.overrideWithValue(FakeGmail().client),
         // No waits: an empty test inbox is read once, like before the retry.
         emptyReadRetriesProvider.overrideWithValue(const []),
         if (platform != null) platformProvider.overrideWithValue(platform),

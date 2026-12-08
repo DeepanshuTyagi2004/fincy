@@ -68,6 +68,13 @@ class GmailSync {
   Future<void> catchUp() =>
       _running ??= _loop().whenComplete(() => _running = null);
 
+  /// [catchUp] on an app open or resume. Skipped once Google needs the user
+  /// ([NeedsReconnect]): only a tap (Reconnect, Sync now) asks again.
+  Future<void> catchUpInBackground() async {
+    if (_ref.read(gmailStateProvider) is NeedsReconnect) return;
+    await catchUp();
+  }
+
   /// A new sender needs its own history: forget the last run and read the
   /// whole 12 months again (mail already read is skipped by message id). A run
   /// that is going does not count: another follows it.
@@ -117,17 +124,19 @@ class GmailSync {
         ? started.subtract(gmailBackfillWindow)
         : last.subtract(gmailOverlap);
     final auth = _ref.read(gmailAuthorizerProvider);
+    final client = _ref.read(gmailClientProvider);
     set(Syncing(email, last, 0));
     try {
       for (var attempt = 0; attempt < 2; attempt++) {
-        final grant = await auth.silentToken(email);
+        final token = await auth.silentToken();
         if (cancelled()) return;
-        // A token for another Google account would read another mailbox.
-        if (grant == null || grant.email.toLowerCase() != email.toLowerCase()) {
-          return set(NeedsReconnect(email, last));
-        }
-        final token = grant.accessToken;
+        if (token == null) return set(NeedsReconnect(email, last));
         try {
+          // The token may be for another Google account on the phone, which
+          // would read another mailbox.
+          final mine = await client.opensMailbox(token, email);
+          if (cancelled()) return;
+          if (!mine) return set(NeedsReconnect(email, last));
           final done = await _read(token, email, last, since, cancelled, set);
           // Unlinked or rescanned while it ran: save nothing.
           if (!done || _rerun || cancelled()) return;

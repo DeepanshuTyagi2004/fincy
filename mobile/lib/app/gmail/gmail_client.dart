@@ -56,9 +56,12 @@ const gmailBackoff = [
 ];
 
 const _base = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
+const _profile = 'https://gmail.googleapis.com/gmail/v1/users/me/profile';
+const _revoke = 'https://oauth2.googleapis.com/revoke';
 
-/// The two Gmail REST calls Fincy needs, over plain `http`. Mail text lives in
-/// memory only: it is returned to the caller and never logged or stored.
+/// The Gmail REST calls Fincy needs, over plain `http`, and Google's token
+/// revoke. Mail text lives in memory only: it is returned to the caller and
+/// never logged or stored.
 class GmailClient {
   GmailClient(this._http, {GmailDelay delay = Future.delayed}) : _delay = delay;
 
@@ -94,6 +97,22 @@ class GmailClient {
     ).replace(queryParameters: {'format': 'full'});
     final json = await _getJson(uri, token, missingOk: true);
     return json == null ? null : parseGmailMessage(json);
+  }
+
+  /// Whether [token] opens the mailbox [email] (any case). The background
+  /// token comes from Google's account-less client, which may answer for
+  /// another account on the phone, so it is checked before any mail is read.
+  Future<bool> opensMailbox(String token, String email) async {
+    final json = (await _getJson(Uri.parse(_profile), token))!;
+    final address = json['emailAddress'] as String?;
+    return address != null && address.toLowerCase() == email.toLowerCase();
+  }
+
+  /// Revokes [token] and the grant behind it at Google. The token goes in
+  /// the body, not the URL. True only when Google confirmed it.
+  Future<bool> revokeToken(String token) async {
+    final res = await _http.post(Uri.parse(_revoke), body: {'token': token});
+    return res.statusCode == 200;
   }
 
   /// The JSON body. With [missingOk] a 404 gives null (a deleted message).

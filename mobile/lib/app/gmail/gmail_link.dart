@@ -38,11 +38,12 @@ class GmailLink {
   /// Stops a running sync, revokes the consent, forgets the address and the
   /// last sync time, and, with [removeEmailOnly], deletes transactions found
   /// only in email (and every other trace of email). Does nothing when no
-  /// account is linked. [interactive] lets Google show the account picker, for
-  /// when the user is on the Unlink screen. Returns false when Google did not
-  /// confirm the revoke (offline, or the account could not be rebuilt): the
-  /// phone is unlinked all the same, and the caller must tell the user to
-  /// remove Fincy at myaccount.google.com/permissions.
+  /// account is linked. [interactive] is for the Unlink screen: Google may
+  /// show the account picker. Without it no screen ever shows: the revoke uses
+  /// the account-less token, only when it opens the linked mailbox, and is
+  /// skipped when Google has none. Returns false when Google did not confirm
+  /// the revoke: the phone is unlinked all the same, and the caller must tell
+  /// the user to remove Fincy at myaccount.google.com/permissions.
   Future<bool> unlink({
     required bool removeEmailOnly,
     bool interactive = false,
@@ -60,9 +61,9 @@ class GmailLink {
     await sync.cancel();
     var revoked = false;
     try {
-      revoked = await _ref
-          .read(gmailAuthorizerProvider)
-          .revoke(email, interactive: interactive);
+      revoked = interactive
+          ? await _ref.read(gmailAuthorizerProvider).revoke(email)
+          : await _revokeQuietly(email);
     } on Object {
       // See above: unlink anyway.
     }
@@ -70,5 +71,15 @@ class GmailLink {
       await _ref.read(engineProvider).deleteEmailOnlyTransactions();
     }
     return revoked;
+  }
+
+  /// Revokes the grant of [email] with no screen. A token for another
+  /// account on the phone is left alone.
+  Future<bool> _revokeQuietly(String email) async {
+    final token = await _ref.read(gmailAuthorizerProvider).silentToken();
+    if (token == null) return false;
+    final client = _ref.read(gmailClientProvider);
+    if (!await client.opensMailbox(token, email)) return false;
+    return client.revokeToken(token);
   }
 }

@@ -261,7 +261,8 @@ void main() {
       await _real(tester);
       await tester.pump();
       expect(rig.state(tester), isA<NotLinked>());
-      expect(rig.auth.revokeInteractive, isTrue);
+      // The Unlink screen may show Google's picker: the interactive revoke.
+      expect(rig.auth.revokes, 1);
       expect(
         find.textContaining('myaccount.google.com/permissions'),
         findsOneWidget,

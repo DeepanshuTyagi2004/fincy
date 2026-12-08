@@ -281,6 +281,31 @@ void main() {
       );
     });
 
+    test('the profile names the mailbox the token opens', () async {
+      final gmail = FakeGmail()..profile = 'Asha@Example.com';
+      final client = clientFor(gmail);
+      expect(await client.opensMailbox('tok', 'asha@example.com'), isTrue);
+      expect(await client.opensMailbox('tok', 'other@example.com'), isFalse);
+      gmail.profile = null;
+      expect(await client.opensMailbox('tok', 'asha@example.com'), isFalse);
+      expect(
+        '${gmail.requests.first}',
+        'https://gmail.googleapis.com/gmail/v1/users/me/profile',
+      );
+    });
+
+    test('a token is revoked at Google, sent in the body', () async {
+      final gmail = FakeGmail();
+      expect(await clientFor(gmail).revokeToken('tok'), isTrue);
+      expect(gmail.revoked, ['tok']);
+      expect(
+        '${gmail.requests.single}',
+        'https://oauth2.googleapis.com/revoke',
+      );
+      gmail.override = (_) => http.Response('', 400);
+      expect(await clientFor(gmail).revokeToken('tok'), isFalse);
+    });
+
     test('network errors mean offline', () async {
       for (final error in <Object>[
         const SocketException('x'),

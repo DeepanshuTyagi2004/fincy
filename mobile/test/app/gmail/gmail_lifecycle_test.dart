@@ -9,6 +9,7 @@ import 'package:fincy/app/providers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 import '../../support/fake_host_api.dart';
 import '../../support/gmail_fakes.dart';
@@ -53,6 +54,31 @@ void main() {
     expect(gmail.lists, hasLength(2));
   });
 
+  shellTest('a resume does not ask Google again after a reconnect', (
+    tester,
+  ) async {
+    final auth = FakeGmailAuthorizer()..token = null;
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      keys: _linkedKeys(),
+      importOnOpen: true,
+      settle: false,
+      smsGranted: false,
+      overrides: [
+        gmailAuthorizerProvider.overrideWithValue(auth),
+        gmailHttpClientProvider.overrideWithValue(FakeGmail().client),
+      ],
+    );
+    await _real(tester);
+    expect(auth.tokenRequests, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await _real(tester);
+    expect(auth.tokenRequests, 1);
+  });
+
   shellTest('nothing is read while signed out', (tester) async {
     final gmail = FakeGmail();
     final engine = await openEngine(tester);
@@ -73,8 +99,9 @@ void main() {
     expect(gmail.requests, isEmpty);
   });
 
-  shellTest('wiping local data unlinks Gmail', (tester) async {
+  shellTest('wiping local data revokes Gmail without a screen', (tester) async {
     final auth = FakeGmailAuthorizer();
+    final gmail = FakeGmail();
     final keys = _linkedKeys();
     final engine = await openEngine(tester);
     final container = ProviderContainer(
@@ -82,14 +109,34 @@ void main() {
         engineProvider.overrideWithValue(engine),
         keyStoreProvider.overrideWithValue(keys),
         gmailAuthorizerProvider.overrideWithValue(auth),
+        gmailHttpClientProvider.overrideWithValue(gmail.client),
       ],
     );
     addTearDown(container.dispose);
     final refProvider = Provider<Ref>((ref) => ref);
     await tester.runAsync(() => wipeLocalData(container.read(refProvider)));
-    expect(auth.revokes, 1);
-    // No Google screen while the app wipes itself.
-    expect(auth.revokeInteractive, isFalse);
+    // No Google screen while the app wipes itself: the account-less token,
+    // checked against the linked mailbox, is revoked instead.
+    expect(auth.revokes, 0);
+    expect(gmail.revoked, ['tok']);
+    expect(await container.read(gmailStoreProvider).email(), isNull);
+  });
+
+  shellTest('a wipe never revokes another mailbox', (tester) async {
+    final gmail = FakeGmail()..profile = 'previous@example.com';
+    final engine = await openEngine(tester);
+    final container = ProviderContainer(
+      overrides: [
+        engineProvider.overrideWithValue(engine),
+        keyStoreProvider.overrideWithValue(_linkedKeys()),
+        gmailAuthorizerProvider.overrideWithValue(FakeGmailAuthorizer()),
+        gmailHttpClientProvider.overrideWithValue(gmail.client),
+      ],
+    );
+    addTearDown(container.dispose);
+    final refProvider = Provider<Ref>((ref) => ref);
+    await tester.runAsync(() => wipeLocalData(container.read(refProvider)));
+    expect(gmail.revoked, isEmpty);
     expect(await container.read(gmailStoreProvider).email(), isNull);
   });
 
@@ -97,18 +144,19 @@ void main() {
     shellTest(
       'a Gmail revoke that ${hang ? 'hangs' : 'throws'} does not block the wipe',
       (tester) async {
-        final auth = FakeGmailAuthorizer();
+        final gmail = FakeGmail();
         if (hang) {
-          auth.revokeHold = Completer<bool>();
+          gmail.hold = (_) => Completer<void>().future;
         } else {
-          auth.revokeError = StateError('offline');
+          gmail.override = (_) => throw http.ClientException('offline');
         }
         final engine = await openEngine(tester);
         final container = ProviderContainer(
           overrides: [
             engineProvider.overrideWithValue(engine),
             keyStoreProvider.overrideWithValue(_linkedKeys()),
-            gmailAuthorizerProvider.overrideWithValue(auth),
+            gmailAuthorizerProvider.overrideWithValue(FakeGmailAuthorizer()),
+            gmailHttpClientProvider.overrideWithValue(gmail.client),
             hostApiProvider.overrideWithValue(FakeHostApi()),
             wipeStepTimeoutProvider.overrideWithValue(
               const Duration(milliseconds: 50),
@@ -118,7 +166,8 @@ void main() {
         addTearDown(container.dispose);
         final refProvider = Provider<Ref>((ref) => ref);
         await tester.runAsync(() => wipeLocalData(container.read(refProvider)));
-        expect(auth.revokes, 1);
+        expect(gmail.requests, isNotEmpty);
+        expect(await container.read(gmailStoreProvider).email(), isNull);
       },
     );
   }

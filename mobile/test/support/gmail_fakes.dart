@@ -64,11 +64,19 @@ const debitBody =
     '634512345678.';
 
 /// A fake Gmail REST API over [MockClient]. List answers [order] in pages of
-/// the requested size; get answers [messages].
+/// the requested size; get answers [messages]; the profile answers [profile].
+/// Google's token revoke endpoint records what it was sent in [revoked].
 class FakeGmail {
   final messages = <String, Map<String, Object?>>{};
   final order = <String>[];
   final requests = <Uri>[];
+
+  /// The mailbox the token opens, as `users/me/profile` reports it; null
+  /// for a profile without an address.
+  String? profile = 'asha@example.com';
+
+  /// Tokens posted to `oauth2.googleapis.com/revoke`.
+  final revoked = <String>[];
 
   /// Answers instead of the normal reply, for errors.
   http.Response? Function(Uri uri)? override;
@@ -81,10 +89,17 @@ class FakeGmail {
     await hold?.call(request.url);
     final custom = override?.call(request.url);
     if (custom != null) return custom;
+    if (request.url.host == 'oauth2.googleapis.com') {
+      revoked.add(request.bodyFields['token']!);
+      return http.Response('', 200);
+    }
     if (request.headers['Authorization'] != 'Bearer tok') {
       return http.Response('{}', 401);
     }
     final id = request.url.pathSegments.last;
+    if (id == 'profile') {
+      return http.Response(jsonEncode({'emailAddress': ?profile}), 200);
+    }
     if (id == 'messages') {
       final size = int.parse(request.url.queryParameters['maxResults']!);
       final from = int.parse(request.url.queryParameters['pageToken'] ?? '0');
@@ -121,8 +136,6 @@ class FakeGmailAuthorizer implements GmailAuthorizer {
   GmailGrant? grant = GmailGrant('asha@example.com', 'tok');
   String? token = 'tok';
 
-  /// The account the device has signed in; a token is for this address.
-  String signedInAs = 'asha@example.com';
   bool cancel = false;
   Object? linkError;
   Object? tokenError;
@@ -133,9 +146,11 @@ class FakeGmailAuthorizer implements GmailAuthorizer {
   int links = 0;
   int revokes = 0;
 
+  /// How many times a token was asked for without a screen.
+  int tokenRequests = 0;
+
   /// What [revoke] reports: false when Google could not be asked.
   bool revoked = true;
-  bool? revokeInteractive;
   String? revokeFor;
   final invalidated = <String>[];
 
@@ -148,20 +163,19 @@ class FakeGmailAuthorizer implements GmailAuthorizer {
   }
 
   @override
-  Future<GmailGrant?> silentToken(String email) async {
+  Future<String?> silentToken() async {
+    tokenRequests++;
     if (tokenError != null) throw tokenError!;
-    final t = token;
-    return t == null ? null : GmailGrant(signedInAs, t);
+    return token;
   }
 
   @override
   Future<void> invalidate(String token) async => invalidated.add(token);
 
   @override
-  Future<bool> revoke(String email, {required bool interactive}) async {
+  Future<bool> revoke(String email) async {
     revokes++;
     revokeFor = email;
-    revokeInteractive = interactive;
     if (revokeError != null) throw revokeError!;
     if (revokeHold != null) return revokeHold!.future;
     return revoked;

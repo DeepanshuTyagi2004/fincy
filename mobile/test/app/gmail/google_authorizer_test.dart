@@ -1,17 +1,25 @@
+import 'package:fincy/app/gmail/gmail_client.dart';
 import 'package:fincy/app/platform_services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 
 /// A Google Sign-In plugin on a phone that was just started: no account is
-/// cached, `attemptLightweightAuthentication` finds [device], and Gmail
-/// tokens are only handed out for the account asked for.
+/// cached, `attemptLightweightAuthentication` finds [device] (on Android it
+/// may show a bottom sheet to do so), and Gmail tokens are handed out for the
+/// account asked for, or for none.
 class _Platform extends GoogleSignInPlatform {
   bool failInit = false;
   int inits = 0;
   int disconnects = 0;
   int authenticates = 0;
+  int lightweights = 0;
   int tokenRequests = 0;
   Object? disconnectError;
+
+  /// Whether a token can be had without a screen.
+  bool granted = true;
+  Object? tokenError;
+  AuthorizationRequestDetails? lastRequest;
 
   /// What the quiet sign-in finds; null for none.
   String? device = 'asha@example.com';
@@ -36,7 +44,10 @@ class _Platform extends GoogleSignInPlatform {
   @override
   Future<AuthenticationResults?>? attemptLightweightAuthentication(
     AttemptLightweightAuthenticationParameters params,
-  ) async => device == null ? null : _result(device!);
+  ) async {
+    lightweights++;
+    return device == null ? null : _result(device!);
+  }
 
   @override
   bool supportsAuthenticate() => true;
@@ -57,6 +68,9 @@ class _Platform extends GoogleSignInPlatform {
     ClientAuthorizationTokensForScopesParameters params,
   ) async {
     tokenRequests++;
+    lastRequest = params.request;
+    if (tokenError != null) throw tokenError!;
+    if (!granted && !params.request.promptIfUnauthorized) return null;
     return ClientAuthorizationTokenData(
       accessToken: 'tok-for-${params.request.email}',
     );
@@ -97,54 +111,39 @@ void main() {
   });
 
   group('silentToken', () {
-    test(
-      'is the linked account\'s own token, address matched loosely',
-      () async {
-        platform.device = 'ASHA@Example.com';
-        final grant = await authorizer.silentToken('asha@example.com');
-        expect(grant!.accessToken, 'tok-for-ASHA@Example.com');
-        expect(grant.email.toLowerCase(), 'asha@example.com');
-      },
-    );
-
-    test('is null for a phone signed in as someone else', () async {
-      platform.device = 'other@example.com';
-      expect(await authorizer.silentToken('asha@example.com'), isNull);
-      expect(platform.tokenRequests, 0);
+    test('asks the account-less client and never shows a screen', () async {
+      expect(await authorizer.silentToken(), 'tok-for-null');
+      expect(platform.lastRequest!.promptIfUnauthorized, isFalse);
+      expect(platform.lastRequest!.scopes, [gmailReadonlyScope]);
+      // No account lookup: on Android it can fall back to a bottom sheet.
+      expect(platform.lightweights, 0);
+      expect(platform.authenticates, 0);
     });
 
-    test('is null when no account is signed in', () async {
-      platform.device = null;
-      expect(await authorizer.silentToken('asha@example.com'), isNull);
+    test('is null when Google needs the user', () async {
+      platform.granted = false;
+      expect(await authorizer.silentToken(), isNull);
+      expect(platform.authenticates, 0);
+    });
+
+    test('is null when Google fails', () async {
+      platform.tokenError = const GoogleSignInException(
+        code: GoogleSignInExceptionCode.unknownError,
+      );
+      expect(await authorizer.silentToken(), isNull);
     });
   });
 
-  group('revoke after an app restart', () {
-    test('rebuilds the account, then disconnects it', () async {
-      expect(
-        await authorizer.revoke('asha@example.com', interactive: false),
-        isTrue,
-      );
+  group('revoke from the Unlink screen', () {
+    test('rebuilds the account quietly, then disconnects it', () async {
+      expect(await authorizer.revoke('ASHA@example.com'), isTrue);
       expect(platform.disconnects, 1);
       expect(platform.authenticates, 0);
     });
 
-    test('cannot confirm without an account and no screen', () async {
+    test('shows the picker when no account is found', () async {
       platform.device = null;
-      expect(
-        await authorizer.revoke('asha@example.com', interactive: false),
-        isFalse,
-      );
-      expect(platform.disconnects, 0);
-      expect(platform.authenticates, 0);
-    });
-
-    test('shows the picker on the Unlink screen', () async {
-      platform.device = null;
-      expect(
-        await authorizer.revoke('asha@example.com', interactive: true),
-        isTrue,
-      );
+      expect(await authorizer.revoke('asha@example.com'), isTrue);
       expect(platform.authenticates, 1);
       expect(platform.disconnects, 1);
     });
@@ -152,19 +151,13 @@ void main() {
     test('is not confirmed when the picker gives another account', () async {
       platform.device = null;
       platform.picked = 'other@example.com';
-      expect(
-        await authorizer.revoke('asha@example.com', interactive: true),
-        isFalse,
-      );
+      expect(await authorizer.revoke('asha@example.com'), isFalse);
       expect(platform.disconnects, 0);
     });
 
     test('is not confirmed when Google fails', () async {
       platform.disconnectError = StateError('offline');
-      expect(
-        await authorizer.revoke('asha@example.com', interactive: false),
-        isFalse,
-      );
+      expect(await authorizer.revoke('asha@example.com'), isFalse);
     });
   });
 }
