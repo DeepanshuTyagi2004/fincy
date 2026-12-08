@@ -87,7 +87,7 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
   List<_Who> _participants(
     Map<String, _Who> directory,
     GroupDetail? group,
-    String me,
+    String? me,
     PendingState state,
   ) => [
     if (_groupId != null && group != null)
@@ -155,7 +155,9 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
     });
   }
 
-  Future<void> _save(List<_Who> people, String me) async {
+  /// [me] is null when the server's part could not be loaded: then only people
+  /// not on Fincy can be picked and nothing goes to the server.
+  Future<void> _save(List<_Who> people, String? me) async {
     final l10n = AppLocalizations.of(context);
     final total = _total;
     if (total == null) return setState(() => _error = l10n.splitsNeedAmount);
@@ -169,6 +171,7 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
       );
     }
     final everyone = ['me', for (final p in people) p.id];
+    final allLocal = people.every((p) => p.pending);
     final server = <Share>[];
     final local = <PendingEntry>[];
     final note = _note.text.trim();
@@ -185,8 +188,8 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
             ),
           );
         }
-      } else {
-        server.add(Share(userId: who?.id ?? me, paise: shares[i]));
+      } else if (!allLocal) {
+        server.add(Share(userId: who?.id ?? me!, paise: shares[i]));
       }
     }
     // The server never sees a person not on Fincy: it gets the bill without
@@ -197,7 +200,7 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
       groupId: _groupId,
       paise: sent,
       note: note,
-      payerUserId: me,
+      payerUserId: me!,
       shares: server,
       ticket: ticket,
     );
@@ -210,8 +213,9 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
     try {
       final repo = ref.read(splitsRepositoryProvider);
       // A split with nobody on Fincy besides the user is local only: no
-      // server call, so no free daily split is used for it.
-      var outcome = people.every((p) => p.pending)
+      // server call, so no free daily split is used for it and it works
+      // offline. The limit stays on the server for every split that has one.
+      var outcome = allLocal
           ? const SplitSaved()
           : await repo.createSplit(request());
       if (outcome is SplitNeedsCountdown) {
@@ -261,43 +265,48 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
         ? null
         : ref.watch(groupDetailProvider(_groupId!));
 
+    final serverError = me.error ?? groups.error ?? balances.error;
+    final groupError = group?.error;
+    final serverLoaded =
+        me.hasValue &&
+        groups.hasValue &&
+        balances.hasValue &&
+        (group == null || group.hasValue);
     final Widget body;
-    if (me.hasError ||
-        groups.hasError ||
-        balances.hasError ||
-        (group?.hasError ?? false)) {
-      body = ErrorState(
-        title: l10n.splitsErrorTitle,
-        message: l10n.splitsErrorMessage,
-        actionLabel: l10n.splitsErrorRetry,
-        onAction: () {
-          ref.invalidate(meIdProvider);
-          refreshSplits(ref);
-        },
+    if (!pending.hasValue) {
+      body = pending.hasError
+          ? ErrorState(
+              title: l10n.splitsErrorTitle,
+              message: l10n.splitsErrorMessage,
+              actionLabel: l10n.splitsErrorRetry,
+              onAction: () => ref.invalidate(pendingPeopleProvider),
+            )
+          : LoadingState(message: l10n.splitsLoading);
+    } else if (_groupId != null && (serverError ?? groupError) != null) {
+      // A group's split needs the group: no device-only form for it.
+      body = networkErrorStateFor(
+        (serverError ?? groupError)!,
+        onRetry: _retry,
+        fallbackTitle: l10n.splitsErrorTitle,
+        fallbackMessage: l10n.splitsErrorMessage,
       );
-    } else if (!me.hasValue ||
-        !groups.hasValue ||
-        !balances.hasValue ||
-        (group != null && !group.hasValue)) {
+    } else if (serverError == null && !serverLoaded) {
       body = LoadingState(message: l10n.splitsLoading);
     } else {
-      final state = pending.value ?? const PendingState();
+      final state = pending.requireValue;
       final directory = <String, _Who>{
-        for (final b in balances.requireValue)
+        for (final b in balances.value ?? const <Balance>[])
           b.userId: _Who(b.userId, b.name, b.orbHue),
         for (final m in state.members)
           m.id: _Who(m.id, m.name, null, pending: true),
       };
-      final people = _participants(
-        directory,
-        group?.value,
-        me.requireValue,
-        state,
-      );
+      final me0 = serverError == null ? me.requireValue : null;
+      final people = _participants(directory, group?.value, me0, state);
       body = _form(
         context,
-        me: me.requireValue,
-        groups: groups.requireValue,
+        me: me0,
+        serverError: serverError,
+        groups: groups.value ?? const [],
         directory: directory,
         state: state,
         people: people,
@@ -315,9 +324,15 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
     );
   }
 
+  void _retry() {
+    ref.invalidate(meIdProvider);
+    refreshSplits(ref);
+  }
+
   Widget _form(
     BuildContext context, {
-    required String me,
+    required String? me,
+    required Object? serverError,
     required List<Group> groups,
     required Map<String, _Who> directory,
     required PendingState state,
@@ -394,6 +409,13 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
                     }),
                   ),
               ],
+            ),
+          ],
+          if (serverError != null) ...[
+            const SizedBox(height: Space.s24),
+            Text(
+              l10n.splitsDeviceOnlyPeople,
+              style: text.bodyMedium!.copyWith(color: colors.text2),
             ),
           ],
           const SizedBox(height: Space.s24),
@@ -516,6 +538,11 @@ class _NewSplitPageState extends ConsumerState<NewSplitPage> {
               ]),
             ),
           ),
+          // Below the form, so it never pushes the people out of reach.
+          if (serverError != null) ...[
+            const SizedBox(height: Space.s24),
+            ServerPartNotice(error: serverError, onRetry: _retry),
+          ],
         ],
       ),
       actions: Column(

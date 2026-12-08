@@ -33,18 +33,21 @@ class SettlePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final person = ref.watch(personViewProvider(id));
+    // A refresh shows loading, not the old net: a stale amount must not be
+    // shown or prefilled into the settle form.
     final Widget body = person.when(
+      skipLoadingOnRefresh: false,
       loading: () => LoadingState(message: l10n.splitsLoading),
-      error: (_, _) => ErrorState(
-        title: l10n.splitsErrorTitle,
-        message: l10n.splitsErrorMessage,
-        actionLabel: l10n.splitsErrorRetry,
-        onAction: () {
+      error: (e, _) => networkErrorStateFor(
+        e,
+        onRetry: () {
           ref
             ..invalidate(balancesProvider)
             ..invalidate(pendingPeopleProvider)
             ..invalidate(personViewProvider(id));
         },
+        fallbackTitle: l10n.splitsErrorTitle,
+        fallbackMessage: l10n.splitsErrorMessage,
       ),
       data: (view) => view == null
           ? EmptyState(

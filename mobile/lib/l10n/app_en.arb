@@ -1992,6 +1992,14 @@
   "@splitsLoading": {
     "description": "Splits: Loading your splits"
   },
+  "splitsDeviceOnlyNote": "These totals count only people not on Fincy yet.",
+  "@splitsDeviceOnlyNote": {
+    "description": "Under the Splits totals when the server's balances could not be loaded."
+  },
+  "splitsDeviceOnlyPeople": "You can split with people not on Fincy yet while this is down.",
+  "@splitsDeviceOnlyPeople": {
+    "description": "On the new-split screen when the server's people could not be loaded."
+  },
   "splitsErrorTitle": "Could not load your splits",
   "@splitsErrorTitle": {
     "description": "Splits: Could not load your splits"

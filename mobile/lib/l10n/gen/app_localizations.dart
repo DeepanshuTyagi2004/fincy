@@ -3268,6 +3268,18 @@ abstract class AppLocalizations {
   /// **'Loading your splits'**
   String get splitsLoading;
 
+  /// Under the Splits totals when the server's balances could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'These totals count only people not on Fincy yet.'**
+  String get splitsDeviceOnlyNote;
+
+  /// On the new-split screen when the server's people could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'You can split with people not on Fincy yet while this is down.'**
+  String get splitsDeviceOnlyPeople;
+
   /// Splits: Could not load your splits
   ///
   /// In en, this message translates to:

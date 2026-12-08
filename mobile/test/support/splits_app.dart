@@ -1,15 +1,20 @@
+import 'dart:io';
+
+import 'package:fincy/app/local_data.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy_engine/fincy_engine.dart' show IncomingSms;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
 
 import 'fake_api.dart';
 import 'memory_key_store.dart';
 import 'shell_harness.dart';
 import 'splits_harness.dart' show meId;
 
-/// Pumps the real app at [location] with [api] as the backend. Reduced motion
+/// Pumps the real app at [location] with [api] as the backend ([offline]: the
+/// phone has no connection). Reduced motion
 /// is on: orbs and rings animate for ever and would stop `pumpAndSettle`.
 Future<MemoryKeyStore> openSplits(
   WidgetTester tester,
@@ -21,6 +26,7 @@ Future<MemoryKeyStore> openSplits(
   Size size = const Size(390, 844),
   List<Override> overrides = const [],
   List<IncomingSms> messages = const [],
+  bool offline = false,
 }) async {
   final engine = await openEngine(tester, messages: messages);
   keys ??= MemoryKeyStore();
@@ -33,7 +39,14 @@ Future<MemoryKeyStore> openSplits(
     textScale: textScale,
     size: size,
     reducedMotion: true,
-    api: ApiHarness(api, session: oldSession).client,
+    api: ApiHarness(
+      api,
+      session: oldSession,
+      // Offline: every request fails to connect.
+      http: offline
+          ? MockClient((_) async => throw const SocketException('off'))
+          : null,
+    ).client,
     overrides: overrides,
   );
   return keys;
@@ -41,7 +54,7 @@ Future<MemoryKeyStore> openSplits(
 
 /// A key store that already holds Kabir (not on Fincy) owing 810.
 Future<MemoryKeyStore> keysWithKabir({int owes = 81000}) async {
-  final keys = MemoryKeyStore();
+  final keys = MemoryKeyStore()..values[dataOwnerKeyName] = meId.codeUnits;
   await PendingStore(keys, meId).write(
     PendingState(
       members: const [

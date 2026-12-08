@@ -92,7 +92,7 @@ void main() {
           ..on('GET', '/v1/groups', (_) => const FakeReply(500, {}))
           ..on('GET', '/v1/balances', (_) => const FakeReply(500, {})),
       );
-      final title = tester.getRect(find.text('Could not load your splits'));
+      final title = tester.getRect(find.text("Can't reach Fincy"));
       // Above the middle of the screen: the floating nav bar is taken out.
       expect(title.center.dy, lessThan(844 / 2));
     });
@@ -120,10 +120,10 @@ void main() {
           FakeReply(200, []),
         ]);
       await openSplits(tester, api);
-      expect(find.byType(ErrorState), findsOneWidget);
+      expect(find.byType(UnreachableState), findsOneWidget);
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      expect(find.byType(ErrorState), findsNothing);
+      expect(find.byType(UnreachableState), findsNothing);
       expect(find.text('Flat 302'), findsOneWidget);
     });
 

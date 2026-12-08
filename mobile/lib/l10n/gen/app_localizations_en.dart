@@ -1886,6 +1886,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsLoading => 'Loading your splits';
 
   @override
+  String get splitsDeviceOnlyNote =>
+      'These totals count only people not on Fincy yet.';
+
+  @override
+  String get splitsDeviceOnlyPeople =>
+      'You can split with people not on Fincy yet while this is down.';
+
+  @override
   String get splitsErrorTitle => 'Could not load your splits';
 
   @override
