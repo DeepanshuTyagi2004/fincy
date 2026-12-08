@@ -23,6 +23,16 @@ export 'src/patterns/patterns.dart'
         detectPatterns,
         matchesRule,
         patternId;
+export 'src/insights/period.dart'
+    show
+        Comparison,
+        DayKind,
+        DayPart,
+        InsightFilters,
+        PayeeKind,
+        PeriodSummary,
+        TopSpend,
+        sameDaysLastMonth;
 export 'src/pipeline/history.dart'
     show ImportProgress, ImportState, catchUpOverlap;
 export 'src/ports.dart' show SmsArchive, SmsPage;

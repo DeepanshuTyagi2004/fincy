@@ -12,6 +12,7 @@ import 'domain/money.dart';
 import 'domain/time.dart';
 import 'domain/transaction.dart';
 import 'ingest/incoming_sms.dart';
+import 'insights/period.dart';
 import 'parse/banks.dart';
 import 'parse/bundle.dart';
 import 'parse/gate_policy.dart';
@@ -518,6 +519,60 @@ final class FincyEngine {
       settled: await isSettled(),
     );
   }
+
+  Future<List<PeriodRow>> _periodRows(DateTime fromUtc, DateTime toUtc) async {
+    await _ensureClassified();
+    return _db.classifiedTransactions(
+      where: (t) =>
+          t.occurredAt.isBiggerOrEqualValue(fromUtc) &
+          t.occurredAt.isSmallerThanValue(toUtc),
+    );
+  }
+
+  /// Spend, income and splits for [fromUtc] (inclusive) to [toUtc]
+  /// (exclusive), over effective classes only: transfers, card bills and
+  /// excluded rows never count.
+  Future<PeriodSummary> periodSummary(
+    DateTime fromUtc,
+    DateTime toUtc, {
+    InsightFilters? filters,
+  }) async => summarizePeriod(
+    await _periodRows(fromUtc, toUtc),
+    fromUtc,
+    toUtc,
+    excluded: await _excludedIds(),
+    settled: await isSettled(),
+    filters: filters,
+  );
+
+  Future<Comparison> compare(
+    ({DateTime fromUtc, DateTime toUtc}) a,
+    ({DateTime fromUtc, DateTime toUtc}) b, {
+    InsightFilters? filters,
+  }) async => compareSummaries(
+    await periodSummary(a.fromUtc, a.toUtc, filters: filters),
+    await periodSummary(b.fromUtc, b.toUtc, filters: filters),
+  );
+
+  Future<List<TopSpend>> topSpends(
+    DateTime fromUtc,
+    DateTime toUtc, {
+    int limit = 5,
+  }) async => summarizeTopSpends(
+    await _periodRows(fromUtc, toUtc),
+    excluded: await _excludedIds(),
+    merchantName: (id) => _merchants.byId(id)?.name,
+    limit: limit,
+  );
+
+  /// Spend by IST weekday (Mon..Sun) and two-hour band from 06:00.
+  Future<List<List<Paise>>> spendHeatmap(
+    DateTime fromUtc,
+    DateTime toUtc,
+  ) async => summarizeHeatmap(
+    await _periodRows(fromUtc, toUtc),
+    excluded: await _excludedIds(),
+  );
 
   Future<Set<int>> _excludedIds() async => {
     for (final d in await (_db.select(
