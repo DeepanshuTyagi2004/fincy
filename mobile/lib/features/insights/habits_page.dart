@@ -11,6 +11,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/habits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/chart_tap.dart';
 import '../../widgets/dot_digits.dart';
 import '../../widgets/dot_matrix.dart';
 import '../../widgets/fincy_card.dart';
@@ -139,11 +140,10 @@ class _HeatCard extends StatelessWidget {
               style: text.bodyMedium!.copyWith(color: colors.text2),
             )
           else ...[
-            Semantics(
+            _Heatmap(
+              heat: data.heat,
+              peak: peak,
               label: l10n.habitsHeatSemantics(_when(l10n, locale, peak)),
-              child: ExcludeSemantics(
-                child: _Heatmap(heat: data.heat, peak: peak),
-              ),
             ),
             const SizedBox(height: Space.s16),
             FincyCard(
@@ -193,14 +193,17 @@ String _when(AppLocalizations l10n, String locale, HeatPeak peak) {
   );
 }
 
-class _Heatmap extends StatelessWidget {
-  const _Heatmap({required this.heat, required this.peak});
+/// The weekday by time-of-day dots. A tap opens the payments of the cell it
+/// lands on over the same three months (#106); a screen reader gets the peak.
+class _Heatmap extends ConsumerWidget {
+  const _Heatmap({required this.heat, required this.peak, required this.label});
 
   final List<List<Paise>> heat;
   final HeatPeak peak;
+  final String label;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
@@ -210,7 +213,7 @@ class _Heatmap extends StatelessWidget {
         .reduce((a, b) => a.value > b.value ? a : b);
     final levels = heatLevelColors(colors);
     final axis = text.bodySmall!.copyWith(color: colors.text2);
-    return Column(
+    final grid = Column(
       children: [
         for (var d = 0; d < heat.length; d++) ...[
           Row(
@@ -257,6 +260,41 @@ class _Heatmap extends StatelessWidget {
             ],
           ),
         ],
+      ],
+    );
+    final now = ref.watch(nowProvider);
+    final today = istNow(now);
+    final since = istNow(istMonthStartUtc(now, monthsBack: heatmapMonthsBack));
+    // Dot columns share the width left of the weekday labels.
+    double dotsLeft(Size size) =>
+        HabitsTokens.dayLabelWidth +
+        (size.width - HabitsTokens.dayLabelWidth) *
+            (peak.band + .5) /
+            HabitsTokens.heatCols;
+    return Column(
+      children: [
+        ChartTap(
+          label: label,
+          hint: l10n.chartOpensPayments,
+          semanticAt: (size) => Offset(
+            dotsLeft(size),
+            size.height * (peak.weekday - .5) / HabitsTokens.heatRows,
+          ),
+          onTap: (p, size) => context.push(
+            Routes.transactionsFiltered(
+              from: DateTime.utc(since.year, since.month),
+              to: DateTime.utc(today.year, today.month, today.day),
+              weekday: slotOf(p.dy, size.height, HabitsTokens.heatRows) + 1,
+              band: slotOf(
+                p.dx - HabitsTokens.dayLabelWidth,
+                size.width - HabitsTokens.dayLabelWidth,
+                HabitsTokens.heatCols,
+              ),
+              spentOnly: true,
+            ),
+          ),
+          child: grid,
+        ),
         const SizedBox(height: Space.s4),
         Padding(
           padding: const EdgeInsets.only(left: HabitsTokens.dayLabelWidth),

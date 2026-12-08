@@ -1366,6 +1366,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionsClearFilters => 'Clear filters';
 
   @override
+  String transactionsRangeChip(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String transactionsClearChip(String filter) {
+    return 'Clear filter $filter';
+  }
+
+  @override
+  String get chartOpensPayments => 'Opens these payments';
+
+  @override
+  String get chartOpensCalendar => 'Opens the calendar';
+
+  @override
   String get transactionsLockedTitle => 'Older transactions';
 
   @override

@@ -10,6 +10,7 @@ import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/habits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txinbox_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -34,13 +35,14 @@ class TransactionsPage extends ConsumerStatefulWidget {
   const TransactionsPage({
     super.key,
     this.focusSearch = false,
-    this.unsureOnly = false,
+    this.initial = const TransactionFilter(),
   });
 
   final bool focusSearch;
 
-  /// Opens with only the unsure payments showing.
-  final bool unsureOnly;
+  /// What the list opens on: the unsure payments, or a chart's own slice (the
+  /// link's query, see [TransactionFilter.fromQuery]).
+  final TransactionFilter initial;
 
   @override
   ConsumerState<TransactionsPage> createState() => _TransactionsPageState();
@@ -48,9 +50,7 @@ class TransactionsPage extends ConsumerStatefulWidget {
 
 class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   final _search = TextEditingController();
-  late TransactionFilter _filter = TransactionFilter(
-    unsureOnly: widget.unsureOnly,
-  );
+  late TransactionFilter _filter = widget.initial;
 
   @override
   void dispose() {
@@ -71,8 +71,14 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       direction: direction == null ? _filter.direction : direction(),
       date: date ?? _filter.date,
       unsureOnly: unsureOnly ?? _filter.unsureOnly,
+      from: _filter.from,
+      to: _filter.to,
+      weekday: _filter.weekday,
+      band: _filter.band,
     ),
   );
+
+  void _clearLinked() => setState(() => _filter = _filter.withoutLinkedPart());
 
   void _clear() {
     _search.clear();
@@ -218,6 +224,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           onDirection: (d) => _set(direction: () => d),
           onDate: (d) => _set(date: d),
           onUnsure: (v) => _set(unsureOnly: v),
+          onClearLinked: _clearLinked,
         ),
       ),
       if (_filter.query.trim().isEmpty)
@@ -251,6 +258,7 @@ class _Filters extends StatelessWidget {
     required this.onDirection,
     required this.onDate,
     required this.onUnsure,
+    required this.onClearLinked,
   });
 
   final TextEditingController search;
@@ -261,6 +269,7 @@ class _Filters extends StatelessWidget {
   final ValueChanged<Direction?> onDirection;
   final ValueChanged<DatePreset> onDate;
   final ValueChanged<bool> onUnsure;
+  final VoidCallback onClearLinked;
 
   @override
   Widget build(BuildContext context) {
@@ -309,6 +318,18 @@ class _Filters extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Space.s12),
+        if (filter.hasLinkedPart)
+          Padding(
+            padding: const EdgeInsets.only(
+              left: Space.screen,
+              right: Space.screen,
+              bottom: Space.s8,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _LinkedChip(filter: filter, onClear: onClearLinked),
+            ),
+          ),
         pills([
           FilterPill(
             label: l10n.transactionsDirectionAll,
@@ -358,6 +379,94 @@ class _Filters extends StatelessWidget {
         ]),
         const SizedBox(height: Space.s8),
       ],
+    );
+  }
+}
+
+/// The chip that says which chart slice the list shows (a weekday and time,
+/// a date range), with a clear button.
+class _LinkedChip extends StatelessWidget {
+  const _LinkedChip({required this.filter, required this.onClear});
+
+  final TransactionFilter filter;
+  final VoidCallback onClear;
+
+  String _label(AppLocalizations l10n, String locale) {
+    final weekday = filter.weekday;
+    final band = filter.band;
+    final start =
+        HabitsTokens.firstBandHour + (band ?? 0) * HabitsTokens.bandHours;
+    final parts = <String>[
+      [
+        if (weekday != null) weekdayName(weekday, locale, full: true),
+        if (band != null)
+          formatHourRange(
+            start % Duration.hoursPerDay,
+            (start + HabitsTokens.bandHours) % Duration.hoursPerDay,
+          ),
+      ].join(' '),
+    ];
+    final from = filter.from;
+    final to = filter.to;
+    if (from != null || to != null) {
+      final fmt = DateFormat.MMMd(locale);
+      parts.add(
+        l10n.transactionsRangeChip(
+          from == null ? '…' : fmt.format(from),
+          to == null ? '…' : fmt.format(to),
+        ),
+      );
+    }
+    return parts.where((p) => p.isNotEmpty).join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final label = _label(l10n, Localizations.localeOf(context).toString());
+    return Semantics(
+      button: true,
+      excludeSemantics: true,
+      label: l10n.transactionsClearChip(label),
+      child: InkWell(
+        key: const ValueKey('transactions-linked-chip'),
+        onTap: onClear,
+        borderRadius: BorderRadius.circular(Radii.pill),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.minTarget),
+          child: Center(
+            widthFactor: 1,
+            child: FincyCard(
+              radius: Radii.pill,
+              selected: true,
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.s16,
+                vertical: Space.s8,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.labelLarge!.copyWith(color: colors.text),
+                    ),
+                  ),
+                  const SizedBox(width: Space.s8),
+                  Icon(
+                    Icons.close_rounded,
+                    size: Space.s16,
+                    color: colors.text2,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

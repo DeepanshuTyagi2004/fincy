@@ -11,6 +11,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/chart_tap.dart';
 import '../../widgets/dot_matrix.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
@@ -725,14 +726,30 @@ class _PayeeMonth extends StatelessWidget {
           Text(title, style: text.titleMedium),
           Text(summary, style: text.bodySmall!.copyWith(color: colors.text3)),
           const SizedBox(height: Space.s12),
-          DotMatrix.bars(
-            [
-              for (final n in perDay)
-                n > Sizes.payeeStripRows ? Sizes.payeeStripRows : n,
-            ],
-            semanticsLabel: '$title, $summary',
-            rows: Sizes.payeeStripRows,
-            accentIndex: when.day - 1,
+          // A tap on a day opens that day in the calendar (#106).
+          ChartTap(
+            label: '$title, $summary',
+            hint: l10n.chartOpensCalendar,
+            semanticAt: (size) => Offset(
+              size.width * (when.day - .5) / perDay.length,
+              size.height / 2,
+            ),
+            onTap: (p, size) => context.push(
+              Routes.calendarOf(
+                when.year,
+                when.month,
+                day: slotOf(p.dx, size.width, perDay.length) + 1,
+              ),
+            ),
+            child: DotMatrix.bars(
+              [
+                for (final n in perDay)
+                  n > Sizes.payeeStripRows ? Sizes.payeeStripRows : n,
+              ],
+              semanticsLabel: '$title, $summary',
+              rows: Sizes.payeeStripRows,
+              accentIndex: when.day - 1,
+            ),
           ),
         ],
       ),

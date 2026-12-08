@@ -127,6 +127,7 @@ class BudgetsPage extends ConsumerWidget {
                     child: _BudgetList(
                       list,
                       daysLeft: daysInMonth - ist.day,
+                      month: ist,
                       premium: ref.watch(entitlementProvider).premium,
                     ),
                   ),
@@ -140,10 +141,14 @@ class _BudgetList extends StatelessWidget {
   const _BudgetList(
     this.usage, {
     required this.daysLeft,
+    required this.month,
     required this.premium,
   });
 
   final List<BudgetUsage> usage;
+
+  /// An IST day of the month the budgets cover.
+  final DateTime month;
   final int daysLeft;
   final bool premium;
 
@@ -153,6 +158,16 @@ class _BudgetList extends StatelessWidget {
     final overall = usage.where((u) => u.category == null).firstOrNull;
     final categories = usage.where((u) => u.category != null).toList();
     final colors = context.fincyColors;
+    // A budget's gauge or dot bar opens what was spent this month under it
+    // (#106); the overall budget has no category.
+    void open([String? category]) => context.push(
+      Routes.transactionsFiltered(
+        from: DateTime.utc(month.year, month.month),
+        to: DateTime.utc(month.year, month.month + 1, 0),
+        category: category,
+        spentOnly: true,
+      ),
+    );
     return Padding(
       padding: EdgeInsets.fromLTRB(
         Space.screen,
@@ -166,7 +181,7 @@ class _BudgetList extends StatelessWidget {
           if (overall != null)
             Entrance(
               index: 1,
-              child: _OverallGauge(overall, daysLeft: daysLeft),
+              child: _OverallGauge(overall, daysLeft: daysLeft, onOpen: open),
             ),
           if (categories.isNotEmpty) ...[
             const SizedBox(height: Space.s24),
@@ -180,7 +195,10 @@ class _BudgetList extends StatelessWidget {
                   children: [
                     for (var i = 0; i < categories.length; i++) ...[
                       if (i > 0) Divider(height: 1, color: colors.line),
-                      _CategoryRow(categories[i]),
+                      _CategoryRow(
+                        categories[i],
+                        onOpen: () => open(categories[i].category),
+                      ),
                     ],
                   ],
                 ),
@@ -214,10 +232,15 @@ String _spentOfLimit(AppLocalizations l10n, BudgetUsage u) =>
 double _fraction(BudgetUsage u) => u.isOver ? 1 : u.spent.value / u.limit.value;
 
 class _OverallGauge extends StatelessWidget {
-  const _OverallGauge(this.usage, {required this.daysLeft});
+  const _OverallGauge(
+    this.usage, {
+    required this.daysLeft,
+    required this.onOpen,
+  });
 
   final BudgetUsage usage;
   final int daysLeft;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -243,7 +266,11 @@ class _OverallGauge extends StatelessWidget {
           '${l10n.budgetsOverallTitle}, ${_spentOfLimit(l10n, usage)}, '
           '$remaining',
       excludeSemantics: true,
+      button: true,
+      hint: l10n.chartOpensPayments,
+      onTap: onOpen,
       child: FincyCard(
+        onTap: onOpen,
         padding: FincyCard.inset,
         child: Column(
           children: [
@@ -456,9 +483,10 @@ IconData _categoryIcon(String category) => switch (category) {
 };
 
 class _CategoryRow extends StatelessWidget {
-  const _CategoryRow(this.usage);
+  const _CategoryRow(this.usage, {required this.onOpen});
 
   final BudgetUsage usage;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -471,88 +499,96 @@ class _CategoryRow extends StatelessWidget {
     return Semantics(
       container: true,
       excludeSemantics: true,
+      button: true,
+      hint: l10n.chartOpensPayments,
+      onTap: onOpen,
       label: '$name, ${_spentOfLimit(l10n, usage)}, $remaining',
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Space.s16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            LayoutBuilder(
-              builder: (context, box) => Row(
-                children: [
-                  FincyCard(
-                    radius: Radii.pill,
-                    child: SizedBox.square(
-                      dimension: Sizes.tile,
-                      child: Icon(
-                        _categoryIcon(usage.category!),
-                        color: colors.text,
-                        size: Sizes.tileIcon,
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LayoutBuilder(
+                builder: (context, box) => Row(
+                  children: [
+                    FincyCard(
+                      radius: Radii.pill,
+                      child: SizedBox.square(
+                        dimension: Sizes.tile,
+                        child: Icon(
+                          _categoryIcon(usage.category!),
+                          color: colors.text,
+                          size: Sizes.tileIcon,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: Space.s12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: Sizes.payeeMaxLines,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.titleMedium,
-                        ),
-                        Text(
-                          _spentOfLimit(l10n, usage),
-                          style: text.bodySmall!.copyWith(
-                            color: colors.text2,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                    const SizedBox(width: Space.s12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: Sizes.payeeMaxLines,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.titleMedium,
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: Space.s12),
-                  // Sized to the amount and flush right, capped like a list
-                  // row's trailing value; a loose Flexible split the row in
-                  // half, so the amount floated mid-row and the name wrapped.
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: box.maxWidth * Sizes.rowTrailingShare,
-                    ),
-                    child: Row(
-                      key: const ValueKey('budget-remaining'),
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (over) ...[
-                          Icon(
-                            Icons.error_outline_rounded,
-                            size: Sizes.pillIcon,
-                            color: colors.error,
-                          ),
-                          const SizedBox(width: Space.s4),
-                        ],
-                        Flexible(
-                          child: Text(
-                            remaining,
-                            textAlign: TextAlign.end,
-                            style: text.titleSmall!.copyWith(
-                              color: over ? colors.error : colors.text,
+                          Text(
+                            _spentOfLimit(l10n, usage),
+                            style: text.bodySmall!.copyWith(
+                              color: colors.text2,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: Space.s12),
+                    // Sized to the amount and flush right, capped like a list
+                    // row's trailing value; a loose Flexible split the row in
+                    // half, so the amount floated mid-row and the name wrapped.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: box.maxWidth * Sizes.rowTrailingShare,
+                      ),
+                      child: Row(
+                        key: const ValueKey('budget-remaining'),
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (over) ...[
+                            Icon(
+                              Icons.error_outline_rounded,
+                              size: Sizes.pillIcon,
+                              color: colors.error,
+                            ),
+                            const SizedBox(width: Space.s4),
+                          ],
+                          Flexible(
+                            child: Text(
+                              remaining,
+                              textAlign: TextAlign.end,
+                              style: text.titleSmall!.copyWith(
+                                color: over ? colors.error : colors.text,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: BudgetGaugeTokens.rowGap),
-            _DotBar(fraction: _fraction(usage), over: over),
-          ],
+              const SizedBox(height: BudgetGaugeTokens.rowGap),
+              _DotBar(fraction: _fraction(usage), over: over),
+            ],
+          ),
         ),
       ),
     );

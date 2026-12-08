@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/categories.dart';
 import '../../app/format.dart';
+import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/rings_tokens.dart';
 import '../../app/theme/tokens.dart';
@@ -63,7 +65,7 @@ class CompareBody extends StatelessWidget {
           thenLabel: thenLabel,
         ),
         const SizedBox(height: Space.s16),
-        _DayCard(now: c.a.byDay, then: c.b.byDay),
+        _DayCard(now: c.a.byDay, then: c.b.byDay, start: result.a.fromUtc),
         const SizedBox(height: Space.s24),
         _Categories(comparison: c, onCategory: onCategory),
       ],
@@ -254,10 +256,13 @@ class _Legend extends StatelessWidget {
 }
 
 class _DayCard extends StatelessWidget {
-  const _DayCard({required this.now, required this.then});
+  const _DayCard({required this.now, required this.then, required this.start});
 
   final List<Paise> now;
   final List<Paise> then;
+
+  /// The first instant of the first day of [now]; day `i` opens the calendar.
+  final DateTime start;
 
   @override
   Widget build(BuildContext context) {
@@ -272,6 +277,13 @@ class _DayCard extends StatelessWidget {
       most = math.max(most, math.max(at(now, i).value, at(then, i).value));
     }
     final unit = dayDotPaise(most, rows);
+    // Day [i] of the period, as a day of the calendar (#106).
+    void openDay(int i) {
+      final first = istNow(start);
+      final day = DateTime.utc(first.year, first.month, first.day + i);
+      context.push(Routes.calendarOf(day.year, day.month, day: day.day));
+    }
+
     return FincyCard(
       padding: FincyCard.inset,
       child: Column(
@@ -298,7 +310,6 @@ class _DayCard extends StatelessWidget {
           Semantics(
             container: true,
             label: l10n.compareDaySemantics,
-            excludeSemantics: true,
             child: LayoutBuilder(
               builder: (context, box) {
                 final width = math.max(
@@ -313,42 +324,53 @@ class _DayCard extends StatelessWidget {
                       for (var i = 0; i < now.length; i++)
                         SizedBox(
                           width: width,
-                          child: Column(
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.end,
+                          child: Semantics(
+                            button: true,
+                            excludeSemantics: true,
+                            label: '${i + 1}',
+                            hint: l10n.chartOpensCalendar,
+                            onTap: () => openDay(i),
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => openDay(i),
+                              child: Column(
                                 children: [
-                                  DotMatrix.bars(
-                                    [dotsFor(at(now, i), unit, rows)],
-                                    semanticsLabel: '',
-                                    rows: rows,
-                                    accentIndex: 0,
-                                    step: CompareTokens.dayStep,
-                                    radius: CompareTokens.dayRadius,
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      DotMatrix.bars(
+                                        [dotsFor(at(now, i), unit, rows)],
+                                        semanticsLabel: '',
+                                        rows: rows,
+                                        accentIndex: 0,
+                                        step: CompareTokens.dayStep,
+                                        radius: CompareTokens.dayRadius,
+                                      ),
+                                      const SizedBox(width: Space.s4),
+                                      DotMatrix.bars(
+                                        [dotsFor(at(then, i), unit, rows)],
+                                        semanticsLabel: '',
+                                        rows: rows,
+                                        step: CompareTokens.dayStep,
+                                        radius: CompareTokens.dayRadius,
+                                        on: colors.text3,
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: Space.s4),
-                                  DotMatrix.bars(
-                                    [dotsFor(at(then, i), unit, rows)],
-                                    semanticsLabel: '',
-                                    rows: rows,
-                                    step: CompareTokens.dayStep,
-                                    radius: CompareTokens.dayRadius,
-                                    on: colors.text3,
+                                  const SizedBox(height: Space.s8),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      '${i + 1}',
+                                      style: text.labelSmall!.copyWith(
+                                        color: colors.text3,
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: Space.s8),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  '${i + 1}',
-                                  style: text.labelSmall!.copyWith(
-                                    color: colors.text3,
-                                  ),
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                     ],

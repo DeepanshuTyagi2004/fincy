@@ -69,6 +69,36 @@ abstract final class Routes {
 
   /// The all-transactions list filtered to payments Fincy is unsure about.
   static const transactionsUnsure = '/transactions?unsure=1';
+
+  /// The transactions list opened on a chart's own slice (#106). [from] and
+  /// [to] are IST days (both included; only the date counts), [weekday] is 1
+  /// (Monday) to 7, [band] 0 to 11 (two hours each from 06:00 IST), and
+  /// [spentOnly] hides money received.
+  static String transactionsFiltered({
+    DateTime? from,
+    DateTime? to,
+    String? category,
+    int? weekday,
+    int? band,
+    bool spentOnly = false,
+  }) {
+    String day(DateTime d) =>
+        '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+    final query = {
+      if (from != null) 'from': day(from),
+      if (to != null) 'to': day(to),
+      'category': ?category,
+      if (weekday != null) 'weekday': '$weekday',
+      if (band != null) 'band': '$band',
+      if (spentOnly) 'dir': 'spent',
+    };
+    return Uri(
+      path: transactions,
+      queryParameters: query.isEmpty ? null : query,
+    ).toString();
+  }
+
   static const inbox = '/inbox';
   static const group = '/group/:id';
   static String groupOf(String id) => '/group/$id';
