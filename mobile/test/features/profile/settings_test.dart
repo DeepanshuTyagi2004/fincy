@@ -6,7 +6,7 @@ import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/features/auth/sign_in_service.dart';
-import 'package:fincy/features/splits/upi.dart';
+import 'package:fincy/features/splits/url_opener.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/features/splits/pending_people.dart';
@@ -290,11 +290,13 @@ void main() {
     shellTest('an explicit sign-out wipes pending people', (tester) async {
       final keys = MemoryKeyStore();
       await _seedPending(keys);
+      keys.values['pending_settle'] = [1, 2];
       await open(tester, keys: keys);
       await tester.tap(find.widgetWithText(InkWell, 'Sign out'));
       await tester.pumpAndSettle();
       await settleReal(tester);
       expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
+      expect(keys.values['pending_settle'], isEmpty);
     });
 
     shellTest('signs out of all devices, then this one', (tester) async {

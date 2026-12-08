@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
-import 'package:fincy/features/splits/upi.dart';
+import 'package:fincy/features/splits/url_opener.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

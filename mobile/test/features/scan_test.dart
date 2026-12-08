@@ -10,6 +10,7 @@ import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/lock/app_lock.dart';
 import 'package:fincy/features/lock/lock_page.dart';
 import 'package:fincy/features/profile/profile_frame.dart';
+import 'package:fincy/features/profile/settings_extra_pages.dart' show ScanSection;
 import 'package:fincy/features/scan/gesture_guide_page.dart';
 import 'package:fincy/features/shell/chooser.dart';
 import 'package:fincy/features/scan/scan_camera.dart';
@@ -662,6 +663,17 @@ void main() {
       await _go(tester, Routes.scanGuide);
       expect(find.byType(HomePage), findsOneWidget);
       expect(find.byType(GestureGuidePage), findsNothing);
+    });
+
+    shellTest('/settings/scan goes to Home; other sections stay', (
+      tester,
+    ) async {
+      await _open(tester, available: false);
+      await _go(tester, Routes.settingsOf('scan'));
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(ScanSection), findsNothing);
+      await _go(tester, Routes.settingsOf('privacy'));
+      expect(find.byType(HomePage), findsNothing);
     });
 
     shellTest('a resume with a pending /scan launch stays on Home', (

@@ -17,7 +17,7 @@ import '../inbox/inbox_store.dart';
 import '../inbox/notice_prefs.dart';
 import '../../platform/upi_handoff.dart' show UpiApp;
 import '../scan/upi_app_choice.dart';
-import '../splits/upi.dart';
+import '../splits/url_opener.dart';
 import 'ledger_csv.dart';
 import 'profile_frame.dart';
 

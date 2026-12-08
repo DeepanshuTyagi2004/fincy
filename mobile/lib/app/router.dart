@@ -60,6 +60,13 @@ String? _scanOffRedirect(BuildContext context, GoRouterState state) =>
     ? null
     : Routes.home;
 
+/// Sends `/settings/scan` to Home while Scan to pay is switched off: its row is
+/// hidden, but a typed or restored location must not show the section.
+String? _scanSectionOffRedirect(BuildContext context, GoRouterState state) =>
+    state.pathParameters['section'] == SettingsSections.scan
+    ? _scanOffRedirect(context, state)
+    : null;
+
 /// The app's routes: four tabs in a shell that keeps each tab's state, and
 /// the transaction detail pushed above the shell, and the onboarding screens
 /// (welcome, SMS disclosure, import progress). A first run starts on
@@ -114,6 +121,7 @@ GoRouter createRouter({
     GoRoute(path: Routes.settings, builder: (_, _) => const SettingsPage()),
     GoRoute(
       path: Routes.settingsSection,
+      redirect: _scanSectionOffRedirect,
       builder: (_, state) =>
           SettingsSectionPage(section: state.pathParameters['section']!),
     ),

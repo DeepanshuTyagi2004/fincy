@@ -20,7 +20,7 @@ import '../../widgets/orb.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
-import '../splits/upi.dart';
+import '../splits/url_opener.dart';
 import 'profile_frame.dart';
 import 'settings_extra_pages.dart';
 import 'profile_providers.dart';
