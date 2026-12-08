@@ -18,6 +18,7 @@ class ListRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.semanticsLabel,
+    this.titleMaxLines = 1,
   });
 
   final String title;
@@ -32,6 +33,10 @@ class ListRow extends StatelessWidget {
   /// Spoken in place of the visible text, for example "Spent 250 rupees at
   /// Swiggy". Defaults to the title, subtitle and trailing text.
   final String? semanticsLabel;
+
+  /// Lines the title may take before it truncates; null lets it wrap (an
+  /// address or other text the user must read in full).
+  final int? titleMaxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +69,7 @@ class ListRow extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      maxLines: 1,
+                      maxLines: titleMaxLines,
                       overflow: TextOverflow.ellipsis,
                       style: text.titleMedium,
                     ),

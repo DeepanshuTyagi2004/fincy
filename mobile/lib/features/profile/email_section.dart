@@ -163,7 +163,7 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
           title: l10n.emailSendersTitle,
           rows: [
             Padding(
-              padding: const EdgeInsets.only(bottom: Space.s8),
+              padding: const EdgeInsets.only(top: Space.s12, bottom: Space.s8),
               child: Text(l10n.emailSendersNote, style: muted),
             ),
             if (senders.isEmpty)
@@ -175,6 +175,7 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
               ListRow(
                 icon: Icons.alternate_email,
                 title: address,
+                titleMaxLines: null,
                 trailing: IconButton(
                   tooltip: l10n.emailSenderRemove(address),
                   icon: const Icon(Icons.close_rounded),
