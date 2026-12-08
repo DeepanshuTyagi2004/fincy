@@ -115,7 +115,10 @@ Future<Widget> _open({
   // Opened from a scan entry point: start on the scanner, never on
   // Home first. Flutter's own deep linking is off (manifest and Info.plist),
   // so this is the only way a launch reaches the scan route.
+  // The flag is read either way so a stale one is cleared; with scan off the
+  // launch route is dropped and the app starts on Home.
   final launch = await consumeScanLaunch(container.read(upiHandoffProvider));
+  final scanAvailable = container.read(scanToPayAvailableProvider);
   return UncontrolledProviderScope(
     container: container,
     child: ImportLifecycle(
@@ -123,7 +126,7 @@ Future<Widget> _open({
         child: FincyApp(
           startedFresh: start.startedFresh,
           router: createRouter(
-            initialLocation: launch ?? Routes.home,
+            initialLocation: (scanAvailable ? launch : null) ?? Routes.home,
             auth: AuthRouting(container),
           ),
         ),
@@ -172,7 +175,8 @@ class _FincyAppState extends ConsumerState<FincyApp>
 
   Future<void> _openScanIfLaunched() async {
     final route = await consumeScanLaunch(ref.read(upiHandoffProvider));
-    if (route != null && mounted) _router.go(route);
+    final available = ref.read(scanToPayAvailableProvider);
+    if (available && route != null && mounted) _router.go(route);
   }
 
   @override

@@ -151,15 +151,13 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('a cold start from a scan entry opens the scan route, '
-      'never Home, and ignores a failing host', (tester) async {
+  testWidgets('a cold start from a scan entry lands on Home while Scan to pay '
+      'is off, and ignores a failing host', (tester) async {
     await _signIn(keys);
     await markOnboarded(keys);
-    // Off, so the route shows its page instead of starting a camera.
-    keys.values['scan_to_pay'] = [0];
     await run(tester, host: _denied()..launchRoute = '/scan');
-    expect(find.text('Scan to pay is off'), findsOneWidget);
-    expect(find.byType(HomePage), findsNothing);
+    expect(find.byType(HomePage), findsOneWidget);
+    expect(find.text('Scan to pay is off'), findsNothing);
     await _importSettles(tester);
     await finish(tester);
 
@@ -169,15 +167,14 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('a cold start from a scan entry opens the scan route '
-      'behind the app lock', (tester) async {
+  testWidgets('a cold start from a scan entry lands on the lock behind the '
+      'app lock while Scan to pay is off', (tester) async {
     await _signIn(keys);
     await markOnboarded(keys);
     keys.values['app_lock'] = [1];
-    keys.values['scan_to_pay'] = [0];
     await run(tester, lock: _Denies(), host: _denied()..launchRoute = '/scan');
-    expect(find.text('Scan to pay is off'), findsOneWidget);
-    expect(find.byType(LockPage), findsNothing);
+    expect(find.byType(LockPage), findsOneWidget);
+    expect(find.byType(HomePage), findsNothing);
     await _importSettles(tester);
     await finish(tester);
   });

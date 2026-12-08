@@ -6,7 +6,8 @@ import 'package:fincy/app/import_controller.dart' show hostApiProvider;
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/providers.dart' show keyStoreProvider;
 import 'package:fincy/app/routes.dart';
-import 'package:fincy/app/scan_to_pay.dart' show initialScanToPayProvider;
+import 'package:fincy/app/scan_to_pay.dart'
+    show initialScanToPayProvider, scanToPayAvailableProvider;
 import 'package:fincy/features/scan/upi_app_choice.dart';
 import 'package:fincy/platform/contract.g.dart';
 import 'package:fincy/platform/upi_handoff.dart';
@@ -100,7 +101,10 @@ Future<_Rig> _pumpSection(
     initial: const Ready(),
     host: host,
     keys: store,
-    overrides: [initialScanToPayProvider.overrideWithValue(true)],
+    overrides: [
+      initialScanToPayProvider.overrideWithValue(true),
+      scanToPayAvailableProvider.overrideWithValue(true),
+    ],
   );
   GoRouter.of(
     tester.element(find.byType(Scaffold).first),

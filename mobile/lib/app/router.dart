@@ -1,10 +1,12 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'auth/auth_redirect.dart';
 import 'auth/auth_state.dart';
 import 'mask_amounts.dart';
 import 'routes.dart';
+import 'scan_to_pay.dart';
 
 import '../features/add/add_expense_page.dart';
 import '../features/auth/otp_page.dart';
@@ -50,6 +52,13 @@ import '../features/splits/splits_page.dart';
 import '../features/transaction/container_transform.dart';
 import '../features/transaction/transaction_page.dart';
 import '../features/transactions/transactions_page.dart';
+
+/// Sends the scan routes to Home while Scan to pay is switched off (#92, #94),
+/// so a typed, restored or launched `/scan` never shows the scanner.
+String? _scanOffRedirect(BuildContext context, GoRouterState state) =>
+    ProviderScope.containerOf(context).read(scanToPayAvailableProvider)
+    ? null
+    : Routes.home;
 
 /// The app's routes: four tabs in a shell that keeps each tab's state, and
 /// the transaction detail pushed above the shell, and the onboarding screens
@@ -158,9 +167,14 @@ GoRouter createRouter({
         ),
       ],
     ),
-    GoRoute(path: Routes.scan, builder: (_, _) => const ScanPage()),
+    GoRoute(
+      path: Routes.scan,
+      redirect: _scanOffRedirect,
+      builder: (_, _) => const ScanPage(),
+    ),
     GoRoute(
       path: Routes.scanGuide,
+      redirect: _scanOffRedirect,
       builder: (_, _) => const GestureGuidePage(),
     ),
     GoRoute(path: Routes.add, builder: (_, _) => const AddExpensePage()),

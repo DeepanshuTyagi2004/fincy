@@ -8,6 +8,7 @@ import '../../app/import_controller.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/premium/purchase_controller.dart';
 import '../../app/routes.dart';
+import '../../app/scan_to_pay.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
@@ -193,16 +194,17 @@ class SettingsPage extends ConsumerWidget {
             nav(Icons.ios_share, l10n.settingsExport, SettingsSections.export),
           ],
         ),
-        RowGroup(
-          title: l10n.settingsScan,
-          rows: [
-            nav(
-              Icons.qr_code_scanner,
-              l10n.settingsScan,
-              SettingsSections.scan,
-            ),
-          ],
-        ),
+        if (ref.watch(scanToPayAvailableProvider))
+          RowGroup(
+            title: l10n.settingsScan,
+            rows: [
+              nav(
+                Icons.qr_code_scanner,
+                l10n.settingsScan,
+                SettingsSections.scan,
+              ),
+            ],
+          ),
         RowGroup(
           title: l10n.settingsPlan,
           rows: [

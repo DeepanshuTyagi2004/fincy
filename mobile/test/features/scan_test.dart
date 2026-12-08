@@ -47,6 +47,7 @@ Future<_Rig> _open(
   FakeHostApi? host,
   MemoryKeyStore? keys,
   bool scanOn = true,
+  bool available = true,
   double textScale = 1,
   bool dark = true,
   Size size = const Size(390, 844),
@@ -69,6 +70,7 @@ Future<_Rig> _open(
     overrides: [
       scanCameraFactoryProvider.overrideWithValue(() => cam),
       initialScanToPayProvider.overrideWithValue(scanOn),
+      scanToPayAvailableProvider.overrideWithValue(available),
     ],
   );
   final rig = _Rig(flow, cam, fakeHost);
@@ -178,7 +180,10 @@ void main() {
         initial: const Ready(),
         host: host,
         engine: engine,
-        overrides: [scanCameraFactoryProvider.overrideWithValue(() => cam)],
+        overrides: [
+          scanCameraFactoryProvider.overrideWithValue(() => cam),
+          scanToPayAvailableProvider.overrideWithValue(true),
+        ],
       );
       await _go(tester, Routes.scan);
       expect(find.byType(ScanPage), findsOneWidget);
@@ -213,7 +218,10 @@ void main() {
         initial: const Ready(),
         host: host,
         engine: engine,
-        overrides: [scanCameraFactoryProvider.overrideWithValue(() => cam)],
+        overrides: [
+          scanCameraFactoryProvider.overrideWithValue(() => cam),
+          scanToPayAvailableProvider.overrideWithValue(true),
+        ],
       );
       await _go(tester, Routes.scan);
       // A transaction that never ends holds every other statement back.
@@ -271,6 +279,7 @@ void main() {
         host: host,
         overrides: [
           scanCameraFactoryProvider.overrideWithValue(() => cam),
+          scanToPayAvailableProvider.overrideWithValue(true),
           clockSourceProvider.overrideWithValue(() => now),
         ],
       );
@@ -522,6 +531,7 @@ void main() {
         host: host,
         overrides: [
           scanCameraFactoryProvider.overrideWithValue(() => cam),
+          scanToPayAvailableProvider.overrideWithValue(true),
           authenticatorProvider.overrideWithValue(
             FakeAuthenticator(UnlockResult.failed),
           ),
@@ -618,6 +628,53 @@ void main() {
       host.launchFails = true;
       await resume();
       expect(find.byType(HomePage), findsOneWidget);
+    });
+  });
+
+  group('switched off for the build (#92, #94)', () {
+    final plus = find.byKey(const ValueKey('nav-plus'));
+
+    shellTest('the chooser has no Scan action even with the user switch on', (
+      tester,
+    ) async {
+      await _open(tester, available: false);
+      await tester.tap(plus);
+      await tester.pumpAndSettle();
+      expect(find.byType(Chooser), findsOneWidget);
+      expect(find.text('Scan to pay'), findsNothing);
+    });
+
+    shellTest('Settings has no Scan to pay section', (tester) async {
+      await _open(tester, available: false, route: Routes.settings);
+      await tester.scrollUntilVisible(
+        find.text('Sign out'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Scan to pay'), findsNothing);
+    });
+
+    shellTest('/scan and /scan-guide go to Home', (tester) async {
+      await _open(tester, available: false);
+      await _go(tester, Routes.scan);
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(ScanPage), findsNothing);
+      await _go(tester, Routes.scanGuide);
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(GestureGuidePage), findsNothing);
+    });
+
+    shellTest('a resume with a pending /scan launch stays on Home', (
+      tester,
+    ) async {
+      final host = FakeHostApi();
+      await _open(tester, available: false, host: host);
+      host.launchRoute = '/scan';
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(ScanPage), findsNothing);
     });
   });
 

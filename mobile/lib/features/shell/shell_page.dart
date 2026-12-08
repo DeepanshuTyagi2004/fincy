@@ -80,7 +80,8 @@ class _ShellPageState extends ConsumerState<ShellPage>
     final colors = context.fincyColors;
     final index = widget.navigationShell.currentIndex;
     final recents = ref.watch(recentDebitsProvider);
-    final scanOn = ref.watch(scanToPayProvider);
+    final scanOn =
+        ref.watch(scanToPayAvailableProvider) && ref.watch(scanToPayProvider);
 
     return PopScope(
       canPop: !_open,
