@@ -24,6 +24,7 @@ import '../features/insights/patterns_page.dart';
 import '../features/insights/save_more_page.dart';
 import '../features/insights/save_payments_page.dart';
 import '../features/lock/lock_page.dart';
+import '../features/onboarding/email_page.dart';
 import '../features/onboarding/import_page.dart';
 import '../features/onboarding/name_page.dart';
 import '../features/onboarding/notifications_page.dart';
@@ -107,6 +108,7 @@ GoRouter createRouter({
       path: Routes.supportedBanksStep,
       builder: (_, _) => const SupportedBanksPage(step: OnboardingStep.banks),
     ),
+    GoRoute(path: Routes.email, builder: (_, _) => const EmailPage()),
     GoRoute(path: Routes.shortcuts, builder: (_, _) => const ShortcutsPage()),
     GoRoute(path: Routes.notif, builder: (_, _) => const NotificationsPage()),
     GoRoute(

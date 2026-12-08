@@ -167,13 +167,13 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
         ),
       ),
       body: [
-        _Point(
+        DisclosurePoint(
           Icons.check_circle_outline,
           l10n.disclosureReadsHead,
           l10n.disclosureReads,
           colors.accent,
         ),
-        _Point(
+        DisclosurePoint(
           Icons.block,
           l10n.disclosureNeverHead,
           l10n.disclosureIgnores,
@@ -217,9 +217,15 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
 }
 
 /// One disclosure group: a coloured glyph, a bold heading and a sentence, on
-/// glass.
-class _Point extends StatelessWidget {
-  const _Point(this.icon, this.head, this.text, this.tint);
+/// glass. The Gmail disclosure uses it too.
+class DisclosurePoint extends StatelessWidget {
+  const DisclosurePoint(
+    this.icon,
+    this.head,
+    this.text,
+    this.tint, {
+    super.key,
+  });
 
   final IconData icon;
   final String head;

@@ -15,7 +15,7 @@
     </header>
 
     <h1>Privacy policy</h1>
-    <p class="meta">Draft · last updated 7 December 2026</p>
+    <p class="meta">Draft · last updated 8 December 2026</p>
 
     <div class="draft"><strong>Draft.</strong> Fincy is in development and not yet released. This policy describes the app as it is built today and will be reviewed before launch. Where a feature is not built yet, we say so.</div>
 
@@ -26,6 +26,7 @@
     <ul>
       <li>Your bank messages are read and kept <strong>on your phone</strong>. Message text never leaves the device.</li>
       <li>Fincy ignores OTPs and personal messages. It does not store them.</li>
+      <li>If you link Gmail, Fincy reads only bank and card alert emails, on your phone. Email text never leaves the device.</li>
       <li>Our server holds only what your account needs: who you are, your splits with other Fincy users, and your subscription.</li>
       <li>We do not sell your data, show ads, or use analytics or ad trackers.</li>
     </ul>
@@ -36,6 +37,11 @@
     <p>You can turn the permission off at any time in Android settings. Fincy then stops reading messages.</p>
     <h3>iPhone</h3>
     <p>iPhone apps cannot read SMS. A later version will let you pass bank messages to Fincy with an iOS Shortcut that you set up yourself. This is not built yet.</p>
+    <h3>Gmail (optional, Android and iPhone)</h3>
+    <p>If you choose <strong>Link Gmail</strong>, Google asks you to let Fincy view your email (the <code>gmail.readonly</code> scope). Fincy uses it only to find bank and card alert emails: it asks Gmail for messages from bank sender addresses (a list that ships with the app plus any senders you add in Settings), up to 12 months back the first time and then new ones each time you open the app. It reads each of those emails on your phone, keeps the transaction details (amount, debit or credit, date, bank, the last digits of the account, the merchant or person) and then discards the email text. It does not read, keep or use any other email.</p>
+    <p>Email text, subjects and sender lists are never sent to our server, to analytics or to crash reports. The only things Fincy keeps about the link are your Gmail address and the time of the last read, in the phone's secure storage. Fincy does not keep an access token: each read asks Google for a short-lived one.</p>
+    <p>You can unlink Gmail at any time in Settings, Your data, Email. Fincy then stops reading, asks Google to revoke its access, and forgets the address. You can also remove the access in your <a href="https://myaccount.google.com/permissions">Google Account</a>. When you unlink you can also remove the transactions that were found only in email.</p>
+    <p>Fincy's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy#additional_requirements_for_specific_api_scopes">Google API Services User Data Policy</a>, including the Limited Use requirements. In short: Fincy uses Gmail data only to show you your own transactions in the app; it does not transfer it to anyone, does not use it for advertising, and no one at Fincy can read it, because it never leaves your phone.</p>
     <h3>Not built yet</h3>
     <p>Reading new messages as they arrive, reading bank app notifications, and picking split people from your contacts are planned. Each will ask for its own permission and be added to this policy before it ships.</p>
 

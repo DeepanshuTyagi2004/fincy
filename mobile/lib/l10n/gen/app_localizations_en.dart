@@ -3909,4 +3909,117 @@ class AppLocalizationsEn extends AppLocalizations {
   String calendarDayHidden(String date) {
     return '$date';
   }
+
+  @override
+  String get emailTitle => 'Read bank emails on this phone';
+
+  @override
+  String get emailReadsHead => 'Reads';
+
+  @override
+  String get emailReads =>
+      'Only bank and card alert emails, found by the sender address. Your other mail is never opened.';
+
+  @override
+  String get emailStaysHead => 'Stays here';
+
+  @override
+  String get emailStays =>
+      'Everything is processed on this phone. Only transaction details are kept; the email text never leaves it.';
+
+  @override
+  String get emailUnlinkNote =>
+      'You can unlink Gmail any time in Settings. Google will ask for read-only access to your mail next.';
+
+  @override
+  String get emailLink => 'Link Gmail';
+
+  @override
+  String get emailNotNow => 'Not now';
+
+  @override
+  String get emailCancelled =>
+      'Gmail was not linked. You can try again, or continue without it.';
+
+  @override
+  String get emailFailed => 'Could not link Gmail. Try again.';
+
+  @override
+  String get settingsEmail => 'Email';
+
+  @override
+  String emailLinkedAs(String email) {
+    return 'Linked: $email';
+  }
+
+  @override
+  String emailLastSync(String when) {
+    return 'Last synced $when';
+  }
+
+  @override
+  String get emailNeverSynced => 'Not synced yet';
+
+  @override
+  String emailSyncing(int count) {
+    return 'Reading bank emails: $count so far';
+  }
+
+  @override
+  String get emailSyncNow => 'Sync now';
+
+  @override
+  String get emailReconnect => 'Reconnect Gmail';
+
+  @override
+  String get emailReconnectNote =>
+      'Gmail access has ended, so new bank emails are not being read. Reconnect to carry on. Nothing you have is lost.';
+
+  @override
+  String get emailOfflineNote =>
+      'Could not reach Gmail. Fincy tries again the next time you open it.';
+
+  @override
+  String get emailSendersTitle => 'Bank senders';
+
+  @override
+  String get emailSendersNote =>
+      'Fincy reads mail from these senders and the banks it already knows. Add one if your bank is missing.';
+
+  @override
+  String get emailSenderAdd => 'Add a sender';
+
+  @override
+  String get emailSenderAddAction => 'Add';
+
+  @override
+  String get emailSenderInvalid => 'Enter an address like alerts@yourbank.com';
+
+  @override
+  String emailSenderRemove(String address) {
+    return 'Remove $address';
+  }
+
+  @override
+  String get emailSenderNone => 'No senders added.';
+
+  @override
+  String get emailUnlink => 'Unlink Gmail';
+
+  @override
+  String get emailUnlinkTitle => 'Unlink Gmail?';
+
+  @override
+  String get emailUnlinkMessage =>
+      'Fincy stops reading your mail and Google is told to end its access. Transactions already found stay unless you choose to remove them.';
+
+  @override
+  String get emailUnlinkRemove =>
+      'Also remove transactions found only in email';
+
+  @override
+  String get emailUnlinkConfirm => 'Unlink';
+
+  @override
+  String get emailUnlinkFailed => 'Could not unlink Gmail. Try again.';
 }

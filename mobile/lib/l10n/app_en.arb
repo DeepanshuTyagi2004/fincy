@@ -4917,5 +4917,153 @@
         "type": "String"
       }
     }
+  },
+  "emailTitle": "Read bank emails on this phone",
+  "@emailTitle": {
+    "description": "Title of the Gmail disclosure screen shown before Google asks for consent."
+  },
+  "emailReadsHead": "Reads",
+  "@emailReadsHead": {
+    "description": "Gmail disclosure: heading of what is read."
+  },
+  "emailReads": "Only bank and card alert emails, found by the sender address. Your other mail is never opened.",
+  "@emailReads": {
+    "description": "Gmail disclosure: what is read."
+  },
+  "emailStaysHead": "Stays here",
+  "@emailStaysHead": {
+    "description": "Gmail disclosure: heading of where the data stays."
+  },
+  "emailStays": "Everything is processed on this phone. Only transaction details are kept; the email text never leaves it.",
+  "@emailStays": {
+    "description": "Gmail disclosure: processing and storage."
+  },
+  "emailUnlinkNote": "You can unlink Gmail any time in Settings. Google will ask for read-only access to your mail next.",
+  "@emailUnlinkNote": {
+    "description": "Gmail disclosure: unlinking, and what Google asks next."
+  },
+  "emailLink": "Link Gmail",
+  "@emailLink": {
+    "description": "Button that starts the Google consent for Gmail."
+  },
+  "emailNotNow": "Not now",
+  "@emailNotNow": {
+    "description": "Button that skips the Gmail step."
+  },
+  "emailCancelled": "Gmail was not linked. You can try again, or continue without it.",
+  "@emailCancelled": {
+    "description": "Gmail step: the user closed the Google screen."
+  },
+  "emailFailed": "Could not link Gmail. Try again.",
+  "@emailFailed": {
+    "description": "Gmail step: linking failed."
+  },
+  "settingsEmail": "Email",
+  "@settingsEmail": {
+    "description": "Settings row and page title for the Gmail link."
+  },
+  "emailLinkedAs": "Linked: {email}",
+  "@emailLinkedAs": {
+    "description": "Settings: the linked Gmail address.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailLastSync": "Last synced {when}",
+  "@emailLastSync": {
+    "description": "Settings: when the last Gmail run finished.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "emailNeverSynced": "Not synced yet",
+  "@emailNeverSynced": {
+    "description": "Settings: no Gmail run has finished."
+  },
+  "emailSyncing": "Reading bank emails: {count} so far",
+  "@emailSyncing": {
+    "description": "Settings: a Gmail run is going.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "emailSyncNow": "Sync now",
+  "@emailSyncNow": {
+    "description": "Settings: button that reads new bank emails."
+  },
+  "emailReconnect": "Reconnect Gmail",
+  "@emailReconnect": {
+    "description": "Settings: button shown when Google no longer honours the consent."
+  },
+  "emailReconnectNote": "Gmail access has ended, so new bank emails are not being read. Reconnect to carry on. Nothing you have is lost.",
+  "@emailReconnectNote": {
+    "description": "Settings: explains the reconnect state."
+  },
+  "emailOfflineNote": "Could not reach Gmail. Fincy tries again the next time you open it.",
+  "@emailOfflineNote": {
+    "description": "Settings: the last Gmail run could not connect."
+  },
+  "emailSendersTitle": "Bank senders",
+  "@emailSendersTitle": {
+    "description": "Settings: heading of the list of sender addresses that are read."
+  },
+  "emailSendersNote": "Fincy reads mail from these senders and the banks it already knows. Add one if your bank is missing.",
+  "@emailSendersNote": {
+    "description": "Settings: explains the sender list."
+  },
+  "emailSenderAdd": "Add a sender",
+  "@emailSenderAdd": {
+    "description": "Settings: label of the field for a new sender address."
+  },
+  "emailSenderAddAction": "Add",
+  "@emailSenderAddAction": {
+    "description": "Settings: button that adds the typed sender."
+  },
+  "emailSenderInvalid": "Enter an address like alerts@yourbank.com",
+  "@emailSenderInvalid": {
+    "description": "Settings: the typed sender is not an email address."
+  },
+  "emailSenderRemove": "Remove {address}",
+  "@emailSenderRemove": {
+    "description": "Settings: label of the button that removes a sender.",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "emailSenderNone": "No senders added.",
+  "@emailSenderNone": {
+    "description": "Settings: the user has added no senders."
+  },
+  "emailUnlink": "Unlink Gmail",
+  "@emailUnlink": {
+    "description": "Settings: button that unlinks Gmail."
+  },
+  "emailUnlinkTitle": "Unlink Gmail?",
+  "@emailUnlinkTitle": {
+    "description": "Settings: title of the unlink confirmation."
+  },
+  "emailUnlinkMessage": "Fincy stops reading your mail and Google is told to end its access. Transactions already found stay unless you choose to remove them.",
+  "@emailUnlinkMessage": {
+    "description": "Settings: unlink confirmation text."
+  },
+  "emailUnlinkRemove": "Also remove transactions found only in email",
+  "@emailUnlinkRemove": {
+    "description": "Settings: option to delete email-only transactions on unlink."
+  },
+  "emailUnlinkConfirm": "Unlink",
+  "@emailUnlinkConfirm": {
+    "description": "Settings: confirm button of the unlink sheet."
+  },
+  "emailUnlinkFailed": "Could not unlink Gmail. Try again.",
+  "@emailUnlinkFailed": {
+    "description": "Settings: unlinking failed."
   }
 }

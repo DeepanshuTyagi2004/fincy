@@ -1,0 +1,235 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:http/http.dart' as http;
+
+/// The OAuth scope Fincy asks for: read-only access to the mailbox.
+const gmailReadonlyScope = 'https://www.googleapis.com/auth/gmail.readonly';
+
+/// Gmail refused the token: it expired or the user revoked consent.
+class GmailAuthError implements Exception {
+  const GmailAuthError();
+}
+
+/// The phone could not reach Gmail.
+class GmailOffline implements Exception {
+  const GmailOffline();
+}
+
+/// Gmail kept answering 429 after the back-off; the run stops.
+class GmailQuotaStop implements Exception {
+  const GmailQuotaStop();
+}
+
+/// Any other failure; [status] is the HTTP status. Never carries mail text.
+class GmailFailure implements Exception {
+  const GmailFailure(this.status);
+
+  final int status;
+}
+
+/// One page of message ids, newest first.
+class GmailPage {
+  const GmailPage(this.ids, this.nextPageToken);
+
+  final List<String> ids;
+  final String? nextPageToken;
+}
+
+/// Waits before a retry; replaced in tests.
+typedef GmailDelay = Future<void> Function(Duration d);
+
+/// Waits before the 1st, 2nd and 3rd retry after a 429.
+const gmailBackoff = [
+  Duration(seconds: 1),
+  Duration(seconds: 2),
+  Duration(seconds: 4),
+];
+
+const _base = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
+
+/// The two Gmail REST calls Fincy needs, over plain `http`. Mail text lives in
+/// memory only: it is returned to the caller and never logged or stored.
+class GmailClient {
+  GmailClient(this._http, {GmailDelay delay = Future.delayed}) : _delay = delay;
+
+  final http.Client _http;
+  final GmailDelay _delay;
+
+  /// One page of ids matching [q], newest first (Gmail's order).
+  Future<GmailPage> list(
+    String token,
+    String q, {
+    String? pageToken,
+    int pageSize = 100,
+  }) async {
+    final uri = Uri.parse(_base).replace(
+      queryParameters: {
+        'q': q,
+        'maxResults': '$pageSize',
+        'pageToken': ?pageToken,
+      },
+    );
+    final json = await _getJson(uri, token);
+    final messages = json['messages'] as List<Object?>? ?? const [];
+    return GmailPage([
+      for (final m in messages) (m! as Map<String, Object?>)['id']! as String,
+    ], json['nextPageToken'] as String?);
+  }
+
+  /// The message [id] as an [IncomingEmail]; null when it has no readable
+  /// sender, date or body.
+  Future<IncomingEmail?> get(String token, String id) async {
+    final uri = Uri.parse(
+      '$_base/${Uri.encodeComponent(id)}',
+    ).replace(queryParameters: {'format': 'full'});
+    return parseGmailMessage(await _getJson(uri, token));
+  }
+
+  Future<Map<String, Object?>> _getJson(Uri uri, String token) async {
+    for (var attempt = 0; ; attempt++) {
+      final http.Response res;
+      try {
+        res = await _http.get(uri, headers: {'Authorization': 'Bearer $token'});
+      } on SocketException {
+        throw const GmailOffline();
+      } on http.ClientException {
+        throw const GmailOffline();
+      } on TimeoutException {
+        throw const GmailOffline();
+      }
+      if (res.statusCode == 200) {
+        return jsonDecode(res.body) as Map<String, Object?>;
+      }
+      if (_rateLimited(res)) {
+        if (attempt >= gmailBackoff.length) throw const GmailQuotaStop();
+        await _delay(gmailBackoff[attempt]);
+        continue;
+      }
+      if (res.statusCode == 401 || res.statusCode == 403) {
+        throw const GmailAuthError();
+      }
+      throw GmailFailure(res.statusCode);
+    }
+  }
+}
+
+/// A 429, or a 403 whose reason names a rate limit (Gmail sends both).
+bool _rateLimited(http.Response res) {
+  if (res.statusCode == 429) return true;
+  if (res.statusCode != 403) return false;
+  return res.body.contains('ateLimitExceeded');
+}
+
+/// Turns a `messages.get?format=full` body into an [IncomingEmail].
+IncomingEmail? parseGmailMessage(Map<String, Object?> json) {
+  final id = json['id'];
+  final millis = int.tryParse('${json['internalDate']}');
+  final payload = json['payload'];
+  if (id is! String || millis == null || payload is! Map<String, Object?>) {
+    return null;
+  }
+  final headers = <String, String>{};
+  for (final h in payload['headers'] as List<Object?>? ?? const []) {
+    final m = h! as Map<String, Object?>;
+    headers.putIfAbsent(
+      (m['name'] as String? ?? '').toLowerCase(),
+      () => m['value'] as String? ?? '',
+    );
+  }
+  final from = fromAddress(headers['from'] ?? '');
+  final text = _bodyText(payload);
+  if (from.isEmpty || text == null) return null;
+  return IncomingEmail(
+    messageId: id,
+    from: from,
+    subject: RawText(headers['subject'] ?? ''),
+    body: RawText(text),
+    receivedAt: DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true),
+  );
+}
+
+final _angle = RegExp(r'<([^>]+)>');
+
+/// The address in a `From` header: `Name <a@b.c>` or `a@b.c`, lower-case.
+String fromAddress(String header) {
+  final m = _angle.firstMatch(header);
+  return (m == null ? header : m.group(1)!).trim().toLowerCase();
+}
+
+/// The readable body: `text/plain` when any part has text, else the first
+/// `text/html` part converted to text.
+String? _bodyText(Map<String, Object?> payload) {
+  String? plain;
+  String? html;
+  void walk(Map<String, Object?> part) {
+    final type = (part['mimeType'] as String? ?? '').toLowerCase();
+    final attachment = (part['filename'] as String? ?? '').isNotEmpty;
+    final data = (part['body'] as Map<String, Object?>?)?['data'];
+    if (!attachment && data is String && data.isNotEmpty) {
+      if (type == 'text/plain') plain ??= _decode(data);
+      if (type == 'text/html') html ??= _decode(data);
+    }
+    for (final child in part['parts'] as List<Object?>? ?? const []) {
+      walk(child! as Map<String, Object?>);
+    }
+  }
+
+  walk(payload);
+  final p = plain;
+  if (p != null && p.trim().isNotEmpty) return p;
+  final h = html;
+  return h == null ? null : htmlToText(h);
+}
+
+/// Base64url without or with padding, as UTF-8.
+String _decode(String data) =>
+    utf8.decode(base64Url.decode(base64.normalize(data)), allowMalformed: true);
+
+final _dropped = RegExp(
+  r'<(script|style)\b[^>]*>.*?</\1\s*>',
+  caseSensitive: false,
+  dotAll: true,
+);
+final _breaks = RegExp(
+  r'<\s*/?\s*(br|p|div|tr|li|table|h[1-6])\b[^>]*>',
+  caseSensitive: false,
+);
+final _tags = RegExp(r'<[^>]*>');
+final _entity = RegExp(r'&(#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);');
+final _space = RegExp(r'\s+');
+
+const _named = {
+  'amp': '&',
+  'lt': '<',
+  'gt': '>',
+  'quot': '"',
+  'apos': "'",
+  'nbsp': ' ',
+};
+
+/// HTML to plain text: scripts, styles and tags go, block tags become
+/// spaces, entities are decoded and white space is collapsed.
+String htmlToText(String html) {
+  final text = html
+      .replaceAll(_dropped, ' ')
+      .replaceAll(_breaks, ' ')
+      .replaceAll(_tags, '')
+      .replaceAllMapped(_entity, (m) {
+        final e = m.group(1)!;
+        if (e.startsWith('#')) {
+          final code = int.tryParse(
+            e.length > 1 && (e[1] == 'x' || e[1] == 'X')
+                ? '0x${e.substring(2)}'
+                : e.substring(1),
+          );
+          return code == null || code <= 0 || code > 0x10FFFF
+              ? m.group(0)!
+              : String.fromCharCode(code);
+        }
+        return _named[e] ?? m.group(0)!;
+      });
+  return text.replaceAll(_space, ' ').trim();
+}

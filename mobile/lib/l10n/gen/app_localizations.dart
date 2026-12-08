@@ -6475,6 +6475,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{date}'**
   String calendarDayHidden(String date);
+
+  /// Title of the Gmail disclosure screen shown before Google asks for consent.
+  ///
+  /// In en, this message translates to:
+  /// **'Read bank emails on this phone'**
+  String get emailTitle;
+
+  /// Gmail disclosure: heading of what is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads'**
+  String get emailReadsHead;
+
+  /// Gmail disclosure: what is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Only bank and card alert emails, found by the sender address. Your other mail is never opened.'**
+  String get emailReads;
+
+  /// Gmail disclosure: heading of where the data stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays here'**
+  String get emailStaysHead;
+
+  /// Gmail disclosure: processing and storage.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is processed on this phone. Only transaction details are kept; the email text never leaves it.'**
+  String get emailStays;
+
+  /// Gmail disclosure: unlinking, and what Google asks next.
+  ///
+  /// In en, this message translates to:
+  /// **'You can unlink Gmail any time in Settings. Google will ask for read-only access to your mail next.'**
+  String get emailUnlinkNote;
+
+  /// Button that starts the Google consent for Gmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Gmail'**
+  String get emailLink;
+
+  /// Button that skips the Gmail step.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get emailNotNow;
+
+  /// Gmail step: the user closed the Google screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Gmail was not linked. You can try again, or continue without it.'**
+  String get emailCancelled;
+
+  /// Gmail step: linking failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not link Gmail. Try again.'**
+  String get emailFailed;
+
+  /// Settings row and page title for the Gmail link.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get settingsEmail;
+
+  /// Settings: the linked Gmail address.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked: {email}'**
+  String emailLinkedAs(String email);
+
+  /// Settings: when the last Gmail run finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {when}'**
+  String emailLastSync(String when);
+
+  /// Settings: no Gmail run has finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get emailNeverSynced;
+
+  /// Settings: a Gmail run is going.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading bank emails: {count} so far'**
+  String emailSyncing(int count);
+
+  /// Settings: button that reads new bank emails.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get emailSyncNow;
+
+  /// Settings: button shown when Google no longer honours the consent.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect Gmail'**
+  String get emailReconnect;
+
+  /// Settings: explains the reconnect state.
+  ///
+  /// In en, this message translates to:
+  /// **'Gmail access has ended, so new bank emails are not being read. Reconnect to carry on. Nothing you have is lost.'**
+  String get emailReconnectNote;
+
+  /// Settings: the last Gmail run could not connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach Gmail. Fincy tries again the next time you open it.'**
+  String get emailOfflineNote;
+
+  /// Settings: heading of the list of sender addresses that are read.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank senders'**
+  String get emailSendersTitle;
+
+  /// Settings: explains the sender list.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy reads mail from these senders and the banks it already knows. Add one if your bank is missing.'**
+  String get emailSendersNote;
+
+  /// Settings: label of the field for a new sender address.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a sender'**
+  String get emailSenderAdd;
+
+  /// Settings: button that adds the typed sender.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get emailSenderAddAction;
+
+  /// Settings: the typed sender is not an email address.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an address like alerts@yourbank.com'**
+  String get emailSenderInvalid;
+
+  /// Settings: label of the button that removes a sender.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {address}'**
+  String emailSenderRemove(String address);
+
+  /// Settings: the user has added no senders.
+  ///
+  /// In en, this message translates to:
+  /// **'No senders added.'**
+  String get emailSenderNone;
+
+  /// Settings: button that unlinks Gmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink Gmail'**
+  String get emailUnlink;
+
+  /// Settings: title of the unlink confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink Gmail?'**
+  String get emailUnlinkTitle;
+
+  /// Settings: unlink confirmation text.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy stops reading your mail and Google is told to end its access. Transactions already found stay unless you choose to remove them.'**
+  String get emailUnlinkMessage;
+
+  /// Settings: option to delete email-only transactions on unlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Also remove transactions found only in email'**
+  String get emailUnlinkRemove;
+
+  /// Settings: confirm button of the unlink sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get emailUnlinkConfirm;
+
+  /// Settings: unlinking failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not unlink Gmail. Try again.'**
+  String get emailUnlinkFailed;
 }
 
 class _AppLocalizationsDelegate

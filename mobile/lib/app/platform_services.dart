@@ -16,6 +16,15 @@ import '../features/auth/firebase_user.dart';
 import '../features/auth/sign_in_errors.dart';
 import '../features/auth/sign_in_service.dart';
 import '../features/onboarding/notification_permission.dart';
+import 'gmail/gmail_client.dart' show gmailReadonlyScope;
+import 'gmail/gmail_authorizer.dart';
+
+Future<void>? _googleInit;
+
+/// Starts the Google Sign-In plugin once for the process. Sign-in and the
+/// Gmail link share it: `initialize` must not run twice.
+Future<void> ensureGoogleSignIn() =>
+    _googleInit ??= GoogleSignIn.instance.initialize();
 
 /// The real sign-in providers. Platform glue only: every call needs a device
 /// and the owner's Firebase and Truecaller config, so it is not unit tested;
@@ -28,7 +37,6 @@ class PlatformSignInService implements SignInService {
   Future<FirebaseAuth>? _firebase;
   String? _verificationId;
   int? _resendToken;
-  Future<void>? _googleInit;
   String? _verifier;
   bool _truecallerStarted = false;
 
@@ -189,7 +197,7 @@ class PlatformSignInService implements SignInService {
   Future<SignInResult> google() async {
     try {
       final auth = await _auth();
-      await (_googleInit ??= GoogleSignIn.instance.initialize());
+      await ensureGoogleSignIn();
       final account = await GoogleSignIn.instance.authenticate();
       final idToken = account.authentication.idToken;
       return _firebaseResult(
@@ -265,7 +273,7 @@ class PlatformSignInService implements SignInService {
       // Nothing signed in, or Firebase is not set up in this build.
     }
     try {
-      await (_googleInit ??= GoogleSignIn.instance.initialize());
+      await ensureGoogleSignIn();
       await GoogleSignIn.instance.signOut();
     } on Object {
       // No Google session to end.
@@ -290,5 +298,58 @@ class PlatformNotificationPermission implements NotificationPermission {
     } on Object {
       return false;
     }
+  }
+}
+
+/// The real Gmail consent, over Google Sign-In's authentication and
+/// authorization clients. Platform glue only: every call needs a device and
+/// the owner's Google Cloud config (`docs/GMAIL_SETUP.md`).
+class GoogleGmailAuthorizer implements GmailAuthorizer {
+  const GoogleGmailAuthorizer();
+
+  static const _scopes = [gmailReadonlyScope];
+
+  @override
+  Future<GmailGrant> link() async {
+    await ensureGoogleSignIn();
+    try {
+      final account = await GoogleSignIn.instance.authenticate(
+        scopeHint: _scopes,
+      );
+      final authz = await account.authorizationClient.authorizeScopes(_scopes);
+      return GmailGrant(account.email, authz.accessToken);
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled ||
+          e.code == GoogleSignInExceptionCode.interrupted) {
+        throw const GmailLinkCancelled();
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<String?> silentToken() async {
+    await ensureGoogleSignIn();
+    try {
+      final authz = await GoogleSignIn.instance.authorizationClient
+          .authorizationForScopes(_scopes);
+      return authz?.accessToken;
+    } on GoogleSignInException {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> invalidate(String token) async {
+    await ensureGoogleSignIn();
+    await GoogleSignIn.instance.authorizationClient.clearAuthorizationToken(
+      accessToken: token,
+    );
+  }
+
+  @override
+  Future<void> revoke() async {
+    await ensureGoogleSignIn();
+    await GoogleSignIn.instance.disconnect();
   }
 }

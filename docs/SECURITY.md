@@ -244,6 +244,15 @@ As built (milestone 2):
 
 Why: split history belongs to the other members too, and the financial and audit rows are needed to match store refunds and webhooks. Retention periods for the kept rows, and whether append-only audit rows fit a DPDP erasure request, are open (§11). After deletion, reconcile and webhooks update only state, expiry and `revoked_at` on a deleted user's purchases and never reinstate access.
 
+### Gmail link (`DECISIONS.md` #103)
+
+- **Scope and token.** Only `gmail.readonly`, requested on the device through `google_sign_in`. No server, no client secret, no refresh token and no server auth code (`authorizeServer` is never called), so Fincy's backend cannot read mail. Each sync asks the plugin for a short-lived access token (`authorizationForScopes`); the token lives in memory for that run and is never stored or logged. A token Gmail refuses is dropped with `clearAuthorizationToken` and asked for once more, then the state is "Reconnect Gmail".
+- **What is stored.** In secure storage (`KeyStore`): the linked address and the time the last run began. Nothing else about Gmail: no message ids, subjects, senders, bodies or queries. Transaction facts go through the engine like SMS facts; the text stays in `RawText` and is dropped after parsing.
+- **What is never sent.** Email text, subjects, headers and the sender list never go to the backend, analytics or crash reports. The Gmail client is plain `http` to `gmail.googleapis.com` only; errors carry an HTTP status, never a body.
+- **Unlink.** Revokes the consent (`GoogleSignIn.disconnect`), clears the two stored values, stops a running sync, and optionally deletes transactions whose every event is email (`deleteEmailOnlyTransactions`). Sign out and account deletion unlink too (`wipeLocalData`).
+- **Disclosure.** The in-app disclosure (onboarding step `email`, and the Settings page) comes before Google's consent screen. The privacy policy carries Google's Limited Use statement.
+- **Testing mode.** Until Google verifies the restricted scope only listed test users can link, and grants expire after 7 days (`GMAIL_SETUP.md`).
+
 ## 7. Backend and API rules
 
 Based on OWASP API Security Top 10 (2023) and ASVS 5.0.

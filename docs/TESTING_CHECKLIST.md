@@ -69,6 +69,15 @@ For each supported bank or provider template:
 - [ ] The ledger file is not readable as plain SQLite.
 - [ ] Release builds contain no debug sample loader (`release_isolation_test.dart`).
 
+## Gmail (unit and widget tests; fake `http.Client` and fake authorizer)
+- [ ] Query holds bundled and user senders and `after:`; a long list splits into several queries; `@domain` entries lose the `@`.
+- [ ] Multipart picks `text/plain`; HTML-only is converted to text; base64url with and without padding; attachments skipped.
+- [ ] First run reads 12 months; catch-up starts at last sync minus a day; a message id seen twice is ingested once.
+- [ ] Revoked token, expired token (one retry), offline, 5xx and 429 (1, 2, 4 s then stop) each end in the right state with the last-sync time unchanged.
+- [ ] Unlink revokes, clears storage, optionally removes email-only rows; sign out and account deletion unlink.
+- [ ] Onboarding step `email`: disclosure text shown before consent; cancel and failure notes; "Not now" advances. Settings: add sender validates, remove, Sync now, Reconnect, Unlink sheet; 320 dp at 200% text.
+- [ ] On a device with the owner's Google Cloud config (`GMAIL_SETUP.md`): link, first read, revoke in the Google account, reconnect.
+
 ## Milestone 2: services (unit and integration tests)
 - [ ] **Auth and session:** sign-in creates the user and device; refresh rotates; reuse of an old refresh token revokes the family; logout and logout-all revoke; identity conflict gives 409; a provider outage gives 503; rate limits per IP, device and hashed number give 429; a migration drift test fails if entities and migrations differ.
 - [ ] **Purchases and webhooks:** every store state maps to access or no access; the same token or notification twice; out-of-order notifications; account link missing or owned by another user; refund then a stale active snapshot stays revoked; newer event time reinstates; Apple resubscribe after a refund; sandbox rejected in production; the entitlement token `exp` never passes `valid_until`; the reconcile job expires lapsed rows and purges payloads older than 30 days.

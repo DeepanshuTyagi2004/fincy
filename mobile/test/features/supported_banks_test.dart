@@ -4,7 +4,7 @@ import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/banks/bank_request.dart';
 import 'package:fincy/features/banks/supported_banks_page.dart';
-import 'package:fincy/features/onboarding/notifications_page.dart';
+import 'package:fincy/features/onboarding/email_page.dart';
 import 'package:fincy/widgets/fincy_bottom_sheet.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy_engine/fincy_engine.dart' show FincyEngine;
@@ -206,7 +206,7 @@ void main() {
     expect(find.widgetWithText(FincyButton, 'Continue'), findsOneWidget);
     await tester.tap(find.widgetWithText(FincyButton, 'Continue'));
     await tester.pumpAndSettle();
-    expect(find.byType(NotificationsPage), findsOneWidget);
+    expect(find.byType(EmailPage), findsOneWidget);
     expect(f.auth, isA<Onboarding>());
   });
 

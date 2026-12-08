@@ -6,12 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'auth/auth_state.dart';
 import 'engine_user_name.dart';
 import 'format.dart';
+import 'gmail/gmail_sync.dart';
 import 'import_controller.dart';
 import 'providers.dart';
 
 /// Starts the history import when the app opens and again on every resume,
 /// which re-checks the permission and catches up on new messages. The
-/// controller ignores a start while a run is going.
+/// controller ignores a start while a run is going. A linked Gmail account
+/// catches up at the same moments (single-flight too).
 ///
 /// It also refreshes [nowProvider], which holds its value for the life of the
 /// process: on every resume and at each IST midnight, so the month, the week
@@ -65,8 +67,13 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     _midnight = Timer(nextIstMidnightUtc(now).difference(now), _refreshClock);
   }
 
-  void _start() =>
-      unawaited(ref.read(importControllerProvider.notifier).start());
+  void _start() {
+    unawaited(ref.read(importControllerProvider.notifier).start());
+    // Linked Gmail catches up on every open and resume, once signed in.
+    if (ref.read(authStateProvider) is Ready) {
+      unawaited(ref.read(gmailSyncProvider).catchUp());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -5,6 +5,9 @@ import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/features/banks/supported_banks_page.dart';
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/app/gmail/gmail_providers.dart';
+import 'package:fincy/app/gmail/gmail_state.dart';
+import 'package:fincy/features/onboarding/email_page.dart';
 import 'package:fincy/features/onboarding/import_page.dart';
 import 'package:fincy/features/onboarding/name_page.dart';
 import 'package:fincy/features/onboarding/notification_permission.dart';
@@ -22,6 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/fake_api.dart';
 import '../support/fake_host_api.dart';
 import '../support/flow_harness.dart';
+import '../support/gmail_fakes.dart';
 import '../support/memory_key_store.dart';
 import '../support/shell_harness.dart';
 
@@ -131,6 +135,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Splits without typing'), findsOneWidget);
       await _tap(tester, 'Skip');
+      expect(find.byType(EmailPage), findsOneWidget);
+      await _tap(tester, 'Not now');
       expect(find.byType(ShortcutsPage), findsOneWidget);
     });
   });
@@ -149,6 +155,8 @@ void main() {
       expect(f.host.requests, 0);
       expect(find.byType(SupportedBanksPage), findsOneWidget);
       await _tap(tester, 'Continue');
+      expect(find.byType(EmailPage), findsOneWidget);
+      await _tap(tester, 'Not now');
       expect(find.byType(NotificationsPage), findsOneWidget);
     });
 
@@ -163,6 +171,8 @@ void main() {
       expect(f.host.requests, 1);
       expect(find.byType(SupportedBanksPage), findsOneWidget);
       await _tap(tester, 'Continue');
+      expect(find.byType(EmailPage), findsOneWidget);
+      await _tap(tester, 'Not now');
       expect(find.byType(NotificationsPage), findsOneWidget);
       await _tap(tester, 'Allow notifications');
       expect(f.notifications.asked, 1);
@@ -221,6 +231,76 @@ void main() {
       await _tap(tester, 'Allow SMS access');
       expect(find.textContaining('SMS access was not granted'), findsOneWidget);
       expect(f.auth, isA<Onboarding>());
+    });
+  });
+
+  group('Email', () {
+    shellTest('link button shows disclosure then consent', (tester) async {
+      final auth = FakeGmailAuthorizer();
+      final f = await pumpFlow(
+        tester,
+        initial: const Onboarding(OnboardingStep.email),
+        platform: TargetPlatform.iOS,
+        overrides: [
+          gmailAuthorizerProvider.overrideWithValue(auth),
+          gmailHttpClientProvider.overrideWithValue(FakeGmail().client),
+        ],
+      );
+      expect(find.text('Read bank emails on this phone'), findsOneWidget);
+      expect(
+        find.textContaining('Only bank and card alert emails'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('never leaves it'), findsOneWidget);
+      expect(find.textContaining('unlink Gmail any time'), findsOneWidget);
+      expect(auth.links, 0);
+      await tester.runAsync(() async {
+        await tester.tap(_button('Link Gmail'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+      expect(auth.links, 1);
+      expect(f.container.read(gmailStateProvider), isNot(isA<NotLinked>()));
+      expect(find.byType(ShortcutsPage), findsOneWidget);
+    });
+
+    shellTest('cancelling Google stays on the page with a note', (
+      tester,
+    ) async {
+      final auth = FakeGmailAuthorizer()..cancel = true;
+      await pumpFlow(
+        tester,
+        initial: const Onboarding(OnboardingStep.email),
+        overrides: [gmailAuthorizerProvider.overrideWithValue(auth)],
+      );
+      await _tap(tester, 'Link Gmail');
+      expect(find.textContaining('Gmail was not linked'), findsOneWidget);
+      expect(find.byType(EmailPage), findsOneWidget);
+    });
+
+    shellTest('a failed link says so and can be retried', (tester) async {
+      final auth = FakeGmailAuthorizer()..linkError = StateError('config');
+      await pumpFlow(
+        tester,
+        initial: const Onboarding(OnboardingStep.email),
+        overrides: [gmailAuthorizerProvider.overrideWithValue(auth)],
+      );
+      await _tap(tester, 'Link Gmail');
+      expect(find.text('Could not link Gmail. Try again.'), findsOneWidget);
+      expect(_button('Link Gmail'), findsOneWidget);
+    });
+
+    shellTest('not now advances without linking', (tester) async {
+      final auth = FakeGmailAuthorizer();
+      final f = await pumpFlow(
+        tester,
+        initial: const Onboarding(OnboardingStep.email),
+        overrides: [gmailAuthorizerProvider.overrideWithValue(auth)],
+      );
+      await _tap(tester, 'Not now');
+      expect(auth.links, 0);
+      expect(find.byType(NotificationsPage), findsOneWidget);
+      expect(await readOnboardingStep(f.keys), OnboardingStep.notif);
     });
   });
 

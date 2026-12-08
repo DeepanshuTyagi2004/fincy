@@ -1,0 +1,148 @@
+import 'dart:convert';
+
+import 'package:fincy/app/gmail/gmail_authorizer.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+/// Base64url without padding, as Gmail sends body data.
+String b64(String text) =>
+    base64Url.encode(utf8.encode(text)).replaceAll('=', '');
+
+/// A `messages.get?format=full` body with synthetic text.
+Map<String, Object?> gmailMessage(
+  String id, {
+  String from = 'HDFC Bank <alerts@hdfcbank.net>',
+  String subject = 'Alert',
+  String? plain,
+  String? html,
+  DateTime? at,
+  Map<String, Object?>? payload,
+}) {
+  final parts = <Map<String, Object?>>[
+    if (plain != null)
+      {
+        'mimeType': 'text/plain',
+        'body': {'data': b64(plain)},
+      },
+    if (html != null)
+      {
+        'mimeType': 'text/html',
+        'body': {'data': b64(html)},
+      },
+  ];
+  return {
+    'id': id,
+    'internalDate':
+        '${(at ?? DateTime.utc(2026, 12, 8, 4, 30)).millisecondsSinceEpoch}',
+    'payload':
+        payload ??
+        {
+          'mimeType': 'multipart/alternative',
+          'headers': [
+            {'name': 'From', 'value': from},
+            {'name': 'Subject', 'value': subject},
+          ],
+          'parts': parts,
+        },
+  };
+}
+
+/// A parsed email for the engine, without going through Gmail JSON.
+IncomingEmail emailOf(String id, String body) => IncomingEmail(
+  messageId: id,
+  from: 'alerts@hdfcbank.net',
+  subject: RawText('Alert'),
+  body: RawText(body),
+  receivedAt: DateTime.utc(2026, 12, 8, 4, 30),
+);
+
+const debitBody =
+    'Dear Customer,\nRs. 499.00 has been debited from account 1234 to VPA '
+    'swiggy@icici on 08-12-26. Your UPI transaction reference number is '
+    '634512345678.';
+
+/// A fake Gmail REST API over [MockClient]. List answers [order] in pages of
+/// the requested size; get answers [messages].
+class FakeGmail {
+  final messages = <String, Map<String, Object?>>{};
+  final order = <String>[];
+  final requests = <Uri>[];
+
+  /// Answers instead of the normal reply, for errors.
+  http.Response? Function(Uri uri)? override;
+
+  late final client = MockClient((request) async {
+    requests.add(request.url);
+    final custom = override?.call(request.url);
+    if (custom != null) return custom;
+    if (request.headers['Authorization'] != 'Bearer tok') {
+      return http.Response('{}', 401);
+    }
+    final id = request.url.pathSegments.last;
+    if (id == 'messages') {
+      final size = int.parse(request.url.queryParameters['maxResults']!);
+      final from = int.parse(request.url.queryParameters['pageToken'] ?? '0');
+      final ids = order.skip(from).take(size).toList();
+      final next = from + size < order.length ? '${from + size}' : null;
+      return http.Response(
+        jsonEncode({
+          if (ids.isNotEmpty)
+            'messages': [
+              for (final i in ids) {'id': i},
+            ],
+          'nextPageToken': ?next,
+        }),
+        200,
+      );
+    }
+    final m = messages[id];
+    return m == null
+        ? http.Response('{}', 404)
+        : http.Response(jsonEncode(m), 200);
+  });
+
+  void add(Map<String, Object?> message) {
+    final id = message['id']! as String;
+    messages[id] = message;
+    order.add(id);
+  }
+
+  Iterable<Uri> get lists =>
+      requests.where((u) => u.pathSegments.last == 'messages');
+}
+
+class FakeGmailAuthorizer implements GmailAuthorizer {
+  GmailGrant? grant = GmailGrant('asha@example.com', 'tok');
+  String? token = 'tok';
+  bool cancel = false;
+  Object? linkError;
+  Object? tokenError;
+  Object? revokeError;
+  int links = 0;
+  int revokes = 0;
+  final invalidated = <String>[];
+
+  @override
+  Future<GmailGrant> link() async {
+    links++;
+    if (cancel) throw const GmailLinkCancelled();
+    if (linkError != null) throw linkError!;
+    return grant!;
+  }
+
+  @override
+  Future<String?> silentToken() async {
+    if (tokenError != null) throw tokenError!;
+    return token;
+  }
+
+  @override
+  Future<void> invalidate(String token) async => invalidated.add(token);
+
+  @override
+  Future<void> revoke() async {
+    revokes++;
+    if (revokeError != null) throw revokeError!;
+  }
+}

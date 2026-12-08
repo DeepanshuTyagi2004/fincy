@@ -22,6 +22,14 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] No Kotlin type that holds message text is a `data class`. Pigeon DTOs carrying text are built only in `ContractHost.kt`.
 - [ ] Nothing after `Parser.parse` accepts `RawText`. No new free-text field without a closed-construction type (like `CounterpartyName`).
 
+## Gmail link (`SECURITY.md`, `GMAIL_SETUP.md`)
+- [ ] Email text, subjects, headers and the sender list are never logged, stored or sent; only the address and the last-sync time are persisted.
+- [ ] The only scope is `gmail.readonly`; no server auth code, refresh token or backend call carries Gmail data.
+- [ ] Linking happens only after the in-app disclosure (onboarding `email` step or Settings page); "Not now" leaves a working app.
+- [ ] `GoogleSignIn.instance.initialize` runs once (`ensureGoogleSignIn`); no second call.
+- [ ] Unlink revokes, clears state and stops a running sync; "also remove" deletes only rows whose every event is email.
+- [ ] Revoked consent shows "Reconnect Gmail" and loses nothing; 429 backs off and stops the run.
+
 ## Payments, premium and security (`SECURITY.md`)
 - [ ] Purchases, entitlements and refunds are decided on the backend only; no feature unlocks from a client-side flag or client-supplied price, product or state.
 - [ ] Google purchases are verified server to server and acknowledged within 3 days; Apple transactions and notifications are verified to Apple's root; webhooks are authenticated, idempotent and re-read state from the store.
