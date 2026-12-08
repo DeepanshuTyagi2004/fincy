@@ -18,6 +18,7 @@ import '../../widgets/pill.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'breakdown.dart';
+import '../linked/link_suggestion_card.dart';
 import 'category_breakdown.dart';
 import 'entry_tiles.dart';
 import 'patterns_section.dart';
@@ -70,6 +71,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const LinkSuggestionSection(
+            padding: EdgeInsets.only(bottom: Space.s16),
+          ),
           Entrance(
             index: 0,
             // The month pill ends flush right; it gets at most its share of

@@ -19,6 +19,12 @@ abstract final class Routes {
   static const splits = '/splits';
   static String txn(int id) => '/txn/$id';
 
+  /// Payments Fincy thinks belong together (#105): the suggestions, and one
+  /// group with its payments.
+  static const linked = '/linked';
+  static const linkedGroup = '/linked/:id';
+  static String linkedGroupOf(int id) => '/linked/$id';
+
   /// The full-screen month calendar (#106): `?m=YYYY-MM` is the month shown
   /// and `&d=DD` the day chosen in it. Both are optional.
   static const calendar = '/calendar';

@@ -64,6 +64,11 @@ One shared row, `TransactionRow` (`features/transaction/transaction_row.dart`), 
 | Self-transfer | `transfer` | `#9AA8FF` | `#4350BC` | tinted, swap icon | `↔ ₹6,000` |
 | Card bill | `cardBill` | `#F2B866` | `#7F5200` | tinted, card icon | `₹6,177` |
 | Check this | `check` | `#FF9F6B` | `#A8420C` | dashed ring, question mark | `₹1,200` |
+| Linked (clubbed group, #105) | `linked` | `#FF6FB5` | `#B92A72` | tinted, link icon | `−₹100`, `+₹100` or `Settled · ₹0` |
+
+**Linked payments (#105):** a clubbed group is one row (its anchor; `TxnKind.linked`, label "Linked · {n} payments", net amount in `linked`, "Settled · ₹0" when it nets to nothing) that opens `/linked/:id` (`LinkedGroupPage`: net, one `TransactionRow` per payment drawn as its own spend or received row, **Unclub**). Its other payments never show in Home Recent, the transactions list or the calendar day list. A payment in a suggested group stays a normal row with a small **"Linked?"** chip (`linked` text and icon, a `FincyCard` pill of at least `Sizes.pillHeight`) that opens the same page with **Club** (primary) and **Keep separate**. `LinkSuggestionCard` ("These look like one payment": person, each payment with its signed amount, net, the two buttons stacked from `TextScaling.stackButtons`) shows the newest suggestion at the top of Insights and under the Home calendar, with "+N more" opening `/linked`; it is absent when there is none.
+
+**Dark or light brand tile:** a brand-coloured spend tile with luminance below `TxnTokens.darkBrandLuminance` (Apple, GitHub, Uber, Zara, Notion, Steam black), or above `TxnTokens.lightBrandLuminance` on the light theme, gets the same hairline ring as a neutral tile (`Border.all(color: colors.line, width: TxnTokens.ringWidth)`), so it does not vanish into the page.
 
 **Row anatomy:** 54 dp round tile, 14 dp gap, then the payee (`EntryDisplay.payeeLabelText`, never "Unknown payee") over the type word in the type colour plus "· time or date", then the amount in the type colour. Spend and received differ by type word, sign and colour, never hue alone. The row is one tap target of at least 76 dp that grows with text size; the payee and type word truncate, the amount scales down.
 

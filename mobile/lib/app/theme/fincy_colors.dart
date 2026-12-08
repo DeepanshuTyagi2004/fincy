@@ -300,6 +300,7 @@ class TxnColors {
     required this.transfer,
     required this.cardBill,
     required this.check,
+    required this.linked,
     required this.neutralTiles,
   });
 
@@ -309,6 +310,7 @@ class TxnColors {
     transfer: Color(0xFF9AA8FF),
     cardBill: Color(0xFFF2B866),
     check: Color(0xFFFF9F6B),
+    linked: Color(0xFFFF6FB5),
     neutralTiles: [
       Color(0xFF26262B),
       Color(0xFF1F2A2A),
@@ -325,6 +327,7 @@ class TxnColors {
     transfer: Color(0xFF4350BC),
     cardBill: Color(0xFF7F5200),
     check: Color(0xFFA8420C),
+    linked: Color(0xFFB92A72),
     neutralTiles: [
       Color(0xFFE4E4E0),
       Color(0xFFDDE8E5),
@@ -346,6 +349,9 @@ class TxnColors {
   final Color cardBill;
   final Color check;
 
+  /// A clubbed group of linked payments (#105).
+  final Color linked;
+
   /// The fixed cycle of tile colours for a payee with no logo and no brand
   /// colour; which one a payee gets is a stable hash of its name.
   final List<Color> neutralTiles;
@@ -366,6 +372,7 @@ class TxnColors {
       transfer: mix(a.transfer, b.transfer),
       cardBill: mix(a.cardBill, b.cardBill),
       check: mix(a.check, b.check),
+      linked: mix(a.linked, b.linked),
       neutralTiles: [
         for (var i = 0; i < a.neutralTiles.length; i++)
           mix(a.neutralTiles[i], b.neutralTiles[i]),

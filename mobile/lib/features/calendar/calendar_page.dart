@@ -13,6 +13,7 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
+import '../linked/linked_providers.dart';
 import '../transaction/transaction_row.dart';
 import 'calendar_providers.dart';
 import 'month_grid.dart';
@@ -233,8 +234,10 @@ class _DayList extends ConsumerWidget {
     final locale = Localizations.localeOf(context).toString();
     final from = istDayStartUtc(month.year, month.month, day);
     final to = istDayStartUtc(month.year, month.month, day + 1);
+    final ledger = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
+    final linked = linkedCounts(ledger);
     final entries = [
-      for (final e in ref.watch(ledgerProvider).value ?? const <LedgerEntry>[])
+      for (final e in withoutClubbedMembers(ledger))
         if (!e.occurredAt.isBefore(from) && e.occurredAt.isBefore(to)) e,
     ];
     final weekday = DateTime.utc(month.year, month.month, day).weekday;
@@ -269,7 +272,8 @@ class _DayList extends ConsumerWidget {
             ),
           )
         else
-          for (final e in entries) TransactionRow(entry: e, now: now),
+          for (final e in entries)
+            TransactionRow(entry: e, now: now, linkedCount: linked[e.groupId]),
       ],
     );
   }

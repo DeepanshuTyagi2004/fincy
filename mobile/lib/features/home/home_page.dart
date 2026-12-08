@@ -24,6 +24,8 @@ import '../../widgets/states.dart';
 import '../auth/sign_in_controller.dart' show dataClearedNoticeProvider;
 import '../calendar/calendar_providers.dart';
 import '../calendar/month_calendar_card.dart';
+import '../linked/link_suggestion_card.dart';
+import '../linked/linked_providers.dart';
 import 'hero_card.dart';
 import 'home_header.dart';
 import 'home_backdrop.dart';
@@ -409,6 +411,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ),
                   ),
                 ),
+                const LinkSuggestionSection(
+                  padding: EdgeInsets.only(top: Space.s24),
+                ),
                 const SizedBox(height: Space.s24),
                 Entrance(
                   index: 4,
@@ -438,8 +443,11 @@ class _HomePageState extends ConsumerState<HomePage> {
           sliver: entries.isEmpty
               ? SliverToBoxAdapter(child: _emptyRecent(context))
               : RecentList(
-                  entries: entries.take(RecentList.count).toList(),
+                  entries: withoutClubbedMembers(
+                    entries,
+                  ).take(RecentList.count).toList(),
                   now: now,
+                  linked: linkedCounts(entries),
                 ),
         ),
         SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),

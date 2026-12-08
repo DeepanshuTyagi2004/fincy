@@ -22,6 +22,7 @@ import '../../widgets/pill.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
+import '../linked/linked_providers.dart';
 import '../transaction/transaction_row.dart';
 import 'filter_chip.dart';
 import 'transaction_filter.dart';
@@ -136,8 +137,11 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   }
 
   /// The slivers under the header.
-  List<Widget> _content(List<LedgerEntry> entries) {
+  List<Widget> _content(List<LedgerEntry> ledger) {
     final l10n = AppLocalizations.of(context);
+    // A clubbed group shows as its anchor; its payments show on its page.
+    final entries = withoutClubbedMembers(ledger);
+    final linked = linkedCounts(ledger);
     if (entries.isEmpty) {
       return [
         SliverFillRemaining(
@@ -198,6 +202,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                     key: ValueKey('txn-row-${(row as LedgerEntry).id}'),
                     entry: row,
                     now: now,
+                    linkedCount: linked[row.groupId],
                   );
           },
         ),

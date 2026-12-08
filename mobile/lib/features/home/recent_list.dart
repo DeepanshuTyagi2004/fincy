@@ -12,7 +12,12 @@ import 'ripple_pulse.dart';
 /// the detail, growing it out of the tapped row. A row the money ripple
 /// brings in is tinted for a moment, third in the ripple's order.
 class RecentList extends StatelessWidget {
-  const RecentList({super.key, required this.entries, required this.now});
+  const RecentList({
+    super.key,
+    required this.entries,
+    required this.now,
+    this.linked = const {},
+  });
 
   /// How many of the newest transactions Home shows.
   static const count = 5;
@@ -22,6 +27,9 @@ class RecentList extends StatelessWidget {
   /// The current instant (UTC); a row from today shows its time, an older one
   /// its date.
   final DateTime now;
+
+  /// Payments per clubbed group, by group id (`linkedCounts`).
+  final Map<int, int> linked;
 
   @override
   Widget build(BuildContext context) => SliverList.builder(
@@ -38,7 +46,11 @@ class RecentList extends StatelessWidget {
           ),
           borderRadius: BorderRadius.circular(Radii.small),
         ),
-        child: TransactionRow(entry: entries[i], now: now),
+        child: TransactionRow(
+          entry: entries[i],
+          now: now,
+          linkedCount: linked[entries[i].groupId],
+        ),
       ),
     ),
   );

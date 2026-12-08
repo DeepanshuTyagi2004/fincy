@@ -18,13 +18,16 @@ Color txnKindColor(TxnColors colors, TxnKind kind) => switch (kind) {
   TxnKind.selfTransfer => colors.transfer,
   TxnKind.cardBill => colors.cardBill,
   TxnKind.check => colors.check,
+  TxnKind.linked => colors.linked,
 };
 
 /// The round tile at the left of a transaction row (#101). A spend shows the
 /// merchant's bundled logo, else its initial on its brand colour, else its
 /// initial on a neutral colour picked from a fixed cycle by a stable hash of
-/// the payee. Other types have a tinted tile in their own colour: received
-/// shows the sender's initials, a transfer and a card bill an icon, and a row
+/// the payee. A brand colour too dark or too light for the page gets the
+/// hairline ring, so the tile does not vanish into the background. Other types
+/// have a tinted tile in their own colour: received shows the sender's
+/// initials, a transfer, a card bill and a linked group an icon, and a row
 /// to check a dashed ring with a question mark.
 class TxnTile extends StatelessWidget {
   const TxnTile({super.key, required this.entry, this.bundledLogos});
@@ -58,6 +61,10 @@ class TxnTile extends StatelessWidget {
       TxnKind.cardBill => _tinted(
         tone,
         Icon(Icons.credit_card_outlined, color: tone, size: TxnTokens.tileIcon),
+      ),
+      TxnKind.linked => _tinted(
+        tone,
+        Icon(Icons.link_rounded, color: tone, size: TxnTokens.tileIcon),
       ),
       TxnKind.check => SizedBox.square(
         dimension: TxnTokens.tile,
@@ -106,7 +113,14 @@ class TxnTile extends StatelessWidget {
     if (brand != null) {
       fill = Color(brand);
       ink = TxnColors.initialOn(fill);
-      ring = null;
+      final lum = fill.computeLuminance();
+      final blends =
+          lum < TxnTokens.darkBrandLuminance ||
+          (Theme.of(context).brightness == Brightness.light &&
+              lum > TxnTokens.lightBrandLuminance);
+      ring = blends
+          ? Border.all(color: colors.line, width: TxnTokens.ringWidth)
+          : null;
       glow = [
         BoxShadow(
           color: fill.withValues(alpha: TxnTokens.glowAlpha),
