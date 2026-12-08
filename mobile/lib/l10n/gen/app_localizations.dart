@@ -6551,7 +6551,7 @@ abstract class AppLocalizations {
   /// Title of the notification-access disclosure screen shown before the system Notification access screen.
   ///
   /// In en, this message translates to:
-  /// **'Read payment app notifications'**
+  /// **'Read payment notifications'**
   String get notifAccessTitle;
 
   /// Notification-access disclosure: heading of what is read.
@@ -6563,7 +6563,7 @@ abstract class AppLocalizations {
   /// Notification-access disclosure: what is read.
   ///
   /// In en, this message translates to:
-  /// **'Fincy reads notifications from payment and bank apps on this phone, such as Google Pay, PhonePe, Paytm and your bank\'s app, to catch payments that have no SMS.'**
+  /// **'Fincy reads notifications from payment and bank apps, such as Google Pay, PhonePe and Paytm, to catch payments with no SMS.'**
   String get notifAccessReads;
 
   /// Notification-access disclosure: heading of what is not read.
@@ -6575,7 +6575,7 @@ abstract class AppLocalizations {
   /// Notification-access disclosure: what is ignored.
   ///
   /// In en, this message translates to:
-  /// **'It ignores every other app, your chats, and one-time passwords (OTPs). It does not read SMS this way.'**
+  /// **'It ignores all other apps, your chats and one-time passwords (OTPs). It does not read SMS this way.'**
   String get notifAccessIgnores;
 
   /// Notification-access disclosure: where the text stays and how to stop.

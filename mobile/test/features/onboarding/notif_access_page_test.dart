@@ -117,6 +117,29 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  shellTest('the last card scrolls clear of the buttons at 390 x 844', (
+    tester,
+  ) async {
+    await pumpFlow(
+      tester,
+      size: const Size(390, 844),
+      initial: const Onboarding(OnboardingStep.notifAccess),
+    );
+    final scroll = find
+        .descendant(
+          of: find.byType(NotifAccessPage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.drag(scroll, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    final last = tester.getRect(find.textContaining('never leaves your phone'));
+    final allow = tester.getRect(_button('Allow notification access'));
+    // Past the fade (one gutter) and clear of the button block.
+    expect(last.bottom, lessThan(allow.top - 16));
+    expect(tester.takeException(), isNull);
+  });
 }
 
 /// Access that is already known to be on when the page first builds.

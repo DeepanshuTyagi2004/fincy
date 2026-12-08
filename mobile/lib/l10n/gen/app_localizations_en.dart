@@ -3963,21 +3963,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notifAccessTitle => 'Read payment app notifications';
+  String get notifAccessTitle => 'Read payment notifications';
 
   @override
   String get notifAccessReadsHead => 'Reads';
 
   @override
   String get notifAccessReads =>
-      'Fincy reads notifications from payment and bank apps on this phone, such as Google Pay, PhonePe, Paytm and your bank\'s app, to catch payments that have no SMS.';
+      'Fincy reads notifications from payment and bank apps, such as Google Pay, PhonePe and Paytm, to catch payments with no SMS.';
 
   @override
   String get notifAccessNeverHead => 'Never reads';
 
   @override
   String get notifAccessIgnores =>
-      'It ignores every other app, your chats, and one-time passwords (OTPs). It does not read SMS this way.';
+      'It ignores all other apps, your chats and one-time passwords (OTPs). It does not read SMS this way.';
 
   @override
   String get notifAccessStays =>
