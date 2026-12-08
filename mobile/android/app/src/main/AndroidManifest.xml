@@ -45,7 +45,9 @@
                 android:name="flutter_deeplinking_enabled"
                 android:value="false"/>
         </activity>
-        <!-- "Fincy Scan": a second launcher icon that opens the scanner (side-key binding). -->
+        <!-- "Fincy Scan": a second launcher icon that opens the scanner (side-key binding).
+             No VIEW or BROWSABLE filter: the static shortcut names MainActivity itself, and a
+             web page must not be able to fire fincy://scan. -->
         <activity-alias
             android:name=".ScanAlias"
             android:targetActivity=".MainActivity"
@@ -55,12 +57,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="fincy" android:host="scan"/>
             </intent-filter>
         </activity-alias>
         <service
