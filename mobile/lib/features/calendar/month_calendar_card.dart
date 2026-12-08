@@ -51,9 +51,15 @@ class MonthCalendarCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Both loose, so each takes only the width it needs (the name up
+            // to 2/5 of the row, the total up to 3/5) and the ends sit on the
+            // card's inner edges. An Expanded total would split the row in
+            // half with the name and stop short of the right edge.
             Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Flexible(
+                  flex: 2,
                   child: Text(
                     name,
                     maxLines: 1,
@@ -62,7 +68,8 @@ class MonthCalendarCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Space.s8),
-                Expanded(
+                Flexible(
+                  flex: 3,
                   child: AmountText(
                     total,
                     size: AmountSize.medium,

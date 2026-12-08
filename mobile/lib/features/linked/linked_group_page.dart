@@ -183,11 +183,13 @@ class _ClubbedCard extends ConsumerWidget {
                       key: ValueKey('linked-member-${m.id}'),
                       entry: ownEntry(m),
                       now: now,
+                      compactDate: true,
                     ),
                   ),
                   IconButton(
                     key: ValueKey('link-remove-${m.id}'),
                     tooltip: l10n.linkedRemovePayment,
+                    padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(
                       minWidth: Space.minTarget,
                       minHeight: Space.minTarget,

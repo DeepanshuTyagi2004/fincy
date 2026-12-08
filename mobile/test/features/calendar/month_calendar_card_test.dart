@@ -1,6 +1,7 @@
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/theme/habits_tokens.dart';
 import 'package:fincy/features/calendar/month_calendar_card.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +37,17 @@ void main() {
         .decoration;
     expect((lit as BoxDecoration).color, isNot(const Color(0x00000000)));
   });
+
+  for (final size in [const Size(390, 844), smallPhone]) {
+    testWidgets('total ends at the content edge at ${size.width} dp', (
+      tester,
+    ) async {
+      await pumpFincy(tester, _card(), size: size);
+      final card = tester.getRect(find.byType(FincyCard));
+      final total = tester.getTopRight(find.text('₹2,520', findRichText: true));
+      expect(total.dx, closeTo(card.right - FincyCard.inset.right, 1));
+    });
+  }
 
   testWidgets('the card is one labelled button', (tester) async {
     final handle = tester.ensureSemantics();

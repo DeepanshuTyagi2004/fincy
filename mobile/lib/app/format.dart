@@ -106,6 +106,13 @@ String formatIstDate(DateTime utc) {
   return '${ist.day} ${_months[ist.month - 1]} ${ist.year}';
 }
 
+/// `6 Dec` in IST when [utc] falls in the year of [nowUtc], else the full
+/// `6 Dec 2025`. For rows with little width.
+String formatIstDateShort(DateTime utc, DateTime nowUtc) =>
+    istNow(utc).year == istNow(nowUtc).year
+    ? '${istNow(utc).day} ${_months[istNow(utc).month - 1]}'
+    : formatIstDate(utc);
+
 /// `1:00 pm`, in IST.
 String formatIstTime(DateTime utc) {
   final ist = istNow(utc);
