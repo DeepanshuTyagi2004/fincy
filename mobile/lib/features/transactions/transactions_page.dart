@@ -225,6 +225,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           child: _MonthCard(
             now: now,
             summary: ref.watch(monthSummaryProvider(istYearMonth(now))).value,
+            reading: ref.watch(settledProvider).value != true,
             count: [
               for (final e in entries)
                 if (!e.occurredAt.isBefore(istMonthStartUtc(now)) &&
@@ -389,6 +390,7 @@ class _MonthCard extends StatelessWidget {
   const _MonthCard({
     required this.now,
     required this.summary,
+    required this.reading,
     required this.count,
   });
 
@@ -396,6 +398,10 @@ class _MonthCard extends StatelessWidget {
 
   /// Null while the totals load or could not be read.
   final MonthSummary? summary;
+
+  /// The ledger is not settled: the totals would be half-counted, so the card
+  /// says it is reading them instead (#95).
+  final bool reading;
   final int count;
 
   @override
@@ -407,7 +413,8 @@ class _MonthCard extends StatelessWidget {
     final ist = istNow(now);
     final days = DateUtils.getDaysInMonth(ist.year, ist.month);
     final month = DateFormat.MMM(locale).format(ist);
-    final s = summary;
+    final waiting = reading || summary?.settled == false;
+    final s = waiting ? null : summary;
     return Padding(
       padding: const EdgeInsets.only(
         left: Space.screen,
@@ -450,7 +457,12 @@ class _MonthCard extends StatelessWidget {
                     style: text.bodySmall!.copyWith(color: colors.text2),
                   ),
                   const SizedBox(height: Space.s4),
-                  if (s == null)
+                  if (waiting)
+                    Text(
+                      l10n.stateReadingTitle,
+                      style: text.titleLarge!.copyWith(color: colors.text2),
+                    )
+                  else if (s == null)
                     Text('—', style: text.headlineMedium)
                   else
                     AmountText(

@@ -24,7 +24,9 @@ abstract interface class ScanCamera {
   Future<void> restart();
 
   /// The live preview, with a widget for each state it cannot show the camera.
+  /// [overlay] is drawn over the picture only while the camera runs.
   Widget preview({
+    required WidgetBuilder overlay,
     required WidgetBuilder loading,
     required WidgetBuilder denied,
     required WidgetBuilder failed,

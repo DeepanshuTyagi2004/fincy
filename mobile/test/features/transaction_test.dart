@@ -102,7 +102,7 @@ void main() {
           ]),
         ],
       );
-      expect(find.text('Unknown payee'), findsOneWidget);
+      expect(find.text('Payment · HDFC'), findsOneWidget);
       expect(find.text('Needs review'), findsOneWidget);
       expect(find.text('Account'), findsOneWidget);
       expect(find.text('HDFC'), findsOneWidget);

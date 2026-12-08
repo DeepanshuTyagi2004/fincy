@@ -5,7 +5,6 @@ import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/split_math.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
-import 'package:fincy/features/splits/upi.dart';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -57,67 +56,6 @@ void main() {
       expect(paiseToInput(124005), '1240.05');
       expect(paiseToInput(124050), '1240.50');
       expect(parsePaise(paiseToInput(124050)), 124050);
-    });
-  });
-
-  group('UPI link', () {
-    test('has payee, name, amount, currency and note, spaces as %20', () {
-      final uri = upiPayUri(
-        paise: 124050,
-        vpa: 'rohan.m@okbank',
-        payeeName: 'Rohan Mehta',
-        note: 'Fincy settle up',
-      );
-      expect(uri.scheme, 'upi');
-      expect(uri.host, 'pay');
-      expect(uri.queryParameters, {
-        'pa': 'rohan.m@okbank',
-        'pn': 'Rohan Mehta',
-        'am': '1240.50',
-        'cu': 'INR',
-        'tn': 'Fincy settle up',
-      });
-      expect(uri.toString(), contains('pn=Rohan%20Mehta'));
-      expect(uri.toString(), contains('tn=Fincy%20settle%20up'));
-      expect(uri.toString(), isNot(contains('+')));
-      expect(
-        upiPayUri(
-          paise: 500,
-          vpa: 'a_b@upi',
-          payeeName: 'A&B',
-          note: 'n',
-        ).queryParameters['pn'],
-        'A&B',
-      );
-      expect(
-        upiPayUri(
-          paise: 500,
-          vpa: 'a_b@upi',
-          payeeName: 'A',
-          note: 'n',
-        ).queryParameters['am'],
-        '5.00',
-      );
-    });
-
-    test('validates UPI IDs', () {
-      for (final ok in ['ab@upi', 'rohan.m-1_x@okhdfcbank', 'a1@ybl']) {
-        expect(isValidVpa(ok), isTrue, reason: ok);
-      }
-      for (final bad in [
-        '',
-        'a@upi',
-        'rohan',
-        'rohan@',
-        '@upi',
-        'ro han@upi',
-        'rohan@u',
-        'rohan@up1',
-        'rohan@@upi',
-        '${'a' * 257}@upi',
-      ]) {
-        expect(isValidVpa(bad), isFalse, reason: bad);
-      }
     });
   });
 

@@ -6,12 +6,13 @@ import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/onboarding_flag.dart';
 import 'package:fincy/features/auth/sign_in_service.dart';
-import 'package:fincy/features/splits/upi.dart';
+import 'package:fincy/features/splits/url_opener.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/widgets/list_row.dart';
+import 'package:fincy/widgets/pill.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -206,6 +207,23 @@ void main() {
       expect(find.text('Upgrade to Premium'), findsNothing);
     });
 
+    shellTest('Settings shows the Premium plan pill', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(
+        tester,
+        engine,
+        location: '/settings',
+        overrides: [
+          entitlementProvider.overrideWithValue(
+            const Entitlement(premium: true),
+          ),
+        ],
+      );
+      expect(find.widgetWithText(FincyPill, 'Premium'), findsOneWidget);
+      expect(find.text('Free'), findsNothing);
+    });
+
     shellTest('an unknown section is not found', (tester) async {
       final rig = ProfileRig(FakeApi());
       final engine = await openEngine(tester);
@@ -290,11 +308,13 @@ void main() {
     shellTest('an explicit sign-out wipes pending people', (tester) async {
       final keys = MemoryKeyStore();
       await _seedPending(keys);
+      keys.values['pending_settle'] = [1, 2];
       await open(tester, keys: keys);
       await tester.tap(find.widgetWithText(InkWell, 'Sign out'));
       await tester.pumpAndSettle();
       await settleReal(tester);
       expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
+      expect(keys.values['pending_settle'], isEmpty);
     });
 
     shellTest('signs out of all devices, then this one', (tester) async {

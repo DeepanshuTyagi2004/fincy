@@ -1,10 +1,12 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'auth/auth_redirect.dart';
 import 'auth/auth_state.dart';
 import 'mask_amounts.dart';
 import 'routes.dart';
+import 'scan_to_pay.dart';
 
 import '../features/add/add_expense_page.dart';
 import '../features/auth/otp_page.dart';
@@ -14,7 +16,12 @@ import '../features/budgets/budget_new_page.dart';
 import '../features/budgets/budgets_page.dart';
 import '../features/home/home_page.dart';
 import '../features/inbox/inbox_page.dart';
+import '../features/insights/compare_page.dart';
+import '../features/insights/habits_page.dart';
 import '../features/insights/insights_page.dart';
+import '../features/insights/patterns_page.dart';
+import '../features/insights/save_more_page.dart';
+import '../features/insights/save_payments_page.dart';
 import '../features/lock/lock_page.dart';
 import '../features/onboarding/import_page.dart';
 import '../features/onboarding/name_page.dart';
@@ -50,6 +57,20 @@ import '../features/splits/splits_page.dart';
 import '../features/transaction/container_transform.dart';
 import '../features/transaction/transaction_page.dart';
 import '../features/transactions/transactions_page.dart';
+
+/// Sends the scan routes to Home while Scan to pay is switched off (#92, #94),
+/// so a typed, restored or launched `/scan` never shows the scanner.
+String? _scanOffRedirect(BuildContext context, GoRouterState state) =>
+    ProviderScope.containerOf(context).read(scanToPayAvailableProvider)
+    ? null
+    : Routes.home;
+
+/// Sends `/settings/scan` to Home while Scan to pay is switched off: its row is
+/// hidden, but a typed or restored location must not show the section.
+String? _scanSectionOffRedirect(BuildContext context, GoRouterState state) =>
+    state.pathParameters['section'] == SettingsSections.scan
+    ? _scanOffRedirect(context, state)
+    : null;
 
 /// The app's routes: four tabs in a shell that keeps each tab's state, and
 /// the transaction detail pushed above the shell, and the onboarding screens
@@ -105,6 +126,7 @@ GoRouter createRouter({
     GoRoute(path: Routes.settings, builder: (_, _) => const SettingsPage()),
     GoRoute(
       path: Routes.settingsSection,
+      redirect: _scanSectionOffRedirect,
       builder: (_, state) =>
           SettingsSectionPage(section: state.pathParameters['section']!),
     ),
@@ -122,8 +144,27 @@ GoRouter createRouter({
         unsureOnly: state.uri.queryParameters['unsure'] == '1',
       ),
     ),
+    GoRoute(path: Routes.saveMore, builder: (_, _) => const SaveMorePage()),
+    GoRoute(
+      path: Routes.savePayments,
+      builder: (_, state) => SavePaymentsPage(
+        ids: {
+          for (final id in (state.uri.queryParameters['ids'] ?? '').split(','))
+            ?int.tryParse(id),
+        },
+      ),
+    ),
     GoRoute(path: Routes.inbox, builder: (_, _) => const InboxPage()),
+    GoRoute(
+      path: Routes.insightsPatterns,
+      builder: (_, _) => const PatternsPage(),
+    ),
     GoRoute(path: Routes.paywall, builder: (_, _) => const PaywallPage()),
+    GoRoute(
+      path: Routes.insightsCompare,
+      builder: (_, _) => const ComparePage(),
+    ),
+    GoRoute(path: Routes.insightsHabits, builder: (_, _) => const HabitsPage()),
     GoRoute(path: Routes.trends, builder: (_, _) => const TrendsPage()),
     GoRoute(path: Routes.recurring, builder: (_, _) => const RecurringPage()),
     GoRoute(path: Routes.terms, builder: (_, _) => const TermsPage()),
@@ -158,9 +199,14 @@ GoRouter createRouter({
         ),
       ],
     ),
-    GoRoute(path: Routes.scan, builder: (_, _) => const ScanPage()),
+    GoRoute(
+      path: Routes.scan,
+      redirect: _scanOffRedirect,
+      builder: (_, _) => const ScanPage(),
+    ),
     GoRoute(
       path: Routes.scanGuide,
+      redirect: _scanOffRedirect,
       builder: (_, _) => const GestureGuidePage(),
     ),
     GoRoute(path: Routes.add, builder: (_, _) => const AddExpensePage()),

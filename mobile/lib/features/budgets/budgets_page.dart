@@ -38,6 +38,8 @@ class BudgetsPage extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
     final usage = ref.watch(budgetUsageProvider);
+    // Spent and left are totals: none shows until the ledger is settled (#95).
+    final settled = ref.watch(settledProvider).value == true;
     final ist = istNow(ref.watch(nowProvider));
     final daysInMonth = DateUtils.getDaysInMonth(ist.year, ist.month);
     void add() => context.push(Routes.budgetNew);
@@ -98,34 +100,37 @@ class BudgetsPage extends ConsumerWidget {
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(child: header),
-        usage.when(
-          loading: () => fill(LoadingState(message: l10n.budgetsLoading)),
-          error: (_, _) => fill(
-            ErrorState(
-              title: l10n.budgetsErrorTitle,
-              message: l10n.budgetsErrorMessage,
-              actionLabel: l10n.budgetsErrorRetry,
-              onAction: () => ref.invalidate(budgetUsageProvider),
+        if (!settled)
+          fill(const ReadingState())
+        else
+          usage.when(
+            loading: () => fill(LoadingState(message: l10n.budgetsLoading)),
+            error: (_, _) => fill(
+              ErrorState(
+                title: l10n.budgetsErrorTitle,
+                message: l10n.budgetsErrorMessage,
+                actionLabel: l10n.budgetsErrorRetry,
+                onAction: () => ref.invalidate(budgetUsageProvider),
+              ),
             ),
+            data: (list) => list.isEmpty
+                ? fill(
+                    EmptyState(
+                      icon: Icons.track_changes_rounded,
+                      title: l10n.budgetsEmptyTitle,
+                      message: l10n.budgetsEmptyMessage,
+                      actionLabel: l10n.budgetsEmptyAction,
+                      onAction: add,
+                    ),
+                  )
+                : SliverToBoxAdapter(
+                    child: _BudgetList(
+                      list,
+                      daysLeft: daysInMonth - ist.day,
+                      premium: ref.watch(entitlementProvider).premium,
+                    ),
+                  ),
           ),
-          data: (list) => list.isEmpty
-              ? fill(
-                  EmptyState(
-                    icon: Icons.track_changes_rounded,
-                    title: l10n.budgetsEmptyTitle,
-                    message: l10n.budgetsEmptyMessage,
-                    actionLabel: l10n.budgetsEmptyAction,
-                    onAction: add,
-                  ),
-                )
-              : SliverToBoxAdapter(
-                  child: _BudgetList(
-                    list,
-                    daysLeft: daysInMonth - ist.day,
-                    premium: ref.watch(entitlementProvider).premium,
-                  ),
-                ),
-        ),
       ],
     );
   }

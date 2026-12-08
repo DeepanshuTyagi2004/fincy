@@ -1,0 +1,466 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/insights/insights_providers.dart';
+import 'package:fincy/features/insights/save_payments_page.dart';
+import 'package:fincy/features/premium/paywall_page.dart';
+import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/store/database.dart'
+    show TransactionsCompanion;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/entries.dart';
+import '../support/shell_harness.dart';
+
+const _premium = Entitlement(premium: true);
+
+SavingsTip _tip(
+  TipKind kind,
+  String subject,
+  int rupees,
+  Map<String, int> facts, {
+  List<int> ids = const [1, 2],
+}) => SavingsTip(
+  kind: kind,
+  subject: subject,
+  monthlySaving: Paise(rupees * 100),
+  evidenceTxnIds: ids,
+  facts: facts,
+);
+
+final _food = _tip(TipKind.foodDelivery, 'delivery', 1600, const {
+  'count': 16,
+  'totalPaise': 640000,
+});
+final _small = _tip(TipKind.smallPayments, 'under100', 900, const {
+  'count': 74,
+  'totalPaise': 305000,
+});
+final _subscription = _tip(TipKind.subscription, 'netflix', 499, const {
+  'amountPaise': 49900,
+  'months': 4,
+});
+final _weekend = _tip(TipKind.weekendSpend, 'weekend', 700, const {
+  'weekendPaise': 900000,
+  'weekdayPaise': 1200000,
+});
+final _category = _tip(TipKind.categoryAboveAverage, 'shopping', 650, const {
+  'totalPaise': 1500000,
+  'averagePaise': 1000000,
+  'count': 5,
+});
+final _salary = _tip(TipKind.afterSalaryWeek, 'salaryWeek', 480, const {
+  'cycles': 3,
+  'firstWeekPaise': 800000,
+  'laterWeekPaise': 400000,
+});
+final _cabs = _tip(TipKind.cabsVsMetro, 'transport', 420, const {
+  'cabCount': 6,
+  'cabFarePaise': 25000,
+  'metroCount': 3,
+  'metroFarePaise': 6000,
+});
+final _late = _tip(TipKind.lateNight, 'delivery', 300, const {
+  'count': 5,
+  'totalPaise': 200000,
+});
+
+SavingsReport _report(
+  List<SavingsTip> tips, {
+  bool settled = true,
+  int? rate = 18,
+  int? reach = 26,
+}) => SavingsReport(
+  tips: tips,
+  totalMonthly: Paise(tips.fold(0, (s, t) => s + t.monthlySaving.value)),
+  settled: settled,
+  savingsRate: rate,
+  couldReach: reach,
+);
+
+Override _reportOf(SavingsReport report) =>
+    savingsReportProvider.overrideWith((ref) async => report);
+
+Future<void> _open(
+  WidgetTester tester, {
+  required List<Override> overrides,
+  bool premium = false,
+  double textScale = 1,
+  Size size = const Size(390, 1600),
+  bool dark = true,
+}) async {
+  final engine = await openEngine(tester);
+  await pumpApp(
+    tester,
+    engine,
+    initialLocation: '/insights/save',
+    reducedMotion: true,
+    textScale: textScale,
+    size: size,
+    dark: dark,
+    overrides: [
+      if (premium) entitlementProvider.overrideWithValue(_premium),
+      ...overrides,
+    ],
+  );
+}
+
+Finder _labelled(String label) => find.byWidgetPredicate(
+  (w) => w is Semantics && w.properties.label == label,
+);
+
+void main() {
+  final five = [_food, _small, _subscription, _weekend, _category];
+
+  group('Free plan', () {
+    shellTest('opens three tips and blurs the rest with count and total', (
+      tester,
+    ) async {
+      await _open(tester, overrides: [_reportOf(_report(five))]);
+      expect(find.text('Save more'), findsOneWidget);
+      expect(find.text('Fewer food delivery orders'), findsOneWidget);
+      expect(find.text('Small payments add up'), findsOneWidget);
+      expect(find.text('Is netflix still worth it?'), findsOneWidget);
+      // The locked ones keep their text blurred behind the overlay.
+      expect(find.text('2 more tips · ₹1,350 a month'), findsOneWidget);
+      expect(find.text('Unlock with Premium'), findsOneWidget);
+      expect(find.text('See the payments'), findsNWidgets(3));
+      // The headline counts every tip (#99): 1600+900+499+700+650.
+      expect(_labelled('You could keep ₹4,349 a month'), findsOne);
+      expect(
+        _labelled('Savings rate 18 percent now, 26 percent with the changes'),
+        findsOne,
+      );
+      expect(find.textContaining('5 small changes'), findsOneWidget);
+      expect(find.text('from 18%'), findsOneWidget);
+    });
+
+    shellTest('three tips or fewer: nothing is locked', (tester) async {
+      await _open(
+        tester,
+        overrides: [
+          _reportOf(_report([_food, _small, _subscription])),
+        ],
+      );
+      expect(find.text('Unlock with Premium'), findsNothing);
+      expect(find.text('See the payments'), findsNWidgets(3));
+    });
+
+    shellTest('Unlock opens the paywall', (tester) async {
+      await _open(
+        tester,
+        size: const Size(390, 2400),
+        overrides: [_reportOf(_report(five))],
+      );
+      await tester.tap(find.text('Unlock with Premium'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallPage), findsOneWidget);
+    });
+  });
+
+  group('Premium plan', () {
+    shellTest('every tip is open, with copy for each kind', (tester) async {
+      final all = [
+        _food,
+        _small,
+        _subscription,
+        _weekend,
+        _category,
+        _salary,
+        _cabs,
+        _late,
+      ];
+      await _open(
+        tester,
+        premium: true,
+        size: const Size(390, 4000),
+        overrides: [_reportOf(_report(all))],
+      );
+      expect(find.text('Unlock with Premium'), findsNothing);
+      expect(find.text('See the payments'), findsNWidgets(8));
+      expect(find.textContaining('16 orders in the last 4 weeks'), findsOne);
+      expect(find.textContaining('about ₹400 each'), findsOneWidget);
+      expect(find.textContaining('74 payments under ₹100'), findsOneWidget);
+      expect(find.textContaining('₹499 goes out each month'), findsOneWidget);
+      expect(find.textContaining('seen in 4 months'), findsOneWidget);
+      expect(find.text('Weekends cost more than weekdays'), findsOneWidget);
+      expect(find.textContaining('₹9,000 on weekends'), findsOneWidget);
+      expect(find.text('Shopping is above your usual'), findsOneWidget);
+      expect(find.textContaining('Your usual is ₹10,000'), findsOneWidget);
+      expect(
+        find.text('Your first week after salary is the heaviest'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('last 3 salaries'), findsOneWidget);
+      expect(find.text('Cabs where the metro runs'), findsOneWidget);
+      expect(find.textContaining('6 cab rides at about ₹250'), findsOneWidget);
+      expect(find.text('Late-night orders'), findsOneWidget);
+      expect(find.textContaining('5 orders after 11 pm'), findsOneWidget);
+    });
+
+    shellTest('a single salary reads in the singular', (tester) async {
+      final one = _tip(TipKind.afterSalaryWeek, 'salaryWeek', 480, const {
+        'cycles': 1,
+        'firstWeekPaise': 800000,
+        'laterWeekPaise': 400000,
+      });
+      await _open(
+        tester,
+        premium: true,
+        overrides: [
+          _reportOf(_report([one])),
+        ],
+      );
+      expect(find.textContaining('your last salary the first'), findsOne);
+      expect(find.textContaining('One small change'), findsOneWidget);
+    });
+  });
+
+  group('Gauge', () {
+    shellTest('is hidden without a savings rate, the tips still show', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        overrides: [
+          _reportOf(_report([_food], rate: null, reach: null)),
+        ],
+      );
+      expect(find.textContaining('Savings rate'), findsNothing);
+      expect(find.textContaining('what you received'), findsNothing);
+      expect(find.text('Fewer food delivery orders'), findsOneWidget);
+    });
+
+    shellTest('a loss and a full circle stay on the dial', (tester) async {
+      await _open(
+        tester,
+        overrides: [
+          _reportOf(_report([_food], rate: -20, reach: 140)),
+        ],
+      );
+      expect(find.text('140%'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('States', () {
+    shellTest('while the ledger is not settled: reading, no figures', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        overrides: [_reportOf(_report(const [], settled: false))],
+      );
+      expect(find.text('Reading your messages'), findsOneWidget);
+      expect(find.text('You could keep'.toUpperCase()), findsNothing);
+    });
+
+    shellTest('under four weeks of data: an empty reason, not zeros', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        overrides: [_reportOf(_report(const [], rate: null, reach: null))],
+      );
+      expect(find.text('Nothing to suggest yet'), findsOneWidget);
+      expect(find.textContaining('four weeks of your payments'), findsOne);
+      expect(find.textContaining('₹0'), findsNothing);
+    });
+
+    shellTest('loading shows a spinner message', (tester) async {
+      final never = Completer<SavingsReport>();
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/insights/save',
+        reducedMotion: true,
+        settle: false,
+        overrides: [savingsReportProvider.overrideWith((ref) => never.future)],
+      );
+      expect(find.text('Working out your tips'), findsOneWidget);
+    });
+
+    shellTest('an error offers a retry that reads again', (tester) async {
+      var calls = 0;
+      await _open(
+        tester,
+        overrides: [
+          savingsReportProvider.overrideWith((ref) async {
+            if (calls++ == 0) throw StateError('read failed');
+            return _report([_food]);
+          }),
+        ],
+      );
+      expect(find.text('Could not work out your tips'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fewer food delivery orders'), findsOneWidget);
+    });
+  });
+
+  group('See the payments', () {
+    final ledger = [
+      entry(id: 1, counterparty: 'Swiggy'),
+      entry(id: 2, counterparty: 'Zomato'),
+      entry(id: 3, counterparty: 'Chaayos'),
+    ];
+
+    shellTest('lists exactly the tip\'s payments', (tester) async {
+      await _open(
+        tester,
+        overrides: [
+          ledgerOf(ledger),
+          _reportOf(_report([_food])),
+        ],
+      );
+      await tester.tap(find.text('See the payments'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SavePaymentsPage), findsOneWidget);
+      expect(find.text('The payments'), findsOneWidget);
+      expect(find.byKey(const ValueKey('txn-row-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('txn-row-2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('txn-row-3')), findsNothing);
+    });
+
+    shellTest('a payment that is gone leaves an empty reason', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/insights/save/payments?ids=98,x,99',
+        reducedMotion: true,
+        overrides: [ledgerOf(ledger)],
+      );
+      expect(find.text('Nothing to show'), findsOneWidget);
+    });
+
+    shellTest('no ids at all is the same empty reason', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/insights/save/payments',
+        reducedMotion: true,
+        overrides: [ledgerOf(ledger)],
+      );
+      expect(find.text('Nothing to show'), findsOneWidget);
+    });
+
+    shellTest('a failed ledger read offers a retry', (tester) async {
+      final engine = await openEngine(tester);
+      var calls = 0;
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/insights/save/payments?ids=1',
+        reducedMotion: true,
+        overrides: [
+          ledgerProvider.overrideWith((ref) {
+            if (calls++ == 0) return Stream.error(StateError('read failed'));
+            return Stream.value(ledger);
+          }),
+        ],
+      );
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('txn-row-1')), findsOneWidget);
+    });
+
+    shellTest('loading shows its message', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/insights/save/payments?ids=1',
+        reducedMotion: true,
+        settle: false,
+        overrides: [ledgerProvider.overrideWith((ref) => const Stream.empty())],
+      );
+      expect(find.byType(SavePaymentsPage), findsOneWidget);
+      expect(find.byKey(const ValueKey('txn-row-1')), findsNothing);
+    });
+  });
+
+  group('Not for me', () {
+    shellTest('removes the tip now and the engine keeps it gone', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      final now = DateTime.utc(2026, 12, 9, 6);
+      Future<void> add(int daysAgo, String payee) => engine.database
+          .into(engine.database.transactions)
+          .insert(
+            TransactionsCompanion.insert(
+              amountPaise: 40000,
+              direction: 'debit',
+              ledgerClass: 'spend',
+              occurredAt: now.subtract(Duration(days: daysAgo)),
+              bank: 'HDFC',
+              method: 'upi',
+              counterparty: Value(payee),
+            ),
+          );
+      await tester.runAsync(() async {
+        await add(60, 'Chaayos');
+        for (final d in [2, 5, 9, 14]) {
+          await add(d, 'Swiggy');
+        }
+        await engine.reclassify();
+      });
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/insights/save',
+        reducedMotion: true,
+        size: const Size(390, 1600),
+        overrides: [settledProvider.overrideWith((ref) => Stream.value(true))],
+      );
+      expect(find.text('Fewer food delivery orders'), findsOneWidget);
+      await tester.tap(find.text('Not for me'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fewer food delivery orders'), findsNothing);
+      expect(find.text('Nothing to suggest yet'), findsOneWidget);
+      final report = await tester.runAsync(() => engine.savingsTips(now));
+      expect(report!.tips, isEmpty);
+    });
+  });
+
+  group('Edge cases', () {
+    shellTest('large text on a small phone, light theme', (tester) async {
+      await _open(
+        tester,
+        textScale: 2,
+        dark: false,
+        size: const Size(320, 568),
+        overrides: [_reportOf(_report(five))],
+      );
+      await tester.scrollUntilVisible(
+        find.text('Unlock with Premium'),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    shellTest('a very large amount fits', (tester) async {
+      final huge = _tip(TipKind.foodDelivery, 'delivery', 9999999, const {
+        'count': 16,
+        'totalPaise': 640000,
+      });
+      await _open(
+        tester,
+        size: const Size(320, 1000),
+        overrides: [
+          _reportOf(_report([huge])),
+        ],
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('₹99,99,999'), findsOneWidget);
+    });
+  });
+}

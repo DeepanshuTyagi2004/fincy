@@ -132,11 +132,7 @@ void main() {
     var taps = 0;
     await pumpFincy(
       tester,
-      _button(
-        onPressed: () => taps++,
-        icon: Icons.check,
-        loading: true,
-      ),
+      _button(onPressed: () => taps++, icon: Icons.check, loading: true),
       settle: false,
     );
     await tester.pump();

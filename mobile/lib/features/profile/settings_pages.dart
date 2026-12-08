@@ -8,6 +8,7 @@ import '../../app/import_controller.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/premium/purchase_controller.dart';
 import '../../app/routes.dart';
+import '../../app/scan_to_pay.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
@@ -19,7 +20,7 @@ import '../../widgets/orb.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
-import '../splits/upi.dart';
+import '../splits/url_opener.dart';
 import 'profile_frame.dart';
 import 'settings_extra_pages.dart';
 import 'profile_providers.dart';
@@ -56,8 +57,8 @@ class SettingsPage extends ConsumerWidget {
     final choice = ref.watch(themeChoiceProvider);
     final lock = ref.watch(appLockSettingsProvider);
     final profile = ref.watch(profileProvider);
-    final user = profile.value;
-    final premium = ref.watch(entitlementProvider).premium;
+    final user = profile.hasError ? null : profile.value;
+    final entitlement = ref.watch(entitlementProvider);
     final hidden = ref.watch(maskAmountsProvider);
     Widget nav(IconData icon, String title, String section) => navRow(
       context,
@@ -115,7 +116,18 @@ class SettingsPage extends ConsumerWidget {
                     ),
                   ],
                   const SizedBox(height: Space.s8),
-                  FincyPill(label: premium ? l10n.planPremium : l10n.planFree),
+                  if (entitlement.unconfirmed)
+                    Text(
+                      l10n.paywallUnconfirmed,
+                      key: const ValueKey('settings-plan-unconfirmed'),
+                      style: text.bodySmall!.copyWith(color: colors.text3),
+                    )
+                  else
+                    FincyPill(
+                      label: entitlement.premium
+                          ? l10n.planPremium
+                          : l10n.planFree,
+                    ),
                 ],
               ),
             ),
@@ -193,16 +205,17 @@ class SettingsPage extends ConsumerWidget {
             nav(Icons.ios_share, l10n.settingsExport, SettingsSections.export),
           ],
         ),
-        RowGroup(
-          title: l10n.settingsScan,
-          rows: [
-            nav(
-              Icons.qr_code_scanner,
-              l10n.settingsScan,
-              SettingsSections.scan,
-            ),
-          ],
-        ),
+        if (ref.watch(scanToPayAvailableProvider))
+          RowGroup(
+            title: l10n.settingsScan,
+            rows: [
+              nav(
+                Icons.qr_code_scanner,
+                l10n.settingsScan,
+                SettingsSections.scan,
+              ),
+            ],
+          ),
         RowGroup(
           title: l10n.settingsPlan,
           rows: [
@@ -418,7 +431,8 @@ class _PlanSectionState extends ConsumerState<_PlanSection> {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    final premium = ref.watch(entitlementProvider).premium;
+    final entitlement = ref.watch(entitlementProvider);
+    final premium = entitlement.premium;
     final purchase = ref.watch(purchaseControllerProvider);
     final restoring = _calling || (_asked && purchase.busy);
     final (String? note, bool isError) = !_asked || restoring
@@ -441,15 +455,23 @@ class _PlanSectionState extends ConsumerState<_PlanSection> {
               onPressed: () => context.push(Routes.paywall),
             ),
       children: [
-        Text(
-          premium ? l10n.planPremium : l10n.planFree,
-          style: text.headlineMedium,
-        ),
-        const SizedBox(height: Space.s8),
-        Text(
-          premium ? l10n.planPremiumBody : l10n.planFreeBody,
-          style: text.bodyMedium!.copyWith(color: colors.text2),
-        ),
+        if (entitlement.unconfirmed)
+          Text(
+            l10n.paywallUnconfirmed,
+            key: const ValueKey('plan-unconfirmed'),
+            style: text.bodyMedium!.copyWith(color: colors.text2),
+          )
+        else ...[
+          Text(
+            premium ? l10n.planPremium : l10n.planFree,
+            style: text.headlineMedium,
+          ),
+          const SizedBox(height: Space.s8),
+          Text(
+            premium ? l10n.planPremiumBody : l10n.planFreeBody,
+            style: text.bodyMedium!.copyWith(color: colors.text2),
+          ),
+        ],
         RowGroup(
           rows: [
             ListRow(

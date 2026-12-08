@@ -25,13 +25,14 @@ Finder _sheetChip(String label) => find.descendant(
 void main() {
   group('mood line', () {
     final spent = [entry(id: 1, paise: 100000, at: DateTime.utc(2026, 12, 2))];
-    String line(int budget, MoneyPersonality p, List<LedgerEntry> e) => moodLine(
-      _l10n,
-      entries: e,
-      budget: budget,
-      now: _december,
-      personality: p,
-    );
+    String line(int budget, MoneyPersonality p, List<LedgerEntry> e) =>
+        moodLine(
+          _l10n,
+          entries: e,
+          budget: budget,
+          now: _december,
+          personality: p,
+        );
 
     test('budget set: under and over this month', () {
       expect(

@@ -86,7 +86,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       final items = c.read(inboxProvider);
       expect(items.map((i) => i.kind), everyElement(InboxKind.payment));
-      expect(items.map((i) => i.payee), ['a@b', 'Swiggy']);
+      expect(items.map((i) => i.label!.name), ['a@b', 'Swiggy']);
       expect(items.map((i) => i.received), [false, true]);
     });
   });
@@ -210,7 +210,7 @@ void main() {
       );
       // The inbox listens as soon as it is read, so the page alone starts it.
       expect(find.text('Received ₹5,000 from Swiggy'), findsOneWidget);
-      expect(find.text('Spent ₹486 at Unknown payee'), findsOneWidget);
+      expect(find.text('Spent ₹486 at UPI payment · HDFC'), findsOneWidget);
     });
 
     for (final dark in [true, false]) {

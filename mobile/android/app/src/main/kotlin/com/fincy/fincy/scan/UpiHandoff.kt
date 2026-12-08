@@ -21,6 +21,9 @@ enum class UpiResolution {
     }
 }
 
+/** A UPI app on the phone: [icon] is a PNG of about 96 px. */
+class UpiAppInfo(val packageName: String, val label: String, val icon: ByteArray)
+
 /** The Android side of the hand-off, so the decision logic runs without a device. */
 interface UpiLauncher {
     fun resolve(uri: String): UpiResolution
@@ -30,6 +33,15 @@ interface UpiLauncher {
      * [chooser]. False when the system refuses to start it.
      */
     fun start(uri: String, chooser: Boolean): Boolean
+
+    /**
+     * Starts an ACTION_VIEW of [uri] restricted to [packageName]. False when
+     * that package is not installed, no longer handles the URI, or refuses.
+     */
+    fun startIn(uri: String, packageName: String): Boolean
+
+    /** Every activity that handles `upi://pay`, one entry per activity. */
+    fun apps(): List<UpiAppInfo>
 }
 
 /**
@@ -37,11 +49,20 @@ interface UpiLauncher {
  * The chooser is added only when the phone has no default handler: then the
  * resolver would show anyway, and the chooser is the one that lets the user
  * pick once or remember. Only the `upi` scheme (any case) is handed over.
+ * With a [packageName] the URI goes to that app only; a package that is gone
+ * or refuses is a false, so Dart can ask the user again.
  * Returns false when the URI is not UPI or no app can open it.
  */
 class UpiHandoff(private val launcher: UpiLauncher) {
-    fun open(uri: String): Boolean {
+    /** The UPI apps, one per package, sorted by label. */
+    fun apps(): List<UpiAppInfo> =
+        launcher.apps()
+            .distinctBy { it.packageName }
+            .sortedBy { it.label.lowercase() }
+
+    fun open(uri: String, packageName: String? = null): Boolean {
         if (!isUpiUri(uri)) return false
+        if (!packageName.isNullOrBlank()) return launcher.startIn(uri, packageName)
         val resolution = launcher.resolve(uri)
         if (resolution == UpiResolution.NONE) return false
         return launcher.start(uri, chooser = resolution == UpiResolution.SYSTEM_RESOLVER)

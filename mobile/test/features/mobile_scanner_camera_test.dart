@@ -190,6 +190,16 @@ void main() {
     expect(root.existsSync(), isTrue);
   });
 
+  test('the scanner is tuned for speed', () {
+    final c = camera.controller;
+    expect(c.detectionSpeed, DetectionSpeed.unrestricted);
+    expect(c.detectionTimeoutMs, 0);
+    expect(c.formats, [BarcodeFormat.qrCode]);
+    expect(c.autoZoom, isTrue);
+    expect(c.cameraResolution, const Size(1280, 720));
+    expect(c.returnImage, isFalse);
+  });
+
   test('the factory builds the real camera', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -199,6 +209,7 @@ void main() {
   });
 
   Widget preview() => camera.preview(
+    overlay: (_) => const Text('overlay'),
     loading: (_) => const Text('loading'),
     denied: (_) => const Text('denied'),
     failed: (_) => const Text('failed'),
@@ -219,6 +230,16 @@ void main() {
     expect(camera.torchOn.value, isTrue);
     await camera.toggleTorch();
     expect(scanner.toggles, 1);
+  });
+
+  testWidgets('no scan window: a code anywhere in the picture scans', (
+    tester,
+  ) async {
+    await pumpFincy(tester, preview());
+    final scanner = tester.widget<MobileScanner>(find.byType(MobileScanner));
+    expect(scanner.scanWindow, isNull);
+    // The overlay is the aim, drawn over the running picture.
+    expect(find.text('overlay'), findsOneWidget);
   });
 
   testWidgets('the preview shows the camera view once it runs', (tester) async {

@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../app/auth/auth_state.dart';
 import '../../app/key_store.dart';
+import '../../app/local_data.dart';
 import '../../app/providers.dart';
 import 'splits_repository.dart';
 
@@ -183,10 +185,23 @@ class PendingStore {
 /// Erases all pending people from the device (see [PendingStore.wipeAll]).
 Future<void> wipePendingPeople(KeyStore keys) => PendingStore.wipeAll(keys);
 
+/// Whose pending people these are: the user id the sign-in saved as the owner
+/// of this phone's data, read from the key store, so it never needs the
+/// network. A phone that signed in before the owner was saved falls back to
+/// `/v1/me` once and saves the answer. Signing out drops it.
+final pendingOwnerProvider = FutureProvider<String>((ref) async {
+  ref.watch(authStateProvider.select((s) => s is SignedOut));
+  final owner = await readDataOwner(ref);
+  if (owner != null) return owner;
+  final me = await ref.watch(meIdProvider.future);
+  await writeDataOwner(ref, me);
+  return me;
+}, retry: (_, _) => null);
+
 class PendingNotifier extends AsyncNotifier<PendingState> {
   @override
   Future<PendingState> build() async {
-    final me = await ref.watch(meIdProvider.future);
+    final me = await ref.watch(pendingOwnerProvider.future);
     return PendingStore(ref.watch(keyStoreProvider), me).read();
   }
 
@@ -234,7 +249,7 @@ class PendingNotifier extends AsyncNotifier<PendingState> {
   }
 
   Future<void> _save(PendingState next) async {
-    final me = await ref.read(meIdProvider.future);
+    final me = await ref.read(pendingOwnerProvider.future);
     await PendingStore(ref.read(keyStoreProvider), me).write(next);
     state = AsyncData(next);
   }

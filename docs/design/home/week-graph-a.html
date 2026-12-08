@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>This week, option A: labelled dot columns</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#08080A}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 560px; box-sizing: border-box; padding: 40px 20px; background: #08080A; color: #F4F4F5; font-family: Geist, Inter, system-ui, sans-serif">
+  <div style="border-radius: 22px; background: linear-gradient(#121215, #0C0C0E); border: 1px solid rgba(255,255,255,.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); padding: 20px 20px 18px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; align-items: flex-start; justify-content: space-between">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 18px; font-weight: 600">This week</span>
+        <span style="font-size: 26px; font-weight: 600; letter-spacing: -.02em">₹2,900</span>
+      </div>
+      <span style="font-size: 12.5px; font-weight: 500; color: #5CC8B2; background: rgba(92,200,178,.12); border-radius: 999px; padding: 6px 10px">−18% vs last week</span>
+    </div>
+    <div style="position: relative; display: flex; justify-content: space-between; align-items: flex-end; padding-top: 22px" role="img" aria-label="Monday ₹420, Tuesday ₹1,240, Wednesday ₹380, Thursday nothing, Friday ₹860 so far">
+      <div style="position: absolute; left: 0; right: 0; top: {{avgTop}}; display: flex; align-items: center; gap: 6px; pointer-events: none">
+        <span style="flex: 1; height: 0; border-top: 1px dashed rgba(255,255,255,.18)"></span>
+        <span style="font-size: 10.5px; color: #86868F">avg ₹580</span>
+      </div>
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 40px">
+          <span style="font-size: 11px; font-weight: 500; color: {{d.labelColor}}; height: 14px">{{d.label}}</span>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px">
+            <sc-for list="{{d.dots}}" as="c" hint-placeholder-count="20"><span style="width: 7px; height: 7px; border-radius: 999px; background: {{c.c}}; box-shadow: {{c.g}}"></span></sc-for>
+          </div>
+          <span style="margin-top: 4px; height: 26px; min-width: 38px; box-sizing: border-box; padding: 0 8px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 12.5px; background: {{d.pillBg}}; color: {{d.pillFg}}; font-weight: {{d.pillW}}">{{d.day}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <span style="font-size: 12.5px; color: #A1A1AA">Tuesday was your biggest day · Swiggy and Blinkit</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const teal = '#5CC8B2', faint = 'rgba(255,255,255,.07)', future = 'rgba(255,255,255,.035)';
+    const week = [['Mon', 420], ['Tue', 1240], ['Wed', 380], ['Thu', 0], ['Fri', 860], ['Sat', null], ['Sun', null]];
+    const max = 1240, rows = 10, today = 4;
+    const fmt = (v) => (v >= 1000 ? '₹' + (v / 1000).toFixed(1) + 'k' : '₹' + v);
+    const days = week.map(([day, v], i) => {
+      const lit = v ? Math.max(1, Math.round((v / max) * rows)) : 0;
+      const dots = [];
+      for (let r = rows - 1; r >= 0; r--) {
+        for (let c = 0; c < 2; c++) {
+          const on = r < lit;
+          const top = r === lit - 1;
+          dots.push({ c: v === null ? future : on ? (i === 1 ? teal : 'rgba(92,200,178,.7)') : faint, g: on && top && i === 1 ? '0 0 8px rgba(92,200,178,.8)' : 'none' });
+        }
+      }
+      const isToday = i === today;
+      return {
+        day, dots,
+        label: v ? fmt(v) : v === 0 ? '₹0' : '',
+        labelColor: i === 1 ? teal : '#A1A1AA',
+        pillBg: isToday ? '#F4F4F5' : 'transparent',
+        pillFg: isToday ? '#08080A' : v === null ? '#52525B' : '#A1A1AA',
+        pillW: isToday ? '600' : '400',
+      };
+    });
+    // Column top sits 22px + label 14 + gap 6 below the row top; 10 rows of 7px + 3px gaps = 97px.
+    const avgTop = (22 + 20 + 97 - Math.round((580 / max) * 97)) + 'px';
+    return { days, avgTop };
+  }
+}
+</script>
+</body>
+</html>

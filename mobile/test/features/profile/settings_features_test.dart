@@ -12,7 +12,7 @@ import 'package:fincy/features/inbox/notice_prefs.dart';
 import 'package:fincy/features/profile/ledger_csv.dart';
 import 'package:fincy/features/profile/profile_frame.dart';
 import 'package:fincy/features/profile/settings_pages.dart';
-import 'package:fincy/features/splits/upi.dart';
+import 'package:fincy/features/splits/url_opener.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';

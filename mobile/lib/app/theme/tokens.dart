@@ -47,6 +47,13 @@ abstract final class Sizes {
   static const double tile = 46;
   static const double tileIcon = 20;
 
+  /// Square Yes and Not this buttons on a pattern row (#96).
+  static const double patternAction = 48;
+  static const double patternActionIcon = 18;
+
+  /// A UPI app's icon in the picker and in the Settings row.
+  static const double upiIcon = 40;
+
   /// Widest the content gets on tablets and unfolded foldables.
   static const double maxContentWidth = 600;
 

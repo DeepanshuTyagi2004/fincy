@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+
 import 'package:go_router/go_router.dart';
 
 import '../l10n/gen/app_localizations.dart';
@@ -45,6 +47,7 @@ Future<Widget> startApp({
   Authenticator authenticator = const UnavailableAuthenticator(),
   NotificationPermission notifications =
       const UnavailableNotificationPermission(),
+  @visibleForTesting List<Override> overrides = const [],
 }) async {
   Future<Widget> attempt({bool startOver = false}) async {
     try {
@@ -58,6 +61,7 @@ Future<Widget> startApp({
         signIn: signIn,
         authenticator: authenticator,
         notifications: notifications,
+        overrides: overrides,
       );
     } on Object catch (e) {
       // The error is never shown or logged: the text may carry paths or key
@@ -83,6 +87,7 @@ Future<Widget> _open({
   required SignInService signIn,
   required Authenticator authenticator,
   required NotificationPermission notifications,
+  required List<Override> overrides,
 }) async {
   final start = await bootstrap(
     keys: keys,
@@ -110,12 +115,16 @@ Future<Widget> _open({
       initialAuthStateProvider.overrideWithValue(await initialAuthState(keys)),
       initialAppLockProvider.overrideWithValue(await readAppLock(keys)),
       initialScanToPayProvider.overrideWithValue(await readScanToPay(keys)),
+      ...overrides,
     ],
   );
   // Opened from a scan entry point: start on the scanner, never on
   // Home first. Flutter's own deep linking is off (manifest and Info.plist),
   // so this is the only way a launch reaches the scan route.
+  // The flag is read either way so a stale one is cleared; with scan off the
+  // launch route is dropped and the app starts on Home.
   final launch = await consumeScanLaunch(container.read(upiHandoffProvider));
+  final scanAvailable = container.read(scanToPayAvailableProvider);
   return UncontrolledProviderScope(
     container: container,
     child: ImportLifecycle(
@@ -123,7 +132,7 @@ Future<Widget> _open({
         child: FincyApp(
           startedFresh: start.startedFresh,
           router: createRouter(
-            initialLocation: launch ?? Routes.home,
+            initialLocation: (scanAvailable ? launch : null) ?? Routes.home,
             auth: AuthRouting(container),
           ),
         ),
@@ -172,7 +181,8 @@ class _FincyAppState extends ConsumerState<FincyApp>
 
   Future<void> _openScanIfLaunched() async {
     final route = await consumeScanLaunch(ref.read(upiHandoffProvider));
-    if (route != null && mounted) _router.go(route);
+    final available = ref.read(scanToPayAvailableProvider);
+    if (available && route != null && mounted) _router.go(route);
   }
 
   @override

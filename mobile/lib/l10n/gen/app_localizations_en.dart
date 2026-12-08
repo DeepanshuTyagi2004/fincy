@@ -54,9 +54,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooserAddExpense => 'Add expense';
 
   @override
-  String get chooserUnknownPayee => 'Unknown payee';
-
-  @override
   String chooserRecentLabel(String payee, String amount) {
     return '$payee, $amount';
   }
@@ -186,18 +183,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weekTitle => 'This week';
 
   @override
-  String weekSummary(String amount, String day) {
-    return '$amount spent · $day highest';
-  }
-
-  @override
   String get weekEmpty => 'Nothing spent this week yet';
 
   @override
   String get recentTitle => 'Recent';
-
-  @override
-  String get unknownPayee => 'Unknown payee';
 
   @override
   String get txnDirectionSpent => 'Spent';
@@ -249,6 +238,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txnSourceValue => 'Bank SMS, read on this phone';
 
   @override
+  String payeeFromAccount(String bank, String last4) {
+    return 'From your $bank account ••$last4';
+  }
+
+  @override
+  String payeeFromAccountNoDigits(String bank) {
+    return 'From your $bank account';
+  }
+
+  @override
+  String payeeToAccount(String bank, String last4) {
+    return 'To your $bank account ••$last4';
+  }
+
+  @override
+  String payeeToAccountNoDigits(String bank) {
+    return 'To your $bank account';
+  }
+
+  @override
+  String payeeCardBill(String bank) {
+    return '$bank credit card bill';
+  }
+
+  @override
+  String payeeMethodUpi(String bank) {
+    return 'UPI payment · $bank';
+  }
+
+  @override
+  String payeeMethodCard(String bank) {
+    return 'Card payment · $bank';
+  }
+
+  @override
+  String payeeMethodOther(String bank) {
+    return 'Payment · $bank';
+  }
+
+  @override
+  String get smsViewOriginal => 'View original SMS';
+
+  @override
+  String get smsSheetTitle => 'Original SMS';
+
+  @override
+  String get smsSender => 'From';
+
+  @override
+  String get smsReceived => 'Received';
+
+  @override
+  String get smsGone => 'This message is no longer in your inbox';
+
+  @override
+  String get smsNote =>
+      'Read from your phone just now. Fincy doesn\'t keep a copy.';
+
+  @override
   String txnPayeeThisMonth(String payee) {
     return '$payee this month';
   }
@@ -280,11 +328,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get txnNotFoundMessage => 'It may have been removed from this phone.';
-
-  @override
-  String recentSubtitle(String method, String when) {
-    return '$method · $when';
-  }
 
   @override
   String get insightsTabOverview => 'Overview';
@@ -1721,6 +1764,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paywallCancelled => 'Purchase cancelled. You were not charged.';
 
   @override
+  String get stateReadingTitle => 'Reading your messages';
+
+  @override
+  String get stateReadingMessage =>
+      'Totals appear when Fincy has read them all.';
+
+  @override
+  String get stateOfflineTitle => 'No internet';
+
+  @override
+  String get stateOfflineMessage => 'Connect to the internet and try again.';
+
+  @override
+  String get stateUnreachableTitle => 'Can\'t reach Fincy';
+
+  @override
+  String get stateUnreachableMessage =>
+      'Fincy\'s servers aren\'t answering. Try again in a little while.';
+
+  @override
+  String get stateRetry => 'Try again';
+
+  @override
+  String get paywallOffline =>
+      'No internet. Connect to the internet and try again.';
+
+  @override
+  String get paywallUnconfirmed =>
+      'Fincy can\'t confirm your Premium right now. Connect to the internet to check.';
+
+  @override
   String get paywallError =>
       'The purchase did not go through. Try again, or restore purchases.';
 
@@ -1855,6 +1929,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsLoading => 'Loading your splits';
 
   @override
+  String get splitsDeviceOnlyNote =>
+      'These totals count only people not on Fincy yet.';
+
+  @override
+  String get splitsDeviceOnlyPeople =>
+      'You can split with people not on Fincy yet while this is down.';
+
+  @override
   String get splitsErrorTitle => 'Could not load your splits';
 
   @override
@@ -1986,26 +2068,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsRecordReceived => 'Record a payment I received';
 
   @override
-  String get splitsPayUpi => 'Pay via UPI';
-
-  @override
   String get splitsRecordPaid => 'Record a payment';
-
-  @override
-  String get splitsUpiId => 'Their UPI ID';
-
-  @override
-  String get splitsNoUpiApp =>
-      'No UPI app found. Pay another way, then tap \"Record a payment\".';
 
   @override
   String get splitsAmountInvalid => 'Enter an amount above zero.';
 
   @override
   String get splitsSettleFailed => 'Could not record this. Try again.';
-
-  @override
-  String get splitsUpiNote => 'Fincy settle up';
 
   @override
   String get splitsNewTitle => 'Split the bill';
@@ -2127,21 +2196,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsMoreLabel => 'More';
-
-  @override
-  String get splitsUpiHint =>
-      'Enter their UPI ID, like name@bank, to pay in your UPI app.';
-
-  @override
-  String splitsPaidConfirmTitle(String amount, String name) {
-    return 'Did you pay $amount to $name?';
-  }
-
-  @override
-  String get splitsPaidYes => 'Yes, I paid';
-
-  @override
-  String get splitsPaidNo => 'No, not yet';
 
   @override
   String get splitsNewGroup => 'New group';
@@ -2574,9 +2628,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String insightsSliceLabel(String name, int percent, String amount) {
     return '$name, $percent percent, $amount';
   }
-
-  @override
-  String get weekPill => 'Week';
 
   @override
   String get addTitle => 'Add expense';
@@ -3020,6 +3071,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get patternTurnOff => 'Turn off';
 
   @override
+  String get patternsSubtitle =>
+      'Habits Fincy noticed on this phone. Confirm once and they sort themselves.';
+
+  @override
+  String get patternsGroupAuto => 'Sorting automatically';
+
+  @override
+  String get patternsGroupHabits => 'Habits';
+
+  @override
+  String get patternsViewAll => 'View all';
+
+  @override
+  String patternYesCategory(String category) {
+    return 'Yes, $category';
+  }
+
+  @override
   String inboxPatternTitle(String pattern) {
     return 'New pattern: $pattern';
   }
@@ -3055,6 +3124,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsScanNote =>
       'Fincy reads the QR code on your phone and hands the payment to your own UPI app. It never makes the payment and never sees your UPI PIN.';
+
+  @override
+  String get upiPickerTitle => 'Pay with';
+
+  @override
+  String get upiPickerNote => 'You can change this in Settings';
+
+  @override
+  String get settingsScanApp => 'Default UPI app';
+
+  @override
+  String get settingsScanAppAsk => 'Ask on first scan';
+
+  @override
+  String get settingsScanAppNone => 'No UPI app found';
 
   @override
   String get scanTitle => 'Scan to pay';
@@ -3171,4 +3255,675 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get guideIphoneBody =>
       'Settings › Accessibility › Touch › Back Tap, then pick the Scan to pay shortcut. Or set the Action button to Shortcuts › Scan to pay.';
+
+  @override
+  String get compareTitle => 'Compare';
+
+  @override
+  String get compareTabMonthSoFar => 'Month so far';
+
+  @override
+  String get compareTabFullMonth => 'Full month';
+
+  @override
+  String get compareTabMore => 'More';
+
+  @override
+  String get comparePeriodAverage3 => '3-month average';
+
+  @override
+  String get comparePeriodAverage6 => '6-month average';
+
+  @override
+  String get comparePeriodLastYear => 'Same month last year';
+
+  @override
+  String get comparePeriodCustom => 'Custom';
+
+  @override
+  String get compareCustomHelp => 'Pick the dates';
+
+  @override
+  String get compareLockedTitle => 'More ways to compare are on Premium';
+
+  @override
+  String get compareLockedBenefit =>
+      'Set this month against a 3 or 6-month average, the same month last year, or dates you pick.';
+
+  @override
+  String get compareChipFree => 'Last month';
+
+  @override
+  String get compareChipPremium => 'Averages and dates';
+
+  @override
+  String get compareFilterCategories => 'All categories';
+
+  @override
+  String get compareFilterPayee => 'People and shops';
+
+  @override
+  String get compareFilterBank => 'All banks';
+
+  @override
+  String get compareFilterMethod => 'UPI and cards';
+
+  @override
+  String get compareFilterDay => 'Every day';
+
+  @override
+  String get compareFilterTime => 'Any time';
+
+  @override
+  String get compareSheetCategory => 'Category';
+
+  @override
+  String get compareSheetPayee => 'Paid to';
+
+  @override
+  String get compareSheetBank => 'Bank';
+
+  @override
+  String get compareSheetMethod => 'Paid with';
+
+  @override
+  String get compareSheetDay => 'Days';
+
+  @override
+  String get compareSheetTime => 'Time of day';
+
+  @override
+  String get comparePayeePeople => 'People';
+
+  @override
+  String get comparePayeeShops => 'Shops';
+
+  @override
+  String get compareDayWeekdays => 'Weekdays';
+
+  @override
+  String get compareDayWeekends => 'Weekends';
+
+  @override
+  String get compareTimeMorning => 'Morning, 6am to 12pm';
+
+  @override
+  String get compareTimeAfternoon => 'Afternoon, 12pm to 6pm';
+
+  @override
+  String get compareTimeEvening => 'Evening, 6pm to 12am';
+
+  @override
+  String get compareTimeNight => 'Night, 12am to 6am';
+
+  @override
+  String compareRangeDays(String from, String to, String month) {
+    return '$from–$to $month';
+  }
+
+  @override
+  String compareRangeAcross(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String compareSoFar(String month) {
+    return '$month so far';
+  }
+
+  @override
+  String compareAverageLabel(String count) {
+    return '$count-month average';
+  }
+
+  @override
+  String compareRingVs(String then) {
+    return 'vs $then';
+  }
+
+  @override
+  String get compareNoEarlier => 'No earlier spending to compare';
+
+  @override
+  String compareRingUp(String now, String percent, String then) {
+    return '$now now, $percent percent more than $then before';
+  }
+
+  @override
+  String compareRingDown(String now, String percent, String then) {
+    return '$now now, $percent percent less than $then before';
+  }
+
+  @override
+  String compareRingSame(String now, String then) {
+    return '$now now, the same as $then before';
+  }
+
+  @override
+  String compareRingNoThen(String now) {
+    return '$now now, with nothing to compare against before';
+  }
+
+  @override
+  String get compareDayTitle => 'Day by day';
+
+  @override
+  String compareDayDot(String amount) {
+    return 'each dot $amount';
+  }
+
+  @override
+  String get compareDaySemantics =>
+      'Daily spend, this period and the earlier one';
+
+  @override
+  String get compareCategoryTitle => 'By category';
+
+  @override
+  String get compareNew => 'New';
+
+  @override
+  String compareNowThen(String now, String then) {
+    return '$now now · $then before';
+  }
+
+  @override
+  String compareRowSemantics(
+    String category,
+    String change,
+    String now,
+    String then,
+  ) {
+    return '$category, $change, $now now, $then before';
+  }
+
+  @override
+  String get compareEmptyTitle => 'Nothing to compare yet';
+
+  @override
+  String get compareEmptyMessage =>
+      'There is no spending in either period with these filters.';
+
+  @override
+  String get compareLoading => 'Comparing your spending';
+
+  @override
+  String get saveTitle => 'Save more';
+
+  @override
+  String get saveHeroLabel => 'You could keep';
+
+  @override
+  String get saveHeroUnit => '/ month';
+
+  @override
+  String saveHeroSemantics(String amount) {
+    return 'You could keep $amount a month';
+  }
+
+  @override
+  String saveGaugeNow(int percent) {
+    return 'from $percent%';
+  }
+
+  @override
+  String saveGaugeSemantics(int now, int reach) {
+    return 'Savings rate $now percent now, $reach percent with the changes';
+  }
+
+  @override
+  String saveGaugeText(int now, int count, int reach) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count small changes',
+      one: 'One small change',
+    );
+    return 'Last month you kept $now% of what you received. $_temp0 from your own payments would take it to $reach%.';
+  }
+
+  @override
+  String get saveSeePayments => 'See the payments';
+
+  @override
+  String get saveNotForMe => 'Not for me';
+
+  @override
+  String saveLockedSummary(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more tips',
+      one: '1 more tip',
+    );
+    return '$_temp0 · $amount a month';
+  }
+
+  @override
+  String get saveLoading => 'Working out your tips';
+
+  @override
+  String get saveErrorTitle => 'Could not work out your tips';
+
+  @override
+  String get saveErrorMessage =>
+      'Something went wrong reading the data on this phone.';
+
+  @override
+  String get saveEmptyTitle => 'Nothing to suggest yet';
+
+  @override
+  String get saveEmptyMessage =>
+      'Fincy looks for habits in four weeks of your payments. Tips show here once there is enough, and a tip you dismiss does not come back.';
+
+  @override
+  String get savePaymentsTitle => 'The payments';
+
+  @override
+  String get savePaymentsEmptyTitle => 'Nothing to show';
+
+  @override
+  String get savePaymentsEmptyMessage =>
+      'These payments are no longer in your ledger.';
+
+  @override
+  String get saveTipFoodTitle => 'Fewer food delivery orders';
+
+  @override
+  String saveTipFoodWhy(int count, String total, String each) {
+    return '$count orders in the last 4 weeks, $total in all, about $each each.';
+  }
+
+  @override
+  String get saveTipSmallTitle => 'Small payments add up';
+
+  @override
+  String saveTipSmallWhy(int count, String total) {
+    return '$count payments under ₹100 in the last 4 weeks, $total in all.';
+  }
+
+  @override
+  String saveTipSubscriptionTitle(String name) {
+    return 'Is $name still worth it?';
+  }
+
+  @override
+  String saveTipSubscriptionWhy(String amount, int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months months',
+      one: '1 month',
+    );
+    return '$amount goes out each month, seen in $_temp0.';
+  }
+
+  @override
+  String get saveTipWeekendTitle => 'Weekends cost more than weekdays';
+
+  @override
+  String saveTipWeekendWhy(String weekend, String weekday) {
+    return '$weekend on weekends against $weekday on weekdays in the last 4 weeks.';
+  }
+
+  @override
+  String saveTipCategoryTitle(String category) {
+    return '$category is above your usual';
+  }
+
+  @override
+  String saveTipCategoryWhy(int count, String total, String average) {
+    return '$count payments, $total in the last 4 weeks. Your usual is $average.';
+  }
+
+  @override
+  String get saveTipSalaryTitle =>
+      'Your first week after salary is the heaviest';
+
+  @override
+  String saveTipSalaryWhy(int cycles, String first, String later) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cycles,
+      locale: localeName,
+      other: '$cycles salaries',
+      one: 'salary',
+    );
+    return 'Over your last $_temp0 the first week cost about $first and a later week about $later.';
+  }
+
+  @override
+  String get saveTipCabsTitle => 'Cabs where the metro runs';
+
+  @override
+  String saveTipCabsWhy(
+    int cabCount,
+    String cabFare,
+    int metroCount,
+    String metroFare,
+  ) {
+    return '$cabCount cab rides at about $cabFare each, and $metroCount metro trips at about $metroFare each.';
+  }
+
+  @override
+  String get saveTipLateTitle => 'Late-night orders';
+
+  @override
+  String saveTipLateWhy(int count, String total) {
+    return '$count orders after 11 pm in the last 4 weeks, $total in all.';
+  }
+
+  @override
+  String insightsDayRange(int last, String month) {
+    String _temp0 = intl.Intl.pluralLogic(
+      last,
+      locale: localeName,
+      other: '1–$last $month',
+      one: '1 $month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String insightsPaceLess(String amount, String range) {
+    return '$amount less than $range';
+  }
+
+  @override
+  String insightsPaceMore(String amount, String range) {
+    return '$amount more than $range';
+  }
+
+  @override
+  String insightsPaceSame(String range) {
+    return 'Same as $range';
+  }
+
+  @override
+  String insightsPaceNone(String range) {
+    return 'Nothing spent in $range to compare';
+  }
+
+  @override
+  String insightsPaceForecast(String amount) {
+    return 'On pace for $amount';
+  }
+
+  @override
+  String get insightsTopSpendsTitle => 'Top spends this month';
+
+  @override
+  String get insightsTopSpendsEmptyTitle => 'No spending yet';
+
+  @override
+  String get insightsTopSpendsEmptyMessage =>
+      'Payments you make this month will rank here.';
+
+  @override
+  String insightsTopSpendMeta(String category, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return '$category · $_temp0';
+  }
+
+  @override
+  String get insightsSaveEyebrow => 'Save more';
+
+  @override
+  String insightsSaveAmount(String amount) {
+    return '$amount / month';
+  }
+
+  @override
+  String insightsSaveFrom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'you could keep, from $count small changes',
+      one: 'you could keep, from 1 small change',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get insightsSaveEmptyTitle => 'No savings tips yet';
+
+  @override
+  String get insightsSaveEmptyMessage =>
+      'Fincy needs about four weeks of payments to spot where you could save.';
+
+  @override
+  String insightsSaveRate(int rate, int reach) {
+    return 'Keeping $rate% of last month\'s income, could reach $reach%';
+  }
+
+  @override
+  String insightsSaveRateOnly(int rate) {
+    return 'Keeping $rate% of last month\'s income';
+  }
+
+  @override
+  String get insightsCompareTile => 'Compare';
+
+  @override
+  String insightsCompareChange(String change, String month) {
+    return '$change vs same days of $month';
+  }
+
+  @override
+  String insightsCompareNone(String month) {
+    return 'Nothing spent on the same days of $month to compare';
+  }
+
+  @override
+  String get insightsHabitsTile => 'Your habits';
+
+  @override
+  String get insightsHabitsSub => 'When you spend';
+
+  @override
+  String insightsHabitsSubConfirm(int count) {
+    return 'When you spend · $count to confirm';
+  }
+
+  @override
+  String get insightsHabitsEmpty => 'No payments to chart yet';
+
+  @override
+  String insightsHabitsBadge(int count) {
+    return '$count to confirm';
+  }
+
+  @override
+  String get habitsTitle => 'Your habits';
+
+  @override
+  String get habitsLoading => 'Looking at your habits';
+
+  @override
+  String get habitsErrorTitle => 'Could not load your habits';
+
+  @override
+  String get habitsErrorMessage =>
+      'Something went wrong on this phone. Try again.';
+
+  @override
+  String get habitsHeatTitle => 'When you spend';
+
+  @override
+  String get habitsHeatRange => 'last 3 months';
+
+  @override
+  String get habitsHeatEmpty => 'No spending in the last 3 months yet.';
+
+  @override
+  String get habitsAxisMorning => '6 am';
+
+  @override
+  String get habitsAxisNoon => 'Noon';
+
+  @override
+  String get habitsAxisEvening => '6 pm';
+
+  @override
+  String get habitsAxisMidnight => '12 am';
+
+  @override
+  String habitsHeatSemantics(String when) {
+    return 'Spending by weekday and time of day. Peak: $when.';
+  }
+
+  @override
+  String habitsPeak(String when, String category) {
+    return 'Peak: $when · mostly $category';
+  }
+
+  @override
+  String habitsPeakWhen(String day, String hours) {
+    return '$day $hours';
+  }
+
+  @override
+  String get habitsSalaryTitle => 'After salary day';
+
+  @override
+  String get habitsSalaryShare =>
+      'of the month goes in the first week after salary';
+
+  @override
+  String get habitsSalaryEmpty => 'Fincy hasn\'t spotted a regular salary yet.';
+
+  @override
+  String habitsSalarySemantics(int percent, String weeks) {
+    return '$percent percent in the first week. $weeks';
+  }
+
+  @override
+  String habitsWeekLabel(int n) {
+    return 'W$n';
+  }
+
+  @override
+  String habitsWeekSemantics(int n, String amount) {
+    return 'Week $n $amount';
+  }
+
+  @override
+  String habitsPatternsConfirm(int count) {
+    return '$count to confirm';
+  }
+
+  @override
+  String get habitsPatternsViewAll => 'View all';
+
+  @override
+  String get habitsPatternsNone => 'Nothing needs your OK right now.';
+
+  @override
+  String habitsYesLabel(String category) {
+    return 'Yes, $category';
+  }
+
+  @override
+  String habitsPerWeek(String orders) {
+    return '$orders× a week';
+  }
+
+  @override
+  String habitsBiggestDayNote(int percent) {
+    return 'Your biggest day: $percent% of your spend';
+  }
+
+  @override
+  String get habitsMedianNote => 'Half your payments are under this';
+
+  @override
+  String habitsPeopleValue(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get habitsPeopleNote => 'Of your spend goes to people, not shops';
+
+  @override
+  String get txnTypeReceived => 'Received';
+
+  @override
+  String get txnTypeCheck => 'Check this';
+
+  @override
+  String txnTypeSpendPattern(String category) {
+    return '$category · your pattern';
+  }
+
+  @override
+  String txnTypeSpendManual(String category) {
+    return '$category · Added by you';
+  }
+
+  @override
+  String txnRowWhen(String when) {
+    return '· $when';
+  }
+
+  @override
+  String txnRowSemantics(String payee, String type, String when) {
+    return '$payee, $type, $when';
+  }
+
+  @override
+  String weekVsLess(int percent) {
+    return '−$percent% vs last week';
+  }
+
+  @override
+  String weekVsMore(int percent) {
+    return '+$percent% vs last week';
+  }
+
+  @override
+  String get weekVsSame => 'Same as last week';
+
+  @override
+  String weekAverage(String amount) {
+    return 'avg $amount';
+  }
+
+  @override
+  String weekPeak(String day) {
+    return '$day was your biggest day';
+  }
+
+  @override
+  String weekPeakWith(String day, String payees) {
+    return '$day was your biggest day · $payees';
+  }
+
+  @override
+  String weekPayeesTwo(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String weekDaySpent(String day, String amount) {
+    return '$day $amount';
+  }
+
+  @override
+  String weekDayNone(String day) {
+    return '$day nothing';
+  }
+
+  @override
+  String weekDayTodaySpent(String day, String amount) {
+    return '$day $amount so far';
+  }
+
+  @override
+  String weekDayTodayNone(String day) {
+    return '$day nothing so far';
+  }
 }

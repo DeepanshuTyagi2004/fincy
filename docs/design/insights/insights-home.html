@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Insights, spent tab with top spends and new entry tiles</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#08080A}
+a{color:#F4F4F5;text-decoration:none}a:hover{color:#FFFFFF}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 2300px; box-sizing: border-box; padding: 52px 20px 48px; background: #08080A; color: #F4F4F5; font-family: Geist, Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 22px">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <h1 style="margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -.02em">Insights</h1>
+    <button style="height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.08); background: linear-gradient(#151517, #0E0E10); color: #F4F4F5; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Dec 2026</button>
+  </div>
+
+  <div style="display: flex; padding: 5px; border-radius: 999px; background: #0F0F11; border: 1px solid rgba(255,255,255,.06)">
+    <button style="flex: 1; height: 48px; border: 0; border-radius: 999px; background: none; color: #A1A1AA; font-size: 15px">Overview</button>
+    <button style="flex: 1; height: 48px; border-radius: 999px; border: 1px solid rgba(92,200,178,.5); background: radial-gradient(120% 120% at 50% 0%, rgba(92,200,178,.22), rgba(92,200,178,.04) 70%); color: #F4F4F5; font-size: 15px; font-weight: 500; box-shadow: 0 0 24px rgba(92,200,178,.18)">Spent</button>
+    <button style="flex: 1; height: 48px; border: 0; border-radius: 999px; background: none; color: #A1A1AA; font-size: 15px">Received</button>
+  </div>
+
+  <div style="border-radius: 22px; background: linear-gradient(#121215, #0C0C0E); border: 1px solid rgba(255,255,255,.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); padding: 22px 20px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 13px; color: #A1A1AA">Spent in December</span>
+        <span style="font-size: 28px; font-weight: 600; letter-spacing: -.02em">₹7,993</span>
+      </div>
+      <span style="font-size: 13px; color: #A1A1AA">3 categories</span>
+    </div>
+    <div style="position: relative; height: 300px">
+      <sc-for list="{{pies}}" as="p" hint-placeholder-count="3">
+        <div style="position: absolute; left: {{p.x}}; top: {{p.y}}; width: {{p.size}}; height: {{p.size}}">
+          <sc-for list="{{p.dots}}" as="d" hint-placeholder-count="40">
+            <span style="position: absolute; left: {{d.x}}; top: {{d.y}}; width: {{d.s}}; height: {{d.s}}; border-radius: 999px; background: {{d.c}}"></span>
+          </sc-for>
+          <div style="position: absolute; left: {{p.inset}}; top: {{p.inset}}; right: {{p.inset}}; bottom: {{p.inset}}; border-radius: 999px; background: {{p.fill}}; border: 1px solid rgba(255,255,255,.06); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+            <span style="font-size: 13px; color: #A1A1AA">{{p.name}}</span>
+            <span style="font-size: {{p.fs}}; font-weight: 600; color: {{p.pc}}">{{p.pct}}</span>
+            <span style="font-size: 12px; color: #86868F">{{p.amt}}</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: baseline; justify-content: space-between; padding-top: 8px">
+    <h2 style="margin: 0; font-size: 20px; font-weight: 600">Spending overview</h2>
+    <a href="#" style="font-size: 15px; color: #A1A1AA; min-height: 44px; display: flex; align-items: center">View all</a>
+  </div>
+  <div style="display: flex; align-items: center; gap: 12px" role="img" aria-label="₹7,993 spent this month">
+    <span style="font-size: 30px; color: #A1A1AA">₹</span>
+    <div style="display: flex; gap: 9px">
+      <sc-for list="{{digits}}" as="g" hint-placeholder-count="5">
+        <div style="display: flex; flex-direction: column; gap: 3px">
+          <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="7">
+            <div style="display: flex; gap: 3px">
+              <sc-for list="{{r}}" as="c" hint-placeholder-count="5">
+                <span style="width: 6px; height: 6px; border-radius: 999px; background: {{c}}"></span>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  <div style="display: flex; align-items: center; gap: 8px; margin-top: -4px">
+    <span style="font-size: 13px; font-weight: 500; color: #5CC8B2; background: rgba(92,200,178,.12); border-radius: 999px; padding: 6px 12px">₹1,240 less than 1–8 Nov</span>
+    <span style="font-size: 13px; color: #86868F">On pace for ₹29,900</span>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <span style="font-size: 13px; font-weight: 500; color: #86868F; letter-spacing: .06em; padding: 8px 0 6px">TOP SPENDS THIS MONTH</span>
+    <sc-for list="{{top}}" as="t" hint-placeholder-count="5">
+      <a href="#" style="display: flex; align-items: center; gap: 16px; min-height: 72px; color: #F4F4F5">
+        <span style="width: 58px; height: 58px; flex: none; border-radius: 999px; background: radial-gradient(circle at 50% 30%, #1A1A1D, #0D0D0F); border: 1px solid rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg>
+        </span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+          <span style="font-size: 17px; font-weight: 500">{{t.name}}</span>
+          <span style="font-size: 14px; color: #A1A1AA">{{t.meta}}</span>
+        </span>
+        <span style="font-size: 17px; font-weight: 600">{{t.amt}}</span>
+      </a>
+    </sc-for>
+  </div>
+
+  <a href="SaveMore.dc.html" style="position: relative; overflow: hidden; border-radius: 22px; background: radial-gradient(90% 90% at 85% 0%, rgba(92,200,178,.22), rgba(92,200,178,0) 60%), linear-gradient(#121816, #0B0D0D); border: 1px solid rgba(92,200,178,.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 12px 40px rgba(92,200,178,.14); padding: 20px; display: flex; align-items: center; gap: 16px; color: #F4F4F5">
+    <span style="flex: 1; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 12px; font-weight: 500; letter-spacing: .08em; color: #5CC8B2">SAVE MORE</span>
+      <span style="font-size: 26px; font-weight: 600; letter-spacing: -.02em">₹4,200 / month</span>
+      <span style="font-size: 13px; line-height: 1.4; color: #A1A1AA">you could keep, from 9 small changes</span>
+    </span>
+    <span style="position: relative; width: 88px; height: 88px; flex: none">
+      <sc-for list="{{saveRing}}" as="d" hint-placeholder-count="30">
+        <span style="position: absolute; left: {{d.x}}; top: {{d.y}}; width: 5px; height: 5px; border-radius: 999px; background: {{d.c}}"></span>
+      </sc-for>
+      <span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">26%</span>
+    </span>
+  </a>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+    <a href="Compare.dc.html" style="border-radius: 22px; background: linear-gradient(#121215, #0C0C0E); border: 1px solid rgba(255,255,255,.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); padding: 18px; display: flex; flex-direction: column; gap: 12px; min-height: 168px; box-sizing: border-box">
+      <span style="display: flex; align-items: flex-end; gap: 4px; height: 52px" aria-hidden="true">
+        <sc-for list="{{mini}}" as="m" hint-placeholder-count="8">
+          <span style="display: flex; flex-direction: column-reverse; gap: 3px">
+            <sc-for list="{{m}}" as="c" hint-placeholder-count="5">
+              <span style="width: 6px; height: 6px; border-radius: 999px; background: {{c}}"></span>
+            </sc-for>
+          </span>
+        </sc-for>
+      </span>
+      <span style="font-size: 16px; font-weight: 500">Compare</span>
+      <span style="font-size: 13px; line-height: 1.35; color: #A1A1AA">−13% vs same days of Nov</span>
+    </a>
+    <a href="Behaviours.dc.html" style="position: relative; border-radius: 22px; background: linear-gradient(#121215, #0C0C0E); border: 1px solid rgba(255,255,255,.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); padding: 18px; display: flex; flex-direction: column; gap: 12px; min-height: 168px; box-sizing: border-box">
+      <span style="position: absolute; top: 14px; right: 14px; font-size: 12px; font-weight: 600; color: #04211C; background: #5CC8B2; border-radius: 999px; padding: 2px 8px">3</span>
+      <span style="display: flex; flex-direction: column; gap: 3px; height: 52px; justify-content: flex-end" aria-hidden="true">
+        <sc-for list="{{heat}}" as="r" hint-placeholder-count="5">
+          <span style="display: flex; gap: 3px">
+            <sc-for list="{{r}}" as="c" hint-placeholder-count="10">
+              <span style="width: 6px; height: 6px; border-radius: 999px; background: {{c}}"></span>
+            </sc-for>
+          </span>
+        </sc-for>
+      </span>
+      <span style="font-size: 16px; font-weight: 500">Your habits</span>
+      <span style="font-size: 13px; line-height: 1.35; color: #A1A1AA">Weekday evenings · 3 to confirm</span>
+    </a>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 8px">
+    <h2 style="margin: 0; font-size: 20px; font-weight: 600">Your patterns</h2>
+    <span style="font-size: 13px; color: #86868F">Compact list (design A), as approved</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const FONT = {
+      '0': ['01110','10001','10011','10101','11001','10001','01110'], '1': ['00100','01100','00100','00100','00100','00100','01110'],
+      '2': ['01110','10001','00001','00010','00100','01000','11111'], '3': ['11110','00001','00001','01110','00001','00001','11110'],
+      '4': ['00010','00110','01010','10010','11111','00010','00010'], '5': ['11111','10000','11110','00001','00001','10001','01110'],
+      '6': ['00110','01000','10000','11110','10001','10001','01110'], '7': ['11111','00001','00010','00100','01000','01000','01000'],
+      '8': ['01110','10001','10001','01110','10001','10001','01110'], '9': ['01110','10001','10001','01111','00001','00010','01100'],
+      ',': ['0','0','0','0','0','1','1'],
+    };
+    const on = '#D4D4D8', off = 'rgba(255,255,255,.09)';
+    const digits = '7,993'.split('').map((ch) => ({ rows: FONT[ch].map((row) => row.split('').map((b) => (b === '1' ? on : off))) }));
+    const ring = (size, r, n, lit, dot, litColor) => Array.from({ length: n }, (_, i) => {
+      const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
+      return { x: (size / 2 + r * Math.cos(a) - dot / 2) + 'px', y: (size / 2 + r * Math.sin(a) - dot / 2) + 'px', s: dot + 'px', c: i < Math.round(n * lit) ? litColor : 'rgba(255,255,255,.08)' };
+    });
+    const pies = [
+      { x: '110px', y: '20px', size: '200px', inset: '20px', name: 'Food', pct: '69%', amt: '₹5,517', fs: '22px', pc: '#5CC8B2', fill: 'radial-gradient(circle at 50% 30%, rgba(92,200,178,.18), #0F1513 70%)', dots: ring(200, 92, 66, 0.69, 6, '#5CC8B2') },
+      { x: '0px', y: '14px', size: '112px', inset: '18px', name: 'Other', pct: '13%', amt: '₹1,040', fs: '17px', pc: '#F4F4F5', fill: '#0E0E10', dots: ring(112, 50, 32, 0.13, 5, '#F4F4F5') },
+      { x: '0px', y: '156px', size: '122px', inset: '19px', name: 'Groceries', pct: '18%', amt: '₹1,436', fs: '17px', pc: '#F4F4F5', fill: '#0E0E10', dots: ring(122, 55, 36, 0.18, 5, '#F4F4F5') },
+    ];
+    const food = 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-1.7 1.3-2.5 3.5-2.5 6.5H17V21M17 3v6.5';
+    const bag = 'M6 8h12l-1 12H7L6 8zM9 8a3 3 0 0 1 6 0';
+    const top = [
+      { name: 'Swiggy', meta: 'Food · 6 orders', amt: '₹1,860', icon: food },
+      { name: 'Blinkit', meta: 'Groceries · 4 orders', amt: '₹1,120', icon: bag },
+      { name: 'Hotel Saravana', meta: 'Food · 2 Dec', amt: '₹840', icon: food },
+      { name: 'Zepto', meta: 'Groceries · 3 orders', amt: '₹316', icon: bag },
+      { name: 'Chai point', meta: 'Food · 11 payments', amt: '₹290', icon: food },
+    ];
+    const saveRing = ring(88, 40, 30, 0.26, 5, '#5CC8B2').map((d, i) => ({ ...d, c: i < 5 ? '#5CC8B2' : i < 8 ? 'rgba(92,200,178,.45)' : 'rgba(255,255,255,.09)' }));
+    const bars = [[3, 4], [5, 3], [2, 4], [4, 4], [5, 5], [3, 5], [4, 3], [3, 4]];
+    const mini = bars.map(([a], i) => Array.from({ length: 6 }, (_, k) => (k < a ? (i % 2 ? '#3A3A40' : '#5CC8B2') : 'rgba(255,255,255,.06)')));
+    const lv = ['rgba(255,255,255,.07)', 'rgba(92,200,178,.3)', 'rgba(92,200,178,.6)', '#5CC8B2'];
+    const H = [[0,1,0,1,1,0,2,3,3,1],[0,1,0,1,1,0,2,3,2,1],[0,1,0,1,2,0,1,3,3,1],[0,0,1,2,3,3,2,1,2,1],[0,0,1,1,2,1,1,1,2,0]];
+    const heat = H.map((r) => r.map((v) => lv[v]));
+    return { digits, pies, top, saveRing, mini, heat };
+  }
+}
+</script>
+</body>
+</html>

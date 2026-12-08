@@ -59,6 +59,16 @@ class FakeHostApi extends FincyHostApi {
   OpenUpiResultMsg upiResult = OpenUpiResultMsg.opened;
   final upiUris = <String>[];
 
+  /// The package each [openUpiPayment] call named, in call order.
+  final upiPackages = <String?>[];
+
+  /// What [listUpiApps] answers. A named package missing from this list is
+  /// not installed: [openUpiPayment] answers noUpiApp for it.
+  List<UpiAppMsg> upiApps = [];
+
+  /// Makes [listUpiApps] throw.
+  bool upiListFails = false;
+
   /// Makes [openUpiPayment] throw.
   bool upiFails = false;
 
@@ -106,10 +116,33 @@ class FakeHostApi extends FincyHostApi {
     }
   }
 
+  /// What [readSmsBody] answers, by inbox id; a missing id is not found.
+  final bodies = <int, SmsBodyMsg>{};
+
   @override
-  Future<OpenUpiResultMsg> openUpiPayment(String uri) async {
+  Future<SmsBodyMsg> readSmsBody(int inboxId, int receivedAtMillis) async {
+    calls.add('read-body');
+    return bodies[inboxId] ?? SmsBodyMsg(found: false);
+  }
+
+  @override
+  Future<List<UpiAppMsg>> listUpiApps() async {
+    if (upiListFails) throw PlatformException(code: 'upi-list-failed');
+    return upiApps;
+  }
+
+  @override
+  Future<OpenUpiResultMsg> openUpiPayment(
+    String uri,
+    String? packageName,
+  ) async {
     upiUris.add(uri);
+    upiPackages.add(packageName);
     if (upiFails) throw PlatformException(code: 'upi-failed');
+    if (packageName != null &&
+        !upiApps.any((a) => a.packageName == packageName)) {
+      return OpenUpiResultMsg.noUpiApp;
+    }
     return upiResult;
   }
 

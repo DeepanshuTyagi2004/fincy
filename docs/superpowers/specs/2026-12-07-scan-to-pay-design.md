@@ -1,3 +1,5 @@
+Switched off by decisions #92 and #94 (2026-12-08); code kept for a later re-enable.
+
 # Scan to pay (optional)
 
 **Date:** 2026-12-07 · **Branch:** `feat/smart-ledger` · **Decision:** #89 (partly supersedes #18)

@@ -469,10 +469,15 @@ class MilestonesPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    final wait = onDeviceWait(context, ref);
+    if (wait != null) {
+      return ProfileFrame.state(title: l10n.milestonesTitle, state: wait);
+    }
     final rules = ref.watch(rulesProvider).value?.length ?? 0;
-    final joined = ref.watch(referralProvider).value?.joined ?? 0;
+    final referral = ref.watch(referralProvider);
+    final joined = referral.hasValue ? referral.requireValue.joined : null;
     final all = milestones(
-      entries: ref.watch(ledgerProvider).value ?? const <LedgerEntry>[],
+      entries: ref.watch(ledgerProvider).requireValue,
       ruleCount: rules,
       joined: joined,
       now: ref.watch(nowProvider),

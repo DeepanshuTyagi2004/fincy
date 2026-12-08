@@ -1,6 +1,7 @@
 import 'package:fincy/app/api/api_providers.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/key_store.dart';
+import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -80,6 +81,7 @@ class ProfileRig {
     double textScale = 1,
     Size size = const Size(390, 844),
     bool dark = true,
+    bool settled = true,
     KeyStore? keys,
     ReauthService? reauth,
     List<Override> overrides = const [],
@@ -97,6 +99,7 @@ class ProfileRig {
         apiClientProvider.overrideWithValue(harness.client),
         initialAuthStateProvider.overrideWithValue(const Ready()),
         reauthServiceProvider.overrideWithValue(reauth ?? FakeReauth()),
+        settledProvider.overrideWith((ref) => Stream.value(settled)),
         ...overrides,
       ],
     );

@@ -40,13 +40,14 @@ LedgerClass effectiveClassOf(TxnRow row, ClassRow? cls) =>
     UserDecisions,
     PatternCandidates,
     ScanIntents,
+    TipDismissals,
   ],
 )
 class FincyDatabase extends _$FincyDatabase {
   FincyDatabase(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -62,6 +63,7 @@ class FincyDatabase extends _$FincyDatabase {
         await m.createTable(patternCandidates);
       }
       if (from < 5) await m.createTable(scanIntents);
+      if (from < 6) await m.createTable(tipDismissals);
     },
   );
 
@@ -192,6 +194,21 @@ class FincyDatabase extends _$FincyDatabase {
           ),
         )
         .get();
+  }
+
+  /// The earliest event linked to [txnId] that came from an inbox row, or
+  /// null (a manual entry, or a message that arrived by Shortcuts).
+  Future<SourceEvent?> inboxEventOf(int txnId) {
+    final query =
+        select(sourceEvents).join([
+            innerJoin(txnEvents, txnEvents.eventId.equalsExp(sourceEvents.id)),
+          ])
+          ..where(
+            txnEvents.txnId.equals(txnId) & sourceEvents.inboxId.isNotNull(),
+          )
+          ..orderBy([OrderingTerm.asc(sourceEvents.receivedAt)])
+          ..limit(1);
+    return query.map((row) => row.readTable(sourceEvents)).getSingleOrNull();
   }
 
   /// The template id of every parsed event linked to [txnId].

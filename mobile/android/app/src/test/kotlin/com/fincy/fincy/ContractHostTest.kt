@@ -10,6 +10,7 @@ import com.fincy.fincy.inbox.InboxSource
 import com.fincy.fincy.permission.PermissionState
 import com.fincy.fincy.permission.SmsPermissionPort
 import com.fincy.fincy.scan.LaunchRouteStore
+import com.fincy.fincy.scan.UpiAppInfo
 import com.fincy.fincy.scan.UpiHandoff
 import com.fincy.fincy.scan.UpiLauncher
 import com.fincy.fincy.scan.UpiResolution
@@ -41,6 +42,8 @@ class ContractHostTest {
     private val upi = UpiHandoff(object : UpiLauncher {
         override fun resolve(uri: String) = UpiResolution.NONE
         override fun start(uri: String, chooser: Boolean) = false
+        override fun startIn(uri: String, packageName: String) = false
+        override fun apps() = emptyList<UpiAppInfo>()
     })
     private val route = LaunchRouteStore()
 
@@ -71,6 +74,28 @@ class ContractHostTest {
     }
 
     @Test
+    fun `readSmsBody finds the message by id and date, else reports not found`() {
+        val host = host()
+        val found = host.readSmsBody(1, 1000)
+        assertEquals(true, found.found)
+        assertEquals("Rs.250.00 debited from a/c XX1234", found.body)
+        assertEquals("AD-HDFCBK", found.sender)
+        val missing = host.readSmsBody(1, 9000)
+        assertEquals(false, missing.found)
+        assertNull(missing.body)
+    }
+
+    @Test
+    fun `readSmsBody without the SMS permission is not found`() {
+        val denied = object : InboxSource {
+            override fun query(beforeId: Long?, afterId: Long?, ascending: Boolean, limit: Int): InboxRows =
+                throw SecurityException("denied")
+        }
+        val host = ContractHost(IngestGate(), InboxReader(denied, IngestGate()), permissions, upi, route)
+        assertEquals(false, host.readSmsBody(1, 1000).found)
+    }
+
+    @Test
     fun `excluding from backup is a no-op on Android`() {
         val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route)
         host.excludeFromBackup("/data/does/not/matter")
@@ -78,15 +103,21 @@ class ContractHostTest {
 
     @Test
     fun `a payment with no UPI app reports noUpiApp and an app reports opened`() {
-        assertEquals(OpenUpiResultMsg.NO_UPI_APP, host().openUpiPayment("upi://pay?pa=a@b"))
+        assertEquals(OpenUpiResultMsg.NO_UPI_APP, host().openUpiPayment("upi://pay?pa=a@b", null))
         val started = mutableListOf<String>()
         val app = UpiHandoff(object : UpiLauncher {
             override fun resolve(uri: String) = UpiResolution.APP
             override fun start(uri: String, chooser: Boolean): Boolean { started += uri; return true }
+            override fun startIn(uri: String, packageName: String) = false
+            override fun apps() = listOf(
+                UpiAppInfo("b.pkg", "bhim", byteArrayOf(2)),
+                UpiAppInfo("a.pkg", "Zeta", byteArrayOf(1)),
+            )
         })
         val h = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, app, route)
-        assertEquals(OpenUpiResultMsg.OPENED, h.openUpiPayment("upi://pay?pa=a@b"))
+        assertEquals(OpenUpiResultMsg.OPENED, h.openUpiPayment("upi://pay?pa=a@b", null))
         assertEquals(listOf("upi://pay?pa=a@b"), started)
+        assertEquals(listOf("bhim", "Zeta"), h.listUpiApps().map { it.label })
     }
 
     @Test

@@ -222,7 +222,7 @@ void main() {
           ]),
         ]);
       await openSplits(tester, api, location: '/person/$rohanId');
-      expect(find.byType(ErrorState), findsOneWidget);
+      expect(find.byType(UnreachableState), findsOneWidget);
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('Rohan Mehta'), findsOneWidget);

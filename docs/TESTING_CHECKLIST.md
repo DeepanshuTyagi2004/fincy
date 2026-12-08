@@ -91,7 +91,8 @@ For each supported bank or provider template:
 - [ ] **Any engine change:** run the full app suite too (`flutter test` in `mobile/`), not only `dart test` in the engine.
 - [ ] **Bank requests (backend):** length 2-80, 5 per user per day, rows removed by account delete.
 
-## Scan to pay (unit and integration tests)
+## Scan to pay (unit and integration tests): only when re-enabled
+Scan to pay is switched off (#92, #94). Run these only if you turn it on again. Tests that cover the kept code override `scanToPayAvailableProvider` to `true`. While it is off, test that Home, Settings and the gesture guide show no scan entry and that `/scan` and `/scan-guide` go to Home. Settle up has no UPI payment: it only records "I paid" and "They paid" (#93).
 - [ ] **QR tampering:** UPI URI with a repeated key (in any case), control character, userinfo or a non-`upi` scheme is rejected; Bharat QR with a bad or missing CRC is rejected; a valid one parses and a scanned UPI URI is forwarded as scanned, a Bharat QR as a `upi://pay` URI built from its parsed fields.
 - [ ] **Scan retention:** matched scans are kept; a payment read hours after its scan still matches by its own time, unmatched scans are deleted after 90 days; precedence userTxn > userRule > transfer > scan > merchant > pattern > keyword; schema v4 to v5 upgrade.
 - [ ] **Lock path:** while locked, the scan route opens and every other route redirects to `/lock`; closing the scanner while locked goes to `/lock`, not Home.
@@ -131,7 +132,7 @@ These behaviours depend on real OS and OEM behaviour that unit and integration t
 - [ ] Large inbox (10k+ SMS): scan time, memory, and no ANR.
 - [ ] Dual-SIM device.
 - [ ] Minimum supported Android version and the latest version.
-- [ ] Scan to pay: the home-screen widget (long-press home > Widgets > Fincy > Scan to pay), the Quick Settings tile and the long-press shortcut each open the scanner; Samsung side key > Fincy > gear > Scan to pay opens the scanner (One UI 7+); Nothing double-press power > App shortcut > Scan to pay; the app list shows one Fincy icon only (no "Fincy Scan"); camera permission prompt (grant, deny, don't ask again, revoke in settings); the system photo picker with a UPI QR screenshot; a real UPI QR hands off to the default UPI app and to the chooser when none is set; locked phone and locked app both go to the lock on close.
+- [ ] Only if Scan to pay is turned on again: the home-screen widget (long-press home > Widgets > Fincy > Scan to pay), the Quick Settings tile and the long-press shortcut each open the scanner; Samsung side key > Fincy > gear > Scan to pay opens the scanner (One UI 7+); Nothing double-press power > App shortcut > Scan to pay; the app list shows one Fincy icon only (no "Fincy Scan"); camera permission prompt (grant, deny, don't ask again, revoke in settings); the system photo picker with a UPI QR screenshot; a real UPI QR hands off to the default UPI app and to the chooser when none is set; locked phone and locked app both go to the lock on close.
 
 
 ### iOS

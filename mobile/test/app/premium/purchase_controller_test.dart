@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/premium/purchase_controller.dart';
@@ -5,6 +7,7 @@ import 'package:fincy/app/premium/store_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/premium_support.dart';
@@ -255,6 +258,38 @@ void main() {
       expect(r.state.progress, PurchaseProgress.error);
       expect(r.store.completed, hasLength(2));
       expect(r.rig.api.count('POST', '/v1/purchases/google'), 0);
+    });
+
+    test('offline: buy says offline and starts no purchase', () async {
+      final rig = await PremiumRig.create(
+        client: MockClient((_) async => throw const SocketException('off')),
+      );
+      final c = ProviderContainer(overrides: rig.overrides());
+      addTearDown(c.dispose);
+      c.read(purchaseControllerProvider);
+      await c.read(purchaseControllerProvider.notifier).buy();
+      expect(rig.store.bought, isEmpty);
+      expect(
+        c.read(purchaseControllerProvider).progress,
+        PurchaseProgress.offline,
+      );
+    });
+
+    test('offline: a restored purchase that cannot reach the backend says '
+        'offline and is not completed', () async {
+      final rig = await PremiumRig.create(
+        client: MockClient((_) async => throw const SocketException('off')),
+      );
+      final c = ProviderContainer(overrides: rig.overrides());
+      addTearDown(c.dispose);
+      c.read(purchaseControllerProvider);
+      rig.store.emit(_bought(StorePurchaseStatus.restored));
+      await pumpEventQueue();
+      expect(
+        c.read(purchaseControllerProvider).progress,
+        PurchaseProgress.offline,
+      );
+      expect(rig.store.completed, isEmpty);
     });
 
     test('no purchase starts when /v1/me fails', () async {

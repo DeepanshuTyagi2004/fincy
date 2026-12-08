@@ -87,9 +87,9 @@ void main() {
       final dots = tester.getRect(find.byType(DotMatrix));
       expect(dots.width, greaterThan(strip.width * 0.8));
 
-      await see(tester, find.textContaining(' of 6'));
+      await see(tester, find.textContaining(' of 5'));
       expect(
-        tester.getRect(find.textContaining(' of 6')).right,
+        tester.getRect(find.textContaining(' of 5')).right,
         moreOrLessEquals(right, epsilon: 1),
       );
       await see(tester, find.byType(MilestoneStrip));
@@ -220,6 +220,29 @@ void main() {
   });
 
   group('pages', () {
+    shellTest('a failed ledger read can be retried from the page', (
+      tester,
+    ) async {
+      var calls = 0;
+      await _open(
+        tester,
+        '/profile',
+        overrides: [
+          ledgerProvider.overrideWith(
+            (ref) => calls++ == 0
+                ? Stream<List<LedgerEntry>>.error(StateError('tour'))
+                : Stream.value(const <LedgerEntry>[]),
+          ),
+        ],
+      );
+      expect(find.text('Could not load'), findsOneWidget);
+      await tester.ensureVisible(find.text('Try again'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Could not load'), findsNothing);
+    });
+
     for (final route in ['/year', '/banks']) {
       shellTest(
         '$route: a failed ledger shows the error, not the empty state',

@@ -34,21 +34,35 @@ class SplitsPage extends ConsumerWidget {
     final balances = ref.watch(balancesProvider);
     final pending = ref.watch(pendingPeopleProvider);
 
+    final serverError = groups.error ?? balances.error;
+    final serverLoaded = groups.hasValue && balances.hasValue;
     final Widget body;
-    if (groups.hasError || balances.hasError) {
-      body = ErrorState(
-        title: l10n.splitsErrorTitle,
-        message: l10n.splitsErrorMessage,
-        actionLabel: l10n.splitsErrorRetry,
-        onAction: () => refreshSplits(ref),
-      );
-    } else if (!groups.hasValue || !balances.hasValue) {
-      body = LoadingState(message: l10n.splitsLoading);
+    if (!pending.hasValue) {
+      body = pending.hasError
+          ? ErrorState(
+              title: l10n.splitsErrorTitle,
+              message: l10n.splitsErrorMessage,
+              actionLabel: l10n.splitsErrorRetry,
+              onAction: () => ref.invalidate(pendingPeopleProvider),
+            )
+          : LoadingState(message: l10n.splitsLoading);
+    } else if (!serverLoaded && pending.requireValue.members.isEmpty) {
+      // Nothing on this device to show on its own.
+      body = serverError == null
+          ? LoadingState(message: l10n.splitsLoading)
+          : networkErrorStateFor(
+              serverError,
+              onRetry: () => refreshSplits(ref),
+              fallbackTitle: l10n.splitsErrorTitle,
+              fallbackMessage: l10n.splitsErrorMessage,
+            );
     } else {
       body = _Content(
-        groups: groups.requireValue,
-        balances: balances.requireValue,
-        pending: pending.value ?? const PendingState(),
+        groups: groups.value,
+        balances: balances.value,
+        serverError: serverError,
+        pending: pending.requireValue,
+        onRetry: () => refreshSplits(ref),
       );
     }
 
@@ -105,23 +119,37 @@ class _Content extends StatelessWidget {
   const _Content({
     required this.groups,
     required this.balances,
+    required this.serverError,
     required this.pending,
+    required this.onRetry,
   });
 
-  final List<Group> groups;
-  final List<Balance> balances;
+  /// Null until the server part has loaded: the device part shows without it.
+  final List<Group>? groups;
+  final List<Balance>? balances;
+  final Object? serverError;
   final PendingState pending;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final groups = this.groups;
+    final balances = this.balances;
+    // The combined total needs both parts. Without the server part the total
+    // is the device part alone, with a note saying so.
     final nets = [
-      for (final b in balances) b.netPaise,
+      for (final b in balances ?? const <Balance>[]) b.netPaise,
       for (final m in pending.members) pending.net(m.id),
     ];
     final getBack = nets.where((n) => n > 0).fold(0, (a, n) => a + n);
     final owe = nets.where((n) => n < 0).fold(0, (a, n) => a - n);
-    final empty = groups.isEmpty && balances.isEmpty && pending.members.isEmpty;
+    final empty =
+        groups != null &&
+        balances != null &&
+        groups.isEmpty &&
+        balances.isEmpty &&
+        pending.members.isEmpty;
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -137,6 +165,21 @@ class _Content extends StatelessWidget {
             index: 0,
             child: _Summary(getBack: getBack, owe: owe),
           ),
+          if (groups == null || balances == null) ...[
+            const SizedBox(height: Space.s8),
+            Text(
+              serverError == null
+                  ? l10n.splitsLoading
+                  : l10n.splitsDeviceOnlyNote,
+              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                color: context.fincyColors.text2,
+              ),
+            ),
+            if (serverError != null) ...[
+              const SizedBox(height: Space.s16),
+              ServerPartNotice(error: serverError!, onRetry: onRetry),
+            ],
+          ],
           if (empty) ...[
             const SizedBox(height: Space.s24),
             Entrance(
@@ -155,46 +198,52 @@ class _Content extends StatelessWidget {
               ),
             ),
           ],
-          // The header's action is a 48 dp target, taller than the title: the
-          // gaps around it are smaller so the titles keep the 24/12 rhythm.
-          const SizedBox(height: Space.s12),
-          Entrance(
-            index: 1,
-            child: SectionHeader(
-              title: l10n.splitsGroups,
-              actionLabel: l10n.splitsNewGroup,
-              onAction: () => context.push(Routes.groupNew),
-            ),
-          ),
-          if (groups.isNotEmpty) ...[
+          if (groups != null && balances != null) ...[
+            // The header's action is a 48 dp target, taller than the title: the
+            // gaps around it are smaller so the titles keep the 24/12 rhythm.
+            const SizedBox(height: Space.s12),
             Entrance(
-              index: 2,
-              child: FincyCard(
-                child: Column(
-                  children: separated([
-                    for (final g in groups)
-                      OrbRow(
-                        leading: PersonOrb(id: g.id, size: SplitsTokens.rowOrb),
-                        title: g.name,
-                        subtitle: l10n.splitsMembersCount(g.memberCount),
-                        onTap: () => context.push(Routes.groupOf(g.id)),
-                      ),
-                  ]),
-                ),
+              index: 1,
+              child: SectionHeader(
+                title: l10n.splitsGroups,
+                actionLabel: l10n.splitsNewGroup,
+                onAction: () => context.push(Routes.groupNew),
               ),
             ),
-            const SizedBox(height: Space.s8),
-          ],
-          Entrance(
-            index: 2,
-            child: FincyButton(
-              label: l10n.splitsJoinGroup,
-              icon: Icons.login_rounded,
-              kind: FincyButtonKind.text,
-              onPressed: () => context.push(Routes.groupJoin),
+            if (groups.isNotEmpty) ...[
+              Entrance(
+                index: 2,
+                child: FincyCard(
+                  child: Column(
+                    children: separated([
+                      for (final g in groups)
+                        OrbRow(
+                          leading: PersonOrb(
+                            id: g.id,
+                            size: SplitsTokens.rowOrb,
+                          ),
+                          title: g.name,
+                          subtitle: l10n.splitsMembersCount(g.memberCount),
+                          onTap: () => context.push(Routes.groupOf(g.id)),
+                        ),
+                    ]),
+                  ),
+                ),
+              ),
+              const SizedBox(height: Space.s8),
+            ],
+            Entrance(
+              index: 2,
+              child: FincyButton(
+                label: l10n.splitsJoinGroup,
+                icon: Icons.login_rounded,
+                kind: FincyButtonKind.text,
+                onPressed: () => context.push(Routes.groupJoin),
+              ),
             ),
-          ),
-          if (balances.isNotEmpty || pending.members.isNotEmpty) ...[
+          ],
+          if ((balances?.isNotEmpty ?? false) ||
+              pending.members.isNotEmpty) ...[
             const SizedBox(height: Space.s12),
             Entrance(index: 3, child: SectionHeader(title: l10n.splitsPeople)),
             const SizedBox(height: Space.s12),
@@ -203,7 +252,7 @@ class _Content extends StatelessWidget {
               child: FincyCard(
                 child: Column(
                   children: separated([
-                    for (final b in balances)
+                    for (final b in balances ?? const <Balance>[])
                       OrbRow(
                         leading: PersonOrb(
                           id: b.userId,

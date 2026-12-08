@@ -67,10 +67,6 @@
   "@chooserAddExpense": {
     "description": "Chooser action: add an expense by hand."
   },
-  "chooserUnknownPayee": "Unknown payee",
-  "@chooserUnknownPayee": {
-    "description": "Payee shown on a recent payment with no merchant name."
-  },
   "chooserRecentLabel": "{payee}, {amount}",
   "@chooserRecentLabel": {
     "description": "Screen reader label of a recent payment chip. The amount is formatted, for example ₹250.",
@@ -255,18 +251,6 @@
   "@weekTitle": {
     "description": "Title of the weekly spending card."
   },
-  "weekSummary": "{amount} spent · {day} highest",
-  "@weekSummary": {
-    "description": "Caption of the weekly card.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "day": {
-        "type": "String"
-      }
-    }
-  },
   "weekEmpty": "Nothing spent this week yet",
   "@weekEmpty": {
     "description": "Caption of the weekly card with no spending."
@@ -274,10 +258,6 @@
   "recentTitle": "Recent",
   "@recentTitle": {
     "description": "Title of the recent transactions list."
-  },
-  "unknownPayee": "Unknown payee",
-  "@unknownPayee": {
-    "description": "Shown when a transaction has no payee."
   },
   "txnDirectionSpent": "Spent",
   "@txnDirectionSpent": {
@@ -355,6 +335,108 @@
   "@txnSourceValue": {
     "description": "Detail row value: the data source."
   },
+  "payeeFromAccount": "From your {bank} account ••{last4}",
+  "@payeeFromAccount": {
+    "description": "Payee label of a credit that came from the user's own other account.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "payeeFromAccountNoDigits": "From your {bank} account",
+  "@payeeFromAccountNoDigits": {
+    "description": "Same, when the other account's last four digits are unknown.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "payeeToAccount": "To your {bank} account ••{last4}",
+  "@payeeToAccount": {
+    "description": "Payee label of a debit that went to the user's own other account.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "payeeToAccountNoDigits": "To your {bank} account",
+  "@payeeToAccountNoDigits": {
+    "description": "Same, when the other account's last four digits are unknown.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "payeeCardBill": "{bank} credit card bill",
+  "@payeeCardBill": {
+    "description": "Payee label of a credit card bill payment with no payee named.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "payeeMethodUpi": "UPI payment · {bank}",
+  "@payeeMethodUpi": {
+    "description": "Payee label when only the method and bank are known.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "payeeMethodCard": "Card payment · {bank}",
+  "@payeeMethodCard": {
+    "description": "Payee label when only the method and bank are known.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "payeeMethodOther": "Payment · {bank}",
+  "@payeeMethodOther": {
+    "description": "Payee label when only the bank is known.",
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "smsViewOriginal": "View original SMS",
+  "@smsViewOriginal": {
+    "description": "Transaction detail button that opens the message the payment was read from."
+  },
+  "smsSheetTitle": "Original SMS",
+  "@smsSheetTitle": {
+    "description": "Title of the sheet showing the original message."
+  },
+  "smsSender": "From",
+  "@smsSender": {
+    "description": "Sheet label: who sent the message."
+  },
+  "smsReceived": "Received",
+  "@smsReceived": {
+    "description": "Sheet label: when the message arrived."
+  },
+  "smsGone": "This message is no longer in your inbox",
+  "@smsGone": {
+    "description": "Shown when the message was deleted or cannot be read."
+  },
+  "smsNote": "Read from your phone just now. Fincy doesn't keep a copy.",
+  "@smsNote": {
+    "description": "Privacy note under the original message."
+  },
   "txnPayeeThisMonth": "{payee} this month",
   "@txnPayeeThisMonth": {
     "description": "Title of the payee strip for the current month.",
@@ -403,18 +485,6 @@
   "txnNotFoundMessage": "It may have been removed from this phone.",
   "@txnNotFoundMessage": {
     "description": "Message when the transaction id is unknown."
-  },
-  "recentSubtitle": "{method} · {when}",
-  "@recentSubtitle": {
-    "description": "Subtitle of a recent transaction row: payment method and time or date.",
-    "placeholders": {
-      "method": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
   },
   "insightsTabOverview": "Overview",
   "@insightsTabOverview": {
@@ -1789,6 +1859,42 @@
   "@paywallCancelled": {
     "description": "Status after the user cancelled."
   },
+  "stateReadingTitle": "Reading your messages",
+  "@stateReadingTitle": {
+    "description": "Title shown instead of a total while Fincy is still reading the user's messages."
+  },
+  "stateReadingMessage": "Totals appear when Fincy has read them all.",
+  "@stateReadingMessage": {
+    "description": "Explains why a total is not shown yet."
+  },
+  "stateOfflineTitle": "No internet",
+  "@stateOfflineTitle": {
+    "description": "Title when the phone has no connection."
+  },
+  "stateOfflineMessage": "Connect to the internet and try again.",
+  "@stateOfflineMessage": {
+    "description": "Message when the phone has no connection."
+  },
+  "stateUnreachableTitle": "Can't reach Fincy",
+  "@stateUnreachableTitle": {
+    "description": "Title when the phone is online but the server fails or times out."
+  },
+  "stateUnreachableMessage": "Fincy's servers aren't answering. Try again in a little while.",
+  "@stateUnreachableMessage": {
+    "description": "Message when the server does not answer."
+  },
+  "stateRetry": "Try again",
+  "@stateRetry": {
+    "description": "Button that retries a failed load."
+  },
+  "paywallOffline": "No internet. Connect to the internet and try again.",
+  "@paywallOffline": {
+    "description": "Status after a purchase or restore failed because the phone is offline."
+  },
+  "paywallUnconfirmed": "Fincy can't confirm your Premium right now. Connect to the internet to check.",
+  "@paywallUnconfirmed": {
+    "description": "Note on the paywall when Premium was held but the offline grace ended before it could be confirmed."
+  },
   "paywallError": "The purchase did not go through. Try again, or restore purchases.",
   "@paywallError": {
     "description": "Status after a purchase failed."
@@ -1955,6 +2061,14 @@
   "splitsLoading": "Loading your splits",
   "@splitsLoading": {
     "description": "Splits: Loading your splits"
+  },
+  "splitsDeviceOnlyNote": "These totals count only people not on Fincy yet.",
+  "@splitsDeviceOnlyNote": {
+    "description": "Under the Splits totals when the server's balances could not be loaded."
+  },
+  "splitsDeviceOnlyPeople": "You can split with people not on Fincy yet while this is down.",
+  "@splitsDeviceOnlyPeople": {
+    "description": "On the new-split screen when the server's people could not be loaded."
   },
   "splitsErrorTitle": "Could not load your splits",
   "@splitsErrorTitle": {
@@ -2149,21 +2263,9 @@
   "@splitsRecordReceived": {
     "description": "Splits: Record a payment I received"
   },
-  "splitsPayUpi": "Pay via UPI",
-  "@splitsPayUpi": {
-    "description": "Splits: Pay with UPI"
-  },
   "splitsRecordPaid": "Record a payment",
   "@splitsRecordPaid": {
     "description": "Splits: I already paid"
-  },
-  "splitsUpiId": "Their UPI ID",
-  "@splitsUpiId": {
-    "description": "Splits: Their UPI ID (optional)"
-  },
-  "splitsNoUpiApp": "No UPI app found. Pay another way, then tap \"Record a payment\".",
-  "@splitsNoUpiApp": {
-    "description": "Splits: No UPI app found. Pay another way, then tap \"I already paid\""
   },
   "splitsAmountInvalid": "Enter an amount above zero.",
   "@splitsAmountInvalid": {
@@ -2172,10 +2274,6 @@
   "splitsSettleFailed": "Could not record this. Try again.",
   "@splitsSettleFailed": {
     "description": "Splits: Could not record this. Try again."
-  },
-  "splitsUpiNote": "Fincy settle up",
-  "@splitsUpiNote": {
-    "description": "Splits: Fincy settle up"
   },
   "splitsNewTitle": "Split the bill",
   "@splitsNewTitle": {
@@ -2335,30 +2433,6 @@
   "splitsMoreLabel": "More",
   "@splitsMoreLabel": {
     "description": "Splits: More"
-  },
-  "splitsUpiHint": "Enter their UPI ID, like name@bank, to pay in your UPI app.",
-  "@splitsUpiHint": {
-    "description": "Splits: Enter their UPI ID, like name@bank, to pay in your UPI app."
-  },
-  "splitsPaidConfirmTitle": "Did you pay {amount} to {name}?",
-  "@splitsPaidConfirmTitle": {
-    "description": "Splits: Did you pay {amount} to {name}?",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "splitsPaidYes": "Yes, I paid",
-  "@splitsPaidYes": {
-    "description": "Splits: Yes, I paid"
-  },
-  "splitsPaidNo": "No, not yet",
-  "@splitsPaidNo": {
-    "description": "Splits: No, not yet"
   },
   "splitsNewGroup": "New group",
   "@splitsNewGroup": {
@@ -2879,10 +2953,6 @@
       }
     }
   },
-  "weekPill": "Week",
-  "@weekPill": {
-    "description": "Pill beside the This week title: the range the card shows."
-  },
   "addTitle": "Add expense",
   "@addTitle": {
     "description": "Title of the manual expense screen."
@@ -3372,194 +3442,1509 @@
   "@patternTitleRides": {
     "description": "Pattern name: rides in a window of the day, e.g. Weekday morning rides.",
     "placeholders": {
-      "days": {"type": "String"},
-      "part": {"type": "String"}
+      "days": {
+        "type": "String"
+      },
+      "part": {
+        "type": "String"
+      }
     }
   },
   "patternTitleRegularPayee": "Regular payments",
-  "@patternTitleRegularPayee": {"description": "Pattern name: the same person paid again and again (payee unknown)."},
+  "@patternTitleRegularPayee": {
+    "description": "Pattern name: the same person paid again and again (payee unknown)."
+  },
   "patternTitleRegularPayeeNamed": "Regular payments to {payee}",
   "@patternTitleRegularPayeeNamed": {
     "description": "Pattern name: the same person paid again and again.",
-    "placeholders": {"payee": {"type": "String"}}
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
   },
   "patternTitleRecurring": "Recurring payments",
-  "@patternTitleRecurring": {"description": "Pattern name: a payment that repeats every month (payee unknown)."},
+  "@patternTitleRecurring": {
+    "description": "Pattern name: a payment that repeats every month (payee unknown)."
+  },
   "patternTitleRecurringNamed": "Recurring payments to {payee}",
   "@patternTitleRecurringNamed": {
     "description": "Pattern name: a payment that repeats every month.",
-    "placeholders": {"payee": {"type": "String"}}
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
   },
   "patternTitleFoodDelivery": "Food delivery",
-  "@patternTitleFoodDelivery": {"description": "Pattern name: food delivery habit."},
+  "@patternTitleFoodDelivery": {
+    "description": "Pattern name: food delivery habit."
+  },
   "patternTitleQuickCommerce": "Quick delivery",
-  "@patternTitleQuickCommerce": {"description": "Pattern name: quick-commerce habit."},
+  "@patternTitleQuickCommerce": {
+    "description": "Pattern name: quick-commerce habit."
+  },
   "patternTitleDayParts": "Daily routine",
-  "@patternTitleDayParts": {"description": "Pattern name: spending by time of day."},
+  "@patternTitleDayParts": {
+    "description": "Pattern name: spending by time of day."
+  },
   "patternFactsPayments": "{count, plural, one{{count} payment} other{{count} payments}} · usually {range} · {hours}",
   "@patternFactsPayments": {
     "description": "Pattern facts: how many payments, the usual amounts and the hours.",
     "placeholders": {
-      "count": {"type": "int"},
-      "range": {"type": "String"},
-      "hours": {"type": "String"}
+      "count": {
+        "type": "int"
+      },
+      "range": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
     }
   },
   "patternFactsRecurring": "{count, plural, one{{count} payment} other{{count} payments}} · usually {range}",
   "@patternFactsRecurring": {
     "description": "Pattern facts: a recurring payment's count and usual amounts.",
     "placeholders": {
-      "count": {"type": "int"},
-      "range": {"type": "String"}
+      "count": {
+        "type": "int"
+      },
+      "range": {
+        "type": "String"
+      }
     }
   },
   "patternFactsFood": "Food delivery: {orders} {unit, select, one{order} other{orders}} a week, mostly {hours}",
   "@patternFactsFood": {
     "description": "Pattern facts: food orders a week and the busiest hours.",
     "placeholders": {
-      "orders": {"type": "String"},
-      "unit": {"type": "String"},
-      "hours": {"type": "String"}
+      "orders": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
     }
   },
   "patternFactsQuick": "Quick delivery: {orders} {unit, select, one{order} other{orders}} a week, usually {amount} each",
   "@patternFactsQuick": {
     "description": "Pattern facts: quick-delivery orders a week and the usual basket.",
     "placeholders": {
-      "orders": {"type": "String"},
-      "unit": {"type": "String"},
-      "amount": {"type": "String"}
+      "orders": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
     }
   },
   "patternFactsDayParts": "Most of your spending is in the {part, select, morning{morning} afternoon{afternoon} evening{evening} other{night}}: {percent}% of it. {weekend}% falls on weekends.",
   "@patternFactsDayParts": {
     "description": "Pattern facts: the busiest part of the day and the weekend share.",
     "placeholders": {
-      "part": {"type": "String"},
-      "percent": {"type": "int"},
-      "weekend": {"type": "int"}
+      "part": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      },
+      "weekend": {
+        "type": "int"
+      }
     }
   },
   "patternsTitle": "Your patterns",
-  "@patternsTitle": {"description": "Insights: heading of the habits Fincy noticed."},
+  "@patternsTitle": {
+    "description": "Insights: heading of the habits Fincy noticed."
+  },
   "patternsLoading": "Looking for your patterns",
-  "@patternsLoading": {"description": "Insights: patterns are loading."},
+  "@patternsLoading": {
+    "description": "Insights: patterns are loading."
+  },
   "patternsEmptyTitle": "No patterns yet",
-  "@patternsEmptyTitle": {"description": "Insights: no habits found yet."},
+  "@patternsEmptyTitle": {
+    "description": "Insights: no habits found yet."
+  },
   "patternsEmptyMessage": "As you spend, Fincy learns your routines. When it spots one, it asks you here.",
-  "@patternsEmptyMessage": {"description": "Insights: why there are no patterns yet."},
+  "@patternsEmptyMessage": {
+    "description": "Insights: why there are no patterns yet."
+  },
   "patternsErrorTitle": "Could not load your patterns",
-  "@patternsErrorTitle": {"description": "Insights: patterns failed to load."},
+  "@patternsErrorTitle": {
+    "description": "Insights: patterns failed to load."
+  },
   "patternsErrorMessage": "Something went wrong on this phone. Try again.",
-  "@patternsErrorMessage": {"description": "Insights: patterns failed to load."},
+  "@patternsErrorMessage": {
+    "description": "Insights: patterns failed to load."
+  },
   "patternStatusSuggested": "Needs your OK",
-  "@patternStatusSuggested": {"description": "Pattern card status: waiting for Yes or Not this."},
+  "@patternStatusSuggested": {
+    "description": "Pattern card status: waiting for Yes or Not this."
+  },
   "patternStatusConfirmed": "Auto-categorising",
-  "@patternStatusConfirmed": {"description": "Pattern card status: the pattern is applied."},
+  "@patternStatusConfirmed": {
+    "description": "Pattern card status: the pattern is applied."
+  },
   "patternStatusOff": "Turned off",
-  "@patternStatusOff": {"description": "Pattern card status: the pattern is no longer applied."},
+  "@patternStatusOff": {
+    "description": "Pattern card status: the pattern is no longer applied."
+  },
   "patternGoesTo": "Goes to {category}",
   "@patternGoesTo": {
     "description": "Pattern card: the category its payments get.",
-    "placeholders": {"category": {"type": "String"}}
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
   },
   "patternYes": "Yes",
-  "@patternYes": {"description": "Pattern card button: apply this pattern."},
+  "@patternYes": {
+    "description": "Pattern card button: apply this pattern."
+  },
   "patternNotThis": "Not this",
-  "@patternNotThis": {"description": "Pattern card button: dismiss this pattern."},
+  "@patternNotThis": {
+    "description": "Pattern card button: dismiss this pattern."
+  },
   "patternTurnOff": "Turn off",
-  "@patternTurnOff": {"description": "Pattern card button: stop applying this pattern."},
+  "@patternTurnOff": {
+    "description": "Pattern card button: stop applying this pattern."
+  },
+  "patternsSubtitle": "Habits Fincy noticed on this phone. Confirm once and they sort themselves.",
+  "@patternsSubtitle": {
+    "description": "Insights: one line under the Your patterns heading."
+  },
+  "patternsGroupAuto": "Sorting automatically",
+  "@patternsGroupAuto": {
+    "description": "Your patterns: group of confirmed patterns that are applied."
+  },
+  "patternsGroupHabits": "Habits",
+  "@patternsGroupHabits": {
+    "description": "Your patterns: group of insight-only habits."
+  },
+  "patternsViewAll": "View all",
+  "@patternsViewAll": {
+    "description": "Insights: opens the full list of patterns."
+  },
+  "patternYesCategory": "Yes, {category}",
+  "@patternYesCategory": {
+    "description": "Pattern row: screen reader label of the Yes button when the category is known.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "inboxPatternTitle": "New pattern: {pattern}",
   "@inboxPatternTitle": {
     "description": "Inbox: Fincy noticed a routine.",
-    "placeholders": {"pattern": {"type": "String"}}
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
   },
   "inboxPatternBody": "Open Insights to say yes or no.",
-  "@inboxPatternBody": {"description": "Inbox: what to do about a new pattern."},
+  "@inboxPatternBody": {
+    "description": "Inbox: what to do about a new pattern."
+  },
   "notifyPatterns": "Your patterns",
   "notifyPatternsSub": "A routine Fincy wants you to confirm",
   "chooserScan": "Scan to pay",
-  "@chooserScan": {"description": "Chooser action: open the UPI QR scanner."},
+  "@chooserScan": {
+    "description": "Chooser action: open the UPI QR scanner."
+  },
   "settingsScan": "Scan to pay",
-  "@settingsScan": {"description": "Settings row and section title for the optional QR scanner."},
+  "@settingsScan": {
+    "description": "Settings row and section title for the optional QR scanner."
+  },
   "settingsScanSwitch": "Scan to pay",
-  "@settingsScanSwitch": {"description": "Switch: turn the scanner on or off."},
+  "@settingsScanSwitch": {
+    "description": "Switch: turn the scanner on or off."
+  },
   "settingsScanSwitchSub": "Shows Scan to pay on Home and lets the quick gestures open the scanner.",
-  "@settingsScanSwitchSub": {"description": "Under the Scan to pay switch."},
+  "@settingsScanSwitchSub": {
+    "description": "Under the Scan to pay switch."
+  },
   "settingsScanGuide": "Set up a quick gesture",
-  "@settingsScanGuide": {"description": "Settings row that opens the gesture guide."},
+  "@settingsScanGuide": {
+    "description": "Settings row that opens the gesture guide."
+  },
   "settingsScanGuideSub": "Open the scanner with one press",
-  "@settingsScanGuideSub": {"description": "Under the gesture guide row."},
+  "@settingsScanGuideSub": {
+    "description": "Under the gesture guide row."
+  },
   "settingsScanNote": "Fincy reads the QR code on your phone and hands the payment to your own UPI app. It never makes the payment and never sees your UPI PIN.",
-  "@settingsScanNote": {"description": "Privacy note in the Scan to pay section."},
+  "@settingsScanNote": {
+    "description": "Privacy note in the Scan to pay section."
+  },
+  "upiPickerTitle": "Pay with",
+  "@upiPickerTitle": {
+    "description": "Title of the sheet that asks which UPI app Scan to pay opens."
+  },
+  "upiPickerNote": "You can change this in Settings",
+  "@upiPickerNote": {
+    "description": "Note under the UPI app list in the picker."
+  },
+  "settingsScanApp": "Default UPI app",
+  "@settingsScanApp": {
+    "description": "Settings row: the UPI app Scan to pay opens."
+  },
+  "settingsScanAppAsk": "Ask on first scan",
+  "@settingsScanAppAsk": {
+    "description": "Under the default UPI app row while no app is chosen."
+  },
+  "settingsScanAppNone": "No UPI app found",
+  "@settingsScanAppNone": {
+    "description": "Shown when the Default UPI app row is tapped and the phone lists no UPI apps."
+  },
   "scanTitle": "Scan to pay",
-  "@scanTitle": {"description": "Title of the scanner screen."},
+  "@scanTitle": {
+    "description": "Title of the scanner screen."
+  },
   "scanHint": "Point the camera at a UPI QR code. Your UPI app opens to pay.",
-  "@scanHint": {"description": "Hint under the camera view."},
+  "@scanHint": {
+    "description": "Hint under the camera view."
+  },
   "scanTorchOn": "Turn torch on",
-  "@scanTorchOn": {"description": "Screen reader label of the torch button while it is off."},
+  "@scanTorchOn": {
+    "description": "Screen reader label of the torch button while it is off."
+  },
   "scanTorchOff": "Turn torch off",
-  "@scanTorchOff": {"description": "Screen reader label of the torch button while it is on."},
+  "@scanTorchOff": {
+    "description": "Screen reader label of the torch button while it is on."
+  },
   "scanGallery": "Pick from gallery",
-  "@scanGallery": {"description": "Button: read a QR code from a saved picture."},
+  "@scanGallery": {
+    "description": "Button: read a QR code from a saved picture."
+  },
   "scanNotUpi": "This isn't a UPI QR",
-  "@scanNotUpi": {"description": "Message when the scanned code is not a UPI payment code."},
+  "@scanNotUpi": {
+    "description": "Message when the scanned code is not a UPI payment code."
+  },
   "scanNoUpiApp": "No UPI app found",
-  "@scanNoUpiApp": {"description": "Message when no UPI app could open the payment."},
+  "@scanNoUpiApp": {
+    "description": "Message when no UPI app could open the payment."
+  },
   "scanNoCodeInPicture": "No QR code found in that picture",
-  "@scanNoCodeInPicture": {"description": "Message when the chosen picture has no QR code."},
+  "@scanNoCodeInPicture": {
+    "description": "Message when the chosen picture has no QR code."
+  },
   "scanGalleryFailed": "Couldn't read that picture",
-  "@scanGalleryFailed": {"description": "Message when the chosen picture could not be read."},
+  "@scanGalleryFailed": {
+    "description": "Message when the chosen picture could not be read."
+  },
   "scanStarting": "Starting the camera",
-  "@scanStarting": {"description": "Shown while the camera starts."},
+  "@scanStarting": {
+    "description": "Shown while the camera starts."
+  },
   "scanPermissionTitle": "Camera access is off",
-  "@scanPermissionTitle": {"description": "Title when the camera permission is denied."},
+  "@scanPermissionTitle": {
+    "description": "Title when the camera permission is denied."
+  },
   "scanPermissionMessage": "Fincy uses the camera only to read a UPI QR code. Nothing is saved or sent.",
-  "@scanPermissionMessage": {"description": "Message when the camera permission is denied."},
+  "@scanPermissionMessage": {
+    "description": "Message when the camera permission is denied."
+  },
   "scanOpenSettings": "Open settings",
-  "@scanOpenSettings": {"description": "Button: open the phone settings for Fincy."},
+  "@scanOpenSettings": {
+    "description": "Button: open the phone settings for Fincy."
+  },
   "scanErrorTitle": "The camera didn't start",
-  "@scanErrorTitle": {"description": "Title when the camera failed to start."},
+  "@scanErrorTitle": {
+    "description": "Title when the camera failed to start."
+  },
   "scanErrorMessage": "Close other apps that use the camera, then try again.",
-  "@scanErrorMessage": {"description": "Message when the camera failed to start."},
+  "@scanErrorMessage": {
+    "description": "Message when the camera failed to start."
+  },
   "scanRetry": "Try again",
-  "@scanRetry": {"description": "Button: start the camera again."},
+  "@scanRetry": {
+    "description": "Button: start the camera again."
+  },
   "scanOffTitle": "Scan to pay is off",
-  "@scanOffTitle": {"description": "Title of the scanner route while the feature is switched off."},
+  "@scanOffTitle": {
+    "description": "Title of the scanner route while the feature is switched off."
+  },
   "scanOffMessage": "Turn it on to scan a UPI QR code with Fincy.",
-  "@scanOffMessage": {"description": "Message of the scanner route while the feature is switched off."},
+  "@scanOffMessage": {
+    "description": "Message of the scanner route while the feature is switched off."
+  },
   "scanOffAction": "Turn on",
-  "@scanOffAction": {"description": "Button: switch Scan to pay on."},
+  "@scanOffAction": {
+    "description": "Button: switch Scan to pay on."
+  },
   "guideTitle": "Quick gesture",
-  "@guideTitle": {"description": "Title of the gesture guide."},
+  "@guideTitle": {
+    "description": "Title of the gesture guide."
+  },
   "guideIntro": "Pick the way that suits your phone. Each one opens the scanner straight away.",
-  "@guideIntro": {"description": "Intro of the gesture guide."},
+  "@guideIntro": {
+    "description": "Intro of the gesture guide."
+  },
   "guideSamsungTitle": "Samsung",
-  "@guideSamsungTitle": {"description": "Gesture guide section title."},
+  "@guideSamsungTitle": {
+    "description": "Gesture guide section title."
+  },
   "guideSamsungBody": "Settings › Advanced features › Side button › Double press › Open app › Fincy › tap the gear › Scan to pay. (One UI 6 or older: it opens Fincy, and the scanner is one tap from Home.)",
-  "@guideSamsungBody": {"description": "Gesture guide steps for Samsung phones."},
+  "@guideSamsungBody": {
+    "description": "Gesture guide steps for Samsung phones."
+  },
   "guideNothingTitle": "Nothing",
-  "@guideNothingTitle": {"description": "Gesture guide section title."},
+  "@guideNothingTitle": {
+    "description": "Gesture guide section title."
+  },
   "guideNothingBody": "Settings › System › Gestures › Double press power button › App shortcut › Scan to pay.",
-  "@guideNothingBody": {"description": "Gesture guide steps for Nothing phones."},
+  "@guideNothingBody": {
+    "description": "Gesture guide steps for Nothing phones."
+  },
   "guidePixelTitle": "Pixel",
-  "@guidePixelTitle": {"description": "Gesture guide section title."},
+  "@guidePixelTitle": {
+    "description": "Gesture guide section title."
+  },
   "guidePixelBody": "On a Pixel, double press of the power button can only open the camera or your wallet, so Fincy cannot use it. Use the Quick Settings tile or the Fincy home-screen widget instead.",
-  "@guidePixelBody": {"description": "Gesture guide steps for Pixel phones."},
+  "@guidePixelBody": {
+    "description": "Gesture guide steps for Pixel phones."
+  },
   "guideWidgetTitle": "Add the Fincy scan widget",
-  "@guideWidgetTitle": {"description": "Gesture guide section title."},
+  "@guideWidgetTitle": {
+    "description": "Gesture guide section title."
+  },
   "guideWidgetBody": "Long-press an empty spot on your home screen, tap Widgets, find Fincy and drag Scan to pay onto the screen.",
-  "@guideWidgetBody": {"description": "Gesture guide steps for the Android home-screen widget."},
+  "@guideWidgetBody": {
+    "description": "Gesture guide steps for the Android home-screen widget."
+  },
   "guideTileTitle": "Quick Settings tile",
-  "@guideTileTitle": {"description": "Gesture guide section title."},
+  "@guideTileTitle": {
+    "description": "Gesture guide section title."
+  },
   "guideTileBody": "Add the Scan to pay tile: swipe down twice, tap the pencil, and drag it into your tiles.",
-  "@guideTileBody": {"description": "Gesture guide steps for the Quick Settings tile."},
+  "@guideTileBody": {
+    "description": "Gesture guide steps for the Quick Settings tile."
+  },
   "guideShortcutTitle": "Long-press the Fincy icon",
-  "@guideShortcutTitle": {"description": "Gesture guide section title."},
+  "@guideShortcutTitle": {
+    "description": "Gesture guide section title."
+  },
   "guideShortcutBody": "Long-press the Fincy icon on your home screen or app list and tap Scan to pay.",
-  "@guideShortcutBody": {"description": "Gesture guide steps for the app shortcut."},
+  "@guideShortcutBody": {
+    "description": "Gesture guide steps for the app shortcut."
+  },
   "guideIphoneTitle": "iPhone",
-  "@guideIphoneTitle": {"description": "Gesture guide section title."},
+  "@guideIphoneTitle": {
+    "description": "Gesture guide section title."
+  },
   "guideIphoneBody": "Settings › Accessibility › Touch › Back Tap, then pick the Scan to pay shortcut. Or set the Action button to Shortcuts › Scan to pay.",
-  "@guideIphoneBody": {"description": "Gesture guide steps for iPhone."}
+  "@guideIphoneBody": {
+    "description": "Gesture guide steps for iPhone."
+  },
+  "compareTitle": "Compare",
+  "@compareTitle": {
+    "description": "Title of the Compare screen."
+  },
+  "compareTabMonthSoFar": "Month so far",
+  "@compareTabMonthSoFar": {
+    "description": "Compare tab: this month's days so far against the same days of last month."
+  },
+  "compareTabFullMonth": "Full month",
+  "@compareTabFullMonth": {
+    "description": "Compare tab: this month so far against all of last month."
+  },
+  "compareTabMore": "More",
+  "@compareTabMore": {
+    "description": "Compare tab for the Premium periods."
+  },
+  "comparePeriodAverage3": "3-month average",
+  "@comparePeriodAverage3": {
+    "description": "Compare period chip (Premium)."
+  },
+  "comparePeriodAverage6": "6-month average",
+  "@comparePeriodAverage6": {
+    "description": "Compare period chip (Premium)."
+  },
+  "comparePeriodLastYear": "Same month last year",
+  "@comparePeriodLastYear": {
+    "description": "Compare period chip (Premium)."
+  },
+  "comparePeriodCustom": "Custom",
+  "@comparePeriodCustom": {
+    "description": "Compare period chip (Premium): the user picks dates."
+  },
+  "compareCustomHelp": "Pick the dates",
+  "@compareCustomHelp": {
+    "description": "Title of the date range picker for a custom Compare period."
+  },
+  "compareLockedTitle": "More ways to compare are on Premium",
+  "@compareLockedTitle": {
+    "description": "Title of the locked card on the More tab of Compare."
+  },
+  "compareLockedBenefit": "Set this month against a 3 or 6-month average, the same month last year, or dates you pick.",
+  "@compareLockedBenefit": {
+    "description": "Benefit line of the locked card on the More tab of Compare."
+  },
+  "compareChipFree": "Last month",
+  "@compareChipFree": {
+    "description": "Free side of the comparison chips on the locked Compare card."
+  },
+  "compareChipPremium": "Averages and dates",
+  "@compareChipPremium": {
+    "description": "Premium side of the comparison chips on the locked Compare card."
+  },
+  "compareFilterCategories": "All categories",
+  "@compareFilterCategories": {
+    "description": "Compare filter chip when no category is chosen."
+  },
+  "compareFilterPayee": "People and shops",
+  "@compareFilterPayee": {
+    "description": "Compare filter chip when payees are not narrowed."
+  },
+  "compareFilterBank": "All banks",
+  "@compareFilterBank": {
+    "description": "Compare filter chip when no bank is chosen."
+  },
+  "compareFilterMethod": "UPI and cards",
+  "@compareFilterMethod": {
+    "description": "Compare filter chip when the payment method is not narrowed."
+  },
+  "compareFilterDay": "Every day",
+  "@compareFilterDay": {
+    "description": "Compare filter chip when weekdays and weekends both count."
+  },
+  "compareFilterTime": "Any time",
+  "@compareFilterTime": {
+    "description": "Compare filter chip when every time of day counts."
+  },
+  "compareSheetCategory": "Category",
+  "@compareSheetCategory": {
+    "description": "Title of the category filter sheet."
+  },
+  "compareSheetPayee": "Paid to",
+  "@compareSheetPayee": {
+    "description": "Title of the payee filter sheet."
+  },
+  "compareSheetBank": "Bank",
+  "@compareSheetBank": {
+    "description": "Title of the bank filter sheet."
+  },
+  "compareSheetMethod": "Paid with",
+  "@compareSheetMethod": {
+    "description": "Title of the payment method filter sheet."
+  },
+  "compareSheetDay": "Days",
+  "@compareSheetDay": {
+    "description": "Title of the weekday or weekend filter sheet."
+  },
+  "compareSheetTime": "Time of day",
+  "@compareSheetTime": {
+    "description": "Title of the time of day filter sheet."
+  },
+  "comparePayeePeople": "People",
+  "@comparePayeePeople": {
+    "description": "Filter choice: payments to people."
+  },
+  "comparePayeeShops": "Shops",
+  "@comparePayeeShops": {
+    "description": "Filter choice: payments to shops."
+  },
+  "compareDayWeekdays": "Weekdays",
+  "@compareDayWeekdays": {
+    "description": "Filter choice: Monday to Friday."
+  },
+  "compareDayWeekends": "Weekends",
+  "@compareDayWeekends": {
+    "description": "Filter choice: Saturday and Sunday."
+  },
+  "compareTimeMorning": "Morning, 6am to 12pm",
+  "@compareTimeMorning": {
+    "description": "Filter choice: time of day."
+  },
+  "compareTimeAfternoon": "Afternoon, 12pm to 6pm",
+  "@compareTimeAfternoon": {
+    "description": "Filter choice: time of day."
+  },
+  "compareTimeEvening": "Evening, 6pm to 12am",
+  "@compareTimeEvening": {
+    "description": "Filter choice: time of day."
+  },
+  "compareTimeNight": "Night, 12am to 6am",
+  "@compareTimeNight": {
+    "description": "Filter choice: time of day."
+  },
+  "compareRangeDays": "{from}–{to} {month}",
+  "@compareRangeDays": {
+    "description": "Days of one month, for example 1–8 Dec.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "compareRangeAcross": "{from} – {to}",
+  "@compareRangeAcross": {
+    "description": "Dates in two months, for example 28 Nov – 5 Dec.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "compareSoFar": "{month} so far",
+  "@compareSoFar": {
+    "description": "Label of this month's days so far, for example December so far.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "compareAverageLabel": "{count}-month average",
+  "@compareAverageLabel": {
+    "description": "Label of an average of several months.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "compareRingVs": "vs {then}",
+  "@compareRingVs": {
+    "description": "Under the change in the ring: what it is against.",
+    "placeholders": {
+      "then": {
+        "type": "String"
+      }
+    }
+  },
+  "compareNoEarlier": "No earlier spending to compare",
+  "@compareNoEarlier": {
+    "description": "Shown in the ring when the earlier period has no spending."
+  },
+  "compareRingUp": "{now} now, {percent} percent more than {then} before",
+  "@compareRingUp": {
+    "description": "Spoken summary of the ring when spending went up.",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      },
+      "then": {
+        "type": "String"
+      }
+    }
+  },
+  "compareRingDown": "{now} now, {percent} percent less than {then} before",
+  "@compareRingDown": {
+    "description": "Spoken summary of the ring when spending went down.",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      },
+      "then": {
+        "type": "String"
+      }
+    }
+  },
+  "compareRingSame": "{now} now, the same as {then} before",
+  "@compareRingSame": {
+    "description": "Spoken summary of the ring when spending is unchanged.",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "then": {
+        "type": "String"
+      }
+    }
+  },
+  "compareRingNoThen": "{now} now, with nothing to compare against before",
+  "@compareRingNoThen": {
+    "description": "Spoken summary of the ring when the earlier period has no spending.",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      }
+    }
+  },
+  "compareDayTitle": "Day by day",
+  "@compareDayTitle": {
+    "description": "Heading of the daily dot columns."
+  },
+  "compareDayDot": "each dot {amount}",
+  "@compareDayDot": {
+    "description": "What one dot stands for in the daily columns.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "compareDaySemantics": "Daily spend, this period and the earlier one",
+  "@compareDaySemantics": {
+    "description": "Spoken label of the daily dot columns."
+  },
+  "compareCategoryTitle": "By category",
+  "@compareCategoryTitle": {
+    "description": "Heading of the category rows."
+  },
+  "compareNew": "New",
+  "@compareNew": {
+    "description": "Change shown for a category with no spending in the earlier period."
+  },
+  "compareNowThen": "{now} now · {then} before",
+  "@compareNowThen": {
+    "description": "Amounts under a category row.",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "then": {
+        "type": "String"
+      }
+    }
+  },
+  "compareRowSemantics": "{category}, {change}, {now} now, {then} before",
+  "@compareRowSemantics": {
+    "description": "Spoken label of a category row.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      },
+      "now": {
+        "type": "String"
+      },
+      "then": {
+        "type": "String"
+      }
+    }
+  },
+  "compareEmptyTitle": "Nothing to compare yet",
+  "@compareEmptyTitle": {
+    "description": "Empty state of Compare."
+  },
+  "compareEmptyMessage": "There is no spending in either period with these filters.",
+  "@compareEmptyMessage": {
+    "description": "Empty state of Compare: why."
+  },
+  "compareLoading": "Comparing your spending",
+  "@compareLoading": {
+    "description": "Loading message of Compare."
+  },
+  "saveTitle": "Save more",
+  "@saveTitle": {
+    "description": "Save more screen: title."
+  },
+  "saveHeroLabel": "You could keep",
+  "@saveHeroLabel": {
+    "description": "Save more: small label over the monthly amount."
+  },
+  "saveHeroUnit": "/ month",
+  "@saveHeroUnit": {
+    "description": "Save more: after the monthly amount."
+  },
+  "saveHeroSemantics": "You could keep {amount} a month",
+  "@saveHeroSemantics": {
+    "description": "Save more: screen-reader label of the dot-matrix amount.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "saveGaugeNow": "from {percent}%",
+  "@saveGaugeNow": {
+    "description": "Save more gauge: the savings rate now, under the rate with the tips.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "saveGaugeSemantics": "Savings rate {now} percent now, {reach} percent with the changes",
+  "@saveGaugeSemantics": {
+    "description": "Save more gauge: screen-reader label.",
+    "placeholders": {
+      "now": {
+        "type": "int"
+      },
+      "reach": {
+        "type": "int"
+      }
+    }
+  },
+  "saveGaugeText": "Last month you kept {now}% of what you received. {count, plural, =1{One small change} other{{count} small changes}} from your own payments would take it to {reach}%.",
+  "@saveGaugeText": {
+    "description": "Save more: sentence beside the gauge.",
+    "placeholders": {
+      "now": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "reach": {
+        "type": "int"
+      }
+    }
+  },
+  "saveSeePayments": "See the payments",
+  "@saveSeePayments": {
+    "description": "Save more tip: button that lists the payments behind the tip."
+  },
+  "saveNotForMe": "Not for me",
+  "@saveNotForMe": {
+    "description": "Save more tip: button that hides the tip for good."
+  },
+  "saveLockedSummary": "{count, plural, =1{1 more tip} other{{count} more tips}} · {amount} a month",
+  "@saveLockedSummary": {
+    "description": "Save more: over the blurred Premium tips, their count and combined monthly amount.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "saveLoading": "Working out your tips",
+  "@saveLoading": {
+    "description": "Save more: loading message."
+  },
+  "saveErrorTitle": "Could not work out your tips",
+  "@saveErrorTitle": {
+    "description": "Save more: error title."
+  },
+  "saveErrorMessage": "Something went wrong reading the data on this phone.",
+  "@saveErrorMessage": {
+    "description": "Save more: error message."
+  },
+  "saveEmptyTitle": "Nothing to suggest yet",
+  "@saveEmptyTitle": {
+    "description": "Save more: shown when there are no tips."
+  },
+  "saveEmptyMessage": "Fincy looks for habits in four weeks of your payments. Tips show here once there is enough, and a tip you dismiss does not come back.",
+  "@saveEmptyMessage": {
+    "description": "Save more: why there are no tips."
+  },
+  "savePaymentsTitle": "The payments",
+  "@savePaymentsTitle": {
+    "description": "Payments behind a tip: screen title."
+  },
+  "savePaymentsEmptyTitle": "Nothing to show",
+  "@savePaymentsEmptyTitle": {
+    "description": "Payments behind a tip: shown when none of them is on this phone any more."
+  },
+  "savePaymentsEmptyMessage": "These payments are no longer in your ledger.",
+  "@savePaymentsEmptyMessage": {
+    "description": "Payments behind a tip: why the list is empty."
+  },
+  "saveTipFoodTitle": "Fewer food delivery orders",
+  "@saveTipFoodTitle": {
+    "description": "Save more tip: food delivery headline."
+  },
+  "saveTipFoodWhy": "{count} orders in the last 4 weeks, {total} in all, about {each} each.",
+  "@saveTipFoodWhy": {
+    "description": "Save more tip: food delivery reason.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      },
+      "each": {
+        "type": "String"
+      }
+    }
+  },
+  "saveTipSmallTitle": "Small payments add up",
+  "@saveTipSmallTitle": {
+    "description": "Save more tip: small payments headline."
+  },
+  "saveTipSmallWhy": "{count} payments under ₹100 in the last 4 weeks, {total} in all.",
+  "@saveTipSmallWhy": {
+    "description": "Save more tip: small payments reason.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "saveTipSubscriptionTitle": "Is {name} still worth it?",
+  "@saveTipSubscriptionTitle": {
+    "description": "Save more tip: recurring payment headline; name is the payee.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "saveTipSubscriptionWhy": "{amount} goes out each month, seen in {months, plural, =1{1 month} other{{months} months}}.",
+  "@saveTipSubscriptionWhy": {
+    "description": "Save more tip: recurring payment reason.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "saveTipWeekendTitle": "Weekends cost more than weekdays",
+  "@saveTipWeekendTitle": {
+    "description": "Save more tip: weekend spend headline."
+  },
+  "saveTipWeekendWhy": "{weekend} on weekends against {weekday} on weekdays in the last 4 weeks.",
+  "@saveTipWeekendWhy": {
+    "description": "Save more tip: weekend spend reason.",
+    "placeholders": {
+      "weekend": {
+        "type": "String"
+      },
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "saveTipCategoryTitle": "{category} is above your usual",
+  "@saveTipCategoryTitle": {
+    "description": "Save more tip: category above its average headline.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "saveTipCategoryWhy": "{count} payments, {total} in the last 4 weeks. Your usual is {average}.",
+  "@saveTipCategoryWhy": {
+    "description": "Save more tip: category above its average reason.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      },
+      "average": {
+        "type": "String"
+      }
+    }
+  },
+  "saveTipSalaryTitle": "Your first week after salary is the heaviest",
+  "@saveTipSalaryTitle": {
+    "description": "Save more tip: after-salary headline."
+  },
+  "saveTipSalaryWhy": "Over your last {cycles, plural, =1{salary} other{{cycles} salaries}} the first week cost about {first} and a later week about {later}.",
+  "@saveTipSalaryWhy": {
+    "description": "Save more tip: after-salary reason.",
+    "placeholders": {
+      "cycles": {
+        "type": "int"
+      },
+      "first": {
+        "type": "String"
+      },
+      "later": {
+        "type": "String"
+      }
+    }
+  },
+  "saveTipCabsTitle": "Cabs where the metro runs",
+  "@saveTipCabsTitle": {
+    "description": "Save more tip: cabs versus metro headline."
+  },
+  "saveTipCabsWhy": "{cabCount} cab rides at about {cabFare} each, and {metroCount} metro trips at about {metroFare} each.",
+  "@saveTipCabsWhy": {
+    "description": "Save more tip: cabs versus metro reason.",
+    "placeholders": {
+      "cabCount": {
+        "type": "int"
+      },
+      "cabFare": {
+        "type": "String"
+      },
+      "metroCount": {
+        "type": "int"
+      },
+      "metroFare": {
+        "type": "String"
+      }
+    }
+  },
+  "saveTipLateTitle": "Late-night orders",
+  "@saveTipLateTitle": {
+    "description": "Save more tip: late-night orders headline."
+  },
+  "saveTipLateWhy": "{count} orders after 11 pm in the last 4 weeks, {total} in all.",
+  "@saveTipLateWhy": {
+    "description": "Save more tip: late-night orders reason.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsDayRange": "{last, plural, =1{1 {month}} other{1–{last} {month}}}",
+  "@insightsDayRange": {
+    "description": "Day 1 to a day of a month, such as 1–8 Nov. {month} is the short month name.",
+    "placeholders": {
+      "last": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsPaceLess": "{amount} less than {range}",
+  "@insightsPaceLess": {
+    "description": "Pace pill: spending so far is below the same days of last month. {range} is such as 1–8 Nov.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsPaceMore": "{amount} more than {range}",
+  "@insightsPaceMore": {
+    "description": "Pace pill: spending so far is above the same days of last month.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsPaceSame": "Same as {range}",
+  "@insightsPaceSame": {
+    "description": "Pace pill: spending so far equals the same days of last month.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsPaceNone": "Nothing spent in {range} to compare",
+  "@insightsPaceNone": {
+    "description": "Pace pill: last month's same days have no spending to compare with.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsPaceForecast": "On pace for {amount}",
+  "@insightsPaceForecast": {
+    "description": "Month-end forecast next to the pace pill.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsTopSpendsTitle": "Top spends this month",
+  "@insightsTopSpendsTitle": {
+    "description": "Label above the biggest payees of the month on Insights."
+  },
+  "insightsTopSpendsEmptyTitle": "No spending yet",
+  "@insightsTopSpendsEmptyTitle": {
+    "description": "Title when there is no spending this month to rank."
+  },
+  "insightsTopSpendsEmptyMessage": "Payments you make this month will rank here.",
+  "@insightsTopSpendsEmptyMessage": {
+    "description": "Reason shown with the empty top spends."
+  },
+  "insightsTopSpendMeta": "{category} · {count, plural, =1{1 payment} other{{count} payments}}",
+  "@insightsTopSpendMeta": {
+    "description": "Subtitle of a top spends row: category and number of payments.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsSaveEyebrow": "Save more",
+  "@insightsSaveEyebrow": {
+    "description": "Label of the Save more card on Insights."
+  },
+  "insightsSaveAmount": "{amount} / month",
+  "@insightsSaveAmount": {
+    "description": "Save more card: what could be kept each month.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsSaveFrom": "{count, plural, =1{you could keep, from 1 small change} other{you could keep, from {count} small changes}}",
+  "@insightsSaveFrom": {
+    "description": "Save more card: how many tips the amount comes from.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsSaveEmptyTitle": "No savings tips yet",
+  "@insightsSaveEmptyTitle": {
+    "description": "Save more card title when no tip is open."
+  },
+  "insightsSaveEmptyMessage": "Fincy needs about four weeks of payments to spot where you could save.",
+  "@insightsSaveEmptyMessage": {
+    "description": "Save more card reason when no tip is open."
+  },
+  "insightsSaveRate": "Keeping {rate}% of last month's income, could reach {reach}%",
+  "@insightsSaveRate": {
+    "description": "Spoken label of the savings ring.",
+    "placeholders": {
+      "rate": {
+        "type": "int"
+      },
+      "reach": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsSaveRateOnly": "Keeping {rate}% of last month's income",
+  "@insightsSaveRateOnly": {
+    "description": "Spoken label of the savings ring without a target.",
+    "placeholders": {
+      "rate": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsCompareTile": "Compare",
+  "@insightsCompareTile": {
+    "description": "Title of the Compare tile on Insights."
+  },
+  "insightsCompareChange": "{change} vs same days of {month}",
+  "@insightsCompareChange": {
+    "description": "Compare tile: the change in spending against last month. {change} is such as −13%.",
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsCompareNone": "Nothing spent on the same days of {month} to compare",
+  "@insightsCompareNone": {
+    "description": "Compare tile reason when last month's same days have no spending.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsHabitsTile": "Your habits",
+  "@insightsHabitsTile": {
+    "description": "Title of the Your habits tile on Insights."
+  },
+  "insightsHabitsSub": "When you spend",
+  "@insightsHabitsSub": {
+    "description": "Your habits tile subtitle."
+  },
+  "insightsHabitsSubConfirm": "When you spend · {count} to confirm",
+  "@insightsHabitsSubConfirm": {
+    "description": "Your habits tile subtitle with patterns waiting for an answer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsHabitsEmpty": "No payments to chart yet",
+  "@insightsHabitsEmpty": {
+    "description": "Your habits tile reason when the heatmap has no spend."
+  },
+  "insightsHabitsBadge": "{count} to confirm",
+  "@insightsHabitsBadge": {
+    "description": "Spoken label of the habits tile badge.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "habitsTitle": "Your habits",
+  "@habitsTitle": {
+    "description": "Your habits screen title."
+  },
+  "habitsLoading": "Looking at your habits",
+  "@habitsLoading": {
+    "description": "Your habits: loading."
+  },
+  "habitsErrorTitle": "Could not load your habits",
+  "@habitsErrorTitle": {
+    "description": "Your habits: failed to load."
+  },
+  "habitsErrorMessage": "Something went wrong on this phone. Try again.",
+  "@habitsErrorMessage": {
+    "description": "Your habits: failed to load."
+  },
+  "habitsHeatTitle": "When you spend",
+  "@habitsHeatTitle": {
+    "description": "Your habits: heatmap card heading."
+  },
+  "habitsHeatRange": "last 3 months",
+  "@habitsHeatRange": {
+    "description": "Your habits: the heatmap covers this month and the two before."
+  },
+  "habitsHeatEmpty": "No spending in the last 3 months yet.",
+  "@habitsHeatEmpty": {
+    "description": "Your habits: why the heatmap is empty."
+  },
+  "habitsAxisMorning": "6 am",
+  "@habitsAxisMorning": {
+    "description": "Heatmap axis label: first band."
+  },
+  "habitsAxisNoon": "Noon",
+  "@habitsAxisNoon": {
+    "description": "Heatmap axis label."
+  },
+  "habitsAxisEvening": "6 pm",
+  "@habitsAxisEvening": {
+    "description": "Heatmap axis label."
+  },
+  "habitsAxisMidnight": "12 am",
+  "@habitsAxisMidnight": {
+    "description": "Heatmap axis label."
+  },
+  "habitsHeatSemantics": "Spending by weekday and time of day. Peak: {when}.",
+  "@habitsHeatSemantics": {
+    "description": "Screen reader label of the heatmap.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "habitsPeak": "Peak: {when} · mostly {category}",
+  "@habitsPeak": {
+    "description": "Your habits: the busiest weekday and hours, and the category that took most of it.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "habitsPeakWhen": "{day} {hours}",
+  "@habitsPeakWhen": {
+    "description": "A weekday and an hour range, e.g. Friday 8-10pm.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "habitsSalaryTitle": "After salary day",
+  "@habitsSalaryTitle": {
+    "description": "Your habits: after-salary card heading."
+  },
+  "habitsSalaryShare": "of the month goes in the first week after salary",
+  "@habitsSalaryShare": {
+    "description": "Your habits: caption under the first-week percentage."
+  },
+  "habitsSalaryEmpty": "Fincy hasn't spotted a regular salary yet.",
+  "@habitsSalaryEmpty": {
+    "description": "Your habits: no salary found."
+  },
+  "habitsSalarySemantics": "{percent} percent in the first week. {weeks}",
+  "@habitsSalarySemantics": {
+    "description": "Screen reader label of the after-salary card.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "weeks": {
+        "type": "String"
+      }
+    }
+  },
+  "habitsWeekLabel": "W{n}",
+  "@habitsWeekLabel": {
+    "description": "Short name of week n after salary.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "habitsWeekSemantics": "Week {n} {amount}",
+  "@habitsWeekSemantics": {
+    "description": "Screen reader text for one week after salary.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "habitsPatternsConfirm": "{count} to confirm",
+  "@habitsPatternsConfirm": {
+    "description": "Your habits: how many patterns wait for an answer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "habitsPatternsViewAll": "View all",
+  "@habitsPatternsViewAll": {
+    "description": "Your habits: link to every pattern."
+  },
+  "habitsPatternsNone": "Nothing needs your OK right now.",
+  "@habitsPatternsNone": {
+    "description": "Your habits: no pattern waits for an answer."
+  },
+  "habitsYesLabel": "Yes, {category}",
+  "@habitsYesLabel": {
+    "description": "Screen reader label of the button that applies a pattern.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "habitsPerWeek": "{orders}× a week",
+  "@habitsPerWeek": {
+    "description": "Habit tile value: how often, e.g. 4× a week.",
+    "placeholders": {
+      "orders": {
+        "type": "String"
+      }
+    }
+  },
+  "habitsBiggestDayNote": "Your biggest day: {percent}% of your spend",
+  "@habitsBiggestDayNote": {
+    "description": "Habit tile note under the weekday with the most spend.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "habitsMedianNote": "Half your payments are under this",
+  "@habitsMedianNote": {
+    "description": "Habit tile note under the typical payment."
+  },
+  "habitsPeopleValue": "{percent}%",
+  "@habitsPeopleValue": {
+    "description": "Habit tile value: share of spend that goes to people.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "habitsPeopleNote": "Of your spend goes to people, not shops",
+  "@habitsPeopleNote": {
+    "description": "Habit tile note under the share to people."
+  },
+  "txnTypeReceived": "Received",
+  "@txnTypeReceived": {
+    "description": "Type label of a received payment on a transaction row."
+  },
+  "txnTypeCheck": "Check this",
+  "@txnTypeCheck": {
+    "description": "Type label of a payment Fincy could not place."
+  },
+  "txnTypeSpendPattern": "{category} · your pattern",
+  "@txnTypeSpendPattern": {
+    "description": "Type label of a spend sorted by one of the user's patterns.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "txnTypeSpendManual": "{category} · Added by you",
+  "@txnTypeSpendManual": {
+    "description": "Type label of a spend the user typed in.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "txnRowWhen": "· {when}",
+  "@txnRowWhen": {
+    "description": "Time or date after the type label on a transaction row.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "txnRowSemantics": "{payee}, {type}, {when}",
+  "@txnRowSemantics": {
+    "description": "Spoken label of a transaction row, before its amount.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "weekVsLess": "−{percent}% vs last week",
+  "@weekVsLess": {
+    "description": "Chip on the week card: spending so far is lower than the same days last week.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "weekVsMore": "+{percent}% vs last week",
+  "@weekVsMore": {
+    "description": "Chip on the week card: spending so far is higher than the same days last week.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "weekVsSame": "Same as last week",
+  "@weekVsSame": {
+    "description": "Chip on the week card: spending so far equals the same days last week."
+  },
+  "weekAverage": "avg {amount}",
+  "@weekAverage": {
+    "description": "Label of the dashed average line on the week chart.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "weekPeak": "{day} was your biggest day",
+  "@weekPeak": {
+    "description": "Caption of the week card: the day with the most spending.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "weekPeakWith": "{day} was your biggest day · {payees}",
+  "@weekPeakWith": {
+    "description": "Caption of the week card with the biggest payees of that day.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "payees": {
+        "type": "String"
+      }
+    }
+  },
+  "weekPayeesTwo": "{first} and {second}",
+  "@weekPayeesTwo": {
+    "description": "Two payees joined in the week card caption.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "weekDaySpent": "{day} {amount}",
+  "@weekDaySpent": {
+    "description": "Spoken: the amount spent on a past day of the week.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "weekDayNone": "{day} nothing",
+  "@weekDayNone": {
+    "description": "Spoken: nothing was spent on a past day of the week.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "weekDayTodaySpent": "{day} {amount} so far",
+  "@weekDayTodaySpent": {
+    "description": "Spoken: the amount spent so far today.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "weekDayTodayNone": "{day} nothing so far",
+  "@weekDayTodayNone": {
+    "description": "Spoken: nothing spent so far today.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  }
 }

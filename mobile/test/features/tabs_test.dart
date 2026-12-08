@@ -12,6 +12,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/memory_key_store.dart';
 import '../support/pump_fincy.dart' show smallPhone;
 import '../support/shell_harness.dart';
 
@@ -123,8 +124,9 @@ void main() {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, initialLocation: '/insights');
       expect(find.text('Nothing to show yet'), findsOneWidget);
-      // The second is "Your patterns", which has nothing yet either.
-      expect(find.byType(EmptyState), findsNWidgets(2));
+      // The others are "Top spends this month" and "Your patterns", which
+      // have nothing yet either.
+      expect(find.byType(EmptyState), findsNWidgets(3));
       expect(find.byType(CategoryBreakdown), findsNothing);
     });
 
@@ -338,7 +340,13 @@ void main() {
     ]) {
       shellTest('$title shows its empty state and no numbers', (tester) async {
         final engine = await openEngine(tester, messages: sampleMessages);
-        await pumpApp(tester, engine, initialLocation: path);
+        await pumpApp(
+          tester,
+          engine,
+          initialLocation: path,
+          // A signed-in phone: sign-in saved whose data this is.
+          keys: MemoryKeyStore()..values['data_owner'] = 'u1'.codeUnits,
+        );
         expect(find.text(title), findsWidgets);
         expect(find.text(empty), findsOneWidget);
         expect(find.byType(EmptyState), findsOneWidget);

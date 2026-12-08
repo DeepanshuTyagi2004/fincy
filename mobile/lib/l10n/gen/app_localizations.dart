@@ -172,12 +172,6 @@ abstract class AppLocalizations {
   /// **'Add expense'**
   String get chooserAddExpense;
 
-  /// Payee shown on a recent payment with no merchant name.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown payee'**
-  String get chooserUnknownPayee;
-
   /// Screen reader label of a recent payment chip. The amount is formatted, for example ₹250.
   ///
   /// In en, this message translates to:
@@ -388,12 +382,6 @@ abstract class AppLocalizations {
   /// **'This week'**
   String get weekTitle;
 
-  /// Caption of the weekly card.
-  ///
-  /// In en, this message translates to:
-  /// **'{amount} spent · {day} highest'**
-  String weekSummary(String amount, String day);
-
   /// Caption of the weekly card with no spending.
   ///
   /// In en, this message translates to:
@@ -405,12 +393,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recent'**
   String get recentTitle;
-
-  /// Shown when a transaction has no payee.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown payee'**
-  String get unknownPayee;
 
   /// Direction pill of a debit.
   ///
@@ -502,6 +484,90 @@ abstract class AppLocalizations {
   /// **'Bank SMS, read on this phone'**
   String get txnSourceValue;
 
+  /// Payee label of a credit that came from the user's own other account.
+  ///
+  /// In en, this message translates to:
+  /// **'From your {bank} account ••{last4}'**
+  String payeeFromAccount(String bank, String last4);
+
+  /// Same, when the other account's last four digits are unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'From your {bank} account'**
+  String payeeFromAccountNoDigits(String bank);
+
+  /// Payee label of a debit that went to the user's own other account.
+  ///
+  /// In en, this message translates to:
+  /// **'To your {bank} account ••{last4}'**
+  String payeeToAccount(String bank, String last4);
+
+  /// Same, when the other account's last four digits are unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'To your {bank} account'**
+  String payeeToAccountNoDigits(String bank);
+
+  /// Payee label of a credit card bill payment with no payee named.
+  ///
+  /// In en, this message translates to:
+  /// **'{bank} credit card bill'**
+  String payeeCardBill(String bank);
+
+  /// Payee label when only the method and bank are known.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI payment · {bank}'**
+  String payeeMethodUpi(String bank);
+
+  /// Payee label when only the method and bank are known.
+  ///
+  /// In en, this message translates to:
+  /// **'Card payment · {bank}'**
+  String payeeMethodCard(String bank);
+
+  /// Payee label when only the bank is known.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment · {bank}'**
+  String payeeMethodOther(String bank);
+
+  /// Transaction detail button that opens the message the payment was read from.
+  ///
+  /// In en, this message translates to:
+  /// **'View original SMS'**
+  String get smsViewOriginal;
+
+  /// Title of the sheet showing the original message.
+  ///
+  /// In en, this message translates to:
+  /// **'Original SMS'**
+  String get smsSheetTitle;
+
+  /// Sheet label: who sent the message.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get smsSender;
+
+  /// Sheet label: when the message arrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get smsReceived;
+
+  /// Shown when the message was deleted or cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'This message is no longer in your inbox'**
+  String get smsGone;
+
+  /// Privacy note under the original message.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from your phone just now. Fincy doesn\'t keep a copy.'**
+  String get smsNote;
+
   /// Title of the payee strip for the current month.
   ///
   /// In en, this message translates to:
@@ -543,12 +609,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It may have been removed from this phone.'**
   String get txnNotFoundMessage;
-
-  /// Subtitle of a recent transaction row: payment method and time or date.
-  ///
-  /// In en, this message translates to:
-  /// **'{method} · {when}'**
-  String recentSubtitle(String method, String when);
 
   /// Insights tab showing spent and received together.
   ///
@@ -2986,6 +3046,60 @@ abstract class AppLocalizations {
   /// **'Purchase cancelled. You were not charged.'**
   String get paywallCancelled;
 
+  /// Title shown instead of a total while Fincy is still reading the user's messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your messages'**
+  String get stateReadingTitle;
+
+  /// Explains why a total is not shown yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Totals appear when Fincy has read them all.'**
+  String get stateReadingMessage;
+
+  /// Title when the phone has no connection.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet'**
+  String get stateOfflineTitle;
+
+  /// Message when the phone has no connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet and try again.'**
+  String get stateOfflineMessage;
+
+  /// Title when the phone is online but the server fails or times out.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach Fincy'**
+  String get stateUnreachableTitle;
+
+  /// Message when the server does not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy\'s servers aren\'t answering. Try again in a little while.'**
+  String get stateUnreachableMessage;
+
+  /// Button that retries a failed load.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get stateRetry;
+
+  /// Status after a purchase or restore failed because the phone is offline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Connect to the internet and try again.'**
+  String get paywallOffline;
+
+  /// Note on the paywall when Premium was held but the offline grace ended before it could be confirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy can\'t confirm your Premium right now. Connect to the internet to check.'**
+  String get paywallUnconfirmed;
+
   /// Status after a purchase failed.
   ///
   /// In en, this message translates to:
@@ -3214,6 +3328,18 @@ abstract class AppLocalizations {
   /// **'Loading your splits'**
   String get splitsLoading;
 
+  /// Under the Splits totals when the server's balances could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'These totals count only people not on Fincy yet.'**
+  String get splitsDeviceOnlyNote;
+
+  /// On the new-split screen when the server's people could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'You can split with people not on Fincy yet while this is down.'**
+  String get splitsDeviceOnlyPeople;
+
   /// Splits: Could not load your splits
   ///
   /// In en, this message translates to:
@@ -3430,29 +3556,11 @@ abstract class AppLocalizations {
   /// **'Record a payment I received'**
   String get splitsRecordReceived;
 
-  /// Splits: Pay with UPI
-  ///
-  /// In en, this message translates to:
-  /// **'Pay via UPI'**
-  String get splitsPayUpi;
-
   /// Splits: I already paid
   ///
   /// In en, this message translates to:
   /// **'Record a payment'**
   String get splitsRecordPaid;
-
-  /// Splits: Their UPI ID (optional)
-  ///
-  /// In en, this message translates to:
-  /// **'Their UPI ID'**
-  String get splitsUpiId;
-
-  /// Splits: No UPI app found. Pay another way, then tap "I already paid"
-  ///
-  /// In en, this message translates to:
-  /// **'No UPI app found. Pay another way, then tap \"Record a payment\".'**
-  String get splitsNoUpiApp;
 
   /// Splits: Enter an amount above zero.
   ///
@@ -3465,12 +3573,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not record this. Try again.'**
   String get splitsSettleFailed;
-
-  /// Splits: Fincy settle up
-  ///
-  /// In en, this message translates to:
-  /// **'Fincy settle up'**
-  String get splitsUpiNote;
 
   /// Splits: Split the bill
   ///
@@ -3687,30 +3789,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More'**
   String get splitsMoreLabel;
-
-  /// Splits: Enter their UPI ID, like name@bank, to pay in your UPI app.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter their UPI ID, like name@bank, to pay in your UPI app.'**
-  String get splitsUpiHint;
-
-  /// Splits: Did you pay {amount} to {name}?
-  ///
-  /// In en, this message translates to:
-  /// **'Did you pay {amount} to {name}?'**
-  String splitsPaidConfirmTitle(String amount, String name);
-
-  /// Splits: Yes, I paid
-  ///
-  /// In en, this message translates to:
-  /// **'Yes, I paid'**
-  String get splitsPaidYes;
-
-  /// Splits: No, not yet
-  ///
-  /// In en, this message translates to:
-  /// **'No, not yet'**
-  String get splitsPaidNo;
 
   /// Splits: New group
   ///
@@ -4462,12 +4540,6 @@ abstract class AppLocalizations {
   /// **'{name}, {percent} percent, {amount}'**
   String insightsSliceLabel(String name, int percent, String amount);
 
-  /// Pill beside the This week title: the range the card shows.
-  ///
-  /// In en, this message translates to:
-  /// **'Week'**
-  String get weekPill;
-
   /// Title of the manual expense screen.
   ///
   /// In en, this message translates to:
@@ -5128,6 +5200,36 @@ abstract class AppLocalizations {
   /// **'Turn off'**
   String get patternTurnOff;
 
+  /// Insights: one line under the Your patterns heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits Fincy noticed on this phone. Confirm once and they sort themselves.'**
+  String get patternsSubtitle;
+
+  /// Your patterns: group of confirmed patterns that are applied.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorting automatically'**
+  String get patternsGroupAuto;
+
+  /// Your patterns: group of insight-only habits.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits'**
+  String get patternsGroupHabits;
+
+  /// Insights: opens the full list of patterns.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get patternsViewAll;
+
+  /// Pattern row: screen reader label of the Yes button when the category is known.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, {category}'**
+  String patternYesCategory(String category);
+
   /// Inbox: Fincy noticed a routine.
   ///
   /// In en, this message translates to:
@@ -5193,6 +5295,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fincy reads the QR code on your phone and hands the payment to your own UPI app. It never makes the payment and never sees your UPI PIN.'**
   String get settingsScanNote;
+
+  /// Title of the sheet that asks which UPI app Scan to pay opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with'**
+  String get upiPickerTitle;
+
+  /// Note under the UPI app list in the picker.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this in Settings'**
+  String get upiPickerNote;
+
+  /// Settings row: the UPI app Scan to pay opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Default UPI app'**
+  String get settingsScanApp;
+
+  /// Under the default UPI app row while no app is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask on first scan'**
+  String get settingsScanAppAsk;
+
+  /// Shown when the Default UPI app row is tapped and the phone lists no UPI apps.
+  ///
+  /// In en, this message translates to:
+  /// **'No UPI app found'**
+  String get settingsScanAppNone;
 
   /// Title of the scanner screen.
   ///
@@ -5403,6 +5535,964 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings › Accessibility › Touch › Back Tap, then pick the Scan to pay shortcut. Or set the Action button to Shortcuts › Scan to pay.'**
   String get guideIphoneBody;
+
+  /// Title of the Compare screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get compareTitle;
+
+  /// Compare tab: this month's days so far against the same days of last month.
+  ///
+  /// In en, this message translates to:
+  /// **'Month so far'**
+  String get compareTabMonthSoFar;
+
+  /// Compare tab: this month so far against all of last month.
+  ///
+  /// In en, this message translates to:
+  /// **'Full month'**
+  String get compareTabFullMonth;
+
+  /// Compare tab for the Premium periods.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get compareTabMore;
+
+  /// Compare period chip (Premium).
+  ///
+  /// In en, this message translates to:
+  /// **'3-month average'**
+  String get comparePeriodAverage3;
+
+  /// Compare period chip (Premium).
+  ///
+  /// In en, this message translates to:
+  /// **'6-month average'**
+  String get comparePeriodAverage6;
+
+  /// Compare period chip (Premium).
+  ///
+  /// In en, this message translates to:
+  /// **'Same month last year'**
+  String get comparePeriodLastYear;
+
+  /// Compare period chip (Premium): the user picks dates.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get comparePeriodCustom;
+
+  /// Title of the date range picker for a custom Compare period.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the dates'**
+  String get compareCustomHelp;
+
+  /// Title of the locked card on the More tab of Compare.
+  ///
+  /// In en, this message translates to:
+  /// **'More ways to compare are on Premium'**
+  String get compareLockedTitle;
+
+  /// Benefit line of the locked card on the More tab of Compare.
+  ///
+  /// In en, this message translates to:
+  /// **'Set this month against a 3 or 6-month average, the same month last year, or dates you pick.'**
+  String get compareLockedBenefit;
+
+  /// Free side of the comparison chips on the locked Compare card.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get compareChipFree;
+
+  /// Premium side of the comparison chips on the locked Compare card.
+  ///
+  /// In en, this message translates to:
+  /// **'Averages and dates'**
+  String get compareChipPremium;
+
+  /// Compare filter chip when no category is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get compareFilterCategories;
+
+  /// Compare filter chip when payees are not narrowed.
+  ///
+  /// In en, this message translates to:
+  /// **'People and shops'**
+  String get compareFilterPayee;
+
+  /// Compare filter chip when no bank is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'All banks'**
+  String get compareFilterBank;
+
+  /// Compare filter chip when the payment method is not narrowed.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI and cards'**
+  String get compareFilterMethod;
+
+  /// Compare filter chip when weekdays and weekends both count.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get compareFilterDay;
+
+  /// Compare filter chip when every time of day counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time'**
+  String get compareFilterTime;
+
+  /// Title of the category filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get compareSheetCategory;
+
+  /// Title of the payee filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid to'**
+  String get compareSheetPayee;
+
+  /// Title of the bank filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get compareSheetBank;
+
+  /// Title of the payment method filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid with'**
+  String get compareSheetMethod;
+
+  /// Title of the weekday or weekend filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get compareSheetDay;
+
+  /// Title of the time of day filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Time of day'**
+  String get compareSheetTime;
+
+  /// Filter choice: payments to people.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get comparePayeePeople;
+
+  /// Filter choice: payments to shops.
+  ///
+  /// In en, this message translates to:
+  /// **'Shops'**
+  String get comparePayeeShops;
+
+  /// Filter choice: Monday to Friday.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekdays'**
+  String get compareDayWeekdays;
+
+  /// Filter choice: Saturday and Sunday.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekends'**
+  String get compareDayWeekends;
+
+  /// Filter choice: time of day.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning, 6am to 12pm'**
+  String get compareTimeMorning;
+
+  /// Filter choice: time of day.
+  ///
+  /// In en, this message translates to:
+  /// **'Afternoon, 12pm to 6pm'**
+  String get compareTimeAfternoon;
+
+  /// Filter choice: time of day.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening, 6pm to 12am'**
+  String get compareTimeEvening;
+
+  /// Filter choice: time of day.
+  ///
+  /// In en, this message translates to:
+  /// **'Night, 12am to 6am'**
+  String get compareTimeNight;
+
+  /// Days of one month, for example 1–8 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{from}–{to} {month}'**
+  String compareRangeDays(String from, String to, String month);
+
+  /// Dates in two months, for example 28 Nov – 5 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} – {to}'**
+  String compareRangeAcross(String from, String to);
+
+  /// Label of this month's days so far, for example December so far.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} so far'**
+  String compareSoFar(String month);
+
+  /// Label of an average of several months.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}-month average'**
+  String compareAverageLabel(String count);
+
+  /// Under the change in the ring: what it is against.
+  ///
+  /// In en, this message translates to:
+  /// **'vs {then}'**
+  String compareRingVs(String then);
+
+  /// Shown in the ring when the earlier period has no spending.
+  ///
+  /// In en, this message translates to:
+  /// **'No earlier spending to compare'**
+  String get compareNoEarlier;
+
+  /// Spoken summary of the ring when spending went up.
+  ///
+  /// In en, this message translates to:
+  /// **'{now} now, {percent} percent more than {then} before'**
+  String compareRingUp(String now, String percent, String then);
+
+  /// Spoken summary of the ring when spending went down.
+  ///
+  /// In en, this message translates to:
+  /// **'{now} now, {percent} percent less than {then} before'**
+  String compareRingDown(String now, String percent, String then);
+
+  /// Spoken summary of the ring when spending is unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{now} now, the same as {then} before'**
+  String compareRingSame(String now, String then);
+
+  /// Spoken summary of the ring when the earlier period has no spending.
+  ///
+  /// In en, this message translates to:
+  /// **'{now} now, with nothing to compare against before'**
+  String compareRingNoThen(String now);
+
+  /// Heading of the daily dot columns.
+  ///
+  /// In en, this message translates to:
+  /// **'Day by day'**
+  String get compareDayTitle;
+
+  /// What one dot stands for in the daily columns.
+  ///
+  /// In en, this message translates to:
+  /// **'each dot {amount}'**
+  String compareDayDot(String amount);
+
+  /// Spoken label of the daily dot columns.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily spend, this period and the earlier one'**
+  String get compareDaySemantics;
+
+  /// Heading of the category rows.
+  ///
+  /// In en, this message translates to:
+  /// **'By category'**
+  String get compareCategoryTitle;
+
+  /// Change shown for a category with no spending in the earlier period.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get compareNew;
+
+  /// Amounts under a category row.
+  ///
+  /// In en, this message translates to:
+  /// **'{now} now · {then} before'**
+  String compareNowThen(String now, String then);
+
+  /// Spoken label of a category row.
+  ///
+  /// In en, this message translates to:
+  /// **'{category}, {change}, {now} now, {then} before'**
+  String compareRowSemantics(
+    String category,
+    String change,
+    String now,
+    String then,
+  );
+
+  /// Empty state of Compare.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to compare yet'**
+  String get compareEmptyTitle;
+
+  /// Empty state of Compare: why.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no spending in either period with these filters.'**
+  String get compareEmptyMessage;
+
+  /// Loading message of Compare.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparing your spending'**
+  String get compareLoading;
+
+  /// Save more screen: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Save more'**
+  String get saveTitle;
+
+  /// Save more: small label over the monthly amount.
+  ///
+  /// In en, this message translates to:
+  /// **'You could keep'**
+  String get saveHeroLabel;
+
+  /// Save more: after the monthly amount.
+  ///
+  /// In en, this message translates to:
+  /// **'/ month'**
+  String get saveHeroUnit;
+
+  /// Save more: screen-reader label of the dot-matrix amount.
+  ///
+  /// In en, this message translates to:
+  /// **'You could keep {amount} a month'**
+  String saveHeroSemantics(String amount);
+
+  /// Save more gauge: the savings rate now, under the rate with the tips.
+  ///
+  /// In en, this message translates to:
+  /// **'from {percent}%'**
+  String saveGaugeNow(int percent);
+
+  /// Save more gauge: screen-reader label.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings rate {now} percent now, {reach} percent with the changes'**
+  String saveGaugeSemantics(int now, int reach);
+
+  /// Save more: sentence beside the gauge.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month you kept {now}% of what you received. {count, plural, =1{One small change} other{{count} small changes}} from your own payments would take it to {reach}%.'**
+  String saveGaugeText(int now, int count, int reach);
+
+  /// Save more tip: button that lists the payments behind the tip.
+  ///
+  /// In en, this message translates to:
+  /// **'See the payments'**
+  String get saveSeePayments;
+
+  /// Save more tip: button that hides the tip for good.
+  ///
+  /// In en, this message translates to:
+  /// **'Not for me'**
+  String get saveNotForMe;
+
+  /// Save more: over the blurred Premium tips, their count and combined monthly amount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more tip} other{{count} more tips}} · {amount} a month'**
+  String saveLockedSummary(int count, String amount);
+
+  /// Save more: loading message.
+  ///
+  /// In en, this message translates to:
+  /// **'Working out your tips'**
+  String get saveLoading;
+
+  /// Save more: error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not work out your tips'**
+  String get saveErrorTitle;
+
+  /// Save more: error message.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong reading the data on this phone.'**
+  String get saveErrorMessage;
+
+  /// Save more: shown when there are no tips.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to suggest yet'**
+  String get saveEmptyTitle;
+
+  /// Save more: why there are no tips.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy looks for habits in four weeks of your payments. Tips show here once there is enough, and a tip you dismiss does not come back.'**
+  String get saveEmptyMessage;
+
+  /// Payments behind a tip: screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'The payments'**
+  String get savePaymentsTitle;
+
+  /// Payments behind a tip: shown when none of them is on this phone any more.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to show'**
+  String get savePaymentsEmptyTitle;
+
+  /// Payments behind a tip: why the list is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'These payments are no longer in your ledger.'**
+  String get savePaymentsEmptyMessage;
+
+  /// Save more tip: food delivery headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer food delivery orders'**
+  String get saveTipFoodTitle;
+
+  /// Save more tip: food delivery reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} orders in the last 4 weeks, {total} in all, about {each} each.'**
+  String saveTipFoodWhy(int count, String total, String each);
+
+  /// Save more tip: small payments headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Small payments add up'**
+  String get saveTipSmallTitle;
+
+  /// Save more tip: small payments reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} payments under ₹100 in the last 4 weeks, {total} in all.'**
+  String saveTipSmallWhy(int count, String total);
+
+  /// Save more tip: recurring payment headline; name is the payee.
+  ///
+  /// In en, this message translates to:
+  /// **'Is {name} still worth it?'**
+  String saveTipSubscriptionTitle(String name);
+
+  /// Save more tip: recurring payment reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} goes out each month, seen in {months, plural, =1{1 month} other{{months} months}}.'**
+  String saveTipSubscriptionWhy(String amount, int months);
+
+  /// Save more tip: weekend spend headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekends cost more than weekdays'**
+  String get saveTipWeekendTitle;
+
+  /// Save more tip: weekend spend reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekend} on weekends against {weekday} on weekdays in the last 4 weeks.'**
+  String saveTipWeekendWhy(String weekend, String weekday);
+
+  /// Save more tip: category above its average headline.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} is above your usual'**
+  String saveTipCategoryTitle(String category);
+
+  /// Save more tip: category above its average reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} payments, {total} in the last 4 weeks. Your usual is {average}.'**
+  String saveTipCategoryWhy(int count, String total, String average);
+
+  /// Save more tip: after-salary headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first week after salary is the heaviest'**
+  String get saveTipSalaryTitle;
+
+  /// Save more tip: after-salary reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Over your last {cycles, plural, =1{salary} other{{cycles} salaries}} the first week cost about {first} and a later week about {later}.'**
+  String saveTipSalaryWhy(int cycles, String first, String later);
+
+  /// Save more tip: cabs versus metro headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Cabs where the metro runs'**
+  String get saveTipCabsTitle;
+
+  /// Save more tip: cabs versus metro reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{cabCount} cab rides at about {cabFare} each, and {metroCount} metro trips at about {metroFare} each.'**
+  String saveTipCabsWhy(
+    int cabCount,
+    String cabFare,
+    int metroCount,
+    String metroFare,
+  );
+
+  /// Save more tip: late-night orders headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Late-night orders'**
+  String get saveTipLateTitle;
+
+  /// Save more tip: late-night orders reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} orders after 11 pm in the last 4 weeks, {total} in all.'**
+  String saveTipLateWhy(int count, String total);
+
+  /// Day 1 to a day of a month, such as 1–8 Nov. {month} is the short month name.
+  ///
+  /// In en, this message translates to:
+  /// **'{last, plural, =1{1 {month}} other{1–{last} {month}}}'**
+  String insightsDayRange(int last, String month);
+
+  /// Pace pill: spending so far is below the same days of last month. {range} is such as 1–8 Nov.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} less than {range}'**
+  String insightsPaceLess(String amount, String range);
+
+  /// Pace pill: spending so far is above the same days of last month.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} more than {range}'**
+  String insightsPaceMore(String amount, String range);
+
+  /// Pace pill: spending so far equals the same days of last month.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as {range}'**
+  String insightsPaceSame(String range);
+
+  /// Pace pill: last month's same days have no spending to compare with.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing spent in {range} to compare'**
+  String insightsPaceNone(String range);
+
+  /// Month-end forecast next to the pace pill.
+  ///
+  /// In en, this message translates to:
+  /// **'On pace for {amount}'**
+  String insightsPaceForecast(String amount);
+
+  /// Label above the biggest payees of the month on Insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Top spends this month'**
+  String get insightsTopSpendsTitle;
+
+  /// Title when there is no spending this month to rank.
+  ///
+  /// In en, this message translates to:
+  /// **'No spending yet'**
+  String get insightsTopSpendsEmptyTitle;
+
+  /// Reason shown with the empty top spends.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments you make this month will rank here.'**
+  String get insightsTopSpendsEmptyMessage;
+
+  /// Subtitle of a top spends row: category and number of payments.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} · {count, plural, =1{1 payment} other{{count} payments}}'**
+  String insightsTopSpendMeta(String category, int count);
+
+  /// Label of the Save more card on Insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Save more'**
+  String get insightsSaveEyebrow;
+
+  /// Save more card: what could be kept each month.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / month'**
+  String insightsSaveAmount(String amount);
+
+  /// Save more card: how many tips the amount comes from.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{you could keep, from 1 small change} other{you could keep, from {count} small changes}}'**
+  String insightsSaveFrom(int count);
+
+  /// Save more card title when no tip is open.
+  ///
+  /// In en, this message translates to:
+  /// **'No savings tips yet'**
+  String get insightsSaveEmptyTitle;
+
+  /// Save more card reason when no tip is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy needs about four weeks of payments to spot where you could save.'**
+  String get insightsSaveEmptyMessage;
+
+  /// Spoken label of the savings ring.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeping {rate}% of last month\'s income, could reach {reach}%'**
+  String insightsSaveRate(int rate, int reach);
+
+  /// Spoken label of the savings ring without a target.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeping {rate}% of last month\'s income'**
+  String insightsSaveRateOnly(int rate);
+
+  /// Title of the Compare tile on Insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get insightsCompareTile;
+
+  /// Compare tile: the change in spending against last month. {change} is such as −13%.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} vs same days of {month}'**
+  String insightsCompareChange(String change, String month);
+
+  /// Compare tile reason when last month's same days have no spending.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing spent on the same days of {month} to compare'**
+  String insightsCompareNone(String month);
+
+  /// Title of the Your habits tile on Insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Your habits'**
+  String get insightsHabitsTile;
+
+  /// Your habits tile subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When you spend'**
+  String get insightsHabitsSub;
+
+  /// Your habits tile subtitle with patterns waiting for an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'When you spend · {count} to confirm'**
+  String insightsHabitsSubConfirm(int count);
+
+  /// Your habits tile reason when the heatmap has no spend.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments to chart yet'**
+  String get insightsHabitsEmpty;
+
+  /// Spoken label of the habits tile badge.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to confirm'**
+  String insightsHabitsBadge(int count);
+
+  /// Your habits screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your habits'**
+  String get habitsTitle;
+
+  /// Your habits: loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking at your habits'**
+  String get habitsLoading;
+
+  /// Your habits: failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your habits'**
+  String get habitsErrorTitle;
+
+  /// Your habits: failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on this phone. Try again.'**
+  String get habitsErrorMessage;
+
+  /// Your habits: heatmap card heading.
+  ///
+  /// In en, this message translates to:
+  /// **'When you spend'**
+  String get habitsHeatTitle;
+
+  /// Your habits: the heatmap covers this month and the two before.
+  ///
+  /// In en, this message translates to:
+  /// **'last 3 months'**
+  String get habitsHeatRange;
+
+  /// Your habits: why the heatmap is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No spending in the last 3 months yet.'**
+  String get habitsHeatEmpty;
+
+  /// Heatmap axis label: first band.
+  ///
+  /// In en, this message translates to:
+  /// **'6 am'**
+  String get habitsAxisMorning;
+
+  /// Heatmap axis label.
+  ///
+  /// In en, this message translates to:
+  /// **'Noon'**
+  String get habitsAxisNoon;
+
+  /// Heatmap axis label.
+  ///
+  /// In en, this message translates to:
+  /// **'6 pm'**
+  String get habitsAxisEvening;
+
+  /// Heatmap axis label.
+  ///
+  /// In en, this message translates to:
+  /// **'12 am'**
+  String get habitsAxisMidnight;
+
+  /// Screen reader label of the heatmap.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending by weekday and time of day. Peak: {when}.'**
+  String habitsHeatSemantics(String when);
+
+  /// Your habits: the busiest weekday and hours, and the category that took most of it.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak: {when} · mostly {category}'**
+  String habitsPeak(String when, String category);
+
+  /// A weekday and an hour range, e.g. Friday 8-10pm.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {hours}'**
+  String habitsPeakWhen(String day, String hours);
+
+  /// Your habits: after-salary card heading.
+  ///
+  /// In en, this message translates to:
+  /// **'After salary day'**
+  String get habitsSalaryTitle;
+
+  /// Your habits: caption under the first-week percentage.
+  ///
+  /// In en, this message translates to:
+  /// **'of the month goes in the first week after salary'**
+  String get habitsSalaryShare;
+
+  /// Your habits: no salary found.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy hasn\'t spotted a regular salary yet.'**
+  String get habitsSalaryEmpty;
+
+  /// Screen reader label of the after-salary card.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} percent in the first week. {weeks}'**
+  String habitsSalarySemantics(int percent, String weeks);
+
+  /// Short name of week n after salary.
+  ///
+  /// In en, this message translates to:
+  /// **'W{n}'**
+  String habitsWeekLabel(int n);
+
+  /// Screen reader text for one week after salary.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {n} {amount}'**
+  String habitsWeekSemantics(int n, String amount);
+
+  /// Your habits: how many patterns wait for an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to confirm'**
+  String habitsPatternsConfirm(int count);
+
+  /// Your habits: link to every pattern.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get habitsPatternsViewAll;
+
+  /// Your habits: no pattern waits for an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs your OK right now.'**
+  String get habitsPatternsNone;
+
+  /// Screen reader label of the button that applies a pattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, {category}'**
+  String habitsYesLabel(String category);
+
+  /// Habit tile value: how often, e.g. 4× a week.
+  ///
+  /// In en, this message translates to:
+  /// **'{orders}× a week'**
+  String habitsPerWeek(String orders);
+
+  /// Habit tile note under the weekday with the most spend.
+  ///
+  /// In en, this message translates to:
+  /// **'Your biggest day: {percent}% of your spend'**
+  String habitsBiggestDayNote(int percent);
+
+  /// Habit tile note under the typical payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Half your payments are under this'**
+  String get habitsMedianNote;
+
+  /// Habit tile value: share of spend that goes to people.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String habitsPeopleValue(int percent);
+
+  /// Habit tile note under the share to people.
+  ///
+  /// In en, this message translates to:
+  /// **'Of your spend goes to people, not shops'**
+  String get habitsPeopleNote;
+
+  /// Type label of a received payment on a transaction row.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get txnTypeReceived;
+
+  /// Type label of a payment Fincy could not place.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this'**
+  String get txnTypeCheck;
+
+  /// Type label of a spend sorted by one of the user's patterns.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} · your pattern'**
+  String txnTypeSpendPattern(String category);
+
+  /// Type label of a spend the user typed in.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} · Added by you'**
+  String txnTypeSpendManual(String category);
+
+  /// Time or date after the type label on a transaction row.
+  ///
+  /// In en, this message translates to:
+  /// **'· {when}'**
+  String txnRowWhen(String when);
+
+  /// Spoken label of a transaction row, before its amount.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee}, {type}, {when}'**
+  String txnRowSemantics(String payee, String type, String when);
+
+  /// Chip on the week card: spending so far is lower than the same days last week.
+  ///
+  /// In en, this message translates to:
+  /// **'−{percent}% vs last week'**
+  String weekVsLess(int percent);
+
+  /// Chip on the week card: spending so far is higher than the same days last week.
+  ///
+  /// In en, this message translates to:
+  /// **'+{percent}% vs last week'**
+  String weekVsMore(int percent);
+
+  /// Chip on the week card: spending so far equals the same days last week.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as last week'**
+  String get weekVsSame;
+
+  /// Label of the dashed average line on the week chart.
+  ///
+  /// In en, this message translates to:
+  /// **'avg {amount}'**
+  String weekAverage(String amount);
+
+  /// Caption of the week card: the day with the most spending.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} was your biggest day'**
+  String weekPeak(String day);
+
+  /// Caption of the week card with the biggest payees of that day.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} was your biggest day · {payees}'**
+  String weekPeakWith(String day, String payees);
+
+  /// Two payees joined in the week card caption.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String weekPayeesTwo(String first, String second);
+
+  /// Spoken: the amount spent on a past day of the week.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {amount}'**
+  String weekDaySpent(String day, String amount);
+
+  /// Spoken: nothing was spent on a past day of the week.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} nothing'**
+  String weekDayNone(String day);
+
+  /// Spoken: the amount spent so far today.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {amount} so far'**
+  String weekDayTodaySpent(String day, String amount);
+
+  /// Spoken: nothing spent so far today.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} nothing so far'**
+  String weekDayTodayNone(String day);
 }
 
 class _AppLocalizationsDelegate

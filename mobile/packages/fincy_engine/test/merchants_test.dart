@@ -151,6 +151,13 @@ void main() {
     }
   });
 
+  test('well-known brands carry an opaque ARGB brand colour', () {
+    expect(dir.byId('swiggy')?.color, 0xFFFC8019);
+    expect(dir.byId('district_dining')?.color, isNull);
+    final root = jsonDecode(merchantsJson()) as Map<String, Object?>;
+    expect(root['version'], 2);
+  });
+
   group('fromJson rejects bad data', () {
     String directory(Map<String, Object?> patch) => jsonEncode({
       'merchants': [
@@ -163,6 +170,15 @@ void main() {
           ...patch,
         },
       ],
+    });
+
+    test('a colour that is not #RRGGBB', () {
+      for (final bad in <Object>['red', '#FFF', 12]) {
+        expect(
+          () => MerchantDirectory.fromJson(directory({'color': bad})),
+          throwsFormatException,
+        );
+      }
     });
 
     test('not JSON, wrong shape, unknown category, shared alias', () {

@@ -79,8 +79,10 @@ class _ShellPageState extends ConsumerState<ShellPage>
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final index = widget.navigationShell.currentIndex;
-    final recents = ref.watch(recentDebitsProvider);
-    final scanOn = ref.watch(scanToPayProvider);
+    // No payments listed until the ledger is settled and read.
+    final recents = ref.watch(recentDebitsProvider).value ?? const [];
+    final scanOn =
+        ref.watch(scanToPayAvailableProvider) && ref.watch(scanToPayProvider);
 
     return PopScope(
       canPop: !_open,

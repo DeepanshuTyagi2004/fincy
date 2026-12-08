@@ -2,6 +2,19 @@
 abstract final class Routes {
   static const home = '/home';
   static const insights = '/insights';
+  static const insightsPatterns = '/insights/patterns';
+  static const insightsCompare = '/insights/compare';
+
+  /// Save more: the monthly savings tips (#97, #99).
+  static const saveMore = '/insights/save';
+
+  /// The payments behind one Save more tip; `ids` is a comma list.
+  static const savePayments = '/insights/save/payments';
+  static String savePaymentsOf(List<int> ids) =>
+      '$savePayments?ids=${ids.join(',')}';
+  static const insightsHabits = '/insights/habits';
+
+  /// Insights sub-screens (the money coach, #98).
   static const budgets = '/budgets';
   static const splits = '/splits';
   static String txn(int id) => '/txn/$id';

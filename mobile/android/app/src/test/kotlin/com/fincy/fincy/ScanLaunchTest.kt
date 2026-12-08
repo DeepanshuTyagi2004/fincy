@@ -4,6 +4,7 @@ import com.fincy.fincy.scan.LaunchRouteStore
 import com.fincy.fincy.scan.ScanLaunch
 import com.fincy.fincy.scan.ScanWidgetLaunch
 import com.fincy.fincy.scan.TileLaunch
+import com.fincy.fincy.scan.UpiAppInfo
 import com.fincy.fincy.scan.UpiHandoff
 import com.fincy.fincy.scan.UpiLauncher
 import com.fincy.fincy.scan.UpiResolution
@@ -38,7 +39,16 @@ class ScanLaunchTest {
 
     private class FakeLauncher(private val resolution: UpiResolution, private val startResult: Boolean = true) : UpiLauncher {
         val started = mutableListOf<Pair<String, Boolean>>()
+        val startedIn = mutableListOf<Pair<String, String>>()
+        var installed = setOf<String>()
+        var listed = emptyList<UpiAppInfo>()
         override fun resolve(uri: String) = resolution
+        override fun startIn(uri: String, packageName: String): Boolean {
+            if (packageName !in installed) return false
+            startedIn += uri to packageName
+            return true
+        }
+        override fun apps() = listed
         override fun start(uri: String, chooser: Boolean): Boolean {
             started += uri to chooser
             return startResult
@@ -101,6 +111,49 @@ class ScanLaunchTest {
         val l = FakeLauncher(UpiResolution.APP)
         assertTrue(UpiHandoff(l).open("UPI://pay?pa=a@b"))
         assertEquals(listOf("UPI://pay?pa=a@b" to false), l.started)
+    }
+
+    @Test
+    fun `a chosen package gets the uri unchanged through setPackage, never the chooser`() {
+        val l = FakeLauncher(UpiResolution.SYSTEM_RESOLVER).apply { installed = setOf("com.a") }
+        assertTrue(UpiHandoff(l).open(uri, "com.a"))
+        assertEquals(listOf(uri to "com.a"), l.startedIn)
+        assertTrue(l.started.isEmpty())
+    }
+
+    @Test
+    fun `a chosen package that is gone reports false and does not fall back to the chooser`() {
+        val l = FakeLauncher(UpiResolution.APP)
+        assertFalse(UpiHandoff(l).open(uri, "com.gone"))
+        assertTrue(l.started.isEmpty())
+    }
+
+    @Test
+    fun `no package or a blank one keeps the chooser logic`() {
+        val l = FakeLauncher(UpiResolution.SYSTEM_RESOLVER)
+        assertTrue(UpiHandoff(l).open(uri, null))
+        assertTrue(UpiHandoff(l).open(uri, " "))
+        assertEquals(listOf(uri to true, uri to true), l.started)
+    }
+
+    @Test
+    fun `a chosen package still needs a upi uri`() {
+        val l = FakeLauncher(UpiResolution.APP).apply { installed = setOf("com.a") }
+        assertFalse(UpiHandoff(l).open("https://x", "com.a"))
+        assertTrue(l.startedIn.isEmpty())
+    }
+
+    @Test
+    fun `apps are distinct by package and sorted by label ignoring case`() {
+        val l = FakeLauncher(UpiResolution.APP).apply {
+            listed = listOf(
+                UpiAppInfo("p.z", "Zeta", byteArrayOf()),
+                UpiAppInfo("p.b", "bhim", byteArrayOf()),
+                UpiAppInfo("p.z", "Zeta again", byteArrayOf()),
+                UpiAppInfo("p.a", "Alpha", byteArrayOf()),
+            )
+        }
+        assertEquals(listOf("Alpha", "bhim", "Zeta"), UpiHandoff(l).apps().map { it.label })
     }
 
     @Test

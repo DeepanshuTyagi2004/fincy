@@ -11,6 +11,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/satellite.dart';
 import '../../widgets/screen_header.dart';
+import '../transaction/entry_display.dart';
 import '../transaction/pattern_label.dart';
 import 'inbox_store.dart';
 
@@ -172,7 +173,8 @@ class _InboxRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final amount = item.amount;
-    final payee = item.payee ?? l10n.unknownPayee;
+    final label = item.label;
+    final payee = label == null ? '' : payeeLabelString(label, l10n);
     final pattern = item.pattern;
     final title = switch (item.kind) {
       InboxKind.payment =>

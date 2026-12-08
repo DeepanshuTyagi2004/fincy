@@ -17,6 +17,7 @@ typedef MonthTotals = ({int year, int month, Paise spend, Paise income});
 final trendsProvider = FutureProvider<List<MonthTotals>>((ref) async {
   final ist = istNow(ref.watch(nowProvider));
   ref.watch(ledgerProvider);
+  ref.watch(settledProvider);
   final engine = ref.watch(engineProvider);
   final months = [
     for (var back = PremiumTokens.months - 1; back >= 0; back--)
@@ -41,6 +42,7 @@ final trendsProvider = FutureProvider<List<MonthTotals>>((ref) async {
 /// the ledger changes.
 final recurringProvider = FutureProvider<List<RecurringPayment>>((ref) {
   ref.watch(ledgerProvider);
+  ref.watch(settledProvider);
   return ref.watch(engineProvider).recurring();
 });
 

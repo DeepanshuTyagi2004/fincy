@@ -76,3 +76,38 @@ abstract final class FlightTokens {
   static const Duration duration = FincyDurations.l;
   static const Curve curve = FincyCurves.emphasized;
 }
+
+/// Compare screen (docs/design/insights/compare.html): two dot rings around
+/// the change, day-by-day dot columns and category dot meters.
+abstract final class CompareTokens {
+  /// Outer ring (this period, lit to its share of the earlier one) and inner
+  /// ring (the earlier period, full), radius and dot count.
+  static const double outerRadius = 118;
+  static const int outerDots = 84;
+  static const double innerRadius = 100;
+  static const int innerDots = 70;
+
+  /// The change as dot digits.
+  static const double percentStep = 6;
+  static const double percentRadius = 2.3;
+  static const double percentMaxWidth = 150;
+
+  /// Day-by-day columns: rows of dots, dot pitch and radius, least column
+  /// width (more days than fit scroll sideways).
+  static const int dayRows = 8;
+  static const double dayStep = 9;
+  static const double dayRadius = 3;
+  static const double dayColumnMin = 28;
+
+  /// Category meter: dots across, radius, and the painted height.
+  static const int meterDots = 20;
+  static const double meterRadius = 3;
+  static const double meterHeight = 8;
+
+  /// Least height of a category row, and the legend dot under the ring.
+  static const double rowMinHeight = 64;
+  static const double legendDot = 8;
+
+  /// Years the custom range picker reaches back.
+  static const int pickerYears = 5;
+}

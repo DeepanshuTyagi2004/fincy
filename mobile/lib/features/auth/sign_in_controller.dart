@@ -277,7 +277,7 @@ class SignInController extends Notifier<SignInState> {
           );
     } on ApiException catch (e) {
       _fail(
-        e.isNetwork
+        e.noAnswer
             ? SignInFailureKind.network
             : e.status == 429
             ? SignInFailureKind.tooManyAttempts

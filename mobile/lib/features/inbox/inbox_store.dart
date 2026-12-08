@@ -16,7 +16,7 @@ class InboxItem {
     required this.kind,
     required this.at,
     this.read = false,
-    this.payee,
+    this.label,
     this.amount,
     this.received = false,
     this.title,
@@ -31,9 +31,9 @@ class InboxItem {
   final DateTime at;
   final bool read;
 
-  /// Payment only: the payee (null when unknown), the amount, and whether
+  /// Payment only: the payee label, the amount, and whether
   /// money came in.
-  final String? payee;
+  final PayeeLabel? label;
   final Paise? amount;
   final bool received;
 
@@ -49,7 +49,7 @@ class InboxItem {
     kind: kind,
     at: at,
     read: true,
-    payee: payee,
+    label: label,
     amount: amount,
     received: received,
     title: title,
@@ -80,7 +80,7 @@ class InboxNotifier extends Notifier<List<InboxItem>> {
         _insert(
           InboxKind.payment,
           e.occurredAt,
-          payee: e.counterparty ?? e.upiId,
+          label: e.payeeLabel,
           amount: e.amount,
           received: e.direction == Direction.credit,
         );
@@ -107,7 +107,7 @@ class InboxNotifier extends Notifier<List<InboxItem>> {
   void _insert(
     InboxKind kind,
     DateTime at, {
-    String? payee,
+    PayeeLabel? label,
     Paise? amount,
     bool received = false,
     String? title,
@@ -120,7 +120,7 @@ class InboxNotifier extends Notifier<List<InboxItem>> {
       id: ++_lastId,
       kind: kind,
       at: at,
-      payee: payee,
+      label: label,
       amount: amount,
       received: received,
       title: title,

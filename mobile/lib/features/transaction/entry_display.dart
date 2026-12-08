@@ -6,14 +6,69 @@ import '../../app/format.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'pattern_label.dart';
 
+/// What a transaction is, as a row shows it (#101).
+enum TxnKind { spend, received, selfTransfer, cardBill, check }
+
+/// The words for a [PayeeLabel], from the app's own strings.
+String payeeLabelString(PayeeLabel label, AppLocalizations l10n) {
+  final name = label.name ?? '';
+  return switch (label.kind) {
+    PayeeLabelKind.payee => name,
+    PayeeLabelKind.transferFrom =>
+      label.last4 == null
+          ? l10n.payeeFromAccountNoDigits(name)
+          : l10n.payeeFromAccount(name, label.last4!),
+    PayeeLabelKind.transferTo =>
+      label.last4 == null
+          ? l10n.payeeToAccountNoDigits(name)
+          : l10n.payeeToAccount(name, label.last4!),
+    PayeeLabelKind.cardBill => l10n.payeeCardBill(name),
+    PayeeLabelKind.manual => l10n.txnSourceManual,
+    PayeeLabelKind.method => switch (label.method) {
+      PaymentMethod.upi => l10n.payeeMethodUpi(name),
+      PaymentMethod.card => l10n.payeeMethodCard(name),
+      _ => l10n.payeeMethodOther(name),
+    },
+  };
+}
+
 /// How a ledger entry reads on screen, shared by the Home list and the
 /// transaction detail.
 extension EntryDisplay on LedgerEntry {
   /// The payee as the bank wrote it, or null when it named none.
   String? get payee => counterparty ?? upiId;
 
-  /// The payee, or the placeholder.
-  String payeeName(AppLocalizations l10n) => payee ?? l10n.unknownPayee;
+  /// What the row calls its payee (#102): the payee, the transfer pair, the
+  /// card bill, else the method and bank. Never "Unknown payee".
+  String payeeLabelText(AppLocalizations l10n) =>
+      payeeLabelString(payeeLabel, l10n);
+
+  /// The row's type (#101): decides its colour, tile and amount.
+  TxnKind get txnKind => switch (ledgerClass) {
+    LedgerClass.spend => TxnKind.spend,
+    LedgerClass.income => TxnKind.received,
+    LedgerClass.needsReview => TxnKind.check,
+    LedgerClass.transfer =>
+      transfer == TransferKind.cardBill
+          ? TxnKind.cardBill
+          : TxnKind.selfTransfer,
+  };
+
+  /// The coloured word on a row: the category for a spend, else the type.
+  String typeLabel(AppLocalizations l10n) {
+    final name = categoryLabel(l10n, category);
+    return switch (txnKind) {
+      TxnKind.spend =>
+        this.patternId != null
+            ? l10n.txnTypeSpendPattern(name)
+            : isManual
+            ? l10n.txnTypeSpendManual(name)
+            : name,
+      TxnKind.received => l10n.txnTypeReceived,
+      TxnKind.selfTransfer || TxnKind.cardBill => transferLabel(l10n),
+      TxnKind.check => l10n.txnTypeCheck,
+    };
+  }
 
   AmountSign get sign => switch (ledgerClass) {
     LedgerClass.spend => AmountSign.spend,

@@ -7,6 +7,7 @@ import 'package:image_picker_android/image_picker_android.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../app/theme/scan_tokens.dart';
 import 'scan_camera.dart';
 
 /// [ScanCamera] over the `mobile_scanner` plugin (CameraX and the bundled
@@ -19,11 +20,24 @@ class MobileScannerCamera implements ScanCamera {
   MobileScannerCamera()
     : _controller = MobileScannerController(
         formats: const [BarcodeFormat.qrCode],
+        // Every frame is read (the app debounces repeats): the first frame
+        // that holds the code scans it. `normal` would wait 250 ms between
+        // reads.
+        detectionSpeed: DetectionSpeed.unrestricted,
+        // 720p holds a QR in plenty of detail and decodes faster than the
+        // plugin's default; no frame is returned with the code.
+        cameraResolution: ScanLook.resolution,
+        // Android: zooms in on a code that is too far away to read.
+        autoZoom: true,
       ) {
     _controller.addListener(_syncTorch);
   }
 
   final MobileScannerController _controller;
+
+  /// The plugin controller, for tests to check how it is tuned.
+  @visibleForTesting
+  MobileScannerController get controller => _controller;
   final ValueNotifier<bool> _torch = ValueNotifier(false);
 
   void _syncTorch() =>
@@ -85,11 +99,15 @@ class MobileScannerCamera implements ScanCamera {
 
   @override
   Widget preview({
+    required WidgetBuilder overlay,
     required WidgetBuilder loading,
     required WidgetBuilder denied,
     required WidgetBuilder failed,
   }) => MobileScanner(
     controller: _controller,
+    // No `scanWindow`: a code anywhere in the picture scans. The frame the
+    // overlay draws is only an aim.
+    overlayBuilder: (context, _) => overlay(context),
     placeholderBuilder: loading,
     errorBuilder: (context, error) =>
         error.errorCode == MobileScannerErrorCode.permissionDenied

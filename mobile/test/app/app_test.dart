@@ -66,6 +66,7 @@ void main() {
   }) async {
     final app = (await tester.runAsync(
       () => startApp(
+        overrides: [settledProvider.overrideWith((ref) => Stream.value(true))],
         keys: keys,
         dataDir: () async => dir,
         bundleJson: () async => bundleJson,
@@ -89,7 +90,13 @@ void main() {
     ).read(engineProvider);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
-    await tester.runAsync(engine.close);
+    // Drift's close waits for any query the disposed screens left on the
+    // test's fake clock, which can no longer advance here; cap the wait so a
+    // leftover query cannot hang the run (COMMON_FOOTSHOTS.md).
+    await tester.runAsync(
+      () =>
+          engine.close().timeout(const Duration(seconds: 2), onTimeout: () {}),
+    );
   }
 
   testWidgets('no session starts on sign-in, even with a finished first run', (
@@ -151,15 +158,13 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('a cold start from a scan entry opens the scan route, '
-      'never Home, and ignores a failing host', (tester) async {
+  testWidgets('a cold start from a scan entry lands on Home while Scan to pay '
+      'is off, and ignores a failing host', (tester) async {
     await _signIn(keys);
     await markOnboarded(keys);
-    // Off, so the route shows its page instead of starting a camera.
-    keys.values['scan_to_pay'] = [0];
     await run(tester, host: _denied()..launchRoute = '/scan');
-    expect(find.text('Scan to pay is off'), findsOneWidget);
-    expect(find.byType(HomePage), findsNothing);
+    expect(find.byType(HomePage), findsOneWidget);
+    expect(find.text('Scan to pay is off'), findsNothing);
     await _importSettles(tester);
     await finish(tester);
 
@@ -169,15 +174,14 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('a cold start from a scan entry opens the scan route '
-      'behind the app lock', (tester) async {
+  testWidgets('a cold start from a scan entry lands on the lock behind the '
+      'app lock while Scan to pay is off', (tester) async {
     await _signIn(keys);
     await markOnboarded(keys);
     keys.values['app_lock'] = [1];
-    keys.values['scan_to_pay'] = [0];
     await run(tester, lock: _Denies(), host: _denied()..launchRoute = '/scan');
-    expect(find.text('Scan to pay is off'), findsOneWidget);
-    expect(find.byType(LockPage), findsNothing);
+    expect(find.byType(LockPage), findsOneWidget);
+    expect(find.byType(HomePage), findsNothing);
     await _importSettles(tester);
     await finish(tester);
   });
@@ -225,6 +229,7 @@ void main() {
 
   group('startup failure', () {
     Future<Widget> startWith(KeyStore store) => startApp(
+      overrides: [settledProvider.overrideWith((ref) => Stream.value(true))],
       keys: store,
       dataDir: () async => dir,
       bundleJson: () async => bundleJson,

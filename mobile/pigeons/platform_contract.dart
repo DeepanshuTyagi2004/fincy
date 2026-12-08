@@ -51,8 +51,35 @@ class InboxPageMsg {
   int? highestId;
 }
 
+/// One inbox message read on demand to show the user. Carries text: wrap in
+/// `RawText` on arrival, show it, never store or send it. [found] is false
+/// (and the text null) when the message is gone, the id now holds a different
+/// message, or the SMS permission is missing. Always false on iOS.
+class SmsBodyMsg {
+  SmsBodyMsg({this.body, this.sender, required this.found});
+
+  String? body;
+  String? sender;
+  bool found;
+}
+
 /// Result of handing a `upi://pay` URI to the phone's UPI apps.
 enum OpenUpiResultMsg { opened, noUpiApp }
+
+/// A UPI app installed on the phone that can open `upi://pay`.
+class UpiAppMsg {
+  UpiAppMsg({
+    required this.packageName,
+    required this.label,
+    required this.icon,
+  });
+
+  String packageName;
+  String label;
+
+  /// PNG, about 96 px square.
+  Uint8List icon;
+}
 
 @HostApi()
 abstract class FincyHostApi {
@@ -76,10 +103,21 @@ abstract class FincyHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   InboxPageMsg inboxPageAfter(int afterId, int limit);
 
+  /// Android: the inbox message with `_id` [inboxId], only if its date is
+  /// within 1 s of [receivedAtMillis] (Android reuses ids, #59). Display only.
+  /// iOS: not found.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  SmsBodyMsg readSmsBody(int inboxId, int receivedAtMillis);
+
+  /// The UPI apps that can open `upi://pay`, sorted by label. Android only;
+  /// iOS cannot list apps and answers an empty list.
+  List<UpiAppMsg> listUpiApps();
+
   /// Opens [uri] (a `upi://pay?...` string, passed on unchanged) in a UPI app.
-  /// Android: the system chooser unless the user has a default app. iOS:
-  /// `UIApplication.open`. `noUpiApp` when nothing on the phone handles it.
-  OpenUpiResultMsg openUpiPayment(String uri);
+  /// Android: in [packageName] when given, else the system chooser unless the
+  /// user has a default app. iOS: `UIApplication.open`, [packageName] ignored.
+  /// `noUpiApp` when nothing (or that package) on the phone handles it.
+  OpenUpiResultMsg openUpiPayment(String uri, String? packageName);
 
   /// `/scan` once when the app was opened from the Quick Settings tile,
   /// the home-screen widget, the app shortcut or the iOS App Intent;

@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Opens a URL in another app; false when none handles it. The platform
@@ -7,3 +8,7 @@ typedef UrlOpener = Future<bool> Function(Uri uri);
 /// The real [UrlOpener]: hands the URL to the app that handles it.
 Future<bool> openExternally(Uri uri) =>
     launchUrl(uri, mode: LaunchMode.externalApplication);
+
+/// Opens a link outside Fincy (the privacy policy, a support mail). Tests
+/// override it: nothing real opens in a test.
+final urlOpenerProvider = Provider<UrlOpener>((ref) => openExternally);

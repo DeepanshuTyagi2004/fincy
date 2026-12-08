@@ -37,7 +37,7 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] **Registry privacy:** the stored key is the pepper HMAC, never the client hash; reads and writes need opt-in; a result needs 5 or more distinct opted-in voters; nothing below that threshold leaks a count.
 - [ ] **Account deletion:** a new table or column that holds user data is added to `cleanupDeletedAccount` and to the deletion table in `SECURITY.md` §6 (deleted, anonymised or kept, with the reason); background jobs skip deleted users.
 - [ ] **Offline premium:** grace is judged against the backend-raised high-water time, the token `sub` must match the signed-in user, and sign-out clears the cache.
-- [ ] **App lock:** the lock covers cold start, sign-in, 60 s in the background and a set-back clock; a phone that cannot check stays locked; export and delete set `lockSuspendedProvider`.
+- [ ] **App lock:** the lock covers cold start, sign-in, 60 s in the background and a set-back clock; a phone that cannot check stays locked.
 
 ## Ingestion and parsing
 - [ ] New or changed templates have regression fixtures, both positive and negative.
@@ -54,12 +54,14 @@ Use this list for every change. Not every item applies to every change. Skip the
 - [ ] **Pattern or transfer detector:** pure and deterministic; covered by two synthetic users (one it must fire for, one it must not); a pattern's decision stays in `pattern_candidates`; account digits compared by suffix; the user's decision beats the rule.
 - [ ] Engine behaviour changes were checked against the full app suite as well as the engine suite.
 
-## Scan to pay (`GOOGLE_PLAY_COMPLIANCE.md` §3.2, `SECURITY.md` §8)
+## Scan to pay (`GOOGLE_PLAY_COMPLIANCE.md` §3.2, `SECURITY.md` §8): only when re-enabled
+Scan to pay is switched off (#92, #94). Check the items below only if you turn it on again. While it is off, check that no scan entry point is reachable and that the merged release manifest has no `CAMERA`, camera `uses-feature`, `ScanWidgetProvider`, `ScanTileService` or `android.app.shortcuts`.
 - [ ] **Lock path:** the scan route is the only route open while locked, shows no financial data, and every way out while locked lands on `/lock` (never Home).
 - [ ] **QR parsing:** tampered QRs are rejected (repeated keys, odd key names, a fragment, control characters, userinfo, bad or missing CRC or TLV length); a scanned UPI URI is forwarded as scanned and a Bharat QR is converted to a `upi://pay` URI from its parsed fields; the payee name is never taken from anything but the parsed QR.
 - [ ] **Hand-off:** only `upi://` leaves the app, guarded on the native side (Android and iOS), not only in Dart.
 - [ ] **Permissions:** `CAMERA` asked the first time the scanner opens, never at onboarding; `uses-feature camera required=false`; no storage or media permission added; gallery goes through the Android system photo picker (`useAndroidPhotoPicker` set), and the picked copy is deleted right after it is read.
 - [ ] **Entry points:** no launcher `activity-alias` and no second launcher icon (#90); the widget receiver is `exported=false` and its `PendingIntent` is immutable and explicit; the shortcut keeps id `scan_to_pay` and targets `MainActivity` with `fincy://scan`.
+- [ ] **Default UPI app (#91):** the saved app opens directly with the scanned URI unchanged; a saved app that is uninstalled or refuses asks again (never silently falls to the chooser); an empty app list (iOS) falls back to the system hand-off; only the `upi` scheme is handed over; Settings › Scan to pay › Default UPI app shows the app or "Ask on first scan".
 - [ ] **Privacy:** no image is stored (the picked gallery copy is deleted right after reading), logged or sent (the ML Kit SDK sends diagnostics only, declared in the Data safety form and the privacy page); `scan_intents` stays on the phone and is covered by the retention rule and `wipe()`.
 
 ## Android and platform

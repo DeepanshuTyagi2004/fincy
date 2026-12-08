@@ -22,6 +22,8 @@ class AmountText extends StatelessWidget {
     this.size = AmountSize.medium,
     this.alignment = AlignmentDirectional.centerEnd,
     this.peekable = false,
+    this.color,
+    this.prefix = '',
   });
 
   final Paise amount;
@@ -37,6 +39,13 @@ class AmountText extends StatelessWidget {
   /// While Home hides amounts ([AmountMask]), a tap shows this one for
   /// [peekDuration]. Set on the Home hero only.
   final bool peekable;
+
+  /// Overrides the colour the [sign] picks, for a type colour such as a card
+  /// bill's amber.
+  final Color? color;
+
+  /// Printed before the amount, such as the transfer arrow.
+  final String prefix;
 
   TextStyle _style(TextTheme t) => switch (size) {
     AmountSize.small => t.titleSmall!,
@@ -55,9 +64,12 @@ class AmountText extends StatelessWidget {
     final masked = AmountMask.of(context);
     final text = masked
         ? maskedAmount
-        : formatRupees(amount, paise: paise, sign: sign);
+        : '$prefix${formatRupees(amount, paise: paise, sign: sign)}';
 
-    final spoken = text.replaceFirst('₹', '').replaceFirst(RegExp('^[−+]'), '');
+    final spoken = text
+        .replaceFirst('₹', '')
+        .replaceFirst(RegExp('^[−+]|^${RegExp.escape(prefix)}'), '')
+        .trim();
     final label = masked
         ? l10n.amountHiddenLabel
         : text.startsWith('−')
@@ -71,15 +83,16 @@ class AmountText extends StatelessWidget {
     final whole = showPaise
         ? text.substring(0, text.length - fraction.length)
         : text;
-    final color = switch (sign) {
-      AmountSign.spend => colors.spend,
-      AmountSign.income => colors.income,
-      AmountSign.none => colors.text,
-    };
-    final style = _style(Theme.of(context).textTheme).copyWith(
-      color: color,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
+    final tone =
+        color ??
+        switch (sign) {
+          AmountSign.spend => colors.spend,
+          AmountSign.income => colors.income,
+          AmountSign.none => colors.text,
+        };
+    final style = _style(
+      Theme.of(context).textTheme,
+    ).copyWith(color: tone, fontFeatures: const [FontFeature.tabularFigures()]);
 
     return Semantics(
       label: label,

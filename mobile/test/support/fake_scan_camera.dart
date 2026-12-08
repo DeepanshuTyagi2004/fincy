@@ -46,12 +46,19 @@ class FakeScanCamera implements ScanCamera {
 
   @override
   Widget preview({
+    required WidgetBuilder overlay,
     required WidgetBuilder loading,
     required WidgetBuilder denied,
     required WidgetBuilder failed,
   }) => Builder(
     builder: (context) => switch (view) {
-      FakeView.ready => const SizedBox.expand(key: ValueKey('preview')),
+      FakeView.ready => Stack(
+        fit: StackFit.expand,
+        children: [
+          const SizedBox.expand(key: ValueKey('preview')),
+          overlay(context),
+        ],
+      ),
       FakeView.loading => loading(context),
       FakeView.denied => denied(context),
       FakeView.failed => failed(context),

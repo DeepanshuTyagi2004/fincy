@@ -557,6 +557,7 @@ void main() {
         tester,
         engine,
         reducedMotion: true,
+        size: _tall,
         initialLocation: '/transactions',
         overrides: [ledgerOf(_entries), _premium],
       );

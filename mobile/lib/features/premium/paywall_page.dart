@@ -45,7 +45,8 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
     final colors = context.fincyColors;
     final state = ref.watch(purchaseControllerProvider);
     final controller = ref.read(purchaseControllerProvider.notifier);
-    final premium = ref.watch(entitlementProvider).premium;
+    final ent = ref.watch(entitlementProvider);
+    final premium = ent.premium;
 
     final features = [
       l10n.paywallFeatureHistory,
@@ -55,17 +56,19 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
       l10n.paywallFeatureSplits,
     ];
     final message = switch (state.progress) {
-      PurchaseProgress.idle => null,
+      PurchaseProgress.idle => ent.unconfirmed ? l10n.paywallUnconfirmed : null,
       PurchaseProgress.pending => l10n.paywallPending,
       PurchaseProgress.verifying => l10n.paywallVerifying,
       PurchaseProgress.success => l10n.paywallSuccess,
       PurchaseProgress.cancelled => l10n.paywallCancelled,
       PurchaseProgress.error => l10n.paywallError,
+      PurchaseProgress.offline => l10n.paywallOffline,
       PurchaseProgress.owned => l10n.paywallOwned,
       PurchaseProgress.accountLinkMissing => l10n.paywallAccountLinkMissing,
     };
     final failed =
         state.progress == PurchaseProgress.error ||
+        state.progress == PurchaseProgress.offline ||
         state.progress == PurchaseProgress.owned ||
         state.progress == PurchaseProgress.accountLinkMissing;
 

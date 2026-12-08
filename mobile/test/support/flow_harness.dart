@@ -223,6 +223,7 @@ Future<FlowApp> pumpFlow(
     overrides: [
       initialAuthStateProvider.overrideWithValue(initial),
       engineProvider.overrideWithValue(ledger),
+      settledProvider.overrideWith((ref) => Stream.value(true)),
       keyStoreProvider.overrideWithValue(keys),
       apiClientProvider.overrideWithValue(harness.client),
       hostApiProvider.overrideWithValue(fakeHost),

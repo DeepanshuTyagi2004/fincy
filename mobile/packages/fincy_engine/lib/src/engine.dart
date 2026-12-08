@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -8,9 +9,13 @@ import 'classify/classifier.dart';
 import 'classify/merchants.dart';
 import 'classify/transfers.dart';
 import 'domain/money.dart';
+import 'domain/payee_label.dart';
 import 'domain/time.dart';
 import 'domain/transaction.dart';
 import 'ingest/incoming_sms.dart';
+import 'insights/period.dart';
+import 'insights/salary.dart';
+import 'insights/tips.dart';
 import 'parse/banks.dart';
 import 'parse/bundle.dart';
 import 'parse/gate_policy.dart';
@@ -45,6 +50,14 @@ final class IngestReport {
   final int unknown;
 }
 
+/// The identity of one inbox message: its `_id` and received time (#59).
+final class SourceSmsRef {
+  const SourceSmsRef({required this.inboxId, required this.receivedAt});
+
+  final int inboxId;
+  final DateTime receivedAt;
+}
+
 final class LedgerEntry {
   const LedgerEntry({
     required this.id,
@@ -60,8 +73,11 @@ final class LedgerEntry {
     this.category = rules_.defaultCategory,
     this.categorySource = CategorySource.none,
     this.merchantName,
+    this.merchantId,
+    this.merchantColor,
     this.patternId,
     this.transfer,
+    this.transferPeer,
     this.unsure = false,
     this.looksRightConfirmed = false,
     this.excluded = false,
@@ -89,11 +105,42 @@ final class LedgerEntry {
   /// Display name of the matched merchant, if any.
   final String? merchantName;
 
+  /// Directory id of the matched merchant; keys its bundled logo.
+  final String? merchantId;
+
+  /// The matched merchant's brand colour as opaque ARGB, if it has one.
+  final int? merchantColor;
+
   /// The confirmed pattern that chose [category], if any.
   final String? patternId;
 
   /// Why the row is a transfer; null for other rows.
   final TransferKind? transfer;
+
+  /// The other leg of a self-transfer pair, for the row's label.
+  final TransferPeer? transferPeer;
+
+  /// What the row calls its payee, per #102: the counterparty, else the
+  /// transfer pair, else the card bill, else the method and bank.
+  PayeeLabel get payeeLabel {
+    final payee = counterparty ?? upiId;
+    if (payee != null) return PayeeLabel(PayeeLabelKind.payee, name: payee);
+    final peer = transferPeer;
+    if (peer != null) {
+      return PayeeLabel(
+        direction == Direction.credit
+            ? PayeeLabelKind.transferFrom
+            : PayeeLabelKind.transferTo,
+        name: peer.bank,
+        last4: peer.last4,
+      );
+    }
+    if (transfer == TransferKind.cardBill) {
+      return PayeeLabel(PayeeLabelKind.cardBill, name: bank);
+    }
+    if (bank == manualBank) return const PayeeLabel(PayeeLabelKind.manual);
+    return PayeeLabel(PayeeLabelKind.method, name: bank, method: method);
+  }
 
   /// Read by the generic fallback and not yet confirmed by the user.
   final bool unsure;
@@ -111,6 +158,7 @@ final class MonthSummary {
     required this.income,
     required this.needsReview,
     this.unsure = 0,
+    this.settled = true,
   });
 
   final Paise spend;
@@ -120,6 +168,11 @@ final class MonthSummary {
   /// Spend and income rows this month that Fincy guessed and the user has not
   /// confirmed. A guess still held in review is in [needsReview] only.
   final int unsure;
+
+  /// False while a history run is in progress or a transaction has no
+  /// classification row. Until then [spend] and [income] count some rows at
+  /// their raw class and are not the real totals.
+  final bool settled;
 }
 
 /// The one entry point the app uses: SMS in, ledger out.
@@ -265,6 +318,51 @@ final class FincyEngine {
 
   bool _historyRunning = false;
 
+  /// Pings when a history run starts or ends, so [watchSettled] re-reads.
+  final _runChanges = StreamController<void>.broadcast(sync: true);
+
+  void _ping() {
+    if (!_runChanges.isClosed) _runChanges.add(null);
+  }
+
+  /// True when no history run is in progress and every transaction has a
+  /// classification row, so totals read now are the real ones.
+  Future<bool> isSettled() async =>
+      !_historyRunning && !await _db.hasUnclassified();
+
+  /// [isSettled] now, and again on every run start or end and ledger change.
+  /// Distinct values only.
+  Stream<bool> watchSettled() {
+    late StreamController<bool> out;
+    StreamSubscription<void>? runs;
+    StreamSubscription<void>? ledger;
+    var reading = Future<void>.value();
+    void read(Object? _) {
+      // Reads queue, so values come out in the order the changes happened.
+      reading = reading.then((_) async {
+        if (!out.isClosed) out.add(await isSettled());
+      });
+    }
+
+    out = StreamController<bool>(
+      onListen: () {
+        runs = _runChanges.stream.listen(read);
+        ledger = _db
+            .customSelect(
+              'SELECT 1',
+              readsFrom: {_db.transactions, _db.txnClassification},
+            )
+            .watch()
+            .listen(read);
+      },
+      onCancel: () async {
+        await runs?.cancel();
+        await ledger?.cancel();
+      },
+    );
+    return out.stream.distinct();
+  }
+
   /// At most one history run per engine. The flag is taken when the stream is
   /// listened to and cleared on completion, error and cancellation.
   Stream<ImportProgress> _singleFlight(
@@ -272,11 +370,17 @@ final class FincyEngine {
   ) async* {
     if (_historyRunning) throw StateError('history import already running');
     _historyRunning = true;
+    _ping();
+    var finished = false;
     try {
       await _ensureClassified();
       yield* start();
+      finished = true;
     } finally {
       _historyRunning = false;
+      // A run that did not finish may have failed its own classify: look again.
+      if (!finished) _classifiedChecked = false;
+      _ping();
     }
   }
 
@@ -290,6 +394,19 @@ final class FincyEngine {
   };
 
   Future<ImportState> importState() => readImportState(_db);
+
+  /// Where to find the SMS behind [txnId] in the phone's inbox, or null when
+  /// it has none. Only the id and time are kept, never the text (#6, #59).
+  Future<SourceSmsRef?> sourceSmsOf(int txnId) async {
+    final event = await _db.inboxEventOf(txnId);
+    return event == null
+        ? null
+        : SourceSmsRef(
+            inboxId: event.inboxId!,
+            // Drift reads DateTime columns back in local time.
+            receivedAt: event.receivedAt.toUtc(),
+          );
+  }
 
   /// Every transaction, newest first. Emits again whenever the ledger changes.
   Stream<List<LedgerEntry>> watchLedger() {
@@ -327,6 +444,7 @@ final class FincyEngine {
             final byTime = b.$1.occurredAt.compareTo(a.$1.occurredAt);
             return byTime != 0 ? byTime : b.$1.id.compareTo(a.$1.id);
           });
+          final byId = {for (final (txn, _) in rows) txn.id: txn};
           return [
             for (final (txn, cls) in rows)
               _entryOf(
@@ -337,6 +455,9 @@ final class FincyEngine {
                 looksRight: confirmed.contains(txn.id),
                 excluded: excluded.contains(txn.id),
                 scan: scans[txn.id],
+                linked: cls?.transferKind == TransferKind.pair.name
+                    ? byId[cls!.linkedTxnId]
+                    : null,
               ),
           ];
         });
@@ -354,6 +475,44 @@ final class FincyEngine {
       budgets_.budgetUsage(_db, year, month);
 
   Future<List<RecurringPayment>> recurring() => detectRecurring(_db);
+
+  /// Regular salary credits with the four weeks of spend after each. A cycle
+  /// is listed only once its four weeks are over by [nowUtc] (default now).
+  Future<List<SalaryCycle>> salaryCycles({DateTime? nowUtc}) async {
+    await _ensureClassified();
+    return findSalaryCycles(
+      await _db.classifiedTransactions(),
+      await _excludedIds(),
+      nowUtc ?? DateTime.now().toUtc(),
+    );
+  }
+
+  /// Tips the last four weeks support, biggest first, without the ones the
+  /// user dismissed. No tips while the ledger is not settled.
+  Future<SavingsReport> savingsTips(DateTime nowUtc) async {
+    await _ensureClassified();
+    return buildSavingsReport(
+      rows: await _db.classifiedTransactions(),
+      excluded: await _excludedIds(),
+      recurring: await recurring(),
+      dismissed: {
+        for (final d in await _db.select(_db.tipDismissals).get()) d.id,
+      },
+      nowUtc: nowUtc,
+      settled: await isSettled(),
+    );
+  }
+
+  /// "Not for me": [id] (`SavingsTip.id`) never comes back.
+  Future<void> dismissTip(String id) => _db
+      .into(_db.tipDismissals)
+      .insert(
+        TipDismissalsCompanion.insert(
+          id: id,
+          dismissedAt: DateTime.now().toUtc(),
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
 
   Future<List<rules_.CategoryRule>> rules() => rules_.listRules(_db);
 
@@ -457,8 +616,63 @@ final class FincyEngine {
       income: income,
       needsReview: needsReview,
       unsure: unsure,
+      settled: await isSettled(),
     );
   }
+
+  Future<List<PeriodRow>> _periodRows(DateTime fromUtc, DateTime toUtc) async {
+    await _ensureClassified();
+    return _db.classifiedTransactions(
+      where: (t) =>
+          t.occurredAt.isBiggerOrEqualValue(fromUtc) &
+          t.occurredAt.isSmallerThanValue(toUtc),
+    );
+  }
+
+  /// Spend, income and splits for [fromUtc] (inclusive) to [toUtc]
+  /// (exclusive), over effective classes only: transfers, card bills and
+  /// excluded rows never count.
+  Future<PeriodSummary> periodSummary(
+    DateTime fromUtc,
+    DateTime toUtc, {
+    InsightFilters? filters,
+  }) async => summarizePeriod(
+    await _periodRows(fromUtc, toUtc),
+    fromUtc,
+    toUtc,
+    excluded: await _excludedIds(),
+    settled: await isSettled(),
+    filters: filters,
+  );
+
+  Future<Comparison> compare(
+    ({DateTime fromUtc, DateTime toUtc}) a,
+    ({DateTime fromUtc, DateTime toUtc}) b, {
+    InsightFilters? filters,
+  }) async => compareSummaries(
+    await periodSummary(a.fromUtc, a.toUtc, filters: filters),
+    await periodSummary(b.fromUtc, b.toUtc, filters: filters),
+  );
+
+  Future<List<TopSpend>> topSpends(
+    DateTime fromUtc,
+    DateTime toUtc, {
+    int limit = 5,
+  }) async => summarizeTopSpends(
+    await _periodRows(fromUtc, toUtc),
+    excluded: await _excludedIds(),
+    merchantName: (id) => _merchants.byId(id)?.name,
+    limit: limit,
+  );
+
+  /// Spend by IST weekday (Mon..Sun) and two-hour band from 06:00.
+  Future<List<List<Paise>>> spendHeatmap(
+    DateTime fromUtc,
+    DateTime toUtc,
+  ) async => summarizeHeatmap(
+    await _periodRows(fromUtc, toUtc),
+    excluded: await _excludedIds(),
+  );
 
   Future<Set<int>> _excludedIds() async => {
     for (final d in await (_db.select(
@@ -593,7 +807,10 @@ final class FincyEngine {
     }
   });
 
-  Future<void> close() => _db.close();
+  Future<void> close() async {
+    await _runChanges.close();
+    await _db.close();
+  }
 }
 
 LedgerEntry _entryOf(
@@ -604,12 +821,14 @@ LedgerEntry _entryOf(
   required bool looksRight,
   required bool excluded,
   ScanRow? scan,
+  TxnRow? linked,
 }) {
   final ruleCategory = resolver.ruleCategoryOf(
     upiId: row.upiId,
     counterparty: row.counterparty,
   );
   final merchantId = cls?.merchantId;
+  final merchant = merchantId == null ? null : merchants.byId(merchantId);
   return LedgerEntry(
     id: row.id,
     amount: Paise(row.amountPaise),
@@ -627,11 +846,16 @@ LedgerEntry _entryOf(
     categorySource: cls == null
         ? (ruleCategory == null ? CategorySource.none : CategorySource.userRule)
         : CategorySource.values.byName(cls.categorySource),
-    merchantName: merchantId == null ? null : merchants.byId(merchantId)?.name,
+    merchantName: merchant?.name,
+    merchantId: merchant?.id,
+    merchantColor: merchant?.color,
     patternId: cls?.patternId,
     transfer: cls?.transferKind == null
         ? null
         : TransferKind.values.byName(cls!.transferKind!),
+    transferPeer: linked == null
+        ? null
+        : TransferPeer(bank: linked.bank, last4: linked.accountLast4),
     unsure: cls?.unsure ?? false,
     looksRightConfirmed: looksRight,
     excluded: excluded,

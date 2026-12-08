@@ -586,11 +586,11 @@ class _Change extends StatelessWidget {
         key: const ValueKey('pie-change'),
         decoration: BoxDecoration(
           color: colors.bg,
-          borderRadius: BorderRadius.circular(Radii.chip),
+          borderRadius: BorderRadius.circular(Radii.pill),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: Space.s8,
+            horizontal: Space.s12,
             vertical: InsightsTokens.changePadV,
           ),
           child: Row(

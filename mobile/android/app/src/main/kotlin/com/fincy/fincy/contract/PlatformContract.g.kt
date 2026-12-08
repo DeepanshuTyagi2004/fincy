@@ -374,6 +374,108 @@ data class InboxPageMsg (
     return "InboxPageMsg(admitted=$admitted, scanned=$scanned, lowestId=$lowestId, highestId=$highestId)"
   }
 }
+
+/**
+ * One inbox message read on demand to show the user. Carries text: wrap in
+ * `RawText` on arrival, show it, never store or send it. [found] is false
+ * (and the text null) when the message is gone, the id now holds a different
+ * message, or the SMS permission is missing. Always false on iOS.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class SmsBodyMsg (
+  val body: String? = null,
+  val sender: String? = null,
+  val found: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SmsBodyMsg {
+      val body = pigeonVar_list[0] as String?
+      val sender = pigeonVar_list[1] as String?
+      val found = pigeonVar_list[2] as Boolean
+      return SmsBodyMsg(body, sender, found)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      body,
+      sender,
+      found,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SmsBodyMsg
+    return PlatformContractPigeonUtils.deepEquals(this.body, other.body) && PlatformContractPigeonUtils.deepEquals(this.sender, other.sender) && PlatformContractPigeonUtils.deepEquals(this.found, other.found)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.body)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.sender)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.found)
+    return result
+  }
+  override fun toString(): String {
+    return "SmsBodyMsg(body=$body, sender=$sender, found=$found)"
+  }
+}
+
+/**
+ * A UPI app installed on the phone that can open `upi://pay`.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class UpiAppMsg (
+  val packageName: String,
+  val label: String,
+  /** PNG, about 96 px square. */
+  val icon: ByteArray
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): UpiAppMsg {
+      val packageName = pigeonVar_list[0] as String
+      val label = pigeonVar_list[1] as String
+      val icon = pigeonVar_list[2] as ByteArray
+      return UpiAppMsg(packageName, label, icon)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      packageName,
+      label,
+      icon,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as UpiAppMsg
+    return PlatformContractPigeonUtils.deepEquals(this.packageName, other.packageName) && PlatformContractPigeonUtils.deepEquals(this.label, other.label) && PlatformContractPigeonUtils.deepEquals(this.icon, other.icon)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.packageName)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.label)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.icon)
+    return result
+  }
+  override fun toString(): String {
+    return "UpiAppMsg(packageName=$packageName, label=$label, icon=${icon.contentToString()})"
+  }
+}
 private open class PlatformContractPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -402,6 +504,16 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
           InboxPageMsg.fromList(it)
         }
       }
+      134.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          SmsBodyMsg.fromList(it)
+        }
+      }
+      135.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          UpiAppMsg.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -427,6 +539,14 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
         stream.write(133)
         writeValue(stream, value.toList())
       }
+      is SmsBodyMsg -> {
+        stream.write(134)
+        writeValue(stream, value.toList())
+      }
+      is UpiAppMsg -> {
+        stream.write(135)
+        writeValue(stream, value.toList())
+      }
       else -> super.writeValue(stream, value)
     }
   }
@@ -448,11 +568,23 @@ interface FincyHostApi {
   fun inboxPageBefore(beforeId: Long?, limit: Long): InboxPageMsg
   fun inboxPageAfter(afterId: Long, limit: Long): InboxPageMsg
   /**
-   * Opens [uri] (a `upi://pay?...` string, passed on unchanged) in a UPI app.
-   * Android: the system chooser unless the user has a default app. iOS:
-   * `UIApplication.open`. `noUpiApp` when nothing on the phone handles it.
+   * Android: the inbox message with `_id` [inboxId], only if its date is
+   * within 1 s of [receivedAtMillis] (Android reuses ids, #59). Display only.
+   * iOS: not found.
    */
-  fun openUpiPayment(uri: String): OpenUpiResultMsg
+  fun readSmsBody(inboxId: Long, receivedAtMillis: Long): SmsBodyMsg
+  /**
+   * The UPI apps that can open `upi://pay`, sorted by label. Android only;
+   * iOS cannot list apps and answers an empty list.
+   */
+  fun listUpiApps(): List<UpiAppMsg>
+  /**
+   * Opens [uri] (a `upi://pay?...` string, passed on unchanged) in a UPI app.
+   * Android: in [packageName] when given, else the system chooser unless the
+   * user has a default app. iOS: `UIApplication.open`, [packageName] ignored.
+   * `noUpiApp` when nothing (or that package) on the phone handles it.
+   */
+  fun openUpiPayment(uri: String, packageName: String?): OpenUpiResultMsg
   /**
    * `/scan` once when the app was opened from the Quick Settings tile,
    * the home-screen widget, the app shortcut or the iOS App Intent;
@@ -592,13 +724,47 @@ interface FincyHostApi {
         }
       }
       run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.readSmsBody$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val inboxIdArg = args[0] as Long
+            val receivedAtMillisArg = args[1] as Long
+            val wrapped: List<Any?> = try {
+              listOf(api.readSmsBody(inboxIdArg, receivedAtMillisArg))
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.listUpiApps$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.listUpiApps())
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.openUpiPayment$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val uriArg = args[0] as String
+            val packageNameArg = args[1] as String?
             val wrapped: List<Any?> = try {
-              listOf(api.openUpiPayment(uriArg))
+              listOf(api.openUpiPayment(uriArg, packageNameArg))
             } catch (exception: Throwable) {
               PlatformContractPigeonUtils.wrapError(exception)
             }

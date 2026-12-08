@@ -44,8 +44,11 @@ class ContractHost(
     // allowBackup is off in the manifest, so there is nothing to exclude.
     override fun excludeFromBackup(path: String) {}
 
-    override fun openUpiPayment(uri: String): OpenUpiResultMsg =
-        if (upi.open(uri)) OpenUpiResultMsg.OPENED else OpenUpiResultMsg.NO_UPI_APP
+    override fun listUpiApps(): List<UpiAppMsg> =
+        upi.apps().map { UpiAppMsg(it.packageName, it.label, it.icon) }
+
+    override fun openUpiPayment(uri: String, packageName: String?): OpenUpiResultMsg =
+        if (upi.open(uri, packageName)) OpenUpiResultMsg.OPENED else OpenUpiResultMsg.NO_UPI_APP
 
     override fun consumeLaunchRoute(): String? = launchRoute.consume()
 
@@ -54,6 +57,16 @@ class ContractHost(
 
     override fun inboxPageAfter(afterId: Long, limit: Long): InboxPageMsg =
         read { reader.pageAfter(afterId, InboxReader.clampLimit(limit)) }
+
+    override fun readSmsBody(inboxId: Long, receivedAtMillis: Long): SmsBodyMsg {
+        val sms = try {
+            reader.original(inboxId, receivedAtMillis)
+        } catch (e: SecurityException) {
+            // Permission missing: shown as "no longer in your inbox".
+            null
+        }
+        return if (sms == null) SmsBodyMsg(found = false) else SmsBodyMsg(body = sms.body, sender = sms.sender, found = true)
+    }
 
     private fun read(page: () -> InboxPage): InboxPageMsg {
         // Without a policy the gate admits nothing but the page still reports

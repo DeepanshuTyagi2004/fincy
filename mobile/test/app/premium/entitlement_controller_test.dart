@@ -121,6 +121,41 @@ void main() {
       expect((await _refresh(c)).premium, isFalse);
     });
 
+    test('past the grace the plan is Free but marked unconfirmed', () async {
+      final (rig, _) = await offline(expiredAgo: const Duration(hours: 73));
+      final c = rig.container();
+      addTearDown(c.dispose);
+      final e = await _refresh(c);
+      expect(e.premium, isFalse);
+      expect(e.unconfirmed, isTrue);
+    });
+
+    test(
+      'a valid cached token is Premium at once while the network hangs',
+      () async {
+        final hang = Completer<http.Response>();
+        final client = MockClient((_) => hang.future);
+        final rig = await PremiumRig.create(client: client);
+        final dev = await rig.deviceId();
+        rig.keys.values['entitlement_token'] = utf8.encode(
+          await rig.minter.mint(
+            deviceId: dev,
+            expiresAt: premiumNow.add(_hour),
+          ),
+        );
+        rig.keys.values['entitlement_user'] = utf8.encode('uid-1');
+        final c = rig.container();
+        addTearDown(c.dispose);
+        unawaited(c.read(entitlementControllerProvider.notifier).refresh());
+        await pumpEventQueue();
+        expect(c.read(entitlementProvider).premium, isTrue);
+        expect(c.read(entitlementProvider).unconfirmed, isFalse);
+        hang.completeError(http.ClientException('late'));
+        await pumpEventQueue();
+        expect(c.read(entitlementProvider).premium, isTrue);
+      },
+    );
+
     test('no cached token, an empty one or a forged one is Free', () async {
       final (rig, _) = await offline(expiredAgo: _hour);
       final c = rig.container();

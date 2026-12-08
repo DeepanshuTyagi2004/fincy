@@ -4,6 +4,9 @@ import 'package:intl/intl.dart';
 /// How the sign of an amount is shown. Never colour alone (UI_RULES.md §4).
 enum AmountSign { none, spend, income }
 
+/// Printed before a self-transfer's amount (#101): money moved, not spent.
+const transferArrow = '↔ ';
+
 const Duration _istOffset = Duration(hours: 5, minutes: 30);
 const String _minus = '−';
 const List<String> _months = [
@@ -46,6 +49,22 @@ String formatRupees(
   return '$prefix₹$whole$fraction';
 }
 
+/// A short rupee figure for a chart label: `₹420`, `₹1.2k`, `₹1.5L`.
+String formatRupeesCompact(Paise amount) {
+  final rupees = (amount.value.abs() + 50) ~/ 100;
+  String scaled(int unit, String suffix) {
+    final tenths = (rupees * 10 / unit).round();
+    final text = tenths % 10 == 0
+        ? '${tenths ~/ 10}'
+        : (tenths / 10).toString();
+    return '₹$text$suffix';
+  }
+
+  if (rupees >= 100000) return scaled(100000, 'L');
+  if (rupees >= 1000) return scaled(1000, 'k');
+  return '₹$rupees';
+}
+
 /// Last three digits together, then pairs: 12345678 becomes 1,23,45,678.
 String _indianGrouping(String digits) {
   if (digits.length <= 3) return digits;
@@ -75,6 +94,11 @@ DateTime istMonthStartUtc(DateTime nowUtc, {int monthsBack = 0}) {
   final ist = istNow(nowUtc);
   return DateTime.utc(ist.year, ist.month - monthsBack).subtract(_istOffset);
 }
+
+/// The first instant of the IST calendar day [year]-[month]-[day], as a UTC
+/// instant. A day past the month's end rolls over into the next month.
+DateTime istDayStartUtc(int year, int month, int day) =>
+    DateTime.utc(year, month, day).subtract(_istOffset);
 
 /// `6 Dec 2026`, in IST.
 String formatIstDate(DateTime utc) {

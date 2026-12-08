@@ -42,12 +42,12 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(WeekCard),
-          matching: find.textContaining(maskedAmount),
+          matching: find.textContaining(maskedAmount, findRichText: true),
         ),
-        findsOneWidget,
+        findsNWidgets(2),
       );
-      // Every row's amount, and nothing with a rupee figure is left.
-      expect(_masked(), findsNWidgets(2 + 4));
+      // Every row's amount, the week total, and nothing with a rupee figure is left.
+      expect(_masked(), findsNWidgets(2 + 4 + 1));
       expect(find.textContaining('₹4', findRichText: true), findsNothing);
     });
 

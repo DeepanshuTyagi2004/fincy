@@ -408,7 +408,7 @@ void main() {
           FakeReply(200, []),
         ]);
       await openSplits(tester, api, location: '/split/new');
-      expect(find.byType(ErrorState), findsOneWidget);
+      expect(find.byType(UnreachableState), findsOneWidget);
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('Save split'), findsOneWidget);

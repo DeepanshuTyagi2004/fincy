@@ -22,6 +22,14 @@ Future<bool> readScanToPay(KeyStore keys) async {
 /// the scan route never flashes the scanner before it learns it is off.
 final initialScanToPayProvider = Provider<bool>((ref) => true);
 
+/// Whether this build offers Scan to pay at all. `false`: Scan to pay is
+/// switched off, not deleted (decisions #92, #94). Nothing scan-related is
+/// shown whatever the user's own switch says, and `/scan` and `/scan-guide`
+/// go to Home. To turn it back on, return `true` here and restore the manifest
+/// entries listed in `ARCHITECTURE.md` (CAMERA, widget, tile, shortcut). Tests
+/// override this to `true` to keep the scan code covered.
+final scanToPayAvailableProvider = Provider<bool>((ref) => false);
+
 /// The "Scan to pay" switch of Settings, kept in the key store.
 class ScanToPayNotifier extends Notifier<bool> {
   @override

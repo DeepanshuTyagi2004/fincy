@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/splits/pending_people.dart';
-import '../features/splits/pending_settle.dart';
 import 'import_controller.dart';
+import 'key_store.dart';
 import 'onboarding_flag.dart';
 import 'premium/entitlement_controller.dart';
 import 'providers.dart';
@@ -30,7 +30,18 @@ Future<void> wipeLocalData(Ref ref) async {
   await wipePendingPeople(keys);
   await ref.read(entitlementControllerProvider.notifier).clear();
   await clearOnboarded(keys);
-  await PendingSettleStore(keys).clear();
+  await _wipeLegacyPendingSettle(keys);
+}
+
+/// Older builds kept a person's name and amount under `pending_settle` for
+/// the UPI settle flow removed in #93. Nothing reads it now, so wipe it.
+/// Best effort: the store cannot delete a key, so it is emptied.
+Future<void> _wipeLegacyPendingSettle(KeyStore keys) async {
+  try {
+    await keys.write('pending_settle', const []);
+  } on Object {
+    // Nothing more can be done; nothing reads the key.
+  }
 }
 
 /// Whose data is on this phone; null when no one's (a fresh install). Throws

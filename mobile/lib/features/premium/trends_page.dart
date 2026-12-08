@@ -7,6 +7,7 @@ import '../../app/auth/entitlement.dart';
 import '../../app/format.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/providers.dart';
 import '../../app/theme/premium_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -73,6 +74,13 @@ class _TrendsBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Every bar and figure is a total: wait for the settled ledger (#95).
+    if (ref.watch(settledProvider).value != true) {
+      return const SizedBox(
+        height: Sizes.emptyCardHeight,
+        child: ReadingState(),
+      );
+    }
     return ref
         .watch(trendsProvider)
         .when(

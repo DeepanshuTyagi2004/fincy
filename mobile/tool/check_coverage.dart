@@ -35,6 +35,8 @@ const _excluded = {
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/ripple_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/habits_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/txinbox_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/first_run_tokens.dart':
@@ -46,6 +48,14 @@ const _excluded = {
   'lib/app/theme/budgets_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/brand_colors.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/scan_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/insights_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/txn_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/save_more_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
 };
 

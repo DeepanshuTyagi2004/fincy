@@ -1,12 +1,17 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- READ_SMS is asked for only from the disclosure screen (GOOGLE_PLAY_COMPLIANCE.md). -->
     <uses-permission android:name="android.permission.READ_SMS"/>
     <!-- Notifications prompt (Android 13+) and the biometric unlock. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
-    <!-- Scan to pay: the camera is used only to read a UPI QR on screen, never stored or sent. -->
-    <uses-permission android:name="android.permission.CAMERA"/>
-    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- Scan to pay is switched off (decision #94): no camera, and ML Kit does not start at
+         launch. The mobile_scanner plugin and ML Kit declare these in their own manifests, so
+         they are removed here. To turn scanning back on, delete these three removals (CAMERA,
+         camera uses-feature, MlKitInitProvider) and restore the widget, tile and shortcut
+         entries listed in ARCHITECTURE.md. -->
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove"/>
+    <uses-feature android:name="android.hardware.camera" tools:node="remove"/>
     <!-- The encrypted ledger and its key never leave the device (SECURITY.md section 8). -->
     <application
         android:allowBackup="false"
@@ -36,36 +41,16 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts"/>
-            <!-- The scan entry points (tile, widget, shortcut) open the scanner through consumeLaunchRoute.
-                 Flutter must not also take the fincy://scan VIEW intent as an initial route. -->
+            <!-- Flutter must not take an external VIEW intent as its initial route
+                 (also needed if Scan to pay is turned back on, #94). -->
             <meta-data
                 android:name="flutter_deeplinking_enabled"
                 android:value="false"/>
         </activity>
-        <!-- Home-screen widget: one tap opens the scanner (decision #90). -->
-        <receiver
-            android:name=".scan.ScanWidgetProvider"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/scan_widget_info"/>
-        </receiver>
-        <service
-            android:name=".scan.ScanTileService"
-            android:exported="true"
-            android:label="@string/scan_tile_label"
-            android:icon="@drawable/ic_scan"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE"/>
-            </intent-filter>
-        </service>
+        <provider
+            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+            android:authorities="${applicationId}.mlkitinitprovider"
+            tools:node="remove"/>
         <!-- Truecaller OAuth client id: owner-provided (docs/SIGN_IN_SETUP.md). -->
         <meta-data
             android:name="com.truecaller.android.sdk.ClientId"
@@ -86,9 +71,9 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- Settle up and Scan to pay open the user's UPI app (upi://pay).
-             UPI apps register for host "pay", so the query must name it: a
-             scheme-only query does not match their filters and hides them. -->
+        <!-- Kept for Scan to pay if it is turned back on (#94); Settle up opens no
+             UPI app (#93). UPI apps register for host "pay", so the query must name
+             it: a scheme-only query does not match their filters and hides them. -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="upi" android:host="pay"/>

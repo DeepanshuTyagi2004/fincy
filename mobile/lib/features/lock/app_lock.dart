@@ -78,24 +78,11 @@ class AppLock extends Notifier<bool> {
   }
 }
 
-/// Set true while a flow that must stay reachable runs (data export, account
-/// deletion), so the lock does not cover it. Those flows set it and clear it.
-class LockSuspended extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void suspend(bool value) => state = value;
-}
-
-final lockSuspendedProvider = NotifierProvider<LockSuspended, bool>(
-  LockSuspended.new,
-);
-
 /// The clock for the background timer. Overridden in tests.
 final lockClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 /// Locks a ready app that was in the background for [lockAfterBackground] or
-/// longer, when the lock is on and no export or delete flow is running.
+/// longer, when the lock is on.
 class LockLifecycle extends ConsumerStatefulWidget {
   const LockLifecycle({super.key, required this.child});
 
@@ -136,7 +123,6 @@ class _LockLifecycleState extends ConsumerState<LockLifecycle>
             (now.isBefore(since) ||
                 now.difference(since) >= lockAfterBackground) &&
             ref.read(appLockProvider) &&
-            !ref.read(lockSuspendedProvider) &&
             ref.read(authStateProvider) is Ready) {
           ref.read(authStateProvider.notifier).lock();
         }

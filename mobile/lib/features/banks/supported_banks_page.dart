@@ -68,19 +68,21 @@ class _SupportedBanksPageState extends ConsumerState<SupportedBanksPage> {
 
   List<Widget> _children(AppLocalizations l10n) {
     final query = _search.text.trim().toLowerCase();
-    final seen = ref.watch(seenBankIdsProvider).value ?? const <String>{};
-    final unread = ref.watch(unreadSenderCountProvider).value ?? 0;
+    // Until the inbox read answers (or when it fails) nothing is ticked and no
+    // unread card shows: the list does not guess what is on the phone.
+    final seen = ref.watch(seenBankIdsProvider).value;
+    final unread = ref.watch(unreadSenderCountProvider).value;
     final shown = [
       for (final b in ref.watch(engineProvider).supportedBanks)
         if (b.name.toLowerCase().contains(query)) b,
     ];
     final found = [
       for (final b in shown)
-        if (seen.contains(b.id)) b,
+        if (seen != null && seen.contains(b.id)) b,
     ];
     final rest = [
       for (final b in shown)
-        if (!seen.contains(b.id)) b,
+        if (seen == null || !seen.contains(b.id)) b,
     ];
     return [
       AuthField(
@@ -90,7 +92,7 @@ class _SupportedBanksPageState extends ConsumerState<SupportedBanksPage> {
         onChanged: (_) => setState(() {}),
       ),
       const SizedBox(height: Space.s16),
-      if (unread > 0) ...[
+      if (unread != null && unread > 0) ...[
         _UnreadCard(count: unread, onRequest: _request),
         const SizedBox(height: Space.s16),
       ],

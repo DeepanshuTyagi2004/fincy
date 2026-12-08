@@ -1,0 +1,208 @@
+import 'package:fincy/app/merchant_logo.dart';
+import 'package:fincy/platform/contract.g.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/entries.dart';
+import '../support/fake_host_api.dart';
+import '../support/shell_harness.dart';
+
+/// Payee labels (#102) and the original SMS sheet on the transaction screen.
+void main() {
+  final viewSms = find.byKey(const ValueKey('txn-view-sms'));
+
+  LedgerEntry bare({
+    Direction direction = Direction.credit,
+    String bank = 'slice',
+    PaymentMethod method = PaymentMethod.upi,
+    TransferKind? transfer,
+    TransferPeer? peer,
+  }) => LedgerEntry(
+    id: 1,
+    amount: const Paise(600000),
+    direction: direction,
+    ledgerClass: direction == Direction.credit
+        ? LedgerClass.income
+        : LedgerClass.spend,
+    occurredAt: DateTime.utc(2026, 12, 7, 6),
+    bank: bank,
+    method: method,
+    transfer: transfer,
+    transferPeer: peer,
+  );
+
+  group('payee labels', () {
+    Future<void> show(WidgetTester tester, LedgerEntry e) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/1',
+        overrides: [
+          ledgerOf([e]),
+        ],
+      );
+    }
+
+    shellTest('both legs of a self-transfer name the other account', (
+      tester,
+    ) async {
+      await show(
+        tester,
+        bare(
+          peer: const TransferPeer(bank: 'HDFC', last4: '6033'),
+        ),
+      );
+      expect(find.text('From your HDFC account ••6033'), findsOneWidget);
+    });
+
+    shellTest('a debit pair and a pair without digits', (tester) async {
+      await show(
+        tester,
+        bare(
+          direction: Direction.debit,
+          peer: const TransferPeer(bank: 'HDFC', last4: '6033'),
+        ),
+      );
+      expect(find.text('To your HDFC account ••6033'), findsOneWidget);
+    });
+
+    shellTest('a pair with no last four', (tester) async {
+      await show(tester, bare(peer: const TransferPeer(bank: 'HDFC')));
+      expect(find.text('From your HDFC account'), findsOneWidget);
+    });
+
+    shellTest('a debit pair with no last four', (tester) async {
+      await show(
+        tester,
+        bare(
+          direction: Direction.debit,
+          peer: const TransferPeer(bank: 'HDFC'),
+        ),
+      );
+      expect(find.text('To your HDFC account'), findsOneWidget);
+    });
+
+    shellTest('a card bill with no payee', (tester) async {
+      await show(tester, bare(transfer: TransferKind.cardBill));
+      expect(find.text('slice credit card bill'), findsOneWidget);
+    });
+
+    shellTest('method and bank, for UPI, card and other', (tester) async {
+      await show(tester, bare());
+      expect(find.text('UPI payment · slice'), findsOneWidget);
+    });
+
+    shellTest('card method', (tester) async {
+      await show(tester, bare(method: PaymentMethod.card));
+      expect(find.text('Card payment · slice'), findsOneWidget);
+    });
+
+    shellTest('other method', (tester) async {
+      await show(tester, bare(method: PaymentMethod.other));
+      expect(find.text('Payment · slice'), findsOneWidget);
+    });
+
+    shellTest('a typed-in entry with no label says it was added by you', (
+      tester,
+    ) async {
+      await show(tester, bare(bank: manualBank, method: PaymentMethod.other));
+      expect(find.text('Added by you'), findsWidgets);
+      expect(viewSms, findsNothing);
+    });
+  });
+
+  group('View original SMS', () {
+    Future<FakeHostApi> open(
+      WidgetTester tester, {
+      TargetPlatform platform = TargetPlatform.android,
+      int? inboxId = 77,
+      SmsBodyMsg? stored,
+    }) async {
+      final base = fixtureSms('hdfc_upi_sent');
+      final engine = await openEngine(
+        tester,
+        messages: [
+          IncomingSms(
+            sender: base.sender,
+            body: base.body,
+            receivedAt: base.receivedAt,
+            inboxId: inboxId,
+          ),
+        ],
+      );
+      final host = FakeHostApi();
+      if (stored != null) host.bodies[77] = stored;
+      await pumpApp(
+        tester,
+        engine,
+        host: host,
+        platform: platform,
+        initialLocation: '/txn/1',
+      );
+      return host;
+    }
+
+    shellTest('opens the message read live, with sender, time and note', (
+      tester,
+    ) async {
+      final host = await open(
+        tester,
+        stored: SmsBodyMsg(
+          found: true,
+          sender: 'AD-TESTBK',
+          body: 'Synthetic body text',
+        ),
+      );
+      expect(host.calls, isNot(contains('read-body')));
+      await tester.ensureVisible(viewSms);
+      await tester.tap(viewSms);
+      await tester.pumpAndSettle();
+      expect(host.calls, contains('read-body'));
+      expect(find.text('Original SMS'), findsOneWidget);
+      expect(find.text('AD-TESTBK'), findsOneWidget);
+      expect(find.text('Synthetic body text'), findsOneWidget);
+      // The detail row and the sheet both show it.
+      expect(find.text('5 Dec 2026, 6:49 pm'), findsNWidgets(2));
+      expect(
+        find.text("Read from your phone just now. Fincy doesn't keep a copy."),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('says so when the message is no longer in the inbox', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.ensureVisible(viewSms);
+      await tester.tap(viewSms);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('This message is no longer in your inbox'),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('is hidden on iPhone', (tester) async {
+      await open(tester, platform: TargetPlatform.iOS);
+      expect(viewSms, findsNothing);
+    });
+
+    shellTest('is hidden when the payment has no inbox message', (
+      tester,
+    ) async {
+      await open(tester, inboxId: null);
+      expect(viewSms, findsNothing);
+    });
+  });
+
+  test('a logo is resolved only when its file is bundled', () {
+    expect(merchantLogoAsset('swiggy'), isNull);
+    expect(merchantLogoAsset(null), isNull);
+    expect(
+      merchantLogoAsset('swiggy', bundled: const {'swiggy'}),
+      'assets/merchants/logos/swiggy.png',
+    );
+  });
+}

@@ -14,6 +14,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/states.dart';
 import '../../widgets/orb.dart';
 import '../../widgets/fincy_card.dart';
 
@@ -21,6 +22,35 @@ import '../../widgets/fincy_card.dart';
 /// no group with the user (403 `not_connected`).
 bool isNotConnected(Object e) =>
     e is ApiException && e.status == 403 && e.code == 'not_connected';
+
+/// The network state for a failed server part of a screen, in a card of its
+/// own, so the device-only part beside it stays on screen.
+class ServerPartNotice extends StatelessWidget {
+  const ServerPartNotice({
+    super.key,
+    required this.error,
+    required this.onRetry,
+  });
+
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return FincyCard(
+      child: SizedBox(
+        height: Sizes.emptyCardHeight,
+        child: networkErrorStateFor(
+          error,
+          onRetry: onRetry,
+          fallbackTitle: l10n.splitsErrorTitle,
+          fallbackMessage: l10n.splitsErrorMessage,
+        ),
+      ),
+    );
+  }
+}
 
 /// The message for [isNotConnected], with a way on: a group of one's own,
 /// from which others are invited with a code.

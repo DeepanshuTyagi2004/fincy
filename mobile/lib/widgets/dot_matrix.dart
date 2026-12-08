@@ -4,7 +4,8 @@ import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_motion.dart';
 import '../app/theme/tokens.dart';
 
-/// 5x7 dot font copied from the prototype's `G` table (0-9, comma, full stop).
+/// 5x7 dot font copied from the prototype's `G` table (0-9, comma, full stop)
+/// plus the percent sign, plus and minus (U+2212) for changes.
 const Map<String, List<String>> _glyphs = {
   '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
   '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
@@ -18,6 +19,9 @@ const Map<String, List<String>> _glyphs = {
   '9': ['01110', '10001', '10001', '01111', '00001', '00010', '01100'],
   ',': ['00', '00', '00', '00', '00', '01', '10'],
   '.': ['00', '00', '00', '00', '00', '00', '10'],
+  '%': ['11001', '11010', '00010', '00100', '01000', '01011', '10011'],
+  '+': ['00000', '00100', '00100', '11111', '00100', '00100', '00000'],
+  '\u2212': ['00000', '00000', '00000', '11111', '00000', '00000', '00000'],
 };
 
 const int _glyphRows = 7;
@@ -46,7 +50,7 @@ class _Dot {
 /// A chart is decoration over a real value: [semanticsLabel] carries the
 /// number it shows, and the exact amount should also be printed in text nearby.
 class DotMatrix extends StatefulWidget {
-  /// [text] in the 5x7 font. Characters outside 0-9 , . are skipped.
+  /// [text] in the 5x7 font. Characters outside 0-9 , . % + \u2212 are skipped.
   const DotMatrix.digits(
     String text, {
     super.key,

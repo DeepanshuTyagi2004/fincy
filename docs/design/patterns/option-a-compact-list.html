@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your patterns, option A: compact list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#08080A}
+a{color:#5CC8B2}a:hover{color:#74D9C4}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1180px; box-sizing: border-box; padding: 56px 20px 40px; background: #08080A; color: #F4F4F5; font-family: Geist, Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3">Your patterns</h1>
+    <p style="margin: 0; font-size: 13px; line-height: 1.4; color: #A1A1AA">Habits Fincy noticed on this phone. Confirm once and they sort themselves.</p>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <span style="font-size: 13px; font-weight: 500; color: #A1A1AA; letter-spacing: .02em">NEEDS YOUR OK</span>
+      <span style="font-size: 12px; color: #04211C; background: #5CC8B2; border-radius: 999px; padding: 2px 8px; font-weight: 600">3</span>
+    </div>
+    <div style="border-radius: 18px; background: linear-gradient(#121215, #0C0C0E); border: 1px solid rgba(255,255,255,.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); overflow: hidden">
+      <sc-for list="{{asks}}" as="p" hint-placeholder-count="3">
+        <div style="display: flex; gap: 12px; padding: 16px 16px 16px 20px; align-items: flex-start; border-top: {{p.divider}}">
+          <div style="width: 46px; height: 46px; flex: none; border-radius: 14px; background: #1E1E21; display: flex; align-items: center; justify-content: center; color: #F4F4F5">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{p.icon}}"></path></svg>
+          </div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 15.5px; font-weight: 500; line-height: 1.35">{{p.title}}</span>
+            <span style="font-size: 13px; line-height: 1.4; color: #A1A1AA">{{p.facts}}</span>
+            <span style="align-self: flex-start; margin-top: 6px; font-size: 12px; color: #F4F4F5; background: #2A2A2E; border-radius: 999px; padding: 4px 10px">Goes to {{p.cat}}</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px; flex: none">
+            <button aria-label="Yes, {{p.cat}}" style="width: 44px; height: 44px; border-radius: 14px; border: 0; background: linear-gradient(#74D9C4, #4FB9A3); color: #04211C; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(92,200,178,.25)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+            </button>
+            <button aria-label="Not this" style="width: 44px; height: 44px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: #151517; color: #A1A1AA; display: flex; align-items: center; justify-content: center">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            </button>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 13px; font-weight: 500; color: #A1A1AA; letter-spacing: .02em">SORTING AUTOMATICALLY</span>
+    <div style="border-radius: 18px; background: linear-gradient(#121215, #0C0C0E); border: 1px solid rgba(255,255,255,.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); overflow: hidden">
+      <sc-for list="{{auto}}" as="p" hint-placeholder-count="2">
+        <button style="width: 100%; display: flex; gap: 12px; padding: 14px 16px 14px 20px; align-items: center; background: none; border: 0; border-top: {{p.divider}}; color: #F4F4F5; text-align: left; min-height: 64px">
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 15px; font-weight: 500">{{p.title}}</span>
+            <span style="font-size: 13px; color: #A1A1AA">{{p.facts}}</span>
+          </span>
+          <span style="font-size: 12px; font-weight: 500; color: #5CC8B2; border: 1px solid rgba(92,200,178,.45); border-radius: 999px; padding: 3px 9px">{{p.cat}}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#86868F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 13px; font-weight: 500; color: #A1A1AA; letter-spacing: .02em">HABITS</span>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{habits}}" as="h" hint-placeholder-count="2">
+        <div style="border-radius: 18px; background: linear-gradient(#121215, #0C0C0E); border: 1px solid rgba(255,255,255,.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); padding: 16px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 12px; color: #86868F">{{h.label}}</span>
+          <span style="font-size: 20px; font-weight: 600; line-height: 1.25">{{h.value}}</span>
+          <span style="font-size: 12px; line-height: 1.4; color: #A1A1AA">{{h.note}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const line = '1px solid rgba(255,255,255,.06)';
+    const car = 'M5 16h14M6 16l1.6-5.2A2 2 0 0 1 9.5 9.4h5a2 2 0 0 1 1.9 1.4L18 16M7.5 19a1.5 1.5 0 1 0 0-.01M16.5 19a1.5 1.5 0 1 0 0-.01';
+    const food = 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-1.7 1.3-2.5 3.5-2.5 6.5H17V21M17 3v6.5';
+    const home = 'M4 11l8-6 8 6M6 10v10h12V10M10 20v-5h4v5';
+    const asks = [
+      { title: 'Weekday evening rides', facts: '38 payments · ₹87–257 · 6–9 pm', cat: 'Transport', icon: car },
+      { title: 'Lunch with R. Kumar', facts: '22 payments · ₹20–60 · 1–3 pm', cat: 'Food', icon: food },
+      { title: 'Monthly payment to landlord', facts: '3 payments · ₹5,500–6,000', cat: 'Rent', icon: home },
+    ].map((p, i) => ({ ...p, divider: i === 0 ? '0' : line }));
+    const auto = [
+      { title: 'Morning chai stall', facts: '61 payments · ₹10–30', cat: 'Food' },
+      { title: 'Metro top-ups', facts: '9 payments · ₹500', cat: 'Transport' },
+    ].map((p, i) => ({ ...p, divider: i === 0 ? '0' : line }));
+    const habits = [
+      { label: 'Food delivery', value: '4× a week', note: 'Mostly around 8 pm · ₹400 usual' },
+      { label: 'Biggest day', value: 'Saturday', note: '31% of your weekly spend' },
+    ];
+    return { asks, auto, habits };
+  }
+}
+</script>
+</body>
+</html>

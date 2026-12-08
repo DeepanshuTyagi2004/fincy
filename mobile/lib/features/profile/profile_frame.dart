@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderBase;
 import 'package:go_router/go_router.dart';
 
+import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/profile_tokens.dart';
@@ -392,6 +393,24 @@ Widget asyncFrame<T>(
           ),
         ),
       );
+}
+
+/// What stands in for on-device figures that cannot show yet, or null when
+/// they can: the ledger is loaded and no message read is running. Never waits
+/// for the backend.
+Widget? onDeviceWait(BuildContext context, WidgetRef ref) {
+  final l10n = AppLocalizations.of(context);
+  final ledger = ref.watch(ledgerProvider);
+  final settled = ref.watch(settledProvider).value ?? false;
+  if (ledger.hasError) {
+    return ErrorState(
+      title: l10n.profileLoadErrorTitle,
+      message: l10n.profileLoadErrorMessage,
+      actionLabel: l10n.profileRetry,
+      onAction: () => ref.invalidate(ledgerProvider),
+    );
+  }
+  return settled && ledger.hasValue ? null : const ReadingState();
 }
 
 /// Runs [action]; on failure shows a short message and returns false. The

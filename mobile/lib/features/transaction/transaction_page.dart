@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/categories.dart';
 import '../../app/format.dart';
+import '../../app/import_controller.dart' show platformProvider;
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
@@ -22,6 +23,7 @@ import '../splits/more_sheet.dart';
 import '../splits/new_split_page.dart';
 import 'category_sheet.dart';
 import 'entry_display.dart';
+import 'original_sms.dart';
 import '../shell/fincy_snack.dart';
 
 /// One transaction, pushed above the shell. An id that is not in the ledger
@@ -242,7 +244,7 @@ Future<void> _changeCategory(
     message = entry.isHeldGuess
         ? l10n.txnCategoryChangedCounted(label)
         : choice.always && pattern != null
-        ? l10n.txnCategoryChanged(entry.payeeName(l10n), label)
+        ? l10n.txnCategoryChanged(entry.payeeLabelText(l10n), label)
         : l10n.txnCategoryChangedOne(label);
   } on Object {
     showFincySnack(messenger, l10n.txnCategoryFailed);
@@ -256,14 +258,14 @@ void _startSplit(BuildContext context, LedgerEntry entry) => context.push(
   Routes.splitNew,
   extra: SplitNewArgs(
     paise: entry.amount.value,
-    note: entry.payeeName(AppLocalizations.of(context)),
+    note: entry.payeeLabelText(AppLocalizations.of(context)),
   ),
 );
 
 /// What a held guess was read as, in words.
 String _heldReading(AppLocalizations l10n, LedgerEntry entry) {
   final amount = formatRupees(entry.amount, paise: true);
-  final payee = entry.payeeName(l10n);
+  final payee = entry.payeeLabelText(l10n);
   return entry.direction == Direction.credit
       ? l10n.txnHeldReceived(amount, payee)
       : l10n.txnHeldSpent(amount, payee);
@@ -371,7 +373,7 @@ class _Detail extends StatelessWidget {
                       ),
                       const SizedBox(height: Space.s12),
                       Text(
-                        entry.payeeName(l10n),
+                        entry.payeeLabelText(l10n),
                         textAlign: TextAlign.center,
                         maxLines: Sizes.payeeMaxLines,
                         overflow: TextOverflow.ellipsis,
@@ -507,6 +509,7 @@ class _Detail extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (!manual) _ViewOriginalSms(txnId: entry.id),
                 if (entry.payee != null) ...[
                   const SizedBox(height: Space.s12),
                   Entrance(
@@ -543,6 +546,32 @@ class _Detail extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// "View original SMS": Android only, and only for a payment that came from an
+/// inbox message. Hidden while that is still being looked up.
+class _ViewOriginalSms extends ConsumerWidget {
+  const _ViewOriginalSms({required this.txnId});
+
+  final int txnId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(platformProvider) != TargetPlatform.android) {
+      return const SizedBox.shrink();
+    }
+    final source = ref.watch(sourceSmsProvider(txnId)).value;
+    if (source == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s12),
+      child: FincyButton(
+        key: const ValueKey('txn-view-sms'),
+        label: AppLocalizations.of(context).smsViewOriginal,
+        kind: FincyButtonKind.text,
+        onPressed: () => showOriginalSmsSheet(context, source),
+      ),
     );
   }
 }

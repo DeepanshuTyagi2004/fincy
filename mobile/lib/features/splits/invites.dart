@@ -30,7 +30,7 @@ enum InviteFailure { invalid, full, rateLimited, offline, failed }
 
 InviteFailure inviteFailureOf(Object error) {
   if (error is! ApiException) return InviteFailure.failed;
-  if (error.isNetwork) return InviteFailure.offline;
+  if (error.noAnswer) return InviteFailure.offline;
   return switch ((error.status, error.code)) {
     (404, 'invite_invalid') => InviteFailure.invalid,
     (409, 'group_full') => InviteFailure.full,

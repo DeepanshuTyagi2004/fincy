@@ -163,3 +163,19 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 
 - **Trap:** the `<queries>` entry was `VIEW` with `scheme="upi"` only. UPI apps (GPay, Paytm, PhonePe, slice, BHIM) register for `upi://pay` (host `pay`), and a scheme-only query does not match a filter that requires a host, so Android 11+ hid every UPI app from Fincy. Scan to pay said "No UPI app found" on a phone with twelve of them. Separately, with several UPI apps and no default, `resolveActivity(MATCH_DEFAULT_ONLY)` returns null on Android 16 (the ResolverActivity is not a default handler).
 - **Fix:** query `<data android:scheme="upi" android:host="pay"/>`, and find handlers with `queryIntentActivities` (`UpiResolution.of`), showing the chooser when there is no default. Check on a device with `adb shell dumpsys package queries`: Fincy must list the UPI apps under "queries via component".
+
+## Coverage lcov and const widget constructors (2026-12-08)
+
+- **Trap:** a test file that builds a widget with `const X()` and imports its file can zero the const constructor lines of every class in that file in the merged lcov, failing the 100% gate (four lines in `settings_extra_pages.dart`).
+- **Fix:** test a Settings section through the router (`pumpFlow`, then `go(Routes.settingsOf(...))`) like the other settings tests, not by pumping the section directly.
+
+## UPI intents from another app are refused (2026-12-08)
+
+- **Trap:** a `upi://pay` intent that Fincy sends is refused by the UPI app for P2P payments and for payments to non-verified merchants (NPCI circular OC-76A, in force since 2024-04-01). The owner saw this on a device with several UPI apps. The hand-off cannot be fixed on Fincy's side.
+- **Fix:** Fincy starts no payment (#92, #93). Scan to pay is switched off and Settle up is a manual record. Categories come only from sources that add no step to the payment (`docs/research/2026-12-08-payment-categorisation-strategy.md`).
+
+## Widget tests hang on the real settled stream (2026-12-08)
+
+`settledProvider` watches the engine's `watchSettled()`, whose values come from Drift queries that never complete inside `testWidgets`' fake-async zone. A widget test that builds screens with the real engine and no override therefore waits forever (it looked like 10-minute hangs, Flutter's default per-test timeout).
+
+**Fix:** every test harness (`shell_harness.dart`, `flow_harness.dart`, `ProfileRig`, `pump_fincy`-style helpers) overrides `settledProvider` with `Stream.value(true)` unless the test passes its own; `startApp` takes `overrides` for the startup tests. New helpers must do the same. `npm test` and CI run `flutter test --timeout 60s`, but that limit is measured on the fake clock, so it does not catch a test blocked on real time. The second trap is closing the engine at the end of a test: Drift's `close()` waits for a query a disposed screen left on the fake clock, which can no longer advance inside `tester.runAsync`; `app_test.dart`'s `finish()` caps `engine.close()` at 2 s of real time for that reason.

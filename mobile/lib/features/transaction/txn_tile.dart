@@ -1,0 +1,178 @@
+import 'dart:ui' show PathMetric;
+
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+
+import '../../app/merchant_logo.dart';
+import '../../app/payee_tile.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/txn_tokens.dart';
+import 'entry_display.dart';
+
+/// The type's text colour (#101).
+Color txnKindColor(TxnColors colors, TxnKind kind) => switch (kind) {
+  TxnKind.spend => colors.spend,
+  TxnKind.received => colors.received,
+  TxnKind.selfTransfer => colors.transfer,
+  TxnKind.cardBill => colors.cardBill,
+  TxnKind.check => colors.check,
+};
+
+/// The round tile at the left of a transaction row (#101). A spend shows the
+/// merchant's bundled logo, else its initial on its brand colour, else its
+/// initial on a neutral colour picked from a fixed cycle by a stable hash of
+/// the payee. Other types have a tinted tile in their own colour: received
+/// shows the sender's initials, a transfer and a card bill an icon, and a row
+/// to check a dashed ring with a question mark.
+class TxnTile extends StatelessWidget {
+  const TxnTile({super.key, required this.entry, this.bundledLogos});
+
+  final LedgerEntry entry;
+
+  /// Merchants with a bundled logo; a test passes its own.
+  final Set<String>? bundledLogos;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final kind = entry.txnKind;
+    final tone = txnKindColor(colors.txn, kind);
+    final name = entry.payeeLabel.name;
+    final initials = initialsOf(name);
+    final text = Theme.of(context).textTheme.titleLarge!;
+    Widget glyph(Color color) => initials == null
+        ? Icon(entry.icon, color: color, size: TxnTokens.tileIcon)
+        : FittedBox(
+            child: Text(initials, style: text.copyWith(color: color)),
+          );
+
+    return switch (kind) {
+      TxnKind.spend => _spend(context, colors, name, glyph),
+      TxnKind.received => _tinted(tone, glyph(tone)),
+      TxnKind.selfTransfer => _tinted(
+        tone,
+        Icon(Icons.swap_horiz_rounded, color: tone, size: TxnTokens.tileIcon),
+      ),
+      TxnKind.cardBill => _tinted(
+        tone,
+        Icon(Icons.credit_card_outlined, color: tone, size: TxnTokens.tileIcon),
+      ),
+      TxnKind.check => SizedBox.square(
+        dimension: TxnTokens.tile,
+        child: CustomPaint(
+          painter: _DashedRing(
+            tone.withValues(alpha: TxnTokens.checkRingAlpha),
+          ),
+          child: Center(
+            child: Icon(
+              Icons.help_outline_rounded,
+              color: tone,
+              size: TxnTokens.tileIcon,
+            ),
+          ),
+        ),
+      ),
+    };
+  }
+
+  Widget _tinted(Color tone, Widget child) => DecoratedBox(
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: tone.withValues(alpha: TxnTokens.fillAlpha),
+      border: Border.all(
+        color: tone.withValues(alpha: TxnTokens.ringAlpha),
+        width: TxnTokens.ringWidth,
+      ),
+    ),
+    child: SizedBox.square(
+      dimension: TxnTokens.tile,
+      child: Center(child: child),
+    ),
+  );
+
+  Widget _spend(
+    BuildContext context,
+    FincyColors colors,
+    String? name,
+    Widget Function(Color) glyph,
+  ) {
+    final brand = entry.merchantColor;
+    final Color fill;
+    final Color ink;
+    final Border? ring;
+    final List<BoxShadow>? glow;
+    if (brand != null) {
+      fill = Color(brand);
+      ink = TxnColors.initialOn(fill);
+      ring = null;
+      glow = [
+        BoxShadow(
+          color: fill.withValues(alpha: TxnTokens.glowAlpha),
+          blurRadius: TxnTokens.glowBlur,
+        ),
+      ];
+    } else {
+      final cycle = colors.txn.neutralTiles;
+      fill = cycle[neutralTileIndex(name, cycle.length)];
+      ink = colors.txn.spend;
+      ring = Border.all(color: colors.line, width: TxnTokens.ringWidth);
+      glow = null;
+    }
+    Widget tile(Widget child) => DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: fill,
+        border: ring,
+        boxShadow: glow,
+      ),
+      child: SizedBox.square(
+        dimension: TxnTokens.tile,
+        child: Center(child: child),
+      ),
+    );
+    final initial = tile(glyph(ink));
+    final logo = merchantLogoAsset(
+      entry.merchantId,
+      bundled: bundledLogos ?? bundledMerchantLogos,
+    );
+    if (logo == null) return initial;
+    return ClipOval(
+      child: SizedBox.square(
+        dimension: TxnTokens.tile,
+        child: Image.asset(
+          logo,
+          fit: BoxFit.cover,
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) => initial,
+        ),
+      ),
+    );
+  }
+}
+
+/// A dashed circle, the ring of a row to check.
+class _DashedRing extends CustomPainter {
+  const _DashedRing(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = TxnTokens.ringWidth;
+    final circle = Path()
+      ..addOval((Offset.zero & size).deflate(TxnTokens.ringWidth));
+    for (final PathMetric metric in circle.computeMetrics()) {
+      var at = 0.0;
+      while (at < metric.length) {
+        canvas.drawPath(metric.extractPath(at, at + TxnTokens.dash), paint);
+        at += TxnTokens.dash + TxnTokens.dashGap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRing old) => old.color != color;
+}

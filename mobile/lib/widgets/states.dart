@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../app/api/api_exception.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/tokens.dart';
+import '../l10n/gen/app_localizations.dart';
 import 'fincy_button.dart';
 
 /// Shows the wait. Under reduced motion the spinner gives way to the message
@@ -104,6 +106,94 @@ class ErrorState extends StatelessWidget {
     onSecondary: busy ? null : onSecondary,
     busy: busy,
     liveRegion: true,
+  );
+}
+
+/// A backend-only value cannot be shown because the phone has no connection.
+class OfflineState extends StatelessWidget {
+  const OfflineState({super.key, required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return _StateLayout(
+      icon: Icons.wifi_off_rounded,
+      title: l10n.stateOfflineTitle,
+      message: l10n.stateOfflineMessage,
+      actionLabel: l10n.stateRetry,
+      onAction: onRetry,
+      liveRegion: true,
+    );
+  }
+}
+
+/// A backend-only value cannot be shown because Fincy's servers failed or
+/// timed out while the phone is online.
+class UnreachableState extends StatelessWidget {
+  const UnreachableState({super.key, required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return _StateLayout(
+      icon: Icons.cloud_off_rounded,
+      title: l10n.stateUnreachableTitle,
+      message: l10n.stateUnreachableMessage,
+      actionLabel: l10n.stateRetry,
+      onAction: onRetry,
+      liveRegion: true,
+    );
+  }
+}
+
+/// Stands in for an on-device total while the ledger is still being read, so
+/// a half-counted figure is never shown. No action: it ends by itself.
+class ReadingState extends StatelessWidget {
+  const ReadingState({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return _StateLayout(
+      icon: Icons.hourglass_top_rounded,
+      title: l10n.stateReadingTitle,
+      message: l10n.stateReadingMessage,
+      liveRegion: true,
+    );
+  }
+}
+
+/// The state for a failed backend load: "No internet" when the phone is
+/// offline, "Can't reach Fincy" when the server failed or timed out, and an
+/// [ErrorState] with the caller's words for anything else (a 401, a 404, a
+/// parse failure).
+Widget networkErrorStateFor(
+  Object error, {
+  required VoidCallback onRetry,
+  required String fallbackTitle,
+  required String fallbackMessage,
+}) {
+  if (error is ApiException) {
+    switch (error.kind) {
+      case ApiErrorKind.offline:
+        return OfflineState(onRetry: onRetry);
+      case ApiErrorKind.unreachable:
+        return UnreachableState(onRetry: onRetry);
+      case ApiErrorKind.other:
+        break;
+    }
+  }
+  return Builder(
+    builder: (context) => ErrorState(
+      title: fallbackTitle,
+      message: fallbackMessage,
+      actionLabel: AppLocalizations.of(context).stateRetry,
+      onAction: onRetry,
+    ),
   );
 }
 

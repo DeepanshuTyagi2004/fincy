@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 /// changes; invalidate it after `setBudget`, which does not touch the ledger.
 final budgetUsageProvider = FutureProvider<List<BudgetUsage>>((ref) {
   ref.watch(ledgerProvider);
+  ref.watch(settledProvider);
   final ist = istNow(ref.watch(nowProvider));
   return ref.watch(engineProvider).budgetUsage(ist.year, ist.month);
 });
