@@ -157,7 +157,7 @@ GoRouter createRouter({
       path: Routes.calendar,
       builder: (_, state) {
         final m = RegExp(
-          r'^(\d{4})-(0[1-9]|1[0-2])$',
+          r'^(?!0000)(\d{4})-(0[1-9]|1[0-2])$',
         ).firstMatch(state.uri.queryParameters['m'] ?? '');
         return CalendarPage(
           year: m == null ? null : int.parse(m[1]!),

@@ -19,7 +19,8 @@ object NotificationAllowlist {
         "com.sbi.lotusintouch", // SBI YONO
         "com.csam.icici.bank.imobile", // ICICI iMobile
         "com.axis.mobile", // Axis Bank
-        "com.msf.kbank.mobile", // Kotak
+        "com.msf.kbank.mobile", // Kotak 811
+        "com.kotak.bank.mobile", // Kotak Mobile Banking
     )
 
     fun allows(packageName: String?): Boolean = packageName != null && packageName in packages

@@ -35,6 +35,22 @@ class NotifAccessPage extends ConsumerStatefulWidget {
 class _NotifAccessPageState extends ConsumerState<NotifAccessPage> {
   bool _opened = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // Resumed onboarding with access already on: no change will fire the
+    // listener, so look once after the first frame (or sync, which will).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final access = ref.read(notificationAccessProvider.notifier);
+      if (ref.read(notificationAccessProvider) == true) {
+        unawaited(_next());
+      } else {
+        unawaited(access.sync());
+      }
+    });
+  }
+
   Future<void> _next() => ref.read(onboardingFlowProvider).advance(widget.step);
 
   Future<void> _allow() async {

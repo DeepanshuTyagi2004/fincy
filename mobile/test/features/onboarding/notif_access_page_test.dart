@@ -58,12 +58,25 @@ void main() {
     expect(find.byType(NotificationsPage), findsOneWidget);
   });
 
+  shellTest('already granted advances on arrival', (tester) async {
+    await pumpFlow(
+      tester,
+      initial: const Onboarding(OnboardingStep.notifAccess),
+      host: FakeHostApi()..notificationAccess = true,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(NotificationsPage), findsOneWidget);
+  });
+
   shellTest('banks leads here on Android and skips it on iPhone', (
     tester,
   ) async {
     await pumpFlow(tester, initial: const Onboarding(OnboardingStep.banks));
     expect(find.byType(SupportedBanksPage), findsOneWidget);
     await tester.tap(_button('Continue'));
+    await tester.pumpAndSettle();
+    // The Gmail step sits between banks and notification access.
+    await tester.tap(find.text('Not now'));
     await tester.pumpAndSettle();
     expect(find.byType(NotifAccessPage), findsOneWidget);
   });

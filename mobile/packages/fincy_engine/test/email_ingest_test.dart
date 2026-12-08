@@ -72,6 +72,37 @@ void main() {
     expect(await storedTemplateIds(engine), isEmpty);
   });
 
+  test('old and new bank domains are read, their promos are not', () async {
+    final query = await engine.emailSenderQuery();
+    for (final d in [
+      '@hdfc.bank.in',
+      '@sbi.bank.in',
+      '@icici.bank.in',
+      '@axis.bank.in',
+      '@kotak.bank.in',
+    ]) {
+      expect(query, contains(d));
+    }
+    final report = await engine.ingestEmails([
+      emailOf(
+        id: 'pay',
+        from: 'alerts@axis.bank.in',
+        body: 'Rs 640.00 debited from your account XX1234 at CAFE',
+        at: at,
+      ),
+      emailOf(
+        id: 'promo',
+        from: 'offers@axis.bank.in',
+        subject: 'Festive offers',
+        body: 'Enjoy 5% cashback up to Rs 500 on shopping. Offer ends soon.',
+        at: at,
+      ),
+    ]);
+    expect(report.parsed, 1);
+    expect(report.nonFinancial, 1);
+    expect((await ledger()).single.bank, 'AXIS');
+  });
+
   test('user-added sender read by generic reader is unsure', () async {
     await engine.addEmailSender('Billing@MyBank.example');
     final report = await engine.ingestEmails([
@@ -137,7 +168,7 @@ void main() {
     'email sender list: bundled and user addresses, lower-case, once',
     () async {
       final bundled = await engine.emailSenderQuery();
-      expect(bundled, contains('alerts@hdfcbank.net'));
+      expect(bundled, contains('@hdfcbank.net'));
       expect(bundled, contains('@alerts.sbi.co.in'));
       await engine.addEmailSender(' Alerts@HDFCBank.net ');
       await engine.addEmailSender('me@mybank.example');

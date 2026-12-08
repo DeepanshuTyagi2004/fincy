@@ -26,7 +26,7 @@ class NotificationAllowlistTest {
             .getJSONArray("notificationApps")
         val bundle = (0 until apps.length()).map { apps.getJSONObject(it).getString("package") }.toSet()
         assertEquals(bundle, NotificationAllowlist.packages)
-        assertEquals(12, bundle.size)
+        assertEquals(13, bundle.size)
     }
 
     @Test
