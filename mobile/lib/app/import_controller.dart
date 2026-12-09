@@ -237,14 +237,19 @@ class ImportController extends Notifier<ImportStatus> {
         return;
       }
       if (!ref.mounted || epoch != _epoch) return;
+      final backfillDone = (await engine.importState()).backfillDone;
+      if (!ref.mounted || epoch != _epoch) return;
       final previous = state;
-      _quiet = previous is ImportDone;
+      // A catch-up after process start (#125) reads little: it is quiet, and
+      // only the engine's own settled signal shows the glow once rows come in.
+      _quiet =
+          previous is ImportDone ||
+          (previous is ImportIdle && backfillDone && !rescanAll);
       _base = previous is ImportDone ? previous.progress : _noProgress;
+      if (previous is ImportIdle && _quiet) _set(ImportDone(_noProgress));
       if (!_quiet) _set(ImportRunning(_base));
       // The native side may have been recreated since the last run.
       bridge.newRun();
-      final backfillDone = (await engine.importState()).backfillDone;
-      if (!ref.mounted || epoch != _epoch) return;
       if (backfillDone) {
         await follow(engine.catchUp(bridge));
       } else {

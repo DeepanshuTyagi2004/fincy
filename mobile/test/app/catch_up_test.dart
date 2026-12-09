@@ -26,8 +26,8 @@ import '../support/shell_harness.dart';
 import '../support/splits_app.dart';
 import '../support/splits_harness.dart';
 
-/// Catch-up on open and resume at most every 15 minutes, pull to refresh at
-/// once, and the progress glow while any read runs (#115).
+/// Catch-up on open and resume after a 30 second guard, pull to refresh at
+/// once, and the progress glow while any read runs (#115, #125).
 final _start = DateTime.utc(2026, 12, 9, 6);
 
 Future<void> _real(WidgetTester tester) async {
@@ -107,6 +107,9 @@ class _FakeImport extends ImportController {
 
   @override
   Future<void> start() async => calls.add('start');
+
+  @override
+  Future<void> recheckPermission() async => calls.add('recheck');
 
   @override
   Future<void> rereadAll() async {
@@ -316,20 +319,65 @@ void main() {
     });
   });
 
+  group('auto', () {
+    late _FakeImport import;
+    late DateTime now;
+
+    ProviderContainer open() {
+      import = _FakeImport();
+      now = _start;
+      final c = ProviderContainer(
+        overrides: [
+          initialAuthStateProvider.overrideWithValue(const Ready()),
+          importControllerProvider.overrideWith(() => import),
+          notificationAccessProvider.overrideWith(_FakeAccess.new),
+          gmailSyncProvider.overrideWith(_FakeGmail.new),
+          keyStoreProvider.overrideWithValue(MemoryKeyStore()),
+          clockSourceProvider.overrideWithValue(() => now),
+        ],
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    test('now() then auto() at cold start starts the reads once', () async {
+      final catchUp = open().read(catchUpProvider)..now();
+      await catchUp.auto();
+      expect(import.calls, ['start']);
+    });
+
+    test('auto() reads again after the guard, not before', () async {
+      final catchUp = open().read(catchUpProvider);
+      await catchUp.auto();
+      now = _start.add(const Duration(seconds: 10));
+      await catchUp.auto();
+      expect(import.calls, ['start', 'recheck']);
+      now = _start.add(catchUpMinGap);
+      await catchUp.auto();
+      expect(import.calls, ['start', 'recheck', 'start']);
+    });
+
+    test('now() ignores the guard', () async {
+      final catchUp = open().read(catchUpProvider)..now();
+      catchUp.now();
+      expect(import.calls, ['start', 'start']);
+    });
+  });
+
   group('debounce', () {
-    shellTest('a resume at 5 minutes reads nothing, at 16 minutes reads', (
+    shellTest('a resume at 10 s reads nothing, at 1 minute reads', (
       tester,
     ) async {
       final rig = await _open(tester);
       final opened = rig.host.pageCalls;
       expect(opened, greaterThan(0), reason: 'the first open reads');
 
-      rig.now = _start.add(const Duration(minutes: 5));
+      rig.now = _start.add(const Duration(seconds: 10));
       _resume(tester);
       await _real(tester);
       expect(rig.host.pageCalls, opened);
 
-      rig.now = _start.add(const Duration(minutes: 16));
+      rig.now = _start.add(const Duration(minutes: 1));
       _resume(tester);
       await _real(tester);
       expect(rig.host.pageCalls, greaterThan(opened));
@@ -340,7 +388,7 @@ void main() {
     ) async {
       final rig = await _open(tester);
       rig.host.permission = SmsPermissionStateMsg.denied;
-      rig.now = _start.add(const Duration(minutes: 1));
+      rig.now = _start.add(const Duration(seconds: 10));
       _resume(tester);
       await _real(tester);
       expect(
@@ -351,7 +399,7 @@ void main() {
       // Granted in Android's settings: the import starts at once.
       final before = rig.host.pageCalls;
       rig.host.permission = SmsPermissionStateMsg.granted;
-      rig.now = _start.add(const Duration(minutes: 2));
+      rig.now = _start.add(const Duration(seconds: 20));
       _resume(tester);
       await _real(tester);
       expect(rig.host.pageCalls, greaterThan(before));
@@ -366,7 +414,7 @@ void main() {
       final again = await _open(
         tester,
         engine: engine,
-        keys: _lastRunAt(_start.subtract(const Duration(minutes: 5))),
+        keys: _lastRunAt(_start.subtract(const Duration(seconds: 10))),
       );
       expect(again.host.pageCalls, 0);
       expect(
@@ -381,15 +429,15 @@ void main() {
     ) async {
       final rig = await _open(
         tester,
-        keys: _lastRunAt(_start.subtract(const Duration(minutes: 5))),
+        keys: _lastRunAt(_start.subtract(const Duration(seconds: 10))),
       );
       expect(rig.host.pageCalls, greaterThan(0));
     });
 
-    shellTest('a cold start after the gap reads', (tester) async {
+    shellTest('a cold start after the guard reads', (tester) async {
       final rig = await _open(
         tester,
-        keys: _lastRunAt(_start.subtract(const Duration(minutes: 20))),
+        keys: _lastRunAt(_start.subtract(const Duration(minutes: 1))),
       );
       expect(rig.host.pageCalls, greaterThan(0));
     });
@@ -400,7 +448,7 @@ void main() {
       final rig = await _open(
         tester,
         auth: const SignedOut(),
-        keys: _lastRunAt(_start.subtract(const Duration(minutes: 1))),
+        keys: _lastRunAt(_start.subtract(const Duration(seconds: 10))),
       );
       expect(rig.host.pageCalls, 0);
       final auth = _container(tester).read(authStateProvider.notifier);
@@ -424,7 +472,7 @@ void main() {
     ) async {
       final rig = await _open(tester);
       final before = rig.host.pageCalls;
-      rig.now = _start.add(const Duration(minutes: 1));
+      rig.now = _start.add(const Duration(seconds: 10));
 
       await _pull(tester);
       await _real(tester);
