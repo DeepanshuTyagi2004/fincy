@@ -472,6 +472,42 @@ abstract class AppLocalizations {
   /// **'Bank SMS, read on this phone'**
   String get txnSourceValue;
 
+  /// Detail row value: the payment was read from a bank email.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank email (Gmail)'**
+  String get txnSourceEmail;
+
+  /// Detail row value: the payment was read from a payment app notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment app notification'**
+  String get txnSourceNotification;
+
+  /// Detail row value: the payment was seen in an SMS and an email.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank SMS and email'**
+  String get txnSourceSmsEmail;
+
+  /// Detail row value: the payment was seen in an SMS and a payment app notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank SMS and app notification'**
+  String get txnSourceSmsNotification;
+
+  /// Detail row value: the payment was seen in an email and a payment app notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank email and app notification'**
+  String get txnSourceEmailNotification;
+
+  /// Detail row value: the payment was seen in an SMS, an email and a payment app notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank SMS, email and app notification'**
+  String get txnSourceAll;
+
   /// Payee label of a credit that came from the user's own other account.
   ///
   /// In en, this message translates to:
@@ -547,7 +583,7 @@ abstract class AppLocalizations {
   /// Shown when the message was deleted or cannot be read.
   ///
   /// In en, this message translates to:
-  /// **'This message is no longer in your inbox'**
+  /// **'This SMS is no longer on your phone'**
   String get smsGone;
 
   /// Privacy note under the original message.
@@ -1948,16 +1984,16 @@ abstract class AppLocalizations {
   /// **'Fincy re-reads all your messages: SMS on this phone, your linked email and payment notifications. It adds the payments it finds.'**
   String get importSectionIntro;
 
-  /// Note after the user asks for a full re-read of every message source.
+  /// Pill text while a full re-read of every message source runs.
   ///
   /// In en, this message translates to:
-  /// **'Re-reading all your messages. Numbers update when it\'s done.'**
+  /// **'Re-reading all messages'**
   String get refreshHardStarted;
 
-  /// Note when a full re-read was asked for again too soon, so only new messages were checked.
+  /// Pill text when a full re-read was asked for again too soon, so only new messages were checked.
   ///
   /// In en, this message translates to:
-  /// **'Everything was re-read a few minutes ago. Checked for new messages.'**
+  /// **'Up to date · checked for new messages'**
   String get refreshHardTooSoon;
 
   /// No description provided for @importSectionIos.
@@ -2337,6 +2373,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear filter {filter}'**
   String transactionsClearChip(String filter);
+
+  /// Screen reader label of a habit or pattern card that opens the payments behind it.
+  ///
+  /// In en, this message translates to:
+  /// **'Show payments for {name}'**
+  String habitShowPayments(String name);
 
   /// Screen reader hint of a chart that opens the matching transactions.
   ///
@@ -6997,6 +7039,18 @@ abstract class AppLocalizations {
   /// **'Keep separate'**
   String get linkedKeepSeparate;
 
+  /// Small line under Club while swiping a suggested group right: how many ticked payments it clubs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} payment} other{{count} payments}}'**
+  String linkedReviewPayments(int count);
+
+  /// Small line under Keep separate while swiping a suggested group left.
+  ///
+  /// In en, this message translates to:
+  /// **'Count on their own'**
+  String get linkedKeepSeparateSub;
+
   /// Button that undoes a club so each payment counts on its own again.
   ///
   /// In en, this message translates to:
@@ -7164,6 +7218,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove from group'**
   String get linkedRemovePayment;
+
+  /// Spoken label of the part of a payment row that opens the payment, such as Open payment Aditya Sharma, Fri 4 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'Open payment {label}'**
+  String openPaymentSemantics(String label);
+
+  /// Spoken label of the checkbox of a payment in a suggested group.
+  ///
+  /// In en, this message translates to:
+  /// **'Include this payment'**
+  String get linkedTickSemantics;
 
   /// Spoken label of a payment in the add-payment sheet.
   ///
@@ -7428,6 +7494,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete {name}'**
   String categoryDeleteTooltip(String name);
+
+  /// Title of the swipe review screen for linked-payment suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Review linked payments'**
+  String get linkedReviewTitle;
+
+  /// Small button beside See all that opens the swipe review of linked-payment suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get linkedReviewButton;
+
+  /// Spoken label of the Review button.
+  ///
+  /// In en, this message translates to:
+  /// **'Review linked payments one by one'**
+  String get linkedReviewButtonSemantics;
+
+  /// Review screen: which suggestion is on top.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String linkedReviewCounter(int current, int total);
+
+  /// Review screen: shown when every suggestion has an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'All linked payments reviewed'**
+  String get linkedReviewDoneTitle;
+
+  /// Review screen: what the user decided, shown when done.
+  ///
+  /// In en, this message translates to:
+  /// **'{clubbed} clubbed · {kept} kept separate'**
+  String linkedReviewDoneCounts(int clubbed, int kept);
+
+  /// Review screen: button that goes back when every suggestion is answered.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get linkedReviewDone;
 }
 
 class _AppLocalizationsDelegate

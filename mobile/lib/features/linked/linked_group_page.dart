@@ -18,13 +18,14 @@ import '../insights/pattern_rows.dart';
 import 'link_suggestion_card.dart';
 import 'linked_group_widgets.dart';
 import 'linked_providers.dart';
+import 'open_payment_body.dart';
 
 /// One group of linked payments (#105, #118): the person and the net up top,
 /// the Received and Paid totals, every payment as its own row, and the answer
 /// to give in a sticky bar.
 ///
-/// A suggestion: each row toggles as a whole (the checkbox is a 48 dp target
-/// that does the same), so a payment is not opened from here. Unticked rows
+/// A suggestion: a 48 dp checkbox on each row toggles it and the rest of the
+/// row opens the payment (#130); ticks survive coming back. Unticked rows
 /// dim and strike their amount; the net, totals, caption and the silver
 /// "Club N payments" follow the ticks, and the bar reads "Pick 2 or more"
 /// under two. "Select all" ticks everything; once all are ticked it reads
@@ -102,14 +103,14 @@ mixin LinkedGroupAnswer<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 }
 
 /// "Received from Ravi" or "Paid to Ravi".
-String _title(AppLocalizations l10n, LedgerEntry m, String name) =>
+String linkedPaymentTitle(AppLocalizations l10n, LedgerEntry m, String name) =>
     m.direction == Direction.credit
     ? l10n.linkedReceivedFrom(name)
     : l10n.linkedPaidTo(name);
 
 /// The hero and the totals of [included], the payments that count.
-class _Summary extends StatelessWidget {
-  const _Summary({required this.group, required this.included});
+class LinkedSummary extends StatelessWidget {
+  const LinkedSummary({super.key, required this.group, required this.included});
 
   final LinkSuggestion group;
   final List<LedgerEntry> included;
@@ -194,9 +195,6 @@ Widget _gap(Widget row) => Padding(
   child: row,
 );
 
-void _open(BuildContext context, LedgerEntry m) =>
-    context.push(Routes.txn(m.id));
-
 /// A suggestion: tick the payments to club, then Club or Keep separate.
 class _SuggestedBody extends ConsumerStatefulWidget {
   const _SuggestedBody({required this.group});
@@ -241,7 +239,7 @@ class _SuggestedBodyState extends ConsumerState<_SuggestedBody>
     final canClub = ticked.length >= linkMinChosen;
     return _Layout(
       content: [
-        _Summary(group: group, included: ticked),
+        LinkedSummary(group: group, included: ticked),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -276,9 +274,9 @@ class _SuggestedBodyState extends ConsumerState<_SuggestedBody>
             LinkedPaymentRow(
               key: ValueKey('link-member-${m.id}'),
               entry: m,
-              title: _title(l10n, m, group.counterparty),
+              title: linkedPaymentTitle(l10n, m, group.counterparty),
               ticked: _chosen.contains(m.id),
-              onTap: () => _toggle(m.id),
+              onToggle: () => _toggle(m.id),
             ),
           ),
         _Note(l10n.linkedSuggestedNote),
@@ -321,14 +319,13 @@ class _SeparateBody extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return _Layout(
       content: [
-        _Summary(group: group, included: group.members),
+        LinkedSummary(group: group, included: group.members),
         for (final m in group.members)
           _gap(
             LinkedPaymentRow(
               key: ValueKey('linked-member-${m.id}'),
               entry: m,
-              title: _title(l10n, m, group.counterparty),
-              onTap: () => _open(context, m),
+              title: linkedPaymentTitle(l10n, m, group.counterparty),
             ),
           ),
       ],
@@ -358,14 +355,13 @@ class _ClubbedBodyState extends ConsumerState<_ClubbedBody>
     final l10n = AppLocalizations.of(context);
     return _Layout(
       content: [
-        _Summary(group: group, included: group.members),
+        LinkedSummary(group: group, included: group.members),
         for (final m in group.members)
           _gap(
             LinkedPaymentRow(
               key: ValueKey('linked-member-${m.id}'),
               entry: m,
-              title: _title(l10n, m, group.counterparty),
-              onTap: () => _open(context, m),
+              title: linkedPaymentTitle(l10n, m, group.counterparty),
               trailing: IconButton(
                 key: ValueKey('link-remove-${m.id}'),
                 tooltip: l10n.linkedRemovePayment,
@@ -425,7 +421,8 @@ class _ClubbedBodyState extends ConsumerState<_ClubbedBody>
   }
 }
 
-/// The payments the sheet offers; a tap returns its id.
+/// The payments the sheet offers: the add button returns the id, the rest of
+/// a row opens the payment (#130).
 class _Candidates extends ConsumerWidget {
   const _Candidates({required this.groupId});
 
@@ -452,34 +449,49 @@ class _Candidates extends ConsumerWidget {
     return Column(
       children: [
         for (final c in list)
-          Semantics(
-            button: true,
-            label: l10n.linkedAddSemantics,
-            child: InkWell(
-              key: ValueKey('link-candidate-${c.id}'),
-              onTap: () => Navigator.of(context).pop(c.id),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Space.minTarget),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        formatIstDate(c.occurredAt),
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
+          Row(
+            children: [
+              Expanded(
+                child: OpenPaymentBody(
+                  key: ValueKey('candidate-open-${c.id}'),
+                  id: c.id,
+                  label: formatIstDate(c.occurredAt),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: Space.minTarget,
                     ),
-                    const SizedBox(width: Space.s12),
-                    AmountText(
-                      c.amount,
-                      size: AmountSize.small,
-                      sign: c.direction == Direction.credit
-                          ? AmountSign.income
-                          : AmountSign.spend,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            formatIstDate(c.occurredAt),
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ),
+                        const SizedBox(width: Space.s12),
+                        AmountText(
+                          c.amount,
+                          size: AmountSize.small,
+                          sign: c.direction == Direction.credit
+                              ? AmountSign.income
+                              : AmountSign.spend,
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              IconButton(
+                key: ValueKey('link-candidate-${c.id}'),
+                tooltip: l10n.linkedAddSemantics,
+                constraints: const BoxConstraints(
+                  minWidth: Space.minTarget,
+                  minHeight: Space.minTarget,
+                ),
+                icon: Icon(Icons.add_circle_outline, color: colors.accent),
+                onPressed: () => Navigator.of(context).pop(c.id),
+              ),
+            ],
           ),
       ],
     );

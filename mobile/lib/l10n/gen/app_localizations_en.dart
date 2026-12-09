@@ -232,6 +232,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txnSourceValue => 'Bank SMS, read on this phone';
 
   @override
+  String get txnSourceEmail => 'Bank email (Gmail)';
+
+  @override
+  String get txnSourceNotification => 'Payment app notification';
+
+  @override
+  String get txnSourceSmsEmail => 'Bank SMS and email';
+
+  @override
+  String get txnSourceSmsNotification => 'Bank SMS and app notification';
+
+  @override
+  String get txnSourceEmailNotification => 'Bank email and app notification';
+
+  @override
+  String get txnSourceAll => 'Bank SMS, email and app notification';
+
+  @override
   String payeeFromAccount(String bank, String last4) {
     return 'From your $bank account ••$last4';
   }
@@ -284,7 +302,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smsReceived => 'Received';
 
   @override
-  String get smsGone => 'This message is no longer in your inbox';
+  String get smsGone => 'This SMS is no longer on your phone';
 
   @override
   String get smsNote =>
@@ -1078,12 +1096,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Fincy re-reads all your messages: SMS on this phone, your linked email and payment notifications. It adds the payments it finds.';
 
   @override
-  String get refreshHardStarted =>
-      'Re-reading all your messages. Numbers update when it\'s done.';
+  String get refreshHardStarted => 'Re-reading all messages';
 
   @override
-  String get refreshHardTooSoon =>
-      'Everything was re-read a few minutes ago. Checked for new messages.';
+  String get refreshHardTooSoon => 'Up to date · checked for new messages';
 
   @override
   String get importSectionIos =>
@@ -1363,6 +1379,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String transactionsClearChip(String filter) {
     return 'Clear filter $filter';
+  }
+
+  @override
+  String habitShowPayments(String name) {
+    return 'Show payments for $name';
   }
 
   @override
@@ -4245,6 +4266,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkedKeepSeparate => 'Keep separate';
 
   @override
+  String linkedReviewPayments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '$count payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get linkedKeepSeparateSub => 'Count on their own';
+
+  @override
   String get linkedUnclub => 'Unclub';
 
   @override
@@ -4368,6 +4403,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkedRemovePayment => 'Remove from group';
+
+  @override
+  String openPaymentSemantics(String label) {
+    return 'Open payment $label';
+  }
+
+  @override
+  String get linkedTickSemantics => 'Include this payment';
 
   @override
   String get linkedAddSemantics => 'Add this payment to the group';
@@ -4553,4 +4596,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String categoryDeleteTooltip(String name) {
     return 'Delete $name';
   }
+
+  @override
+  String get linkedReviewTitle => 'Review linked payments';
+
+  @override
+  String get linkedReviewButton => 'Review';
+
+  @override
+  String get linkedReviewButtonSemantics => 'Review linked payments one by one';
+
+  @override
+  String linkedReviewCounter(int current, int total) {
+    return '$current of $total';
+  }
+
+  @override
+  String get linkedReviewDoneTitle => 'All linked payments reviewed';
+
+  @override
+  String linkedReviewDoneCounts(int clubbed, int kept) {
+    return '$clubbed clubbed · $kept kept separate';
+  }
+
+  @override
+  String get linkedReviewDone => 'Done';
 }

@@ -58,12 +58,21 @@ final class IngestReport {
   final int unknown;
 }
 
-/// The identity of one inbox message: its `_id` and received time (#59).
+/// The identity of one SMS behind a payment (#59): its inbox `_id` when known,
+/// its received time, and the sender and amount to find it by if the id is
+/// stale or missing.
 final class SourceSmsRef {
-  const SourceSmsRef({required this.inboxId, required this.receivedAt});
+  const SourceSmsRef({
+    required this.receivedAt,
+    this.inboxId,
+    this.sender,
+    this.amount,
+  });
 
-  final int inboxId;
+  final int? inboxId;
   final DateTime receivedAt;
+  final String? sender;
+  final Paise? amount;
 }
 
 final class LedgerEntry {
@@ -330,7 +339,9 @@ final class FincyEngine {
   /// wrong database key fails where the app's bootstrap expects it.
   Future<void> _ensureClassified() async {
     if (_classifiedChecked) return;
-    if (await _db.hasUnclassified()) await reclassify();
+    final oldPatterns = await _db.hasPatternsWithoutIds();
+    if (oldPatterns || await _db.hasUnclassified()) await reclassify();
+    if (oldPatterns) await _db.markPatternsWithoutIds();
     _classifiedChecked = true;
   }
 
@@ -697,16 +708,22 @@ final class FincyEngine {
   Future<ImportState> importState() => readImportState(_db);
 
   /// Where to find the SMS behind [txnId] in the phone's inbox, or null when
-  /// it has none. Only the id and time are kept, never the text (#6, #59).
+  /// no SMS event backs it (manual, email, notification). The inbox id may be
+  /// null on an old row. Only ids, time, sender and amount are kept, never
+  /// the text (#6, #59).
   Future<SourceSmsRef?> sourceSmsOf(int txnId) async {
-    final event = await _db.inboxEventOf(txnId);
-    return event == null
-        ? null
-        : SourceSmsRef(
-            inboxId: event.inboxId!,
-            // Drift reads DateTime columns back in local time.
-            receivedAt: event.receivedAt.toUtc(),
-          );
+    final event = await _db.smsEventOf(txnId);
+    if (event == null) return null;
+    final txn = await (_db.select(
+      _db.transactions,
+    )..where((t) => t.id.equals(txnId))).getSingle();
+    return SourceSmsRef(
+      inboxId: event.inboxId,
+      // Drift reads DateTime columns back in local time.
+      receivedAt: event.receivedAt.toUtc(),
+      sender: event.sender,
+      amount: Paise(txn.amountPaise),
+    );
   }
 
   /// Every transaction, newest first. Emits again whenever the ledger changes.
@@ -1510,15 +1527,23 @@ LedgerEntry _entryOf(
   );
 }
 
-PatternCandidate _candidateOf(PatternRow row) => PatternCandidate(
-  id: row.id,
-  kind: PatternKind.values.byName(row.kind),
-  rule: row.ruleJson == null
-      ? null
-      : PatternRule.fromJson(jsonDecode(row.ruleJson!) as Map<String, Object?>),
-  category: row.category,
-  status: PatternStatus.values.byName(row.status),
-  evidence: row.evidence,
-  facts: (jsonDecode(row.factsJson) as Map<String, Object?>)
-      .cast<String, int>(),
-);
+PatternCandidate _candidateOf(PatternRow row) {
+  final stored = jsonDecode(row.factsJson) as Map<String, Object?>;
+  return PatternCandidate(
+    id: row.id,
+    kind: PatternKind.values.byName(row.kind),
+    rule: row.ruleJson == null
+        ? null
+        : PatternRule.fromJson(
+            jsonDecode(row.ruleJson!) as Map<String, Object?>,
+          ),
+    category: row.category,
+    status: PatternStatus.values.byName(row.status),
+    evidence: row.evidence,
+    facts: {
+      for (final e in stored.entries)
+        if (e.value is int) e.key: e.value! as int,
+    },
+    txnIds: [...?(stored[patternTxnIdsKey] as List<Object?>?)?.cast<int>()],
+  );
+}

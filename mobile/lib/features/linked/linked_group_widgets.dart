@@ -7,6 +7,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import 'link_suggestion_card.dart';
+import 'open_payment_body.dart';
 
 /// Sizes of the group page that no shared token covers (design K2, #118).
 abstract final class _GroupTokens {
@@ -16,6 +17,9 @@ abstract final class _GroupTokens {
   static const double dimmed = .45;
   static const double strike = 1;
   static const double tagRadius = 5;
+
+  /// Above this text scale the review bar stacks its two buttons.
+  static const double stackTextScale = 1.5;
   static const int ghostFlex = 2;
   static const int primaryFlex = 3;
 }
@@ -235,23 +239,23 @@ class _Cell extends StatelessWidget {
 /// One payment of a group: [title], the day and time with a small source tag,
 /// and the amount.
 ///
-/// With [ticked] set it is a suggestion row: the whole row toggles through
-/// [onTap] and a checkbox (48 dp) shows the state; an unticked row is dimmed
-/// and its amount struck through. Without it [onTap] opens the payment, and
+/// The body of the row always opens the payment (#130). With [ticked] set it
+/// is a suggestion row: a checkbox (48 dp) beside the body toggles through
+/// [onToggle]; an unticked row is dimmed and its amount struck through.
 /// [trailing] sits after the row (a clubbed group's remove button).
 class LinkedPaymentRow extends StatelessWidget {
   const LinkedPaymentRow({
     super.key,
     required this.entry,
     required this.title,
-    required this.onTap,
+    this.onToggle,
     this.ticked,
     this.trailing,
   });
 
   final LedgerEntry entry;
   final String title;
-  final VoidCallback onTap;
+  final VoidCallback? onToggle;
   final bool? ticked;
   final Widget? trailing;
 
@@ -278,20 +282,6 @@ class LinkedPaymentRow extends StatelessWidget {
     );
     final body = Row(
       children: [
-        if (ticked case final value?)
-          Checkbox(
-            key: ValueKey('linked-check-${entry.id}'),
-            value: value,
-            onChanged: (_) => onTap(),
-            activeColor: colors.txn.linked,
-            checkColor: colors.ink,
-            side: BorderSide(
-              color: colors.text3,
-              width: PatternTokens.memberCheckBorder,
-            ),
-          )
-        else
-          const SizedBox(width: Space.s12),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: Space.s8),
@@ -351,25 +341,55 @@ class LinkedPaymentRow extends StatelessWidget {
           side: BorderSide(color: colors.line),
         ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Space.minTarget),
-            child: body,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.minTarget),
+          child: Row(
+            children: [
+              if (ticked case final value?)
+                Semantics(
+                  label: l10n.linkedTickSemantics,
+                  child: Checkbox(
+                    key: ValueKey('linked-check-${entry.id}'),
+                    value: value,
+                    onChanged: (_) => onToggle?.call(),
+                    activeColor: colors.txn.linked,
+                    checkColor: colors.ink,
+                    side: BorderSide(
+                      color: colors.text3,
+                      width: PatternTokens.memberCheckBorder,
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: OpenPaymentBody(
+                  id: entry.id,
+                  label: '$title, $when',
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: Space.minTarget,
+                    ),
+                    child: Row(
+                      children: [
+                        if (ticked == null) const SizedBox(width: Space.s12),
+                        Expanded(child: body),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
-    return MergeSemantics(
-      child: trailing == null
-          ? card
-          : Row(
-              children: [
-                Expanded(child: card),
-                trailing!,
-              ],
-            ),
-    );
+    return trailing == null
+        ? card
+        : Row(
+            children: [
+              Expanded(child: card),
+              trailing!,
+            ],
+          );
   }
 }
 
@@ -399,6 +419,11 @@ class _SourceTag extends StatelessWidget {
   }
 }
 
+/// The review buttons (#129) shrink a long label a little instead of wrapping
+/// it, so a large text size keeps the bar short.
+Widget _fit(bool on, Widget label) =>
+    on ? FittedBox(fit: BoxFit.scaleDown, child: label) : label;
+
 /// The filled silver pill of the bottom bar. A null [onTap] dims it.
 class LinkedSilverButton extends StatelessWidget {
   const LinkedSilverButton({
@@ -406,15 +431,126 @@ class LinkedSilverButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.icon,
+    this.lit = false,
   });
 
   final String label;
   final VoidCallback? onTap;
   final IconData? icon;
 
+  /// The review screen's look (#129): a soft vertical gradient and an accent
+  /// glow behind the pill.
+  final bool lit;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
+    final fill = colors.txn.linked;
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Opacity(
+        opacity: onTap == null ? Opacities.disabled : 1,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            shape: const StadiumBorder(),
+            color: lit ? null : fill,
+            gradient: lit
+                ? LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [fill, Color.lerp(fill, colors.ink, .15)!],
+                  )
+                : null,
+            shadows: [
+              if (lit && onTap != null)
+                BoxShadow(
+                  color: colors.accent.withValues(
+                    alpha: PatternTokens.actionGlowAlpha,
+                  ),
+                  blurRadius: PatternTokens.actionGlowBlur,
+                ),
+            ],
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Space.minTarget),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Space.s16,
+                      vertical: Space.s8,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (icon != null) ...[
+                          Icon(
+                            icon,
+                            size: PatternTokens.closeIconSize,
+                            color: colors.ink,
+                          ),
+                          const SizedBox(width: Space.s4),
+                        ],
+                        Flexible(
+                          child: _fit(
+                            lit,
+                            Text(
+                              label,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.labelLarge!
+                                  .copyWith(
+                                    color: colors.ink,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The outlined pill beside the silver one: [label] in plain text on a
+/// hairline. A null [onTap] dims it.
+class LinkedOutlineButton extends StatelessWidget {
+  const LinkedOutlineButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.glass = false,
+  });
+
+  final String label;
+  final VoidCallback? onTap;
+  final IconData? icon;
+
+  /// The review screen's look (#129): a faint glass fill, a glass border and
+  /// the label in the secondary text colour.
+  final bool glass;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final ink = glass ? colors.text2 : colors.text;
     return Semantics(
       button: true,
       enabled: onTap != null,
@@ -424,8 +560,12 @@ class LinkedSilverButton extends StatelessWidget {
       child: Opacity(
         opacity: onTap == null ? Opacities.disabled : 1,
         child: Material(
-          color: colors.txn.linked,
-          shape: const StadiumBorder(),
+          color: glass
+              ? colors.text.withValues(alpha: PatternTokens.glassFill)
+              : colors.surface,
+          shape: StadiumBorder(
+            side: BorderSide(color: glass ? colors.glassLine : colors.line),
+          ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
@@ -445,19 +585,22 @@ class LinkedSilverButton extends StatelessWidget {
                         Icon(
                           icon,
                           size: PatternTokens.closeIconSize,
-                          color: colors.ink,
+                          color: ink,
                         ),
                         const SizedBox(width: Space.s4),
                       ],
                       Flexible(
-                        child: Text(
-                          label,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.labelLarge!
-                              .copyWith(
-                                color: colors.ink,
-                                fontWeight: FontWeight.w600,
-                              ),
+                        child: _fit(
+                          glass,
+                          Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.labelLarge!
+                                .copyWith(
+                                  color: ink,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                          ),
                         ),
                       ),
                     ],
@@ -472,73 +615,22 @@ class LinkedSilverButton extends StatelessWidget {
   }
 }
 
-/// The outlined pill beside the silver one: [label] in plain text on a
-/// hairline. A null [onTap] dims it.
-class LinkedOutlineButton extends StatelessWidget {
-  const LinkedOutlineButton({
-    super.key,
-    required this.label,
-    required this.onTap,
-  });
-
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    return Semantics(
-      button: true,
-      enabled: onTap != null,
-      label: label,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: Opacity(
-        opacity: onTap == null ? Opacities.disabled : 1,
-        child: Material(
-          color: colors.surface,
-          shape: StadiumBorder(side: BorderSide(color: colors.line)),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Space.minTarget),
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Space.s16,
-                    vertical: Space.s8,
-                  ),
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelLarge!.copyWith(
-                      color: colors.text,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// The sticky bar under the page: a raised surface with a hairline on top and
 /// the screen's bottom inset below. [ghost] (outlined) and the silver
-/// [primary] sit side by side, the same height; the silver one is wider.
+/// [primary] sit side by side, the same height; the silver one is wider. With
+/// [stackOnLargeText], large text puts the silver one over the outlined one,
+/// each as wide as the bar, so neither label wraps letter by letter.
 class LinkedBottomBar extends StatelessWidget {
   const LinkedBottomBar({
     super.key,
     required this.ghost,
     required this.primary,
+    this.stackOnLargeText = false,
   });
 
   final Widget ghost;
   final Widget primary;
+  final bool stackOnLargeText;
 
   @override
   Widget build(BuildContext context) {
@@ -555,16 +647,28 @@ class LinkedBottomBar extends StatelessWidget {
           Space.screen,
           Space.s12 + MediaQuery.paddingOf(context).bottom,
         ),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(flex: _GroupTokens.ghostFlex, child: ghost),
-              const SizedBox(width: Space.s12),
-              Expanded(flex: _GroupTokens.primaryFlex, child: primary),
-            ],
-          ),
-        ),
+        child:
+            stackOnLargeText &&
+                MediaQuery.textScalerOf(context).scale(1) >
+                    _GroupTokens.stackTextScale
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  primary,
+                  const SizedBox(height: Space.s8),
+                  ghost,
+                ],
+              )
+            : IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(flex: _GroupTokens.ghostFlex, child: ghost),
+                    const SizedBox(width: Space.s12),
+                    Expanded(flex: _GroupTokens.primaryFlex, child: primary),
+                  ],
+                ),
+              ),
       ),
     );
   }

@@ -231,3 +231,9 @@ Home "N unsure" counted one rule in the engine (`monthSummary`) while the list i
 A provider that awaits `untilSettled` (or watches `ledgerProvider`/`nowProvider`) rebuilds during a read and goes to `AsyncLoading` with the old value attached. Plain `.when(loading: ...)` shows the loading card then, so the Home month card became a "Loading your transactions" spinner for about 5 seconds after a pull, against #115. The settled-snapshot tests missed it because they only ingested rows (no rebuild).
 
 **Fix:** render settled-gated async values with `whenKept` (`app/async_keep.dart`): previous data stays, loading shows only with no value yet. A test must invalidate `ledgerProvider` while unsettled and assert no `LoadingState` (`reread_keeps_content_test.dart`).
+
+## Source label must follow channels; re-matched SMS must heal `inbox_id` (2026-12-09)
+
+The transaction Source row showed "Bank SMS, read on this phone" for every non-manual payment, so an email or notification payment claimed an SMS that did not exist, and "View original SMS" stayed silently hidden. Separately, `inbox_id` was written only when an SMS event was first inserted, so an event stored without one (or under a reused id) kept it forever when the same SMS was read again.
+
+**Fix:** derive the label from `LedgerEntry.channels` (`sourceLabel`); `sourceSmsOf` returns a ref for any SMS-channel event, id or not. `_duplicateOf` heals `inbox_id` on every SMS re-match. When a new ingest path matches an existing event, write the identifying columns it now knows.

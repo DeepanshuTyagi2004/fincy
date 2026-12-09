@@ -13,7 +13,7 @@ typedef PeriodRange = ({DateTime fromUtc, DateTime toUtc});
 /// categories) the figure was computed with, so the list sums to it. With
 /// [payers] it is the money received from them instead.
 /// [PeriodRange.toUtc] is exclusive, so the last day shown is the one a
-/// minute before it.
+/// minute before it. [weekday] (1 Monday to 7) keeps one day of the week.
 String periodListRoute(
   PeriodRange range, {
   String? category,
@@ -21,6 +21,7 @@ String periodListRoute(
   String? payee,
   InsightFilters? insight,
   Set<String>? payers,
+  int? weekday,
 }) {
   final from = istNow(range.fromUtc);
   final to = istNow(range.toUtc.subtract(const Duration(minutes: 1)));
@@ -28,6 +29,7 @@ String periodListRoute(
     from: DateTime.utc(from.year, from.month, from.day),
     to: DateTime.utc(to.year, to.month, to.day),
     category: category,
+    weekday: weekday,
     spentOnly: payers == null,
     receivedOnly: payers != null,
     merchantId: merchantId,

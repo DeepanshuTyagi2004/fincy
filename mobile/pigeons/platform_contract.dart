@@ -128,6 +128,20 @@ abstract class FincyHostApi {
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   SmsBodyMsg readSmsBody(int inboxId, int receivedAtMillis);
 
+  /// Fallback for [readSmsBody] when the stored id is missing or stale: the
+  /// inbox message received within [windowMs] of [receivedAtMillis] from
+  /// sender [address] (prefix and suffix such as `VM-` and `-S` ignored, case
+  /// ignored) that mentions [amountText]; the nearest in time wins. A null
+  /// [address] or [amountText] drops that filter. Display only: the text is
+  /// never stored (#6, #102). iOS: not found.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  SmsBodyMsg findSmsBody(
+    String? address,
+    int receivedAtMillis,
+    int windowMs,
+    String? amountText,
+  );
+
   /// The UPI apps that can open `upi://pay`, sorted by label. Android only;
   /// iOS cannot list apps and answers an empty list.
   List<UpiAppMsg> listUpiApps();

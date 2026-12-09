@@ -137,9 +137,7 @@ void main() {
       expect(ref?.receivedAt, base.receivedAt);
     });
 
-    test('is null for a message with no inbox id and a manual entry', () async {
-      await engine.ingest([smsFromFixture(fixture('hdfc_upi_sent'))]);
-      expect(await engine.sourceSmsOf((await ledger()).single.id), isNull);
+    test('is null for a manual entry', () async {
       final manual = await engine.addManualExpense(
         amount: const Paise(100),
         occurredAt: DateTime.utc(2026, 12, 7),

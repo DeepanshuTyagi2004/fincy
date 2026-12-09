@@ -210,12 +210,8 @@ class _DayCell extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(Radii.small),
-                border: selected
-                    ? Border.all(
-                        color: colors.accent,
-                        width: CalendarTokens.selectedRingWidth,
-                      )
-                    : null,
+                // A soft accent wash marks the chosen day; no outline.
+                color: selected ? colors.accentSoft : null,
               ),
               child: LayoutBuilder(
                 builder: (context, box) => Center(

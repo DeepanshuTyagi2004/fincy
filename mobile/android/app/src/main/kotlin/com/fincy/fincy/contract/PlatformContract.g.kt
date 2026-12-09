@@ -642,6 +642,15 @@ interface FincyHostApi {
    */
   fun readSmsBody(inboxId: Long, receivedAtMillis: Long): SmsBodyMsg
   /**
+   * Fallback for [readSmsBody] when the stored id is missing or stale: the
+   * inbox message received within [windowMs] of [receivedAtMillis] from
+   * sender [address] (prefix and suffix such as `VM-` and `-S` ignored, case
+   * ignored) that mentions [amountText]; the nearest in time wins. A null
+   * [address] or [amountText] drops that filter. Display only: the text is
+   * never stored (#6, #102). iOS: not found.
+   */
+  fun findSmsBody(address: String?, receivedAtMillis: Long, windowMs: Long, amountText: String?): SmsBodyMsg
+  /**
    * The UPI apps that can open `upi://pay`, sorted by label. Android only;
    * iOS cannot list apps and answers an empty list.
    */
@@ -822,6 +831,26 @@ interface FincyHostApi {
             val receivedAtMillisArg = args[1] as Long
             val wrapped: List<Any?> = try {
               listOf(api.readSmsBody(inboxIdArg, receivedAtMillisArg))
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.findSmsBody$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val addressArg = args[0] as String?
+            val receivedAtMillisArg = args[1] as Long
+            val windowMsArg = args[2] as Long
+            val amountTextArg = args[3] as String?
+            val wrapped: List<Any?> = try {
+              listOf(api.findSmsBody(addressArg, receivedAtMillisArg, windowMsArg, amountTextArg))
             } catch (exception: Throwable) {
               PlatformContractPigeonUtils.wrapError(exception)
             }

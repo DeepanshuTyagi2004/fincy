@@ -592,6 +592,67 @@ void main() {
     });
   });
 
+  group('txn ids (#130)', () {
+    test('every kind lists exactly the payments it counted', () {
+      final rides = _rides(hour: 8, minute: 10, base: 8000);
+      final canteen = [
+        for (var i = 0; i < 20; i++)
+          _txn(
+            _day(i % 4, 1 + i % 5, 13, i % 3),
+            3800 + (i % 5) * 100,
+            payee: 'canteen',
+          ),
+      ];
+      // One payment far from the median is not counted, so not listed.
+      final outlier = _txn(_day(0, 1, 13), 90000, payee: 'canteen');
+      final rent = [
+        for (var m = 8; m <= 11; m++)
+          _txn(DateTime(2026, m, 1, 10), 1500000 + m * 100, payee: 'landlord'),
+      ];
+      final swiggy = [
+        for (var i = 0; i < 9; i++)
+          _txn(
+            DateTime(2026, 11, 2 + i * 3, 21),
+            40000,
+            p2p: false,
+            merchantId: 'swiggy',
+          ),
+      ];
+      final zepto = [
+        for (var i = 0; i < 8; i++)
+          _txn(
+            DateTime(2026, 11, 2 + i, 20),
+            30000,
+            p2p: false,
+            merchantId: 'zepto',
+          ),
+      ];
+      final all = [...rides, ...canteen, outlier, ...rent, ...swiggy, ...zepto];
+      final found = detectPatterns(all, nowUtc: _now);
+      for (final kind in PatternKind.values) {
+        final c = _only(found, kind);
+        expect(c.txnIds.length, c.facts['count'], reason: kind.name);
+        expect(c.txnIds.toSet().length, c.txnIds.length, reason: kind.name);
+      }
+      Set<int> ids(List<PatternTxn> l) => {for (final t in l) t.id};
+      expect(_only(found, PatternKind.rides).txnIds.toSet(), ids(rides));
+      final regular = _only(found, PatternKind.regularPayee).txnIds;
+      expect(regular.toSet(), ids(canteen));
+      expect(regular, isNot(contains(outlier.id)));
+      expect(_only(found, PatternKind.recurring).txnIds.toSet(), ids(rent));
+      expect(
+        _only(found, PatternKind.foodDelivery).txnIds.toSet(),
+        ids(swiggy),
+      );
+      expect(
+        _only(found, PatternKind.quickCommerce).txnIds.toSet(),
+        ids(zepto),
+      );
+      // Day parts count every debit in the window.
+      expect(_only(found, PatternKind.dayParts).txnIds.toSet(), ids(all));
+    });
+  });
+
   group('ids and rules', () {
     test('pattern ids stay the same when thresholds change slightly', () {
       final txns = _rides(hour: 8, minute: 10, base: 8000);

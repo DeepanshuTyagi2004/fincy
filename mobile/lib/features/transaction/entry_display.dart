@@ -156,6 +156,24 @@ extension EntryDisplay on LedgerEntry {
     PaymentMethod.card => l10n.methodCard,
     PaymentMethod.other => l10n.methodOther,
   };
+
+  /// Where the data came from, by the channels that saw it (#128): sms, email,
+  /// notification, in that order.
+  String sourceLabel(AppLocalizations l10n) {
+    if (isManual) return l10n.txnSourceManual;
+    final sms = channels.contains(Channel.sms);
+    final email = channels.contains(Channel.email);
+    final note = channels.contains(Channel.notification);
+    return switch ((sms, email, note)) {
+      (true, true, true) => l10n.txnSourceAll,
+      (true, true, false) => l10n.txnSourceSmsEmail,
+      (true, false, true) => l10n.txnSourceSmsNotification,
+      (false, true, true) => l10n.txnSourceEmailNotification,
+      (false, true, false) => l10n.txnSourceEmail,
+      (false, false, true) => l10n.txnSourceNotification,
+      _ => l10n.txnSourceValue,
+    };
+  }
 }
 
 /// Lower-cases the first letter only, so a payee's name keeps its capitals.

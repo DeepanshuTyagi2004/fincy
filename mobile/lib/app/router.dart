@@ -24,6 +24,7 @@ import '../features/insights/patterns_page.dart';
 import '../features/insights/save_more_page.dart';
 import '../features/insights/save_payments_page.dart';
 import '../features/linked/linked_group_page.dart';
+import '../features/linked/linked_review_page.dart';
 import '../features/linked/linked_suggestions_page.dart';
 import '../features/lock/lock_page.dart';
 import '../features/onboarding/email_page.dart';
@@ -173,6 +174,7 @@ GoRouter createRouter({
     GoRoute(
       path: Routes.savePayments,
       builder: (_, state) => SavePaymentsPage(
+        title: state.uri.queryParameters['title'],
         ids: {
           for (final id in (state.uri.queryParameters['ids'] ?? '').split(','))
             ?int.tryParse(id),
@@ -282,6 +284,11 @@ GoRouter createRouter({
     GoRoute(
       path: Routes.linked,
       builder: (_, _) => const LinkedSuggestionsPage(),
+    ),
+    // Before `:id`, so `review` is not read as a group id.
+    GoRoute(
+      path: Routes.linkedReview,
+      builder: (_, _) => const LinkedReviewPage(),
     ),
     GoRoute(
       path: Routes.linkedGroup,

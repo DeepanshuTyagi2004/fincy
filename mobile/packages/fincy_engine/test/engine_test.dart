@@ -427,6 +427,9 @@ void main() {
       final candidate = await rides();
       expect(candidate.status, PatternStatus.suggested);
       expect(candidate.facts['count'], 12);
+      // The stored candidate keeps the payments it counted, not as a fact.
+      expect(candidate.txnIds.toSet(), ids.toSet());
+      expect(candidate.facts, isNot(contains('txnIds')));
 
       await engine.confirmPattern(candidate.id);
 

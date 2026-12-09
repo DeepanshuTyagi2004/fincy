@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:fincy/widgets/refresh_pill.dart';
 import 'package:fincy/app/app.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/catch_up.dart';
@@ -50,11 +51,7 @@ void _resume(WidgetTester tester) {
 
 /// Pulls the screen's list down far enough to refresh.
 Future<void> _pull(WidgetTester tester, {double dy = 400}) async {
-  await tester.fling(
-    find.byType(FincyRefresh).first,
-    Offset(0, dy),
-    1000,
-  );
+  await tester.fling(find.byType(FincyRefresh).first, Offset(0, dy), 1000);
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
 }
@@ -558,7 +555,8 @@ void main() {
         await _real(tester);
         await _pull(tester, dy: 600);
         await _real(tester);
-        expect(find.byType(SnackBar), findsOneWidget);
+        expect(find.byType(RefreshPill), findsOneWidget);
+        expect(find.byType(SnackBar), findsNothing);
         expect(tester.takeException(), isNull);
         await tester.pump(pullRefreshCap);
       });

@@ -1,0 +1,63 @@
+/// The swipe card stack (#127, #129): when a drag counts as a swipe, how the
+/// cards tilt and stack, and the previews and edge glow the drag reveals. Left stays calm (neutral `text2`), right is the
+/// silver linked colour with an accent glow.
+abstract final class SwipeTokens {
+  /// Share of the card width a drag must pass to count as a swipe.
+  static const double thresholdShare = .35;
+
+  /// Fling speed (dp per second) that swipes even a short drag.
+  static const double flingVelocity = 700;
+
+  /// Tilt of the top card at the threshold, in degrees.
+  static const double maxTiltDegrees = 12;
+
+  /// The top card lifts this share of its sideways move (a slight arc).
+  static const double arcShare = .08;
+
+  /// The next card behind: scale, and how far lower it sits (dp), both easing
+  /// to the top card's place as the top card moves away.
+  static const double behindScale = .95;
+  static const double behindDrop = 12;
+
+  /// How far off the side a flown card goes, as a share of the card width.
+  static const double flyShare = 1.4;
+
+  /// Side previews in the space the card uncovers (#129): width as a share of
+  /// the deck, ring size and border, icon size.
+  static const double sideWidthShare = .46;
+  static const double ringSize = 58;
+  static const double ringBorder = 1.5;
+  static const double iconSize = 24;
+
+  /// Ring scale once the drag is past the threshold.
+  static const double lockScale = 1.12;
+
+  /// Share of the opacity left when that side is blocked, for the preview and
+  /// for the edge glow.
+  static const double blockedPreview = .35;
+  static const double blockedGlow = .3;
+
+  /// Ring fill and border alphas: right (silver) and left (neutral).
+  static const double clubFillAlpha = .1;
+  static const double clubLineAlpha = .3;
+  static const double keepFillAlpha = .04;
+  static const double keepLineAlpha = .14;
+
+  /// The Club ring's glow, at rest and locked: alpha and blur.
+  static const double ringGlowAlpha = .25;
+  static const double ringGlowBlur = 22;
+  static const double ringGlowLockedAlpha = .55;
+  static const double ringGlowLockedBlur = 30;
+
+  /// Edge glow: strip width, alpha at the edge and a little way in, and where
+  /// that second colour sits (0-1 along the strip).
+  static const double edgeWidth = 70;
+  static const double edgeAccentAlpha = .45;
+  static const double edgeSilverAlpha = .12;
+  static const double edgeGreyAlpha = .35;
+  static const double edgeGreyMidAlpha = .08;
+  static const double edgeMidStop = .35;
+
+  /// How long the "blocked" hint stays under the card.
+  static const Duration hintHold = Duration(milliseconds: 1800);
+}

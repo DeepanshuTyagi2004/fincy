@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/catch_up.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -19,17 +21,20 @@ class _FakeCatchUp extends CatchUp {
   @override
   Future<void> pull() async => pulls++;
 
+  static Completer<HardRefreshResult> gate = Completer();
+
   @override
   Future<HardRefreshResult> hardRefresh({
     void Function(HardRefreshResult)? onDecided,
   }) async {
     hards++;
     onDecided?.call(HardRefreshResult.started);
-    return HardRefreshResult.started;
+    // Never ends in a test: the pill stays up for the check.
+    return gate.future;
   }
 }
 
-const _note = "Re-reading all your messages. Numbers update when it's done.";
+const _note = 'Re-reading all messages';
 
 final _fake = catchUpProvider.overrideWith((ref) => _FakeCatchUp(ref));
 
@@ -41,7 +46,9 @@ Future<void> _pull(WidgetTester tester, double dy) async {
     await tester.pump(const Duration(milliseconds: 16));
   }
   await g.up();
-  await tester.pumpAndSettle();
+  // Not pumpAndSettle: the pill's dot pulses for as long as it is up.
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pump(const Duration(seconds: 1));
 }
 
 /// Both pulls on the open screen, ending with the note on screen.
@@ -58,6 +65,7 @@ void main() {
   setUp(() {
     _FakeCatchUp.pulls = 0;
     _FakeCatchUp.hards = 0;
+    _FakeCatchUp.gate = Completer();
   });
 
   Future<void> open(

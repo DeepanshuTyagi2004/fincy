@@ -1,6 +1,9 @@
 /// Transaction rows (#101, `docs/design/home/transactions-colour-coded.html`).
 /// The Home week chart of #100 was replaced by the month calendar (#106).
 abstract final class TxnTokens {
+  /// How far from the stored time the original-SMS fallback looks (#128).
+  static const Duration smsLookupWindow = Duration(minutes: 2);
+
   /// Round tile, its icon and initial, the gap to the text and the row's
   /// minimum height.
   static const double tile = 54;

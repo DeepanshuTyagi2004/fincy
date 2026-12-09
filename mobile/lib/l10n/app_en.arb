@@ -327,6 +327,30 @@
   "@txnSourceValue": {
     "description": "Detail row value: the data source."
   },
+  "txnSourceEmail": "Bank email (Gmail)",
+  "@txnSourceEmail": {
+    "description": "Detail row value: the payment was read from a bank email."
+  },
+  "txnSourceNotification": "Payment app notification",
+  "@txnSourceNotification": {
+    "description": "Detail row value: the payment was read from a payment app notification."
+  },
+  "txnSourceSmsEmail": "Bank SMS and email",
+  "@txnSourceSmsEmail": {
+    "description": "Detail row value: the payment was seen in an SMS and an email."
+  },
+  "txnSourceSmsNotification": "Bank SMS and app notification",
+  "@txnSourceSmsNotification": {
+    "description": "Detail row value: the payment was seen in an SMS and a payment app notification."
+  },
+  "txnSourceEmailNotification": "Bank email and app notification",
+  "@txnSourceEmailNotification": {
+    "description": "Detail row value: the payment was seen in an email and a payment app notification."
+  },
+  "txnSourceAll": "Bank SMS, email and app notification",
+  "@txnSourceAll": {
+    "description": "Detail row value: the payment was seen in an SMS, an email and a payment app notification."
+  },
   "payeeFromAccount": "From your {bank} account ••{last4}",
   "@payeeFromAccount": {
     "description": "Payee label of a credit that came from the user's own other account.",
@@ -421,7 +445,7 @@
   "@smsReceived": {
     "description": "Sheet label: when the message arrived."
   },
-  "smsGone": "This message is no longer in your inbox",
+  "smsGone": "This SMS is no longer on your phone",
   "@smsGone": {
     "description": "Shown when the message was deleted or cannot be read."
   },
@@ -1070,13 +1094,13 @@
   "notifyPayments": "Payments",
   "notifyPaymentsSub": "Money in and out, as Fincy reads it",
   "importSectionIntro": "Fincy re-reads all your messages: SMS on this phone, your linked email and payment notifications. It adds the payments it finds.",
-  "refreshHardStarted": "Re-reading all your messages. Numbers update when it's done.",
+  "refreshHardStarted": "Re-reading all messages",
   "@refreshHardStarted": {
-    "description": "Note after the user asks for a full re-read of every message source."
+    "description": "Pill text while a full re-read of every message source runs."
   },
-  "refreshHardTooSoon": "Everything was re-read a few minutes ago. Checked for new messages.",
+  "refreshHardTooSoon": "Up to date · checked for new messages",
   "@refreshHardTooSoon": {
-    "description": "Note when a full re-read was asked for again too soon, so only new messages were checked."
+    "description": "Pill text when a full re-read was asked for again too soon, so only new messages were checked."
   },
   "importSectionIos": "An iPhone has no SMS inbox to read. Add payments by hand or with Shortcuts.",
   "importSectionIdle": "No import has run in this session.",
@@ -1339,6 +1363,15 @@
     "description": "Screen reader label of the chart-slice chip, which clears it.",
     "placeholders": {
       "filter": {
+        "type": "String"
+      }
+    }
+  },
+  "habitShowPayments": "Show payments for {name}",
+  "@habitShowPayments": {
+    "description": "Screen reader label of a habit or pattern card that opens the payments behind it.",
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }
@@ -5408,6 +5441,19 @@
   "@linkedKeepSeparate": {
     "description": "Button that counts every payment of a suggested group on its own."
   },
+  "linkedReviewPayments": "{count, plural, one{{count} payment} other{{count} payments}}",
+  "@linkedReviewPayments": {
+    "description": "Small line under Club while swiping a suggested group right: how many ticked payments it clubs.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedKeepSeparateSub": "Count on their own",
+  "@linkedKeepSeparateSub": {
+    "description": "Small line under Keep separate while swiping a suggested group left."
+  },
   "linkedUnclub": "Unclub",
   "@linkedUnclub": {
     "description": "Button that undoes a club so each payment counts on its own again."
@@ -5610,6 +5656,19 @@
   "linkedRemovePayment": "Remove from group",
   "@linkedRemovePayment": {
     "description": "Spoken label of the button that takes one payment out of a clubbed group."
+  },
+  "openPaymentSemantics": "Open payment {label}",
+  "@openPaymentSemantics": {
+    "description": "Spoken label of the part of a payment row that opens the payment, such as Open payment Aditya Sharma, Fri 4 Dec.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedTickSemantics": "Include this payment",
+  "@linkedTickSemantics": {
+    "description": "Spoken label of the checkbox of a payment in a suggested group."
   },
   "linkedAddSemantics": "Add this payment to the group",
   "@linkedAddSemantics": {
@@ -5866,5 +5925,49 @@
         "type": "String"
       }
     }
+  },
+  "linkedReviewTitle": "Review linked payments",
+  "@linkedReviewTitle": {
+    "description": "Title of the swipe review screen for linked-payment suggestions."
+  },
+  "linkedReviewButton": "Review",
+  "@linkedReviewButton": {
+    "description": "Small button beside See all that opens the swipe review of linked-payment suggestions."
+  },
+  "linkedReviewButtonSemantics": "Review linked payments one by one",
+  "@linkedReviewButtonSemantics": {
+    "description": "Spoken label of the Review button."
+  },
+  "linkedReviewCounter": "{current} of {total}",
+  "@linkedReviewCounter": {
+    "description": "Review screen: which suggestion is on top.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedReviewDoneTitle": "All linked payments reviewed",
+  "@linkedReviewDoneTitle": {
+    "description": "Review screen: shown when every suggestion has an answer."
+  },
+  "linkedReviewDoneCounts": "{clubbed} clubbed · {kept} kept separate",
+  "@linkedReviewDoneCounts": {
+    "description": "Review screen: what the user decided, shown when done.",
+    "placeholders": {
+      "clubbed": {
+        "type": "int"
+      },
+      "kept": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedReviewDone": "Done",
+  "@linkedReviewDone": {
+    "description": "Review screen: button that goes back when every suggestion is answered."
   }
 }

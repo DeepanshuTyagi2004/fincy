@@ -7,11 +7,12 @@ import '../../app/import_controller.dart' show hostApiProvider;
 import '../../app/providers.dart' show engineProvider;
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 
 /// Where the SMS behind a transaction sits in the inbox (id and time only),
-/// or null for a manual entry or a message that did not come from the inbox.
+/// or null when no SMS event backs the payment (manual, email, notification).
 final sourceSmsProvider = FutureProvider.family<SourceSmsRef?, int>(
   (ref, txnId) => ref.watch(engineProvider).sourceSmsOf(txnId),
 );
@@ -40,12 +41,22 @@ class _OriginalSmsState extends ConsumerState<_OriginalSms> {
   late final Future<({String sender, RawText body})?> _read = _load();
 
   Future<({String sender, RawText body})?> _load() async {
-    final msg = await ref
-        .read(hostApiProvider)
-        .readSmsBody(
-          widget.source.inboxId,
-          widget.source.receivedAt.millisecondsSinceEpoch,
-        );
+    final source = widget.source;
+    final host = ref.read(hostApiProvider);
+    final at = source.receivedAt.millisecondsSinceEpoch;
+    final id = source.inboxId;
+    // By inbox id first; when the id is missing or no longer matches, look the
+    // message up by sender, time and amount (#128).
+    var msg = id == null ? null : await host.readSmsBody(id, at);
+    if (msg == null || !msg.found || msg.body == null) {
+      final amount = source.amount;
+      msg = await host.findSmsBody(
+        source.sender,
+        at,
+        TxnTokens.smsLookupWindow.inMilliseconds,
+        amount == null ? null : (amount.value / 100).toStringAsFixed(2),
+      );
+    }
     final body = msg.body;
     if (!msg.found || body == null) return null;
     return (sender: msg.sender ?? '', body: RawText(body));

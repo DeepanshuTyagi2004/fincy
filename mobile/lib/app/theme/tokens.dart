@@ -191,6 +191,12 @@ abstract final class PatternTokens {
   /// The close icon on a linked payment row, a size above [closeIconSize].
   static const double memberCloseIconSize = 18;
 
+  /// The review screen's buttons (#129): the glass fill of Keep separate and
+  /// the alpha and blur of the accent glow behind Club.
+  static const double glassFill = .03;
+  static const double actionGlowAlpha = .25;
+  static const double actionGlowBlur = 16;
+
   /// One weekday dot, and the gap between two weekday columns.
   static const double dayDot = 5;
   static const double dayGap = 7;

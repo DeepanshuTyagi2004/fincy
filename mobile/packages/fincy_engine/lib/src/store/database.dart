@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../domain/transaction.dart';
@@ -192,6 +193,35 @@ class FincyDatabase extends _$FincyDatabase {
     return row.read<int>('missing') == 1;
   }
 
+  /// A pattern saved before its payment ids were kept (#130): the next open
+  /// classifies once so every pattern card can list its payments.
+  Future<bool> hasPatternsWithoutIds() async {
+    final row = await customSelect(
+      "SELECT EXISTS(SELECT 1 FROM pattern_candidates "
+      "WHERE facts_json NOT LIKE '%\"txnIds\"%') AS missing",
+      readsFrom: {patternCandidates},
+    ).getSingle();
+    return row.read<int>('missing') == 1;
+  }
+
+  /// Gives every pattern still without payment ids an empty list, so a row
+  /// the detectors no longer find does not trigger a classify on every open.
+  Future<void> markPatternsWithoutIds() async {
+    final rows = await (select(
+      patternCandidates,
+    )..where((p) => p.factsJson.like('%"txnIds"%').not())).get();
+    for (final row in rows) {
+      final facts = jsonDecode(row.factsJson) as Map<String, Object?>;
+      await (update(
+        patternCandidates,
+      )..where((p) => p.id.equals(row.id))).write(
+        PatternCandidatesCompanion(
+          factsJson: Value(jsonEncode({...facts, 'txnIds': <int>[]})),
+        ),
+      );
+    }
+  }
+
   /// Transactions already linked to an event carrying [reference].
   Future<List<TxnRow>> transactionsWithReference(String reference) {
     final query = select(transactions).join([
@@ -339,15 +369,24 @@ class FincyDatabase extends _$FincyDatabase {
         .get();
   }
 
-  /// The earliest event linked to [txnId] that came from an inbox row, or
-  /// null (a manual entry, or a message that arrived by Shortcuts).
-  Future<SourceEvent?> inboxEventOf(int txnId) {
+  /// Writes [inboxId] onto the SMS event [eventId] when it holds none or a
+  /// different one. A re-matched message carries the inbox row it is in now.
+  Future<void> healInboxId(int eventId, int inboxId) =>
+      (update(
+            sourceEvents,
+          )..where((e) => e.id.equals(eventId) & e.inboxId.isNotValue(inboxId)))
+          .write(SourceEventsCompanion(inboxId: Value(inboxId)));
+
+  /// The earliest SMS event linked to [txnId], with or without an inbox id, or
+  /// null (a manual entry, or a payment seen only by email or notification).
+  Future<SourceEvent?> smsEventOf(int txnId) {
     final query =
         select(sourceEvents).join([
             innerJoin(txnEvents, txnEvents.eventId.equalsExp(sourceEvents.id)),
           ])
           ..where(
-            txnEvents.txnId.equals(txnId) & sourceEvents.inboxId.isNotNull(),
+            txnEvents.txnId.equals(txnId) &
+                sourceEvents.channel.equals(Channel.sms.name),
           )
           ..orderBy([OrderingTerm.asc(sourceEvents.receivedAt)])
           ..limit(1);
