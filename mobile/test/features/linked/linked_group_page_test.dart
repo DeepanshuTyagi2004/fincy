@@ -84,6 +84,7 @@ Future<void> _pump(
   double textScale = 1,
   bool dark = true,
   Size size = const Size(390, 844),
+  EdgeInsets padding = EdgeInsets.zero,
 }) => pumpFincy(
   tester,
   ProviderScope(
@@ -96,6 +97,7 @@ Future<void> _pump(
   textScale: textScale,
   dark: dark,
   size: size,
+  padding: padding,
 );
 
 Finder _text(String t) => find.text(t, findRichText: true);
@@ -321,6 +323,105 @@ void main() {
         });
       }
     }
+  });
+
+  group('bottom bar and header layout', () {
+    final keep = find.byKey(const ValueKey('link-keep'));
+    final club = find.byKey(const ValueKey('link-club'));
+
+    testWidgets('the bar clears the bottom inset; buttons side by side', (
+      tester,
+    ) async {
+      await _pump(tester, _group(), padding: const EdgeInsets.only(bottom: 34));
+      final screen = tester.view.physicalSize.height;
+      expect(tester.getBottomLeft(keep).dy, lessThanOrEqualTo(screen - 34));
+      expect(tester.getBottomLeft(club).dy, lessThanOrEqualTo(screen - 34));
+      final k = tester.getRect(keep);
+      final c = tester.getRect(club);
+      expect(k.height, c.height);
+      expect(k.height, greaterThanOrEqualTo(48));
+      expect(k.top, c.top);
+      expect(k.right + 12, c.left);
+      expect(c.width, greaterThan(k.width));
+    });
+
+    testWidgets('disabled Club keeps the layout', (tester) async {
+      await _pump(tester, _group());
+      final before = tester.getRect(club);
+      await _tapKeys(tester, [1, 2, 3]);
+      expect(_text('Pick 2 or more'), findsOneWidget);
+      expect(tester.getRect(club), before);
+    });
+
+    testWidgets('Select all ends where the cards end', (tester) async {
+      await _pump(tester, _group());
+      final all = tester.getRect(
+        find.byKey(const ValueKey('linked-select-all')),
+      );
+      expect(all.right, tester.getRect(_row(1)).right);
+      expect(all.height, greaterThanOrEqualTo(48));
+      expect(
+        all.left,
+        greaterThan(tester.getRect(_text('Payments in this group')).right),
+      );
+    });
+
+    testWidgets('the last row and the note end above the bar', (tester) async {
+      await _pump(tester, _group(), size: smallPhone);
+      final scroll = find.byType(SingleChildScrollView);
+      await tester.drag(scroll, const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      final bar = tester.getRect(find.byType(LinkedBottomBar));
+      expect(
+        tester.getRect(_text('Counted on their own until you decide.')).bottom,
+        lessThanOrEqualTo(bar.top),
+      );
+      expect(tester.getRect(_row(4)).bottom, lessThanOrEqualTo(bar.top));
+    });
+
+    testWidgets('rhythm: totals, header and rows', (tester) async {
+      await _pump(tester, _group());
+      final totals = tester.getRect(find.byType(LinkedTotals));
+      final title = tester.getRect(_text('Payments in this group'));
+      expect(title.top - totals.bottom, greaterThanOrEqualTo(24));
+      final rows = [for (var i = 1; i <= 4; i++) tester.getRect(_row(i))];
+      for (var i = 1; i < 4; i++) {
+        expect(rows[i].top - rows[i - 1].bottom, 8);
+      }
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('320 dp, ${scale}x: bar buttons equal height, no overflow', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          _group(),
+          textScale: scale,
+          size: smallPhone,
+          padding: const EdgeInsets.only(bottom: 34),
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(keep).height, tester.getSize(club).height);
+        expect(tester.getSize(club).height, greaterThanOrEqualTo(48));
+      });
+    }
+
+    testWidgets('clubbed bar: Unclub and Add side by side above the inset', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _group(status: GroupStatus.clubbed),
+        padding: const EdgeInsets.only(bottom: 34),
+      );
+      final u = tester.getRect(find.byKey(const ValueKey('link-unclub')));
+      final a = tester.getRect(find.byKey(const ValueKey('link-add')));
+      expect(u.height, a.height);
+      expect(u.top, a.top);
+      expect(u.right + 12, a.left);
+      expect(a.bottom, lessThanOrEqualTo(tester.view.physicalSize.height - 34));
+    });
   });
 
   group('clubbed and separate groups', () {
