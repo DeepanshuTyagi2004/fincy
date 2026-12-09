@@ -1389,6 +1389,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get transactionsSummaryReview => 'Payments to review';
+
+  @override
+  String get transactionsSummaryUnsure => 'Unsure payments';
+
+  @override
   String transactionsSummarySlice(String kind, String range) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'spent': 'Spent $range',
@@ -4251,6 +4257,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String linkedDeckSemantics(String payee, int count, String net) {
     return '$payee, $count payments that look like one, net $net. Opens the group.';
+  }
+
+  @override
+  String linkedDeckSemanticsMasked(String payee, int count) {
+    return '$payee, $count payments that look like one, amount hidden. Opens the group.';
   }
 
   @override

@@ -68,18 +68,12 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     DatePreset? date,
     bool? unsureOnly,
   }) => setState(
-    () => _filter = TransactionFilter(
-      query: query ?? _filter.query,
-      category: category == null ? _filter.category : category(),
-      direction: direction == null ? _filter.direction : direction(),
-      date: date ?? _filter.date,
-      unsureOnly: unsureOnly ?? _filter.unsureOnly,
-      from: _filter.from,
-      to: _filter.to,
-      weekday: _filter.weekday,
-      band: _filter.band,
-      spendKey: _filter.spendKey,
-      needsReviewOnly: _filter.needsReviewOnly,
+    () => _filter = _filter.copyWith(
+      query: query,
+      category: category,
+      direction: direction,
+      date: date,
+      unsureOnly: unsureOnly,
     ),
   );
 
@@ -227,6 +221,11 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     // The card's amount is spend, or income on the Received chip; its payment
     // count is exactly the rows that amount sums (#121).
     final shown = _filter.direction ?? Direction.debit;
+    // The review and unsure lists hold rows of every class, some with no
+    // direction yet: the card counts exactly the rows shown and sums nothing.
+    final countsRows =
+        (_filter.needsReviewOnly || _filter.unsureOnly) &&
+        _filter.direction == null;
     final inset = FincyContentInset.of(context);
 
     final Widget results;
@@ -297,11 +296,16 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                   now: now,
                   summary: _sliceSummary(visible),
                   reading: ref.watch(firstReadProvider),
-                  count: visible
-                      .where((e) => matchesDirection(e, shown))
-                      .length,
-                  label: _sliceLabel(l10n, subject),
+                  count: countsRows
+                      ? visible.length
+                      : visible.where((e) => matchesDirection(e, shown)).length,
+                  label: countsRows
+                      ? (_filter.needsReviewOnly
+                            ? l10n.transactionsSummaryReview
+                            : l10n.transactionsSummaryUnsure)
+                      : _sliceLabel(l10n, subject),
                   direction: _filter.direction,
+                  showAmount: !countsRows,
                 )
               : _MonthCard(
                   now: now,
@@ -640,9 +644,13 @@ class _MonthCard extends StatelessWidget {
     required this.count,
     required this.label,
     required this.direction,
+    this.showAmount = true,
   });
 
   final DateTime now;
+
+  /// False on a list that only counts its rows (to review, unsure).
+  final bool showAmount;
 
   /// Null while the totals load or could not be read.
   final MonthSummary? summary;
@@ -712,7 +720,9 @@ class _MonthCard extends StatelessWidget {
                     style: text.bodySmall!.copyWith(color: colors.text2),
                   ),
                   const SizedBox(height: Space.s4),
-                  if (waiting)
+                  if (!showAmount)
+                    const SizedBox.shrink()
+                  else if (waiting)
                     Text(
                       l10n.stateReadingTitle,
                       style: text.titleLarge!.copyWith(color: colors.text2),
@@ -726,12 +736,15 @@ class _MonthCard extends StatelessWidget {
                       size: AmountSize.large,
                       alignment: AlignmentDirectional.centerStart,
                     ),
-                  const SizedBox(height: Space.s8),
+                  if (showAmount) const SizedBox(height: Space.s8),
                   Wrap(
                     spacing: Space.s8,
                     runSpacing: Space.s8,
                     children: [
-                      if (s != null && !received && s.income.value > 0)
+                      if (showAmount &&
+                          s != null &&
+                          !received &&
+                          s.income.value > 0)
                         _InPill(
                           label: l10n.transactionsMonthIn(
                             formatRupees(s.income, sign: AmountSign.income),

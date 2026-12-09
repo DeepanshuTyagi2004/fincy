@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
@@ -616,11 +617,13 @@ class _LinkTap extends StatelessWidget {
     return Semantics(
       button: true,
       excludeSemantics: true,
-      label: l10n.linkedDeckSemantics(
-        s.counterparty,
-        s.members.length,
-        linkNetReadout(l10n, s.net, s.netDirection),
-      ),
+      label: AmountMask.of(context)
+          ? l10n.linkedDeckSemanticsMasked(s.counterparty, s.members.length)
+          : l10n.linkedDeckSemantics(
+              s.counterparty,
+              s.members.length,
+              linkNetReadout(l10n, s.net, s.netDirection),
+            ),
       onTap: open,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

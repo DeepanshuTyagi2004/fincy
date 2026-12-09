@@ -1,8 +1,10 @@
+import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
+import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
@@ -29,6 +31,14 @@ class InboxPage extends ConsumerWidget {
     final items = ref.watch(inboxProvider);
     final notifier = ref.read(inboxProvider.notifier);
     final unread = ref.watch(inboxUnreadProvider);
+    // The entry as it is now, not as it was when announced: it may have been
+    // clubbed or recategorised since. The snapshot stays if it is gone.
+    final current = {
+      for (final e in ref.watch(ledgerProvider).value ?? const <LedgerEntry>[])
+        e.id: e,
+    };
+    LedgerEntry? entryOf(InboxItem item) =>
+        current[item.entry?.id] ?? item.entry;
     final inset = FincyContentInset.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
@@ -100,9 +110,13 @@ class InboxPage extends ConsumerWidget {
                                 _InboxRow(
                                   key: ValueKey('inbox-${items[i].id}'),
                                   item: items[i],
+                                  entry: entryOf(items[i]),
                                   onTap: () {
                                     notifier.markRead(items[i].id);
-                                    final target = _target(items[i]);
+                                    final target = _target(
+                                      items[i],
+                                      entryOf(items[i]),
+                                    );
                                     if (target != null) context.push(target);
                                   },
                                 ),
@@ -120,10 +134,14 @@ class InboxPage extends ConsumerWidget {
   }
 }
 
-/// Where a tap goes: a payment opens its transaction, a pattern the patterns
-/// page; the other kinds only get read.
-String? _target(InboxItem item) => switch (item.kind) {
-  InboxKind.payment => Routes.txn(item.entry!.id),
+/// Where a tap goes: a payment opens its transaction (a clubbed one its
+/// group, as in every list), a pattern the patterns page; the other kinds
+/// only get read.
+String? _target(InboxItem item, LedgerEntry? entry) => switch (item.kind) {
+  InboxKind.payment =>
+    entry!.txnKind == TxnKind.linked && entry.groupId != null
+        ? Routes.linkedGroupOf(entry.groupId!)
+        : Routes.txn(entry.id),
   InboxKind.pattern => Routes.insightsPatterns,
   _ => null,
 };
@@ -178,20 +196,28 @@ class _Hero extends StatelessWidget {
 }
 
 class _InboxRow extends StatelessWidget {
-  const _InboxRow({super.key, required this.item, required this.onTap});
+  const _InboxRow({
+    super.key,
+    required this.item,
+    required this.entry,
+    required this.onTap,
+  });
 
   final InboxItem item;
+
+  /// The payment as it is now (see [InboxPage]); null for other kinds.
+  final LedgerEntry? entry;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final entry = item.entry;
+    final entry = this.entry;
     final pattern = item.pattern;
     final title = switch (item.kind) {
       InboxKind.payment =>
-        item.received
+        entry?.ledgerClass == LedgerClass.income
             ? l10n.inboxPaymentReceived(
                 formatRupees(entry!.amount),
                 payeeLabelString(entry.payeeLabel, l10n),
@@ -206,7 +232,8 @@ class _InboxRow extends StatelessWidget {
     final when = '${formatIstDate(item.at)}, ${formatIstTime(item.at)}';
     final body = pattern == null ? item.body : l10n.inboxPatternBody;
     final icon = switch (item.kind) {
-      InboxKind.payment => Icons.north_east_rounded, // unused: TxnTile
+      // A payment shows its TxnTile instead of an icon.
+      InboxKind.payment => null,
       InboxKind.budget => Icons.pie_chart_outline_rounded,
       InboxKind.split => Icons.call_split_rounded,
       InboxKind.security => Icons.lock_outline,

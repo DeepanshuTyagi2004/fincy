@@ -2,6 +2,7 @@ import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/inbox/inbox_page.dart';
 import 'package:fincy/features/inbox/inbox_store.dart';
+import 'package:fincy/features/linked/linked_group_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -277,6 +278,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TransactionPage), findsOneWidget);
       expect(container.read(inboxUnreadProvider), 0);
+    });
+
+    shellTest('a payment clubbed since shows its current values and opens '
+        'the group', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/inbox',
+        now: _now,
+        overrides: [
+          _ledger(
+            Stream.fromIterable([
+              [_e(id: 1)],
+              [_e(id: 1), _e(id: 2)],
+              [
+                _e(id: 1),
+                entry(
+                  id: 2,
+                  paise: 10000,
+                  counterparty: 'Swiggy',
+                  at: DateTime.utc(2026, 12, 8, 16, 12, 2),
+                  groupId: 7,
+                  groupStatus: GroupStatus.clubbed,
+                  groupRole: GroupRole.anchor,
+                ),
+              ],
+            ]),
+          ),
+        ],
+      );
+      expect(find.text('Spent ₹100 at Swiggy'), findsOneWidget);
+      await tester.tap(find.text('Spent ₹100 at Swiggy'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LinkedGroupPage), findsOneWidget);
     });
 
     shellTest('a budget notice only gets read', (tester) async {

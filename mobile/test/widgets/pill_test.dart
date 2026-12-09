@@ -1,3 +1,4 @@
+import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/widgets/pill.dart';
 import 'package:flutter/material.dart';
@@ -58,4 +59,50 @@ void main() {
       );
     });
   }
+
+  testWidgets('a tappable pill has a 48 dp target, a 32 dp look and a '
+      'button role', (tester) async {
+    final handle = tester.ensureSemantics();
+    var taps = 0;
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: Center(
+          child: FincyPill(label: 'To review', onTap: () => taps++),
+        ),
+      ),
+    );
+    final target = find.descendant(
+      of: find.byType(FincyPill),
+      matching: find.byType(GestureDetector),
+    );
+    expect(tester.getSize(target.first).height, Space.minTarget);
+    expect(tester.getSize(find.byType(FincyCard)).height, Sizes.pillHeight);
+    expect(
+      tester.getSemantics(find.byType(FincyPill)),
+      matchesSemantics(
+        label: 'To review',
+        isButton: true,
+        hasTapAction: true,
+        hasFocusAction: false,
+      ),
+    );
+    // Above the 32 dp pill but inside the 48 dp target.
+    final pill = tester.getRect(find.byType(FincyCard));
+    await tester.tapAt(pill.topCenter - const Offset(0, 6));
+    expect(taps, 1);
+    await tester.tap(find.text('To review'));
+    expect(taps, 2);
+    handle.dispose();
+  });
+
+  testWidgets('a pill without onTap has no button role', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpFincy(tester, const Scaffold(body: FincyPill(label: 'Plain')));
+    expect(
+      tester.getSemantics(find.text('Plain')),
+      isNot(matchesSemantics(isButton: true)),
+    );
+    handle.dispose();
+  });
 }
