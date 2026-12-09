@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/format.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
@@ -424,6 +425,67 @@ void main() {
         );
       }
     });
+  });
+
+  group('After salary respects the Free history', () {
+    // Credited 2026-10-01 01:30 IST; Free from 2026-10-01 00:00 IST.
+    final credited = DateTime.utc(2026, 9, 30, 20);
+    SalaryCycle cycle(DateTime at) => SalaryCycle(
+      payer: 'ACME',
+      creditedAt: at,
+      amount: const Paise(5000000),
+      weekSpend: const [Paise(1), Paise(1), Paise(1), Paise(1)],
+    );
+    final entries = [entry(id: 1, paise: 400, at: DateTime.utc(2026, 10, 2))];
+    final windowStart = istMonthStartUtc(
+      DateTime.utc(2026, 12, 9),
+      monthsBack: 2,
+    );
+
+    test('a cycle credited inside the window shows; outside, none', () {
+      expect(
+        afterSalaryOf([cycle(credited)], entries, fromUtc: windowStart),
+        isNotNull,
+      );
+      expect(
+        afterSalaryOf(
+          [cycle(credited)],
+          entries,
+          fromUtc: windowStart.add(const Duration(days: 1)),
+        ),
+        isNull,
+      );
+      // Premium: no limit.
+      expect(afterSalaryOf([cycle(credited)], entries), isNotNull);
+    });
+
+    for (final premium in [false, true]) {
+      shellTest('habitsProvider passes the plan (premium: $premium)', (
+        tester,
+      ) async {
+        final engine = await openEngine(tester, messages: sampleMessages);
+        final container = ProviderContainer(
+          overrides: [
+            engineProvider.overrideWithValue(engine),
+            settledProvider.overrideWith((ref) => Stream.value(true)),
+            nowProvider.overrideWithValue(DateTime.utc(2026, 12, 9, 12)),
+            firstReadProvider.overrideWithValue(false),
+            entitlementProvider.overrideWithValue(
+              premium
+                  ? const Entitlement(premium: true)
+                  : Entitlement.unconfirmedFree,
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        final sub = container.listen(habitsProvider, (_, _) {});
+        addTearDown(sub.close);
+        final data = await tester.runAsync(
+          () => container.read(habitsProvider.future),
+        );
+        expect(data, isNotNull);
+      });
+    }
   });
 
   group('both heatmaps cover the whole of today', () {

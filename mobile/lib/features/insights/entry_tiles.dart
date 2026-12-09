@@ -15,6 +15,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/dot_arc.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/states.dart';
+import 'habits_page.dart' show heatLevel, heatLevelColors;
 import 'insights_providers.dart';
 
 /// The three ways into the money coach (#98): the Save more card, then the
@@ -320,14 +321,13 @@ class _HabitsTile extends StatelessWidget {
         painter: HeatPainter(
           values: values,
           peak: peak,
-          on: colors.accent,
-          off: colors.dmOff,
+          levels: heatLevelColors(colors),
         ),
       ),
       title: l10n.insightsHabitsTile,
       subtitle: subtitle,
       route: Routes.insightsHabits,
-      badge: count > 0 ? subtitle : null,
+      badge: count > 0 ? l10n.insightsHabitsSubConfirm(count) : null,
     );
   }
 }
@@ -396,20 +396,15 @@ class HeatPainter extends CustomPainter {
   const HeatPainter({
     required this.values,
     required this.peak,
-    required this.on,
-    required this.off,
+    required this.levels,
   });
 
   final List<List<int>> values;
   final int peak;
-  final Color on;
-  final Color off;
 
-  int _level(int v) {
-    if (v <= 0 || peak <= 0) return 0;
-    final level = (v * InsightsTokens.heatLevels / peak).ceil();
-    return level.clamp(1, InsightsTokens.heatLevels);
-  }
+  /// The five colours of [heatLevelColors], the same ones Your habits and
+  /// the calendar use.
+  final List<Color> levels;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -420,12 +415,7 @@ class HeatPainter extends CustomPainter {
     final paint = Paint();
     for (var r = 0; r < rows; r++) {
       for (var c = 0; c < values[r].length; c++) {
-        paint.color = switch (_level(values[r][c])) {
-          0 => off,
-          1 => on.withValues(alpha: InsightsTokens.heatLow),
-          2 => on.withValues(alpha: InsightsTokens.heatMid),
-          _ => on.withValues(alpha: InsightsTokens.heatHigh),
-        };
+        paint.color = levels[heatLevel(Paise(values[r][c]), Paise(peak))];
         canvas.drawCircle(
           Offset(
             g.origin.dx + (c + .5) * g.step,
@@ -440,5 +430,5 @@ class HeatPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(HeatPainter old) =>
-      old.values != values || old.peak != peak || old.on != on;
+      old.values != values || old.peak != peak || old.levels != levels;
 }

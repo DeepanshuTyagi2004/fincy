@@ -1,11 +1,13 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/auth/entitlement.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/theme/habits_tokens.dart';
 import '../../app/theme/insights_tokens.dart';
 import 'compare_periods.dart';
+import '../transactions/transaction_filter.dart' show freeHistoryStartUtc;
 import 'habit_card.dart';
 
 /// The filters of the Compare screen; a null field matches everything.
@@ -214,9 +216,16 @@ final habitsProvider = FutureProvider<HabitsData?>((ref) async {
   if (ref.watch(firstReadProvider)) return null;
   final engine = ref.watch(engineProvider);
   final now = ref.watch(nowProvider);
+  // Free sees 3 months (#66, #121): the salary card stays inside them.
+  final premium = ref.watch(entitlementProvider).premium;
   final entries = await ref.watch(ledgerProvider.future);
   await untilSettled(ref);
-  return readHabits(engine, entries, now);
+  return readHabits(
+    engine,
+    entries,
+    now,
+    salaryFromUtc: premium ? null : freeHistoryStartUtc(now),
+  );
 }, retry: (_, _) => null);
 
 /// Every habit card (#120): the habit patterns, then the facts of Your
@@ -230,12 +239,14 @@ final habitCardsProvider = Provider<List<HabitCard>>(
 );
 
 /// Reads the habits for this IST month and the two before it, up to the end
-/// of today.
+/// of today. With [salaryFromUtc] (Free), the After salary card needs a
+/// cycle credited at or after it.
 Future<HabitsData> readHabits(
   FincyEngine engine,
   List<LedgerEntry> entries,
-  DateTime now,
-) async {
+  DateTime now, {
+  DateTime? salaryFromUtc,
+}) async {
   final (fromUtc: from, toUtc: to) = heatmapRange(now);
   final heat = await engine.spendHeatmap(from, to);
   final total = await engine.periodSummary(from, to);
@@ -255,7 +266,11 @@ Future<HabitsData> readHabits(
   return HabitsData(
     heat: heat,
     peak: peakOf(heat, spends),
-    afterSalary: afterSalaryOf(await engine.salaryCycles(nowUtc: now), entries),
+    afterSalary: afterSalaryOf(
+      await engine.salaryCycles(nowUtc: now),
+      entries,
+      fromUtc: salaryFromUtc,
+    ),
     medianPayment: _median(spends),
     peoplePercent: total.spend.value == 0
         ? null
@@ -303,15 +318,19 @@ HeatPeak? peakOf(List<List<Paise>> heat, List<LedgerEntry> spends) {
 
 /// The latest of [cycles]: its four weeks are IST calendar days counted from
 /// the day of the credit, the same days the list of a week shows, summed from
-/// [entries] (spend, not excluded). Null with no cycle or no spend in it.
+/// [entries] (spend, not excluded). Null with no cycle or no spend in it, or
+/// when the latest cycle was credited before [fromUtc] (the Free history
+/// start: the list of a week would lock those days).
 AfterSalary? afterSalaryOf(
   List<SalaryCycle> cycles,
-  List<LedgerEntry> entries,
-) {
+  List<LedgerEntry> entries, {
+  DateTime? fromUtc,
+}) {
   if (cycles.isEmpty) return null;
   final credited = cycles
       .map((c) => c.creditedAt)
       .reduce((a, b) => a.isAfter(b) ? a : b);
+  if (fromUtc != null && credited.isBefore(fromUtc)) return null;
   final weeks = cycles.first.weekSpend.length;
   final credit = istNow(credited);
   final start = DateTime.utc(credit.year, credit.month, credit.day);
