@@ -1,6 +1,7 @@
 package com.fincy.fincy.notify
 
 import com.fincy.fincy.gate.IngestGate
+import com.fincy.fincy.live.LiveSignals
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONException
@@ -22,6 +23,7 @@ class NotificationIntake(
         val x = text.orEmpty()
         if (!gate.admitsBody("$t\n$x")) return false
         queue.add(QueuedNotification(key, packageName!!, t, x, postedAtMillis))
+        LiveSignals.notificationQueued()
         return true
     }
 }

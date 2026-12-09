@@ -65,6 +65,8 @@ final class ContractHost: FincyHostApi {
 
   func inboxPageAfter(afterId: Int64, limit: Int64) throws -> InboxPageMsg { emptyPage() }
 
+  func inboxTop() throws -> InboxTopMsg? { nil }
+
   private func emptyPage() -> InboxPageMsg {
     InboxPageMsg(admitted: [], scanned: 0, lowestId: nil, highestId: nil)
   }

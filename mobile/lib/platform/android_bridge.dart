@@ -34,7 +34,7 @@ final class SmsReadFailure implements Exception {
 
 /// The SMS inbox and permission, over the generated Pigeon host API. The host
 /// is injected: tests use a fake at this platform boundary.
-class AndroidBridge implements SmsArchive {
+class AndroidBridge implements SmsArchive, SmsInboxTop {
   AndroidBridge(this._host, this._gate);
 
   final FincyHostApi _host;
@@ -76,10 +76,24 @@ class AndroidBridge implements SmsArchive {
   Future<SmsPage> pageAfter(int afterId, int limit) =>
       _read(() => _host.inboxPageAfter(afterId, limit));
 
-  Future<SmsPage> _read(Future<InboxPageMsg> Function() page) async {
+  @override
+  Future<SmsTop?> top() => _guard(() async {
+    final top = await _host.inboxTop();
+    return top == null
+        ? null
+        : SmsTop(id: top.id, receivedAtMillis: top.receivedAtMillis);
+  });
+
+  Future<SmsPage> _read(Future<InboxPageMsg> Function() page) =>
+      _guard(() async {
+        await _applyGate();
+        return _toPage(await page());
+      });
+
+  /// Maps a platform failure to this bridge's errors.
+  Future<T> _guard<T>(Future<T> Function() read) async {
     try {
-      await _applyGate();
-      return _toPage(await page());
+      return await read();
     } on PlatformException catch (e) {
       if (e.code == permissionDeniedCode) throw const SmsPermissionRevoked();
       if (e.code == gateNotAppliedCode) _gateApplied = false;

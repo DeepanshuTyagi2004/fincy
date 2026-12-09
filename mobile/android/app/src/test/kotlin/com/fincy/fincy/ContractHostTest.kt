@@ -7,6 +7,7 @@ import com.fincy.fincy.gate.IngestGate
 import com.fincy.fincy.inbox.InboxReader
 import com.fincy.fincy.inbox.InboxRows
 import com.fincy.fincy.inbox.InboxSource
+import com.fincy.fincy.inbox.InboxTopRow
 import com.fincy.fincy.notify.NotificationPort
 import com.fincy.fincy.notify.QueuedNotification
 import com.fincy.fincy.permission.PermissionState
@@ -36,6 +37,8 @@ class ContractHostTest {
 
         override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
             query(null, null, true, limit)
+
+        override fun top() = InboxTopRow(1L, 1000L)
     }
 
     private val permissions = object : SmsPermissionPort {
@@ -98,6 +101,8 @@ class ContractHostTest {
 
             override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
                 throw SecurityException("denied")
+
+            override fun top(): InboxTopRow? = throw SecurityException("denied")
         }
         val host = ContractHost(IngestGate(), InboxReader(denied, IngestGate()), permissions, upi, route)
         assertEquals(false, host.readSmsBody(1, 1000).found)
@@ -120,9 +125,34 @@ class ContractHostTest {
 
             override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
                 throw SecurityException("denied")
+
+            override fun top(): InboxTopRow? = throw SecurityException("denied")
         }
         val host = ContractHost(IngestGate(), InboxReader(denied, IngestGate()), permissions, upi, route)
         assertEquals(false, host.findSmsBody("HDFCBK", 1000, 2000, null).found)
+    }
+
+    @Test
+    fun `inboxTop returns the newest row without a gate policy`() {
+        val host = ContractHost(IngestGate(), InboxReader(source, IngestGate()), permissions, upi, route)
+        val top = host.inboxTop()!!
+        assertEquals(1L, top.id)
+        assertEquals(1000L, top.receivedAtMillis)
+    }
+
+    @Test
+    fun `inboxTop without the SMS permission is permission-denied`() {
+        val denied = object : InboxSource {
+            override fun query(beforeId: Long?, afterId: Long?, ascending: Boolean, limit: Int): InboxRows =
+                throw SecurityException("denied")
+
+            override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
+                throw SecurityException("denied")
+
+            override fun top(): InboxTopRow? = throw SecurityException("denied")
+        }
+        val host = ContractHost(IngestGate(), InboxReader(denied, IngestGate()), permissions, upi, route)
+        assertEquals("permission-denied", errorCode { host.inboxTop() })
     }
 
     @Test

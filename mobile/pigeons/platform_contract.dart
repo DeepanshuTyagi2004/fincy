@@ -100,6 +100,14 @@ class NotificationMsg {
   int postedAtMillis;
 }
 
+/// The newest inbox row (#134): id and received time only, no text.
+class InboxTopMsg {
+  InboxTopMsg({required this.id, required this.receivedAtMillis});
+
+  int id;
+  int receivedAtMillis;
+}
+
 @HostApi()
 abstract class FincyHostApi {
   void applyGatePolicy(GatePolicyWireMsg policy);
@@ -121,6 +129,11 @@ abstract class FincyHostApi {
 
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   InboxPageMsg inboxPageAfter(int afterId, int limit);
+
+  /// Android: the newest inbox row (highest `_id`) with its date, or null for
+  /// an empty inbox. Reads no message text. iOS: null.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  InboxTopMsg? inboxTop();
 
   /// Android: the inbox message with `_id` [inboxId], only if its date is
   /// within 1 s of [receivedAtMillis] (Android reuses ids, #59). Display only.
@@ -178,4 +191,15 @@ abstract class FincyHostApi {
   /// user's data wiped). iOS: no-op.
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   void clearNotifications();
+}
+
+/// Signals from the platform to Dart while the app is open (#134). They carry
+/// no message data; Dart reads what changed through [FincyHostApi].
+@FlutterApi()
+abstract class FincyEventsApi {
+  /// Android: the SMS inbox changed while the app is in the foreground.
+  void inboxChanged();
+
+  /// Android: a payment-app notification was queued while the app is open.
+  void notificationQueued();
 }

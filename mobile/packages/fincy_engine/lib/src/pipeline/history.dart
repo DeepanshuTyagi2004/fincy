@@ -46,8 +46,9 @@ final class _Run {
   final Parser parser;
   final List<int> key;
 
-  /// Called, before the page commits, for every message that wrote a row.
-  final void Function() onChange;
+  /// Called, before the page commits, for every message that wrote a row,
+  /// with the transaction it wrote or updated (null: it wrote an event only).
+  final void Function(int? txnId) onChange;
 
   /// Messages were read before; see `ingestOne`.
   final bool rescan;
@@ -74,8 +75,14 @@ final class _Run {
     final pageCounts = <IngestResult, int>{};
     await db.transaction(() async {
       for (final IncomingSms sms in page.admitted) {
-        final result = await ingestOne(db, parser, key, sms, rescan: rescan);
-        if (ingestWroteRows(result)) onChange();
+        final (:result, :txnId) = await ingestOne(
+          db,
+          parser,
+          key,
+          sms,
+          rescan: rescan,
+        );
+        if (ingestWroteRows(result)) onChange(txnId);
         pageCounts.update(result, (n) => n + 1, ifAbsent: () => 1);
       }
       await cursors();
@@ -105,9 +112,15 @@ final class _Run {
         if (id == null || id > high) continue;
         final outcome = parser.parse(sms);
         if (outcome is NonFinancial) continue;
-        final result = await ingestOne(db, parser, key, sms, outcome: outcome);
+        final (:result, :txnId) = await ingestOne(
+          db,
+          parser,
+          key,
+          sms,
+          outcome: outcome,
+        );
         if (result == IngestResult.duplicate) continue;
-        onChange();
+        onChange(txnId);
         found.update(result, (n) => n + 1, ifAbsent: () => 1);
         fresh++;
       }
@@ -221,7 +234,7 @@ Stream<ImportProgress> runBackfill(
   int pageLimit,
   Future<void> Function() classify,
   int bundleVersion, {
-  required void Function() onChange,
+  required void Function(int? txnId) onChange,
 }) async* {
   final run = _Run(db, parser, key, onChange);
   final end = _ClassifyAtEnd(classify);
@@ -244,20 +257,57 @@ Stream<ImportProgress> runCatchUp(
   int pageLimit,
   Future<void> Function() classify,
   int bundleVersion, {
-  required void Function() onChange,
+  required void Function(int? txnId) onChange,
 }) async* {
   final run = _Run(db, parser, key, onChange);
   final end = _ClassifyAtEnd(classify);
   try {
+    // Nothing new in the inbox: no reads, writes or classify (#134).
+    if (await _inboxUnchanged(db, archive)) {
+      yield run.progress(done: true);
+      return;
+    }
     if ((await db.cursor(smsBackfillDone)) != 1) {
       yield* _backfillPass(run, archive, pageLimit, bundleVersion);
     }
     yield* _catchUpPass(run, archive, pageLimit);
     await end.finish();
+    await _rememberTop(db, archive);
   } finally {
     await end.afterAbort();
   }
   yield run.progress(done: true);
+}
+
+/// The archive's newest row, or null when it cannot say. A failing `top()`
+/// is not an error here: the normal catch-up reads the inbox itself and
+/// reports a real failure (a revoked permission) in its own way.
+Future<SmsTop?> _topOf(SmsArchive archive) async {
+  if (archive is! SmsInboxTop) return null;
+  try {
+    return await (archive as SmsInboxTop).top();
+  } on Object {
+    return null;
+  }
+}
+
+/// True when the backfill is done and the inbox top is the very row the last
+/// catch-up ended on: same id and same received time (an id the platform
+/// reused for a new message differs in time).
+Future<bool> _inboxUnchanged(FincyDatabase db, SmsArchive archive) async {
+  final top = await _topOf(archive);
+  return top != null &&
+      (await db.cursor(smsBackfillDone)) == 1 &&
+      top.id == await db.cursor(smsCatchupHigh) &&
+      top.receivedAtMillis == await db.cursor(smsCatchupHighAt);
+}
+
+/// Stores the top's time once the high cursor has reached the top's id.
+Future<void> _rememberTop(FincyDatabase db, SmsArchive archive) async {
+  final top = await _topOf(archive);
+  if (top != null && top.id == await db.cursor(smsCatchupHigh)) {
+    await db.setCursor(smsCatchupHighAt, top.receivedAtMillis);
+  }
 }
 
 /// True when the backfill finished before and the bundle has grown since the
@@ -278,7 +328,7 @@ Stream<ImportProgress> runRescan(
   int pageLimit,
   Future<void> Function() classify,
   int bundleVersion, {
-  required void Function() onChange,
+  required void Function(int? txnId) onChange,
 }) async* {
   final run = _Run(db, parser, key, onChange, rescan: true);
   final end = _ClassifyAtEnd(classify);

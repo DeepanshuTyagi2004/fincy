@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:fincy/app/app.dart';
 import 'package:fincy/app/auth/auth_state.dart';
+import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/local_data.dart';
 import 'package:fincy/app/notification_ingest.dart';
+import 'package:fincy/app/providers.dart';
 import 'package:fincy/platform/contract.g.dart';
 import 'package:fincy_engine/fincy_engine.dart' show FincyEngine, LedgerEntry;
 import 'package:flutter/material.dart';
@@ -215,5 +219,77 @@ void main() {
       tester,
     ).read(notificationAccessProvider.notifier).openSettings();
     expect(host.notificationSettingsOpened, 1);
+  });
+
+  group('requestSync', () {
+    late FincyEngine engine;
+    late FakeHostApi host;
+    late ProviderContainer container;
+
+    setUp(() async {
+      engine = await openMemoryEngine();
+      host = FakeHostApi(inbox: [])..notificationAccess = true;
+      container = ProviderContainer(
+        overrides: [
+          initialAuthStateProvider.overrideWithValue(const Ready()),
+          engineProvider.overrideWithValue(engine),
+          hostApiProvider.overrideWithValue(host),
+          platformProvider.overrideWithValue(TargetPlatform.android),
+        ],
+      );
+      addTearDown(container.dispose);
+    });
+    tearDown(() => engine.close());
+
+    NotificationAccess access() =>
+        container.read(notificationAccessProvider.notifier);
+    int syncs() => host.policies.length;
+
+    test('idle: it drains once', () async {
+      host.notificationQueue.add(_gpay('k1'));
+      await access().requestSync();
+      expect(syncs(), 1);
+      expect(host.notificationQueue, isEmpty);
+    });
+
+    test('during a drain it joins it and drains once more, however many '
+        'requests', () async {
+      final hold = Completer<void>();
+      host
+        ..notificationHold = hold.future
+        ..notificationQueue.add(_gpay('k1'));
+      final first = access().requestSync();
+      await Future<void>.delayed(Duration.zero);
+      final others = [access().requestSync(), access().requestSync()];
+      expect(others.every((f) => identical(f, first)), isTrue);
+      expect(syncs(), 1);
+      hold.complete();
+      await first;
+      expect(syncs(), 2, reason: 'exactly one rerun');
+    });
+
+    test('a drain that throws does not throw from requestSync; a later '
+        'one still runs', () async {
+      host.accessError = StateError('boom');
+      await access().requestSync();
+      expect(syncs(), 1);
+      host.accessError = null;
+      host.notificationQueue.add(_gpay('k1'));
+      await access().requestSync();
+      expect(syncs(), 2);
+      expect(host.notificationQueue, isEmpty);
+    });
+
+    test('a request during a direct sync waits for it, then drains', () async {
+      final hold = Completer<void>();
+      host.notificationHold = hold.future;
+      final direct = access().sync();
+      await Future<void>.delayed(Duration.zero);
+      final requested = access().requestSync();
+      hold.complete();
+      await direct;
+      await requested;
+      expect(syncs(), 2);
+    });
   });
 }

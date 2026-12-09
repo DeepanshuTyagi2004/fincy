@@ -131,7 +131,9 @@ These behaviours depend on real OS and OEM behaviour that unit and integration t
 ### Android
 - [ ] SMS permission granted, denied, "don't ask again", and revoked from settings mid-use.
 - [ ] Notification access enabled and disabled.
-- [ ] Live SMS is processed while the app is in the foreground, in the background, swiped away, and after a device reboot.
+- [ ] Live SMS while the app is open (#134): a bank SMS appears as a row within about 1 s, with no pull. After the app is closed and reopened, missed SMS appear quickly; opening with nothing new does no read.
+- [ ] Open and short pull with a few new SMS finish in under 1 s; the pull spinner never waits for Gmail.
+- [ ] Background reading (later, with `RECEIVE_SMS`): live SMS processed in the background, swiped away, and after a device reboot.
 - [ ] Doze or battery saver enabled, plus OEM battery optimisation (Xiaomi, Oppo, Vivo, Samsung).
 - [ ] Historical scan: interrupted mid-way (kill app), then resumes from the cursor without duplicates. A failure in the middle of a page is retried, not skipped.
 - [ ] Revoking consent disables the receiver component (no broadcast arrives) and purges the queue.

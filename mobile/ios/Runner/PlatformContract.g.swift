@@ -55,6 +55,10 @@ private func wrapError(_ error: Any) -> [Any?] {
   ]
 }
 
+private func createConnectionError(withChannelName channelName: String) -> PigeonError {
+  return PigeonError(code: "channel-error", message: "Unable to establish connection on channel: '\(channelName)'.", details: "")
+}
+
 enum PlatformContractPigeonInternal {
   static func isNullish(_ value: Any?) -> Bool {
     guard let innerValue = value else {
@@ -508,6 +512,48 @@ struct NotificationMsg: Hashable, CustomStringConvertible {
   }
 }
 
+/// The newest inbox row (#134): id and received time only, no text.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct InboxTopMsg: Hashable, CustomStringConvertible {
+  var id: Int64
+  var receivedAtMillis: Int64
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> InboxTopMsg? {
+    let id = pigeonVar_list[0] as! Int64
+    let receivedAtMillis = pigeonVar_list[1] as! Int64
+
+    return InboxTopMsg(
+      id: id,
+      receivedAtMillis: receivedAtMillis
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      id,
+      receivedAtMillis,
+    ]
+  }
+  static func == (lhs: InboxTopMsg, rhs: InboxTopMsg) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return PlatformContractPigeonInternal.deepEquals(lhs.id, rhs.id) && PlatformContractPigeonInternal.deepEquals(lhs.receivedAtMillis, rhs.receivedAtMillis)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("InboxTopMsg")
+    PlatformContractPigeonInternal.deepHash(value: id, hasher: &hasher)
+    PlatformContractPigeonInternal.deepHash(value: receivedAtMillis, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "InboxTopMsg(id: \(String(describing: id)), receivedAtMillis: \(String(describing: receivedAtMillis)))"
+  }
+}
+
 private class PlatformContractPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -535,6 +581,8 @@ private class PlatformContractPigeonCodecReader: FlutterStandardReader {
       return UpiAppMsg.fromList(self.readValue() as! [Any?])
     case 136:
       return NotificationMsg.fromList(self.readValue() as! [Any?])
+    case 137:
+      return InboxTopMsg.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -566,6 +614,9 @@ private class PlatformContractPigeonCodecWriter: FlutterStandardWriter {
       super.writeValue(value.toList())
     } else if let value = value as? NotificationMsg {
       super.writeByte(136)
+      super.writeValue(value.toList())
+    } else if let value = value as? InboxTopMsg {
+      super.writeByte(137)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -600,6 +651,9 @@ protocol FincyHostApi {
   func excludeFromBackup(path: String) throws
   func inboxPageBefore(beforeId: Int64?, limit: Int64) throws -> InboxPageMsg
   func inboxPageAfter(afterId: Int64, limit: Int64) throws -> InboxPageMsg
+  /// Android: the newest inbox row (highest `_id`) with its date, or null for
+  /// an empty inbox. Reads no message text. iOS: null.
+  func inboxTop() throws -> InboxTopMsg?
   /// Android: the inbox message with `_id` [inboxId], only if its date is
   /// within 1 s of [receivedAtMillis] (Android reuses ids, #59). Display only.
   /// iOS: not found.
@@ -759,6 +813,23 @@ class FincyHostApiSetup {
       }
     } else {
       inboxPageAfterChannel.setMessageHandler(nil)
+    }
+    /// Android: the newest inbox row (highest `_id`) with its date, or null for
+    /// an empty inbox. Reads no message text. iOS: null.
+    let inboxTopChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.inboxTop\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.inboxTop\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      inboxTopChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.inboxTop()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      inboxTopChannel.setMessageHandler(nil)
     }
     /// Android: the inbox message with `_id` [inboxId], only if its date is
     /// within 1 s of [receivedAtMillis] (Android reuses ids, #59). Display only.
@@ -941,6 +1012,66 @@ class FincyHostApiSetup {
       }
     } else {
       clearNotificationsChannel.setMessageHandler(nil)
+    }
+  }
+}
+
+/// Signals from the platform to Dart while the app is open (#134). They carry
+/// no message data; Dart reads what changed through [FincyHostApi].
+///
+/// Generated protocol from Pigeon that represents Flutter messages that can be called from Swift.
+protocol FincyEventsApiProtocol {
+  /// Android: the SMS inbox changed while the app is in the foreground.
+  func inboxChanged(completion: @escaping (Result<Void, PigeonError>) -> Void)
+  /// Android: a payment-app notification was queued while the app is open.
+  func notificationQueued(completion: @escaping (Result<Void, PigeonError>) -> Void)
+}
+class FincyEventsApi: FincyEventsApiProtocol {
+  private let binaryMessenger: FlutterBinaryMessenger
+  private let messageChannelSuffix: String
+  init(binaryMessenger: FlutterBinaryMessenger, messageChannelSuffix: String = "") {
+    self.binaryMessenger = binaryMessenger
+    self.messageChannelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
+  }
+  var codec: PlatformContractPigeonCodec {
+    return PlatformContractPigeonCodec.shared
+  }
+  /// Android: the SMS inbox changed while the app is in the foreground.
+  func inboxChanged(completion: @escaping (Result<Void, PigeonError>) -> Void) {
+    let channelName: String = "dev.flutter.pigeon.fincy.FincyEventsApi.inboxChanged\(messageChannelSuffix)"
+    let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+    channel.sendMessage(nil) { response in
+      guard let listResponse = response as? [Any?] else {
+        completion(.failure(createConnectionError(withChannelName: channelName)))
+        return
+      }
+      if listResponse.count > 1 {
+        let code: String = listResponse[0] as! String
+        let message: String? = nilOrValue(listResponse[1])
+        let details: String? = nilOrValue(listResponse[2])
+        completion(.failure(PigeonError(code: code, message: message, details: details)))
+      } else {
+        completion(.success(()))
+      }
+    }
+  }
+  /// Android: a payment-app notification was queued while the app is open.
+  func notificationQueued(completion: @escaping (Result<Void, PigeonError>) -> Void) {
+    let channelName: String = "dev.flutter.pigeon.fincy.FincyEventsApi.notificationQueued\(messageChannelSuffix)"
+    let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+    channel.sendMessage(nil) { response in
+      guard let listResponse = response as? [Any?] else {
+        completion(.failure(createConnectionError(withChannelName: channelName)))
+        return
+      }
+      if listResponse.count > 1 {
+        let code: String = listResponse[0] as! String
+        let message: String? = nilOrValue(listResponse[1])
+        let details: String? = nilOrValue(listResponse[2])
+        completion(.failure(PigeonError(code: code, message: message, details: details)))
+      } else {
+        completion(.success(()))
+      }
     }
   }
 }

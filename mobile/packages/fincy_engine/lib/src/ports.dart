@@ -30,3 +30,19 @@ abstract interface class SmsArchive {
   /// Up to [limit] rows with id above [afterId], oldest first.
   Future<SmsPage> pageAfter(int afterId, int limit);
 }
+
+/// The newest row of the inbox: its id and received time. Lets a catch-up see
+/// "nothing new" without reading any message (#134).
+final class SmsTop {
+  const SmsTop({required this.id, required this.receivedAtMillis});
+
+  final int id;
+  final int receivedAtMillis;
+}
+
+/// An [SmsArchive] that can also report its newest row cheaply. Optional: a
+/// catch-up uses it when the archive offers it.
+abstract interface class SmsInboxTop {
+  /// The newest inbox row, or null when the inbox is empty.
+  Future<SmsTop?> top();
+}

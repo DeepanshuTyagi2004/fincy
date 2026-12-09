@@ -91,13 +91,20 @@ final unbrandedMessages = [
 ];
 
 /// A real in-memory engine. The caller closes it.
-Future<FincyEngine> openMemoryEngine() {
+///
+/// Every classify is a full one by default ([fullClassifyDelay] zero), so a
+/// test sees linked groups and patterns right after an ingest and leaves no
+/// timer behind; pass a delay to exercise the fast tier (#134).
+Future<FincyEngine> openMemoryEngine({
+  Duration fullClassifyDelay = Duration.zero,
+}) {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   return FincyEngine.open(
     executor: NativeDatabase.memory(),
     parserBundleJson: File('assets/parser/bundle.json').readAsStringSync(),
     merchantsJson: File('assets/parser/merchants.json').readAsStringSync(),
     fingerprintKey: List<int>.filled(32, 7),
+    fullClassifyDelay: fullClassifyDelay,
   );
 }
 

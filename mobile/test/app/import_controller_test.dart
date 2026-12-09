@@ -131,7 +131,11 @@ void main() {
       seen.map((s) => (s as ImportDone).progress.scanned),
       everyElement(greaterThanOrEqualTo(5)),
     );
-    expect(host.calls.where((c) => c != 'policy'), everyElement('page-after'));
+    // Only forward reads: the cheap top check and pages after the cursor.
+    expect(
+      host.calls.where((c) => c != 'policy' && c != 'top'),
+      everyElement('page-after'),
+    );
     expect(await ledger(), hasLength(6));
   });
 
@@ -338,6 +342,97 @@ void main() {
     expect(status(), isA<ImportPermissionMissing>());
     expect(await ledger(), hasLength(5));
     expect(container.read(smsPermissionGrantedProvider), isFalse);
+  });
+
+  group('recheckPermission before any run', () {
+    test('an unfinished backfill starts', () async {
+      await controller().recheckPermission();
+      expect(host.pageCalls, greaterThan(0));
+      expect(status(), isA<ImportDone>());
+    });
+
+    test('a finished import is marked done without reading', () async {
+      await controller().start();
+      container = open();
+      host.calls.clear();
+      await controller().recheckPermission();
+      expect(status(), isA<ImportDone>());
+      expect(host.pageCalls, 0);
+    });
+  });
+
+  group('requestRun', () {
+    // One permission read per run; a run with nothing new reads no page
+    // (the inbox top is unchanged, #134), so pages cannot count runs.
+    int runs() => host.permissionChecks;
+
+    test('idle: it starts a run', () async {
+      await controller().requestRun();
+      expect(status(), isA<ImportDone>());
+      expect(runs(), 1);
+    });
+
+    test('during a run it joins it and reads once more, however many '
+        'requests', () async {
+      await controller().start();
+      expect(runs(), 1);
+      final hold = Completer<void>();
+      host.hold = hold.future;
+      final first = controller().requestRun();
+      await Future<void>.delayed(Duration.zero);
+      final second = controller().requestRun();
+      final third = controller().requestRun();
+      final fourth = controller().requestRun();
+      expect(identical(first, second), isTrue);
+      expect(identical(first, third) && identical(first, fourth), isTrue);
+      expect(runs(), 2);
+      hold.complete();
+      await first;
+      expect(runs(), 3, reason: 'exactly one rerun');
+    });
+
+    test('a request during a full re-read waits for it, then reads', () async {
+      await controller().start();
+      final hold = Completer<void>();
+      host.hold = hold.future;
+      final reread = controller().rereadAll();
+      await Future<void>.delayed(Duration.zero);
+      final before = runs();
+      final requested = controller().requestRun();
+      await Future<void>.delayed(Duration.zero);
+      expect(runs(), before);
+      hold.complete();
+      await reread;
+      await requested;
+      expect(runs(), before + 1);
+    });
+
+    test('a queued rerun does not start after stop()', () async {
+      await controller().start();
+      final hold = Completer<void>();
+      host.hold = hold.future;
+      final requested = controller().requestRun();
+      await Future<void>.delayed(Duration.zero);
+      unawaited(controller().requestRun());
+      final before = runs();
+      final stopped = controller().stop();
+      hold.complete();
+      await stopped;
+      await requested;
+      expect(runs(), before, reason: 'no run after stop');
+    });
+
+    test(
+      'without permission it ends permission-missing, no retry loop',
+      () async {
+        host.permission = SmsPermissionStateMsg.denied;
+        await controller().requestRun();
+        await controller().requestRun();
+        expect(status(), isA<ImportPermissionMissing>());
+        expect(host.pageCalls, 0);
+        expect(host.calls.where((c) => c == 'top'), isEmpty);
+      },
+    );
   });
 
   test('a read error is recoverable: failed, data kept, retry works', () async {

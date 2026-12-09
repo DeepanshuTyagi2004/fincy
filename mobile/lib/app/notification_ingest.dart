@@ -37,6 +37,12 @@ class NotificationDrain extends Notifier<bool> {
 
 class NotificationAccess extends Notifier<bool?> {
   bool _running = false;
+  Future<void>? _inFlight;
+
+  /// The [requestSync] loop in flight, and whether a request came in during
+  /// it.
+  Future<void>? _requests;
+  bool _again = false;
 
   bool get _android => ref.read(platformProvider) == TargetPlatform.android;
 
@@ -54,6 +60,46 @@ class NotificationAccess extends Notifier<bool?> {
     final auth = ref.read(authStateProvider);
     if (!_android || _running || !(auth is Ready || auth is Onboarding)) return;
     _running = true;
+    final run = _drain();
+    _inFlight = run;
+    try {
+      await run;
+    } finally {
+      _running = false;
+      _inFlight = null;
+    }
+  }
+
+  /// A drain that cannot miss a notification queued while it ran (#134):
+  /// during a drain it returns the same future and marks one more drain for
+  /// when the current one ends, however many requests come in.
+  Future<void> requestSync() {
+    if (_requests != null) {
+      _again = true;
+      return _requests!;
+    }
+    return _requests = _syncRequested().whenComplete(() => _requests = null);
+  }
+
+  /// Never throws: it is fired without an await from the live signal, and
+  /// [sync] treats a failed drain as nothing read.
+  Future<void> _syncRequested() async {
+    try {
+      do {
+        _again = false;
+        try {
+          await _inFlight;
+        } on Object {
+          // That drain reports its own failure.
+        }
+        await sync();
+      } while (_again && ref.mounted);
+    } on Object {
+      // The queue stays as it was; the next signal or resume reads it.
+    }
+  }
+
+  Future<void> _drain() async {
     try {
       final host = ref.read(hostApiProvider);
       final engine = ref.read(engineProvider);
@@ -102,7 +148,6 @@ class NotificationAccess extends Notifier<bool?> {
     } on PlatformException {
       // Recoverable: the next open or resume tries again.
     } finally {
-      _running = false;
       if (ref.mounted) ref.read(notificationDrainProvider.notifier).set(false);
     }
   }

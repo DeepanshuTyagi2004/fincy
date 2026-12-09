@@ -1,5 +1,6 @@
 package com.fincy.fincy.inbox
 
+import com.fincy.fincy.contract.InboxTopMsg
 import com.fincy.fincy.gate.IngestGate
 
 /**
@@ -89,6 +90,9 @@ class InboxReader(private val source: InboxSource, private val gate: IngestGate)
     /** Rows with `_id > afterId`, oldest first. */
     fun pageAfter(afterId: Long, limit: Int): InboxPage =
         page(null, afterId, true, limit)
+
+    /** The newest row's id and date, no text; null when the inbox is empty. */
+    fun top(): InboxTopMsg? = source.top()?.let { InboxTopMsg(it.id, it.dateMillis) }
 
     /**
      * The message with `_id` [id], only when its date is within

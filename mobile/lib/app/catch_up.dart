@@ -11,10 +11,9 @@ import 'import_controller.dart';
 import 'notification_ingest.dart';
 import 'providers.dart';
 
-/// The shortest gap between two automatic catch-ups on app open and resume
-/// (#125): only a guard against rapid app-switch thrash, since each catch-up
-/// is incremental and cheap. Pull to refresh does not wait for it.
-const catchUpMinGap = Duration(seconds: 30);
+/// The shortest gap between two Gmail catch-ups started by an open, a resume
+/// or a pull (quota, #134). The long pull is not held to it.
+const gmailCatchUpEvery = Duration(minutes: 2);
 
 /// A read that began this recently counts as the same start: the cold-start
 /// `now()` and the first-frame `auto()` must not start two.
@@ -28,11 +27,14 @@ const hardRefreshEvery = Duration(minutes: 10);
 /// the progress glow.
 const pullRefreshCap = Duration(seconds: 10);
 
-/// When the last catch-up started (milliseconds since the epoch, UTC).
-const _lastRunKey = 'catch_up_last_run';
+/// When the last Gmail catch-up started (same format as [_lastFullKey]).
+const _lastGmailKey = 'catch_up_last_gmail';
 
 /// When the last full re-read began (same format as [_lastRunKey]).
 const _lastFullKey = 'catch_up_last_full';
+
+/// Which read a live signal asks for (#134).
+enum LiveSource { sms, notifications }
 
 /// What [CatchUp.hardRefresh] did.
 enum HardRefreshResult {
@@ -68,46 +70,68 @@ class CatchUp {
     return auth is Ready || auth is Onboarding;
   }
 
-  /// On app open and resume: starts the reads when the last catch-up began
-  /// [catchUpMinGap] ago or more (and none began in the last
-  /// [catchUpDoubleStart]); otherwise it only re-checks the SMS
-  /// permission (which is one cheap platform call, so a grant or a revoke in
-  /// system settings is seen even right after a start).
+  /// On app open and resume: reads new SMS and queued notifications every
+  /// time (a read with nothing new is one cheap check, #134), and starts a
+  /// Gmail catch-up when the last began [gmailCatchUpEvery] ago or more. A
+  /// call within [catchUpDoubleStart] of a start only re-checks the SMS
+  /// permission (one cheap platform call, so a grant or a revoke in system
+  /// settings is seen even right after a start).
   Future<void> auto() async {
     if (!_allowed) return;
     final now = _ref.read(clockSourceProvider)();
-    final last = await _lastRun();
-    final recent =
-        last != null &&
-        !now.isBefore(last) &&
-        now.difference(last) < catchUpMinGap;
-    if (_startedWithin(now, catchUpDoubleStart) || recent) {
+    if (_startedWithin(now, catchUpDoubleStart)) {
       await _ref.read(importControllerProvider.notifier).recheckPermission();
       return;
     }
     _begin(now);
   }
 
-  /// Starts the reads at once, whatever the last run: the moment the user
+  /// Starts the reads at once, whatever the last start: the moment the user
   /// becomes ready (sign-in, end of setup).
   void now() {
     if (_allowed) _begin(_ref.read(clockSourceProvider)());
   }
 
-  /// Pull to refresh: starts the reads at once (single-flight) and completes
-  /// when they have ended and the ledger is settled, or after
-  /// [pullRefreshCap].
+  /// A signal that the inbox or the notification queue changed while the app
+  /// is open (#134): one read of that source, never Gmail, no spinner. Does
+  /// nothing unless the user is signed in, unlocked and past setup. A signal
+  /// during a read makes it read once more, so nothing that arrived meanwhile
+  /// is missed.
+  Future<void> live(LiveSource source) {
+    if (_ref.read(authStateProvider) is! Ready) return Future.value();
+    return switch (source) {
+      LiveSource.sms =>
+        _ref.read(importControllerProvider.notifier).requestRun(),
+      LiveSource.notifications =>
+        _ref.read(notificationAccessProvider.notifier).requestSync(),
+    };
+  }
+
+  /// Pull to refresh: reads new SMS and queued notifications at once
+  /// (single-flight) and completes when they and the classify have ended, or
+  /// after [pullRefreshCap]. It never waits for Gmail: that runs alongside and
+  /// its rows appear when written.
   Future<void> pull() => _pull ??= _pullOnce().whenComplete(() => _pull = null);
 
   Future<void> _pullOnce() async {
     if (!_allowed) return;
-    final runs = Future.wait(_begin(_ref.read(clockSourceProvider)()));
+    final now = _ref.read(clockSourceProvider)();
+    _lastBegan = now;
+    unawaited(_startGmail(now));
     try {
-      await runs.then((_) => _settled()).timeout(pullRefreshCap);
+      await _readLocal()
+          .then((_) => _ref.read(engineProvider).classifyIfDirty())
+          .timeout(pullRefreshCap);
     } on TimeoutException {
       // The read goes on under the progress glow; only the spinner ends.
     }
   }
+
+  Future<void> _readLocal() => Future.wait([
+    _ref.read(importControllerProvider.notifier).requestRun(),
+    // Android only: reads what the notification listener queued.
+    _ref.read(notificationAccessProvider.notifier).requestSync(),
+  ]);
 
   /// Hard refresh: re-reads the whole SMS inbox and Gmail's 12 months, drains
   /// the notifications, and completes when the reads have ended and the ledger
@@ -149,7 +173,11 @@ class CatchUp {
       return HardRefreshResult.tooSoon;
     }
     unawaited(_saveTime(_lastFullKey, now));
-    unawaited(_saveTime(_lastRunKey, now));
+    // The rescan below is a Gmail catch-up: a resume right after must not
+    // start another.
+    if (_ref.read(authStateProvider) is Ready) {
+      unawaited(_saveTime(_lastGmailKey, now));
+    }
     final runs = Future.wait([
       _ref.read(importControllerProvider.notifier).rereadAll(),
       _ref.read(notificationAccessProvider.notifier).sync(),
@@ -172,16 +200,25 @@ class CatchUp {
         now.difference(began) < span;
   }
 
-  List<Future<void>> _begin(DateTime now) {
+  void _begin(DateTime now) {
     _lastBegan = now;
-    unawaited(_saveTime(_lastRunKey, now));
-    return [
-      _ref.read(importControllerProvider.notifier).start(),
-      // Android only: reads what the notification listener queued.
-      _ref.read(notificationAccessProvider.notifier).sync(),
-      if (_ref.read(authStateProvider) is Ready)
-        _ref.read(gmailSyncProvider).catchUpInBackground(),
-    ];
+    unawaited(_readLocal());
+    unawaited(_startGmail(now));
+  }
+
+  /// Starts a linked Gmail account's catch-up, never awaited by a caller that
+  /// shows a spinner: only for a Ready user, and at most every
+  /// [gmailCatchUpEvery].
+  Future<void> _startGmail(DateTime now) async {
+    if (_ref.read(authStateProvider) is! Ready) return;
+    final last = await _readTime(_lastGmailKey);
+    if (last != null &&
+        !now.isBefore(last) &&
+        now.difference(last) < gmailCatchUpEvery) {
+      return;
+    }
+    unawaited(_saveTime(_lastGmailKey, now));
+    await _ref.read(gmailSyncProvider).catchUpInBackground();
   }
 
   Future<void> _saveTime(String key, DateTime now) async {
@@ -194,8 +231,6 @@ class CatchUp {
       // again; the reads themselves go on.
     }
   }
-
-  Future<DateTime?> _lastRun() => _readTime(_lastRunKey);
 
   Future<DateTime?> _readTime(String key) async {
     final bytes = await _ref.read(keyStoreProvider).read(key);

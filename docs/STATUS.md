@@ -2,13 +2,15 @@
 
 The handoff between sessions. Read it at the start of every session. Update it before the session ends.
 
-**Last updated:** 2026-12-09 (`fix/open-gmail-hold`, #131-#133: fast cold open (Gmail backfill holds totals only once it writes), Gmail read finishes (8 in flight, retries, `seen_emails` schema v10), every card's payment list is the Transactions screen with filters; before: `fix/payment-source`, merged as PR #22, #126-#130: hard-refresh pill, swipe review, honest payment source and SMS fallback, every payment row and habit/pattern card opens its payments, calendar selected-day fill; before: `feat/linked-deck-home-calendar`, #116-#125: plus final review and re-audit fixes, two-stage pull to refresh with the wavy edge, incremental open and classify; silver deck cards and group page, Home calendar M2, one habits list, whole-app consistency audit fixes; before: owner feedback on `feat/owner-feedback-dec9`, merged as PR #19, #111-#115: categories, linked include/exclude, comp premium, full-colour logos, settled snapshot; earlier: Gmail and notification sources, linked payments, month calendar, tappable charts, pattern cards B3, merchant logos)
+**Last updated:** 2026-12-09 (`feat/live-inbox-fast-catchup`, #134: live SMS reading while the app is open, no-change catch-up, two-tier classify, open and pull that never wait for Gmail).
 
 ## Phase
 
 Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the app shell and the Android SMS history import are built (milestone 1, merged into `main` on 2026-12-06). App milestone 2 (real services and the new screens) is complete on `feat/app-milestone-2`: the final whole-branch review and the fix wave are done and clean; it awaits the owner's OK to push, open the PR and merge. The smart ledger (bank coverage, self-transfers, merchants, patterns; Tasks 1-17) is built on `feat/smart-ledger` and awaits its final whole-branch review. Live SMS ingestion and iOS ingestion have not started.
 
 ## Built
+
+- **Live inbox and fast catch-up (#134, 2026-12-09):** a bank SMS that arrives while Fincy is open is read within about 1 s (`ContentObserver`, `READ_SMS` only, no background work); notifications are live the same way. Open, resume and short pull skip all work when the inbox top is unchanged; new rows get a fast per-row classify (+5 rows on a 30,000-row ledger: about 200 ms before, 7-9 ms after, local), the full classify follows 3 s later. The SMS 30 s gap is gone; Gmail runs on open at most every 2 min and never holds the pull. Spec `docs/superpowers/specs/2026-12-09-live-inbox-fast-catchup-design.md`, plan `docs/superpowers/plans/2026-12-09-live-inbox-fast-catchup.md`.
 
 - `mobile/`, app milestone 1 (2026-12-06, #53-#56): design tokens and Geist theme, shared widgets, GoRouter shell with floating nav, live Home (hero, week, recent) and transaction detail from the engine, Insights/Budgets/Splits as honest placeholders, encrypted ledger (SQLite3MultipleCiphers, key in flutter_secure_storage), onboarding with SMS disclosure, history import (backfill newest first, catch-up on every open, resume), permission-missing states, debug-only sample loader. Android native: Pigeon contract with fingerprint check, `IngestGate`, `InboxReader`, permission resolver. Package `com.fincy.fincy`. 100% app coverage gate and Gradle unit tests run in CI.
 - `backend/` (app milestone 2, built on `feat/app-milestone-2`, 2026-12-06, #77, #78): PostgreSQL with MikroORM migrations, auth (Firebase and Truecaller verification, own sessions, logout-all, account delete), billing (Play and App Store verification, webhooks, entitlements, entitlement token, daily reconcile on pg-boss), splits with groups, invites and the server-enforced daily limit, referrals, the UPI registry, PostgreSQL rate limiting. Vitest with a 100% coverage gate. Details in `ARCHITECTURE.md` §2 and §11, security in `SECURITY.md` §4.6, §6 and §7.
@@ -46,6 +48,8 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 ## In progress
 
+Branch `feat/live-inbox-fast-catchup` (#134): built, reviewed per task (Android, app, engine) and fixed, full suite green; pushed as a PR and merged after CI (owner asked to build, push and merge). Next: on the owner's phone, an SMS while open appears within about 1 s, and open and pull timings.
+
 Branch `fix/open-gmail-hold` (#131-#133, from `main` after PR #22): built, full suite green; pushed as a PR and merged after CI (owner asked to install, push and merge). On the phone a cold open showed Spending overview after 20-40 s, measured with temporary logs (Gmail backfill failing every open: `GmailOffline`, then `GmailQuotaStop`).
 
 Branch `fix/payment-source` (#126-#130): merged into `main` as PR #22 on 2026-12-09 (CI green: app 2,341 tests at 100%, engine 822 at 100%, backend). Release APK installed on the owner's phone (ngrok URL). Left: on-device check of the swipe review, the SMS fallback on old payments and the pill.
@@ -79,7 +83,7 @@ Candidates. The order is not agreed. Confirm with the owner before starting one.
 - Push, open the PR and merge milestone 2 (owner OK needed).
 - Real-device run once the credentials below exist (spec §10): sign-in, purchases, webhooks, lock, orb visuals.
 - Deploy the backend (AWS Mumbai, #78) and add Redis only if needed.
-- Live SMS receiver, `PendingQueue`, drain workers, notification listener (milestone 3 candidate); iOS App Intent.
+- Background SMS reading (`RECEIVE_SMS`, receiver, `PendingQueue`, drain workers), with payment notifications (#134: live reading while open is built); iOS App Intent.
 - Push channel: delivery of security notices, budget and split alerts; persist the inbox.
 - Savings goals, invite deep links, statement import and export, a real classifier.
 - Account relink or merge path (same phone, new Firebase uid).
@@ -87,7 +91,7 @@ Candidates. The order is not agreed. Confirm with the owner before starting one.
 
 Prototype design gaps left open (also in `docs/design/fincy-theme/README.md` "Still open"): Recurring and Bank accounts empty states, OTP expired, the dot-matrix loading shimmer, a notifications empty state (unreachable in the prototype).
 
-- Live SMS: `SmsReceiver`, `PendingQueue`, drain workers and the headless engine host (ARCHITECTURE.md §4).
+- Background SMS: `SmsReceiver`, `PendingQueue`, drain workers and the headless engine host (ARCHITECTURE.md §4), together with payment notifications (#134).
 - iOS ingestion: Shortcuts automation plus App Intent and statement import (`IOS_INGESTION.md`).
 - Classification levels 3 and 6-8 (UPI ID mapping, global merchant intelligence, contextual, ML). The contacts picker needs the contacts compliance work first.
 - Resolve the open questions in ARCHITECTURE.md §13 that block engine work (item 6 is answered).
@@ -122,6 +126,8 @@ Proposals and questions that need an owner decision. Once decided, move the resu
 - **Deferred (decide when scheduled, `DECISIONS.md` #23):** on-screen popups over other apps (need `SYSTEM_ALERT_WINDOW`, restricted by Google Play); investment tracking data sources.
 
 ## Session log
+
+- **2026-12-09 (live inbox, #134):** owner chose live SMS reading while the app is open only (no `RECEIVE_SMS`). Built the inbox watcher and live signals (Kotlin, Pigeon `FincyEventsApi`), the no-change catch-up (`inboxTop()`, cursor `smsCatchupHighAt`), the two-tier classify (`classifyNew`, full pass 3 s later) and open and pull changes (no SMS gap, Gmail every 2 min, pull never awaits Gmail). Per-task reviews found a restart after `stop()` and a Gmail-end settle on the fast tier; both fixed. Open: device check of live SMS and timings.
 
 Newest first. One entry per session: date, what changed, what is left open. Keep about the last 10 entries and delete older ones once git history holds them.
 
