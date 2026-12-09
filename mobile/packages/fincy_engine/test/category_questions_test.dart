@@ -391,4 +391,37 @@ void main() {
       expect(q.likely, ['groceries', 'other', 'food', 'shopping']);
     });
   });
+
+  group('watches do not share a stream', () {
+    // drift shares a stream by its SQL text; each watch needs its own text
+    // or the first subscriber decides which tables trigger a refresh.
+    test('a snooze re-emits even when watchSettled subscribed first', () async {
+      await addSpend('Kiran Store');
+      final settledSub = engine.watchSettled().listen((_) {});
+      addTearDown(settledSub.cancel);
+      final emissions = <List<CategoryQuestion>>[];
+      final sub = engine.watchCategoryQuestions().listen(emissions.add);
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+      final before = emissions.length;
+      await engine.snoozeQuestion('kiran store');
+      await pumpEventQueue();
+      expect(emissions.length, greaterThan(before));
+    });
+
+    test('a custom category re-emits even when watchSettled subscribed '
+        'first', () async {
+      await addSpend('Kiran Store');
+      final settledSub = engine.watchSettled().listen((_) {});
+      addTearDown(settledSub.cancel);
+      final emissions = <List<CategoryQuestion>>[];
+      final sub = engine.watchCategoryQuestions().listen(emissions.add);
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+      final before = emissions.length;
+      await engine.createCategory(name: 'Pets', icon: 'pets', colorIndex: 0);
+      await pumpEventQueue();
+      expect(emissions.length, greaterThan(before));
+    });
+  });
 }

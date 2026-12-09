@@ -732,7 +732,7 @@ final class FincyEngine {
         runs = _runChanges.stream.listen(read);
         ledger = _db
             .customSelect(
-              'SELECT 1',
+              'SELECT 1 AS settled',
               readsFrom: {_db.transactions, _db.txnClassification},
             )
             .watch()
@@ -806,12 +806,16 @@ final class FincyEngine {
   }
 
   /// Every transaction, newest first. Emits again whenever the ledger changes.
+  ///
+  /// Every `customSelect` watch needs its own SQL text: drift shares a stream
+  /// by SQL and variables only, so a shared text would make the first
+  /// subscriber's `readsFrom` decide the refresh for all.
   Stream<List<LedgerEntry>> watchLedger() {
     // The classification overlay, the user's decisions and rules all decide
     // an entry, so watch every table that feeds it.
     return _db
         .customSelect(
-          'SELECT 1',
+          'SELECT 1 AS ledger',
           readsFrom: {
             _db.transactions,
             _db.txnClassification,
@@ -838,7 +842,7 @@ final class FincyEngine {
   Stream<List<CategoryQuestion>> watchCategoryQuestions() {
     return _db
         .customSelect(
-          'SELECT 1',
+          'SELECT 1 AS category_questions',
           readsFrom: {
             _db.transactions,
             _db.txnClassification,
@@ -920,7 +924,7 @@ final class FincyEngine {
   /// whenever a group or a payment changes.
   Stream<List<LinkSuggestion>> watchLinkSuggestions() => _db
       .customSelect(
-        'SELECT 1',
+        'SELECT 1 AS link_suggestions',
         readsFrom: {
           _db.txnGroups,
           _db.txnGroupMembers,
