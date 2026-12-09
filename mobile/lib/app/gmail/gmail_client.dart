@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
@@ -48,12 +49,21 @@ class GmailPage {
 /// Waits before a retry; replaced in tests.
 typedef GmailDelay = Future<void> Function(Duration d);
 
-/// Waits before the 1st, 2nd and 3rd retry after a 429.
+/// Waits before each retry after a 429 or a dropped connection. The last
+/// wait is 8 s: Gmail's per-user quota is counted per second, and a storm of
+/// 429s needs a few quiet seconds before the next try can pass.
 const gmailBackoff = [
   Duration(seconds: 1),
   Duration(seconds: 2),
   Duration(seconds: 4),
+  Duration(seconds: 8),
 ];
+
+/// The most Gmail requests in flight at once, across the whole client.
+/// Gmail allows 250 quota units per second per user and `messages.get` and
+/// `messages.list` cost 5 units each: about 50 calls a second. 8 at once
+/// stays well under that on a phone connection.
+const gmailMaxInFlight = 8;
 
 const _base = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
 const _profile = 'https://gmail.googleapis.com/gmail/v1/users/me/profile';
@@ -67,6 +77,7 @@ class GmailClient {
 
   final http.Client _http;
   final GmailDelay _delay;
+  final _gate = _Gate(gmailMaxInFlight);
 
   /// One page of ids matching [q], newest first (Gmail's order).
   Future<GmailPage> list(
@@ -124,13 +135,19 @@ class GmailClient {
     for (var attempt = 0; ; attempt++) {
       final http.Response res;
       try {
-        res = await _http.get(uri, headers: {'Authorization': 'Bearer $token'});
-      } on SocketException {
-        throw const GmailOffline();
-      } on http.ClientException {
-        throw const GmailOffline();
-      } on TimeoutException {
-        throw const GmailOffline();
+        res = await _gate.run(
+          () => _http.get(uri, headers: {'Authorization': 'Bearer $token'}),
+        );
+      } on Object catch (e) {
+        if (e is! SocketException &&
+            e is! http.ClientException &&
+            e is! TimeoutException) {
+          rethrow;
+        }
+        // A dropped connection: wait and try again before giving up.
+        if (attempt >= gmailBackoff.length) throw const GmailOffline();
+        await _delay(gmailBackoff[attempt]);
+        continue;
       }
       if (res.statusCode == 200) {
         return jsonDecode(res.body) as Map<String, Object?>;
@@ -148,6 +165,36 @@ class GmailClient {
         throw const GmailAuthError();
       }
       throw GmailFailure(res.statusCode);
+    }
+  }
+}
+
+/// Lets at most [_limit] calls run at once; the rest wait their turn. The
+/// slot is held only while the call runs, not during a back-off wait.
+class _Gate {
+  _Gate(this._limit);
+
+  final int _limit;
+  int _used = 0;
+  final _waiting = Queue<Completer<void>>();
+
+  Future<T> run<T>(Future<T> Function() call) async {
+    if (_used < _limit) {
+      _used++;
+    } else {
+      final turn = Completer<void>();
+      _waiting.add(turn);
+      await turn.future;
+    }
+    try {
+      return await call();
+    } finally {
+      if (_waiting.isEmpty) {
+        _used--;
+      } else {
+        // Hand the slot straight to the next caller.
+        _waiting.removeFirst().complete();
+      }
     }
   }
 }
