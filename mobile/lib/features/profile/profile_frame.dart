@@ -21,6 +21,8 @@ import '../../widgets/orb.dart';
 import '../../widgets/fincy_refresh.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
+
+import '../shell/fincy_snack.dart';
 import 'profile_providers.dart';
 
 /// The frame of every profile, settings and page screen: a back button, a
@@ -461,9 +463,7 @@ Future<bool> runGuarded(
     if (onError != null) {
       onError(message);
     } else {
-      messenger.showSnackBar(
-        SnackBar(behavior: SnackBarBehavior.floating, content: Text(message)),
-      );
+      showFincySnack(messenger, message);
     }
     return false;
   }

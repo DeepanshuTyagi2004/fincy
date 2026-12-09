@@ -1,3 +1,5 @@
+import 'package:flutter/painting.dart';
+
 import 'tokens.dart';
 
 /// Sizes for the Insights category breakdown and the Add screen (Home area).
@@ -77,4 +79,18 @@ abstract final class ShellTokens {
   /// How far a snackbar floats above the bottom inset: clear of the floating
   /// nav bar (its height and padding) and of a screen's pinned bottom buttons.
   static const double snackLift = Sizes.navBarMinHeight + Space.s32;
+
+  /// The snackbar itself is clear: the lit card inside it is the surface.
+  static const Color snackClear = Color(0x00000000);
+
+  /// The snackbar card's corner radius and inner padding.
+  static const double snackRadius = Radii.tile;
+  static const EdgeInsets snackPadding = EdgeInsets.symmetric(
+    horizontal: Space.s16,
+    vertical: Space.s8,
+  );
+
+  /// How long a snack stays: plain, and with an action (time to reach Undo).
+  static const Duration snackDuration = Duration(seconds: 4);
+  static const Duration snackActionDuration = Duration(seconds: 6);
 }

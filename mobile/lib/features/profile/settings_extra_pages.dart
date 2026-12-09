@@ -22,6 +22,7 @@ import '../inbox/notice_prefs.dart';
 import '../onboarding/notification_access_copy.dart';
 import '../../platform/upi_handoff.dart' show UpiApp;
 import '../scan/upi_app_choice.dart';
+import '../shell/fincy_snack.dart';
 import '../splits/url_opener.dart';
 import 'ledger_csv.dart';
 import 'profile_frame.dart';
@@ -172,12 +173,7 @@ class _DefaultUpiAppRow extends ConsumerWidget {
   ) async {
     final l10n = AppLocalizations.of(context);
     if (apps.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(l10n.settingsScanAppNone),
-        ),
-      );
+      showFincySnack(ScaffoldMessenger.of(context), l10n.settingsScanAppNone);
       return;
     }
     final chosen = await showUpiAppPicker(context, apps, current: saved);
@@ -424,12 +420,7 @@ List<Widget> aboutRows(BuildContext context, WidgetRef ref) {
       ok = false;
     }
     if (!ok) {
-      messenger.showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(l10n.aboutLinkFailed),
-        ),
-      );
+      showFincySnack(messenger, l10n.aboutLinkFailed);
     }
   }
 
