@@ -461,8 +461,8 @@ void main() {
 
     for (final (status, title, detail) in <(ImportStatus, String, String?)>[
       (const ImportIdle(), 'No import has run in this session.', null),
-      (const ImportDone(progress), 'Import finished', 'Checked 120 messages'),
-      (const ImportFailed('x'), 'Import stopped', 'Something went wrong'),
+      (const ImportDone(progress), 'Reading finished', 'Checked 120 messages'),
+      (const ImportFailed('x'), 'Reading stopped', 'Something went wrong'),
       (
         const ImportPermissionMissing(),
         'SMS access is off',
@@ -473,7 +473,7 @@ void main() {
         final fake = await openImport(tester, status);
         expect(find.text(title), findsOneWidget);
         if (detail != null) expect(find.textContaining(detail), findsOneWidget);
-        await tester.tap(find.text('Import again'));
+        await tester.tap(find.text('Read again'));
         await tester.pump();
         expect(fake.starts, 1);
       });
@@ -484,7 +484,7 @@ void main() {
     ) async {
       final fake = await openImport(tester, const ImportIdle());
       fake.onStart = const ImportRunning(progress);
-      await tester.tap(find.text('Import again'));
+      await tester.tap(find.text('Read again'));
       await tester.pump();
       expect(find.text('Reading your messages'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -499,7 +499,7 @@ void main() {
     ) async {
       final fake = await openImport(tester, const ImportIdle());
       fake.onStart = const ImportRescanning(progress);
-      await tester.tap(find.text('Import again'));
+      await tester.tap(find.text('Read again'));
       await tester.pump();
       expect(find.text('Reading your past SMS again'), findsOneWidget);
       expect(find.textContaining('Checked 120 messages'), findsOneWidget);
@@ -512,7 +512,7 @@ void main() {
     shellTest('iPhone has no button and says why', (tester) async {
       await openImport(tester, const ImportUnsupported());
       expect(find.textContaining('no SMS inbox'), findsOneWidget);
-      expect(find.text('Import again'), findsNothing);
+      expect(find.text('Read again'), findsNothing);
     });
 
     shellTest('fits 320 dp at 2x text in both themes', (tester) async {

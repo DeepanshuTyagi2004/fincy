@@ -841,7 +841,7 @@ abstract class AppLocalizations {
   /// Title of the import screen when it is done.
   ///
   /// In en, this message translates to:
-  /// **'Import finished'**
+  /// **'Reading finished'**
   String get importTitleDone;
 
   /// Import progress. Counts are grouped, for example 4,120.
@@ -865,7 +865,7 @@ abstract class AppLocalizations {
   /// Title of the import screen after an error.
   ///
   /// In en, this message translates to:
-  /// **'Import stopped'**
+  /// **'Reading stopped'**
   String get importFailedTitle;
 
   /// Message of the import screen after an error.
@@ -1969,7 +1969,7 @@ abstract class AppLocalizations {
   /// No description provided for @importAgain.
   ///
   /// In en, this message translates to:
-  /// **'Import again'**
+  /// **'Read again'**
   String get importAgain;
 
   /// No description provided for @exportIntro.
@@ -3459,12 +3459,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settled up'**
   String get splitsSettledUp;
-
-  /// Splits: All settled
-  ///
-  /// In en, this message translates to:
-  /// **'All settled'**
-  String get splitsAllSettled;
 
   /// Splits: You paid · {date}
   ///
@@ -6622,7 +6616,7 @@ abstract class AppLocalizations {
   /// Which apps' notifications are read, as in NotificationAllowlist.kt; used in the onboarding disclosure and in Settings so both say the same.
   ///
   /// In en, this message translates to:
-  /// **'UPI, payment and bank apps, such as Google Pay, PhonePe and Paytm'**
+  /// **'payment, bank and shopping apps such as Google Pay, PhonePe, Paytm and Amazon'**
   String get notifAccessApps;
 
   /// Notification-access disclosure: what is read.
@@ -6679,12 +6673,6 @@ abstract class AppLocalizations {
   /// **'Bank apps'**
   String get notifAccessChipBank;
 
-  /// Settings row and screen title for reading payment-app notifications.
-  ///
-  /// In en, this message translates to:
-  /// **'Payment app notifications'**
-  String get settingsPaymentNotifications;
-
   /// Settings row: notification access is on.
   ///
   /// In en, this message translates to:
@@ -6696,12 +6684,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off'**
   String get settingsPaymentNotificationsOff;
-
-  /// Settings screen: what notification access does.
-  ///
-  /// In en, this message translates to:
-  /// **'Fincy can read notifications from {apps} on this phone, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.'**
-  String settingsPaymentNotificationsIntro(String apps);
 
   /// Settings screen: status row when access is on.
   ///

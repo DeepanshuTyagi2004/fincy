@@ -455,7 +455,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importRescanBody => 'Fincy learned new bank formats.';
 
   @override
-  String get importTitleDone => 'Import finished';
+  String get importTitleDone => 'Reading finished';
 
   @override
   String importProgress(int scanned, int parsed) {
@@ -489,7 +489,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importContinue => 'Continue to Home';
 
   @override
-  String get importFailedTitle => 'Import stopped';
+  String get importFailedTitle => 'Reading stopped';
 
   @override
   String get importFailedMessage =>
@@ -1088,7 +1088,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importSectionRunning => 'Importing...';
 
   @override
-  String get importAgain => 'Import again';
+  String get importAgain => 'Read again';
 
   @override
   String get exportIntro =>
@@ -2020,9 +2020,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsSettledUp => 'Settled up';
-
-  @override
-  String get splitsAllSettled => 'All settled';
 
   @override
   String splitsYouPaid(String date) {
@@ -4024,7 +4021,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifAccessApps =>
-      'UPI, payment and bank apps, such as Google Pay, PhonePe and Paytm';
+      'payment, bank and shopping apps such as Google Pay, PhonePe, Paytm and Amazon';
 
   @override
   String notifAccessReads(String apps) {
@@ -4059,18 +4056,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifAccessChipBank => 'Bank apps';
 
   @override
-  String get settingsPaymentNotifications => 'Payment app notifications';
-
-  @override
   String get settingsPaymentNotificationsOn => 'On';
 
   @override
   String get settingsPaymentNotificationsOff => 'Off';
-
-  @override
-  String settingsPaymentNotificationsIntro(String apps) {
-    return 'Fincy can read notifications from $apps on this phone, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.';
-  }
 
   @override
   String get settingsPaymentNotificationsStatusOn =>

@@ -220,7 +220,7 @@ void main() {
         importOnOpen: true,
         initialLocation: '/onboarding/import',
       );
-      expect(find.text('Import stopped'), findsOneWidget);
+      expect(find.text('Reading stopped'), findsOneWidget);
       expect(find.textContaining("Still couldn't read"), findsNothing);
 
       await tester.tap(find.widgetWithText(FincyButton, 'Try again'));

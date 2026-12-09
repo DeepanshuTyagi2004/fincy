@@ -42,10 +42,10 @@ void main() {
         splitsApi(detail: detail),
         location: '/group/$flatId',
       );
-      expect(find.text('All settled'), findsOneWidget);
       expect(find.text('Shared expense'), findsOneWidget);
       expect(find.text('Rohan Mehta paid · 5 Dec 2026'), findsOneWidget);
-      expect(find.text('Settled up'), findsNWidgets(2));
+      // The caption and the two settled-up balances all use one string.
+      expect(find.text('Settled up'), findsNWidgets(3));
     });
 
     shellTest('lists the people not on Fincy that were put in the group', (

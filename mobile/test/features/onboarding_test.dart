@@ -128,7 +128,7 @@ void main() {
 
     release.complete();
     await tester.pumpAndSettle();
-    expect(find.text('Import finished'), findsOneWidget);
+    expect(find.text('Reading finished'), findsOneWidget);
     expect(find.bySemanticsLabel('5 payments found'), findsOneWidget);
     expect(find.text("You're all set"), findsOneWidget);
     expect(find.text('Found on your phone'), findsOneWidget);
@@ -505,12 +505,12 @@ void main() {
         importOnOpen: true,
         initialLocation: '/onboarding/import',
       );
-      expect(find.text('Import stopped'), findsOneWidget);
+      expect(find.text('Reading stopped'), findsOneWidget);
       expect(find.textContaining('What was saved is kept'), findsOneWidget);
       host.failFromPage = null;
       await tester.tap(find.widgetWithText(InkWell, 'Try again'));
       await tester.pumpAndSettle();
-      expect(find.text('Import finished'), findsOneWidget);
+      expect(find.text('Reading finished'), findsOneWidget);
     });
 
     shellTest('missing permission goes back to the disclosure', (tester) async {
@@ -564,7 +564,7 @@ void main() {
         textScale: 2,
         initialLocation: '/onboarding/import',
       );
-      expect(find.text('Import stopped'), findsOneWidget);
+      expect(find.text('Reading stopped'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

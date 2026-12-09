@@ -638,7 +638,7 @@
   "@importRescanBody": {
     "description": "Explains why the inbox is being read again."
   },
-  "importTitleDone": "Import finished",
+  "importTitleDone": "Reading finished",
   "@importTitleDone": {
     "description": "Title of the import screen when it is done."
   },
@@ -664,7 +664,7 @@
   "@importContinue": {
     "description": "Button on the import screen that opens Home."
   },
-  "importFailedTitle": "Import stopped",
+  "importFailedTitle": "Reading stopped",
   "@importFailedTitle": {
     "description": "Title of the import screen after an error."
   },
@@ -1073,7 +1073,7 @@
   "importSectionIos": "An iPhone has no SMS inbox to read. Add payments by hand or with Shortcuts.",
   "importSectionIdle": "No import has run in this session.",
   "importSectionRunning": "Importing...",
-  "importAgain": "Import again",
+  "importAgain": "Read again",
   "exportIntro": "Save your ledger as a CSV file for a spreadsheet. Amounts are in rupees and dates are in IST.",
   "exportAction": "Export as CSV",
   "exportBusy": "Preparing...",
@@ -2209,10 +2209,6 @@
   "splitsSettledUp": "Settled up",
   "@splitsSettledUp": {
     "description": "Splits: Settled up"
-  },
-  "splitsAllSettled": "All settled",
-  "@splitsAllSettled": {
-    "description": "Splits: All settled"
   },
   "splitsYouPaid": "You paid · {date}",
   "@splitsYouPaid": {
@@ -5121,7 +5117,7 @@
   "@notifAccessReadsHead": {
     "description": "Notification-access disclosure: heading of what is read."
   },
-  "notifAccessApps": "UPI, payment and bank apps, such as Google Pay, PhonePe and Paytm",
+  "notifAccessApps": "payment, bank and shopping apps such as Google Pay, PhonePe, Paytm and Amazon",
   "@notifAccessApps": {
     "description": "Which apps' notifications are read, as in NotificationAllowlist.kt; used in the onboarding disclosure and in Settings so both say the same."
   },
@@ -5166,10 +5162,6 @@
   "@notifAccessChipBank": {
     "description": "Notification-access disclosure: ring chip for what is read."
   },
-  "settingsPaymentNotifications": "Payment app notifications",
-  "@settingsPaymentNotifications": {
-    "description": "Settings row and screen title for reading payment-app notifications."
-  },
   "settingsPaymentNotificationsOn": "On",
   "@settingsPaymentNotificationsOn": {
     "description": "Settings row: notification access is on."
@@ -5177,15 +5169,6 @@
   "settingsPaymentNotificationsOff": "Off",
   "@settingsPaymentNotificationsOff": {
     "description": "Settings row: notification access is off."
-  },
-  "settingsPaymentNotificationsIntro": "Fincy can read notifications from {apps} on this phone, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.",
-  "@settingsPaymentNotificationsIntro": {
-    "description": "Settings screen: what notification access does.",
-    "placeholders": {
-      "apps": {
-        "type": "String"
-      }
-    }
   },
   "settingsPaymentNotificationsStatusOn": "Notification access is on",
   "@settingsPaymentNotificationsStatusOn": {

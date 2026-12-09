@@ -202,11 +202,13 @@ class SettingsPage extends ConsumerWidget {
               l10n.settingsCategories,
               SettingsSections.categories,
             ),
-            nav(
-              Icons.receipt_long_outlined,
-              l10n.settingsImport,
-              SettingsSections.statementImport,
-            ),
+            // Android only: iPhone has no SMS inbox to read again.
+            if (ref.watch(platformProvider) == TargetPlatform.android)
+              nav(
+                Icons.receipt_long_outlined,
+                l10n.settingsImport,
+                SettingsSections.statementImport,
+              ),
             nav(Icons.ios_share, l10n.settingsExport, SettingsSections.export),
             navRow(
               context,
@@ -225,7 +227,7 @@ class SettingsPage extends ConsumerWidget {
               navRow(
                 context,
                 icon: Icons.notifications_active_outlined,
-                title: l10n.settingsPaymentNotifications,
+                title: l10n.notifAccessTitle,
                 subtitle: switch (ref.watch(notificationAccessProvider)) {
                   true => l10n.settingsPaymentNotificationsOn,
                   false => l10n.settingsPaymentNotificationsOff,

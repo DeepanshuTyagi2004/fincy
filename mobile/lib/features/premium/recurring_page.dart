@@ -259,6 +259,7 @@ class _RecurringData extends StatelessWidget {
                       Routes.transactionsFiltered(
                         merchantId: r.merchantId,
                         payee: r.name,
+                        spentOnly: true,
                       ),
                     ),
                   ),
