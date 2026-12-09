@@ -12,16 +12,16 @@ abstract final class InsightsTokens {
   static const double saveRingRadius = 36;
   static const int percentMax = 100;
 
-  /// Least height of an entry tile, and of the picture inside it.
-  static const double tileMinHeight = 168;
-  static const double miniHeight = 52;
+  /// Least height of the dot picture on an entry tile (about half of it).
+  static const double pictureHeight = 96;
 
-  /// The Compare tile's day columns: how many, the most dots in one and the
-  /// dot pitch and radius (shared with the heatmap).
+  /// The Compare tile's day columns: how many and the most dots in one.
   static const int miniColumns = 8;
   static const int miniRows = 5;
-  static const double miniStep = 7;
-  static const double miniRadius = 2.5;
+
+  /// Dot radius as a share of the dot pitch; the pitch itself comes from
+  /// the picture size (shared by Compare and the heatmap).
+  static const double dotRadiusRatio = 2.5 / 7;
 
   /// Heatmap cell strengths by level, 1 (lightest) to 3, as opacities of the
   /// accent; a cell with no spend stays off.
@@ -29,7 +29,4 @@ abstract final class InsightsTokens {
   static const double heatMid = .65;
   static const double heatHigh = 1;
   static const int heatLevels = 3;
-
-  /// The habits badge.
-  static const double badgeMin = 24;
 }
