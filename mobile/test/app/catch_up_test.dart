@@ -27,8 +27,9 @@ import '../support/shell_harness.dart';
 import '../support/splits_app.dart';
 import '../support/splits_harness.dart';
 
-/// Catch-up on open and resume after a 30 second guard, pull to refresh at
-/// once, and the progress glow while any read runs (#115, #125).
+/// Catch-up on open and resume (a 5 second double-start guard only), live
+/// signals, pull to refresh that never waits for Gmail, and the progress glow
+/// while any read runs (#115, #125, #134).
 final _start = DateTime.utc(2026, 12, 9, 6);
 
 Future<void> _real(WidgetTester tester) async {
@@ -59,9 +60,9 @@ Future<void> _pull(WidgetTester tester, {double dy = 400}) async {
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(FincyApp)));
 
-/// A store that says the last catch-up began at [at].
-MemoryKeyStore _lastRunAt(DateTime at) => MemoryKeyStore()
-  ..values['catch_up_last_run'] = utf8.encode('${at.millisecondsSinceEpoch}');
+/// A store that says the last Gmail catch-up began at [at].
+MemoryKeyStore _lastGmailAt(DateTime at) => MemoryKeyStore()
+  ..values['catch_up_last_gmail'] = utf8.encode('${at.millisecondsSinceEpoch}');
 
 class _Rig {
   _Rig(this.engine, this.host, this.keys);
@@ -101,9 +102,13 @@ Future<_Rig> _open(
 class _FakeImport extends ImportController {
   final calls = <String>[];
   Completer<void>? hold;
+  Completer<void>? startHold;
 
   @override
-  Future<void> start() async => calls.add('start');
+  Future<void> start() async {
+    calls.add('start');
+    await startHold?.future;
+  }
 
   @override
   Future<void> recheckPermission() async => calls.add('recheck');
@@ -126,12 +131,16 @@ class _FakeGmail extends GmailSync {
   _FakeGmail(super.ref);
 
   final calls = <String>[];
+  Completer<void>? hold;
 
   @override
   Future<void> rescan() async => calls.add('rescan');
 
   @override
-  Future<void> catchUpInBackground() async => calls.add('catchUp');
+  Future<void> catchUpInBackground() async {
+    calls.add('catchUp');
+    await hold?.future;
+  }
 }
 
 class _FailingKeys implements KeyStore {
@@ -151,6 +160,10 @@ void main() {
     late MemoryKeyStore keys;
     late DateTime now;
     late StreamController<bool> settled;
+    late FincyEngine engine;
+
+    setUp(() async => engine = await openMemoryEngine());
+    tearDown(() => engine.close());
 
     ProviderContainer open({AuthState auth = const Ready(), KeyStore? store}) {
       import = _FakeImport();
@@ -162,6 +175,7 @@ void main() {
       final c = ProviderContainer(
         overrides: [
           initialAuthStateProvider.overrideWithValue(auth),
+          engineProvider.overrideWithValue(engine),
           importControllerProvider.overrideWith(() => import),
           notificationAccessProvider.overrideWith(() => access),
           gmailSyncProvider.overrideWith(_FakeGmail.new),
@@ -196,7 +210,6 @@ void main() {
       expect(access.syncs, 1);
       expect(gmail.calls, ['rescan']);
       expect(keys.values, contains('catch_up_last_full'));
-      expect(keys.values, contains('catch_up_last_run'));
     });
 
     test('Gmail is read only for a Ready user', () async {
@@ -318,24 +331,32 @@ void main() {
 
   group('auto', () {
     late _FakeImport import;
+    late _FakeAccess access;
+    late _FakeGmail gmail;
+    late MemoryKeyStore keys;
     late DateTime now;
 
-    ProviderContainer open() {
+    ProviderContainer open({AuthState auth = const Ready()}) {
       import = _FakeImport();
+      access = _FakeAccess();
+      keys = MemoryKeyStore();
       now = _start;
       final c = ProviderContainer(
         overrides: [
-          initialAuthStateProvider.overrideWithValue(const Ready()),
+          initialAuthStateProvider.overrideWithValue(auth),
           importControllerProvider.overrideWith(() => import),
-          notificationAccessProvider.overrideWith(_FakeAccess.new),
+          notificationAccessProvider.overrideWith(() => access),
           gmailSyncProvider.overrideWith(_FakeGmail.new),
-          keyStoreProvider.overrideWithValue(MemoryKeyStore()),
+          keyStoreProvider.overrideWithValue(keys),
           clockSourceProvider.overrideWithValue(() => now),
         ],
       );
       addTearDown(c.dispose);
+      gmail = c.read(gmailSyncProvider) as _FakeGmail;
       return c;
     }
+
+    Future<void> flush() => Future<void>.delayed(Duration.zero);
 
     test('now() then auto() at cold start starts the reads once', () async {
       final catchUp = open().read(catchUpProvider)..now();
@@ -344,49 +365,203 @@ void main() {
       expect(import.calls, ['start', 'recheck']);
     });
 
-    test('auto() reads again after the guard, not before', () async {
+    test('auto() reads again after 5 s, with no 30 s gap', () async {
       final catchUp = open().read(catchUpProvider);
       await catchUp.auto();
-      now = _start.add(const Duration(seconds: 10));
+      now = _start.add(const Duration(seconds: 4));
       await catchUp.auto();
       expect(import.calls, ['start', 'recheck']);
-      now = _start.add(catchUpMinGap);
+      now = _start.add(catchUpDoubleStart);
       await catchUp.auto();
+      await flush();
       expect(import.calls, ['start', 'recheck', 'start']);
+      expect(access.syncs, 2);
+    });
+
+    test('a clock that went back does not count as a recent start', () async {
+      final catchUp = open().read(catchUpProvider);
+      await catchUp.auto();
+      now = _start.subtract(const Duration(seconds: 1));
+      await catchUp.auto();
+      expect(import.calls, ['start', 'start']);
     });
 
     test('now() ignores the guard', () async {
       final catchUp = open().read(catchUpProvider)..now();
       catchUp.now();
+      await flush();
+      expect(import.calls, ['start', 'start']);
+    });
+
+    test('not allowed while signed out: nothing starts', () async {
+      final catchUp = open(auth: const SignedOut()).read(catchUpProvider)
+        ..now();
+      await catchUp.auto();
+      expect(import.calls, isEmpty);
+    });
+
+    test('Gmail runs when the last catch-up is missing, and the time is '
+        'stored', () async {
+      final catchUp = open().read(catchUpProvider);
+      await catchUp.auto();
+      await flush();
+      expect(gmail.calls, ['catchUp']);
+      expect(keys.values, contains('catch_up_last_gmail'));
+    });
+
+    test('Gmail is skipped inside 2 minutes, runs from then on', () async {
+      final catchUp = open().read(catchUpProvider);
+      await catchUp.auto();
+      await flush();
+      now = _start.add(const Duration(minutes: 1));
+      await catchUp.auto();
+      await flush();
+      expect(gmail.calls, ['catchUp']);
+      expect(import.calls, ['start', 'start'], reason: 'SMS still reads');
+      now = _start.add(gmailCatchUpEvery + const Duration(seconds: 5));
+      await catchUp.auto();
+      await flush();
+      expect(gmail.calls, ['catchUp', 'catchUp']);
+    });
+
+    test('Gmail never starts for an Onboarding user', () async {
+      open(
+        auth: const Onboarding(OnboardingStep.name),
+      ).read(catchUpProvider).now();
+      await flush();
+      expect(import.calls, ['start']);
+      expect(gmail.calls, isEmpty);
+    });
+
+    test('a time that cannot be stored does not stop Gmail', () async {
+      final c = ProviderContainer(
+        overrides: [
+          initialAuthStateProvider.overrideWithValue(const Ready()),
+          importControllerProvider.overrideWith(_FakeImport.new),
+          notificationAccessProvider.overrideWith(_FakeAccess.new),
+          gmailSyncProvider.overrideWith(_FakeGmail.new),
+          keyStoreProvider.overrideWithValue(_FailingKeys()),
+          clockSourceProvider.overrideWithValue(() => _start),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.read(catchUpProvider).now();
+      await flush();
+      expect((c.read(gmailSyncProvider) as _FakeGmail).calls, ['catchUp']);
+    });
+  });
+
+  group('live', () {
+    late _FakeImport import;
+    late _FakeAccess access;
+    late _FakeGmail gmail;
+
+    ProviderContainer open(AuthState auth) {
+      import = _FakeImport();
+      access = _FakeAccess();
+      final c = ProviderContainer(
+        overrides: [
+          initialAuthStateProvider.overrideWithValue(auth),
+          importControllerProvider.overrideWith(() => import),
+          notificationAccessProvider.overrideWith(() => access),
+          gmailSyncProvider.overrideWith(_FakeGmail.new),
+          keyStoreProvider.overrideWithValue(MemoryKeyStore()),
+          clockSourceProvider.overrideWithValue(() => _start),
+        ],
+      );
+      addTearDown(c.dispose);
+      gmail = c.read(gmailSyncProvider) as _FakeGmail;
+      return c;
+    }
+
+    test('sms reads SMS only: no notification sync, no Gmail', () async {
+      final c = open(const Ready());
+      await c.read(catchUpProvider).live(LiveSource.sms);
+      expect(import.calls, ['start']);
+      expect(access.syncs, 0);
+      expect(gmail.calls, isEmpty);
+    });
+
+    test('notifications read the queue only', () async {
+      final c = open(const Ready());
+      await c.read(catchUpProvider).live(LiveSource.notifications);
+      expect(import.calls, isEmpty);
+      expect(access.syncs, 1);
+      expect(gmail.calls, isEmpty);
+    });
+
+    for (final auth in [
+      const SignedOut(),
+      const Locked(),
+      const Onboarding(OnboardingStep.name),
+    ]) {
+      test('does nothing while ${auth.runtimeType}', () async {
+        final c = open(auth);
+        await c.read(catchUpProvider).live(LiveSource.sms);
+        await c.read(catchUpProvider).live(LiveSource.notifications);
+        expect(import.calls, isEmpty);
+        expect(access.syncs, 0);
+      });
+    }
+
+    test('a signal during a read reads once more, never dropped', () async {
+      final c = open(const Ready());
+      import.startHold = Completer<void>();
+      final catchUp = c.read(catchUpProvider);
+      final first = catchUp.live(LiveSource.sms);
+      await Future<void>.delayed(Duration.zero);
+      unawaited(catchUp.live(LiveSource.sms));
+      unawaited(catchUp.live(LiveSource.sms));
+      expect(import.calls, ['start']);
+      import.startHold!.complete();
+      await first;
       expect(import.calls, ['start', 'start']);
     });
   });
 
+  group('live with permission revoked', () {
+    shellTest('ends in permission-missing once, no loop', (tester) async {
+      final rig = await _open(tester);
+      rig.host.permission = SmsPermissionStateMsg.denied;
+      final catchUp = _container(tester).read(catchUpProvider);
+      await tester.runAsync(() => catchUp.live(LiveSource.sms));
+      expect(
+        _container(tester).read(importControllerProvider),
+        isA<ImportPermissionMissing>(),
+      );
+      final reads = rig.host.pageCalls;
+      await tester.runAsync(() => catchUp.live(LiveSource.sms));
+      expect(rig.host.pageCalls, reads);
+      expect(
+        _container(tester).read(importControllerProvider),
+        isA<ImportPermissionMissing>(),
+      );
+    });
+  });
+
   group('debounce', () {
-    shellTest('a resume at 10 s reads nothing, at 1 minute reads', (
-      tester,
-    ) async {
+    shellTest('a resume at 10 s reads again, with no 30 s gap', (tester) async {
       final rig = await _open(tester);
       final opened = rig.host.pageCalls;
       expect(opened, greaterThan(0), reason: 'the first open reads');
 
-      rig.now = _start.add(const Duration(seconds: 10));
+      rig.now = _start.add(const Duration(seconds: 3));
       _resume(tester);
       await _real(tester);
-      expect(rig.host.pageCalls, opened);
+      expect(rig.host.pageCalls, opened, reason: 'inside the 5 s guard');
 
-      rig.now = _start.add(const Duration(minutes: 1));
+      rig.now = _start.add(const Duration(seconds: 10));
       _resume(tester);
       await _real(tester);
       expect(rig.host.pageCalls, greaterThan(opened));
     });
 
-    shellTest('a resume inside the gap still re-checks the permission', (
+    shellTest('a resume inside the guard still re-checks the permission', (
       tester,
     ) async {
       final rig = await _open(tester);
       rig.host.permission = SmsPermissionStateMsg.denied;
-      rig.now = _start.add(const Duration(seconds: 10));
+      rig.now = _start.add(const Duration(seconds: 1));
       _resume(tester);
       await _real(tester);
       expect(
@@ -397,57 +572,26 @@ void main() {
       // Granted in Android's settings: the import starts at once.
       final before = rig.host.pageCalls;
       rig.host.permission = SmsPermissionStateMsg.granted;
-      rig.now = _start.add(const Duration(seconds: 20));
+      rig.now = _start.add(const Duration(seconds: 2));
       _resume(tester);
       await _real(tester);
       expect(rig.host.pageCalls, greaterThan(before));
     });
 
-    shellTest('a cold start inside the gap reads nothing', (tester) async {
-      final engine = await openEngine(tester);
-      final first = await _open(tester, engine: engine);
-      expect(first.host.pageCalls, greaterThan(0));
-      await tester.pumpWidget(const SizedBox());
-
-      final again = await _open(
-        tester,
-        engine: engine,
-        keys: _lastRunAt(_start.subtract(const Duration(seconds: 10))),
-      );
-      expect(again.host.pageCalls, 0);
-      expect(
-        _container(tester).read(importControllerProvider),
-        isA<ImportDone>(),
-        reason: 'Home does not wait on a read that is not coming',
-      );
-    });
-
-    shellTest('a cold start inside the gap finishes an unfinished backfill', (
+    shellTest('a cold start reads, however soon after the last', (
       tester,
     ) async {
       final rig = await _open(
         tester,
-        keys: _lastRunAt(_start.subtract(const Duration(seconds: 10))),
+        keys: _lastGmailAt(_start.subtract(const Duration(seconds: 10))),
       );
       expect(rig.host.pageCalls, greaterThan(0));
     });
 
-    shellTest('a cold start after the guard reads', (tester) async {
-      final rig = await _open(
-        tester,
-        keys: _lastRunAt(_start.subtract(const Duration(minutes: 1))),
-      );
-      expect(rig.host.pageCalls, greaterThan(0));
-    });
-
-    shellTest('becoming ready reads at once; an unlock waits for the gap', (
+    shellTest('becoming ready reads at once; an unlock reads too', (
       tester,
     ) async {
-      final rig = await _open(
-        tester,
-        auth: const SignedOut(),
-        keys: _lastRunAt(_start.subtract(const Duration(seconds: 10))),
-      );
+      final rig = await _open(tester, auth: const SignedOut());
       expect(rig.host.pageCalls, 0);
       final auth = _container(tester).read(authStateProvider.notifier);
 
@@ -456,21 +600,22 @@ void main() {
       final signedIn = rig.host.pageCalls;
       expect(signedIn, greaterThan(0));
 
+      rig.now = _start.add(const Duration(seconds: 30));
       auth
         ..lock()
         ..ready();
       await _real(tester);
-      expect(rig.host.pageCalls, signedIn);
+      expect(rig.host.pageCalls, greaterThan(signedIn));
     });
   });
 
   group('pull to refresh', () {
-    shellTest('starts a read inside the gap and ends when it settles', (
+    shellTest('starts a read at once and ends when it has finished', (
       tester,
     ) async {
       final rig = await _open(tester);
       final before = rig.host.pageCalls;
-      rig.now = _start.add(const Duration(seconds: 10));
+      rig.now = _start.add(const Duration(seconds: 1));
 
       await _pull(tester);
       await _real(tester);
@@ -486,26 +631,72 @@ void main() {
       await _real(tester);
     });
 
-    shellTest('a read that does not settle ends the spinner at the cap', (
+    testWidgets('does not wait for Gmail, only SMS and notifications', (
       tester,
     ) async {
-      final settled = StreamController<bool>();
-      addTearDown(settled.close);
-      final engine = await openEngine(tester);
-      await pumpApp(
-        tester,
-        engine,
-        settle: false,
-        overrides: [settledProvider.overrideWith((ref) => settled.stream)],
+      final engine = (await tester.runAsync(openMemoryEngine))!;
+      addTearDown(() => tester.runAsync(engine.close));
+      final import = _FakeImport();
+      final gmailHold = Completer<void>();
+      final c = ProviderContainer(
+        overrides: [
+          initialAuthStateProvider.overrideWithValue(const Ready()),
+          engineProvider.overrideWithValue(engine),
+          importControllerProvider.overrideWith(() => import),
+          notificationAccessProvider.overrideWith(_FakeAccess.new),
+          gmailSyncProvider.overrideWith(_FakeGmail.new),
+          keyStoreProvider.overrideWithValue(MemoryKeyStore()),
+          clockSourceProvider.overrideWithValue(() => _start),
+        ],
       );
-      settled.add(false);
-      final done = _container(tester).read(catchUpProvider).pull();
+      addTearDown(c.dispose);
+      final gmail = c.read(gmailSyncProvider) as _FakeGmail..hold = gmailHold;
+      import.startHold = Completer<void>();
+
       var ended = false;
-      unawaited(done.then((_) => ended = true));
-      await _real(tester);
-      expect(ended, isFalse);
-      await tester.pump(pullRefreshCap);
+      final pull = c.read(catchUpProvider).pull().then((_) => ended = true);
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      expect(gmail.calls, ['catchUp'], reason: 'Gmail started alongside');
+      expect(ended, isFalse, reason: 'SMS still reading');
+
+      import.startHold!.complete();
+      await tester.runAsync(() => pull);
       expect(ended, isTrue);
+      expect(gmailHold.isCompleted, isFalse, reason: 'Gmail still held');
+      gmailHold.complete();
+    });
+
+    testWidgets('a read that does not end stops the spinner at the cap', (
+      tester,
+    ) async {
+      final engine = (await tester.runAsync(openMemoryEngine))!;
+      addTearDown(() => tester.runAsync(engine.close));
+      final import = _FakeImport()..startHold = Completer<void>();
+      final c = ProviderContainer(
+        overrides: [
+          initialAuthStateProvider.overrideWithValue(const Ready()),
+          engineProvider.overrideWithValue(engine),
+          importControllerProvider.overrideWith(() => import),
+          notificationAccessProvider.overrideWith(_FakeAccess.new),
+          gmailSyncProvider.overrideWith(_FakeGmail.new),
+          keyStoreProvider.overrideWithValue(MemoryKeyStore()),
+          clockSourceProvider.overrideWithValue(() => _start),
+        ],
+      );
+      addTearDown(c.dispose);
+      var ended = false;
+      unawaited(c.read(catchUpProvider).pull().then((_) => ended = true));
+      await tester.pump(const Duration(seconds: 9));
+      expect(ended, isFalse);
+      await tester.pump(const Duration(seconds: 2));
+      expect(ended, isTrue);
+      import.startHold!.complete();
+    });
+
+    shellTest('a pull while signed out does nothing', (tester) async {
+      final rig = await _open(tester, auth: const SignedOut());
+      await tester.runAsync(_container(tester).read(catchUpProvider).pull);
+      expect(rig.host.pageCalls, 0);
     });
 
     for (final path in [

@@ -62,7 +62,7 @@ export 'src/insights/salary.dart' show SalaryCycle;
 export 'src/insights/savings_rate.dart'
     show lastCompleteIstMonth, savingsPercentOf;
 export 'src/insights/tips.dart' show SavingsReport, SavingsTip, TipKind;
-export 'src/ports.dart' show SmsArchive, SmsPage;
+export 'src/ports.dart' show SmsArchive, SmsInboxTop, SmsPage, SmsTop;
 export 'src/recurring/recurring.dart' show RecurringPayment;
 export 'src/rules/rules.dart' show CategoryRule, defaultCategory;
 export 'src/scan/mcc.dart' show categoryForMcc;
