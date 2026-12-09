@@ -50,6 +50,8 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 ## In progress
 
+Branch `fix/slice-mails-own-name` (2026-12-09, from `main` after #134): missing slice card mails and own-name transfers. Slice credit-card UPI mails get the template `slice_email_card_upi_spent` (bundle v4). Mail a bundle could not read is fetched again by a newer bundle, and Gmail lists its whole window once per bundle. The own-name rule (#86) uses a saved name when `/v1/me` has not answered. Checked on the phone in a debug build (the ₹146 and ₹125 card spends of 9 Dec show; the ₹10,000 to the owner's own name is a self-transfer, online and offline). Brought up to date with #134 (`ingest.dart` conflict resolved), full suite green, pushed and merged after CI (owner asked).
+
 Branch `feat/live-inbox-fast-catchup` (#134): built, reviewed per task (Android, app, engine) and fixed, full suite green; pushed as a PR and merged after CI (owner asked to build, push and merge). Next: on the owner's phone, an SMS while open appears within about 1 s, and open and pull timings.
 
 Branch `fix/open-gmail-hold` (#131-#133, from `main` after PR #22): built, full suite green; pushed as a PR and merged after CI (owner asked to install, push and merge). On the phone a cold open showed Spending overview after 20-40 s, measured with temporary logs (Gmail backfill failing every open: `GmailOffline`, then `GmailQuotaStop`).
@@ -130,6 +132,8 @@ Proposals and questions that need an owner decision. Once decided, move the resu
 ## Session log
 
 - **2026-12-09 (Gmail every 15 s, #141):** owner asked for email payments to show as fast as SMS; chose a 15 s check while open over Gmail push (push later, with background SMS and payment notifications). Built `GmailSync.poll()` and `GmailLive`; review fix: a poll without a Google token shows Reconnect. Open: device check that a slice mail shows within about 20 s.
+
+- **2026-12-09 (missing slice mails, own-name transfers):** owner: new payments in mail did not show after a re-read. Every missed mail was a slice credit-card UPI spend with no template, stored as `unknown` and then skipped for good by `knownEmailIds`. Added `slice_email_card_upi_spent` (bundle v3 to v4), `unknown` and `rejected` mail kept by bundle version in `seen_emails` and upgraded in place when a newer bundle reads it, and a one-time 12-month Gmail listing per bundle (`emailBundleScanned`). The own-name rule had no name without `/v1/me`; the last known name is now saved in the key store (`user_name`), emptied by the wipe. Note: `mobile/.env.production` has no `FINCY_API_URL`, so a `with_env.sh production` build calls `localhost:8080`; phone builds need the tunnel URL (`npm run tunnel:apk`).
 
 - **2026-12-09 (live inbox, #134):** owner chose live SMS reading while the app is open only (no `RECEIVE_SMS`). Built the inbox watcher and live signals (Kotlin, Pigeon `FincyEventsApi`), the no-change catch-up (`inboxTop()`, cursor `smsCatchupHighAt`), the two-tier classify (`classifyNew`, full pass 3 s later) and open and pull changes (no SMS gap, Gmail every 2 min, pull never awaits Gmail). Per-task reviews found a restart after `stop()` and a Gmail-end settle on the fast tier; both fixed. Open: device check of live SMS and timings.
 

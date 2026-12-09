@@ -189,6 +189,15 @@ Future<Ingested> _ingest(
     facts: facts,
   );
 
+  // An email read as no payment, unknown or rejected: its id is kept with
+  // this bundle version, so only a newer bundle fetches it again.
+  Future<void> markEmailRead() async {
+    final messageId = source.externalId;
+    if (source.channel == Channel.email && messageId != null) {
+      await db.markEmailSeen(messageId, source.bundleVersion);
+    }
+  }
+
   return db.transaction(() async {
     // A money-like message (it has a verb and an account mask, or it would not
     // be read) from an unlisted sender: counted on a rescan too, since that is
@@ -204,10 +213,7 @@ Future<Ingested> _ingest(
         return _noRow(IngestResult.nonFinancial);
       case NonFinancial(:final kind):
         await db.countNonFinancial(kind.name);
-        final messageId = source.externalId;
-        if (source.channel == Channel.email && messageId != null) {
-          await db.markEmailSeen(messageId, source.bundleVersion);
-        }
+        await markEmailRead();
         return _noRow(IngestResult.nonFinancial);
       case Parsed(:final facts, :final stamp, :final companion):
         var eventId = await insertNew(
@@ -215,7 +221,8 @@ Future<Ingested> _ingest(
           stamp: stamp,
           facts: facts,
         );
-        if (eventId == null && rescan) {
+        // An email an older bundle could not read is upgraded in place.
+        if (eventId == null && (rescan || source.channel == Channel.email)) {
           eventId = await _upgradeSkeleton(
             db,
             fingerprintKey,
@@ -241,11 +248,13 @@ Future<Ingested> _ingest(
           reason: reason.name,
           stamp: stamp,
         );
+        await markEmailRead();
         return _noRow(
           eventId == null ? IngestResult.duplicate : IngestResult.rejected,
         );
       case Unknown(:final reason):
         final eventId = await insertNew(kind: 'unknown', reason: reason.name);
+        await markEmailRead();
         return _noRow(
           eventId == null ? IngestResult.duplicate : IngestResult.unknown,
         );

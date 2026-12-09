@@ -521,6 +521,66 @@ void main() {
       expect(await newer.knownEmailIds(['promo']), {'promo'});
     });
 
+    test('a mail no template reads is known until the bundle changes', () async {
+      await engine.ingestEmails([
+        emailOf(
+          id: 'odd',
+          body: 'Rs 99 moved somehow from your a/c xx1234 today',
+          at: at,
+        ),
+      ]);
+      expect(await engine.knownEmailIds(['odd']), {'odd'});
+    });
+
+    test('a newer bundle reads a mail the older one could not', () async {
+      final dir = Directory.systemTemp.createTempSync('unknown');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/db.sqlite');
+      final card = loadEmailFixtures().firstWhere(
+        (f) => f['name'] == 'slice_email_card_upi_spent',
+      );
+      Future<FincyEngine> openAt(int delta, {bool withTemplate = true}) {
+        final bundle = jsonDecode(bundleJson()) as Map<String, Object?>;
+        bundle['version'] = (bundle['version']! as int) + delta;
+        if (!withTemplate) {
+          (bundle['templates']! as List<Object?>).removeWhere(
+            (t) => (t! as Map<String, Object?>)['id'] == card['name'],
+          );
+        }
+        return FincyEngine.open(
+          executor: NativeDatabase(file),
+          parserBundleJson: jsonEncode(bundle),
+          merchantsJson: merchantsJson(),
+          fingerprintKey: List<int>.generate(32, (i) => i),
+        );
+      }
+
+      final older = await openAt(0, withTemplate: false);
+      final first = await older.ingestEmails([emailFromFixture(card, id: 'c')]);
+      expect(first.unknown, 1);
+      expect(await older.knownEmailIds(['c']), {'c'});
+      await older.close();
+
+      final newer = await openAt(1);
+      addTearDown(newer.close);
+      expect(await newer.knownEmailIds(['c']), isEmpty);
+      final again = await newer.ingestEmails([emailFromFixture(card, id: 'c')]);
+      expect(again.parsed, 1);
+      final entry = (await newer.watchLedger().first).single;
+      expect(entry.amount.value, 14600);
+      expect(await newer.knownEmailIds(['c']), {'c'});
+      final events = await newer.database
+          .customSelect('SELECT outcome FROM source_events')
+          .get();
+      expect([for (final e in events) e.read<String>('outcome')], ['parsed']);
+    });
+
+    test('the mailbox needs a full read until this bundle has read it', () async {
+      expect(await engine.emailNeedsRescan(), isTrue);
+      await engine.markEmailRescanned();
+      expect(await engine.emailNeedsRescan(), isFalse);
+    });
+
     test('addEmailSender clears them', () async {
       await readPromo();
       await engine.addEmailSender('news@example.com');
