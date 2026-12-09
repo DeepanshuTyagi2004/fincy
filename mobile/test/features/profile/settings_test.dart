@@ -106,7 +106,7 @@ void main() {
         ('Notifications', 'Choose which notices'),
         ('Data and privacy', 'Share category votes'),
         ('Categories', 'Groceries'),
-        ('Re-read messages', 'Fincy reads your bank messages'),
+        ('Re-read messages', 'Fincy re-reads all your messages'),
         ('Export data', 'Export is on Premium'),
         ('Plan', 'You are on the Free plan.'),
         ('Sign out', 'Sign out?'),

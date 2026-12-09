@@ -1945,8 +1945,20 @@ abstract class AppLocalizations {
   /// No description provided for @importSectionIntro.
   ///
   /// In en, this message translates to:
-  /// **'Fincy reads your bank messages on this phone and adds the payments it finds.'**
+  /// **'Fincy re-reads all your messages: SMS on this phone, your linked email and payment notifications. It adds the payments it finds.'**
   String get importSectionIntro;
+
+  /// Note after the user asks for a full re-read of every message source.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-reading all your messages. Numbers update when it\'s done.'**
+  String get refreshHardStarted;
+
+  /// Note when a full re-read was asked for again too soon, so only new messages were checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything was re-read a few minutes ago. Checked for new messages.'**
+  String get refreshHardTooSoon;
 
   /// No description provided for @importSectionIos.
   ///

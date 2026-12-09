@@ -1075,7 +1075,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importSectionIntro =>
-      'Fincy reads your bank messages on this phone and adds the payments it finds.';
+      'Fincy re-reads all your messages: SMS on this phone, your linked email and payment notifications. It adds the payments it finds.';
+
+  @override
+  String get refreshHardStarted =>
+      'Re-reading all your messages. Numbers update when it\'s done.';
+
+  @override
+  String get refreshHardTooSoon =>
+      'Everything was re-read a few minutes ago. Checked for new messages.';
 
   @override
   String get importSectionIos =>

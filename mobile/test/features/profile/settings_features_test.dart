@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/fincy_config.dart';
+import 'package:fincy/app/gmail/gmail_sync.dart';
 import 'package:fincy/app/import_controller.dart';
+import 'package:fincy/app/notification_ingest.dart';
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/premium/purchase_controller.dart';
 import 'package:fincy/app/providers.dart';
@@ -60,6 +62,30 @@ class _Import extends ImportController {
     starts++;
     if (onStart != null) state = onStart!;
   }
+
+  int rereads = 0;
+
+  @override
+  Future<void> rereadAll() async {
+    rereads++;
+    if (onStart != null) state = onStart!;
+  }
+}
+
+class _Access extends NotificationAccess {
+  int syncs = 0;
+
+  @override
+  Future<void> sync() async => syncs++;
+}
+
+class _Gmail extends GmailSync {
+  _Gmail(super.ref);
+
+  int rescans = 0;
+
+  @override
+  Future<void> rescan() async => rescans++;
 }
 
 final _premium = entitlementProvider.overrideWithValue(
@@ -440,6 +466,8 @@ void main() {
       nonFinancial: 0,
       done: false,
     );
+    late _Access access;
+    _Gmail? gmail;
     Future<_Import> openImport(
       WidgetTester tester,
       ImportStatus status, {
@@ -448,10 +476,16 @@ void main() {
       bool dark = true,
     }) async {
       final fake = _Import(status);
+      access = _Access();
+      gmail = null;
       await _open(
         tester,
         '/settings/import',
-        overrides: [importControllerProvider.overrideWith(() => fake)],
+        overrides: [
+          importControllerProvider.overrideWith(() => fake),
+          notificationAccessProvider.overrideWith(() => access),
+          gmailSyncProvider.overrideWith((ref) => gmail = _Gmail(ref)),
+        ],
         size: size,
         textScale: textScale,
         dark: dark,
@@ -475,7 +509,8 @@ void main() {
         if (detail != null) expect(find.textContaining(detail), findsOneWidget);
         await tester.tap(find.text('Read again'));
         await tester.pump();
-        expect(fake.starts, 1);
+        expect(fake.rereads, 1);
+        expect(fake.starts, 0);
       });
     }
 
@@ -491,7 +526,18 @@ void main() {
       expect(find.text('Importing...'), findsOneWidget);
       await tester.tap(find.text('Importing...'));
       await tester.pump();
-      expect(fake.starts, 1);
+      expect(fake.rereads, 1);
+    });
+
+    shellTest('the button re-reads everything and says so', (tester) async {
+      final fake = await openImport(tester, const ImportIdle());
+      await tester.tap(find.text('Read again'));
+      await tester.pump();
+      await tester.pump();
+      expect(fake.rereads, 1);
+      expect(access.syncs, 1);
+      expect(gmail!.rescans, 1);
+      expect(find.textContaining('Re-reading all your messages'), findsOne);
     });
 
     shellTest('a rescan shows its title and a busy, disabled button', (
@@ -506,7 +552,7 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       await tester.tap(find.text('Importing...'));
       await tester.pump();
-      expect(fake.starts, 1);
+      expect(fake.rereads, 1);
     });
 
     shellTest('iPhone has no button and says why', (tester) async {

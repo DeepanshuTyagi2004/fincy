@@ -53,6 +53,7 @@ class CatchUp {
   final Ref _ref;
   Future<void>? _pull;
   Future<HardRefreshResult>? _hard;
+  Completer<HardRefreshResult>? _decision;
 
   /// Reads run only for a signed-in user whose app is open (Ready) or
   /// finishing first-run setup.
@@ -106,16 +107,36 @@ class CatchUp {
   /// last one it runs [pull] and answers [HardRefreshResult.tooSoon]. A call
   /// while one runs joins it. Nothing is deleted; each read ends with its own
   /// classify of the whole ledger.
-  Future<HardRefreshResult> hardRefresh() =>
-      _hard ??= _hardOnce().whenComplete(() => _hard = null);
+  ///
+  /// [onDecided] gets the answer as soon as it is known (reads started, or
+  /// too soon), before the reads settle, so a note can show at once.
+  Future<HardRefreshResult> hardRefresh({
+    void Function(HardRefreshResult)? onDecided,
+  }) {
+    if (_hard == null) {
+      final decision = _decision = Completer<HardRefreshResult>();
+      _hard = _hardOnce(decision).whenComplete(() {
+        _hard = null;
+        _decision = null;
+      });
+    }
+    if (onDecided != null) unawaited(_decision!.future.then(onDecided));
+    return _hard!;
+  }
 
-  Future<HardRefreshResult> _hardOnce() async {
-    if (!_allowed) return HardRefreshResult.notAllowed;
+  Future<HardRefreshResult> _hardOnce(
+    Completer<HardRefreshResult> decision,
+  ) async {
+    if (!_allowed) {
+      decision.complete(HardRefreshResult.notAllowed);
+      return HardRefreshResult.notAllowed;
+    }
     final now = _ref.read(clockSourceProvider)();
     final last = await _readTime(_lastFullKey);
     if (last != null &&
         !now.isBefore(last) &&
         now.difference(last) < hardRefreshEvery) {
+      decision.complete(HardRefreshResult.tooSoon);
       await pull();
       return HardRefreshResult.tooSoon;
     }
@@ -127,6 +148,7 @@ class CatchUp {
       if (_ref.read(authStateProvider) is Ready)
         _ref.read(gmailSyncProvider).rescan(),
     ]);
+    decision.complete(HardRefreshResult.started);
     try {
       await runs.then((_) => _settled()).timeout(pullRefreshCap);
     } on TimeoutException {

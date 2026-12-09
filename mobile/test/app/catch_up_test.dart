@@ -250,6 +250,40 @@ void main() {
       expect(import.calls, ['start', 'reread']);
     });
 
+    test(
+      'onDecided answers before the reads settle, also when joined',
+      () async {
+        final c = open();
+        import.hold = Completer<void>();
+        final catchUp = c.read(catchUpProvider);
+        final first = <HardRefreshResult>[];
+        final second = <HardRefreshResult>[];
+        final done = catchUp.hardRefresh(onDecided: first.add);
+        unawaited(catchUp.hardRefresh(onDecided: second.add));
+        await flush();
+        expect(first, [HardRefreshResult.started]);
+        expect(second, [HardRefreshResult.started]);
+        import.hold!.complete();
+        settled.add(true);
+        await done;
+      },
+    );
+
+    test('onDecided answers tooSoon and notAllowed at once', () async {
+      final c = open();
+      settled.add(true);
+      final catchUp = c.read(catchUpProvider);
+      await catchUp.hardRefresh();
+      final seen = <HardRefreshResult>[];
+      await catchUp.hardRefresh(onDecided: seen.add);
+      expect(seen, [HardRefreshResult.tooSoon]);
+
+      final out = open(auth: const SignedOut());
+      final none = <HardRefreshResult>[];
+      await out.read(catchUpProvider).hardRefresh(onDecided: none.add);
+      expect(none, [HardRefreshResult.notAllowed]);
+    });
+
     test('a clock that went back counts as long ago', () async {
       final c = open();
       settled.add(true);

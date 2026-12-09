@@ -8,6 +8,7 @@ import '../../app/fincy_config.dart';
 import '../../app/import_controller.dart';
 import '../../app/notification_ingest.dart';
 import '../../app/providers.dart';
+import '../../app/refresh_actions.dart';
 import '../../app/routes.dart';
 import '../../app/scan_to_pay.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -284,7 +285,7 @@ class ImportSection extends ConsumerWidget {
               icon: running ? null : Icons.refresh_rounded,
               onPressed: running
                   ? null
-                  : () => ref.read(importControllerProvider.notifier).start(),
+                  : () => hardRefreshWithNote(context, ref),
             ),
       children: [
         Text(
