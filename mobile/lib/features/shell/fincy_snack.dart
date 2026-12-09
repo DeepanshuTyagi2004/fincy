@@ -32,6 +32,7 @@ void showFincySnack(
 }) {
   final height = MediaQuery.sizeOf(messenger.context).height;
   final hasAction = actionLabel != null;
+  messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
       behavior: SnackBarBehavior.floating,

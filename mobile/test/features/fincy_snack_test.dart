@@ -191,4 +191,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsNothing);
   });
+
+  testWidgets('a new snack replaces the one showing instead of queueing', (
+    tester,
+  ) async {
+    var n = 0;
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showFincySnack(
+              ScaffoldMessenger.of(context),
+              'Snack ${++n}',
+              actionLabel: 'Undo',
+            ),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+      settle: false,
+    );
+    await tester.tap(find.text('go'));
+    await tester.pump();
+    await tester.tap(find.text('go'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Snack 1'), findsNothing);
+    expect(find.text('Snack 2'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(SnackBar), findsNothing);
+  });
 }
