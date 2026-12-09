@@ -1,3 +1,4 @@
+import 'package:fincy/app/user_name.dart';
 import 'package:fincy/features/profile/profile_frame.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/auth/entitlement.dart';
@@ -321,12 +322,14 @@ void main() {
       final keys = MemoryKeyStore();
       await _seedPending(keys);
       keys.values['pending_settle'] = [1, 2];
+      keys.values[savedUserNameKey] = 'Asha Rao'.codeUnits;
       await open(tester, keys: keys);
       await tester.tap(find.widgetWithText(InkWell, 'Sign out'));
       await tester.pumpAndSettle();
       await settleReal(tester);
       expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
       expect(keys.values['pending_settle'], isEmpty);
+      expect(keys.values[savedUserNameKey], isEmpty);
     });
 
     shellTest('signs out of all devices, then this one', (tester) async {

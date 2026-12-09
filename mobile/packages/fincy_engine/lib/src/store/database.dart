@@ -27,6 +27,9 @@ const ambiguousReason = 'ambiguous';
 /// Parser bundle version the last full classification pass used.
 const bundleVersionScanned = 'bundleVersionScanned';
 
+/// The bundle version that last read the whole linked mailbox window.
+const emailBundleScanned = 'emailBundleScanned';
+
 /// When the classifier last ran over the ledger.
 const classifiedAt = 'classifiedAt';
 

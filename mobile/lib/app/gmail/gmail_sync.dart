@@ -130,7 +130,11 @@ class GmailSync {
     if (email == null || cancelled()) return;
     final last = await store.lastSync();
     final started = _ref.read(nowProvider);
-    final since = last == null
+    // A newer bundle lists the whole window again, so mail the older one
+    // could not read is read now.
+    final whole =
+        last == null || await _ref.read(engineProvider).emailNeedsRescan();
+    final since = whole
         ? started.subtract(gmailBackfillWindow)
         : last.subtract(gmailOverlap);
     final auth = _ref.read(gmailAuthorizerProvider);
@@ -153,6 +157,7 @@ class GmailSync {
           final done = await _read(token, email, last, since, cancelled, set);
           // Unlinked or rescanned while it ran: save nothing.
           if (!done || _rerun || cancelled()) return;
+          if (whole) await _ref.read(engineProvider).markEmailRescanned();
           await store.saveLastSync(started);
           set(Linked(email, started));
           return;
