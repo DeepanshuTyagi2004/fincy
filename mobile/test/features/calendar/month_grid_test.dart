@@ -140,30 +140,33 @@ void main() {
     expect(amount(6), '');
   });
 
-  testWidgets('the chosen day is ringed and tapping a day reports it', (
-    tester,
-  ) async {
-    int? tapped;
-    await pumpFincy(
-      tester,
-      _grid(detailed: true, selected: 3, onTap: (d) => tapped = d),
-    );
-    expect(
-      find.descendant(
-        of: find.byType(MonthGrid),
-        matching: find.byWidgetPredicate(
-          (w) =>
-              w is DecoratedBox &&
-              w.decoration is BoxDecoration &&
-              (w.decoration as BoxDecoration).borderRadius != null &&
-              (w.decoration as BoxDecoration).border != null,
+  testWidgets(
+    'the chosen day has a soft accent fill and tapping a day reports it',
+    (tester) async {
+      int? tapped;
+      await pumpFincy(
+        tester,
+        _grid(detailed: true, selected: 3, onTap: (d) => tapped = d),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(MonthGrid),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is DecoratedBox &&
+                w.decoration is BoxDecoration &&
+                (w.decoration as BoxDecoration).borderRadius != null &&
+                (w.decoration as BoxDecoration).border == null &&
+                (w.decoration as BoxDecoration).color ==
+                    FincyColors.dark.accentSoft,
+          ),
         ),
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const ValueKey('cal-date-12')));
-    expect(tapped, 12);
-  });
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('cal-date-12')));
+      expect(tapped, 12);
+    },
+  );
 
   testWidgets('a day with no handler ignores taps', (tester) async {
     await pumpFincy(tester, _grid(detailed: true));
