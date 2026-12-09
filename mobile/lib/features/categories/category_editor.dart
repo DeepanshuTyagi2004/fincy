@@ -15,10 +15,12 @@ import '../../widgets/list_row.dart';
 
 /// Opens the sheet that makes a category, or changes [existing]. Saves it
 /// itself, so a refused name is shown under the field. Resolves with the
-/// saved category, or null when dismissed.
+/// saved category, or null when dismissed. A new category starts with
+/// [initialName] in the name field.
 Future<CustomCategory?> showCategoryEditor(
   BuildContext context, {
   CustomCategory? existing,
+  String? initialName,
 }) {
   final l10n = AppLocalizations.of(context);
   return showFincyBottomSheet<CustomCategory>(
@@ -26,7 +28,8 @@ Future<CustomCategory?> showCategoryEditor(
     title: existing == null
         ? l10n.categoryEditorNewTitle
         : l10n.categoryEditorEditTitle,
-    builder: (_) => _CategoryEditor(existing: existing),
+    builder: (_) =>
+        _CategoryEditor(existing: existing, initialName: initialName),
   );
 }
 
@@ -46,16 +49,19 @@ Future<String?> showCategoryDelete(
 }
 
 class _CategoryEditor extends ConsumerStatefulWidget {
-  const _CategoryEditor({this.existing});
+  const _CategoryEditor({this.existing, this.initialName});
 
   final CustomCategory? existing;
+  final String? initialName;
 
   @override
   ConsumerState<_CategoryEditor> createState() => _CategoryEditorState();
 }
 
 class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
-  late final _name = TextEditingController(text: widget.existing?.name);
+  late final _name = TextEditingController(
+    text: widget.existing?.name ?? widget.initialName,
+  );
   late String _icon = widget.existing?.icon ?? kDefaultCategoryIcon;
   late int _colour = widget.existing?.colorIndex ?? 0;
   String? _error;

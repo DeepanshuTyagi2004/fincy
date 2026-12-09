@@ -3152,24 +3152,6 @@
       }
     }
   },
-  "txnCategorySheetWhen": "Payment on {date}",
-  "@txnCategorySheetWhen": {
-    "description": "Category sheet: when the payment was made.",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "txnCategorySheetTo": "to {payee}",
-  "@txnCategorySheetTo": {
-    "description": "Category sheet: who the payment went to.",
-    "placeholders": {
-      "payee": {
-        "type": "String"
-      }
-    }
-  },
   "addWhen": "Dated today, {date}",
   "@addWhen": {
     "description": "Add screen: the date the expense is saved under.",
@@ -5796,6 +5778,38 @@
   "linkedPickTwoMore": "Pick 2 or more",
   "@linkedPickTwoMore": {
     "description": "Group page button text while fewer than two payments are ticked."
+  },
+  "categorySearchHint": "Search or create a category",
+  "@categorySearchHint": {
+    "description": "Hint of the search field in the category sheet."
+  },
+  "categoryCreateFromSearch": "Create “{name}”",
+  "@categoryCreateFromSearch": {
+    "description": "Row that makes a category named after the search text.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryFincysGuess": "Fincy's guess",
+  "@categoryFincysGuess": {
+    "description": "Marks the category Fincy guessed in the category sheet."
+  },
+  "categorySheetFor": "For {payee} · {amount} · {date}",
+  "@categorySheetFor": {
+    "description": "Category sheet: the payment being sorted.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
   },
   "categoryNew": "New category",
   "@categoryNew": {

@@ -4714,18 +4714,6 @@ abstract class AppLocalizations {
   /// **'Every payment to {payee} will use the category you pick from now on.'**
   String txnCategorySheetNote(String payee);
 
-  /// Category sheet: when the payment was made.
-  ///
-  /// In en, this message translates to:
-  /// **'Payment on {date}'**
-  String txnCategorySheetWhen(String date);
-
-  /// Category sheet: who the payment went to.
-  ///
-  /// In en, this message translates to:
-  /// **'to {payee}'**
-  String txnCategorySheetTo(String payee);
-
   /// Add screen: the date the expense is saved under.
   ///
   /// In en, this message translates to:
@@ -7350,6 +7338,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick 2 or more'**
   String get linkedPickTwoMore;
+
+  /// Hint of the search field in the category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Search or create a category'**
+  String get categorySearchHint;
+
+  /// Row that makes a category named after the search text.
+  ///
+  /// In en, this message translates to:
+  /// **'Create “{name}”'**
+  String categoryCreateFromSearch(String name);
+
+  /// Marks the category Fincy guessed in the category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy\'s guess'**
+  String get categoryFincysGuess;
+
+  /// Category sheet: the payment being sorted.
+  ///
+  /// In en, this message translates to:
+  /// **'For {payee} · {amount} · {date}'**
+  String categorySheetFor(String payee, String amount, String date);
 
   /// Row that opens the new-category sheet.
   ///
