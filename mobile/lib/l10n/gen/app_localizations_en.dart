@@ -4386,6 +4386,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkedRemovePayment => 'Remove from group';
 
   @override
+  String openPaymentSemantics(String label) {
+    return 'Open payment $label';
+  }
+
+  @override
+  String get linkedTickSemantics => 'Include this payment';
+
+  @override
   String get linkedAddSemantics => 'Add this payment to the group';
 
   @override

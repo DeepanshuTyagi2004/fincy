@@ -107,9 +107,12 @@ Finder _in(String key, String t) =>
 
 Finder _row(int id) => find.byKey(ValueKey('link-member-$id'));
 
+/// Toggles a suggested row through its checkbox; the rest of the row opens
+/// the payment (#130).
 Future<void> _tapRow(WidgetTester tester, int id) async {
-  await tester.ensureVisible(_row(id));
-  await tester.tap(_row(id));
+  final check = find.byKey(ValueKey('linked-check-$id'));
+  await tester.ensureVisible(check);
+  await tester.tap(check);
   await tester.pump();
 }
 

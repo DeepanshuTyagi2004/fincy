@@ -203,7 +203,7 @@ void main() {
     ) async {
       final calls = <Set<int>>[];
       await _card(tester, _suggestion(), onClub: calls.add);
-      await tester.tap(find.byKey(const ValueKey('link-member-2')));
+      await tester.tap(find.byKey(const ValueKey('link-check-2')));
       await tester.pump();
       expect(_text('Net ₹600 paid'), findsOneWidget);
       expect(_text('Club 1'), findsOneWidget);
@@ -211,7 +211,7 @@ void main() {
       // Under two ticked, Club does nothing.
       await tester.tap(find.byKey(const ValueKey('link-club')));
       expect(calls, isEmpty);
-      await tester.tap(find.byKey(const ValueKey('link-member-2')));
+      await tester.tap(find.byKey(const ValueKey('link-check-2')));
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('link-club')));
       expect(calls, [
@@ -255,7 +255,7 @@ void main() {
       final calls = <Set<int>>[];
       await _card(tester, three, onClub: calls.add);
       expect(_text('LINKED? · 3 PAYMENTS · 2 DAYS'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('link-member-3')));
+      await tester.tap(find.byKey(const ValueKey('link-check-3')));
       await tester.pump();
       expect(_text('Net ₹100 paid'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('link-club')));
