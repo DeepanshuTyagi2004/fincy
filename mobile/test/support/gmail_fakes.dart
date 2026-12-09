@@ -75,6 +75,10 @@ class FakeGmail {
   /// for a profile without an address.
   String? profile = 'asha@example.com';
 
+  /// The mailbox's `historyId` as `users/me/profile` reports it; null for a
+  /// profile without one. Tests bump it to say new mail arrived.
+  String? historyId = 'h1';
+
   /// Tokens posted to `oauth2.googleapis.com/revoke`.
   final revoked = <String>[];
 
@@ -98,7 +102,10 @@ class FakeGmail {
     }
     final id = request.url.pathSegments.last;
     if (id == 'profile') {
-      return http.Response(jsonEncode({'emailAddress': ?profile}), 200);
+      return http.Response(
+        jsonEncode({'emailAddress': ?profile, 'historyId': ?historyId}),
+        200,
+      );
     }
     if (id == 'messages') {
       final size = int.parse(request.url.queryParameters['maxResults']!);
@@ -127,6 +134,9 @@ class FakeGmail {
     messages[id] = message;
     order.add(id);
   }
+
+  Iterable<Uri> get profiles =>
+      requests.where((u) => u.pathSegments.last == 'profile');
 
   Iterable<Uri> get lists =>
       requests.where((u) => u.pathSegments.last == 'messages');

@@ -11,10 +11,6 @@ import 'import_controller.dart';
 import 'notification_ingest.dart';
 import 'providers.dart';
 
-/// The shortest gap between two Gmail catch-ups started by an open, a resume
-/// or a pull (quota, #134). The long pull is not held to it.
-const gmailCatchUpEvery = Duration(minutes: 2);
-
 /// A read that began this recently counts as the same start: the cold-start
 /// `now()` and the first-frame `auto()` must not start two.
 const catchUpDoubleStart = Duration(seconds: 5);
@@ -26,9 +22,6 @@ const hardRefreshEvery = Duration(minutes: 10);
 /// The longest pull to refresh shows its spinner. A longer read goes on under
 /// the progress glow.
 const pullRefreshCap = Duration(seconds: 10);
-
-/// When the last Gmail catch-up started (same format as [_lastFullKey]).
-const _lastGmailKey = 'catch_up_last_gmail';
 
 /// When the last full re-read began (same format as [_lastRunKey]).
 const _lastFullKey = 'catch_up_last_full';
@@ -71,8 +64,8 @@ class CatchUp {
   }
 
   /// On app open and resume: reads new SMS and queued notifications every
-  /// time (a read with nothing new is one cheap check, #134), and starts a
-  /// Gmail catch-up when the last began [gmailCatchUpEvery] ago or more. A
+  /// time (a read with nothing new is one cheap check, #134), and polls Gmail
+  /// (one profile call, a catch-up only if it changed, #141). A
   /// call within [catchUpDoubleStart] of a start only re-checks the SMS
   /// permission (one cheap platform call, so a grant or a revoke in system
   /// settings is seen even right after a start).
@@ -117,7 +110,7 @@ class CatchUp {
     if (!_allowed) return;
     final now = _ref.read(clockSourceProvider)();
     _lastBegan = now;
-    unawaited(_startGmail(now));
+    _pollGmail();
     try {
       await _readLocal()
           .then((_) => _ref.read(engineProvider).classifyIfDirty())
@@ -173,11 +166,6 @@ class CatchUp {
       return HardRefreshResult.tooSoon;
     }
     unawaited(_saveTime(_lastFullKey, now));
-    // The rescan below is a Gmail catch-up: a resume right after must not
-    // start another.
-    if (_ref.read(authStateProvider) is Ready) {
-      unawaited(_saveTime(_lastGmailKey, now));
-    }
     final runs = Future.wait([
       _ref.read(importControllerProvider.notifier).rereadAll(),
       _ref.read(notificationAccessProvider.notifier).sync(),
@@ -203,22 +191,14 @@ class CatchUp {
   void _begin(DateTime now) {
     _lastBegan = now;
     unawaited(_readLocal());
-    unawaited(_startGmail(now));
+    _pollGmail();
   }
 
-  /// Starts a linked Gmail account's catch-up, never awaited by a caller that
-  /// shows a spinner: only for a Ready user, and at most every
-  /// [gmailCatchUpEvery].
-  Future<void> _startGmail(DateTime now) async {
+  /// Polls a linked Gmail account, never awaited by a caller that shows a
+  /// spinner: only for a Ready user.
+  void _pollGmail() {
     if (_ref.read(authStateProvider) is! Ready) return;
-    final last = await _readTime(_lastGmailKey);
-    if (last != null &&
-        !now.isBefore(last) &&
-        now.difference(last) < gmailCatchUpEvery) {
-      return;
-    }
-    unawaited(_saveTime(_lastGmailKey, now));
-    await _ref.read(gmailSyncProvider).catchUpInBackground();
+    unawaited(_ref.read(gmailSyncProvider).poll());
   }
 
   Future<void> _saveTime(String key, DateTime now) async {

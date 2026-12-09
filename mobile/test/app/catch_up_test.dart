@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:fincy/widgets/refresh_pill.dart';
 import 'package:fincy/app/app.dart';
@@ -59,10 +58,6 @@ Future<void> _pull(WidgetTester tester, {double dy = 400}) async {
 
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(FincyApp)));
-
-/// A store that says the last Gmail catch-up began at [at].
-MemoryKeyStore _lastGmailAt(DateTime at) => MemoryKeyStore()
-  ..values['catch_up_last_gmail'] = utf8.encode('${at.millisecondsSinceEpoch}');
 
 class _Rig {
   _Rig(this.engine, this.host, this.keys);
@@ -137,8 +132,8 @@ class _FakeGmail extends GmailSync {
   Future<void> rescan() async => calls.add('rescan');
 
   @override
-  Future<void> catchUpInBackground() async {
-    calls.add('catchUp');
+  Future<void> poll() async {
+    calls.add('poll');
     await hold?.future;
   }
 }
@@ -212,17 +207,11 @@ void main() {
       expect(keys.values, contains('catch_up_last_full'));
     });
 
-    test('the rescan counts as a Gmail catch-up: a resume right after does '
-        'not start another', () async {
+    test('no Gmail catch-up time is kept any more (#141)', () async {
       final c = open();
       settled.add(true);
-      final catchUp = c.read(catchUpProvider);
-      await catchUp.hardRefresh();
-      expect(keys.values, contains('catch_up_last_gmail'));
-      now = _start.add(const Duration(minutes: 1));
-      await catchUp.auto();
-      await flush();
-      expect(gmail.calls, ['rescan']);
+      await c.read(catchUpProvider).hardRefresh();
+      expect(keys.values.keys, isNot(contains('catch_up_last_gmail')));
     });
 
     test('Gmail is read only for a Ready user', () async {
@@ -270,7 +259,7 @@ void main() {
       now = _start.add(hardRefreshEvery - const Duration(seconds: 1));
       expect(await catchUp.hardRefresh(), HardRefreshResult.tooSoon);
       expect(import.calls, ['start'], reason: 'a pull, not a full read');
-      expect(gmail.calls, ['rescan', 'catchUp']);
+      expect(gmail.calls, ['rescan', 'poll']);
 
       now = _start.add(hardRefreshEvery);
       expect(await catchUp.hardRefresh(), HardRefreshResult.started);
@@ -413,28 +402,18 @@ void main() {
       expect(import.calls, isEmpty);
     });
 
-    test('Gmail runs when the last catch-up is missing, and the time is '
-        'stored', () async {
+    test('auto() and now() poll Gmail; no time is stored', () async {
       final catchUp = open().read(catchUpProvider);
       await catchUp.auto();
       await flush();
-      expect(gmail.calls, ['catchUp']);
-      expect(keys.values, contains('catch_up_last_gmail'));
-    });
-
-    test('Gmail is skipped inside 2 minutes, runs from then on', () async {
-      final catchUp = open().read(catchUpProvider);
+      expect(gmail.calls, ['poll']);
+      now = _start.add(const Duration(seconds: 10));
       await catchUp.auto();
       await flush();
-      now = _start.add(const Duration(minutes: 1));
-      await catchUp.auto();
+      catchUp.now();
       await flush();
-      expect(gmail.calls, ['catchUp']);
-      expect(import.calls, ['start', 'start'], reason: 'SMS still reads');
-      now = _start.add(gmailCatchUpEvery + const Duration(seconds: 5));
-      await catchUp.auto();
-      await flush();
-      expect(gmail.calls, ['catchUp', 'catchUp']);
+      expect(gmail.calls, ['poll', 'poll', 'poll']);
+      expect(keys.values.keys, isNot(contains('catch_up_last_gmail')));
     });
 
     test('Gmail never starts for an Onboarding user', () async {
@@ -460,7 +439,7 @@ void main() {
       addTearDown(c.dispose);
       c.read(catchUpProvider).now();
       await flush();
-      expect((c.read(gmailSyncProvider) as _FakeGmail).calls, ['catchUp']);
+      expect((c.read(gmailSyncProvider) as _FakeGmail).calls, ['poll']);
     });
   });
 
@@ -594,10 +573,7 @@ void main() {
     shellTest('a cold start reads, however soon after the last', (
       tester,
     ) async {
-      final rig = await _open(
-        tester,
-        keys: _lastGmailAt(_start.subtract(const Duration(seconds: 10))),
-      );
+      final rig = await _open(tester);
       expect(rig.host.pageCalls, greaterThan(0));
     });
 
@@ -669,7 +645,7 @@ void main() {
       var ended = false;
       final pull = c.read(catchUpProvider).pull().then((_) => ended = true);
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      expect(gmail.calls, ['catchUp'], reason: 'Gmail started alongside');
+      expect(gmail.calls, ['poll'], reason: 'Gmail started alongside');
       expect(ended, isFalse, reason: 'SMS still reading');
 
       import.startHold!.complete();

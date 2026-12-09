@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../clock.dart';
 import '../providers.dart';
 import 'gmail_client.dart';
 import 'gmail_providers.dart';
@@ -14,6 +15,12 @@ const gmailBackfillWindow = Duration(days: 365);
 /// A catch-up starts this long before the last run, so mail that arrived
 /// while it ran is not missed. Duplicates are ignored by message id.
 const gmailOverlap = Duration(minutes: 10);
+
+/// How often the open app asks Gmail whether new mail came (#141).
+const gmailPollEvery = Duration(seconds: 15);
+
+/// How long polls pause after Gmail's quota stop (#141).
+const gmailPollBackoff = Duration(minutes: 2);
 
 /// Sender-query groups read at once.
 const _queryConcurrency = 3;
@@ -72,16 +79,81 @@ class GmailSync {
   /// changes.
   String? _verified;
 
+  /// The poll that is going; a poll while one runs joins it.
+  Future<void>? _polling;
+
+  /// No poll starts before this time (after a quota stop).
+  DateTime? _pausedUntil;
+
+  /// Whether the run just ended finished its read and saved its sync time.
+  bool _completed = false;
+
   /// The first run (12 months, newest first) or a catch-up from the last
   /// run minus [gmailOverlap]. Never throws: the outcome is the [GmailState].
   Future<void> catchUp() =>
       _running ??= _loop().whenComplete(() => _running = null);
 
-  /// [catchUp] on an app open or resume. Skipped once Google needs the user
-  /// ([NeedsReconnect]): only a tap (Reconnect, Sync now) asks again.
-  Future<void> catchUpInBackground() async {
-    if (_ref.read(gmailStateProvider) is NeedsReconnect) return;
-    await catchUp();
+  /// The cheap check behind the 15 s timer, an open, a resume and a pull
+  /// (#141): one `users/me/profile` call. Only a changed `historyId` (or none
+  /// stored) runs [catchUp]; the id read before that run is stored after it,
+  /// so mail that lands during the run is caught by the next poll. Never
+  /// throws, shows no error and never asks for sign-in. Does nothing unless
+  /// the account is linked and idle ([Linked], [Offline], [Unreachable]), and
+  /// pauses [gmailPollBackoff] after a quota stop.
+  Future<void> poll() =>
+      _polling ??= _pollOnce().whenComplete(() => _polling = null);
+
+  bool get _pollable {
+    final s = _ref.read(gmailStateProvider);
+    // GmailLoading: the store is still being read (an open); the address
+    // comes from the store itself.
+    return s is Linked || s is Offline || s is Unreachable || s is GmailLoading;
+  }
+
+  Future<void> _pollOnce() async {
+    if (!_pollable || _running != null) return;
+    final now = _ref.read(clockSourceProvider)();
+    final paused = _pausedUntil;
+    if (paused != null && now.isBefore(paused)) return;
+    final generation = _generation;
+    final store = _ref.read(gmailStoreProvider);
+    final s = _ref.read(gmailStateProvider);
+    final String? email;
+    try {
+      email = s is GmailAccount ? s.email : await store.email();
+    } on Object {
+      return;
+    }
+    if (email == null || generation != _generation) return;
+    final auth = _ref.read(gmailAuthorizerProvider);
+    final client = _ref.read(gmailClientProvider);
+    String? token;
+    try {
+      token = await auth.silentToken();
+      if (token == null || generation != _generation) return;
+      final profile = await client.profile(token);
+      final address = profile.email;
+      if (generation != _generation ||
+          address == null ||
+          address.toLowerCase() != email.toLowerCase()) {
+        return;
+      }
+      final id = profile.historyId;
+      if (id != null && id == await store.historyId()) return;
+      if (generation != _generation || !_pollable || _running != null) return;
+      _verified = email;
+      await catchUp();
+      if (_completed && id != null && generation == _generation) {
+        await store.saveHistoryId(id);
+      }
+    } on GmailQuotaStop {
+      _pausedUntil = _ref.read(clockSourceProvider)().add(gmailPollBackoff);
+    } on GmailAuthError {
+      // An expired cached token: drop it; the next tick asks again.
+      await auth.invalidate(token!);
+    } on Object {
+      // Offline or any other failure: the next tick tries again.
+    }
   }
 
   /// A new sender needs its own history: forget the last run and read the
@@ -107,6 +179,7 @@ class GmailSync {
     final generation = _generation;
     do {
       _rerun = false;
+      _completed = false;
       await _guarded(generation);
     } while (_rerun && generation == _generation);
   }
@@ -154,6 +227,7 @@ class GmailSync {
           // Unlinked or rescanned while it ran: save nothing.
           if (!done || _rerun || cancelled()) return;
           await store.saveLastSync(started);
+          _completed = true;
           set(Linked(email, started));
           return;
         } on GmailAuthError {

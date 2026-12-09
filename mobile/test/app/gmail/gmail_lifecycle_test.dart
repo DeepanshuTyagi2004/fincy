@@ -6,7 +6,7 @@ import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/gmail/gmail_state.dart';
 import 'package:fincy/app/local_data.dart';
 import 'package:fincy/app/providers.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -51,19 +51,25 @@ void main() {
     await _real(tester);
     expect(gmail.lists, hasLength(1));
 
-    // Past the catch-up gap (#115): a resume reads again.
-    now = now.add(const Duration(minutes: 16));
+    // A resume with nothing new is one profile call, no list (#141).
+    now = now.add(const Duration(minutes: 1));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await _real(tester);
+    expect(gmail.lists, hasLength(1));
+
+    // New mail: the resume reads again.
+    gmail.historyId = 'h2';
+    now = now.add(const Duration(minutes: 1));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await _real(tester);
     expect(gmail.lists, hasLength(2));
   });
 
-  shellTest('a resume does not ask Google again after a reconnect', (
+  shellTest('a poll with no Google token shows no error and no screen', (
     tester,
   ) async {
     final auth = FakeGmailAuthorizer()..token = null;
     final engine = await openEngine(tester);
-    var now = DateTime.utc(2026, 12, 9, 6);
     await pumpApp(
       tester,
       engine,
@@ -71,7 +77,6 @@ void main() {
       importOnOpen: true,
       settle: false,
       smsGranted: false,
-      clock: () => now,
       overrides: [
         gmailAuthorizerProvider.overrideWithValue(auth),
         gmailHttpClientProvider.overrideWithValue(FakeGmail().client),
@@ -79,11 +84,8 @@ void main() {
     );
     await _real(tester);
     expect(auth.tokenRequests, 1);
-
-    now = now.add(const Duration(minutes: 16));
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await _real(tester);
-    expect(auth.tokenRequests, 1);
+    final c = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    expect(c.read(gmailStateProvider), isA<Linked>());
   });
 
   shellTest('nothing is read while signed out', (tester) async {
