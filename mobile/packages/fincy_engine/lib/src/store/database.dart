@@ -13,6 +13,10 @@ const smsBackfillLow = 'smsBackfillLow';
 /// Highest SMS `_id` seen by catch-up.
 const smsCatchupHigh = 'smsCatchupHigh';
 
+/// Received time (epoch ms) of the inbox row [smsCatchupHigh] points at, as
+/// the last finished catch-up saw it. With the id it tells "nothing new".
+const smsCatchupHighAt = 'smsCatchupHighAt';
+
 /// 1 once the backfill has reached the oldest message.
 const smsBackfillDone = 'smsBackfillDone';
 

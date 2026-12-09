@@ -29,6 +29,7 @@ import 'parse/parser.dart';
 import 'pipeline/classify_all.dart';
 import 'patterns/patterns.dart';
 import 'pipeline/history.dart';
+import 'pipeline/classify_new.dart';
 import 'pipeline/ingest.dart';
 import 'ports.dart';
 import 'recurring/recurring.dart';
@@ -291,6 +292,7 @@ final class FincyEngine {
     this._templates,
     this._key,
     this._bundleVersion,
+    this._fullClassifyDelay,
   );
 
   final FincyDatabase _db;
@@ -301,6 +303,12 @@ final class FincyEngine {
   final Map<String, BankTemplate> _templates;
   final List<int> _key;
   final int _bundleVersion;
+
+  /// How long after a fast classify the full one runs (see [classifyIfDirty]).
+  /// Zero turns the fast tier off: every classify is a full one, at once.
+  final Duration _fullClassifyDelay;
+
+  bool get _singleTier => _fullClassifyDelay == Duration.zero;
   String? _userName;
 
   static Future<FincyEngine> open({
@@ -308,6 +316,7 @@ final class FincyEngine {
     required String parserBundleJson,
     required String merchantsJson,
     required List<int> fingerprintKey,
+    Duration fullClassifyDelay = const Duration(seconds: 3),
   }) async {
     if (fingerprintKey.length != 32) {
       throw ArgumentError.value(
@@ -328,6 +337,7 @@ final class FincyEngine {
       {for (final t in bundle.templates) t.id: t},
       List.unmodifiable(fingerprintKey),
       bundle.version,
+      fullClassifyDelay,
     );
   }
 
@@ -396,7 +406,7 @@ final class FincyEngine {
   ], classify: classify);
 
   Future<IngestReport> _ingestAll(
-    List<Future<IngestResult> Function()> steps, {
+    List<Future<Ingested> Function()> steps, {
     bool classify = true,
   }) async {
     await _ensureClassified();
@@ -404,9 +414,9 @@ final class FincyEngine {
     _reads++;
     try {
       for (final step in steps) {
-        final result = await step();
+        final (:result, :txnId) = await step();
         if (ingestWroteRows(result)) {
-          _dirty = true;
+          _markChanged(txnId);
           _holdExternal();
         }
         counts.update(result, (n) => n + 1, ifAbsent: () => 1);
@@ -579,6 +589,26 @@ final class FincyEngine {
   /// Transactions or events changed since the last classify started.
   bool _dirty = false;
 
+  /// Transactions the ingests wrote or updated since the last classify
+  /// started: what the fast tier classifies.
+  final _newTxnIds = <int>{};
+
+  /// Something changed that only a full classify can answer for: an event
+  /// without a transaction. Cleared when a full classify starts.
+  bool _needsFull = false;
+
+  /// Runs the full classify [_fullClassifyDelay] after the last fast tier.
+  Timer? _fullTimer;
+
+  void _markChanged(int? txnId) {
+    _dirty = true;
+    if (txnId == null) {
+      _needsFull = true;
+    } else {
+      _newTxnIds.add(txnId);
+    }
+  }
+
   /// Reads (ingest calls) now going; a classify waits for them.
   int _reads = 0;
 
@@ -591,8 +621,8 @@ final class FincyEngine {
 
   /// A history run wrote a row: classification is stale and the run holds
   /// the settled snapshot from now until it ends.
-  void _rowsChanged() {
-    _dirty = true;
+  void _rowsChanged([int? txnId]) {
+    _markChanged(txnId);
     if (_historyHeld) return;
     _historyHeld = true;
     _ping();
@@ -646,7 +676,9 @@ final class FincyEngine {
   /// run no longer holds the ledger unsettled, even when the classify fails.
   Future<void> endExternalRun() async {
     try {
-      await classifyIfDirty();
+      // The full classify, not the fast tier: the run's rows must carry
+      // patterns and groups before the ledger reads settled (#131, #134).
+      await (_dirty ? reclassify() : classifyIfDirty());
     } on Object {
       // The rows stay unclassified: the next read or write classifies them.
       _classifiedChecked = false;
@@ -1447,37 +1479,99 @@ final class FincyEngine {
         });
   }
 
-  /// Classifies once, only if a transaction or event row was inserted,
-  /// updated or deleted since the last classify started; else does nothing
-  /// and writes nothing. When a classify is running, waits for it (and for
-  /// the one queued behind it), so the ledger is classified when this
-  /// returns. The app calls it once per open after every source ended.
+  /// Classifies, only if a transaction or event row was inserted, updated or
+  /// deleted since the last classify started; else does nothing and writes
+  /// nothing. When a classify is running, waits for it (and for the one
+  /// queued behind it), so the ledger is classified when this returns. The
+  /// app calls it once per open after every source ended.
+  ///
+  /// Two tiers (#134). When only new or updated transactions changed, the
+  /// fast tier classifies just those (see [classifyNew]) and the full classify
+  /// follows [fullClassifyDelay] after the last fast tier, so a burst of new
+  /// messages costs one full pass. Any other change runs the full classify
+  /// now.
   Future<void> classifyIfDirty() {
-    if (_dirty) return reclassify();
-    return _classifyNext ?? _classifying ?? Future<void>.value();
+    if (!_dirty) return _classifyNext ?? _classifying ?? Future<void>.value();
+    if (_needsFull || _newTxnIds.isEmpty || _singleTier) return reclassify();
+    return _classifyFast();
   }
 
-  /// How many times the classifier has run on this engine.
+  bool _closed = false;
+
+  /// Runs the full classify that is waiting for its delay now, and waits for
+  /// every classify going.
+  Future<void> flushClassify() {
+    if (_fullTimer == null) {
+      return _classifyNext ?? _classifying ?? Future<void>.value();
+    }
+    return reclassify();
+  }
+
+  /// How many times the full classifier has run on this engine.
   @visibleForTesting
   int classifyRuns = 0;
 
+  /// How many times the fast tier has run on this engine.
+  @visibleForTesting
+  int fastClassifyRuns = 0;
+
   Future<void> _startClassify() {
     _dirty = false;
+    _needsFull = false;
+    _newTxnIds.clear();
+    _fullTimer?.cancel();
+    _fullTimer = null;
     classifyRuns++;
-    final run = classifyAll(
-      _db,
-      merchants: _merchants,
-      templates: _templates,
-      userName: _userName,
-      nowUtc: DateTime.now().toUtc(),
+    return _track(
+      classifyAll(
+        _db,
+        merchants: _merchants,
+        templates: _templates,
+        userName: _userName,
+        nowUtc: DateTime.now().toUtc(),
+      ),
     );
+  }
+
+  Future<void> _classifyFast() {
+    final ids = _newTxnIds.toList();
+    _newTxnIds.clear();
+    _dirty = false;
+    fastClassifyRuns++;
+    return _track(
+      classifyNew(
+        _db,
+        ids,
+        merchants: _merchants,
+        templates: _templates,
+        userName: _userName,
+        nowUtc: DateTime.now().toUtc(),
+      ),
+    ).then((done) {
+      if (!done) return reclassify();
+      // Closed while the fast tier ran: arm no timer on a closed database.
+      if (_closed) return null;
+      _fullTimer?.cancel();
+      _fullTimer = Timer(_fullClassifyDelay, () {
+        _fullTimer = null;
+        // A failed full classify leaves the ledger dirty: the next
+        // classifyIfDirty runs it again.
+        reclassify().ignore();
+      });
+      return null;
+    });
+  }
+
+  /// Holds [run] as the classify going. A failed run leaves the ledger dirty
+  /// with no fast-tier ids, so the next [classifyIfDirty] runs the full one.
+  Future<T> _track<T>(Future<T> run) {
     _classifying = run;
     return run.then(
-      (_) {
+      (value) {
         if (identical(_classifying, run)) _classifying = null;
+        return value;
       },
       onError: (Object error, StackTrace stack) {
-        // Not classified: the next classifyIfDirty tries again.
         _dirty = true;
         if (identical(_classifying, run)) _classifying = null;
         Error.throwWithStackTrace(error, stack);
@@ -1494,6 +1588,9 @@ final class FincyEngine {
   });
 
   Future<void> close() async {
+    _closed = true;
+    _fullTimer?.cancel();
+    _fullTimer = null;
     await _runChanges.close();
     await _db.close();
   }

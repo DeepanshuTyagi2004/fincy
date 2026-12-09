@@ -23,6 +23,12 @@ enum IngestResult { parsed, duplicate, nonFinancial, rejected, unknown }
 bool ingestWroteRows(IngestResult result) =>
     result != IngestResult.duplicate && result != IngestResult.nonFinancial;
 
+/// What an ingest did and which transaction it wrote or updated (null when
+/// it wrote none: a duplicate, a non-financial, rejected or unknown message).
+typedef Ingested = ({IngestResult result, int? txnId});
+
+Ingested _noRow(IngestResult result) => (result: result, txnId: null);
+
 // ponytail: 120 s covers the same SMS delivered twice; widen or use the inbox
 // id alone if devices redeliver later.
 const Duration _duplicateWindow = Duration(seconds: 120);
@@ -37,7 +43,7 @@ const Duration _duplicateWindow = Duration(seconds: 120);
 /// when the new bundle parses it. Existing transaction ids never change.
 // ponytail: no dead-letter handling; a throw aborts this message's writes and
 // propagates. Add a failed-events table and retry if that proves too blunt.
-Future<IngestResult> ingestOne(
+Future<Ingested> ingestOne(
   FincyDatabase db,
   Parser parser,
   List<int> fingerprintKey,
@@ -69,7 +75,7 @@ Future<IngestResult> ingestOne(
 
 /// Parses one email and writes its rows. [userSenders] maps an address the
 /// user added to its bank id (null when it has none).
-Future<IngestResult> ingestEmail(
+Future<Ingested> ingestEmail(
   FincyDatabase db,
   Parser parser,
   List<int> fingerprintKey,
@@ -99,7 +105,7 @@ Future<IngestResult> ingestEmail(
 }
 
 /// Parses one payment-app notification and writes its rows.
-Future<IngestResult> ingestNotification(
+Future<Ingested> ingestNotification(
   FincyDatabase db,
   Parser parser,
   List<int> fingerprintKey,
@@ -158,7 +164,7 @@ final class _Source {
   final int bundleVersion;
 }
 
-Future<IngestResult> _ingest(
+Future<Ingested> _ingest(
   FincyDatabase db,
   Parser parser,
   List<int> fingerprintKey,
@@ -195,14 +201,14 @@ Future<IngestResult> _ingest(
     }
     switch (resolved) {
       case NonFinancial() when rescan:
-        return IngestResult.nonFinancial;
+        return _noRow(IngestResult.nonFinancial);
       case NonFinancial(:final kind):
         await db.countNonFinancial(kind.name);
         final messageId = source.externalId;
         if (source.channel == Channel.email && messageId != null) {
           await db.markEmailSeen(messageId, source.bundleVersion);
         }
-        return IngestResult.nonFinancial;
+        return _noRow(IngestResult.nonFinancial);
       case Parsed(:final facts, :final stamp, :final companion):
         var eventId = await insertNew(
           kind: 'parsed',
@@ -218,8 +224,8 @@ Future<IngestResult> _ingest(
             facts,
           );
         }
-        if (eventId == null) return IngestResult.duplicate;
-        await _recordTransaction(
+        if (eventId == null) return _noRow(IngestResult.duplicate);
+        final txnId = await _recordTransaction(
           db,
           parser,
           eventId,
@@ -228,17 +234,21 @@ Future<IngestResult> _ingest(
           channel: source.channel,
           unlisted: unlisted,
         );
-        return IngestResult.parsed;
+        return (result: IngestResult.parsed, txnId: txnId);
       case Rejected(:final reason, :final stamp):
         final eventId = await insertNew(
           kind: 'rejected',
           reason: reason.name,
           stamp: stamp,
         );
-        return eventId == null ? IngestResult.duplicate : IngestResult.rejected;
+        return _noRow(
+          eventId == null ? IngestResult.duplicate : IngestResult.rejected,
+        );
       case Unknown(:final reason):
         final eventId = await insertNew(kind: 'unknown', reason: reason.name);
-        return eventId == null ? IngestResult.duplicate : IngestResult.unknown;
+        return _noRow(
+          eventId == null ? IngestResult.duplicate : IngestResult.unknown,
+        );
     }
   });
 }
@@ -339,7 +349,7 @@ Future<int?> _upgradeSkeleton(
   return old.id;
 }
 
-Future<void> _recordTransaction(
+Future<int> _recordTransaction(
   FincyDatabase db,
   Parser parser,
   int eventId,
@@ -424,6 +434,7 @@ Future<void> _recordTransaction(
     await (db.update(db.sourceEvents)..where((e) => e.id.equals(eventId)))
         .write(const SourceEventsCompanion(reason: Value(ambiguousReason)));
   }
+  return txnId;
 }
 
 Future<CrossDecision> _crossChannelMatch(
