@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fincy · Hard refresh alert options</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#08080A; --surface:#151517; --surface2:#1E1E21; --surface3:#2A2A2E;
+    --line:rgba(255,255,255,.07); --edge:rgba(255,255,255,.09);
+    --text:#F4F4F5; --text2:#A1A1AA; --text3:#86868F; --accent:#5CC8B2;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#000; color:var(--text); font-family:Geist,system-ui,sans-serif; padding:32px 24px 80px; }
+  h1 { font-size:22px; font-weight:600; }
+  .lede { color:var(--text2); font-size:14px; margin:6px 0 20px; max-width:920px; line-height:1.5; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  .opt { width:340px; }
+  .tag { font-size:12px; color:var(--text3); text-transform:uppercase; letter-spacing:1.4px; margin-bottom:6px; }
+  .name { font-size:16px; font-weight:600; margin-bottom:4px; }
+  .why { font-size:13px; color:var(--text2); line-height:1.45; margin-bottom:12px; min-height:56px; }
+  .btns { display:flex; gap:8px; margin-top:10px; }
+  .btns button { flex:1; background:var(--surface); color:var(--text2); border:1px solid var(--line); border-radius:12px; padding:8px; font:inherit; font-size:12px; cursor:pointer; }
+
+  .phone { position:relative; height:640px; background:var(--bg); border-radius:32px; border:1px solid #1b1b1e; overflow:hidden; }
+  .status { height:30px; display:flex; justify-content:space-between; padding:8px 22px 0; font-size:12px; color:var(--text2); }
+  .glowline { position:absolute; top:30px; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,var(--accent),transparent); background-size:45% 100%; background-repeat:no-repeat; animation:sweep 1.5s linear infinite; box-shadow:0 0 10px rgba(92,200,178,.6); }
+  @keyframes sweep { from { background-position:-45% 0 } to { background-position:145% 0 } }
+  .page { padding:12px 14px; }
+  .hdr { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .orb { width:36px; height:36px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#c9b6ff,#6b4bd6 60%,#2a1f55); }
+  .hdr small { display:block; font-size:11px; color:var(--text3); } .hdr b { font-size:15px; }
+  .hero { border-radius:22px; padding:20px; text-align:center; background:linear-gradient(180deg,#16201e,#0c0e0e); border:1px solid rgba(92,200,178,.25); }
+  .hero small { font-size:12px; color:var(--text2); }
+  .hero .amt { font-size:34px; font-weight:600; margin:6px 0; letter-spacing:-.5px; font-family:'Geist Mono',monospace; }
+  .card { margin-top:12px; border-radius:20px; padding:14px; background:linear-gradient(180deg,#121215,#0C0C0E); border:1px solid var(--edge); }
+  .card b { font-size:14px; } .card .ln { height:10px; border-radius:5px; background:var(--surface2); margin-top:10px; } .card .ln.s { width:60%; }
+  .nav { position:absolute; left:12px; right:12px; bottom:16px; height:62px; border-radius:31px; background:#121214; border:1px solid var(--edge); }
+
+  /* A: top glass toast */
+  .a { position:absolute; left:12px; right:12px; top:44px; border-radius:18px; padding:12px 14px; display:flex; gap:12px; align-items:center;
+       background:linear-gradient(180deg,rgba(26,34,32,.92),rgba(14,16,16,.92)); border:1px solid rgba(92,200,178,.35); box-shadow:0 10px 30px rgba(0,0,0,.6), 0 0 22px rgba(92,200,178,.18); overflow:hidden; }
+  .a .ic { width:34px; height:34px; border-radius:11px; background:rgba(92,200,178,.14); border:1px solid rgba(92,200,178,.35); display:grid; place-items:center; color:var(--accent); flex:none; }
+  .a .ic svg { width:18px; height:18px; animation:spin 1.4s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg) } }
+  .a b { display:block; font-size:14px; } .a span { font-size:12px; color:var(--text2); line-height:1.35; }
+  .a .bar { position:absolute; left:0; right:0; bottom:0; height:2px; background:linear-gradient(90deg,transparent,var(--accent),transparent); background-size:40% 100%; background-repeat:no-repeat; animation:sweep 1.3s linear infinite; }
+
+  /* B: dot-progress card above nav */
+  .b { position:absolute; left:12px; right:12px; bottom:92px; border-radius:20px; padding:14px 16px; background:linear-gradient(180deg,#141917,#0c0e0e); border:1px solid rgba(92,200,178,.3); box-shadow:0 12px 30px rgba(0,0,0,.6); }
+  .b .t { display:flex; justify-content:space-between; align-items:baseline; }
+  .b b { font-size:14px; } .b .x { font-size:12px; color:var(--text3); }
+  .b p { font-size:12px; color:var(--text2); margin-top:4px; line-height:1.35; }
+  .dots { display:flex; gap:6px; margin-top:12px; }
+  .dots i { width:8px; height:8px; border-radius:50%; background:#202023; animation:dp 1.6s ease-in-out infinite; }
+  @keyframes dp { 0%,100% { background:#202023; box-shadow:none } 50% { background:var(--accent); box-shadow:0 0 8px rgba(92,200,178,.7) } }
+  .src { display:flex; gap:6px; margin-top:12px; }
+  .src span { font-size:11px; padding:4px 9px; border-radius:999px; border:1px solid var(--line); color:var(--text2); }
+  .src span.on { color:var(--accent); border-color:rgba(92,200,178,.4); background:rgba(92,200,178,.08); }
+
+  /* C: compact pill under the header */
+  .c { position:absolute; left:50%; transform:translateX(-50%); top:44px; display:flex; gap:10px; align-items:center; padding:9px 16px 9px 12px; border-radius:999px;
+       background:rgba(20,22,22,.95); border:1px solid rgba(92,200,178,.4); box-shadow:0 0 18px rgba(92,200,178,.25); white-space:nowrap; font-size:13px; }
+  .c i { width:9px; height:9px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px rgba(92,200,178,.9); animation:pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:.35 } }
+
+  .soon .ic svg, .soon .dots i, .soon i { animation:none !important; }
+</style>
+</head>
+<body>
+<h1>Hard refresh: custom alert</h1>
+<p class="lede">Replaces today's plain white note after a deep pull. Each option has two states: <b>re-reading</b> (shown while everything is read again, then it goes away by itself when the numbers update) and <b>already done</b> (a deep pull within 10 minutes of the last one). Use the buttons under each phone to switch states.</p>
+
+<div class="row">
+  <div class="opt">
+    <div class="tag">Option A</div>
+    <div class="name">Top glass card</div>
+    <div class="why">Slides down under the status bar: icon, title and one line, with a glowing line moving along its bottom edge. Stays out of the page's way and disappears when the read finishes.</div>
+    <div class="phone" data-o="a"></div>
+    <div class="btns"><button data-s="go">Re-reading</button><button data-s="soon">Already done</button></div>
+  </div>
+  <div class="opt">
+    <div class="tag">Option B</div>
+    <div class="name">Progress card above the nav</div>
+    <div class="why">A card just above the bottom bar with a pulsing dot row and chips for each source (SMS, Email, Notifications) that light up as each finishes. Shows the most; best if you want to see what is happening.</div>
+    <div class="phone" data-o="b"></div>
+    <div class="btns"><button data-s="go">Re-reading</button><button data-s="soon">Already done</button></div>
+  </div>
+  <div class="opt">
+    <div class="tag">Option C</div>
+    <div class="name">Compact pill</div>
+    <div class="why">A small glowing pill under the status bar with a pulsing dot: "Re-reading all messages". The quietest; one line, no card.</div>
+    <div class="phone" data-o="c"></div>
+    <div class="btns"><button data-s="go">Re-reading</button><button data-s="soon">Already done</button></div>
+  </div>
+</div>
+
+<template id="pg">
+  <div class="status"><span>12:43</span><span>●●● 100</span></div>
+  <div class="glowline"></div>
+  <div class="page">
+    <div class="hdr"><div class="orb"></div><div><small>Good afternoon</small><b>Deepanshu</b></div></div>
+    <div class="hero"><small>Spent in December</small><div class="amt">₹9,778.42</div></div>
+    <div class="card"><b>December</b><div class="ln"></div><div class="ln s"></div><div class="ln"></div></div>
+    <div class="card"><b>Linked payments?</b><div class="ln s"></div></div>
+  </div>
+  <div class="nav"></div>
+  <div class="alert"></div>
+</template>
+
+<script>
+const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></svg>';
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m5 12 5 5L20 7"/></svg>';
+function render(ph, state) {
+  const o = ph.dataset.o, el = ph.querySelector('.alert'), soon = state === 'soon';
+  ph.querySelector('.glowline').style.display = soon ? 'none' : '';
+  if (o === 'a') el.innerHTML = `<div class="a ${soon ? 'soon' : ''}"><div class="ic">${soon ? CHECK : ICON}</div><div><b>${soon ? 'Already up to date' : 'Re-reading everything'}</b><span>${soon ? 'Everything was re-read a few minutes ago. Checked for new messages.' : 'SMS, email and notifications. Numbers update when it’s done.'}</span></div>${soon ? '' : '<div class="bar"></div>'}</div>`;
+  if (o === 'b') el.innerHTML = `<div class="b ${soon ? 'soon' : ''}"><div class="t"><b>${soon ? 'Already up to date' : 'Re-reading everything'}</b><span class="x">${soon ? 'just now' : 'about a minute'}</span></div><p>${soon ? 'Everything was re-read a few minutes ago. Checked for new messages.' : 'Your numbers stay as they are until this finishes.'}</p>${soon ? '' : '<div class="dots">' + '<i></i>'.repeat(10).split('</i>').map((x, i) => x ? x.replace('<i>', `<i style="animation-delay:${i * 0.12}s">`) : '').join('</i>') + '</div>'}<div class="src"><span class="on">SMS ✓</span><span class="${soon ? 'on' : ''}">Email${soon ? ' ✓' : ''}</span><span class="${soon ? 'on' : ''}">Notifications${soon ? ' ✓' : ''}</span></div></div>`;
+  if (o === 'c') el.innerHTML = `<div class="c ${soon ? 'soon' : ''}"><i></i>${soon ? 'Up to date · checked for new messages' : 'Re-reading all messages'}</div>`;
+}
+document.querySelectorAll('.phone').forEach(ph => {
+  ph.innerHTML = document.getElementById('pg').innerHTML;
+  render(ph, 'go');
+  ph.parentElement.querySelectorAll('.btns button').forEach(b => b.onclick = () => render(ph, b.dataset.s));
+});
+</script>
+</body>
+</html>
