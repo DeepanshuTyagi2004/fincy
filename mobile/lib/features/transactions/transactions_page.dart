@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/catch_up.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
@@ -14,6 +15,7 @@ import '../../app/theme/habits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txinbox_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_refresh.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/dot_arc.dart';
 import '../../widgets/fincy_scaffold.dart';
@@ -76,6 +78,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       to: _filter.to,
       weekday: _filter.weekday,
       band: _filter.band,
+      spendKey: _filter.spendKey,
     ),
   );
 
@@ -95,26 +98,30 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     // The header is the first sliver in every state and scrolls with the
     // list (prototype), so rows never slide under a fixed bar and get cut.
     return FincyScaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: FincyScreenHeader(title: l10n.transactionsTitle),
-          ),
-          ...ledger.when(
-            loading: () => [fill(LoadingState(message: l10n.homeLoading))],
-            error: (_, _) => [
-              fill(
-                ErrorState(
-                  title: l10n.homeErrorTitle,
-                  message: l10n.homeErrorMessage,
-                  actionLabel: l10n.homeErrorRetry,
-                  onAction: () => ref.invalidate(ledgerProvider),
+      body: FincyRefresh(
+        onRefresh: () => ref.read(catchUpProvider).pull(),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(
+              child: FincyScreenHeader(title: l10n.transactionsTitle),
+            ),
+            ...ledger.when(
+              loading: () => [fill(LoadingState(message: l10n.homeLoading))],
+              error: (_, _) => [
+                fill(
+                  ErrorState(
+                    title: l10n.homeErrorTitle,
+                    message: l10n.homeErrorMessage,
+                    actionLabel: l10n.homeErrorRetry,
+                    onAction: () => ref.invalidate(ledgerProvider),
+                  ),
                 ),
-              ),
-            ],
-            data: _content,
-          ),
-        ],
+              ],
+              data: _content,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -158,7 +165,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   }
 
   /// "Spent 1-7 Dec": what the totals count, and over which days.
-  String _sliceLabel(AppLocalizations l10n) {
+  String _sliceLabel(AppLocalizations l10n, String? subject) {
     final locale = Localizations.localeOf(context).toString();
     final from = _filter.from;
     final to = _filter.to;
@@ -176,6 +183,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         from == null ? '…' : start.format(from),
         to == null ? '…' : DateFormat('d MMM', locale).format(to),
       );
+    }
+    if (subject != null && _filter.direction == Direction.debit) {
+      return l10n.transactionsSummaryAt(subject, range).trim();
     }
     return l10n.transactionsSummarySlice(switch (_filter.direction) {
       Direction.debit => 'spent',
@@ -212,6 +222,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
               if (!e.occurredAt.isBefore(cutoff)) e,
           ];
     final locked = visible.length != matched.length;
+    final subject = spendSubject(entries, _filter);
     final inset = FincyContentInset.of(context);
 
     final Widget results;
@@ -266,6 +277,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           search: _search,
           autofocus: widget.focusSearch,
           filter: _filter,
+          subject: subject,
           onQuery: (q) => _set(query: q),
           onCategory: (c) => _set(category: () => c),
           onDirection: (d) => _set(direction: () => d),
@@ -280,9 +292,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
               ? _MonthCard(
                   now: now,
                   summary: _sliceSummary(visible),
-                  reading: ref.watch(settledProvider).value != true,
+                  reading: ref.watch(firstReadProvider),
                   count: visible.length,
-                  label: _sliceLabel(l10n),
+                  label: _sliceLabel(l10n, subject),
                   direction: _filter.direction,
                 )
               : _MonthCard(
@@ -290,7 +302,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                   summary: ref
                       .watch(monthSummaryProvider(istYearMonth(now)))
                       .value,
-                  reading: ref.watch(settledProvider).value != true,
+                  reading: ref.watch(firstReadProvider),
                   count: [
                     for (final e in entries)
                       if (!e.occurredAt.isBefore(istMonthStartUtc(now)) &&
@@ -313,6 +325,7 @@ class _Filters extends StatelessWidget {
     required this.search,
     required this.autofocus,
     required this.filter,
+    required this.subject,
     required this.onQuery,
     required this.onCategory,
     required this.onDirection,
@@ -324,6 +337,7 @@ class _Filters extends StatelessWidget {
   final TextEditingController search;
   final bool autofocus;
   final TransactionFilter filter;
+  final String? subject;
   final ValueChanged<String> onQuery;
   final ValueChanged<String?> onCategory;
   final ValueChanged<Direction?> onDirection;
@@ -387,7 +401,11 @@ class _Filters extends StatelessWidget {
             ),
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: _LinkedChip(filter: filter, onClear: onClearLinked),
+              child: _LinkedChip(
+                filter: filter,
+                subject: subject,
+                onClear: onClearLinked,
+              ),
             ),
           ),
         pills([
@@ -429,7 +447,7 @@ class _Filters extends StatelessWidget {
             selected: filter.category == null,
             onSelected: () => onCategory(null),
           ),
-          for (final c in kCategories)
+          for (final c in allCategories())
             FilterPill(
               key: ValueKey('category-$c'),
               label: categoryLabel(l10n, c),
@@ -446,9 +464,16 @@ class _Filters extends StatelessWidget {
 /// The chip that says which chart slice the list shows (a weekday and time,
 /// a date range), with a clear button.
 class _LinkedChip extends StatelessWidget {
-  const _LinkedChip({required this.filter, required this.onClear});
+  const _LinkedChip({
+    required this.filter,
+    required this.subject,
+    required this.onClear,
+  });
 
   final TransactionFilter filter;
+
+  /// The merchant or payee of a Top spends link.
+  final String? subject;
   final VoidCallback onClear;
 
   String _label(AppLocalizations l10n, String locale) {
@@ -457,6 +482,7 @@ class _LinkedChip extends StatelessWidget {
     final start =
         HabitsTokens.firstBandHour + (band ?? 0) * HabitsTokens.bandHours;
     final parts = <String>[
+      ?subject,
       [
         if (weekday != null) weekdayName(weekday, locale, full: true),
         if (band != null)
@@ -468,7 +494,14 @@ class _LinkedChip extends StatelessWidget {
     ];
     final from = filter.from;
     final to = filter.to;
-    if (from != null || to != null) {
+    final sameMonth =
+        from != null &&
+        to != null &&
+        from.year == to.year &&
+        from.month == to.month;
+    if (subject != null && sameMonth) {
+      parts.add(DateFormat.MMM(locale).format(from));
+    } else if (from != null || to != null) {
       final fmt = DateFormat.MMMd(locale);
       parts.add(
         l10n.transactionsRangeChip(

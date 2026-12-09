@@ -319,6 +319,11 @@ void main() {
       expect(top.first.merchantId, isNull);
       expect(top.first.merchantColor, isNull);
       expect(swiggy.payee, 'SWIGGY LIMITED');
+      // The key is what a ledger entry of the group maps to.
+      expect(swiggy.key, spendGroupKey(merchantId: swiggy.merchantId));
+      expect(top.first.key, spendGroupKey(counterparty: ' RAVI kumar'));
+      expect(spendGroupKey(upiId: 'X@Y '), 'p:x@y');
+      expect(spendGroupKey(), 'p:unknown');
       expect(top.map((t) => t.total.value), [45000, 30000, 25000, 1000]);
       expect(top[1].payee, 'x@y');
       expect(top[3].payee, 'Unknown');

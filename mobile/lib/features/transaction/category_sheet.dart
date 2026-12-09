@@ -10,6 +10,7 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_segmented.dart';
 import '../../widgets/list_row.dart';
+import '../categories/category_editor.dart';
 import 'entry_display.dart';
 
 /// What the user picked: a [category] key, and whether it applies to every
@@ -122,16 +123,26 @@ class _CategoryRows extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final category in kCategories)
+        for (final category in allCategories())
           ListRow(
             key: ValueKey('cat-$category'),
             icon: categoryIcon(category),
+            iconColor: categoryColor(context, category),
             title: categoryLabel(l10n, category),
             trailing: category == current
                 ? Icon(Icons.radio_button_checked, color: colors.accent)
                 : Icon(Icons.radio_button_unchecked, color: colors.text3),
             onTap: () => onPick(category),
           ),
+        ListRow(
+          key: const ValueKey('cat-new'),
+          icon: Icons.add_rounded,
+          title: l10n.categoryNew,
+          onTap: () async {
+            final made = await showCategoryEditor(context);
+            if (made != null && context.mounted) onPick(made.id);
+          },
+        ),
       ],
     );
   }

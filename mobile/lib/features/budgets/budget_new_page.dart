@@ -12,6 +12,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../categories/category_editor.dart';
 import 'budget_amount.dart';
 import 'budget_providers.dart';
 import '../../widgets/fincy_card.dart';
@@ -45,6 +46,18 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
       return;
     }
     setState(() => _category = category);
+  }
+
+  /// Makes a category here. A free plan only gets the category (a budget per
+  /// category is Premium); a Premium one is picked at once.
+  Future<void> _newCategory() async {
+    final made = await showCategoryEditor(context);
+    if (made == null || !mounted) return;
+    if (ref.read(entitlementProvider).premium) {
+      setState(() => _category = made.id);
+    } else {
+      setState(() {});
+    }
   }
 
   Future<void> _save() async {
@@ -161,13 +174,19 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
                         selected: _category == null,
                         onTap: () => _pick(null),
                       ),
-                      for (final c in kCategories)
+                      for (final c in allCategories())
                         _Choice(
                           label: categoryLabel(l10n, c),
                           selected: _category == c,
                           locked: !premium,
                           onTap: () => _pick(c),
                         ),
+                      _Choice(
+                        key: const ValueKey('budget-new-category'),
+                        label: l10n.categoryNew,
+                        selected: false,
+                        onTap: _newCategory,
+                      ),
                     ],
                   ),
                   if (!premium) ...[
@@ -234,6 +253,7 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
 
 class _Choice extends StatelessWidget {
   const _Choice({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,

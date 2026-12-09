@@ -2,6 +2,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/catch_up.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/theme/calendar_tokens.dart';
@@ -9,6 +10,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_refresh.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
@@ -172,7 +174,7 @@ class _MonthPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    if (ref.watch(settledProvider).value != true) return const ReadingState();
+    if (ref.watch(firstReadProvider)) return const ReadingState();
     final now = ref.watch(nowProvider);
     return ref
         .watch(monthSpendProvider(month))
@@ -184,35 +186,39 @@ class _MonthPage extends ConsumerWidget {
             actionLabel: l10n.homeErrorRetry,
             onAction: () => ref.invalidate(ledgerProvider),
           ),
-          data: (spend) => SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              Space.s12,
-              Space.s8,
-              Space.s12,
-              FincyContentInset.of(context) + Space.s24,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                MonthGrid(
-                  year: month.year,
-                  month: month.month,
-                  spend: spend,
-                  today: istNow(now),
-                  detailed: true,
-                  selectedDay: selected,
-                  onDayTap: onSelect,
-                ),
-                if (selected != null) ...[
-                  const SizedBox(height: Space.s24),
-                  _DayList(
-                    month: month,
-                    day: selected!,
-                    spent: spend[selected] ?? const Paise(0),
-                    now: now,
+          data: (spend) => FincyRefresh(
+            onRefresh: () => ref.read(catchUpProvider).pull(),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                Space.s12,
+                Space.s8,
+                Space.s12,
+                FincyContentInset.of(context) + Space.s24,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  MonthGrid(
+                    year: month.year,
+                    month: month.month,
+                    spend: spend,
+                    today: istNow(now),
+                    detailed: true,
+                    selectedDay: selected,
+                    onDayTap: onSelect,
                   ),
+                  if (selected != null) ...[
+                    const SizedBox(height: Space.s24),
+                    _DayList(
+                      month: month,
+                      day: selected!,
+                      spent: spend[selected] ?? const Paise(0),
+                      now: now,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         );

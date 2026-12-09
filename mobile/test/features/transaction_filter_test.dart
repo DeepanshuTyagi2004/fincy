@@ -147,4 +147,35 @@ void main() {
       expect(by(null), [1, 2, 3, 4, 5]);
     });
   });
+
+  test('a merchant or payee link keeps that group and names it', () {
+    final all = [
+      entry(id: 1, merchantId: 'b', merchantName: 'Blinkit'),
+      entry(id: 2, merchantId: 'b', merchantName: 'Blinkit'),
+      entry(id: 3, counterparty: ' Ramesh '),
+      entry(id: 4, counterparty: null, upiId: 'x@y'),
+    ];
+    List<int> ids(Map<String, String> q) => [
+      for (final e in filterEntries(all, TransactionFilter.fromQuery(q), _now))
+        e.id,
+    ];
+    expect(ids({'merchant': 'b'}), [1, 2]);
+    expect(ids({'payee': 'ramesh'}), [3]);
+    expect(ids({'payee': 'x@y'}), [4]);
+    final merchant = TransactionFilter.fromQuery({'merchant': 'b'});
+    expect(merchant.hasLinkedPart, isTrue);
+    expect(spendSubject(all, merchant), 'Blinkit');
+    expect(
+      spendSubject(all, TransactionFilter.fromQuery({'payee': 'ramesh'})),
+      ' Ramesh ',
+    );
+    expect(
+      spendSubject(all, TransactionFilter.fromQuery({'payee': 'x@y'})),
+      'x@y',
+    );
+    expect(
+      spendSubject(all, TransactionFilter.fromQuery({'payee': 'nobody'})),
+      isNull,
+    );
+  });
 }

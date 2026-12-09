@@ -2416,6 +2416,12 @@ abstract class AppLocalizations {
   /// **'{kind, select, spent{Spent {range}} received{Received {range}} other{Matching {range}}}'**
   String transactionsSummarySlice(String kind, String range);
 
+  /// Label above the total on the All transactions summary when the list is one merchant's or payee's payments, e.g. Spent at Blinkit 1-9 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent at {name} {range}'**
+  String transactionsSummaryAt(String name, String range);
+
   /// Pill on the summary card: money received this month, amount with a plus sign.
   ///
   /// In en, this message translates to:
@@ -3075,6 +3081,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reading your messages'**
   String get stateReadingTitle;
+
+  /// Said once by the screen reader when the thin progress line at the top of the app appears while Fincy reads new messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating'**
+  String get readGlowUpdating;
 
   /// Explains why a total is not shown yet.
   ///
@@ -6896,18 +6908,6 @@ abstract class AppLocalizations {
   /// **'Linked?'**
   String get linkedChip;
 
-  /// Title of the card that suggests clubbing payments with one person.
-  ///
-  /// In en, this message translates to:
-  /// **'These look like one payment'**
-  String get linkedCardTitle;
-
-  /// Label before the net amount of a group of linked payments.
-  ///
-  /// In en, this message translates to:
-  /// **'Net'**
-  String get linkedNet;
-
   /// Button that counts a group of linked payments once, as its net.
   ///
   /// In en, this message translates to:
@@ -6944,12 +6944,6 @@ abstract class AppLocalizations {
   /// **'Linked payments'**
   String get linkedGroupTitle;
 
-  /// Heading above the payments of a linked group.
-  ///
-  /// In en, this message translates to:
-  /// **'Payments'**
-  String get linkedPaymentsHeader;
-
   /// Note on the group screen while the group is only a suggestion.
   ///
   /// In en, this message translates to:
@@ -6979,6 +6973,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This group of payments is gone.'**
   String get linkedNotFoundMessage;
+
+  /// Small capital tag on a suggested group of linked payments: how many payments and over how many days. Shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked? · {count} payments · {days, plural, =1{1 day} other{{days} days}}'**
+  String linkedTagSuggested(int count, int days);
+
+  /// Small capital tag on a clubbed group of linked payments: how many payments and over how many days. Shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked · {count} payments · {days, plural, =1{1 day} other{{days} days}}'**
+  String linkedTagClubbed(int count, int days);
+
+  /// Net readout of linked payments when more came in than went out.
+  ///
+  /// In en, this message translates to:
+  /// **'Net {amount} received'**
+  String linkedNetReceived(String amount);
+
+  /// Net readout of linked payments when more went out than came in.
+  ///
+  /// In en, this message translates to:
+  /// **'Net {amount} paid'**
+  String linkedNetPaid(String amount);
+
+  /// Net readout of linked payments that cancel out; the amount is zero.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled {amount}'**
+  String linkedNetSettled(String amount);
+
+  /// Button that clubs the chosen payments of a suggested group; the number is how many are chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Club {count}'**
+  String linkedClubCount(int count);
+
+  /// Hint on the suggestion card when fewer than two payments are ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep at least 2 payments ticked to club them.'**
+  String get linkedPickTwo;
+
+  /// Button on a clubbed group that adds a nearby payment with the same person.
+  ///
+  /// In en, this message translates to:
+  /// **'Add payment'**
+  String get linkedAddPayment;
+
+  /// Title of the sheet that lists nearby payments with the same person.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a payment'**
+  String get linkedAddTitle;
+
+  /// Message in the add-payment sheet when there is nothing to add.
+  ///
+  /// In en, this message translates to:
+  /// **'No other payment with this person within 7 days.'**
+  String get linkedAddNone;
+
+  /// Spoken label of the button that takes one payment out of a clubbed group.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from group'**
+  String get linkedRemovePayment;
+
+  /// Spoken label of a payment in the add-payment sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this payment to the group'**
+  String get linkedAddSemantics;
+
+  /// Title of the card that suggests clubbing payments with one person.
+  ///
+  /// In en, this message translates to:
+  /// **'These look like one payment'**
+  String get linkedCardTitle;
+
+  /// Label before the net amount of a group of linked payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get linkedNet;
+
+  /// Heading above the payments of a linked group.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get linkedPaymentsHeader;
+
+  /// Row that opens the new-category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get categoryNew;
+
+  /// Settings: header of the categories the user made.
+  ///
+  /// In en, this message translates to:
+  /// **'Your categories'**
+  String get categoryYoursTitle;
+
+  /// Settings: no user categories yet.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet. Make one for something you spend on that is not listed.'**
+  String get categoryYoursEmpty;
+
+  /// Settings: header of the built-in categories.
+  ///
+  /// In en, this message translates to:
+  /// **'Built in'**
+  String get categoryBuiltInTitle;
+
+  /// Title of the sheet that makes a category.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get categoryEditorNewTitle;
+
+  /// Title of the sheet that changes a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit category'**
+  String get categoryEditorEditTitle;
+
+  /// Label of the category name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get categoryNameLabel;
+
+  /// Counter under the category name field.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max}'**
+  String categoryNameCounter(int count, int max);
+
+  /// Header of the icon choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get categoryIconTitle;
+
+  /// Header of the colour choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get categoryColourTitle;
+
+  /// Spoken label of one icon choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon {n}'**
+  String categoryIconOption(int n);
+
+  /// Spoken label of one colour choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour {n}'**
+  String categoryColourOption(int n);
+
+  /// Button that saves a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get categorySave;
+
+  /// Shown when the category name is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name.'**
+  String get categoryErrorEmpty;
+
+  /// Shown when the category name is too long.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 24 characters or fewer.'**
+  String get categoryErrorTooLong;
+
+  /// Shown when the category name is taken.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a category with that name.'**
+  String get categoryErrorDuplicate;
+
+  /// Tooltip of the edit button of a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String categoryEditTooltip(String name);
+
+  /// Title of the delete-category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String categoryDeleteTitle(String name);
+
+  /// Message of the delete-category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Its payments, rules and budget move to the category you pick.'**
+  String get categoryDeleteMessage;
+
+  /// Header of the choice of where deleted category payments go.
+  ///
+  /// In en, this message translates to:
+  /// **'Move them to'**
+  String get categoryMoveToTitle;
+
+  /// Button that deletes a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete category'**
+  String get categoryDeleteAction;
+
+  /// Tooltip of the delete button of a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String categoryDeleteTooltip(String name);
 }
 
 class _AppLocalizationsDelegate

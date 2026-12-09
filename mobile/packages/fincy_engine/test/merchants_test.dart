@@ -153,7 +153,7 @@ void main() {
 
   test('well-known brands carry an opaque ARGB brand colour', () {
     expect(dir.byId('swiggy')?.color, 0xFFFC8019);
-    expect(dir.byId('district_dining')?.color, isNull);
+    expect(dir.byId('district_dining')?.color, 0xFF6A2DD0);
     final root = jsonDecode(merchantsJson()) as Map<String, Object?>;
     expect(root['version'], 2);
   });

@@ -11,7 +11,8 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       // Only SDK construction and raw SDK calls (network); every decision they feed is in tested modules.
       // Process wiring only (signals, listen). All logic lives in src/bootstrap.ts.
-      exclude: ['src/server.ts', 'src/modules/billing/adapters/**'],
+      // src/cli/: process wiring for CLI scripts (argv, exit code). All logic lives in the modules they call.
+      exclude: ['src/server.ts', 'src/cli/**', 'src/modules/billing/adapters/**'],
       reporter: ['text', 'lcov'],
       thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 },
     },

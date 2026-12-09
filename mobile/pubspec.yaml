@@ -110,6 +110,7 @@ flutter:
     - assets/parser/merchants.json
     - assets/images/
     - assets/merchants/logos/
+    - assets/merchants/logos/full/
 
   # Geist ships as one static instance per weight, cut from the variable
   # font in docs/design/fincy-theme/fonts/ (see assets/fonts/OFL.txt).

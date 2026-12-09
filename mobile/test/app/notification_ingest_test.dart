@@ -53,7 +53,14 @@ void main() {
     final host = FakeHostApi(inbox: [])
       ..notificationAccess = true
       ..notificationQueue.add(_gpay('k1'));
-    await pumpApp(tester, engine, host: host, importOnOpen: true);
+    var now = DateTime.utc(2026, 12, 9, 6);
+    await pumpApp(
+      tester,
+      engine,
+      host: host,
+      importOnOpen: true,
+      clock: () => now,
+    );
     await _real(tester);
     expect(host.notificationQueue, isEmpty);
     expect(host.drainLimits, isNotEmpty);
@@ -69,6 +76,8 @@ void main() {
         postedAtMillis: DateTime.utc(2026, 12, 8, 6).millisecondsSinceEpoch,
       ),
     );
+    // Past the catch-up gap (#115): a resume reads again.
+    now = now.add(const Duration(minutes: 16));
     _resume(tester);
     await _real(tester);
     expect(host.notificationQueue, isEmpty);

@@ -18,6 +18,7 @@ Read the `docs/` folder before starting work. It holds the project context.
 | `docs/COMMON_FOOTSHOTS.md` | Before touching money, dates, parsing, dedup, privacy or Android background code |
 | `docs/REVIEW_CHECKLIST.md` | Before finishing a change or reviewing one |
 | `docs/TESTING_CHECKLIST.md` | When writing tests or verifying a change |
+| `docs/OPERATIONS.md` | Before an operator task on the backend (for example a comp Premium grant) |
 
 Check `docs/` for any other documents relevant to the task before making product or architecture decisions.
 

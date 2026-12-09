@@ -7,9 +7,14 @@ import '../../app/routes.dart';
 typedef PeriodRange = ({DateTime fromUtc, DateTime toUtc});
 
 /// The transactions list for [range] (#106): its IST days, spend only,
-/// optionally one [category]. [PeriodRange.toUtc] is exclusive, so the last
+/// optionally one [category] or one top-spends group. [PeriodRange.toUtc] is exclusive, so the last
 /// day shown is the one a minute before it.
-String periodListRoute(PeriodRange range, {String? category}) {
+String periodListRoute(
+  PeriodRange range, {
+  String? category,
+  String? merchantId,
+  String? payee,
+}) {
   final from = istNow(range.fromUtc);
   final to = istNow(range.toUtc.subtract(const Duration(minutes: 1)));
   return Routes.transactionsFiltered(
@@ -17,6 +22,8 @@ String periodListRoute(PeriodRange range, {String? category}) {
     to: DateTime.utc(to.year, to.month, to.day),
     category: category,
     spentOnly: true,
+    merchantId: merchantId,
+    payee: payee,
   );
 }
 

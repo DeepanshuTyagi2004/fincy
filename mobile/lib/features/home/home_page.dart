@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/catch_up.dart';
 import '../../app/clock.dart';
 import '../../app/format.dart';
 import '../../app/import_controller.dart';
@@ -15,6 +16,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../dev/debug_menu.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_refresh.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
@@ -279,11 +281,11 @@ class _HomePageState extends ConsumerState<HomePage> {
       locale,
     );
 
-    // While the ledger is not settled every total counts rows at their raw
-    // class: show "Reading your messages", never a number (#95).
+    // During the first read every total counts rows at their raw class: show
+    // "Reading your messages", never a number (#95). Later reads keep the
+    // settled snapshot (#115).
     final reading =
-        ref.watch(settledProvider).value != true ||
-        (summary != null && !summary.settled);
+        ref.watch(firstReadProvider) || (summary != null && !summary.settled);
     final totals = reading ? null : summary;
     final unsure = totals?.unsure ?? 0;
 
@@ -312,146 +314,151 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     final greeting = _greeting(context);
 
-    return CustomScrollView(
-      controller: _scroll,
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: Space.s16),
-                Entrance(index: 0, child: HomeHeader(greeting: greeting)),
-                if (entries.isNotEmpty &&
-                    ref.watch(smsPermissionGrantedProvider) == false &&
-                    ref.watch(platformProvider) == TargetPlatform.android) ...[
+    return FincyRefresh(
+      onRefresh: () => ref.read(catchUpProvider).pull(),
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        controller: _scroll,
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   const SizedBox(height: Space.s16),
-                  _NoticeBanner(
-                    icon: Icons.lock_outline,
-                    message: l10n.importPermissionTitle,
-                    actionLabel: l10n.homePermissionAction,
-                    actionKey: const ValueKey('permission-banner-action'),
-                    onAction: () => context.push('/onboarding/sms'),
-                  ),
-                ],
-                // A failed catch-up: the numbers are real but may be behind.
-                // Gone as soon as a run starts, so it never lingers.
-                if (ref.watch(importControllerProvider) is ImportFailed) ...[
-                  const SizedBox(height: Space.s16),
-                  _NoticeBanner(
-                    icon: Icons.sync_problem_outlined,
-                    message: l10n.homeImportFailedTitle,
-                    actionLabel: l10n.homeImportFailedAction,
-                    actionKey: const ValueKey('import-failed-banner-action'),
-                    onAction: () =>
-                        ref.read(importControllerProvider.notifier).start(),
-                  ),
-                ],
-                const SizedBox(height: Space.s24),
-                Entrance(
-                  index: 1,
-                  child: HeroCard(
-                    amount: totals == null
-                        ? null
-                        : (_received ? totals.income : totals.spend),
-                    reading: reading,
-                    onRetry: summaryFailed && !reading
-                        ? () => ref.invalidate(monthSummaryProvider)
-                        : null,
-                    label: _received
-                        ? l10n.heroReceivedLabel(month)
-                        : l10n.heroSpentLabel(month),
-                    pill: pill,
-                    note: unsure > 0 ? l10n.heroUnsure(unsure) : null,
-                    onNote: () => context.push(Routes.transactionsUnsure),
-                  ),
-                ),
-                const SizedBox(height: Space.s16),
-                Entrance(
-                  index: 2,
-                  child: _Actions(
-                    add: FincyButton(
-                      label: l10n.homeAdd,
-                      icon: Icons.add_rounded,
-                      kind: FincyButtonKind.secondary,
-                      onPressed: () => context.push(Routes.add),
+                  Entrance(index: 0, child: HomeHeader(greeting: greeting)),
+                  if (entries.isNotEmpty &&
+                      ref.watch(smsPermissionGrantedProvider) == false &&
+                      ref.watch(platformProvider) ==
+                          TargetPlatform.android) ...[
+                    const SizedBox(height: Space.s16),
+                    _NoticeBanner(
+                      icon: Icons.lock_outline,
+                      message: l10n.importPermissionTitle,
+                      actionLabel: l10n.homePermissionAction,
+                      actionKey: const ValueKey('permission-banner-action'),
+                      onAction: () => context.push('/onboarding/sms'),
                     ),
-                    swapLabel: _received
-                        ? l10n.heroSwapToSpent
-                        : l10n.heroSwapToReceived,
-                    onSwap: () => setState(() => _received = !_received),
-                    split: FincyButton(
-                      label: l10n.homeSplit,
-                      icon: Icons.call_split_rounded,
-                      kind: FincyButtonKind.secondary,
-                      onPressed: () => context.push(Routes.splitNew),
+                  ],
+                  // A failed catch-up: the numbers are real but may be behind.
+                  // Gone as soon as a run starts, so it never lingers.
+                  if (ref.watch(importControllerProvider) is ImportFailed) ...[
+                    const SizedBox(height: Space.s16),
+                    _NoticeBanner(
+                      icon: Icons.sync_problem_outlined,
+                      message: l10n.homeImportFailedTitle,
+                      actionLabel: l10n.homeImportFailedAction,
+                      actionKey: const ValueKey('import-failed-banner-action'),
+                      onAction: () =>
+                          ref.read(importControllerProvider.notifier).start(),
+                    ),
+                  ],
+                  const SizedBox(height: Space.s24),
+                  Entrance(
+                    index: 1,
+                    child: HeroCard(
+                      amount: totals == null
+                          ? null
+                          : (_received ? totals.income : totals.spend),
+                      reading: reading,
+                      onRetry: summaryFailed && !reading
+                          ? () => ref.invalidate(monthSummaryProvider)
+                          : null,
+                      label: _received
+                          ? l10n.heroReceivedLabel(month)
+                          : l10n.heroSpentLabel(month),
+                      pill: pill,
+                      note: unsure > 0 ? l10n.heroUnsure(unsure) : null,
+                      onNote: () => context.push(Routes.transactionsUnsure),
                     ),
                   ),
-                ),
-                const SizedBox(height: Space.s24),
-                Entrance(
-                  index: 3,
-                  child: RipplePulse(
-                    step: RippleStep.calendar,
-                    builder: (context, lit) => AnimatedContainer(
-                      duration: FincyDurations.m,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(Radii.card),
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.accent.withValues(
-                              alpha: lit ? RippleTokens.glowAlpha : 0,
+                  const SizedBox(height: Space.s16),
+                  Entrance(
+                    index: 2,
+                    child: _Actions(
+                      add: FincyButton(
+                        label: l10n.homeAdd,
+                        icon: Icons.add_rounded,
+                        kind: FincyButtonKind.secondary,
+                        onPressed: () => context.push(Routes.add),
+                      ),
+                      swapLabel: _received
+                          ? l10n.heroSwapToSpent
+                          : l10n.heroSwapToReceived,
+                      onSwap: () => setState(() => _received = !_received),
+                      split: FincyButton(
+                        label: l10n.homeSplit,
+                        icon: Icons.call_split_rounded,
+                        kind: FincyButtonKind.secondary,
+                        onPressed: () => context.push(Routes.splitNew),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: Space.s24),
+                  Entrance(
+                    index: 3,
+                    child: RipplePulse(
+                      step: RippleStep.calendar,
+                      builder: (context, lit) => AnimatedContainer(
+                        duration: FincyDurations.m,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(Radii.card),
+                          boxShadow: [
+                            BoxShadow(
+                              color: colors.accent.withValues(
+                                alpha: lit ? RippleTokens.glowAlpha : 0,
+                              ),
+                              blurRadius: RippleTokens.glowBlur,
                             ),
-                            blurRadius: RippleTokens.glowBlur,
-                          ),
-                        ],
-                      ),
-                      child: _calendar(context, reading),
-                    ),
-                  ),
-                ),
-                const LinkSuggestionSection(
-                  padding: EdgeInsets.only(top: Space.s24),
-                ),
-                const SizedBox(height: Space.s24),
-                Entrance(
-                  index: 4,
-                  // As tall with or without "See all", so the empty panel
-                  // keeps the list's spacing under the title.
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: Space.minTarget,
-                    ),
-                    child: Center(
-                      child: SectionHeader(
-                        title: l10n.recentTitle,
-                        actionLabel: entries.isEmpty ? null : l10n.homeSeeAll,
-                        onAction: entries.isEmpty
-                            ? null
-                            : () => context.push(Routes.transactions),
+                          ],
+                        ),
+                        child: _calendar(context, reading),
                       ),
                     ),
                   ),
-                ),
-              ],
+                  const LinkSuggestionSection(
+                    padding: EdgeInsets.only(top: Space.s24),
+                  ),
+                  const SizedBox(height: Space.s24),
+                  Entrance(
+                    index: 4,
+                    // As tall with or without "See all", so the empty panel
+                    // keeps the list's spacing under the title.
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: Space.minTarget,
+                      ),
+                      child: Center(
+                        child: SectionHeader(
+                          title: l10n.recentTitle,
+                          actionLabel: entries.isEmpty ? null : l10n.homeSeeAll,
+                          onAction: entries.isEmpty
+                              ? null
+                              : () => context.push(Routes.transactions),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-          sliver: entries.isEmpty
-              ? SliverToBoxAdapter(child: _emptyRecent(context))
-              : RecentList(
-                  entries: withoutClubbedMembers(
-                    entries,
-                  ).take(RecentList.count).toList(),
-                  now: now,
-                  linked: linkedCounts(entries),
-                ),
-        ),
-        SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),
-      ],
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+            sliver: entries.isEmpty
+                ? SliverToBoxAdapter(child: _emptyRecent(context))
+                : RecentList(
+                    entries: withoutClubbedMembers(
+                      entries,
+                    ).take(RecentList.count).toList(),
+                    now: now,
+                    linked: linkedCounts(entries),
+                  ),
+          ),
+          SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),
+        ],
+      ),
     );
   }
 }

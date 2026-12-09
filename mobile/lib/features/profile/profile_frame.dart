@@ -17,6 +17,7 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/orb.dart';
+import '../../widgets/fincy_refresh.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import 'profile_providers.dart';
@@ -31,6 +32,7 @@ class ProfileFrame extends StatelessWidget {
     this.state,
     this.action,
     this.bottom,
+    this.onRefresh,
   });
 
   /// A frame whose whole body is one state (loading or error).
@@ -40,7 +42,8 @@ class ProfileFrame extends StatelessWidget {
     required this.state,
   }) : children = const [],
        action = null,
-       bottom = null;
+       bottom = null,
+       onRefresh = null;
 
   final String title;
   final List<Widget> children;
@@ -50,6 +53,9 @@ class ProfileFrame extends StatelessWidget {
   /// Pinned under the scrolling body (the page's main action), above the
   /// gesture bar and the keyboard.
   final Widget? bottom;
+
+  /// Pull to refresh on the body (#115), for a top-level screen.
+  final RefreshCallback? onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -92,16 +98,21 @@ class ProfileFrame extends StatelessWidget {
           Expanded(
             child:
                 state ??
-                ListView(
-                  padding: EdgeInsets.fromLTRB(
-                    Space.screen,
-                    Space.s8,
-                    Space.screen,
-                    bottom == null
-                        ? FincyContentInset.of(context) + Space.s24
-                        : Space.s16,
+                _refreshable(
+                  ListView(
+                    physics: onRefresh == null
+                        ? null
+                        : const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      Space.screen,
+                      Space.s8,
+                      Space.screen,
+                      bottom == null
+                          ? FincyContentInset.of(context) + Space.s24
+                          : Space.s16,
+                    ),
+                    children: children,
                   ),
-                  children: children,
                 ),
           ),
           if (bottom != null)
@@ -119,6 +130,13 @@ class ProfileFrame extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Widget _refreshable(Widget body) {
+    final onRefresh = this.onRefresh;
+    return onRefresh == null
+        ? body
+        : FincyRefresh(onRefresh: onRefresh, child: body);
   }
 }
 
@@ -396,12 +414,12 @@ Widget asyncFrame<T>(
 }
 
 /// What stands in for on-device figures that cannot show yet, or null when
-/// they can: the ledger is loaded and no message read is running. Never waits
-/// for the backend.
+/// they can: the ledger is loaded and it is not the first read (#95; later
+/// reads keep the settled snapshot, #115). Never waits for the backend.
 Widget? onDeviceWait(BuildContext context, WidgetRef ref) {
   final l10n = AppLocalizations.of(context);
   final ledger = ref.watch(ledgerProvider);
-  final settled = ref.watch(settledProvider).value ?? false;
+  final firstRead = ref.watch(firstReadProvider);
   if (ledger.hasError) {
     return ErrorState(
       title: l10n.profileLoadErrorTitle,
@@ -410,7 +428,7 @@ Widget? onDeviceWait(BuildContext context, WidgetRef ref) {
       onAction: () => ref.invalidate(ledgerProvider),
     );
   }
-  return settled && ledger.hasValue ? null : const ReadingState();
+  return !firstRead && ledger.hasValue ? null : const ReadingState();
 }
 
 /// Runs [action]; on failure shows a short message and returns false. The

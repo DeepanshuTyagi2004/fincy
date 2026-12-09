@@ -8,6 +8,8 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "dotenvx run -f .env.production -- node dist/server.js",
     "typecheck": "tsc --noEmit",
+    "comp:grant": "dotenvx run -q -f .env -- tsx src/cli/comp.ts grant",
+    "comp:revoke": "dotenvx run -q -f .env -- tsx src/cli/comp.ts revoke",
     "test": "vitest run --coverage"
   },
   "engines": {

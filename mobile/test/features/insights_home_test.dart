@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/entries.dart' show entry, ledgerOf;
 import '../support/profile_harness.dart' show containerOf;
 import '../support/shell_harness.dart';
 
@@ -111,6 +112,7 @@ Future<void> _open(
     tester,
     engine,
     initialLocation: '/insights',
+    reducedMotion: true,
     now: now,
     overrides: [
       compareProvider.overrideWith(
@@ -202,13 +204,15 @@ void main() {
     await _open(
       tester,
       top: [
+        // Meru has no full-colour logo, so the tile keeps the brand colour
+        // (a full logo may override it, #114).
         _top(
-          'swiggy@icici',
+          'meru@icici',
           125000,
           3,
           9,
-          merchant: 'Swiggy',
-          merchantId: 'swiggy',
+          merchant: 'Meru',
+          merchantId: 'meru',
           merchantColor: 0xFFFC8019,
         ),
       ],
@@ -263,6 +267,81 @@ void main() {
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(find.byType(TransactionsPage), findsOneWidget);
+  });
+
+  shellTest('top spend with 2 payments opens only those 2', (tester) async {
+    final dec = DateTime.utc(2026, 12, 3, 10);
+    await _open(
+      tester,
+      top: [
+        _top('Blinkit', 30000, 2, 11, merchant: 'Blinkit', merchantId: 'b'),
+      ],
+      overrides: [
+        ledgerOf([
+          entry(
+            id: 10,
+            paise: 10000,
+            at: dec,
+            merchantId: 'b',
+            merchantName: 'Blinkit',
+          ),
+          entry(
+            id: 11,
+            paise: 20000,
+            at: dec,
+            merchantId: 'b',
+            merchantName: 'Blinkit',
+          ),
+          entry(id: 12, paise: 5000, at: dec, counterparty: 'Ramesh'),
+          // Before the month Top spends covers.
+          entry(
+            id: 13,
+            paise: 7000,
+            at: DateTime.utc(2026, 11, 20),
+            merchantId: 'b',
+            merchantName: 'Blinkit',
+          ),
+        ]),
+      ],
+    );
+    final row = find.byKey(const ValueKey('top-spend-11'));
+    await _see(tester, row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    Finder txn(int id) => find.byKey(ValueKey('txn-row-$id'));
+    expect(txn(10), findsOneWidget);
+    expect(txn(11), findsOneWidget);
+    expect(txn(12), findsNothing);
+    expect(txn(13), findsNothing);
+    expect(find.text('Spent at Blinkit 1-9 Dec'), findsOneWidget);
+    expect(find.textContaining('300'), findsWidgets);
+    final chip = find.byKey(const ValueKey('transactions-linked-chip'));
+    expect(find.text('Blinkit · Dec'), findsOneWidget);
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    expect(txn(12), findsOneWidget);
+  });
+
+  shellTest('top spend by payee opens only that payee', (tester) async {
+    final dec = DateTime.utc(2026, 12, 3, 10);
+    await _open(
+      tester,
+      top: [_top('Ramesh', 15000, 2, 21)],
+      overrides: [
+        ledgerOf([
+          entry(id: 20, paise: 10000, at: dec, counterparty: 'Ramesh'),
+          entry(id: 21, paise: 5000, at: dec, counterparty: 'ramesh '),
+          entry(id: 22, paise: 5000, at: dec, counterparty: 'Suresh'),
+        ]),
+      ],
+    );
+    final row = find.byKey(const ValueKey('top-spend-21'));
+    await _see(tester, row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('txn-row-20')), findsOneWidget);
+    expect(find.byKey(const ValueKey('txn-row-21')), findsOneWidget);
+    expect(find.byKey(const ValueKey('txn-row-22')), findsNothing);
   });
 
   shellTest('top spends: empty month says why', (tester) async {

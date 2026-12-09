@@ -1,0 +1,405 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:fincy/app/app.dart';
+import 'package:fincy/app/auth/auth_state.dart';
+import 'package:fincy/app/catch_up.dart';
+import 'package:fincy/app/gmail/gmail_state.dart';
+import 'package:fincy/app/import_controller.dart';
+import 'package:fincy/app/notification_ingest.dart';
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/theme/read_glow_tokens.dart';
+import 'package:fincy/platform/contract.g.dart';
+import 'package:fincy/widgets/read_glow.dart';
+import 'package:fincy_engine/fincy_engine.dart' show FincyEngine;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_host_api.dart';
+import '../support/memory_key_store.dart';
+import '../support/shell_harness.dart';
+import '../support/splits_app.dart';
+import '../support/splits_harness.dart';
+
+/// Catch-up on open and resume at most every 15 minutes, pull to refresh at
+/// once, and the progress glow while any read runs (#115).
+final _start = DateTime.utc(2026, 12, 9, 6);
+
+Future<void> _real(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 150)),
+  );
+  await tester.pump(const Duration(seconds: 1));
+}
+
+void _resume(WidgetTester tester) {
+  for (final s in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.paused,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(s);
+  }
+}
+
+/// Pulls the screen's list down far enough to refresh.
+Future<void> _pull(WidgetTester tester) async {
+  await tester.fling(
+    find.byType(RefreshIndicator).first,
+    const Offset(0, 400),
+    1000,
+  );
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+}
+
+ProviderContainer _container(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(FincyApp)));
+
+/// A store that says the last catch-up began at [at].
+MemoryKeyStore _lastRunAt(DateTime at) => MemoryKeyStore()
+  ..values['catch_up_last_run'] = utf8.encode('${at.millisecondsSinceEpoch}');
+
+class _Rig {
+  _Rig(this.engine, this.host, this.keys);
+
+  final FincyEngine engine;
+  final FakeHostApi host;
+  final MemoryKeyStore keys;
+  DateTime now = _start;
+}
+
+Future<_Rig> _open(
+  WidgetTester tester, {
+  MemoryKeyStore? keys,
+  FincyEngine? engine,
+  AuthState auth = const Ready(),
+}) async {
+  final rig = _Rig(
+    engine ?? await openEngine(tester),
+    FakeHostApi(inbox: sampleInbox()),
+    keys ?? MemoryKeyStore(),
+  );
+  await pumpApp(
+    tester,
+    rig.engine,
+    host: rig.host,
+    keys: rig.keys,
+    smsGranted: null,
+    importOnOpen: true,
+    settle: false,
+    clock: () => rig.now,
+    overrides: [initialAuthStateProvider.overrideWithValue(auth)],
+  );
+  await _real(tester);
+  return rig;
+}
+
+void main() {
+  group('debounce', () {
+    shellTest('a resume at 5 minutes reads nothing, at 16 minutes reads', (
+      tester,
+    ) async {
+      final rig = await _open(tester);
+      final opened = rig.host.pageCalls;
+      expect(opened, greaterThan(0), reason: 'the first open reads');
+
+      rig.now = _start.add(const Duration(minutes: 5));
+      _resume(tester);
+      await _real(tester);
+      expect(rig.host.pageCalls, opened);
+
+      rig.now = _start.add(const Duration(minutes: 16));
+      _resume(tester);
+      await _real(tester);
+      expect(rig.host.pageCalls, greaterThan(opened));
+    });
+
+    shellTest('a resume inside the gap still re-checks the permission', (
+      tester,
+    ) async {
+      final rig = await _open(tester);
+      rig.host.permission = SmsPermissionStateMsg.denied;
+      rig.now = _start.add(const Duration(minutes: 1));
+      _resume(tester);
+      await _real(tester);
+      expect(
+        _container(tester).read(importControllerProvider),
+        isA<ImportPermissionMissing>(),
+      );
+
+      // Granted in Android's settings: the import starts at once.
+      final before = rig.host.pageCalls;
+      rig.host.permission = SmsPermissionStateMsg.granted;
+      rig.now = _start.add(const Duration(minutes: 2));
+      _resume(tester);
+      await _real(tester);
+      expect(rig.host.pageCalls, greaterThan(before));
+    });
+
+    shellTest('a cold start inside the gap reads nothing', (tester) async {
+      final engine = await openEngine(tester);
+      final first = await _open(tester, engine: engine);
+      expect(first.host.pageCalls, greaterThan(0));
+      await tester.pumpWidget(const SizedBox());
+
+      final again = await _open(
+        tester,
+        engine: engine,
+        keys: _lastRunAt(_start.subtract(const Duration(minutes: 5))),
+      );
+      expect(again.host.pageCalls, 0);
+      expect(
+        _container(tester).read(importControllerProvider),
+        isA<ImportDone>(),
+        reason: 'Home does not wait on a read that is not coming',
+      );
+    });
+
+    shellTest('a cold start inside the gap finishes an unfinished backfill', (
+      tester,
+    ) async {
+      final rig = await _open(
+        tester,
+        keys: _lastRunAt(_start.subtract(const Duration(minutes: 5))),
+      );
+      expect(rig.host.pageCalls, greaterThan(0));
+    });
+
+    shellTest('a cold start after the gap reads', (tester) async {
+      final rig = await _open(
+        tester,
+        keys: _lastRunAt(_start.subtract(const Duration(minutes: 20))),
+      );
+      expect(rig.host.pageCalls, greaterThan(0));
+    });
+
+    shellTest('becoming ready reads at once; an unlock waits for the gap', (
+      tester,
+    ) async {
+      final rig = await _open(
+        tester,
+        auth: const SignedOut(),
+        keys: _lastRunAt(_start.subtract(const Duration(minutes: 1))),
+      );
+      expect(rig.host.pageCalls, 0);
+      final auth = _container(tester).read(authStateProvider.notifier);
+
+      auth.ready();
+      await _real(tester);
+      final signedIn = rig.host.pageCalls;
+      expect(signedIn, greaterThan(0));
+
+      auth
+        ..lock()
+        ..ready();
+      await _real(tester);
+      expect(rig.host.pageCalls, signedIn);
+    });
+  });
+
+  group('pull to refresh', () {
+    shellTest('starts a read inside the gap and ends when it settles', (
+      tester,
+    ) async {
+      final rig = await _open(tester);
+      final before = rig.host.pageCalls;
+      rig.now = _start.add(const Duration(minutes: 1));
+
+      await _pull(tester);
+      await _real(tester);
+      expect(rig.host.pageCalls, greaterThan(before));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(RefreshProgressIndicator), findsNothing);
+    });
+
+    shellTest('one pull at a time', (tester) async {
+      await _open(tester);
+      final catchUp = _container(tester).read(catchUpProvider);
+      expect(identical(catchUp.pull(), catchUp.pull()), isTrue);
+      await _real(tester);
+    });
+
+    shellTest('a read that does not settle ends the spinner at the cap', (
+      tester,
+    ) async {
+      final settled = StreamController<bool>();
+      addTearDown(settled.close);
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        settle: false,
+        overrides: [settledProvider.overrideWith((ref) => settled.stream)],
+      );
+      settled.add(false);
+      final done = _container(tester).read(catchUpProvider).pull();
+      var ended = false;
+      unawaited(done.then((_) => ended = true));
+      await _real(tester);
+      expect(ended, isFalse);
+      await tester.pump(pullRefreshCap);
+      expect(ended, isTrue);
+    });
+
+    for (final path in [
+      '/home',
+      '/insights',
+      '/budgets',
+      '/transactions',
+      '/calendar',
+      '/profile',
+    ]) {
+      shellTest('$path can be pulled at 320 dp and text 2.0', (tester) async {
+        final engine = await openEngine(tester, messages: sampleMessages);
+        await pumpApp(
+          tester,
+          engine,
+          initialLocation: path,
+          size: const Size(320, 568),
+          textScale: 2,
+          reducedMotion: true,
+          settle: false,
+        );
+        await _real(tester);
+        await _real(tester);
+        expect(find.byType(RefreshIndicator), findsWidgets);
+        expect(tester.takeException(), isNull);
+        await _pull(tester);
+        await _real(tester);
+        await tester.pump(pullRefreshCap);
+        expect(find.byType(RefreshProgressIndicator), findsNothing);
+      });
+    }
+  });
+
+  shellTest('/splits can be pulled at 320 dp and text 2.0', (tester) async {
+    await openSplits(
+      tester,
+      splitsApi(),
+      size: const Size(320, 568),
+      textScale: 2,
+    );
+    expect(find.byType(RefreshIndicator), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await _pull(tester);
+    await _real(tester);
+    await tester.pump(pullRefreshCap);
+    expect(find.byType(RefreshProgressIndicator), findsNothing);
+  });
+
+  group('progress glow', () {
+    Future<ProviderContainer> app(
+      WidgetTester tester, {
+      StreamController<bool>? settled,
+      Size size = const Size(390, 844),
+      double textScale = 1,
+    }) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        settle: false,
+        size: size,
+        textScale: textScale,
+        overrides: [
+          if (settled != null)
+            settledProvider.overrideWith((ref) => settled.stream),
+        ],
+      );
+      return _container(tester);
+    }
+
+    double opacity(WidgetTester tester) => tester
+        .widget<AnimatedOpacity>(
+          find.descendant(
+            of: find.byType(ReadGlow),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        )
+        .opacity;
+
+    Future<void> wait(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump(ReadGlowTokens.showDelay);
+      await tester.pump(ReadGlowTokens.fade);
+    }
+
+    shellTest('shows while the ledger is not settled, hides after', (
+      tester,
+    ) async {
+      final settled = StreamController<bool>();
+      addTearDown(settled.close);
+      await app(tester, settled: settled);
+      settled.add(false);
+      await wait(tester);
+      expect(opacity(tester), 1);
+      final glow = tester.getTopLeft(find.byType(ReadGlow));
+      expect(glow.dy, 59, reason: 'just under the status bar');
+
+      settled.add(true);
+      await wait(tester);
+      expect(opacity(tester), 0);
+    });
+
+    shellTest('shows during a Gmail sync', (tester) async {
+      final c = await app(tester);
+      c.read(gmailStateProvider.notifier).set(const Syncing('a@b.in', null, 3));
+      await wait(tester);
+      expect(opacity(tester), 1);
+      c.read(gmailStateProvider.notifier).set(const NotLinked());
+      await wait(tester);
+      expect(opacity(tester), 0);
+    });
+
+    shellTest('shows during the notification drain', (tester) async {
+      final c = await app(tester);
+      c.read(notificationDrainProvider.notifier).set(true);
+      await wait(tester);
+      expect(opacity(tester), 1);
+      c.read(notificationDrainProvider.notifier).set(false);
+      await wait(tester);
+      expect(opacity(tester), 0);
+    });
+
+    shellTest('shows during an SMS import', (tester) async {
+      final engine = await openEngine(tester);
+      final hold = Completer<void>();
+      final host = FakeHostApi(inbox: sampleInbox())..hold = hold.future;
+      await pumpApp(tester, engine, host: host, settle: false);
+      unawaited(
+        _container(tester).read(importControllerProvider.notifier).start(),
+      );
+      await _real(tester);
+      await wait(tester);
+      expect(opacity(tester), 1);
+
+      hold.complete();
+      await _real(tester);
+      await _real(tester);
+      await wait(tester);
+      expect(
+        _container(tester).read(importControllerProvider),
+        isA<ImportDone>(),
+      );
+      expect(opacity(tester), 0);
+    });
+
+    shellTest('fits 320 dp at text 2.0', (tester) async {
+      final settled = StreamController<bool>();
+      addTearDown(settled.close);
+      await app(
+        tester,
+        settled: settled,
+        size: const Size(320, 568),
+        textScale: 2,
+      );
+      settled.add(false);
+      await wait(tester);
+      expect(opacity(tester), 1);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

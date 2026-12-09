@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
+import '../../app/merchant_logo.dart' show FullLogo;
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
@@ -29,7 +30,9 @@ class TransactionRow extends StatelessWidget {
     required this.entry,
     required this.now,
     this.bundledLogos,
+    this.fullLogos,
     this.linkedCount,
+    this.compactDate = false,
   });
 
   final LedgerEntry entry;
@@ -38,8 +41,42 @@ class TransactionRow extends StatelessWidget {
   /// Merchants with a bundled logo, when a test supplies its own.
   final Set<String>? bundledLogos;
 
+  /// Merchants with an original full-colour logo, when a test supplies its own.
+  final Map<String, FullLogo>? fullLogos;
+
   /// How many payments the entry's clubbed group holds (`linkedCounts`).
   final int? linkedCount;
+
+  /// For a row that shares its width with a button (the clubbed group page):
+  /// the date drops the year when it is the current one and sits on its own
+  /// line under the payee, so a narrow column never cuts it.
+  final bool compactDate;
+
+  Widget _withDate(BuildContext context, Widget row, String when) {
+    if (!compactDate) return row;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        row,
+        Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: TxnTokens.tile + TxnTokens.tileGap,
+            bottom: Space.s8,
+          ),
+          child: ExcludeSemantics(
+            child: Text(
+              when,
+              key: const ValueKey('txn-row-date'),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall!.copyWith(color: context.fincyColors.text2),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +88,8 @@ class TransactionRow extends StatelessWidget {
     final today = formatIstDate(entry.occurredAt) == formatIstDate(now);
     final when = today
         ? formatIstTime(entry.occurredAt)
+        : compactDate
+        ? formatIstDateShort(entry.occurredAt, now)
         : formatIstDate(entry.occurredAt);
     final payee = entry.payeeLabelText(l10n);
     final type = entry.typeLabel(l10n, linkedCount: linkedCount);
@@ -91,59 +130,68 @@ class TransactionRow extends StatelessWidget {
               minHeight: TxnTokens.rowMinHeight,
             ),
             child: LayoutBuilder(
-              builder: (context, box) => Row(
-                children: [
-                  ExcludeSemantics(
-                    child: TxnTile(entry: entry, bundledLogos: bundledLogos),
-                  ),
-                  const SizedBox(width: TxnTokens.tileGap),
-                  Expanded(
-                    child: ExcludeSemantics(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            payee,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.titleMedium,
-                          ),
-                          const SizedBox(height: Space.s4),
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: type,
-                                  style: TextStyle(
-                                    color: tone,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                TextSpan(text: ' ${l10n.txnRowWhen(when)}'),
-                              ],
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.bodySmall!.copyWith(
-                              color: colors.text2,
-                            ),
-                          ),
-                          if (entry.groupStatus == GroupStatus.suggested) ...[
-                            const SizedBox(height: Space.s4),
-                            _LinkedChip(groupId: entry.groupId!),
-                          ],
-                        ],
+              builder: (context, box) => _withDate(
+                context,
+                Row(
+                  children: [
+                    ExcludeSemantics(
+                      child: TxnTile(
+                        entry: entry,
+                        bundledLogos: bundledLogos,
+                        fullLogos: fullLogos,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: Space.s12),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: box.maxWidth * Sizes.rowTrailingShare,
+                    const SizedBox(width: TxnTokens.tileGap),
+                    Expanded(
+                      child: ExcludeSemantics(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              payee,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.titleMedium,
+                            ),
+                            const SizedBox(height: Space.s4),
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: type,
+                                    style: TextStyle(
+                                      color: tone,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  if (!compactDate)
+                                    TextSpan(text: ' ${l10n.txnRowWhen(when)}'),
+                                ],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall!.copyWith(
+                                color: colors.text2,
+                              ),
+                            ),
+                            if (entry.groupStatus == GroupStatus.suggested) ...[
+                              const SizedBox(height: Space.s4),
+                              _LinkedChip(groupId: entry.groupId!),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
-                    child: amount,
-                  ),
-                ],
+                    const SizedBox(width: Space.s12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: box.maxWidth * Sizes.rowTrailingShare,
+                      ),
+                      child: amount,
+                    ),
+                  ],
+                ),
+                when,
               ),
             ),
           ),

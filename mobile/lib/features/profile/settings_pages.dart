@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/auth/entitlement.dart';
-import '../../app/categories.dart';
 import '../../app/import_controller.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/notification_ingest.dart';
@@ -22,6 +21,7 @@ import '../../widgets/pill.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
 import '../splits/url_opener.dart';
+import 'categories_section.dart';
 import 'email_section.dart';
 import 'profile_frame.dart';
 import 'settings_extra_pages.dart';
@@ -308,7 +308,7 @@ class SettingsSectionPage extends ConsumerWidget {
     return switch (section) {
       SettingsSections.notifications => const NotificationsSection(),
       SettingsSections.privacy => const _PrivacySection(),
-      SettingsSections.categories => const _CategoriesSection(),
+      SettingsSections.categories => const CategoriesSection(),
       SettingsSections.plan => const _PlanSection(),
       SettingsSections.statementImport => const ImportSection(),
       SettingsSections.export => const ExportSection(),
@@ -369,36 +369,6 @@ class _PrivacySection extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _CategoriesSection extends StatelessWidget {
-  const _CategoriesSection();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return ProfileFrame(
-      title: l10n.settingsCategories,
-      children: [
-        RowGroup(
-          rows: [
-            for (final key in kCategories)
-              ListRow(title: categoryLabel(AppLocalizations.of(context), key)),
-          ],
-        ),
-        RowGroup(
-          rows: [
-            navRow(
-              context,
-              icon: Icons.tag,
-              title: l10n.rulesTitle,
-              route: Routes.rules,
-            ),
-          ],
-        ),
-      ],
     );
   }
 }
@@ -777,7 +747,8 @@ class _DeleteSectionState extends ConsumerState<_DeleteSection> {
       );
     }
     final entitlement = ref.watch(entitlementProvider);
-    final subscribed = entitlement.premium && entitlement.source != 'referral';
+    // Only a store purchase renews; referral and comp (support grant) Premium have nothing to cancel.
+    final subscribed = entitlement.premium && entitlement.source == 'store';
     final ios = ref.watch(platformProvider) == TargetPlatform.iOS;
     final text = Theme.of(context).textTheme;
     return _ConfirmScreen(

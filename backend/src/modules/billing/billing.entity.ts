@@ -85,3 +85,23 @@ export const EntitlementEventSchema = defineEntity({
     at: p.datetime().onCreate(() => new Date()),
   },
 });
+
+/**
+ * Complimentary Premium granted by support from the CLI (DECISIONS #113), never by the app.
+ * `ends_at` null means open-ended. Revoking sets `revoked_at`; the row stays while the account
+ * lives. Feature checks read `entitlements` (source `comp`), not this table.
+ */
+export const CompGrantSchema = defineEntity({
+  name: 'CompGrant',
+  tableName: 'comp_grants',
+  extends: BaseSchema,
+  indexes: [{ properties: ['user'] }],
+  properties: {
+    user: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
+    grantedBy: p.string(),
+    reason: p.string().length(500),
+    startsAt: p.datetime(),
+    endsAt: p.datetime().nullable(),
+    revokedAt: p.datetime().nullable(),
+  },
+});

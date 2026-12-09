@@ -1417,6 +1417,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String transactionsSummaryAt(String name, String range) {
+    return 'Spent at $name $range';
+  }
+
+  @override
   String transactionsMonthIn(String amount) {
     return '$amount in';
   }
@@ -1790,6 +1795,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stateReadingTitle => 'Reading your messages';
+
+  @override
+  String get readGlowUpdating => 'Updating';
 
   @override
   String get stateReadingMessage =>
@@ -4176,12 +4184,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkedChip => 'Linked?';
 
   @override
-  String get linkedCardTitle => 'These look like one payment';
-
-  @override
-  String get linkedNet => 'Net';
-
-  @override
   String get linkedClub => 'Club';
 
   @override
@@ -4204,9 +4206,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkedGroupTitle => 'Linked payments';
 
   @override
-  String get linkedPaymentsHeader => 'Payments';
-
-  @override
   String get linkedSuggestedNote => 'Counted on their own until you decide.';
 
   @override
@@ -4220,4 +4219,155 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkedNotFoundMessage => 'This group of payments is gone.';
+
+  @override
+  String linkedTagSuggested(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Linked? · $count payments · $_temp0';
+  }
+
+  @override
+  String linkedTagClubbed(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Linked · $count payments · $_temp0';
+  }
+
+  @override
+  String linkedNetReceived(String amount) {
+    return 'Net $amount received';
+  }
+
+  @override
+  String linkedNetPaid(String amount) {
+    return 'Net $amount paid';
+  }
+
+  @override
+  String linkedNetSettled(String amount) {
+    return 'Settled $amount';
+  }
+
+  @override
+  String linkedClubCount(int count) {
+    return 'Club $count';
+  }
+
+  @override
+  String get linkedPickTwo => 'Keep at least 2 payments ticked to club them.';
+
+  @override
+  String get linkedAddPayment => 'Add payment';
+
+  @override
+  String get linkedAddTitle => 'Add a payment';
+
+  @override
+  String get linkedAddNone =>
+      'No other payment with this person within 7 days.';
+
+  @override
+  String get linkedRemovePayment => 'Remove from group';
+
+  @override
+  String get linkedAddSemantics => 'Add this payment to the group';
+
+  @override
+  String get linkedCardTitle => 'These look like one payment';
+
+  @override
+  String get linkedNet => 'Net';
+
+  @override
+  String get linkedPaymentsHeader => 'Payments';
+
+  @override
+  String get categoryNew => 'New category';
+
+  @override
+  String get categoryYoursTitle => 'Your categories';
+
+  @override
+  String get categoryYoursEmpty =>
+      'None yet. Make one for something you spend on that is not listed.';
+
+  @override
+  String get categoryBuiltInTitle => 'Built in';
+
+  @override
+  String get categoryEditorNewTitle => 'New category';
+
+  @override
+  String get categoryEditorEditTitle => 'Edit category';
+
+  @override
+  String get categoryNameLabel => 'Name';
+
+  @override
+  String categoryNameCounter(int count, int max) {
+    return '$count of $max';
+  }
+
+  @override
+  String get categoryIconTitle => 'Icon';
+
+  @override
+  String get categoryColourTitle => 'Colour';
+
+  @override
+  String categoryIconOption(int n) {
+    return 'Icon $n';
+  }
+
+  @override
+  String categoryColourOption(int n) {
+    return 'Colour $n';
+  }
+
+  @override
+  String get categorySave => 'Save';
+
+  @override
+  String get categoryErrorEmpty => 'Give it a name.';
+
+  @override
+  String get categoryErrorTooLong => 'Use 24 characters or fewer.';
+
+  @override
+  String get categoryErrorDuplicate =>
+      'You already have a category with that name.';
+
+  @override
+  String categoryEditTooltip(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String categoryDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get categoryDeleteMessage =>
+      'Its payments, rules and budget move to the category you pick.';
+
+  @override
+  String get categoryMoveToTitle => 'Move them to';
+
+  @override
+  String get categoryDeleteAction => 'Delete category';
+
+  @override
+  String categoryDeleteTooltip(String name) {
+    return 'Delete $name';
+  }
 }

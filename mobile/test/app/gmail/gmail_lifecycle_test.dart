@@ -34,6 +34,7 @@ void main() {
   ) async {
     final gmail = FakeGmail();
     final engine = await openEngine(tester);
+    var now = DateTime.utc(2026, 12, 9, 6);
     await pumpApp(
       tester,
       engine,
@@ -41,6 +42,7 @@ void main() {
       importOnOpen: true,
       settle: false,
       smsGranted: false,
+      clock: () => now,
       overrides: [
         gmailAuthorizerProvider.overrideWithValue(FakeGmailAuthorizer()),
         gmailHttpClientProvider.overrideWithValue(gmail.client),
@@ -49,6 +51,8 @@ void main() {
     await _real(tester);
     expect(gmail.lists, hasLength(1));
 
+    // Past the catch-up gap (#115): a resume reads again.
+    now = now.add(const Duration(minutes: 16));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await _real(tester);
     expect(gmail.lists, hasLength(2));
@@ -59,6 +63,7 @@ void main() {
   ) async {
     final auth = FakeGmailAuthorizer()..token = null;
     final engine = await openEngine(tester);
+    var now = DateTime.utc(2026, 12, 9, 6);
     await pumpApp(
       tester,
       engine,
@@ -66,6 +71,7 @@ void main() {
       importOnOpen: true,
       settle: false,
       smsGranted: false,
+      clock: () => now,
       overrides: [
         gmailAuthorizerProvider.overrideWithValue(auth),
         gmailHttpClientProvider.overrideWithValue(FakeGmail().client),
@@ -74,6 +80,7 @@ void main() {
     await _real(tester);
     expect(auth.tokenRequests, 1);
 
+    now = now.add(const Duration(minutes: 16));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await _real(tester);
     expect(auth.tokenRequests, 1);

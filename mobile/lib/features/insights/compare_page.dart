@@ -268,7 +268,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           current: _category,
           options: [
             (null, l10n.compareFilterCategories),
-            for (final c in kCategories) (c, categoryLabel(l10n, c)),
+            for (final c in allCategories()) (c, categoryLabel(l10n, c)),
           ],
           apply: (v) => _category = v,
         ),
@@ -388,32 +388,24 @@ class _ComparePageState extends ConsumerState<ComparePage> {
         onAction: retry,
       ),
     );
-    final settled = ref.watch(settledProvider);
-    return settled.when(
-      loading: () => wait(LoadingState(message: l10n.compareLoading)),
-      error: (_, _) => failed(() => ref.invalidate(settledProvider)),
-      data: (ready) {
-        if (!ready) return wait(const ReadingState());
-        final query = (period: _period, custom: _custom, filters: _filters);
-        return ref
-            .watch(compareProvider(query))
-            .when(
-              loading: () => wait(LoadingState(message: l10n.compareLoading)),
-              error: (_, _) =>
-                  failed(() => ref.invalidate(compareProvider(query))),
-              data: (result) {
-                final (now, then) = _labels(result);
-                return CompareBody(
-                  result: result,
-                  nowLabel: now,
-                  thenLabel: then,
-                  onCategory: (c) =>
-                      context.push(periodListRoute(result.a, category: c)),
-                );
-              },
+    if (ref.watch(firstReadProvider)) return wait(const ReadingState());
+    final query = (period: _period, custom: _custom, filters: _filters);
+    return ref
+        .watch(compareProvider(query))
+        .when(
+          loading: () => wait(LoadingState(message: l10n.compareLoading)),
+          error: (_, _) => failed(() => ref.invalidate(compareProvider(query))),
+          data: (result) {
+            final (now, then) = _labels(result);
+            return CompareBody(
+              result: result,
+              nowLabel: now,
+              thenLabel: then,
+              onCategory: (c) =>
+                  context.push(periodListRoute(result.a, category: c)),
             );
-      },
-    );
+          },
+        );
   }
 }
 
