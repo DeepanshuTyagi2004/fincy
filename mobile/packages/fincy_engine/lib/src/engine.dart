@@ -396,7 +396,7 @@ final class FincyEngine {
   ], classify: classify);
 
   Future<IngestReport> _ingestAll(
-    List<Future<IngestResult> Function()> steps, {
+    List<Future<Ingested> Function()> steps, {
     bool classify = true,
   }) async {
     await _ensureClassified();
@@ -404,7 +404,7 @@ final class FincyEngine {
     _reads++;
     try {
       for (final step in steps) {
-        final result = await step();
+        final (:result, txnId: _) = await step();
         if (ingestWroteRows(result)) {
           _dirty = true;
           _holdExternal();
@@ -591,7 +591,7 @@ final class FincyEngine {
 
   /// A history run wrote a row: classification is stale and the run holds
   /// the settled snapshot from now until it ends.
-  void _rowsChanged() {
+  void _rowsChanged([int? _]) {
     _dirty = true;
     if (_historyHeld) return;
     _historyHeld = true;
