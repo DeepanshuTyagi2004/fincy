@@ -19,6 +19,7 @@ Future<void> _open(
   bool? always,
   List<CategoryChoice?>? answers,
   double textScale = 1,
+  bool dark = true,
   Size size = const Size(390, 844),
 }) async {
   await pumpFincy(
@@ -38,6 +39,7 @@ Future<void> _open(
       ),
     ),
     textScale: textScale,
+    dark: dark,
     size: size,
   );
   await tester.tap(find.text('open'));
@@ -174,13 +176,21 @@ void main() {
     testWidgets('a payment with no payee offers only "Just this payment"', (
       tester,
     ) async {
-      await _open(tester, entry(counterparty: null, upiId: null));
+      final answers = <CategoryChoice?>[];
+      await _open(
+        tester,
+        entry(counterparty: null, upiId: null),
+        answers: answers,
+      );
       expect(find.text('Just this payment'), findsNothing);
       expect(find.byKey(const ValueKey('cat-scope-0')), findsNothing);
       expect(
         find.text('This payment has no payee, so only this payment changes.'),
         findsOneWidget,
       );
+      await tester.tap(find.byKey(const ValueKey('cat-food')));
+      await tester.pumpAndSettle();
+      expect(answers.single, (category: 'food', always: false));
     });
 
     testWidgets('always: false starts on "Just this payment"', (tester) async {
@@ -208,6 +218,7 @@ void main() {
           entry(counterparty: 'A very long payee name for a small phone'),
           guess: 'groceries',
           textScale: 2,
+          dark: dark,
           size: smallPhone,
         );
         await _type(tester, 'a long search text with no match at all');
