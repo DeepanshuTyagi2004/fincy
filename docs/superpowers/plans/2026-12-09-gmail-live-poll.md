@@ -8,7 +8,7 @@
 
 **Tech Stack:** Flutter, Riverpod, `package:http` Gmail REST client.
 
-**Decision:** #137 (owner, 2026-12-09). Builds on #134 (`docs/superpowers/specs/2026-12-09-live-inbox-fast-catchup-design.md`).
+**Decision:** #141 (owner, 2026-12-09). Builds on #134 (`docs/superpowers/specs/2026-12-09-live-inbox-fast-catchup-design.md`).
 
 ## Global Constraints
 
@@ -48,7 +48,7 @@
   - Unlink: the stored id is gone (Review Focus 4).
 - [ ] **Step 2: Run** the named test files; they fail.
 - [ ] **Step 3: Implement** to the constraints above.
-- [ ] **Step 4: Run** `cd mobile && flutter test --coverage --timeout 60s`, `dart run tool/check_coverage.dart`, `flutter analyze --fatal-infos`; all pass. Commit `feat(gmail): check for new mail every 15 s while open, one profile call (#137)`.
+- [ ] **Step 4: Run** `cd mobile && flutter test --coverage --timeout 60s`, `dart run tool/check_coverage.dart`, `flutter analyze --fatal-infos`; all pass. Commit `feat(gmail): check for new mail every 15 s while open, one profile call (#141)`.
 
 ### Task 2: Docs (controller)
 
