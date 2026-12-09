@@ -40,11 +40,14 @@ Future<ImportState> readImportState(FincyDatabase db) async => (
 );
 
 final class _Run {
-  _Run(this.db, this.parser, this.key, {this.rescan = false});
+  _Run(this.db, this.parser, this.key, this.onChange, {this.rescan = false});
 
   final FincyDatabase db;
   final Parser parser;
   final List<int> key;
+
+  /// Called, before the page commits, for every message that wrote a row.
+  final void Function() onChange;
 
   /// Messages were read before; see `ingestOne`.
   final bool rescan;
@@ -72,6 +75,7 @@ final class _Run {
     await db.transaction(() async {
       for (final IncomingSms sms in page.admitted) {
         final result = await ingestOne(db, parser, key, sms, rescan: rescan);
+        if (ingestWroteRows(result)) onChange();
         pageCounts.update(result, (n) => n + 1, ifAbsent: () => 1);
       }
       await cursors();
@@ -103,6 +107,7 @@ final class _Run {
         if (outcome is NonFinancial) continue;
         final result = await ingestOne(db, parser, key, sms, outcome: outcome);
         if (result == IngestResult.duplicate) continue;
+        onChange();
         found.update(result, (n) => n + 1, ifAbsent: () => 1);
         fresh++;
       }
@@ -215,9 +220,10 @@ Stream<ImportProgress> runBackfill(
   SmsArchive archive,
   int pageLimit,
   Future<void> Function() classify,
-  int bundleVersion,
-) async* {
-  final run = _Run(db, parser, key);
+  int bundleVersion, {
+  required void Function() onChange,
+}) async* {
+  final run = _Run(db, parser, key, onChange);
   final end = _ClassifyAtEnd(classify);
   try {
     yield* _backfillPass(run, archive, pageLimit, bundleVersion);
@@ -237,9 +243,10 @@ Stream<ImportProgress> runCatchUp(
   SmsArchive archive,
   int pageLimit,
   Future<void> Function() classify,
-  int bundleVersion,
-) async* {
-  final run = _Run(db, parser, key);
+  int bundleVersion, {
+  required void Function() onChange,
+}) async* {
+  final run = _Run(db, parser, key, onChange);
   final end = _ClassifyAtEnd(classify);
   try {
     if ((await db.cursor(smsBackfillDone)) != 1) {
@@ -270,9 +277,10 @@ Stream<ImportProgress> runRescan(
   SmsArchive archive,
   int pageLimit,
   Future<void> Function() classify,
-  int bundleVersion,
-) async* {
-  final run = _Run(db, parser, key, rescan: true);
+  int bundleVersion, {
+  required void Function() onChange,
+}) async* {
+  final run = _Run(db, parser, key, onChange, rescan: true);
   final end = _ClassifyAtEnd(classify);
   int? before;
   try {

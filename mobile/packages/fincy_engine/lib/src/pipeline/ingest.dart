@@ -17,6 +17,12 @@ import '../store/database.dart';
 
 enum IngestResult { parsed, duplicate, nonFinancial, rejected, unknown }
 
+/// True when [result] inserted or updated a transaction or event row, so the
+/// classification may be stale. A duplicate and a non-financial message write
+/// no such row.
+bool ingestWroteRows(IngestResult result) =>
+    result != IngestResult.duplicate && result != IngestResult.nonFinancial;
+
 // ponytail: 120 s covers the same SMS delivered twice; widen or use the inbox
 // id alone if devices redeliver later.
 const Duration _duplicateWindow = Duration(seconds: 120);

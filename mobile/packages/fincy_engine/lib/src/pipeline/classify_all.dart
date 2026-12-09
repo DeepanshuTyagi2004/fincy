@@ -127,7 +127,7 @@ Future<void> classifyAll(
   await _savePatterns(db, detected, nowUtc);
   final confirmed = await _confirmedPatterns(db);
 
-  final classRows = <TxnClassificationCompanion>[];
+  final computed = <ClassRow>[];
   for (final i in inputs) {
     final result = classify(i, patterns: confirmed, payeeCounts: payeeCounts);
     final ids = templateIds[i.id] ?? const [];
@@ -136,30 +136,58 @@ Future<void> classifyAll(
             ids.isNotEmpty && ids.every((id) => id == genericTemplateId)) &&
         decisions[i.id]?[decisionLooksRight] == null &&
         !i.excluded;
-    classRows.add(
-      TxnClassificationCompanion.insert(
-        txnId: Value(i.id),
+    computed.add(
+      ClassRow(
+        txnId: i.id,
         ledgerClass: result.ledgerClass.name,
         category: result.category,
         categorySource: result.source.name,
-        merchantId: Value(result.merchantId),
-        patternId: Value(result.patternId),
-        transferKind: Value(result.transferKind?.name),
-        linkedTxnId: Value(result.linkedTxnId),
+        merchantId: result.merchantId,
+        patternId: result.patternId,
+        transferKind: result.transferKind?.name,
+        linkedTxnId: result.linkedTxnId,
         unsure: unsure,
-        groupId: Value(i.group?.id),
-        groupRole: Value(i.group?.role?.name),
-        effectiveAmountPaise: Value(i.group?.amount?.value),
-        effectiveDirection: Value(i.group?.direction?.name),
+        groupId: i.group?.id,
+        groupRole: i.group?.role?.name,
+        effectiveAmountPaise: i.group?.amount?.value,
+        effectiveDirection: i.group?.direction?.name,
       ),
     );
   }
-  await db.delete(db.txnClassification).go();
-  await db.batch((b) => b.insertAll(db.txnClassification, classRows));
-  await db.setCursor(
-    classifiedAt,
-    nowUtc.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond,
-  );
+  // Write only what differs from the stored rows, so a run that changes
+  // nothing writes nothing and no watcher fires.
+  final stored = {
+    for (final r in await db.select(db.txnClassification).get()) r.txnId: r,
+  };
+  final changed = [
+    for (final c in computed)
+      if (stored[c.txnId] != c) c,
+  ];
+  final keep = {for (final c in computed) c.txnId};
+  final gone = [
+    for (final id in stored.keys)
+      if (!keep.contains(id)) id,
+  ];
+  if (gone.isNotEmpty) {
+    await (db.delete(
+      db.txnClassification,
+    )..where((c) => c.txnId.isIn(gone))).go();
+  }
+  if (changed.isNotEmpty) {
+    await db.batch(
+      (b) => b.insertAll(
+        db.txnClassification,
+        changed,
+        mode: InsertMode.insertOrReplace,
+      ),
+    );
+  }
+  if (gone.isNotEmpty || changed.isNotEmpty) {
+    await db.setCursor(
+      classifiedAt,
+      nowUtc.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond,
+    );
+  }
 });
 
 /// Matches the stored scans to payments, records each match in
@@ -173,13 +201,20 @@ Future<List<ClassInput>> _withScans(
   List<ClassInput> inputs,
   DateTime nowUtc,
 ) async {
-  await (db.delete(db.scanIntents)..where(
-        (s) =>
-            s.matchedTxnId.isNull() &
-            s.scannedAt.isSmallerThanValue(nowUtc.subtract(scanRetention)),
-      ))
-      .go();
-  final rows = await db.select(db.scanIntents).get();
+  final all = await db.select(db.scanIntents).get();
+  if (all.isEmpty) return inputs;
+  final cutoff = nowUtc.subtract(scanRetention);
+  final expired = {
+    for (final s in all)
+      if (s.matchedTxnId == null && s.scannedAt.isBefore(cutoff)) s.id,
+  };
+  if (expired.isNotEmpty) {
+    await (db.delete(db.scanIntents)..where((s) => s.id.isIn(expired))).go();
+  }
+  final rows = [
+    for (final s in all)
+      if (!expired.contains(s.id)) s,
+  ];
   if (rows.isEmpty) return inputs;
   final matches = matchScans(
     [
@@ -508,6 +543,15 @@ Future<void> _savePatterns(
       updatedAt: nowUtc,
     );
     if (old == null || old.status == PatternStatus.suggested.name) {
+      if (old != null &&
+          old.kind == fresh.kind.value &&
+          old.ruleJson == fresh.ruleJson.value &&
+          old.category == c.category &&
+          old.status == fresh.status.value &&
+          old.evidence == c.evidence &&
+          old.factsJson == facts) {
+        continue;
+      }
       await db.into(db.patternCandidates).insertOnConflictUpdate(fresh);
       continue;
     }
@@ -531,6 +575,12 @@ Future<void> _savePatterns(
           );
       continue;
     }
+    if (!back &&
+        status == old.status &&
+        old.evidence == c.evidence &&
+        old.factsJson == facts) {
+      continue;
+    }
     await (db.update(
       db.patternCandidates,
     )..where((p) => p.id.equals(c.id))).write(
@@ -551,7 +601,11 @@ Future<void> _savePatterns(
               p.status == PatternStatus.insight.name))
         p.id,
   ];
-  await (db.delete(db.patternCandidates)..where((p) => p.id.isIn(stale))).go();
+  if (stale.isNotEmpty) {
+    await (db.delete(
+      db.patternCandidates,
+    )..where((p) => p.id.isIn(stale))).go();
+  }
 }
 
 /// What identifies a pattern across band steps: a rides pattern by its start
