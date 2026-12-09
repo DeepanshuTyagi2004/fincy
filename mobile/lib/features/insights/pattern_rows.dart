@@ -41,25 +41,19 @@ class PatternGroupLabel extends StatelessWidget {
               ),
             ),
           ),
+          // A dot, not a number (as on the Insights tile); a screen reader
+          // still hears the count.
           if (count != null)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.accent,
-                borderRadius: BorderRadius.circular(Radii.pill),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.s8,
-                  vertical: Space.s4,
+            Semantics(
+              label: AppLocalizations.of(context).insightsHabitsBadge(count!),
+              excludeSemantics: true,
+              child: DecoratedBox(
+                key: const ValueKey('pattern-count'),
+                decoration: BoxDecoration(
+                  color: colors.accent,
+                  shape: BoxShape.circle,
                 ),
-                child: Text(
-                  '$count',
-                  key: const ValueKey('pattern-count'),
-                  style: text.labelSmall!.copyWith(
-                    color: colors.onAccent,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                child: const SizedBox.square(dimension: Sizes.badgeDot),
               ),
             ),
         ],

@@ -312,6 +312,22 @@ class _Heatmap extends ConsumerWidget {
   }
 }
 
+/// The payments of week [week] (0 to 3) after the salary credited at
+/// [creditedAt]: seven IST days counted from the day of the credit.
+String salaryWeekRoute(DateTime creditedAt, int week) {
+  final start = istNow(creditedAt);
+  final first = DateTime.utc(
+    start.year,
+    start.month,
+    start.day + DateTime.daysPerWeek * week,
+  );
+  return Routes.transactionsFiltered(
+    from: first,
+    to: DateTime.utc(first.year, first.month, first.day + 6),
+    spentOnly: true,
+  );
+}
+
 class _SalaryCard extends StatelessWidget {
   const _SalaryCard({required this.afterSalary});
 
@@ -383,7 +399,7 @@ class _SalaryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: Space.s8),
                 Text(
-                  l10n.habitsSalaryShare,
+                  l10n.habitsSalaryShare(formatIstDate(salary.lastCycleStart)),
                   style: text.bodyMedium!.copyWith(color: colors.text2),
                 ),
               ],
@@ -396,19 +412,7 @@ class _SalaryCard extends StatelessWidget {
             semanticAt: (_) => Offset.zero,
             onTap: (p, size) {
               final w = slotOf(p.dx, size.width, salary.weeks.length);
-              final start = istNow(salary.lastCycleStart);
-              final first = DateTime.utc(
-                start.year,
-                start.month,
-                start.day + 7 * w,
-              );
-              context.push(
-                Routes.transactionsFiltered(
-                  from: first,
-                  to: DateTime.utc(first.year, first.month, first.day + 6),
-                  spentOnly: true,
-                ),
-              );
+              context.push(salaryWeekRoute(salary.lastCycleStart, w));
             },
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,

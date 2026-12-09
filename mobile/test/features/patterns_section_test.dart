@@ -604,10 +604,14 @@ void main() {
         ),
         findsOneWidget,
       );
+      // A dot, as on the Insights tile; the count is only spoken.
+      expect(find.byKey(const ValueKey('pattern-count')), findsOneWidget);
+      expect(find.text('2'), findsNothing);
       expect(
-        tester.widget<Text>(find.byKey(const ValueKey('pattern-count'))).data,
-        '2',
+        tester.getSize(find.byKey(const ValueKey('pattern-count'))),
+        const Size.square(Sizes.badgeDot),
       );
+      expect(find.bySemanticsLabel('2 to confirm'), findsOneWidget);
       expect(find.byType(PatternAskCard), findsNWidgets(2));
       expect(find.byType(HabitTile), findsOneWidget);
       // A pattern with a category says where it goes; Yes names it.

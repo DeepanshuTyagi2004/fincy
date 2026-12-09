@@ -297,11 +297,89 @@ void main() {
       expect(q['cats']!.split(','), containsAll(['other', 'bills', 'fuel']));
     });
 
-    shellTest('money received has no See payments', (tester) async {
+    shellTest('a Received slice opens the money from its payers', (
+      tester,
+    ) async {
       await _open(tester, '/insights', overrides: [ledgerOf(_december())]);
       await tester.tap(find.text('Received').first);
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('pie-see-payments')), findsNothing);
+      final see = find.byKey(const ValueKey('pie-see-payments'));
+      await tester.ensureVisible(see);
+      await tester.tap(see);
+      await tester.pumpAndSettle();
+      final q = _where(tester).queryParameters;
+      expect(q['dir'], 'received');
+      expect(q['from'], '2026-12-01');
+      expect(q['to'], '2026-12-31');
+      expect(payersFromQuery(q), {'Swiggy'});
+    });
+  });
+
+  group('the received pie opens what it sums', () {
+    test(
+      'every slice, Other and no-payer income included, lists its amount',
+      () {
+        final entries = [
+          for (var i = 0; i < 8; i++)
+            entry(
+              id: i + 1,
+              paise: (900 - i * 100) * 100,
+              direction: Direction.credit,
+              counterparty: 'Payer $i',
+              at: DateTime.utc(2026, 12, 2 + i, 6),
+            ),
+          entry(
+            id: 20,
+            paise: 5000,
+            direction: Direction.credit,
+            counterparty: null,
+            at: DateTime.utc(2026, 12, 3, 6),
+          ),
+          // Last month, spend and a UPI-id-only payer stay out of the slices.
+          entry(
+            id: 21,
+            paise: 7700,
+            direction: Direction.credit,
+            counterparty: 'Payer 0',
+            at: DateTime.utc(2026, 11, 20, 6),
+          ),
+          entry(id: 22, paise: 1234, at: DateTime.utc(2026, 12, 3, 6)),
+        ];
+        final slices = breakdown(entries, year: 2026, month: 12, spent: false);
+        expect(slices.last.isOther, isTrue);
+        expect(slices.last.payers, contains(''));
+        expect(slices.first.payers, {slices.first.key});
+        final range = (
+          fromUtc: istMonthStartUtc(_now),
+          toUtc: istMonthStartUtc(_now, monthsBack: -1),
+        );
+        for (final s in slices) {
+          final uri = Uri.parse(periodListRoute(range, payers: s.payers));
+          final listed = filterEntries(
+            entries,
+            TransactionFilter.fromQuery(uri.queryParameters),
+            _now,
+          );
+          expect(
+            listed.fold(0, (sum, e) => sum + e.amount.value),
+            s.amount.value,
+            reason: s.key,
+          );
+        }
+      },
+    );
+
+    test('the payers survive the link, and a broken value is dropped', () {
+      expect(payersFromQuery(payersQuery({'b', '', 'a'})), {'a', 'b', ''});
+      expect(payersFromQuery(const {}), isNull);
+      expect(payersFromQuery(const {'payers': 'nope'}), isNull);
+      expect(payersFromQuery(const {'payers': '[1]'}), isNull);
+      expect(payersFromQuery(const {'payers': '{}'}), isNull);
+      expect(const TransactionFilter(payers: {'a'}).hasLinkedPart, isTrue);
+      expect(
+        const TransactionFilter(payers: {'a'}).withoutLinkedPart().payers,
+        isNull,
+      );
     });
   });
 

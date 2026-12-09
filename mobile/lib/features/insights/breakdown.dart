@@ -12,6 +12,7 @@ class Slice {
     this.previous = const Paise(0),
     this.isOther = false,
     this.categories = const {},
+    this.payers = const {},
   });
 
   /// The engine category (spending) or the payer's name (income).
@@ -28,6 +29,10 @@ class Slice {
   /// The engine categories the slice sums (spending only): its own, or for
   /// "other" the smaller ones and the uncategorised.
   final Set<String> categories;
+
+  /// The payers the slice sums (income only): its own, or for "other" the
+  /// smaller ones and income with no payer, which is ''.
+  final Set<String> payers;
 }
 
 /// The IST month's [spent] (else received) entries grouped and sorted largest
@@ -66,6 +71,7 @@ List<Slice> breakdown(
         amount: Paise(e.value),
         previous: Paise(last[e.key] ?? 0),
         categories: spent ? {e.key} : const {},
+        payers: spent ? const {} : {e.key},
       ),
     if (other > 0)
       Slice(
@@ -76,6 +82,9 @@ List<Slice> breakdown(
         categories: spent
             ? {defaultCategory, for (final e in sorted.skip(keep.length)) e.key}
             : const {},
+        payers: spent
+            ? const {}
+            : {'', for (final e in sorted.skip(keep.length)) e.key},
       ),
   ];
 }

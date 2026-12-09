@@ -173,19 +173,18 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     lastMonth: monthName(lastMonth, locale),
                     lastMonthShort: monthShort(lastMonth, locale),
                     // The month the pies sum, spend only (#106).
-                    onSeePayments: received
-                        ? null
-                        : (slice) => context.push(
-                            periodListRoute(
-                              (
-                                fromUtc: istMonthStartUtc(now),
-                                toUtc: istMonthStartUtc(now, monthsBack: -1),
-                              ),
-                              insight: InsightFilters(
-                                categories: slice.categories,
-                              ),
-                            ),
-                          ),
+                    onSeePayments: (slice) => context.push(
+                      periodListRoute(
+                        (
+                          fromUtc: istMonthStartUtc(now),
+                          toUtc: istMonthStartUtc(now, monthsBack: -1),
+                        ),
+                        insight: received
+                            ? null
+                            : InsightFilters(categories: slice.categories),
+                        payers: received ? slice.payers : null,
+                      ),
+                    ),
                   );
                 },
               ),

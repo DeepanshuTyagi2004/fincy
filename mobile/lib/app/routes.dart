@@ -83,7 +83,7 @@ abstract final class Routes {
   /// The transactions list opened on a chart's own slice (#106). [from] and
   /// [to] are IST days (both included; only the date counts), [weekday] is 1
   /// (Monday) to 7, [band] 0 to 11 (two hours each from 06:00 IST), and
-  /// [spentOnly] hides money received. [merchantId], else [payee] (as Top
+  /// [spentOnly] hides money received; [receivedOnly] shows only that. [merchantId], else [payee] (as Top
   /// spends names it), keeps one group's payments. [filters] are extra query
   /// parameters (the Compare filters, see `insightQuery`).
   static String transactionsFiltered({
@@ -93,6 +93,7 @@ abstract final class Routes {
     int? weekday,
     int? band,
     bool spentOnly = false,
+    bool receivedOnly = false,
     String? merchantId,
     String? payee,
     Map<String, String> filters = const {},
@@ -106,7 +107,7 @@ abstract final class Routes {
       'category': ?category,
       if (weekday != null) 'weekday': '$weekday',
       if (band != null) 'band': '$band',
-      if (spentOnly) 'dir': 'spent',
+      if (spentOnly) 'dir': 'spent' else if (receivedOnly) 'dir': 'received',
       if (merchantId != null) 'merchant': merchantId else 'payee': ?payee,
       ...filters,
     };
