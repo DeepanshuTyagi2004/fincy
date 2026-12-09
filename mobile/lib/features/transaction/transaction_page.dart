@@ -414,7 +414,11 @@ class _Detail extends StatelessWidget {
                         children: [
                           FincyPill(label: directionLabel, icon: directionIcon),
                           if (category != null)
-                            FincyPill(label: category, icon: Icons.tag_rounded),
+                            FincyPill(
+                              label: category,
+                              icon: categoryIcon(entry.category),
+                              iconColor: categoryColor(context, entry.category),
+                            ),
                         ],
                       ),
                       if (why != null) ...[
@@ -691,7 +695,9 @@ class _DetailRow extends StatelessWidget {
 }
 
 /// Payments to the same payee in the transaction's month: count and total,
-/// one dot column per day, this payment's day in teal.
+/// one dot column per day, this payment's day in teal. "Same payee" is the
+/// group Top spends and the list filter use ([spendGroupKey]), so the count
+/// here is the count they show.
 class _PayeeMonth extends StatelessWidget {
   const _PayeeMonth({
     required this.entry,
@@ -718,9 +724,10 @@ class _PayeeMonth extends StatelessWidget {
     );
     var total = const Paise(0);
     var count = 0;
+    final group = entry.spendKey;
     for (final e in all) {
       final at = istNow(e.occurredAt);
-      if (e.payee != entry.payee ||
+      if (e.spendKey != group ||
           e.ledgerClass != entry.ledgerClass ||
           at.year != when.year ||
           at.month != when.month) {

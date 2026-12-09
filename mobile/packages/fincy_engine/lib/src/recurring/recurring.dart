@@ -1,6 +1,9 @@
+import '../classify/merchants.dart' show MerchantDirectory;
 import '../domain/money.dart';
 import '../domain/time.dart';
 import '../domain/transaction.dart';
+import '../insights/period.dart' show payeeOf, spendGroupKey;
+import '../insights/tips.dart' show subscriptionActiveDays;
 import '../store/database.dart';
 
 /// A payee that charges about the same amount every month.
@@ -11,12 +14,30 @@ final class RecurringPayment {
     required this.lastSeen,
     required this.nextExpected,
     required this.months,
+    required this.key,
+    required this.name,
     this.upiId,
+    this.merchantId,
+    this.merchantName,
+    this.merchantColor,
   });
 
   /// Counterparty name, or the UPI id when the message had no name.
   final String payee;
   final String? upiId;
+
+  /// The merchant directory id of the payee, when it is a known merchant,
+  /// with its name and brand colour (ARGB).
+  final String? merchantId;
+  final String? merchantName;
+  final int? merchantColor;
+
+  /// The payee as the ledger names it (the matched scan's name when the
+  /// message had none): what a list filter on [key] is given.
+  final String name;
+
+  /// The [spendGroupKey] of its payments: what a ledger filter opens.
+  final String key;
 
   /// Median amount.
   final Paise amount;
@@ -31,22 +52,39 @@ const _minMonths = 3;
 const _istShift = Duration(hours: 5, minutes: 30);
 
 /// Debits to one payee in at least [_minMonths] distinct IST months, counting
-/// only amounts within 10% of the median. Soonest next date first.
-Future<List<RecurringPayment>> detectRecurring(FincyDatabase db) async {
+/// only amounts within 10% of the median, and only when the latest was paid
+/// within [subscriptionActiveDays] of [nowUtc] (default now). Soonest next
+/// date first.
+Future<List<RecurringPayment>> detectRecurring(
+  FincyDatabase db,
+  MerchantDirectory directory, {
+  DateTime? nowUtc,
+}) async {
+  final now = nowUtc ?? DateTime.now().toUtc();
+  final scans = {
+    for (final s in await db.select(db.scanIntents).get())
+      if (s.matchedTxnId != null) s.matchedTxnId!: s,
+  };
   // Each row with the amount that counts: a clubbed net, not its own.
-  final rows = [
-    for (final (txn, cls) in await db.classifiedTransactions())
-      if (effectiveClassOf(txn, cls) == LedgerClass.spend)
-        (txn, effectiveAmountOf(txn, cls)),
-  ];
   final groups = <String, List<(TxnRow, int)>>{};
-  for (final row in rows) {
-    final upi = row.$1.upiId?.toLowerCase();
-    final key = upi ?? row.$1.counterparty?.toLowerCase();
-    if (key != null) groups.putIfAbsent(key, () => []).add(row);
+  final merchants = <String, String?>{};
+  final names = <String, String>{};
+  for (final (txn, cls) in await db.classifiedTransactions()) {
+    if (effectiveClassOf(txn, cls) != LedgerClass.spend) continue;
+    // Savings tips look a payment up by its own name or UPI id.
+    if (txn.upiId == null && txn.counterparty == null) continue;
+    final (:counterparty, :upiId) = payeeOf(txn, scans[txn.id]);
+    final key = spendGroupKey(
+      merchantId: cls?.merchantId,
+      counterparty: counterparty,
+      upiId: upiId,
+    );
+    merchants[key] = cls?.merchantId;
+    names[key] = counterparty ?? upiId!;
+    groups.putIfAbsent(key, () => []).add((txn, effectiveAmountOf(txn, cls)));
   }
   final found = <RecurringPayment>[];
-  for (final group in groups.values) {
+  for (final MapEntry(:key, value: group) in groups.entries) {
     final median = _median([for (final (_, paise) in group) paise]);
     final near = [
       for (final (txn, paise) in group)
@@ -56,10 +94,19 @@ Future<List<RecurringPayment>> detectRecurring(FincyDatabase db) async {
     if (months.length < _minMonths) continue;
     final last = near.last;
     final lastUtc = last.occurredAt.toUtc();
+    if (now.difference(lastUtc).inDays > subscriptionActiveDays) continue;
+    final merchant = merchants[key] == null
+        ? null
+        : directory.byId(merchants[key]!);
     found.add(
       RecurringPayment(
         payee: last.counterparty ?? last.upiId!,
         upiId: last.upiId,
+        merchantId: merchants[key],
+        merchantName: merchant?.name,
+        merchantColor: merchant?.color,
+        key: key,
+        name: names[key]!,
         amount: Paise(median),
         lastSeen: lastUtc,
         nextExpected: _plusOneMonth(lastUtc),

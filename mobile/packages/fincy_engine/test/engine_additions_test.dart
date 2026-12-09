@@ -2,7 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/store/database.dart'
-    show TransactionsCompanion;
+    show ScanIntentsCompanion, TransactionsCompanion;
 import 'package:test/test.dart';
 
 import 'support.dart';
@@ -20,7 +20,7 @@ void main() {
   });
   tearDown(() => engine.close());
 
-  Future<void> add(
+  Future<int> add(
     int rupees,
     DateTime at, {
     String? payee,
@@ -195,7 +195,7 @@ void main() {
       await add(50, DateTime.utc(2026, 9, 1), direction: 'credit', payee: 'P');
       await add(50, DateTime.utc(2026, 10, 1), direction: 'credit', payee: 'P');
       await add(50, DateTime.utc(2026, 8, 1));
-      final found = await engine.recurring();
+      final found = await engine.recurring(nowUtc: DateTime.utc(2026, 10, 20));
       expect(found, hasLength(1));
       final n = found.single;
       expect(n.payee, 'Netflix');
@@ -212,7 +212,7 @@ void main() {
       await add(110, DateTime.utc(2025, 12, 30, 4), upi: 'a@b');
       await add(105, DateTime.utc(2026, 1, 30, 4), upi: 'A@b');
       await add(105, DateTime.utc(2026, 1, 31, 4), upi: 'a@b');
-      final found = await engine.recurring();
+      final found = await engine.recurring(nowUtc: DateTime.utc(2026, 2, 10));
       expect(found.single.payee, 'a@b');
       expect(found.single.upiId, 'a@b');
       expect(found.single.amount, const Paise(10500));
@@ -226,9 +226,121 @@ void main() {
       for (final m in [9, 10, 11]) {
         await add(100, DateTime.utc(2026, m, 2, 4), payee: 'Early');
       }
-      final found = await engine.recurring();
+      final found = await engine.recurring(nowUtc: DateTime.utc(2026, 12, 6));
       expect(found.map((r) => r.payee), ['Early', 'Late']);
       expect(found.last.nextExpected, DateTime.utc(2027, 1, 20, 4));
+    });
+  });
+
+  group('recurring, active and keyed like the list', () {
+    Future<void> monthly(String payee, List<int> months) async {
+      for (final m in months) {
+        await add(100, DateTime.utc(2026, m, 5, 4), payee: payee);
+      }
+    }
+
+    test('drops a payee not seen within the active window', () async {
+      await monthly('Old Gym', [5, 6, 7]);
+      await monthly('Netflix', [9, 10, 11]);
+      final now = DateTime.utc(2026, 12, 1);
+      expect((await engine.recurring(nowUtc: now)).map((r) => r.payee), [
+        'Netflix',
+      ]);
+      // The last payment 35 days ago is still active, 36 is not.
+      final edge = DateTime.utc(2026, 11, 5, 4).add(const Duration(days: 35));
+      expect(await engine.recurring(nowUtc: edge), hasLength(1));
+      expect(
+        await engine.recurring(nowUtc: edge.add(const Duration(days: 1))),
+        isEmpty,
+      );
+    });
+
+    test('keys the payee like the list and the top spends', () async {
+      // Two spellings of one merchant are one recurring payee.
+      await add(100, DateTime.utc(2026, 9, 5, 4), payee: 'Swiggy');
+      await add(
+        100,
+        DateTime.utc(2026, 10, 5, 4),
+        payee: 'SWIGGY LIMITED',
+        upi: 'swiggy@icici',
+      );
+      await add(100, DateTime.utc(2026, 11, 5, 4), payee: 'Swiggy');
+      final found = await engine.recurring(nowUtc: DateTime.utc(2026, 12, 1));
+      final swiggy = found.single;
+      expect(swiggy.merchantId, isNotNull);
+      expect(swiggy.merchantName, isNotNull);
+      expect(swiggy.merchantColor, isNotNull);
+      expect(swiggy.key, spendGroupKey(merchantId: swiggy.merchantId));
+      final top = await engine.topSpends(
+        DateTime.utc(2026, 9),
+        DateTime.utc(2026, 12),
+      );
+      expect(top.single.key, swiggy.key);
+      expect(top.single.count, 3);
+    });
+
+    test('a scan-named payee keys by the scan name, like the list', () async {
+      for (final m in [9, 10, 11]) {
+        final id = await add(
+          100,
+          DateTime.utc(2026, m, 5, 4),
+          upi: 'demo.shop@okbank',
+        );
+        await engine.database
+            .into(engine.database.scanIntents)
+            .insert(
+              ScanIntentsCompanion.insert(
+                pa: 'demo.shop@okbank',
+                pn: const Value('Demo Store'),
+                scannedAt: DateTime.utc(2026, m, 5, 4),
+                matchedTxnId: Value(id),
+              ),
+            );
+      }
+      final found = await engine.recurring(nowUtc: DateTime.utc(2026, 12, 1));
+      expect(found.single.key, 'p:demo store');
+      expect(found.single.name, 'Demo Store');
+      expect(found.single.payee, 'demo.shop@okbank');
+    });
+
+    test('a plain payee keys as p:name', () async {
+      await monthly('Ravi Kumar', [9, 10, 11]);
+      final found = await engine.recurring(nowUtc: DateTime.utc(2026, 12, 1));
+      expect(found.single.key, 'p:ravi kumar');
+      expect(found.single.merchantId, isNull);
+      expect(found.single.merchantName, isNull);
+      expect(found.single.name, 'Ravi Kumar');
+    });
+  });
+
+  group('one category rule', () {
+    test('summary, entries and budgets agree on a payee rule', () async {
+      await engine.upsertRule('cafe', 'food');
+      await engine.setBudget(category: 'food', monthlyPaise: 100000);
+      await add(120, DateTime.utc(2026, 12, 3, 4), payee: 'Cafe');
+      await add(80, DateTime.utc(2026, 12, 4, 4), payee: 'Shop');
+      final from = DateTime.utc(2026, 12);
+      final to = DateTime.utc(2027, 1);
+      final summary = await engine.periodSummary(from, to);
+      final entries = await engine.watchLedger().first;
+      final usage = await engine.budgetUsage(2026, 12);
+      final top = await engine.topSpends(from, to);
+      expect(summary.byCategory['food'], const Paise(12000));
+      expect(
+        entries.singleWhere((e) => e.counterparty == 'Cafe').category,
+        'food',
+      );
+      expect(usage.single.spent, const Paise(12000));
+      expect(top.firstWhere((t) => t.payee == 'Cafe').category, 'food');
+      expect(summary.byCategory['other'], const Paise(8000));
+      expect(
+        (await engine.periodSummary(
+          from,
+          to,
+          filters: const InsightFilters(categories: {'food'}),
+        )).spend,
+        const Paise(12000),
+      );
     });
   });
 

@@ -122,7 +122,7 @@ const _smallMinCount = 12;
 const _smallCutPercent = 25;
 
 /// A subscription is "still active" if paid within a month and a bit.
-const _subscriptionActiveDays = 35;
+const subscriptionActiveDays = 35;
 
 /// Only these categories are optional enough to suggest cancelling.
 const _subscriptionCategories = {'subscriptions', 'entertainment'};
@@ -315,7 +315,7 @@ Map<String, RecurringPayment> _activeSubscriptions(
   final active = <String, RecurringPayment>{};
   for (final r in recurring) {
     final key = r.upiId?.toLowerCase() ?? r.payee.toLowerCase();
-    if (now.difference(r.lastSeen).inDays > _subscriptionActiveDays) continue;
+    if (now.difference(r.lastSeen).inDays > subscriptionActiveDays) continue;
     final latest = spend.where((s) => s.key == key).reduce(_later);
     if (_subscriptionCategories.contains(latest.category)) active[key] = r;
   }

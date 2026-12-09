@@ -623,6 +623,12 @@ final class FincyEngine {
         });
   }
 
+  /// Scans that matched a payment, by that payment's id.
+  Future<Map<int, ScanRow>> _matchedScans() async => {
+    for (final s in await _db.select(_db.scanIntents).get())
+      if (s.matchedTxnId != null) s.matchedTxnId!: s,
+  };
+
   /// Entries for [rows], in the order given. [original] shows each payment's
   /// own amount and direction, as the members of a group do.
   Future<List<LedgerEntry>> _entriesOf(
@@ -639,10 +645,7 @@ final class FincyEngine {
       for (final d in decisions)
         if (d.kind == decisionExclude) d.txnId,
     };
-    final scans = {
-      for (final s in await _db.select(_db.scanIntents).get())
-        if (s.matchedTxnId != null) s.matchedTxnId!: s,
-    };
+    final scans = await _matchedScans();
     final channels = await _db.channelsByTxn();
     final byId = {for (final (txn, _) in rows) txn.id: txn};
     return [
@@ -861,7 +864,11 @@ final class FincyEngine {
   Future<List<budgets_.BudgetUsage>> budgetUsage(int year, int month) =>
       budgets_.budgetUsage(_db, year, month);
 
-  Future<List<RecurringPayment>> recurring() => detectRecurring(_db);
+  /// Payees paid about monthly and still active at [nowUtc] (default now).
+  Future<List<RecurringPayment>> recurring({DateTime? nowUtc}) async {
+    await _ensureClassified();
+    return detectRecurring(_db, _merchants, nowUtc: nowUtc);
+  }
 
   /// Regular salary credits with the four weeks of spend after each. A cycle
   /// is listed only once its four weeks are over by [nowUtc] (default now).
@@ -881,7 +888,7 @@ final class FincyEngine {
     return buildSavingsReport(
       rows: await _db.classifiedTransactions(),
       excluded: await _excludedIds(),
-      recurring: await recurring(),
+      recurring: await recurring(nowUtc: nowUtc),
       dismissed: {
         for (final d in await _db.select(_db.tipDismissals).get()) d.id,
       },
@@ -1080,6 +1087,7 @@ final class FincyEngine {
     toUtc,
     excluded: await _excludedIds(),
     settled: await isSettled(),
+    resolver: await rules_.loadResolver(_db),
     filters: filters,
   );
 
@@ -1099,6 +1107,8 @@ final class FincyEngine {
   }) async => summarizeTopSpends(
     await _periodRows(fromUtc, toUtc),
     excluded: await _excludedIds(),
+    scans: await _matchedScans(),
+    resolver: await rules_.loadResolver(_db),
     merchantName: (id) => _merchants.byId(id)?.name,
     merchantColor: (id) => _merchants.byId(id)?.color,
     limit: limit,
@@ -1280,6 +1290,7 @@ LedgerEntry _entryOf(
   );
   final merchantId = cls?.merchantId;
   final merchant = merchantId == null ? null : merchants.byId(merchantId);
+  final payee = payeeOf(row, scan);
   return LedgerEntry(
     id: row.id,
     amount: Paise(original ? row.amountPaise : effectiveAmountOf(row, cls)),
@@ -1291,11 +1302,10 @@ LedgerEntry _entryOf(
     occurredAt: row.occurredAt.toUtc(),
     bank: row.bank,
     accountLast4: row.accountLast4,
-    // A matched scan names the payee when the message did not.
-    counterparty: row.counterparty ?? scan?.pn,
-    upiId: row.upiId ?? scan?.pa,
+    counterparty: payee.counterparty,
+    upiId: payee.upiId,
     method: PaymentMethod.values.byName(row.method),
-    category: cls?.category ?? ruleCategory ?? rules_.defaultCategory,
+    category: resolver.categoryOfRow(row, cls),
     categorySource: cls == null
         ? (ruleCategory == null ? CategorySource.none : CategorySource.userRule)
         : CategorySource.values.byName(cls.categorySource),
