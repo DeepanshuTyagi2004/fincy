@@ -7,6 +7,7 @@ import 'package:meta/meta.dart';
 import 'budgets/budgets.dart' as budgets_;
 import 'categories/custom_categories.dart' as custom_;
 import 'categories/custom_categories.dart' show CustomCategory;
+import 'classify/category_questions.dart';
 import 'classify/classifier.dart';
 import 'classify/linked_groups.dart' show linkMaxSpan, linkMinMembers;
 import 'classify/merchants.dart';
@@ -731,7 +732,7 @@ final class FincyEngine {
         runs = _runChanges.stream.listen(read);
         ledger = _db
             .customSelect(
-              'SELECT 1',
+              'SELECT 1 AS settled',
               readsFrom: {_db.transactions, _db.txnClassification},
             )
             .watch()
@@ -805,12 +806,16 @@ final class FincyEngine {
   }
 
   /// Every transaction, newest first. Emits again whenever the ledger changes.
+  ///
+  /// Every `customSelect` watch needs its own SQL text: drift shares a stream
+  /// by SQL and variables only, so a shared text would make the first
+  /// subscriber's `readsFrom` decide the refresh for all.
   Stream<List<LedgerEntry>> watchLedger() {
     // The classification overlay, the user's decisions and rules all decide
     // an entry, so watch every table that feeds it.
     return _db
         .customSelect(
-          'SELECT 1',
+          'SELECT 1 AS ledger',
           readsFrom: {
             _db.transactions,
             _db.txnClassification,
@@ -828,6 +833,49 @@ final class FincyEngine {
             return byTime != 0 ? byTime : b.$1.id.compareTo(a.$1.id);
           });
           return _entriesOf(rows);
+        });
+  }
+
+  /// One question per payee for every uncategorised spend payment, in the
+  /// order the stack shows them. Emits again whenever the ledger, a snooze or
+  /// a custom category changes. [now] is the clock for the recency and
+  /// history windows; it defaults to the real time.
+  Stream<List<CategoryQuestion>> watchCategoryQuestions({
+    DateTime Function()? now,
+  }) {
+    return _db
+        .customSelect(
+          'SELECT 1 AS category_questions',
+          readsFrom: {
+            _db.transactions,
+            _db.txnClassification,
+            _db.userDecisions,
+            _db.categoryRules,
+            _db.scanIntents,
+            _db.txnEvents,
+            _db.questionSnoozes,
+            _db.customCategories,
+          },
+        )
+        .watch()
+        .asyncMap((_) async {
+          final rows = await _db.classifiedTransactions();
+          final custom = await _db.select(_db.customCategories).get();
+          final snoozes = await _db.select(_db.questionSnoozes).get();
+          return buildCategoryQuestions(
+            entries: await _entriesOf(rows),
+            // Rules match the stored row's own payee, not a scan's.
+            payeeKeys: {
+              for (final (txn, _) in rows)
+                txn.id: ?payeeKeyOf(
+                  upiId: txn.upiId,
+                  counterparty: txn.counterparty,
+                ),
+            },
+            snoozes: {for (final s in snoozes) s.key: s.snoozedAt},
+            categoryKeys: {...categoryKeys, for (final c in custom) c.id},
+            now: (now ?? DateTime.now)(),
+          );
         });
   }
 
@@ -879,7 +927,7 @@ final class FincyEngine {
   /// whenever a group or a payment changes.
   Stream<List<LinkSuggestion>> watchLinkSuggestions() => _db
       .customSelect(
-        'SELECT 1',
+        'SELECT 1 AS link_suggestions',
         readsFrom: {
           _db.txnGroups,
           _db.txnGroupMembers,
@@ -1115,6 +1163,18 @@ final class FincyEngine {
           dismissedAt: DateTime.now().toUtc(),
         ),
         mode: InsertMode.insertOrIgnore,
+      );
+
+  /// "Later" on a category question: [key] (`CategoryQuestion.key`) goes to
+  /// the back of the stack. Asking again moves it back to now.
+  Future<void> snoozeQuestion(String key) => _db
+      .into(_db.questionSnoozes)
+      .insert(
+        QuestionSnoozesCompanion.insert(
+          key: key,
+          snoozedAt: DateTime.now().toUtc(),
+        ),
+        mode: InsertMode.insertOrReplace,
       );
 
   /// The categories the user made, oldest first.
@@ -1386,6 +1446,17 @@ final class FincyEngine {
     final value = category.trim().toLowerCase();
     if (value.isEmpty) throw ArgumentError.value(category, 'category', 'empty');
     return _decide(txnId, decisionCategory, value);
+  }
+
+  /// Undoes [setCategory]: removes the user's category for this payment (other
+  /// decisions stay) and reclassifies, so the payment is sorted by its source
+  /// again or by none.
+  Future<void> clearCategory(int txnId) async {
+    await (_db.delete(_db.userDecisions)..where(
+          (d) => d.txnId.equals(txnId) & d.kind.equals(decisionCategory),
+        ))
+        .go();
+    await reclassify();
   }
 
   /// The user checked a guessed row and it is right. A guess from a sender

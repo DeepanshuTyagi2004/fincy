@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fincy · Ask only when it matters — sorting flow prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..500,0..1,0" rel="stylesheet">
+<style>
+  :root {
+    --bg:#08080A; --surface:#151517; --surface2:#1E1E21; --surface3:#2A2A2E;
+    --line:rgba(255,255,255,.07); --edge:rgba(255,255,255,.09); --glass:rgba(255,255,255,.1);
+    --text:#F4F4F5; --text2:#A1A1AA; --text3:#86868F;
+    --accent:#5CC8B2; --onAccent:#04211C; --accentSoft:rgba(92,200,178,.14);
+    --check:#FF9F6B; --transfer:#9AA8FF;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#000; color:var(--text); font-family:Geist,system-ui,sans-serif; padding:28px 24px 80px; user-select:none; -webkit-user-select:none; font-variant-numeric:tabular-nums; }
+  .ms { font-family:'Material Symbols Rounded'; font-weight:400; font-style:normal; font-size:20px; line-height:1; display:inline-block; white-space:nowrap; -webkit-font-smoothing:antialiased; font-variation-settings:'FILL' 0,'wght' 400,'opsz' 24; }
+  h1 { font-size:24px; font-weight:600; }
+  .lede { color:var(--text2); font-size:14px; margin:8px 0 22px; max-width:1100px; line-height:1.55; }
+  .lede b { color:var(--text); font-weight:600; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+
+  /* phone */
+  .phone { position:relative; width:372px; height:780px; background:var(--bg); border-radius:38px; border:1px solid #1b1b1e; overflow:hidden; flex:none; }
+  .status { height:32px; display:flex; justify-content:space-between; padding:9px 24px 0; font-size:12px; color:var(--text2); }
+  .scr { position:absolute; top:32px; left:0; right:0; bottom:0; overflow:auto; padding-bottom:110px; scrollbar-width:none; display:none; }
+  .scr.on { display:block; }
+  .scr::-webkit-scrollbar { display:none; }
+  .top { display:flex; align-items:center; gap:10px; padding:8px 16px; }
+  .back { width:38px; height:38px; border-radius:50%; background:var(--surface); display:grid; place-items:center; color:var(--text2); flex:none; cursor:pointer; }
+  .top .ti { flex:1; font-size:17px; font-weight:600; }
+  .greet { padding:6px 20px 0; font-size:13px; color:var(--text2); }
+  .cardS { background:linear-gradient(180deg,#121215,#0C0C0E); border:1px solid var(--edge); border-radius:18px; }
+  .eyebrow { font-size:10.5px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text3); }
+  .hero { border-radius:30px; padding:18px; text-align:center; background:linear-gradient(180deg,#121215,#0C0C0E); border:1px solid var(--edge); margin:8px 16px 0; }
+  .hero small { color:var(--text2); font-size:12.5px; } .hero .amt { font-size:36px; font-weight:500; letter-spacing:-1.2px; margin-top:4px; }
+  .sorted { display:inline-flex; gap:6px; align-items:center; margin-top:10px; font-size:12.5px; color:var(--text2); border:1px solid var(--glass); border-radius:999px; padding:5px 11px 5px 9px; cursor:pointer; }
+  .sorted .ms { font-size:16px; color:var(--accent); }
+  .sorted b { color:var(--text); font-weight:600; }
+  .sec { display:flex; align-items:center; gap:10px; margin:18px 20px 10px; font-size:14px; color:var(--text2); }
+  .sec .t { flex:1; } .sec a { color:var(--accent); font-size:13px; cursor:pointer; }
+
+  /* orb */
+  .orb { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; font-weight:600; font-size:13.5px; color:var(--text); flex:none; }
+  .orb.lg { width:48px; height:48px; font-size:15px; }
+  .orb.q { border:1.5px dashed var(--check); color:var(--check); background:rgba(255,159,107,.06); }
+
+  /* question card */
+  .qwrap { position:relative; margin:12px 16px 0; }
+  .qedge { height:8px; margin:0 10px; background:#101012; border:1px solid rgba(92,200,178,.25); border-top:0; border-radius:0 0 14px 14px; }
+  .qedge.e2 { margin:0 20px; opacity:.6; }
+  .qc { border-radius:22px; padding:16px; background:linear-gradient(180deg,#121816,#0C0E0E); border:1px solid rgba(92,200,178,.45); box-shadow:0 10px 40px -12px rgba(92,200,178,.35); transition:transform .25s, opacity .25s; }
+  .qc.out { transform:translateX(110%) rotate(6deg); opacity:0; }
+  .qc.in { animation:qin .3s ease-out; }
+  @keyframes qin { from { transform:translateY(16px); opacity:0; } to { transform:none; opacity:1; } }
+  .qc .qh { display:flex; align-items:center; gap:8px; }
+  .qc .qh .eyebrow { flex:1; color:var(--accent); }
+  .qc .qh .n { font-size:11.5px; color:var(--text3); }
+  .qc .ttl { display:flex; gap:12px; align-items:center; margin-top:12px; }
+  .qc .ttl b { font-size:16px; font-weight:600; display:block; line-height:1.3; }
+  .qc .ttl span { font-size:12px; color:var(--text3); }
+  .qc p { font-size:13px; color:var(--text2); line-height:1.5; margin-top:10px; }
+  .qc p b { color:var(--text); font-weight:600; }
+  .qc .ask { font-size:15px; font-weight:600; margin-top:12px; }
+  .grp { margin-top:10px; border-top:1px solid var(--line); }
+  .grp .gr { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:12.5px; }
+  .grp .gr .m { flex:1; min-width:0; } .grp .gr .m b { display:block; font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .grp .gr .m span { color:var(--text3); font-size:11.5px; }
+  .chips { display:flex; flex-wrap:wrap; gap:7px; margin-top:12px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; height:38px; padding:0 13px 0 10px; border-radius:999px; background:var(--surface); border:1px solid var(--glass); font-size:13px; color:var(--text); cursor:pointer; white-space:nowrap; transition:transform .1s; }
+  .chip .ms { font-size:18px; color:var(--text2); }
+  .chip:active { transform:scale(.95); }
+  .chip.g { background:var(--accentSoft); border-color:rgba(92,200,178,.55); } .chip.g .ms { color:var(--accent); }
+  .chip.more { color:var(--text2); }
+  .chip.sm { height:30px; font-size:12px; padding:0 10px 0 8px; } .chip.sm .ms { font-size:15px; }
+  .qf { display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:11.5px; color:var(--text3); gap:10px; }
+  .qf a { color:var(--text2); cursor:pointer; white-space:nowrap; }
+  .qf a.acc { color:var(--accent); }
+  .btn { height:48px; border-radius:999px; border:0; font:inherit; font-size:14.5px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; width:100%; }
+  .btn.p { background:linear-gradient(180deg,#74D9C4,#4FB9A3); color:var(--onAccent); box-shadow:0 8px 24px -8px rgba(92,200,178,.6); }
+  .btn.s { background:rgba(255,255,255,.03); color:var(--text2); border:1px solid rgba(255,255,255,.12); }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .bc { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .bc .m { flex:1; min-width:0; } .bc .m b { display:block; font-size:13px; font-weight:600; } .bc .m span { font-size:11.5px; color:var(--text3); }
+  .cc { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--text); border:1px solid rgba(92,200,178,.5); background:var(--accentSoft); border-radius:999px; padding:5px 8px 5px 9px; cursor:pointer; white-space:nowrap; }
+  .cc .ms { font-size:15px; color:var(--accent); }
+  .cc.plain { background:none; border-color:var(--glass); } .cc.plain .ms { color:var(--text2); }
+  .opts { display:flex; gap:6px; flex-wrap:wrap; padding:0 0 9px 50px; border-bottom:1px solid var(--line); margin-top:-1px; }
+  .wait { margin:8px 16px 0; font-size:12px; color:var(--text3); text-align:center; }
+
+  /* rows */
+  .tr { display:flex; align-items:center; gap:12px; padding:10px 20px; }
+  .tr .m { flex:1; min-width:0; } .tr .m b { display:block; font-size:14.5px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tr .m span { font-size:12px; color:var(--text3); display:flex; align-items:center; gap:4px; }
+  .tr .m span .ms { font-size:14px; }
+  .tr .a { font-size:15px; font-weight:600; }
+  .tag { font-size:10px; color:var(--accent); border:1px solid rgba(92,200,178,.35); border-radius:5px; padding:0 4px; letter-spacing:.3px; }
+  .tag.u { color:var(--check); border-color:rgba(255,159,107,.4); }
+  .tr.new { animation:flash 1.4s ease-out; }
+  @keyframes flash { 0% { background:rgba(92,200,178,.18); } 100% { background:transparent; } }
+
+  /* lists */
+  .note { margin:4px 16px 12px; font-size:12.5px; color:var(--text2); line-height:1.5; }
+  .gh { display:flex; align-items:center; gap:8px; margin:16px 18px 8px; font-size:13px; color:var(--text2); }
+  .gh .ms { font-size:18px; color:var(--accent); } .gh b { color:var(--text); font-weight:600; } .gh .n { margin-left:auto; font-size:11.5px; color:var(--text3); }
+  .gh.u .ms, .gh.u b { color:var(--check); }
+  .lr { margin:0 16px 7px; border-radius:16px; background:linear-gradient(180deg,#121215,#0C0C0E); border:1px solid var(--edge); padding:10px 12px; }
+  .lr .ln { display:flex; align-items:center; gap:10px; }
+  .lr .m { flex:1; min-width:0; } .lr .m b { display:block; font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lr .m span { font-size:11.5px; color:var(--text3); }
+  .lr .chips { margin-top:9px; gap:6px; }
+
+  /* insights */
+  .bars { margin:4px 16px 0; padding:14px 16px; }
+  .br { margin-bottom:12px; }
+  .br .l { display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px; }
+  .br .l span:first-child { display:flex; gap:6px; align-items:center; } .br .l .ms { font-size:16px; color:var(--text2); }
+  .br .tk { height:8px; border-radius:4px; background:var(--surface2); overflow:hidden; }
+  .br .tk i { display:block; height:100%; border-radius:4px; background:var(--text2); }
+  .br.u .l { color:var(--check); } .br.u .l .ms { color:var(--check); }
+  .br.u .tk i { background:repeating-linear-gradient(90deg,var(--check) 0 6px,transparent 6px 10px); }
+  .ucard { margin:12px 16px 0; padding:14px; border-radius:18px; border:1px dashed rgba(255,159,107,.45); background:rgba(255,159,107,.05); display:flex; gap:12px; align-items:center; cursor:pointer; }
+  .ucard .ic { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:rgba(255,159,107,.1); color:var(--check); flex:none; }
+  .ucard b { font-size:14px; display:block; } .ucard span { font-size:12px; color:var(--text2); }
+  .ucard .go { margin-left:auto; color:var(--check); font-size:13px; font-weight:600; white-space:nowrap; }
+
+  /* nav */
+  .nav { position:absolute; left:14px; right:14px; bottom:14px; height:66px; border-radius:24px; background:rgba(21,21,23,.97); border:1px solid var(--glass); display:flex; justify-content:space-around; align-items:center; color:var(--text3); z-index:20; }
+  .nav .ms { cursor:pointer; padding:10px; } .nav .on { color:var(--text); }
+  .nav .fab { width:50px; height:50px; border-radius:50%; background:linear-gradient(180deg,#74D9C4,#4FB9A3); color:var(--onAccent); display:grid; place-items:center; }
+  .dot { position:relative; } .dot::after { content:''; position:absolute; top:8px; right:7px; width:7px; height:7px; border-radius:50%; background:var(--accent); }
+
+  /* toast, sheet */
+  .toast { position:absolute; left:14px; right:14px; bottom:92px; background:#1E1E21; border:1px solid var(--glass); border-radius:16px; padding:11px 14px; display:flex; align-items:center; gap:10px; font-size:13px; transform:translateY(200px); transition:transform .25s; z-index:40; box-shadow:0 10px 30px rgba(0,0,0,.6); }
+  .toast.on { transform:none; }
+  .toast .tx { flex:1; color:var(--text2); line-height:1.35; } .toast .tx b { color:var(--text); font-weight:600; }
+  .toast .ud { color:var(--accent); font-weight:600; cursor:pointer; padding:6px; }
+  .scrim { position:absolute; inset:0; background:rgba(0,0,0,.55); opacity:0; pointer-events:none; transition:opacity .2s; z-index:60; }
+  .scrim.on { opacity:1; pointer-events:auto; }
+  .sheet { position:absolute; left:0; right:0; bottom:0; background:#121214; border-top:1px solid var(--glass); border-radius:26px 26px 0 0; padding:10px 16px 22px; transform:translateY(105%); transition:transform .25s cubic-bezier(.2,.8,.2,1); z-index:61; max-height:88%; overflow:auto; scrollbar-width:none; }
+  .sheet.on { transform:none; }
+  .grab { width:38px; height:4px; border-radius:2px; background:var(--surface3); margin:0 auto 12px; }
+  .sheet h4 { font-size:16px; font-weight:600; } .sheet .for { font-size:12.5px; color:var(--text2); margin:2px 0 12px; }
+  .search { display:flex; align-items:center; gap:8px; height:44px; border-radius:14px; background:var(--surface); border:1px solid var(--line); padding:0 12px; color:var(--text3); font-size:14px; margin-bottom:4px; }
+  .search input { flex:1; background:none; border:0; outline:0; color:var(--text); font:inherit; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .gcell { display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 4px 10px; border-radius:14px; background:var(--surface); border:1px solid var(--line); cursor:pointer; font-size:11.5px; text-align:center; color:var(--text2); line-height:1.2; }
+  .gcell .ms { font-size:22px; color:var(--text); }
+  .gcell.new { border-style:dashed; border-color:rgba(92,200,178,.45); color:var(--accent); } .gcell.new .ms { color:var(--accent); }
+  .gsec { font-size:11px; color:var(--text3); letter-spacing:1.3px; text-transform:uppercase; margin:14px 2px 8px; }
+  .nf { display:flex; flex-direction:column; gap:10px; }
+  .nf input.nm { height:48px; border-radius:14px; background:var(--surface); border:1px solid rgba(92,200,178,.4); padding:0 14px; color:var(--text); font:inherit; font-size:15px; outline:0; }
+  .icons { display:flex; flex-wrap:wrap; gap:8px; }
+  .icons span { width:42px; height:42px; border-radius:12px; background:var(--surface); border:1px solid var(--line); display:grid; place-items:center; cursor:pointer; }
+  .icons span.on { border-color:var(--accent); background:var(--accentSoft); }
+  .cols { display:flex; gap:10px; } .cols span { width:28px; height:28px; border-radius:50%; cursor:pointer; border:2px solid transparent; } .cols span.on { border-color:#fff; }
+
+  /* control panel */
+  .panel { flex:1; min-width:340px; max-width:640px; }
+  .pc { background:#0d0d0f; border:1px solid var(--line); border-radius:20px; padding:16px; margin-bottom:14px; }
+  .pc h3 { font-size:12px; color:var(--text3); text-transform:uppercase; letter-spacing:1.4px; font-weight:500; margin-bottom:10px; display:flex; justify-content:space-between; }
+  .pc h3 a { color:var(--accent); text-transform:none; letter-spacing:0; cursor:pointer; font-size:12.5px; }
+  .day { font-size:15px; font-weight:600; margin-bottom:10px; } .day span { color:var(--text3); font-weight:400; font-size:13px; }
+  .evs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .ev { text-align:left; background:var(--surface); border:1px solid var(--glass); border-radius:14px; padding:10px 12px; color:var(--text); font:inherit; font-size:13px; cursor:pointer; line-height:1.35; }
+  .ev small { display:block; color:var(--text3); font-size:11.5px; margin-top:2px; }
+  .ev:hover { border-color:rgba(92,200,178,.5); }
+  .ev:disabled { opacity:.35; cursor:default; border-color:var(--glass); }
+  .ev.nd { grid-column:1/-1; text-align:center; background:var(--accentSoft); border-color:rgba(92,200,178,.45); }
+  .fun .fr { display:flex; align-items:center; gap:10px; font-size:13px; margin-bottom:9px; }
+  .fun .fr .lb { width:190px; color:var(--text2); display:flex; gap:6px; align-items:center; } .fun .fr .lb .ms { font-size:16px; }
+  .fun .fr .tk { flex:1; height:10px; border-radius:5px; background:var(--surface2); overflow:hidden; }
+  .fun .fr .tk i { display:block; height:100%; border-radius:5px; transition:width .4s; }
+  .fun .fr .v { width:120px; text-align:right; color:var(--text2); font-size:12px; } .fun .fr .v b { color:var(--text); }
+  .fun .qa { font-size:12.5px; color:var(--text2); margin-top:6px; } .fun .qa b { color:var(--accent); font-size:15px; }
+  .log { max-height:230px; overflow:auto; font-size:12.5px; line-height:1.5; scrollbar-width:thin; }
+  .log div { padding:6px 0; border-bottom:1px solid var(--line); color:var(--text2); display:flex; gap:8px; }
+  .log div .ms { font-size:16px; margin-top:1px; flex:none; }
+  .log div b { color:var(--text); font-weight:600; }
+  .log .q .ms { color:var(--accent); } .log .s .ms { color:var(--text3); } .log .y .ms { color:var(--accent); } .log .u .ms { color:var(--check); }
+  .rules { font-size:13px; color:var(--text2); line-height:1.55; }
+  .rules li { margin:0 0 6px 18px; } .rules b { color:var(--text); font-weight:600; }
+  .prop { font-size:11px; color:var(--check); border:1px solid rgba(255,159,107,.4); border-radius:5px; padding:0 5px; margin-left:4px; }
+</style>
+</head>
+<body>
+<h1>Ask only when it matters</h1>
+<p class="lede">The flow you agreed to (#135, #136). <b>There is no sorting screen after the import.</b> Fincy sorts what it is sure of and puts people under Personal transfer. It leaves rare, small payees as <b>Unsorted</b> and never asks about them. Everything else waits until <b>a new payment to that payee arrives</b>. Then one quick question appears on Home, at most 3 a day. Use the panel on the right to send payments to the phone and watch when Fincy asks and when it stays quiet. Same sample as before: 216 payments to 16 payees since September.</p>
+
+<div class="row">
+  <div class="phone" id="ph">
+    <div class="status"><span>12:43</span><span>●●● 100</span></div>
+
+    <!-- HOME -->
+    <div class="scr on" id="s-home">
+      <div class="greet">Good afternoon</div>
+      <div class="hero"><small>Spent since September</small><div class="amt" id="h-amt"></div>
+        <div><span class="sorted" onclick="go('auto')"><span class="ms">auto_awesome</span><span id="h-sorted"></span><span class="ms" style="color:var(--text3)">chevron_right</span></span></div></div>
+      <div id="h-q"></div>
+      <div class="sec"><span class="t">Recent</span><a>See all</a></div>
+      <div id="h-recent"></div>
+    </div>
+
+    <!-- SORTED BY FINCY -->
+    <div class="scr" id="s-auto">
+      <div class="top"><span class="back" onclick="go('home')"><span class="ms">arrow_back</span></span><span class="ti">Sorted by Fincy</span></div>
+      <div class="note">Fincy sorted these without asking. Tap a category to change it. Your answer then covers every payment to that payee, past and future.</div>
+      <div id="a-list"></div>
+    </div>
+
+    <!-- INSIGHTS -->
+    <div class="scr" id="s-ins">
+      <div class="top"><span class="ti">Insights</span></div>
+      <div class="eyebrow" style="margin:6px 20px 8px">Where it went · since September</div>
+      <div class="cardS bars" id="i-bars"></div>
+      <div id="i-u"></div>
+    </div>
+
+    <!-- UNSORTED -->
+    <div class="scr" id="s-uns">
+      <div class="top"><span class="back" onclick="go('ins')"><span class="ms">arrow_back</span></span><span class="ti">Unsorted</span></div>
+      <div class="note">Fincy will not ask about these. Some are rare and small; the others it will ask about when you pay them again. Sort any of them now if you like.</div>
+      <div id="u-list"></div>
+    </div>
+
+    <div class="nav"><span class="ms on" id="n-home" onclick="go('home')">home</span><span class="ms" id="n-ins" onclick="go('ins')">bar_chart</span><span class="fab"><span class="ms">add</span></span><span class="ms">track_changes</span><span class="ms">call_split</span></div>
+    <div class="toast" id="toast"><div class="tx"></div><span class="ud">Undo</span></div>
+  </div>
+
+  <div class="panel">
+    <div class="pc">
+      <h3><span>Time control · send payments to the phone</span><a onclick="reset()">Start over</a></h3>
+      <div class="day" id="day"></div>
+      <div class="evs" id="evs"></div>
+    </div>
+    <div class="pc fun">
+      <h3><span>Where the 16 payees stand</span></h3>
+      <div id="fun"></div>
+    </div>
+    <div class="pc">
+      <h3><span>What happened</span></h3>
+      <div class="log" id="log"></div>
+    </div>
+    <div class="pc">
+      <h3><span>The rules behind it</span></h3>
+      <ol class="rules">
+        <li><b>The name says what it is</b> (KIRANA, MEDICAL, FUELS, MART, CLINIC, CINEMAS, TIFFIN…) or it is a <b>known shop</b>: sorted, tagged "Sorted by Fincy", never asked.</li>
+        <li><b>Looks like a person:</b> Personal transfer, never asked. <b>Unless</b> you pay them about the same amount around the same date for 3+ months. Then Fincy asks once, because that is rent, a maid or a tutor.</li>
+        <li><b>A likely guess</b> (Akshay PG → Rent): asked as a quick check when its next payment arrives. Several checks on one day become <b>one card</b>.</li>
+        <li><b>Unknown shops that look alike</b> (QR stickers, similar amounts and hours): <b>one question</b> for the whole group, with "They're different" to split it.</li>
+        <li><b>Rare and small</b> (fewer than 3 payments and under ₹500 in all) <span class="prop">my numbers</span>: never asked; shown as Unsorted in Insights.</li>
+        <li><b>At most 3 questions a day</b> <span class="prop">my number</span>, biggest amount × least sure first. The rest wait until tomorrow. "Not now" asks again at the next payment.</li>
+        <li>Every answer covers <b>all past and future</b> payments to that payee, shows the count, and has Undo.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATS = [
+  {id:'food',n:'Food',i:'restaurant'},{id:'groceries',n:'Groceries',i:'shopping_cart'},
+  {id:'transport',n:'Transport',i:'directions_car'},{id:'fuel',n:'Fuel',i:'local_gas_station'},
+  {id:'shopping',n:'Shopping',i:'shopping_bag'},{id:'rent',n:'Rent',i:'home'},
+  {id:'utilities',n:'Utilities',i:'bolt'},{id:'subscriptions',n:'Subscriptions',i:'autorenew'},
+  {id:'entertainment',n:'Entertainment',i:'movie'},{id:'travel',n:'Travel',i:'flight'},
+  {id:'personal_transfer',n:'Personal transfer',i:'group'},{id:'health',n:'Health',i:'local_hospital'},
+  {id:'investments',n:'Investments',i:'trending_up'},{id:'other',n:'Other',i:'sell'},
+  {id:'c_help',n:'House help',i:'cleaning_services',c:'#F2B866',custom:1},
+];
+const TILES = ['#26262B','#1F2A2A','#2A2630','#2B2824','#222A33','#282A22'];
+// how: word | known | person | pattern | likely | look | none | tail
+const BASE = [
+  {id:'raju',  n:'Raju Kirana Store', cnt:38, tot:9412, how:'word', g:'groceries', why:'Name has "Kirana"', last:'7 Dec'},
+  {id:'gupta', n:'Gupta Tiffin Service', cnt:31, tot:6200, how:'word', g:'food', why:'Name has "Tiffin"', last:'7 Dec'},
+  {id:'qr1',   n:'paytmqr2810050@paytm', cnt:26, tot:3104, how:'look', grp:'qr', g:'food', alts:['food','groceries','shopping','transport'], last:'6 Dec'},
+  {id:'qr2',   n:'Q839201@ybl', cnt:22, tot:1980, how:'look', grp:'qr', g:'food', alts:['food','groceries','shopping','transport'], last:'6 Dec'},
+  {id:'anil',  n:'Anil Auto', cnt:18, tot:2340, how:'likely', g:'transport', why:'Name has "Auto"', alts:['transport','fuel','personal_transfer','other'], last:'5 Dec'},
+  {id:'bharat',n:'Bharat Fuels', cnt:14, tot:11860, how:'word', g:'fuel', why:'Name has "Fuels"', last:'4 Dec'},
+  {id:'mohit', n:'Mohit Sharma', cnt:12, tot:8450, how:'person', g:'personal_transfer', why:'Looks like a person', last:'3 Dec'},
+  {id:'fresh', n:'Fresh Mart', cnt:11, tot:5630, how:'word', g:'groceries', why:'Name has "Mart"', last:'5 Dec'},
+  {id:'sunita',n:'Sunita Devi', cnt:9, tot:27000, how:'pattern', g:null, why:'₹3,000 around the 1st, every month', alts:['c_help','rent','personal_transfer','utilities'], last:'1 Dec'},
+  {id:'priya', n:'Priya Verma', cnt:8, tot:4200, how:'person', g:'personal_transfer', why:'Looks like a person', last:'2 Dec'},
+  {id:'shree', n:'Shree Medical Hall', cnt:7, tot:2315, how:'word', g:'health', why:'Name has "Medical"', last:'28 Nov'},
+  {id:'akshay',n:'Akshay PG', cnt:6, tot:54000, how:'likely', g:'rent', why:'₹9,000 early each month', alts:['rent','utilities','personal_transfer','other'], last:'2 Dec'},
+  {id:'sai',   n:'Sai Enterprises', cnt:5, tot:6749, how:'none', g:null, why:'Nothing in the name to go on', alts:['shopping','utilities','groceries','other'], last:'14 Nov'},
+  {id:'star',  n:'Star Cinemas', cnt:4, tot:1860, how:'word', g:'entertainment', why:'Name has "Cinemas"', last:'30 Nov'},
+  {id:'mehta', n:'Dr. Mehta Clinic', cnt:3, tot:1500, how:'word', g:'health', why:'Name has "Clinic"', last:'21 Nov'},
+  {id:'pawan', n:'Pawan Dog Grooming', cnt:2, tot:400, how:'tail', g:null, why:'2 payments, ₹400 in all', alts:['shopping','other'], last:'9 Oct'},
+];
+const EVENTS = [
+  {id:'e1', t:'₹40 at Q839201@ybl', s:'Morning tea at an unknown QR shop', run:()=>pay('qr2',40,'8:12 am')},
+  {id:'e2', t:'₹2,450 at Croma', s:'A new payee, but a known shop', run:()=>{ addPayee({id:'croma',n:'Croma',cnt:0,tot:0,how:'known',g:'shopping',why:'Known shop'}); pay('croma',2450,'11:30 am'); }},
+  {id:'e3', t:'₹150 to Rahul Mehra', s:'A new person', run:()=>{ addPayee({id:'rahul',n:'Rahul Mehra',cnt:0,tot:0,how:'person',g:'personal_transfer',why:'Looks like a person'}); pay('rahul',150,'1:05 pm'); }},
+  {id:'e4', t:'₹3,000 to Sunita Devi', s:'1st of the month, same as always', run:()=>pay('sunita',3000,'9:00 am')},
+  {id:'e5', t:'₹9,000 to Akshay PG + ₹120 to Anil Auto', s:'Two likely guesses on one day', run:()=>{ pay('akshay',9000,'10:00 am',true); pay('anil',120,'6:40 pm'); }},
+  {id:'e6', t:'₹1,350 to Sai Enterprises', s:'An old payee with no clue in its name', run:()=>pay('sai',1350,'4:20 pm')},
+  {id:'e7', t:'₹80 to 9812xxxx44@ybl', s:'A one-off, tiny, first time', run:()=>{ addPayee({id:'tiny',n:'9812xxxx44@ybl',cnt:0,tot:0,how:'tail',g:null,why:'1 payment, ₹80',alts:['food','shopping','other']}); pay('tiny',80,'7:55 pm'); }},
+];
+const cat = id => CATS.find(c=>c.id===id);
+const fmt = n => '₹' + Math.round(Math.abs(n)).toLocaleString('en-IN');
+const ic = c => `<span class="ms" ${c&&c.c?`style="color:${c.c}"`:''}>${c?c.i:'help'}</span>`;
+const isVpa = n => n.includes('@');
+const ini = n => { const w=n.replace(/[^A-Za-z ]/g,'').split(' ').filter(Boolean); return (w[0][0]+(w[1]?w[1][0]:'')).toUpperCase(); };
+let P, Q, LATER, RECENT, DAY, ASKED, ANSWERED, USED, LOG, CUR;
+const pz = id => P.find(p=>p.id===id);
+const orb = (p, cls='') => isVpa(p.n) ? `<div class="orb q ${cls}">?</div>` : `<div class="orb ${cls}" style="background:${TILES[P.indexOf(p)%6]}">${ini(p.n)}</div>`;
+const askable = p => ['pattern','likely','look','none'].includes(p.how);
+
+function reset() {
+  P = BASE.map(p=>({...p, cat:null, by:null}));
+  // the import settles: Fincy sorts what it is sure of
+  P.forEach(p=>{ if (p.how==='word' || p.how==='person') { p.cat=p.g; p.by='fincy'; } });
+  Q = []; LATER = []; DAY = 1; ASKED = 0; ANSWERED = 0; USED = 0; LOG = []; CUR = 'home';
+  RECENT = P.slice().sort((a,b)=>b.cnt-a.cnt).slice(0,6).map(p=>({id:p.id, amt:Math.round(p.tot/p.cnt), when:p.last}));
+  const auto = P.filter(p=>p.by==='fincy');
+  log('s','download_done',`<b>Import finished</b>: ${tp()} payments, 16 payees. Fincy sorted ${auto.length} payees (${pays(auto)} payments) by itself. <b>No sorting screen.</b>`);
+  log('s','hourglass_top',`<b>Waiting:</b> ${P.filter(askable).length} payees Fincy can't place yet. Each is asked about at its next payment; until then they show as Unsorted.`);
+  log('u','do_not_disturb_on',`<b>Never asked:</b> Pawan Dog Grooming (2 payments, ₹400): rare and small.`);
+  document.querySelectorAll('.ev').forEach(b=>b.disabled=false);
+  go('home'); render();
+}
+const pays = arr => arr.reduce((s,p)=>s+p.cnt,0);
+const tp = () => pays(P);
+function addPayee(p) { if (!pz(p.id)) P.push({...p, cat:null, by:null}); const q=pz(p.id); if (q.how==='known'||q.how==='person') { q.cat=q.g; q.by='fincy'; } }
+
+function pay(id, amt, time, quiet) {
+  const p = pz(id); p.cnt++; p.tot+=amt;
+  RECENT.unshift({id, amt, when:'Today · '+time, fresh:true});
+  if (p.cat) { log('s','check_circle', p.cnt===1 ? `<b>${fmt(amt)} to ${p.n}</b>: new, but ${p.how==='person'?'looks like a person':'a known shop'}, so ${cat(p.cat).n}. <b>Nothing to ask.</b>` : `<b>${fmt(amt)} to ${p.n}</b>: already ${cat(p.cat).n}. Nothing to ask.`); return; }
+  if (p.how==='tail') {
+    if (p.cnt>=3 || p.tot>=500) p.how='none';
+    else { log('u','do_not_disturb_on',`<b>${fmt(amt)} to ${p.n}</b>: one small payment. <b>Not asked</b>; it goes to Unsorted. Fincy asks if it becomes regular.`); return; }
+  }
+  // build or join a question
+  if (Q.concat(LATER).some(q=>q.ids.includes(id))) return;
+  if (p.how==='likely') {
+    const open = Q.concat(LATER).find(q=>q.type==='batch' && q.day===DAY);
+    if (open) { open.ids.push(id); open.amts[id]=amt; return; }
+    queue({type:'batch', ids:[id], amts:{[id]:amt}, day:DAY});
+  } else if (p.how==='look') {
+    const mates = P.filter(x=>x.grp===p.grp && !x.cat).map(x=>x.id);
+    queue({type:'look', ids:mates, trig:id, amt});
+  } else if (p.how==='pattern') queue({type:'pattern', ids:[id], amt});
+  else queue({type:'single', ids:[id], amt});
+}
+function queue(q) {
+  q.key = Math.random();
+  q.score = q.ids.reduce((s,i)=>s+pz(i).tot,0) * (q.type==='batch'?.5:1);
+  if (USED < 3) { Q.push(q); USED++; ASKED++; log('q','chat_bubble',`<b>Asked</b>: ${qTitle(q)}`); }
+  else { LATER.push(q); log('s','schedule',`<b>Waits for tomorrow</b>: ${qTitle(q)} (3 questions today already)`); }
+  Q.sort((a,b)=>b.score-a.score);
+}
+function qTitle(q) {
+  if (q.type==='batch') return q.ids.length>1 ? `check ${q.ids.length} guesses (${q.ids.map(i=>pz(i).n).join(', ')})` : `check a guess (${pz(q.ids[0]).n})`;
+  if (q.type==='look') return `${q.ids.length} lookalike shops, one question`;
+  return pz(q.ids[0]).n;
+}
+function nextDay() {
+  DAY++; USED = 0;
+  const w = LATER.splice(0); log('s','wb_sunny',`<b>Day ${DAY}</b>. ${w.length?w.length+' waiting question'+(w.length>1?'s':'')+' come in.':'Nothing waiting.'}`);
+  w.forEach(q=>{ Q.push(q); USED++; ASKED++; });
+  Q.sort((a,b)=>b.score-a.score); render();
+}
+
+function answer(ids, c, label, fromQ) {
+  const prev = ids.map(i=>({i, cat:pz(i).cat, by:pz(i).by}));
+  ids.forEach(i=>{ const p=pz(i); p.cat=c; p.by='you'; });
+  const n = pays(ids.map(pz));
+  if (fromQ) ANSWERED++;
+  log('y','task_alt',`<b>You</b>: ${ids.map(i=>pz(i).n).join(' + ')} → ${cat(c).n} · ${n} payments and future ones`);
+  toast(`<b>${label||ids.map(i=>pz(i).n).join(', ')}</b> → ${cat(c).n}<br>${n} payments and future ones`, ()=>{ prev.forEach(x=>{ const p=pz(x.i); p.cat=x.cat; p.by=x.by; }); if (fromQ) ANSWERED--; render(); });
+}
+function dropQ(q, how) {
+  const el = document.querySelector('#h-q .qc');
+  const finish = () => { Q = Q.filter(x=>x!==q); render(true); };
+  if (el && how!=='now') { el.classList.add('out'); setTimeout(finish, 230); } else finish();
+}
+
+/* ---------- render ---------- */
+function render(animIn) {
+  const spent = P.reduce((s,p)=>s+p.tot,0);
+  document.getElementById('h-amt').textContent = fmt(spent);
+  const auto = P.filter(p=>p.by==='fincy');
+  document.getElementById('h-sorted').innerHTML = `Fincy sorted <b>${pays(auto)}</b> of ${tp()} by itself`;
+  renderQ(animIn);
+  document.getElementById('h-recent').innerHTML = RECENT.slice(0,7).map(r=>{
+    const p = pz(r.id), c = p.cat ? cat(p.cat) : null;
+    const lab = c ? `${ic(c)}${c.n}${p.by==='fincy'?' <span class="tag">BY FINCY</span>':''}` : `<span class="ms" style="color:var(--check)">help</span><span style="color:var(--check)">Unsorted</span>`;
+    return `<div class="tr ${r.fresh?'new':''}">${orb(p)}<div class="m"><b>${p.n}</b><span>${lab} · ${r.when}</span></div><div class="a">−${fmt(r.amt)}</div></div>`;
+  }).join('');
+  RECENT.forEach(r=>r.fresh=false);
+  renderAuto(); renderIns(); renderUns(); renderPanel();
+}
+function chipRow(choices, g, data) {
+  return `<div class="chips">${choices.slice(0,4).map(c=>`<span class="chip ${c===g?'g':''}" data-pick="${c}" ${data}>${ic(cat(c))}${cat(c).n}</span>`).join('')}<span class="chip more" data-more="1" ${data}><span class="ms">apps</span>More</span></div>`;
+}
+function renderQ(animIn) {
+  const box = document.getElementById('h-q');
+  if (!Q.length) { box.innerHTML = LATER.length ? `<div class="wait">${LATER.length} question${LATER.length>1?'s':''} saved for tomorrow</div>` : ''; return; }
+  const q = Q[0], n = Q.length;
+  const head = (label) => `<div class="qh"><span class="eyebrow">${label}</span><span class="n">${n>1?`1 of ${n}`:''}</span></div>`;
+  let h = '';
+  if (q.type==='look') {
+    const t = pz(q.trig), others = q.ids.filter(i=>i!==q.trig).map(pz), all = q.ids.map(pz);
+    h = head('Quick question · just now') +
+      `<div class="ttl">${orb(t,'lg')}<div><b>${fmt(q.amt)} at ${t.n}</b><span>Today</span></div></div>
+       <p>You pay ${others.length===1?'another shop':others.length+' other shops'} the same way: <b>small amounts, mostly 8–10 am</b>. One answer for ${all.length===2?'both':'all '+all.length}.</p>
+       <div class="grp">${all.map(p=>`<div class="gr">${orb(p)}<div class="m"><b>${p.n}</b><span>${p.cnt} payments · ${fmt(p.tot)}</span></div></div>`).join('')}</div>
+       <div class="ask">What are these?</div>${chipRow(t.alts, null, '')}
+       <div class="qf"><span>Sorts ${pays(all)} payments and future ones</span><span><a data-split="1">They're different</a> · <a data-later="1">Not now</a></span></div>`;
+  } else if (q.type==='pattern') {
+    const p = pz(q.ids[0]);
+    h = head('Quick question · just now') +
+      `<div class="ttl">${orb(p,'lg')}<div><b>${fmt(q.amt)} to ${p.n}</b><span>Today · 9:00 am</span></div></div>
+       <p>You pay ${p.n.split(' ')[0]} <b>about ₹3,000 around the 1st, every month</b> (${p.cnt} times since September). That looks like more than a friend.</p>
+       <div class="ask">What is it for?</div>${chipRow(p.alts, null, '')}
+       <div class="qf"><span>Sorts ${p.cnt} payments and future ones</span><span><a data-new="1" class="acc">+ New category</a> · <a data-later="1">Not now</a></span></div>`;
+  } else if (q.type==='batch') {
+    h = head(q.ids.length>1?`Check ${q.ids.length} guesses · today`:'Check a guess · just now') +
+      `<p style="margin-top:6px">Fincy guessed these from the name and the amounts. Right?</p><div class="grp" id="bgrp">` +
+      q.ids.map(i=>{ const p=pz(i); p.tmp = p.tmp||p.g; return `<div class="bc">${orb(p)}<div class="m"><b>${p.n}</b><span>${fmt(q.amts[i])} today · ${p.why}</span></div><span class="cc" data-bc="${i}">${ic(cat(p.tmp))}${cat(p.tmp).n}<span class="ms" style="font-size:15px;color:var(--text3)">expand_more</span></span></div>${p.open?`<div class="opts">${p.alts.filter(a=>a!==p.tmp).map(a=>`<span class="chip sm" data-bset="${i}" data-c="${a}">${ic(cat(a))}${cat(a).n}</span>`).join('')}<span class="chip sm more" data-bmore="${i}"><span class="ms">apps</span>More</span></div>`:''}`; }).join('') +
+      `</div><button class="btn p" style="margin-top:12px" data-bok="1"><span class="ms">done_all</span>${q.ids.length>1?'Both right':'Right'}</button>
+       <div class="qf"><span>Sorts ${pays(q.ids.map(pz))} payments and future ones</span><a data-later="1">Not now</a></div>`;
+  } else {
+    const p = pz(q.ids[0]);
+    h = head('Quick question · just now') +
+      `<div class="ttl">${orb(p,'lg')}<div><b>${fmt(q.amt)} to ${p.n}</b><span>Today</span></div></div>
+       <p>Paid <b>${p.cnt} times since September, ${fmt(p.tot)} in all</b>. ${p.why}.</p>
+       <div class="ask">What was it?</div>${chipRow(p.alts, null, '')}
+       <div class="qf"><span>Sorts ${p.cnt} payments and future ones</span><a data-later="1">Not now</a></div>`;
+  }
+  box.innerHTML = `<div class="qwrap"><div class="qc ${animIn?'in':''}">${h}</div>${n>1?'<div class="qedge"></div>':''}${n>2?'<div class="qedge e2"></div>':''}</div>`;
+  const ids = q.ids, label = q.type==='look' ? `${ids.length} shops` : null;
+  box.querySelectorAll('[data-pick]').forEach(el=>el.onclick=()=>{ answer(ids, el.dataset.pick, label, true); dropQ(q); });
+  box.querySelectorAll('[data-more]').forEach(el=>el.onclick=()=>openSheet('Pick a category', `For ${label||pz(ids[0]).n}`, c=>{ answer(ids, c, label, true); dropQ(q); }));
+  const nw = box.querySelector('[data-new]'); if (nw) nw.onclick=()=>openSheet('New category', `For ${pz(ids[0]).n}`, c=>{ answer(ids,c,null,true); dropQ(q); }, true);
+  const sp = box.querySelector('[data-split]'); if (sp) sp.onclick=()=>{
+    log('s','call_split','<b>They\'re different</b>: split into one question per shop');
+    Q = Q.filter(x=>x!==q); ids.forEach(i=>Q.unshift({type:'single', ids:[i], amt:i===q.trig?q.amt:Math.round(pz(i).tot/pz(i).cnt), key:Math.random(), score:pz(i).tot}));
+    pz('qr1').why = pz('qr2').why = 'Small amounts, mostly 8–10 am'; render(true); };
+  const lt = box.querySelector('[data-later]'); if (lt) lt.onclick=()=>{ log('s','snooze',`<b>Not now</b>: ${qTitle(q)}. Asked again at the next payment.`); ids.forEach(i=>{ pz(i).open=false; pz(i).tmp=null; }); dropQ(q); };
+  box.querySelectorAll('[data-bc]').forEach(el=>el.onclick=()=>{ const p=pz(el.dataset.bc); p.open=!p.open; renderQ(); });
+  box.querySelectorAll('[data-bset]').forEach(el=>el.onclick=()=>{ const p=pz(el.dataset.bset); p.tmp=el.dataset.c; p.open=false; renderQ(); });
+  box.querySelectorAll('[data-bmore]').forEach(el=>el.onclick=()=>{ const p=pz(el.dataset.bmore); openSheet('Pick a category',`For ${p.n}`, c=>{ p.tmp=c; p.open=false; renderQ(); }); });
+  const ok = box.querySelector('[data-bok]'); if (ok) ok.onclick=()=>{
+    const prev = ids.map(i=>({i,cat:pz(i).cat,by:pz(i).by}));
+    ids.forEach(i=>{ const p=pz(i); p.cat=p.tmp; p.by='you'; p.tmp=null; p.open=false; });
+    ANSWERED++;
+    log('y','task_alt',`<b>You</b>: ${ids.map(i=>pz(i).n+' → '+cat(pz(i).cat).n).join(', ')} · one tap`);
+    toast(`<b>${ids.length>1?ids.length+' payees':pz(ids[0]).n}</b> sorted<br>${pays(ids.map(pz))} payments and future ones`, ()=>{ prev.forEach(x=>{ const p=pz(x.i); p.cat=x.cat; p.by=x.by; }); ANSWERED--; render(); });
+    dropQ(q);
+  };
+}
+function renderAuto() {
+  const groups = [['word','text_fields','The name says what it is'],['known','storefront','Known shops'],['person','group','People you pay']];
+  document.getElementById('a-list').innerHTML = groups.map(([k,icn,t])=>{
+    const ps = P.filter(p=>p.how===k && p.by);
+    if (!ps.length) return '';
+    return `<div class="gh"><span class="ms">${icn}</span><b>${t}</b><span class="n">${ps.length} payees · ${pays(ps)} payments</span></div>` + ps.map(p=>`<div class="lr"><div class="ln">${orb(p)}<div class="m"><b>${p.n}</b><span>${p.cnt} payments · ${p.by==='you'?'changed by you':p.why}</span></div><span class="cc ${p.by==='you'?'plain':''}" data-ch="${p.id}">${ic(cat(p.cat))}${cat(p.cat).n}<span class="ms" style="font-size:15px;color:var(--text3)">expand_more</span></span></div></div>`).join('');
+  }).join('');
+  document.querySelectorAll('#a-list [data-ch]').forEach(el=>el.onclick=()=>{ const p=pz(el.dataset.ch); openSheet('Change category',`For ${p.n} · ${p.cnt} payments`, c=>{ answer([p.id], c); render(); }); });
+}
+function renderIns() {
+  const sums = {}; let uns = 0;
+  P.forEach(p=>{ if (p.cat) sums[p.cat]=(sums[p.cat]||0)+p.tot; else uns+=p.tot; });
+  const rows = Object.entries(sums).sort((a,b)=>b[1]-a[1]);
+  const max = Math.max(uns, ...rows.map(r=>r[1]));
+  const bar = (c, v, u) => `<div class="br ${u?'u':''}"><div class="l"><span>${u?'<span class="ms">help</span>Unsorted':ic(cat(c))+cat(c).n}</span><span>${fmt(v)}</span></div><div class="tk"><i style="width:${v/max*100}%"></i></div></div>`;
+  let all = rows.map(r=>bar(r[0], r[1]));
+  if (uns) { const at = rows.findIndex(r=>r[1]<uns); all.splice(at<0?all.length:at, 0, bar(null, uns, true)); }
+  document.getElementById('i-bars').innerHTML = all.join('');
+  const up = P.filter(p=>!p.cat);
+  document.getElementById('i-u').innerHTML = up.length ? `<div class="ucard" onclick="go('uns')"><div class="ic"><span class="ms">help</span></div><div><b>${fmt(uns)} unsorted</b><span>${up.length} payees · ${pays(up)} payments. ${up.every(p=>p.how==='tail')?'Rare and small, so Fincy won\'t ask.':'Fincy asks when you pay them again, except rare small ones.'}</span></div><span class="go">Sort now</span></div>` : `<div class="note" style="margin-top:12px;text-align:center;color:var(--accent)">Everything is sorted.</div>`;
+}
+function renderUns() {
+  const up = P.filter(p=>!p.cat).sort((a,b)=>b.tot-a.tot);
+  document.getElementById('u-list').innerHTML = up.map(p=>`<div class="lr"><div class="ln">${orb(p)}<div class="m"><b>${p.n}</b><span>${p.cnt} payments · ${fmt(p.tot)} · ${p.how==='tail'?'rare and small, not asked':'asked at the next payment'}</span></div></div>${chipRow(p.alts||['other'], p.g, `data-u="${p.id}"`)}</div>`).join('') || '<div class="note">Nothing left.</div>';
+  document.querySelectorAll('#u-list [data-pick]').forEach(el=>el.onclick=()=>{ answer([el.dataset.u], el.dataset.pick); Q = Q.filter(q=>!q.ids.includes(el.dataset.u)); render(); });
+  document.querySelectorAll('#u-list [data-more]').forEach(el=>el.onclick=()=>{ const id=el.dataset.u; openSheet('Pick a category',`For ${pz(id).n}`, c=>{ answer([id], c); Q = Q.filter(q=>!q.ids.includes(id)); render(); }); });
+}
+function renderPanel() {
+  document.getElementById('day').innerHTML = `Day ${DAY} <span>· ${USED} of 3 questions used today</span>`;
+  const evs = document.getElementById('evs');
+  if (!evs.children.length) {
+    evs.innerHTML = EVENTS.map(e=>`<button class="ev" id="${e.id}"><span>${e.t}</span><small>${e.s}</small></button>`).join('') + `<button class="ev nd" id="nd"><span class="ms" style="font-size:16px;vertical-align:-3px">wb_sunny</span> Next day</button>`;
+    EVENTS.forEach(e=>document.getElementById(e.id).onclick=(ev)=>{ ev.currentTarget.disabled=true; e.run(); go('home'); render(true); });
+    document.getElementById('nd').onclick = () => nextDay();
+  }
+  const by = w => P.filter(w), f = by(p=>p.by==='fincy'), y = by(p=>p.by==='you'), wt = by(p=>!p.cat && p.how!=='tail'), t = by(p=>!p.cat && p.how==='tail');
+  const T = tp();
+  const fr = (icn, lb, arr, col) => `<div class="fr"><span class="lb"><span class="ms" style="color:${col}">${icn}</span>${lb}</span><span class="tk"><i style="width:${pays(arr)/T*100}%;background:${col}"></i></span><span class="v"><b>${arr.length}</b> payees · ${pays(arr)}</span></div>`;
+  document.getElementById('fun').innerHTML =
+    fr('auto_awesome','Sorted by Fincy', f, '#5CC8B2') + fr('task_alt','Sorted by you', y, '#9AA8FF') +
+    fr('hourglass_top','Waiting for a new payment', wt, '#A1A1AA') + fr('do_not_disturb_on','Rare and small, never asked', t, '#FF9F6B') +
+    `<div class="qa">Questions asked so far: <b>${ASKED}</b> · answered: <b>${ANSWERED}</b> · payments sorted: <b>${pays(f)+pays(y)}</b> of ${T}</div>`;
+  document.getElementById('log').innerHTML = LOG.slice().reverse().map(l=>`<div class="${l[0]}"><span class="ms">${l[1]}</span><span>${l[2]}</span></div>`).join('');
+}
+function log(k, icn, html) { LOG.push([k, icn, html]); }
+
+/* ---------- nav, toast, sheet ---------- */
+function go(s) {
+  CUR = s;
+  ['home','auto','ins','uns'].forEach(x=>document.getElementById('s-'+x).classList.toggle('on', x===s));
+  document.getElementById('n-home').classList.toggle('on', s==='home'||s==='auto');
+  document.getElementById('n-ins').classList.toggle('on', s==='ins'||s==='uns');
+  document.getElementById('s-'+s).scrollTop = 0;
+}
+function toast(html, undo) {
+  const t = document.getElementById('toast');
+  t.querySelector('.tx').innerHTML = html;
+  t.querySelector('.ud').onclick = () => { undo(); log('s','undo','<b>Undo</b>'); t.classList.remove('on'); };
+  t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('on'), 3400);
+}
+function openSheet(title, sub, onPick, startNew) {
+  const ph = document.getElementById('ph');
+  let scrim = ph.querySelector('.scrim'), sh = ph.querySelector('.sheet');
+  if (!scrim) { scrim = document.createElement('div'); scrim.className='scrim'; ph.appendChild(scrim); sh = document.createElement('div'); sh.className='sheet'; ph.appendChild(sh); }
+  const close = () => { scrim.classList.remove('on'); sh.classList.remove('on'); };
+  scrim.onclick = close;
+  const grid = (q='') => {
+    const f = c => c.n.toLowerCase().includes(q.toLowerCase()), cell = c => `<div class="gcell" data-c="${c.id}">${ic(c)}<span>${c.n}</span></div>`;
+    const yours = CATS.filter(c=>c.custom&&f(c)), built = CATS.filter(c=>!c.custom&&f(c));
+    return `${yours.length?`<div class="gsec">Your categories</div><div class="grid">${yours.map(cell).join('')}</div>`:''}<div class="gsec">Built in</div><div class="grid">${built.map(cell).join('')}<div class="gcell new" data-new="1"><span class="ms">add</span><span>New category</span></div></div>`;
+  };
+  const bind = () => { sh.querySelectorAll('[data-c]').forEach(el=>el.onclick=()=>{ close(); onPick(el.dataset.c); }); sh.querySelector('[data-new]').onclick = newForm; };
+  const main = () => {
+    sh.innerHTML = `<div class="grab"></div><h4>${title}</h4><div class="for">${sub}</div><div class="search"><span class="ms">search</span><input placeholder="Search categories"></div><div id="gg">${grid()}</div>`;
+    const inp = sh.querySelector('input'); inp.oninput = () => { sh.querySelector('#gg').innerHTML = grid(inp.value); bind(); }; bind();
+  };
+  const ICONS = ['star','cleaning_services','school','fitness_center','child_care','pets','local_cafe','redeem','spa','construction','savings','celebration'];
+  const COLS = ['#5CC8B2','#F2B866','#9AA8FF','#FF9F6B','#FF6FB5','#7CC4F5','#B4E06A','#C79BFF'];
+  const newForm = () => {
+    let icon='star', col=0;
+    sh.innerHTML = `<div class="grab"></div><h4>New category</h4><div class="for">${sub}</div><div class="nf"><input class="nm" placeholder="Name, for example Tuition" maxlength="24">
+      <div class="gsec" style="margin:4px 2px 0">Icon</div><div class="icons">${ICONS.map((x,i)=>`<span data-i="${x}" class="${i?'':'on'}"><span class="ms">${x}</span></span>`).join('')}</div>
+      <div class="gsec" style="margin:4px 2px 0">Colour</div><div class="cols">${COLS.map((x,i)=>`<span data-k="${i}" style="background:${x}" class="${i?'':'on'}"></span>`).join('')}</div>
+      <button class="btn p" style="margin-top:8px" disabled>Make and use</button><button class="btn s">Back</button></div>`;
+    const nm = sh.querySelector('.nm'), gob = sh.querySelector('.btn.p'); setTimeout(()=>nm.focus(), 250);
+    nm.oninput = () => gob.disabled = !nm.value.trim();
+    sh.querySelectorAll('[data-i]').forEach(el=>el.onclick=()=>{ sh.querySelectorAll('[data-i]').forEach(x=>x.classList.remove('on')); el.classList.add('on'); icon=el.dataset.i; });
+    sh.querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>{ sh.querySelectorAll('[data-k]').forEach(x=>x.classList.remove('on')); el.classList.add('on'); col=+el.dataset.k; });
+    gob.onclick = () => { const id='c_'+Date.now(); CATS.push({id,n:nm.value.trim(),i:icon,c:COLS[col],custom:1}); close(); onPick(id); };
+    sh.querySelector('.btn.s').onclick = main;
+  };
+  startNew ? newForm() : main();
+  scrim.classList.add('on'); sh.classList.add('on');
+}
+reset();
+</script>
+</body>
+</html>

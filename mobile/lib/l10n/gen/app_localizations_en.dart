@@ -232,6 +232,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txnSourceValue => 'Bank SMS, read on this phone';
 
   @override
+  String get txnSourceShort => 'Bank SMS';
+
+  @override
+  String txnBankAccountMethod(String bank, String last4, String method) {
+    return '$bank ••$last4 · $method';
+  }
+
+  @override
+  String txnBankMethod(String bank, String method) {
+    return '$bank · $method';
+  }
+
+  @override
   String get txnSourceEmail => 'Bank email (Gmail)';
 
   @override
@@ -2744,16 +2757,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String txnCategorySheetWhen(String date) {
-    return 'Payment on $date';
-  }
-
-  @override
-  String txnCategorySheetTo(String payee) {
-    return 'to $payee';
-  }
-
-  @override
   String addWhen(String date) {
     return 'Dated today, $date';
   }
@@ -4510,6 +4513,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkedPickTwoMore => 'Pick 2 or more';
 
   @override
+  String get categorySearchHint => 'Search or create a category';
+
+  @override
+  String categoryCreateFromSearch(String name) {
+    return 'Create “$name”';
+  }
+
+  @override
+  String get categoryFincysGuess => 'Fincy\'s guess';
+
+  @override
+  String categorySheetFor(String payee, String amount, String date) {
+    return 'For $payee · $amount · $date';
+  }
+
+  @override
   String get categoryNew => 'New category';
 
   @override
@@ -4614,4 +4633,150 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkedReviewDone => 'Done';
+
+  @override
+  String get justPaidTitle => 'Just paid';
+
+  @override
+  String justPaidLeft(int n) {
+    return '$n left';
+  }
+
+  @override
+  String get justPaidFullView => 'Full view';
+
+  @override
+  String justPaidGuessTag(String reason) {
+    return 'Fincy\'s guess · $reason';
+  }
+
+  @override
+  String get justPaidNoGuess => 'No guess yet';
+
+  @override
+  String get justPaidWhatWasIt => 'What was it?';
+
+  @override
+  String justPaidCategoryQuestion(String category) {
+    return '$category?';
+  }
+
+  @override
+  String get justPaidYes => 'Yes';
+
+  @override
+  String get justPaidChange => 'Change';
+
+  @override
+  String get justPaidPick => 'Pick a category';
+
+  @override
+  String get justPaidPickFirst => 'Pick a category first';
+
+  @override
+  String get justPaidLater => 'Later';
+
+  @override
+  String get justPaidBackOfStack => 'Back of the stack';
+
+  @override
+  String justPaidEveryPayee(String payee) {
+    return 'Every $payee payment';
+  }
+
+  @override
+  String justPaidUseForEvery(String payee) {
+    return 'Use for every $payee payment';
+  }
+
+  @override
+  String justPaidBackSubtitle(String amount, String when) {
+    return '$amount · $when';
+  }
+
+  @override
+  String justPaidWhatWas(String payee) {
+    return 'What was $payee?';
+  }
+
+  @override
+  String get justPaidMore => 'More';
+
+  @override
+  String justPaidWhyWord(String word) {
+    return 'Name has “$word”';
+  }
+
+  @override
+  String get justPaidWhyPerson => 'Looks like a person';
+
+  @override
+  String justPaidAnsweredAlways(String payee, String category) {
+    return '$payee is $category. Every $payee payment from now on.';
+  }
+
+  @override
+  String justPaidAnsweredOnce(String payee, String category) {
+    return 'This $payee payment is $category.';
+  }
+
+  @override
+  String get justPaidUndo => 'Undo';
+
+  @override
+  String get justPaidSwipeHint => 'Swipe right for yes, left for later';
+
+  @override
+  String get justPaidAllCaughtUp => 'All caught up';
+
+  @override
+  String justPaidAllCaughtUpBody(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$n payments sorted. Fincy will sort new payments to these payees the same way.',
+      one:
+          '1 payment sorted. Fincy will sort new payments to these payees the same way.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get justPaidBackHome => 'Back to Home';
+
+  @override
+  String get justPaidCloseLabel => 'Close Just paid';
+
+  @override
+  String justPaidProgressLabel(int answered, int total) {
+    return '$answered of $total sorted';
+  }
+
+  @override
+  String get justPaidActionYes => 'Yes, use Fincy\'s guess';
+
+  @override
+  String get justPaidActionLater => 'Later, move to the back of the stack';
+
+  @override
+  String get justPaidActionChange => 'Change the category';
+
+  @override
+  String justPaidSubLine(String bank, String method, String when) {
+    return '$bank · $method · $when';
+  }
+
+  @override
+  String justPaidSubLineMany(
+    String bank,
+    String method,
+    String when,
+    int count,
+  ) {
+    return '$bank · $method · $when · $count payments';
+  }
+
+  @override
+  String get justPaidYesterday => 'Yesterday';
 }

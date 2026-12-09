@@ -583,6 +583,26 @@ void main() {
     });
   });
 
+  group('just paid', () {
+    shellTest('Just paid sits between the actions and the calendar', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: unbrandedMessages);
+      await pumpApp(tester, engine, size: _tall);
+      final actions = tester.getTopLeft(find.text('Add')).dy;
+      final section = tester.getTopLeft(find.text('Just paid')).dy;
+      final calendar = tester.getTopLeft(find.byType(MonthCalendarCard)).dy;
+      expect(actions, lessThan(section));
+      expect(section, lessThan(calendar));
+    });
+
+    shellTest('no section when nothing is asked', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, size: _tall);
+      expect(find.text('Just paid'), findsNothing);
+    });
+  });
+
   group('this month', () {
     shellTest('shows the month with a labelled day grid', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);

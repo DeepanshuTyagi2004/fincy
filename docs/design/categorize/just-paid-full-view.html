@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fincy · Just paid cards with full view</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..500,0..1,0" rel="stylesheet">
+<style>
+/* Tokens copied from mobile/lib/app/theme (fincy_colors.dart, tokens.dart, fincy_type.dart, txn_tokens.dart, swipe_tokens.dart). Dark theme. */
+:root{
+  --bg:#08080A;--surface:#151517;--surface2:#1E1E21;--surface3:#2A2A2E;
+  --text:#F4F4F5;--text2:#A1A1AA;--text3:#86868F;--accent:#5CC8B2;--onAccent:#04211C;
+  --line:rgba(255,255,255,.07);--spend:#E4E4E7;--check:#FF9F6B;
+  --litTop:#121215;--litBot:#0C0C0E;--litRing:rgba(255,255,255,.06);--litEdge:rgba(255,255,255,.09);
+}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+body{background:#000;color:var(--text);font-family:Geist,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input{font-family:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;line-height:1;display:inline-block;white-space:nowrap;-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 400,'opsz' 24;font-size:24px}
+.msf{font-variation-settings:'FILL' 1,'wght' 400,'opsz' 24}
+
+/* page */
+.top{max-width:1180px;margin:0 auto;padding:28px 20px 8px}
+.top h1{font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.02em}
+.top p{color:var(--text2);max-width:84ch;margin-top:10px;font-size:15px;line-height:1.5}
+.top p b{color:var(--text);font-weight:600}
+.stage{max-width:1180px;margin:0 auto;padding:16px 20px 60px;display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
+.notes{flex:1;min-width:300px;max-width:560px}
+.notes h2{font-size:22px;font-weight:600}
+.notes .sub{color:var(--text2);font-size:14.5px;margin:6px 0 16px;line-height:1.5}
+.ctrl{display:flex;gap:10px;margin-bottom:18px}
+.pb{min-height:44px;padding:0 18px;border-radius:999px;font-size:15px;font-weight:600}
+.pb.p{background:var(--accent);color:var(--onAccent)}.pb.s{background:var(--surface2)}
+.pb:disabled{opacity:.5;cursor:default}
+.notes h3{font-size:13px;color:var(--text3);font-weight:600;margin:18px 0 8px}
+.notes ul{padding-left:18px;color:var(--text2);font-size:14px;line-height:1.6}
+.notes li b{color:var(--text);font-weight:600}
+
+/* phone */
+.phone{position:relative;width:410px;height:864px;flex:none;background:var(--bg);border:10px solid #1b1b1e;border-radius:54px;overflow:hidden;user-select:none;-webkit-user-select:none;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.sbar{position:absolute;top:0;left:0;right:0;height:62px;display:flex;justify-content:space-between;align-items:flex-start;padding:18px 32px 0;font-size:16px;font-weight:600;z-index:50;pointer-events:none;background:linear-gradient(180deg,var(--bg) 70%,rgba(8,8,10,0))}
+.island{position:absolute;top:11px;left:50%;width:122px;height:35px;margin-left:-61px;background:#000;border-radius:20px;z-index:51}
+.homebar{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--text);z-index:90;opacity:.9}
+
+/* lit card (FincyCard) */
+.lit{background:linear-gradient(180deg,var(--litTop),var(--litBot));box-shadow:0 0 0 1px var(--litRing),inset 0 1px 0 var(--litEdge);border-radius:18px}
+.litSel{background:radial-gradient(120% 140% at 50% 0,rgba(92,200,178,.16),transparent 60%),linear-gradient(180deg,#121816,#0C0E0E);box-shadow:0 0 0 1px rgba(92,200,178,.45),inset 0 1px 0 rgba(140,230,210,.35),0 10px 40px -12px rgba(92,200,178,.35);border-radius:18px}
+.circ{border-radius:50%;display:grid;place-items:center;flex:none}
+
+/* buttons (FincyButton) */
+.btn{min-height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600;padding:12px 24px;transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn .ms{font-size:22px}
+.btn.pri{background:linear-gradient(180deg,#74D9C4,#4FB9A3);color:var(--onAccent);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 24px -8px rgba(92,200,178,.6)}
+.btn.sec{background:linear-gradient(180deg,var(--litTop),var(--litBot));box-shadow:0 0 0 1px var(--litRing),inset 0 1px 0 var(--litEdge);color:var(--text)}
+
+/* home */
+.scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:54px 0 130px}
+.scr::-webkit-scrollbar{display:none}
+.art{position:absolute;top:0;left:0;right:0;height:448px;pointer-events:none;overflow:hidden;
+  background:radial-gradient(60% 45% at 62% 22%,rgba(92,200,178,.55),transparent 70%),radial-gradient(35% 30% at 18% 55%,rgba(92,200,178,.22),transparent 70%),radial-gradient(30% 25% at 92% 70%,rgba(92,200,178,.3),transparent 70%);
+  -webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
+.art::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(8,8,10,.55) 0 2px,transparent 2px 18px)}
+.content{position:relative;padding:16px 20px 0}
+.hhead{display:flex;align-items:center;gap:12px}
+.orb{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#E9D8FF,#8B5CF6 35%,#3B1D7A 70%,#160B33);box-shadow:inset -4px -6px 12px rgba(0,0,0,.45),0 0 18px rgba(139,92,246,.35);margin:1px}
+.hhead .g{flex:1}.hhead .g small{display:block;font-size:13px;color:var(--text2)}.hhead .g b{font-size:18px;font-weight:600}
+.round48{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;position:relative;flex:none}
+.round48 .dot{position:absolute;top:12px;right:12px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.hero{margin-top:24px;padding:24px 16px;text-align:center}
+.hero small{font-size:13px;font-weight:500;color:var(--text2)}
+.amtHero{font-size:44px;font-weight:500;letter-spacing:-1.76px;line-height:1.1;margin-top:6px}
+.amtHero .p{color:var(--text3)}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:500}
+.pill .ms{font-size:14px}
+.acts{display:flex;gap:12px;margin-top:16px}
+.acts .btn{flex:1}
+.acts .sw{width:56px;height:56px;border-radius:50%;flex:none;padding:0}
+.shd{display:flex;align-items:center;min-height:48px;margin-top:24px}
+.shd b{flex:1;font-size:18px;font-weight:600}
+.shd .cnt{font-size:13px;color:var(--text3);margin-right:12px}
+.shd .act{display:flex;align-items:center;gap:4px;font-size:15px;color:var(--text2);min-height:48px}
+.shd .act.acc{color:var(--accent);font-weight:600}
+.shd .act .ms{font-size:18px}
+
+/* the Just paid deck */
+.deck{position:relative}
+.deck .sc{position:relative;z-index:3;touch-action:pan-y;cursor:grab;will-change:transform}
+.edge{height:8px;margin:0 12px;border-radius:0 0 14px 14px;background:linear-gradient(180deg,#0F0F11,#0B0B0D);box-shadow:0 0 0 1px var(--litRing);position:relative;z-index:2}
+.edge.e2{margin:0 24px;opacity:.6;z-index:1}
+.side{position:absolute;top:0;bottom:16px;width:46%;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;opacity:0;pointer-events:none;text-align:center;z-index:1}
+.side.l{left:0}.side.r{right:0}
+.ring{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;transition:transform .15s}
+.side.l .ring{color:var(--accent);background:rgba(92,200,178,.10);border:1.5px solid rgba(92,200,178,.30);box-shadow:0 0 22px rgba(92,200,178,.25)}
+.side.r .ring{color:var(--text2);background:rgba(161,161,170,.04);border:1.5px solid rgba(161,161,170,.14)}
+.side.lock .ring{transform:scale(1.12)}
+.side.l.lock .ring{box-shadow:0 0 30px rgba(92,200,178,.55);border-color:rgba(92,200,178,.6)}
+.side b{font-size:15px;font-weight:600}.side.l b{color:var(--accent)}.side.r b{color:var(--text2)}
+.side small{font-size:13px;color:var(--text3)}
+.eglow{position:absolute;top:0;bottom:0;width:70px;pointer-events:none;opacity:0;z-index:25}
+.eglow.l{left:0;background:linear-gradient(90deg,rgba(92,200,178,.45),rgba(201,201,207,.12) 35%,transparent)}
+.eglow.r{right:0;background:linear-gradient(270deg,rgba(134,134,143,.35),rgba(134,134,143,.08) 35%,transparent)}
+.dhint{text-align:center;font-size:13px;color:var(--text3);margin-top:12px;min-height:18px}
+.caught{display:flex;align-items:center;gap:12px;padding:16px 20px;font-size:15px;color:var(--text2)}
+.caught .ms{color:var(--accent)}
+
+/* card front */
+.cf{padding:16px 20px}
+.trow{display:flex;align-items:center;gap:14px}
+.trow .m{flex:1}
+.trow .t{font-size:15.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .s{font-size:13px;color:var(--text2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .s .w{font-weight:500}
+.trow .a{font-size:15.5px;font-weight:600;color:var(--spend);white-space:nowrap}
+.tile{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;flex:none;overflow:hidden;font-size:20px;font-weight:600}
+.tile img{width:38px;height:38px;object-fit:contain}
+.tile.big{width:72px;height:72px;font-size:26px}.tile.big img{width:50px;height:50px}
+.hl{height:1px;background:var(--line);margin:14px 0}
+.guess{display:flex;align-items:center;gap:12px}
+.gt{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;background:rgba(92,200,178,.12);box-shadow:0 0 0 1px rgba(92,200,178,.35);color:var(--accent)}
+.gt .ms{font-size:22px}
+.guess .tag{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text3);font-weight:500}
+.guess .q{font-size:24px;font-weight:600;line-height:1.25}
+.bts{display:flex;gap:12px;margin-top:16px}
+.gq{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.gq .guess{flex:1;min-width:140px}
+.gq .gt{width:40px;height:40px}.gq .gt .ms{font-size:20px}
+.gq .q{font-size:20px}
+.mini{display:flex;gap:8px;margin-left:auto}
+.cta{min-height:36px;padding:0 14px 0 10px;border-radius:999px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;position:relative}
+.cta::after{content:'';position:absolute;inset:-6px -2px}
+.cta .ms{font-size:18px}
+.cta.yes{color:var(--accent);background:rgba(92,200,178,.12);box-shadow:0 0 0 1px rgba(92,200,178,.5)}
+.cbc{padding:16px 20px}
+.cbc .srch{margin-top:12px;min-height:46px}
+.tg4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.cchip{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 10px;border-radius:14px;font-size:14px;font-weight:500;text-align:left;white-space:nowrap;overflow:hidden}
+.cchip .ms{font-size:20px;flex:none}
+.cchip span.l{overflow:hidden;text-overflow:ellipsis}
+.cchip.new{color:var(--accent)}
+.crow{display:flex;gap:8px;margin-top:10px}
+.crow .cta{flex:1;justify-content:center}
+.swr{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:14px;color:var(--text2);cursor:pointer;min-height:40px}
+.swr span:first-child{flex:1}
+.switch{width:52px;height:32px;border-radius:999px;background:var(--accent);position:relative;flex:none;transition:background .15s}
+.switch::after{content:'';position:absolute;top:4px;left:24px;width:24px;height:24px;border-radius:50%;background:var(--onAccent);transition:left .15s}
+.switch.off{background:var(--surface3);box-shadow:inset 0 0 0 2px var(--text3)}.switch.off::after{left:8px;width:16px;height:16px;top:8px;background:var(--text3)}
+.ffb .gq{margin:0}
+.mini.big{width:100%;margin:14px 0 0;justify-content:center;gap:12px}
+.mini.big .cta{flex:1;min-height:48px;justify-content:center;font-size:15px;padding:0 20px}
+.mini.big .cta .ms{font-size:20px}
+.mini.big .cta::after{inset:0}
+.sheet .clist{max-height:330px;flex:none}
+.sheet .sub2{font-size:13px;color:var(--text2);margin:-10px 0 4px}
+.cta.chg{color:var(--text);background:linear-gradient(180deg,var(--litTop),var(--litBot));box-shadow:0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 var(--litEdge)}
+.bts .y{flex:3}.bts .c{flex:2}
+
+/* card back = the category sheet inside the card */
+.cb{padding:16px 20px;display:flex;flex-direction:column}
+.cbh{display:flex;align-items:center;gap:12px}
+.cbh .m b{display:block;font-size:18px;font-weight:600;line-height:1.3}
+.cbh .m span{font-size:13px;color:var(--text2)}
+.srch{display:flex;align-items:center;gap:10px;border-radius:16px;padding:0 14px;min-height:50px;margin-top:14px;color:var(--text3)}
+.srch input{flex:1;background:none;border:0;outline:0;font-size:16px;color:var(--text)}
+.srch input::placeholder{color:var(--text3)}
+.srch:focus-within{box-shadow:0 0 0 1px var(--accent),inset 0 1px 0 var(--litEdge)}
+.seg{position:relative;display:flex;margin-top:12px;min-height:48px;border-radius:999px;padding:4px;background:linear-gradient(180deg,var(--litTop),var(--litBot));box-shadow:0 0 0 1px var(--litRing),inset 0 1px 0 var(--litEdge)}
+.seg .ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+.seg button{position:relative;flex:1;font-size:15px;font-weight:500;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px;z-index:1}
+.seg button.on{color:var(--text)}
+.note{font-size:13px;color:var(--text3);margin-top:8px;line-height:1.4}
+.clist{margin-top:8px;overflow-y:auto;scrollbar-width:none;flex:1;margin-right:-8px;padding-right:8px}
+.clist::-webkit-scrollbar{display:none}
+.cgl{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text3);font-weight:500;margin:12px 0 2px}
+.lr{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 0;width:100%;text-align:left}
+.lr .ic{width:46px;height:46px}
+.lr .ic .ms{font-size:20px}
+.lr .t{flex:1;font-size:15.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr .gs{font-size:12px;color:var(--accent);margin-right:4px}
+.lr .rd{color:var(--text3)}.lr .rd.on{color:var(--accent)}
+.lr.new .t,.lr.new .ic{color:var(--accent)}
+
+/* full view */
+.fv{position:absolute;inset:0;background:var(--bg);z-index:40;display:flex;flex-direction:column;padding-top:54px;transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.fv.on{transform:none}
+.fvt{display:flex;align-items:center;gap:14px;padding:8px 20px}
+.prog{flex:1;height:4px;border-radius:2px;background:var(--surface3)}
+.prog i{display:block;height:100%;border-radius:2px;background:var(--accent);box-shadow:0 0 8px rgba(92,200,178,.7);transition:width .35s}
+.fvt .left{font-size:13px;font-weight:500;color:var(--text2);min-width:52px;text-align:right}
+.fdeck{position:relative;flex:1;margin:12px 20px 0;display:flex;flex-direction:column;min-height:0}
+.fdeck .sc{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.fdeck .edge{flex:none}
+.ff{display:flex;flex-direction:column;flex:1;min-height:0}
+.ffs{flex:1;overflow-y:auto;scrollbar-width:none;padding:20px 20px 0}
+.ffs::-webkit-scrollbar{display:none}
+.fhero{text-align:center}
+.fhero .tile{margin:0 auto}
+.fhero .pn{font-size:18px;font-weight:600;margin-top:10px}
+.fhero .amtHero{margin-top:4px}
+.fhero .pills{display:flex;justify-content:center;gap:8px;margin-top:12px}
+.dlist{margin-top:18px}
+.drow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.drow .ms{font-size:18px;color:var(--text2)}
+.drow .l{font-size:13px;color:var(--text2)}
+.drow .v{margin-left:auto;font-size:13px;font-weight:500;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vsms{display:flex;align-items:center;gap:6px;color:var(--accent);font-size:15px;font-weight:600;min-height:48px;width:100%;border-top:1px solid var(--line)}
+.pm{font-size:13px;color:var(--text2);padding:4px 0 8px}.pm b{color:var(--text);font-weight:500}
+.ffb{padding:14px 20px 16px;border-top:1px solid var(--line)}
+.ftip{text-align:center;font-size:13px;color:var(--text3);padding:12px 0 30px}
+.fdone{position:absolute;inset:54px 0 0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px 28px 60px;text-align:center;background:var(--bg)}
+.fdone.on{display:flex}
+.fdone .ok{width:72px;height:72px;color:var(--accent)}
+.fdone b{font-size:24px;font-weight:600}.fdone span{color:var(--text2);font-size:15px;line-height:1.5}
+.fdone .btn{width:100%;margin-top:12px}
+
+/* nav (FincyNavBar) */
+.nav{position:absolute;left:16px;right:16px;bottom:22px;min-height:72px;border-radius:999px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 4px;z-index:20}
+.nav .it{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--text3);min-height:56px;justify-content:center;position:relative;z-index:0}
+.nav .it.on{color:var(--text)}
+.nav .it.on::before{content:'';position:absolute;inset:0 2px;border-radius:999px;background:radial-gradient(120% 140% at 50% 0,rgba(92,200,178,.16),transparent 60%),linear-gradient(180deg,#121816,#0C0E0E);box-shadow:0 0 0 1px rgba(92,200,178,.45),inset 0 1px 0 rgba(140,230,210,.35);z-index:-1}
+.nav .fab{width:56px;height:56px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:linear-gradient(180deg,#74D9C4,#4FB9A3);color:var(--onAccent);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 24px -8px rgba(92,200,178,.6)}
+
+/* calendar card (M2, simplified) */
+.cal{margin-top:24px;padding:16px 20px}
+.cal .h{display:flex;justify-content:space-between;align-items:baseline}
+.cal .h b{font-size:18px;font-weight:600}.cal .h span{font-size:13px;color:var(--text2)}
+.cal .wk{display:grid;grid-template-columns:38px repeat(7,1fr) 56px;align-items:center;gap:4px;margin-top:8px;font-size:11px;color:var(--text3)}
+.cal .wk i{width:12px;height:12px;border-radius:50%;justify-self:center}
+.cal .wk .tt{text-align:right;color:var(--text2);font-size:12px}
+.cal .busy{margin-top:12px}
+
+/* snackbar (Material default from the scheme: inverseSurface = text, onInverseSurface = surface, inversePrimary = onAccent) */
+.snack{position:absolute;left:16px;right:16px;bottom:104px;min-height:48px;border-radius:4px;background:#F4F4F5;color:#151517;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 16px;font-size:14px;line-height:1.35;z-index:70;transform:translateY(30px);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.snack.on{transform:none;opacity:1;pointer-events:auto}
+.snack .tx{flex:1}
+.snack button{color:#04211C;font-weight:600;font-size:14px;padding:10px 12px;border-radius:20px}
+
+/* bottom sheet + category editor */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s;z-index:80}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:81;border-radius:30px 30px 0 0;padding:12px 24px 34px;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);max-height:88%;overflow-y:auto;scrollbar-width:none}
+.sheet.on{transform:none}
+.handle{width:32px;height:4px;border-radius:999px;background:var(--surface3);margin:0 auto 16px}
+.sheet h4{font-size:18px;font-weight:600;margin-bottom:16px}
+.fld{position:relative;border-radius:14px;padding:22px 14px 8px;min-height:58px}
+.fld label{position:absolute;left:14px;top:8px;font-size:12px;color:var(--accent)}
+.fld input{width:100%;background:none;border:0;outline:0;font-size:16px}
+.fld:focus-within{box-shadow:0 0 0 1.5px var(--accent),inset 0 1px 0 var(--litEdge)}
+.ctr{font-size:13px;color:var(--text3);text-align:right;margin-top:6px}
+.sheet h5{font-size:13px;font-weight:500;margin:16px 0 10px}
+.wrap{display:flex;flex-wrap:wrap;gap:10px}
+.wrap button{width:46px;height:46px}
+.wrap button .ms{font-size:20px}
+@keyframes cin{from{transform:translateY(12px) scale(.95);opacity:.5}to{transform:none;opacity:1}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Just paid, with a full view</h1>
+  <p>Option F with your changes, drawn with the app's real parts: the Home header, hero, Add · swap · Split row, lit cards, 54 dp row tiles with the bundled merchant logos, the floating nav bar and the swipe deck's side previews. The back of the card reuses the app's <b>category sheet</b>: the "Always for … / Just this payment" switch and the list rows with radios, plus the new search. New category opens the app's <b>category editor</b> sheet. Drag cards with the mouse, or press <b>Play demo</b>.</p>
+</div>
+<div class="stage">
+  <div class="phone" id="ph">
+    <div class="sbar"><span>9:41</span><span><span class="ms" style="font-size:18px">signal_cellular_alt</span> <span class="ms" style="font-size:18px">wifi</span> <span class="ms" style="font-size:20px">battery_full</span></span></div>
+    <div class="island"></div>
+    <div class="scr" id="home"></div>
+    <nav class="nav lit" id="nav">
+      <div class="it on"><span class="ms msf">home</span>Home</div>
+      <div class="it"><span class="ms">bar_chart</span>Insights</div>
+      <div><div class="fab"><span class="ms">add</span></div></div>
+      <div class="it"><span class="ms">track_changes</span>Budgets</div>
+      <div class="it"><span class="ms">call_split</span>Splits</div>
+    </nav>
+    <div class="fv" id="fv">
+      <div class="fvt"><button class="round48 lit" id="fvx" aria-label="Close"><span class="ms">close</span></button><div class="prog"><i id="fvpr"></i></div><span class="left" id="fvcnt"></span></div>
+      <div class="fdeck" id="fdeck"></div>
+      <div class="ftip" id="ftip">Swipe right for yes, left for later</div>
+      <div class="fdone" id="fdone"></div>
+    </div>
+    <div class="eglow l" id="gl"></div><div class="eglow r" id="gr"></div>
+    <div class="snack" id="snack"><div class="tx"></div><button>Undo</button></div>
+    <div class="scrim" id="scrim"></div><div class="sheet lit" id="sheet"></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="notes">
+    <h2>How it works</h2>
+    <p class="sub">Six payments Fincy could not place. An answer covers every payment to that payee unless you pick "Just this payment" (#135).</p>
+    <div class="ctrl"><button class="pb p" id="play">Play demo</button><button class="pb s" id="reset">Reset</button></div>
+    <h3>On Home, under Add · Split</h3>
+    <ul>
+      <li><b>Just paid</b> section header, with how many are left and a <b>Full view</b> action.</li>
+      <li>The card: the same row as Recent (54 dp tile with the merchant's logo, payee, account and time, amount), then Fincy's guess as a question ("Food?") with why, and two small pills beside it: <b>Change</b> and <b>Yes</b> (36 dp to look at, 48 dp to touch, like the pattern cards' "✓ Yes").</li>
+      <li><b>Swipe right</b> = yes, <b>left</b> = later. As in the linked review, the action shows in the space the card leaves, and the screen edge glows.</li>
+    </ul>
+    <h3>Full view</h3>
+    <ul>
+      <li><b>Top bar</b>: close, a progress line, "N left". Nothing else.</li>
+      <li>Yes / Change use the same pill style as on Home, but bigger (48 dp) and centred in a row under the guess.</li>
+      <li>The card is a lighter <b>payment detail</b>: logo, payee, amount, When, Paid from (account and method on one line), Source, View original SMS, and the payee's month. Removed: the Spent and No-category pills (the − sign and the guess already say it) and the separate Method row. The guess and Yes / Change stay pinned at the bottom.</li>
+      <li>After the last one: "All caught up" and back to Home.</li>
+    </ul>
+    <h3>Change on Home flips the card to a compact back</h3>
+    <ul>
+      <li><b>Search</b>, then the <b>4 likeliest categories</b> for this payment as chips (Fincy's guess is lit), a <b>New category</b> pill and a <b>··· More</b> pill, and the switch <b>Use for every {payee} payment</b> (on by default).</li>
+      <li>Typing in search shows matching categories in place of the chips, or <b>Create "…"</b>.</li>
+      <li><b>··· More</b> opens a bottom drawer: <b>Choose a category</b>, search, Always for {payee} / Just this payment, every category in a scrollable list, and New category at the end.</li>
+    </ul>
+    <h3>Change in Full view flips to the full back</h3>
+    <ul>
+      <li>The back is the category sheet: <b>search</b> at the top, then <b>Always for {payee} / Just this payment</b> with its note, then the categories as list rows with radios. Fincy's guess comes first and is ticked.</li>
+      <li>A search with no match shows <b>Create "…"</b>. <b>New category</b> is always the last row. Both open the category editor (name, icon, colour, Save), and the new category is used at once.</li>
+      <li>The back arrow flips the card back without changing anything.</li>
+    </ul>
+    <h3>After every answer</h3>
+    <ul><li>The app's snackbar with <b>Undo</b>, and Recent updates: "Food · Unsure" becomes "Food".</li></ul>
+  </div>
+</div>
+
+<script>
+const LOGO='../../../mobile/assets/merchants/logos/full/';
+const CATS={food:['Food','restaurant'],groceries:['Groceries','shopping_cart'],transport:['Transport','directions_car'],fuel:['Fuel','local_gas_station'],shopping:['Shopping','shopping_bag'],rent:['Rent','home'],utilities:['Utilities','bolt'],subscriptions:['Subscriptions','autorenew'],entertainment:['Entertainment','movie'],travel:['Travel','flight'],personal_transfer:['Personal transfer','group'],health:['Health','local_hospital'],investments:['Investments','trending_up'],other:['Other','tag']};
+const ORDER=Object.keys(CATS);
+const CUSTOM={};
+const PAL=['#5CC8B2','#F2B866','#9AA8FF','#FF9F6B','#FF6FB5','#7CC4F5','#B4E06A','#C79BFF'];
+const ICONS=['star','pets','child_care','school','fitness_center','cleaning_services','local_cafe','redeem','spa','construction','savings','celebration','medication','sports_esports','checkroom'];
+const lab=k=>CUSTOM[k]?CUSTOM[k].n:CATS[k][0];
+const icn=k=>CUSTOM[k]?CUSTOM[k].icon:CATS[k][1];
+const tint=k=>CUSTOM[k]?CUSTOM[k].color:null;
+const DATA=[
+ {id:1,payee:'Swiggy',logo:'swiggy.png',bg:'#FF5200',glow:'rgba(255,82,0,.25)',amt:389,time:'1:12 pm',day:'Today',date:'9 Dec',bank:'HDFC Bank ••4821',method:'UPI',src:'Bank SMS, read on this phone',sug:'food',why:'Food delivery app',likely:['food','groceries','entertainment'],month:[2914,6,'orders']},
+ {id:2,payee:'Zepto',logo:'zepto.png',bg:'#7C1CC0',glow:'rgba(124,28,192,.25)',amt:646,time:'9:05 am',day:'Today',date:'9 Dec',bank:'HDFC Bank ••4821',method:'UPI',src:'Bank SMS, read on this phone',sug:'groceries',why:'Quick delivery of groceries',likely:['groceries','food','shopping'],month:[4120,7,'orders']},
+ {id:3,payee:'Rahul Kumar',ini:'RK',bg:'#2A2630',amt:1500,time:'8:30 am',day:'Today',date:'9 Dec',bank:'SBI ••0937',method:'UPI',src:'Bank SMS, read on this phone',sug:'personal_transfer',why:'Looks like a person',likely:['personal_transfer','rent','food'],month:[5200,4,'payments']},
+ {id:4,payee:'Indian Oil',logo:'iocl.svg',bg:'#FFFFFF',ring:1,amt:2000,time:'7:15 pm',day:'Yesterday',date:'8 Dec',bank:'ICICI card ••5512',method:'Card',src:'Bank email (Gmail)',sug:'fuel',why:'Fuel station',likely:['fuel','transport','travel'],month:[6000,3,'payments']},
+ {id:5,payee:'Apollo Pharmacy',logo:'apollo.png',bg:'#FFFFFF',ring:1,amt:420,time:'6:02 pm',day:'Yesterday',date:'8 Dec',bank:'HDFC Bank ••4821',method:'UPI',src:'Bank SMS, read on this phone',sug:'health',why:'Name has "Pharmacy"',likely:['health','shopping','other'],month:[890,2,'payments']},
+ {id:6,payee:'Amazon',logo:'amazon.svg',bg:'#FFFFFF',ring:1,amt:1299,time:'1:30 pm',day:'Yesterday',date:'8 Dec',bank:'ICICI card ••5512',method:'Card',src:'Bank SMS, read on this phone',sug:'shopping',why:'Online shop',likely:['shopping','subscriptions','entertainment'],month:[6880,5,'orders']},
+];
+const SORTED=[{id:'u',payee:'Uber',logo:'uber.png',bg:'#000000',ring:1,amt:212,time:'10:40 am',cat:'transport'}];
+const BY=Object.fromEntries(DATA.map(d=>[d.id,d]));
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fmt=n=>'₹'+n.toLocaleString('en-IN');
+const ms=(n,s,c,f)=>`<span class="ms${f?' msf':''}" style="${s?`font-size:${s}px;`:''}${c?`color:${c}`:''}">${n}</span>`;
+const tile=(d,big)=>{
+  const ring=d.ring?'box-shadow:0 0 0 1px rgba(255,255,255,.07)':(d.glow?`box-shadow:0 0 18px ${d.glow}`:'box-shadow:0 0 0 1px rgba(255,255,255,.07)');
+  return `<div class="tile${big?' big':''}" style="background:${d.bg};${ring}">${d.logo?`<img src="${LOGO+d.logo}" alt="">`:`<span style="color:#E4E4E7">${d.ini}</span>`}</div>`;
+};
+const catIcon=k=>`<div class="circ lit ic">${ms(icn(k),20,tint(k))}</div>`;
+
+let Q,CAT,SCOPE,FACE,START,flash;
+function reset(){
+  Q=DATA.map(d=>d.id);CAT={};SCOPE={};DATA.forEach(d=>SCOPE[d.id]='always');
+  FACE={home:{},full:{}};START=Q.length;flash=null;
+  Object.keys(CUSTOM).forEach(k=>{delete CUSTOM[k];ORDER.splice(ORDER.indexOf(k),1)});
+  $('fv').classList.remove('on');closeSheet();$('snack').classList.remove('on');
+  renderHome();renderFull();
+}
+
+/* ---------- card faces ---------- */
+const frontRow=d=>`<div class="trow">${tile(d)}<div class="m"><div class="t">${d.payee}</div><div class="s">${d.bank.split(' ••')[0]} · ${d.method} · ${d.day==='Today'?d.time:d.day}</div></div><div class="a">−${fmt(d.amt)}</div></div>`;
+const guessBlock=d=>`<div class="guess"><div class="gt">${ms(icn(d.sug),22)}</div><div><div class="tag">Fincy's guess · ${d.why}</div><div class="q">${lab(d.sug)}?</div></div></div>`;
+const frontHome=d=>`<div class="cf">${frontRow(d)}<div class="hl"></div><div class="gq">${guessBlock(d)}<div class="mini"><button class="cta chg" data-change>${ms('edit',18)}Change</button><button class="cta yes" data-yes>${ms('check',18)}Yes</button></div></div></div>`;
+const frontFull=d=>{
+  const [t,n,w]=d.month;
+  return `<div class="ff"><div class="ffs">
+    <div class="fhero">${tile(d,true)}<div class="pn">${d.payee}</div><div class="amtHero">−${fmt(d.amt)}<span class="p">.00</span></div>
+      </div>
+    <div class="dlist">
+      <div class="drow">${ms('schedule')}<span class="l">When</span><span class="v">${d.date} 2026, ${d.time}</span></div>
+      <div class="drow">${ms('account_balance')}<span class="l">Paid from</span><span class="v">${d.bank} · ${d.method}</span></div>
+      <div class="drow">${ms('chat_bubble')}<span class="l">Source</span><span class="v">${d.src.replace(', read on this phone','')}</span></div>
+      <button class="vsms">${ms('sms',18)}View original SMS</button>
+      <div class="pm">${d.payee} this month · <b>${fmt(t)}</b> · ${n} ${w}</div>
+    </div></div>
+    <div class="ffb"><div class="gq">${guessBlock(d)}</div><div class="mini big"><button class="cta chg" data-change>${ms('edit',20)}Change</button><button class="cta yes" data-yes>${ms('check',20)}Yes</button></div></div></div>`;
+};
+function listRows(d,q){
+  const row=(k,isGuess)=>`<button class="lr" data-k="${k}">${catIcon(k)}<span class="t">${lab(k)}</span>${isGuess?'<span class="gs">Fincy\'s guess</span>':''}<span class="ms rd ${isGuess?'on':''}" style="font-size:22px">${isGuess?'radio_button_checked':'radio_button_unchecked'}</span></button>`;
+  const create=name=>`<button class="lr new" data-new="${name.replace(/"/g,'')}"><div class="circ lit ic">${ms('add',20)}</div><span class="t">${name?`Create “${name.replace(/</g,'')}”`:'New category'}</span></button>`;
+  if(q){
+    const hits=ORDER.filter(k=>lab(k).toLowerCase().includes(q.toLowerCase()));
+    const exact=ORDER.some(k=>lab(k).toLowerCase()===q.trim().toLowerCase());
+    return hits.map(k=>row(k,k===d.sug)).join('')+(exact?'':create(q.trim()));
+  }
+  const mine=ORDER.filter(k=>CUSTOM[k]),rest=ORDER.filter(k=>!CUSTOM[k]&&!d.likely.includes(k));
+  return `<div class="cgl">Likely</div>`+d.likely.map(k=>row(k,k===d.sug)).join('')+
+    (mine.length?`<div class="cgl">Your categories</div>`+mine.map(k=>row(k)).join(''):'')+
+    `<div class="cgl">All categories</div>`+rest.map(k=>row(k)).join('')+create('');
+}
+const scopeNote=d=>SCOPE[d.id]==='always'?`Every payment to ${d.payee} will use the category you pick from now on.`:`Only this payment changes. Others to the same payee keep their category.`;
+const back=d=>`<div class="cb" style="flex:1;min-height:0">
+  <div class="cbh"><button class="round48 lit" data-back aria-label="Back">${ms('arrow_back')}</button><div class="m"><b>What was ${d.payee}?</b><span>−${fmt(d.amt)} · ${d.day}, ${d.time}</span></div></div>
+  <div class="srch lit">${ms('search',24)}<input data-q placeholder="Search or create a category"></div>
+  <div class="seg"><div class="ind litSel" style="transform:translateX(${SCOPE[d.id]==='always'?0:100}%)"></div><button data-scope="always" class="${SCOPE[d.id]==='always'?'on':''}">Always for ${d.payee}</button><button data-scope="once" class="${SCOPE[d.id]==='once'?'on':''}">Just this payment</button></div>
+  <div class="note" data-note>${scopeNote(d)}</div>
+  <div class="clist" data-list>${listRows(d,'')}</div></div>`;
+
+const guessWithPills=d=>`<div class="gq">${guessBlock(d)}<div class="mini"><button class="cta chg" data-change>${ms('edit',18)}Change</button><button class="cta yes" data-yes>${ms('check',18)}Yes</button></div></div>`;
+const top4=d=>{const extra=['other','shopping','food','groceries'].filter(k=>!d.likely.includes(k));return [...d.likely,...extra].slice(0,4)};
+function topChips(d,q){
+  const chip=k=>`<button class="cchip ${k===d.sug?'litSel':'lit'}" data-k="${k}">${ms(icn(k),20,tint(k)||(k===d.sug?'var(--accent)':''))}<span class="l">${lab(k)}</span></button>`;
+  if(!q)return top4(d).map(chip).join('');
+  const hits=ORDER.filter(k=>lab(k).toLowerCase().includes(q.toLowerCase())).slice(0,3);
+  const exact=ORDER.some(k=>lab(k).toLowerCase()===q.trim().toLowerCase());
+  return hits.map(chip).join('')+(exact?'':`<button class="cchip lit new" data-new="${q.trim().replace(/"/g,'')}">${ms('add',20)}<span class="l">Create “${q.trim().replace(/</g,'')}”</span></button>`);
+}
+const backCompact=d=>`<div class="cbc">
+  <div class="cbh"><button class="round48 lit" data-back aria-label="Back">${ms('arrow_back')}</button><div class="m"><b>What was ${d.payee}?</b><span>−${fmt(d.amt)} · ${d.day}, ${d.time}</span></div></div>
+  <div class="srch lit">${ms('search',22)}<input data-q placeholder="Search or create a category"></div>
+  <div class="tg4" data-top>${topChips(d,'')}</div>
+  <div class="crow"><button class="cta chg" data-new="">${ms('add',18,'var(--accent)')}New category</button><button class="cta chg" data-more>${ms('more_horiz',18)}More</button></div>
+  <div class="swr" data-sw><span>Use for every ${d.payee} payment</span><span class="switch ${SCOPE[d.id]==='always'?'':'off'}"></span></div></div>`;
+function refreshSides(d){document.querySelectorAll('.side.l small').forEach(e=>e.textContent=SCOPE[d.id]==='always'?`Every ${d.payee} payment`:'Just this payment')}
+function openPicker(d,view){
+  const sh=$('sheet');
+  const draw=()=>{
+    sh.innerHTML=`<div class="handle"></div><h4>Choose a category</h4><div class="sub2">For ${d.payee} · −${fmt(d.amt)} · ${d.day}, ${d.time}</div>
+     <div class="srch lit">${ms('search',22)}<input data-q placeholder="Search or create a category"></div>
+     <div class="seg"><div class="ind litSel" style="transform:translateX(${SCOPE[d.id]==='always'?0:100}%)"></div><button data-scope="always" class="${SCOPE[d.id]==='always'?'on':''}">Always for ${d.payee}</button><button data-scope="once" class="${SCOPE[d.id]==='once'?'on':''}">Just this payment</button></div>
+     <div class="note" data-note>${scopeNote(d)}</div>
+     <div class="clist" data-list>${listRows(d,'')}</div>`;
+    const bindRows=()=>{
+      sh.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{closeSheet();setTimeout(()=>answer(d.id,b.dataset.k,view),220)});
+      sh.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>openEditor(d,b.dataset.new,view));
+    };
+    bindRows();
+    const inp=sh.querySelector('[data-q]');inp.oninput=()=>{sh.querySelector('[data-list]').innerHTML=listRows(d,inp.value);bindRows()};
+    sh.querySelectorAll('[data-scope]').forEach(b=>b.onclick=()=>{
+      SCOPE[d.id]=b.dataset.scope;sh.querySelector('.seg .ind').style.transform=`translateX(${SCOPE[d.id]==='always'?0:100}%)`;
+      sh.querySelectorAll('[data-scope]').forEach(x=>x.classList.toggle('on',x===b));sh.querySelector('[data-note]').textContent=scopeNote(d);
+      const sw=document.querySelector('#hdeck [data-sw] .switch');sw&&sw.classList.toggle('off',SCOPE[d.id]!=='always');refreshSides(d);
+    });
+  };
+  draw();$('scrim').classList.add('on');sh.classList.add('on');
+}
+
+/* ---------- mount a card ---------- */
+function mountCard(el,d,view){
+  const face=FACE[view][d.id]||{f:'a'};FACE[view][d.id]=face;el._face=face;
+  const paint=()=>{
+    el.innerHTML=face.f==='a'?(view==='home'?frontHome(d):frontFull(d)):(view==='home'?backCompact(d):back(d));
+    el.style.cursor=face.f==='a'?'grab':'default';
+    if(view==='home'){el.style.height='';el.style.display='block'}
+    bind();
+  };
+  const flip=async to=>{
+    el.style.pointerEvents='none';
+    el.style.transition='transform .15s ease-in';el.style.transform='perspective(1000px) rotateY(90deg)';
+    await sleep(150);face.f=to;paint();
+    el.style.transition='none';el.style.transform='perspective(1000px) rotateY(-90deg)';void el.offsetWidth;
+    el.style.transition='transform .22s ease-out';el.style.transform='';
+    await sleep(220);el.style.pointerEvents='';
+  };
+  const bind=()=>{
+    const q=s=>el.querySelector(s),qa=s=>el.querySelectorAll(s);
+    q('[data-yes]')&&(q('[data-yes]').onclick=()=>answer(d.id,d.sug,view));
+    q('[data-change]')&&(q('[data-change]').onclick=()=>flip('b'));
+    q('[data-back]')&&(q('[data-back]').onclick=()=>flip('a'));
+    const bindList=()=>{
+      qa('[data-k]').forEach(b=>b.onclick=()=>answer(d.id,b.dataset.k,view));
+      qa('[data-new]').forEach(b=>b.onclick=()=>openEditor(d,b.dataset.new,view));
+    };
+    bindList();
+    const inp=q('[data-q]');
+    if(inp&&q('[data-list]'))inp.oninput=()=>{q('[data-list]').innerHTML=listRows(d,inp.value);bindList()};
+    if(inp&&q('[data-top]'))inp.oninput=()=>{q('[data-top]').innerHTML=topChips(d,inp.value);bindList()};
+    q('[data-more]')&&(q('[data-more]').onclick=()=>openPicker(d,view));
+    q('[data-sw]')&&(q('[data-sw]').onclick=()=>{SCOPE[d.id]=SCOPE[d.id]==='always'?'once':'always';q('[data-sw] .switch').classList.toggle('off',SCOPE[d.id]!=='always');refreshSides(d)});
+    qa('[data-scope]').forEach(b=>b.onclick=()=>{
+      SCOPE[d.id]=b.dataset.scope;q('.seg .ind').style.transform=`translateX(${SCOPE[d.id]==='always'?0:100}%)`;
+      qa('[data-scope]').forEach(x=>x.classList.toggle('on',x===b));q('[data-note]').textContent=scopeNote(d);
+    });
+  };
+  paint();
+}
+
+/* ---------- swipe (SwipeDeck: 35% threshold, 12° tilt, fly-off 1.4 width) ---------- */
+function swipeable(el,d,view,deck){
+  let s=null;
+  el.addEventListener('pointerdown',e=>{if(el._face.f!=='a'||e.target.closest('button,input,a'))return;s={x:e.clientX,y:e.clientY,m:false,id:e.pointerId,dx:0,w:el.offsetWidth}});
+  el.addEventListener('pointermove',e=>{
+    if(!s)return;const dx=e.clientX-s.x,dy=e.clientY-s.y;
+    if(!s.m){if(Math.abs(dx)<8)return;if(Math.abs(dy)>Math.abs(dx)){s=null;return}s.m=true;try{el.setPointerCapture(s.id)}catch(x){}}
+    s.dx=dx;setDx(el,dx,s.w,deck);
+  });
+  const up=()=>{if(!s)return;const{m,dx,w}=s;s=null;if(m)release(el,d,view,dx,w,deck)};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+}
+function setDx(el,v,w,deck,anim){
+  el.style.transition=anim?'transform .3s cubic-bezier(.2,.9,.3,1.2)':'none';
+  const tilt=Math.max(-12,Math.min(12,v/w*24));
+  el.style.transform=v?`translateX(${v}px) translateY(${Math.abs(v)*.024}px) rotate(${tilt}deg)`:'';
+  const p=Math.min(1,Math.abs(v)/(w*.35)),lock=Math.abs(v)>=w*.35;
+  const L=deck.querySelector('.side.l'),R=deck.querySelector('.side.r');
+  L.style.opacity=v>0?p:0;R.style.opacity=v<0?p:0;L.classList.toggle('lock',v>0&&lock);R.classList.toggle('lock',v<0&&lock);
+  $('gl').style.opacity=v>0?p*.9:0;$('gr').style.opacity=v<0?p*.9:0;
+}
+function release(el,d,view,v,w,deck){
+  $('gl').style.opacity=0;$('gr').style.opacity=0;
+  if(v>=w*.35){fly(el,1,()=>answer(d.id,d.sug,view,true));return}
+  if(v<=-w*.35&&Q.length>1){fly(el,-1,()=>later(d.id));return}
+  if(v<=-w*.35)snack('This is the last one. Answer it, or close for now.');
+  setDx(el,0,w,deck,true);
+}
+function fly(el,dir,then){el.style.transition='transform .28s ease-in,opacity .28s';el.style.transform=`translateX(${dir*140}%) rotate(${dir*12}deg)`;el.style.opacity='0';setTimeout(then,230)}
+const sidesHTML=d=>`<div class="side l"><div class="ring">${ms(icn(d.sug),24,tint(d.sug))}</div><b>${lab(d.sug)}</b><small>${SCOPE[d.id]==='always'?`Every ${d.payee} payment`:'Just this payment'}</small></div>
+  <div class="side r"><div class="ring">${ms('schedule',24)}</div><b>Later</b><small>Back of the stack</small></div>`;
+
+/* ---------- actions ---------- */
+function answer(id,k,view,flown){
+  const d=BY[id],idx=Q.indexOf(id);if(idx<0)return;
+  const front=view==='full'?document.querySelector('#fdeck .sc'):document.querySelector('#hdeck .sc');
+  const go=()=>{
+    Q.splice(idx,1);CAT[id]=k;delete FACE.home[id];delete FACE.full[id];flash=id;
+    renderHome();renderFull(true);
+    snack(SCOPE[id]==='always'?`${d.payee} is ${lab(k)}. Every ${d.payee} payment from now on.`:`This ${d.payee} payment is ${lab(k)}.`,()=>{delete CAT[id];Q.splice(idx,0,id);renderHome();renderFull()});
+  };
+  if(flown||!front)go();else fly(front,1,go);
+}
+function later(id){
+  const i=Q.indexOf(id);Q.splice(i,1);Q.push(id);delete FACE.home[id];delete FACE.full[id];
+  renderHome();renderFull(true);
+  snack(`${BY[id].payee} moved to the back.`,()=>{Q.splice(Q.indexOf(id),1);Q.splice(i,0,id);renderHome();renderFull()});
+}
+
+/* ---------- Home ---------- */
+function renderHome(){
+  const keep=$('home').scrollTop;
+  let h=`<div class="art"></div><div class="content">
+  <div class="hhead"><div class="orb"></div><div class="g"><small>Good afternoon</small><b>Aarav</b></div><button class="round48 lit">${ms('search')}</button><button class="round48 lit">${ms('notifications')}<span class="dot"></span></button></div>
+  <div class="hero litSel"><small>Spent in December</small><div class="amtHero">₹42,380<span class="p">.50</span></div><div style="margin-top:12px"><span class="pill lit">${ms('south_east',14)}12% less than the same days of November</span></div></div>
+  <div class="acts"><button class="btn sec">${ms('add')}Add</button><button class="btn sec sw" aria-label="Show received">${ms('swap_vert')}</button><button class="btn sec">${ms('call_split')}Split</button></div>`;
+  h+=`<div class="shd"><b>Just paid</b>${Q.length?`<span class="cnt">${Q.length} left</span><button class="act acc" id="fvopen">${ms('open_in_full',18)}Full view</button>`:''}</div>`;
+  if(Q.length){
+    const d=BY[Q[0]];
+    h+=`<div class="deck" id="hdeck">${sidesHTML(d)}<div class="sc lit"></div>${Q.length>1?'<div class="edge"></div>':''}${Q.length>2?'<div class="edge e2"></div>':''}</div><div class="dhint">${Q.length>1?'Swipe right for yes, left for later':''}</div>`;
+  } else h+=`<div class="caught lit">${ms('task_alt')}All caught up. New payments will show here.</div>`;
+  h+=calendar();
+  h+=`<div class="shd"><b>Recent</b><button class="act">See all</button></div>`;
+  const rows=[BY[1],BY[2],SORTED[0],BY[3],BY[4]];
+  h+=rows.map(r=>{
+    const c=r.cat||CAT[r.id],unsure=!c;
+    const word=c?lab(c):lab(r.sug);
+    const when=r.day&&r.day!=='Today'?r.day:r.time;
+    return `<div class="trow" style="min-height:76px;${flash===r.id?'background:rgba(92,200,178,.10);':''}transition:background .8s" data-row="${r.id}">${tile(r)}<div class="m"><div class="t">${r.payee}</div><div class="s"><span class="w" style="color:var(--spend)">${word}</span> · ${when}${unsure?' · <span class="w" style="color:var(--accent)">Unsure</span>':''}</div></div><div class="a">−${fmt(r.amt)}</div></div>`;
+  }).join('');
+  h+=`</div>`;
+  $('home').innerHTML=h;$('home').scrollTop=keep;
+  if(flash){const f=flash;setTimeout(()=>{const e=document.querySelector(`#home [data-row="${f}"]`);if(e)e.style.background=''},700);flash=null}
+  if(Q.length){
+    const deck=$('hdeck'),el=deck.querySelector('.sc'),d=BY[Q[0]];
+    mountCard(el,d,'home');swipeable(el,d,'home',deck);$('fvopen').onclick=openFull;
+  }
+}
+function calendar(){
+  const L=['rgba(255,255,255,.08)','rgba(92,200,178,.25)','rgba(92,200,178,.45)','rgba(92,200,178,.7)','#5CC8B2'];
+  const weeks=[['1–7',[1,2,0,3,1,4,2],'₹9,812'],['8–14',[2,3,-1,-1,-1,-1,-1],'₹3,155'],['15–21',[-1,-1,-1,-1,-1,-1,-1],'–'],['22–28',[-1,-1,-1,-1,-1,-1,-1],'–'],['29–31',[-1,-1,-1,-2,-2,-2,-2],'–']];
+  return `<div class="cal lit"><div class="h"><b>December</b><span>₹12,967 spent</span></div>
+   <div class="wk"><span></span>${'MTWTFSS'.split('').map(x=>`<span style="text-align:center">${x}</span>`).join('')}<span></span></div>
+   ${weeks.map(([l,ds,t])=>`<div class="wk"><span>${l}</span>${ds.map((v,i)=>v===-2?'<span></span>':`<i style="background:${v<0?'rgba(255,255,255,.05)':L[v]};${l==='8–14'&&i===1?'box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--text)':''}"></i>`).join('')}<span class="tt">${t}</span></div>`).join('')}
+   <div class="busy"><span class="pill lit">${ms('local_fire_department',14,'var(--accent)')}Busiest day · Thu 4 Dec · ₹3,410</span></div></div>`;
+}
+
+/* ---------- Full view ---------- */
+function renderFull(animIn){
+  const done=START-Q.length;
+  $('fvpr').style.width=(done/START*100)+'%';
+  $('fvcnt').textContent=Q.length?`${Q.length} left`:'Done';
+  const fd=$('fdone'),dk=$('fdeck');
+  if(!Q.length){
+    dk.innerHTML='';$('ftip').style.visibility='hidden';
+    const n=Object.keys(CAT).length;
+    fd.innerHTML=`<div class="circ litSel ok">${ms('check',32)}</div><b>All caught up</b><span>${n} payment${n===1?'':'s'} sorted. New payments to these payees will be sorted the same way.</span><button class="btn pri" id="fdclose">Back to Home</button>`;
+    fd.classList.add('on');$('fdclose').onclick=closeFull;return;
+  }
+  fd.classList.remove('on');$('ftip').style.visibility=Q.length>1?'visible':'hidden';
+  const d=BY[Q[0]];
+  dk.innerHTML=`${sidesHTML(d)}<div class="sc lit" style="${animIn?'animation:cin .28s ease-out':''}"></div>${Q.length>1?'<div class="edge"></div>':''}${Q.length>2?'<div class="edge e2"></div>':''}`;
+  const el=dk.querySelector('.sc');mountCard(el,d,'full');swipeable(el,d,'full',dk);
+}
+function openFull(){renderFull();$('fv').classList.add('on')}
+function closeFull(){$('fv').classList.remove('on');renderHome()}
+$('fvx').onclick=closeFull;
+
+/* ---------- category editor (FincyBottomSheet) ---------- */
+function closeSheet(){$('scrim').classList.remove('on');$('sheet').classList.remove('on')}
+$('scrim').onclick=closeSheet;
+function openEditor(d,name,view){
+  let icon='star',col=0;
+  const sh=$('sheet');
+  const draw=()=>{
+    sh.innerHTML=`<div class="handle"></div><h4>New category</h4>
+     <div class="fld lit"><label>Name</label><input data-nm maxlength="24" value="${name.replace(/"/g,'')}"></div><div class="ctr" data-ctr>${name.length} of 24</div>
+     <h5>Icon</h5><div class="wrap">${ICONS.map(i=>`<button class="circ ${i===icon?'litSel':'lit'}" data-i="${i}">${ms(i,20,i===icon?PAL[col]:'var(--text2)')}</button>`).join('')}</div>
+     <h5>Colour</h5><div class="wrap">${PAL.map((c,i)=>`<button class="circ" data-c="${i}">${ms(i===col?'check_circle':'circle',20,c,1)}</button>`).join('')}</div>
+     <button class="btn pri" style="width:100%;margin-top:24px" data-save>Save</button>`;
+    const nm=sh.querySelector('[data-nm]');
+    nm.oninput=()=>{name=nm.value;sh.querySelector('[data-ctr]').textContent=`${nm.value.length} of 24`};
+    sh.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{icon=b.dataset.i;draw()});
+    sh.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{col=+b.dataset.c;draw()});
+    sh.querySelector('[data-save]').onclick=()=>{
+      const n=nm.value.trim();if(!n){nm.focus();return}
+      const k='u_'+Date.now().toString(36);CUSTOM[k]={n,icon,color:PAL[col]};ORDER.push(k);closeSheet();
+      setTimeout(()=>answer(d.id,k,view),200);
+    };
+  };
+  draw();$('scrim').classList.add('on');sh.classList.add('on');
+}
+
+/* ---------- snackbar ---------- */
+let st;
+function snack(text,undo){
+  const s=$('snack');s.querySelector('.tx').textContent=text;
+  const b=s.querySelector('button');b.style.display=undo?'block':'none';
+  b.onclick=()=>{undo&&undo();s.classList.remove('on')};
+  s.classList.add('on');clearTimeout(st);st=setTimeout(()=>s.classList.remove('on'),3600);
+}
+
+/* ---------- demo ---------- */
+const F=document.createElement('div');F.style.cssText='position:absolute;left:0;top:0;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.75);z-index:100;pointer-events:none;opacity:0;transition:opacity .2s,scale .12s';$('ph').appendChild(F);
+let fx=0,fy=0;
+const ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+const tween=(t,fn)=>new Promise(res=>{const t0=performance.now();const f=n=>{const p=Math.min(1,(n-t0)/t);fn(ease(p));p<1?requestAnimationFrame(f):res()};requestAnimationFrame(f)});
+const at=(x,y)=>{fx=x;fy=y;F.style.transform=`translate(${x-22}px,${y-22}px)`};
+const rp=el=>{const a=$('ph').getBoundingClientRect(),b=el.getBoundingClientRect();return{x:b.left-a.left-10+b.width/2,y:b.top-a.top-10+b.height/2}};
+async function move(el,t=550){const p=rp(el),x0=fx,y0=fy;await tween(t,k=>at(x0+(p.x-x0)*k,y0+(p.y-y0)*k))}
+async function tap(el,wait=900){await move(el);F.style.scale='.8';await sleep(150);F.style.scale='1';el.click();await sleep(wait)}
+async function swipe(el,dir,d,view,deck){const p=rp(el),w=el.offsetWidth;await move(el,500);F.style.scale='.8';await sleep(120);let v=0;await tween(700,k=>{v=dir*k*w*.5;setDx(el,v,w,deck);at(p.x+v,p.y)});await sleep(250);F.style.scale='1';release(el,d,view,v,w,deck);await sleep(1300)}
+async function type(inp,text){inp.focus();for(const c of text){inp.value+=c;inp.dispatchEvent(new Event('input'));await sleep(130)}await sleep(500)}
+const fc=()=>document.querySelector('#fdeck .sc');
+async function demo(){
+  $('play').disabled=true;reset();$('home').scrollTop=0;await sleep(300);
+  $('home').scrollTo({top:300,behavior:'smooth'});await sleep(800);
+  const c=document.querySelector('#hdeck .sc'),p=rp(c);at(p.x,p.y);F.style.opacity=1;await sleep(500);
+  await swipe(c,1,BY[Q[0]],'home',$('hdeck'));                         // Swiggy: right = Food
+  await tap(document.querySelector('#hdeck [data-change]'),900);        // Zepto on Home: Change
+  await tap(document.querySelector('#hdeck [data-more]'),900);          //   ··· More
+  const si=document.querySelector('#sheet [data-q]');await move(si);await type(si,'gro');
+  await tap(document.querySelector('#sheet [data-k="groceries"]'),1400);//   Groceries
+  await tap($('fvopen'),1100);                                           // Full view
+  await tap(fc().querySelector('[data-change]'),900);                    // Rahul: Change
+  await tap(fc().querySelector('[data-k="rent"]'),1400);                 //   Rent
+  await swipe(fc(),-1,BY[Q[0]],'full',$('fdeck'));                       // Indian Oil: later
+  await tap(fc().querySelector('[data-change]'),900);                    // Apollo: Change
+  await tap(fc().querySelector('[data-scope="once"]'),700);              //   Just this payment
+  const inp=fc().querySelector('[data-q]');await move(inp);await type(inp,'Medicines');
+  await tap(fc().querySelector('[data-new]'),900);                       //   Create "Medicines"
+  await tap(document.querySelector('#sheet [data-i="medication"]'),500);
+  await tap(document.querySelector('#sheet [data-c="4"]'),500);
+  await tap(document.querySelector('#sheet [data-save]'),1500);
+  await tap(fc().querySelector('[data-yes]'),1300);                      // Amazon: Yes
+  await tap(fc().querySelector('[data-yes]'),1500);                      // Indian Oil: Yes
+  await tap($('fdclose'),900);
+  F.style.opacity=0;$('play').disabled=false;
+}
+$('play').onclick=demo;$('reset').onclick=reset;
+reset();
+</script>
+</body>
+</html>

@@ -472,6 +472,24 @@ abstract class AppLocalizations {
   /// **'Bank SMS, read on this phone'**
   String get txnSourceValue;
 
+  /// Short source label on the compact payment card: the data came from a bank SMS.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank SMS'**
+  String get txnSourceShort;
+
+  /// Compact payment card: bank, last four digits and payment method in one value.
+  ///
+  /// In en, this message translates to:
+  /// **'{bank} ••{last4} · {method}'**
+  String txnBankAccountMethod(String bank, String last4, String method);
+
+  /// Compact payment card: bank and payment method when the account digits are unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{bank} · {method}'**
+  String txnBankMethod(String bank, String method);
+
   /// Detail row value: the payment was read from a bank email.
   ///
   /// In en, this message translates to:
@@ -4714,18 +4732,6 @@ abstract class AppLocalizations {
   /// **'Every payment to {payee} will use the category you pick from now on.'**
   String txnCategorySheetNote(String payee);
 
-  /// Category sheet: when the payment was made.
-  ///
-  /// In en, this message translates to:
-  /// **'Payment on {date}'**
-  String txnCategorySheetWhen(String date);
-
-  /// Category sheet: who the payment went to.
-  ///
-  /// In en, this message translates to:
-  /// **'to {payee}'**
-  String txnCategorySheetTo(String payee);
-
   /// Add screen: the date the expense is saved under.
   ///
   /// In en, this message translates to:
@@ -7351,6 +7357,30 @@ abstract class AppLocalizations {
   /// **'Pick 2 or more'**
   String get linkedPickTwoMore;
 
+  /// Hint of the search field in the category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Search or create a category'**
+  String get categorySearchHint;
+
+  /// Row that makes a category named after the search text.
+  ///
+  /// In en, this message translates to:
+  /// **'Create “{name}”'**
+  String categoryCreateFromSearch(String name);
+
+  /// Marks the category Fincy guessed in the category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy\'s guess'**
+  String get categoryFincysGuess;
+
+  /// Category sheet: the payment being sorted.
+  ///
+  /// In en, this message translates to:
+  /// **'For {payee} · {amount} · {date}'**
+  String categorySheetFor(String payee, String amount, String date);
+
   /// Row that opens the new-category sheet.
   ///
   /// In en, this message translates to:
@@ -7524,6 +7554,221 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get linkedReviewDone;
+
+  /// Home section and Full view: title of the payments Fincy asks about.
+  ///
+  /// In en, this message translates to:
+  /// **'Just paid'**
+  String get justPaidTitle;
+
+  /// Just paid: how many questions are left.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} left'**
+  String justPaidLeft(int n);
+
+  /// Just paid: text action that opens the full-screen page.
+  ///
+  /// In en, this message translates to:
+  /// **'Full view'**
+  String get justPaidFullView;
+
+  /// Just paid card: small tag above the guessed category; reason says why.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy\'s guess · {reason}'**
+  String justPaidGuessTag(String reason);
+
+  /// Just paid card: tag when Fincy has no guess.
+  ///
+  /// In en, this message translates to:
+  /// **'No guess yet'**
+  String get justPaidNoGuess;
+
+  /// Just paid card: question when there is no guess.
+  ///
+  /// In en, this message translates to:
+  /// **'What was it?'**
+  String get justPaidWhatWasIt;
+
+  /// Just paid card: the guessed category as a question.
+  ///
+  /// In en, this message translates to:
+  /// **'{category}?'**
+  String justPaidCategoryQuestion(String category);
+
+  /// Just paid card: accepts the guess.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get justPaidYes;
+
+  /// Just paid card: flips the card to pick another category.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get justPaidChange;
+
+  /// Just paid card: flips the card when there is no guess.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a category'**
+  String get justPaidPick;
+
+  /// Just paid card: shown when a right swipe is blocked because there is no guess.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a category first'**
+  String get justPaidPickFirst;
+
+  /// Just paid card: left swipe label that moves the card to the back.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get justPaidLater;
+
+  /// Just paid card: second line of the left swipe preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Back of the stack'**
+  String get justPaidBackOfStack;
+
+  /// Just paid card: right swipe preview for an always answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {payee} payment'**
+  String justPaidEveryPayee(String payee);
+
+  /// Just paid card back: switch that makes the answer a rule.
+  ///
+  /// In en, this message translates to:
+  /// **'Use for every {payee} payment'**
+  String justPaidUseForEvery(String payee);
+
+  /// Just paid card back, under the title: the amount, then when it was paid (for example '₹486.00 · Today, 1:12 pm').
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · {when}'**
+  String justPaidBackSubtitle(String amount, String when);
+
+  /// Just paid card back: title.
+  ///
+  /// In en, this message translates to:
+  /// **'What was {payee}?'**
+  String justPaidWhatWas(String payee);
+
+  /// Just paid card back: pill that opens the full category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get justPaidMore;
+
+  /// Why Fincy guessed: a word in the payee name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name has “{word}”'**
+  String justPaidWhyWord(String word);
+
+  /// Why Fincy guessed: the payee looks like a person.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like a person'**
+  String get justPaidWhyPerson;
+
+  /// Snackbar after answering with a rule.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee} is {category}. Every {payee} payment from now on.'**
+  String justPaidAnsweredAlways(String payee, String category);
+
+  /// Snackbar after answering for one payment.
+  ///
+  /// In en, this message translates to:
+  /// **'This {payee} payment is {category}.'**
+  String justPaidAnsweredOnce(String payee, String category);
+
+  /// Snackbar action that takes back the answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get justPaidUndo;
+
+  /// Just paid: hint under the card deck.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe right for yes, left for later'**
+  String get justPaidSwipeHint;
+
+  /// Full view: title when every card is answered.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up'**
+  String get justPaidAllCaughtUp;
+
+  /// Full view: summary when every card is answered.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 payment sorted. Fincy will sort new payments to these payees the same way.} other{{n} payments sorted. Fincy will sort new payments to these payees the same way.}}'**
+  String justPaidAllCaughtUpBody(int n);
+
+  /// Full view: button that leaves the finished page.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Home'**
+  String get justPaidBackHome;
+
+  /// Screen-reader label of the Full view close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Just paid'**
+  String get justPaidCloseLabel;
+
+  /// Screen-reader label of the Full view progress line.
+  ///
+  /// In en, this message translates to:
+  /// **'{answered} of {total} sorted'**
+  String justPaidProgressLabel(int answered, int total);
+
+  /// Screen-reader action on a card: accepts the guess.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, use Fincy\'s guess'**
+  String get justPaidActionYes;
+
+  /// Screen-reader action on a card: snoozes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Later, move to the back of the stack'**
+  String get justPaidActionLater;
+
+  /// Screen-reader action on a card: flips it to pick a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the category'**
+  String get justPaidActionChange;
+
+  /// Just paid card, second line under the payee: bank, payment method and the time (today) or date.
+  ///
+  /// In en, this message translates to:
+  /// **'{bank} · {method} · {when}'**
+  String justPaidSubLine(String bank, String method, String when);
+
+  /// Just paid card, second line when the payee has several payments to sort.
+  ///
+  /// In en, this message translates to:
+  /// **'{bank} · {method} · {when} · {count} payments'**
+  String justPaidSubLineMany(
+    String bank,
+    String method,
+    String when,
+    int count,
+  );
+
+  /// Just paid card: the day word for a payment made yesterday, before the time.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get justPaidYesterday;
 }
 
 class _AppLocalizationsDelegate

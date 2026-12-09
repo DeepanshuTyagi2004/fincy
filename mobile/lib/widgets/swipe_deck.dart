@@ -12,6 +12,10 @@ import '../app/theme/tokens.dart';
 
 enum SwipeDirection { left, right }
 
+/// Colour of the right-swipe preview: the silver linked look, or the theme
+/// accent (a category answer).
+enum SwipeTone { linked, accent }
+
 /// Lets a button row swipe the top card of a [SwipeDeck] as if it were dragged.
 class SwipeDeckController extends ChangeNotifier {
   _DeckHandle? _state;
@@ -58,12 +62,16 @@ class SwipeDeck<T> extends StatefulWidget {
     required this.rightLabel,
     this.canSwipe,
     this.blockedHint,
+    this.onBlockedAction,
     this.onEmpty,
     this.controller,
     this.rightIcon,
     this.leftIcon,
     this.rightSubLabel,
     this.leftSubLabel,
+    this.rightLabelOf,
+    this.rightIconOf,
+    this.rightTone = SwipeTone.linked,
   });
 
   final List<T> items;
@@ -77,6 +85,10 @@ class SwipeDeck<T> extends StatefulWidget {
   final bool Function(T item, SwipeDirection dir)? canSwipe;
   final String Function(T item, SwipeDirection dir)? blockedHint;
 
+  /// What a screen-reader action does instead of the blocked hint when the
+  /// swipe it names is blocked (a card with no guess flips to its choices).
+  final void Function(T item, SwipeDirection dir)? onBlockedAction;
+
   /// Shown when no card is left.
   final Widget Function(BuildContext context)? onEmpty;
   final SwipeDeckController? controller;
@@ -88,6 +100,14 @@ class SwipeDeck<T> extends StatefulWidget {
   /// Small line under the preview label, for the top card; none by default.
   final String Function(T item)? rightSubLabel;
   final String Function(T item)? leftSubLabel;
+
+  /// Per-card right label and icon; they win over [rightLabel] and
+  /// [rightIcon] for the preview and the screen-reader action.
+  final String Function(T item)? rightLabelOf;
+  final IconData Function(T item)? rightIconOf;
+
+  /// Colour of the right preview ring, fill, glow and edge.
+  final SwipeTone rightTone;
 
   @override
   State<SwipeDeck<T>> createState() => _SwipeDeckState<T>();
@@ -233,6 +253,16 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     });
   }
 
+  /// A screen-reader action: a blocked one runs [onBlockedAction] when given.
+  void _readerSwipe(T item, SwipeDirection dir) {
+    final blocked = widget.onBlockedAction;
+    if (blocked != null && !_allowed(item, dir)) {
+      blocked(item, dir);
+      return;
+    }
+    unawaited(commit(dir));
+  }
+
   @override
   int get remaining => _visible.length;
 
@@ -315,9 +345,13 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
                         context,
                         key: 'swipeDeckPreviewRight',
                         alignment: Alignment.centerLeft,
-                        label: widget.rightLabel,
+                        label:
+                            widget.rightLabelOf?.call(top) ?? widget.rightLabel,
                         sub: widget.rightSubLabel?.call(top),
-                        icon: widget.rightIcon ?? Icons.link_rounded,
+                        icon:
+                            widget.rightIconOf?.call(top) ??
+                            widget.rightIcon ??
+                            Icons.link_rounded,
                         progress: right,
                         blocked: blockedRight,
                         club: true,
@@ -378,8 +412,12 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
           strength: right * (blockedRight ? SwipeTokens.blockedGlow : 1),
           colors: [
             colors.accent.withValues(alpha: SwipeTokens.edgeAccentAlpha),
-            colors.txn.linked.withValues(alpha: SwipeTokens.edgeSilverAlpha),
-            colors.txn.linked.withValues(alpha: 0),
+            _rightColor(colors).withValues(
+              alpha: widget.rightTone == SwipeTone.accent
+                  ? SwipeTokens.edgeAccentMidAlpha
+                  : SwipeTokens.edgeSilverAlpha,
+            ),
+            _rightColor(colors).withValues(alpha: 0),
           ],
           toward: Alignment.centerRight,
         ),
@@ -397,6 +435,10 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
       ],
     );
   }
+
+  /// The colour of the right preview and its glow, by [SwipeDeck.rightTone].
+  Color _rightColor(FincyColors colors) =>
+      widget.rightTone == SwipeTone.accent ? colors.accent : colors.txn.linked;
 
   /// The glow strip down the edge the card moves away from.
   Widget _edge({
@@ -448,7 +490,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
   }) {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    final color = club ? colors.txn.linked : colors.text2;
+    final color = club ? _rightColor(colors) : colors.text2;
     final locked = progress >= 1 && !blocked;
     return Align(
       alignment: alignment,
@@ -568,9 +610,11 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
         customSemanticsActions: isTop
             ? {
                 CustomSemanticsAction(label: widget.leftLabel): () =>
-                    unawaited(commit(SwipeDirection.left)),
-                CustomSemanticsAction(label: widget.rightLabel): () =>
-                    unawaited(commit(SwipeDirection.right)),
+                    _readerSwipe(item, SwipeDirection.left),
+                CustomSemanticsAction(
+                  label: widget.rightLabelOf?.call(item) ?? widget.rightLabel,
+                ): () =>
+                    _readerSwipe(item, SwipeDirection.right),
               }
             : const {},
         child: ExcludeSemantics(

@@ -32,6 +32,7 @@ import '../insights/compare_periods.dart' show percentChange;
 import '../insights/insights_providers.dart';
 import '../linked/link_suggestion_card.dart';
 import '../linked/linked_providers.dart';
+import '../sorting/just_paid_section.dart';
 import 'hero_card.dart';
 import 'home_header.dart';
 import 'home_backdrop.dart';
@@ -414,9 +415,15 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: Space.s24),
                 Entrance(
                   index: 3,
+                  child: const JustPaidSection(
+                    padding: EdgeInsets.only(top: Space.s24),
+                  ),
+                ),
+                const SizedBox(height: Space.s24),
+                Entrance(
+                  index: 4,
                   child: RipplePulse(
                     step: RippleStep.calendar,
                     builder: (context, lit) => AnimatedContainer(
@@ -441,7 +448,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
                 const SizedBox(height: Space.s24),
                 Entrance(
-                  index: 4,
+                  index: 5,
                   // As tall with or without "See all", so the empty panel
                   // keeps the list's spacing under the title.
                   child: ConstrainedBox(

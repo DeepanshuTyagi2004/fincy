@@ -14,6 +14,7 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
+import '../shell/fincy_snack.dart';
 import 'invites.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
@@ -83,7 +84,7 @@ class _GroupInvitePageState extends ConsumerState<GroupInvitePage> {
     final messenger = ScaffoldMessenger.of(context);
     final copied = AppLocalizations.of(context).splitsInviteCopied;
     await Clipboard.setData(ClipboardData(text: _invite!.code));
-    messenger.showSnackBar(SnackBar(content: Text(copied)));
+    showFincySnack(messenger, copied);
   }
 
   Future<void> _share() async {

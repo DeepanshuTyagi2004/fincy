@@ -131,6 +131,11 @@ abstract final class LitTokens {
   static const double tintRadiusY = 1.4;
   static const double tintStop = .6;
 
+  /// The soft shadow under a raised card (a snackbar): ink at this alpha.
+  static const double raisedShadowAlpha = .35;
+  static const double raisedBlur = 16;
+  static const Offset raisedOffset = Offset(0, 6);
+
   /// Inner padding of a box holding text: 20 across, 16 down (#80).
   static const double padX = Space.screen;
   static const double padY = Space.s16;

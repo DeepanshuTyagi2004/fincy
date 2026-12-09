@@ -6756,6 +6756,223 @@ class SeenEmailsCompanion extends UpdateCompanion<SeenEmailRow> {
   }
 }
 
+class $QuestionSnoozesTable extends QuestionSnoozes
+    with TableInfo<$QuestionSnoozesTable, QuestionSnoozeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuestionSnoozesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _snoozedAtMeta = const VerificationMeta(
+    'snoozedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> snoozedAt = GeneratedColumn<DateTime>(
+    'snoozed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, snoozedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'question_snoozes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QuestionSnoozeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('snoozed_at')) {
+      context.handle(
+        _snoozedAtMeta,
+        snoozedAt.isAcceptableOrUnknown(data['snoozed_at']!, _snoozedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_snoozedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  QuestionSnoozeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuestionSnoozeRow(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      snoozedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}snoozed_at'],
+      )!,
+    );
+  }
+
+  @override
+  $QuestionSnoozesTable createAlias(String alias) {
+    return $QuestionSnoozesTable(attachedDatabase, alias);
+  }
+}
+
+class QuestionSnoozeRow extends DataClass
+    implements Insertable<QuestionSnoozeRow> {
+  final String key;
+  final DateTime snoozedAt;
+  const QuestionSnoozeRow({required this.key, required this.snoozedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['snoozed_at'] = Variable<DateTime>(snoozedAt);
+    return map;
+  }
+
+  QuestionSnoozesCompanion toCompanion(bool nullToAbsent) {
+    return QuestionSnoozesCompanion(
+      key: Value(key),
+      snoozedAt: Value(snoozedAt),
+    );
+  }
+
+  factory QuestionSnoozeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuestionSnoozeRow(
+      key: serializer.fromJson<String>(json['key']),
+      snoozedAt: serializer.fromJson<DateTime>(json['snoozedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'snoozedAt': serializer.toJson<DateTime>(snoozedAt),
+    };
+  }
+
+  QuestionSnoozeRow copyWith({String? key, DateTime? snoozedAt}) =>
+      QuestionSnoozeRow(
+        key: key ?? this.key,
+        snoozedAt: snoozedAt ?? this.snoozedAt,
+      );
+  QuestionSnoozeRow copyWithCompanion(QuestionSnoozesCompanion data) {
+    return QuestionSnoozeRow(
+      key: data.key.present ? data.key.value : this.key,
+      snoozedAt: data.snoozedAt.present ? data.snoozedAt.value : this.snoozedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionSnoozeRow(')
+          ..write('key: $key, ')
+          ..write('snoozedAt: $snoozedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, snoozedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuestionSnoozeRow &&
+          other.key == this.key &&
+          other.snoozedAt == this.snoozedAt);
+}
+
+class QuestionSnoozesCompanion extends UpdateCompanion<QuestionSnoozeRow> {
+  final Value<String> key;
+  final Value<DateTime> snoozedAt;
+  final Value<int> rowid;
+  const QuestionSnoozesCompanion({
+    this.key = const Value.absent(),
+    this.snoozedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuestionSnoozesCompanion.insert({
+    required String key,
+    required DateTime snoozedAt,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       snoozedAt = Value(snoozedAt);
+  static Insertable<QuestionSnoozeRow> custom({
+    Expression<String>? key,
+    Expression<DateTime>? snoozedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (snoozedAt != null) 'snoozed_at': snoozedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuestionSnoozesCompanion copyWith({
+    Value<String>? key,
+    Value<DateTime>? snoozedAt,
+    Value<int>? rowid,
+  }) {
+    return QuestionSnoozesCompanion(
+      key: key ?? this.key,
+      snoozedAt: snoozedAt ?? this.snoozedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (snoozedAt.present) {
+      map['snoozed_at'] = Variable<DateTime>(snoozedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionSnoozesCompanion(')
+          ..write('key: $key, ')
+          ..write('snoozedAt: $snoozedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$FincyDatabase extends GeneratedDatabase {
   _$FincyDatabase(QueryExecutor e) : super(e);
   $FincyDatabaseManager get managers => $FincyDatabaseManager(this);
@@ -6782,6 +6999,9 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     this,
   );
   late final $SeenEmailsTable seenEmails = $SeenEmailsTable(this);
+  late final $QuestionSnoozesTable questionSnoozes = $QuestionSnoozesTable(
+    this,
+  );
   late final Index sourceEventsInboxId = Index(
     'source_events_inbox_id',
     'CREATE INDEX source_events_inbox_id ON source_events (inbox_id)',
@@ -6828,6 +7048,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     txnGroupMembers,
     customCategories,
     seenEmails,
+    questionSnoozes,
     sourceEventsInboxId,
     sourceEventsFingerprint,
     sourceEventsReference,
@@ -10635,6 +10856,168 @@ typedef $$SeenEmailsTableProcessedTableManager =
       SeenEmailRow,
       PrefetchHooks Function()
     >;
+typedef $$QuestionSnoozesTableCreateCompanionBuilder =
+    QuestionSnoozesCompanion Function({
+      required String key,
+      required DateTime snoozedAt,
+      Value<int> rowid,
+    });
+typedef $$QuestionSnoozesTableUpdateCompanionBuilder =
+    QuestionSnoozesCompanion Function({
+      Value<String> key,
+      Value<DateTime> snoozedAt,
+      Value<int> rowid,
+    });
+
+class $$QuestionSnoozesTableFilterComposer
+    extends Composer<_$FincyDatabase, $QuestionSnoozesTable> {
+  $$QuestionSnoozesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get snoozedAt => $composableBuilder(
+    column: $table.snoozedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$QuestionSnoozesTableOrderingComposer
+    extends Composer<_$FincyDatabase, $QuestionSnoozesTable> {
+  $$QuestionSnoozesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get snoozedAt => $composableBuilder(
+    column: $table.snoozedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$QuestionSnoozesTableAnnotationComposer
+    extends Composer<_$FincyDatabase, $QuestionSnoozesTable> {
+  $$QuestionSnoozesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get snoozedAt =>
+      $composableBuilder(column: $table.snoozedAt, builder: (column) => column);
+}
+
+class $$QuestionSnoozesTableTableManager
+    extends
+        RootTableManager<
+          _$FincyDatabase,
+          $QuestionSnoozesTable,
+          QuestionSnoozeRow,
+          $$QuestionSnoozesTableFilterComposer,
+          $$QuestionSnoozesTableOrderingComposer,
+          $$QuestionSnoozesTableAnnotationComposer,
+          $$QuestionSnoozesTableCreateCompanionBuilder,
+          $$QuestionSnoozesTableUpdateCompanionBuilder,
+          (
+            QuestionSnoozeRow,
+            BaseReferences<
+              _$FincyDatabase,
+              $QuestionSnoozesTable,
+              QuestionSnoozeRow
+            >,
+          ),
+          QuestionSnoozeRow,
+          PrefetchHooks Function()
+        > {
+  $$QuestionSnoozesTableTableManager(
+    _$FincyDatabase db,
+    $QuestionSnoozesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuestionSnoozesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuestionSnoozesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuestionSnoozesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<DateTime> snoozedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuestionSnoozesCompanion(
+                key: key,
+                snoozedAt: snoozedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String key,
+                required DateTime snoozedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => QuestionSnoozesCompanion.insert(
+                key: key,
+                snoozedAt: snoozedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$QuestionSnoozesTable, QuestionSnoozeRow>(table),
+                  BaseReferences<
+                    _$FincyDatabase,
+                    $QuestionSnoozesTable,
+                    QuestionSnoozeRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$QuestionSnoozesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FincyDatabase,
+      $QuestionSnoozesTable,
+      QuestionSnoozeRow,
+      $$QuestionSnoozesTableFilterComposer,
+      $$QuestionSnoozesTableOrderingComposer,
+      $$QuestionSnoozesTableAnnotationComposer,
+      $$QuestionSnoozesTableCreateCompanionBuilder,
+      $$QuestionSnoozesTableUpdateCompanionBuilder,
+      (
+        QuestionSnoozeRow,
+        BaseReferences<
+          _$FincyDatabase,
+          $QuestionSnoozesTable,
+          QuestionSnoozeRow
+        >,
+      ),
+      QuestionSnoozeRow,
+      PrefetchHooks Function()
+    >;
 
 class $FincyDatabaseManager {
   final _$FincyDatabase _db;
@@ -10673,4 +11056,6 @@ class $FincyDatabaseManager {
       $$CustomCategoriesTableTableManager(_db, _db.customCategories);
   $$SeenEmailsTableTableManager get seenEmails =>
       $$SeenEmailsTableTableManager(_db, _db.seenEmails);
+  $$QuestionSnoozesTableTableManager get questionSnoozes =>
+      $$QuestionSnoozesTableTableManager(_db, _db.questionSnoozes);
 }

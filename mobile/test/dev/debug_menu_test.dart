@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:fincy/dev/sample_sms.dart';
 import 'package:fincy/features/home/recent_list.dart';
 import 'package:fincy/widgets/list_row.dart';
@@ -84,6 +85,12 @@ void main() {
     // Close the sheet; Home behind it is now filled.
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
+    // The Just paid section above pushes Recent below the fold.
+    await tester.scrollUntilVisible(
+      find.byType(RecentList),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.byType(RecentList), findsOneWidget);
   });
 

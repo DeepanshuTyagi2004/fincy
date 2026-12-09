@@ -264,3 +264,15 @@ The transaction Source row showed "Bank SMS, read on this phone" for every non-m
 - **Symptom:** a ₹10,000 UPI from HDFC to "DEEPANSHU TYAGI" (an account Fincy does not read) showed as spend, in a debug build with no backend.
 - **Cause:** the own-name rule (#86) needs the user's name, which came only from `GET /v1/me` and was kept in memory. With no profile (offline, backend down, or before `/v1/me` answers) every own-name payment without a matching credit counted as spend.
 - **Fix:** the last known name is saved in the key store (`user_name`) and used when the profile and sign-in names are empty; an explicit sign-out or account delete empties it.
+
+## Question key: `payeeKeyOf`, never `spendGroupKey` (2026-12-10)
+
+A Just paid question groups payments by payee, and its "Always" answer is a rule. A rule matches the normalised UPI ID first, then the normalised payee name. `spendGroupKey` (Top spends) prefers the merchant and the name and does not collapse spaces, so a question keyed with it can name a group the rule does not match, and answering would not clear the card.
+
+**Fix:** key the question with `payeeKeyOf`, from the stored row's own payee fields (what `RuleResolver` sees), never from a scan-supplied payee. A payment with no payee gets `txn:<id>` and no `rulePattern`; it can only be answered "Just this payment". The display label may still use the scan payee.
+
+## Drift watches share a stream by SQL text, `readsFrom` is ignored (2026-12-10)
+
+- **Symptom:** "Later" on a Just paid card did not refresh Home. A snooze or a custom-category change never re-emitted `watchCategoryQuestions`.
+- **Cause:** drift keys a `customSelect(...).watch()` stream by its SQL and variables only. Every watch used `customSelect('SELECT 1')`, so whichever subscribed first (`watchSettled`, tables `transactions` and `txn_classification`) decided which tables trigger a refresh for all of them.
+- **Fix:** every `customSelect` watch has its own SQL text (`SELECT 1 AS settled`, `... AS ledger`, `... AS category_questions`, `... AS link_suggestions`). A new watch must too. Engine test: subscribe `watchSettled` first, then write a snooze.

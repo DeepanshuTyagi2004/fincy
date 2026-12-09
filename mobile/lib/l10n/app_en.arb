@@ -327,6 +327,27 @@
   "@txnSourceValue": {
     "description": "Detail row value: the data source."
   },
+  "txnSourceShort": "Bank SMS",
+  "@txnSourceShort": {
+    "description": "Short source label on the compact payment card: the data came from a bank SMS."
+  },
+  "txnBankAccountMethod": "{bank} ••{last4} · {method}",
+  "@txnBankAccountMethod": {
+    "description": "Compact payment card: bank, last four digits and payment method in one value.",
+    "placeholders": {
+      "bank": {"type": "String"},
+      "last4": {"type": "String"},
+      "method": {"type": "String"}
+    }
+  },
+  "txnBankMethod": "{bank} · {method}",
+  "@txnBankMethod": {
+    "description": "Compact payment card: bank and payment method when the account digits are unknown.",
+    "placeholders": {
+      "bank": {"type": "String"},
+      "method": {"type": "String"}
+    }
+  },
   "txnSourceEmail": "Bank email (Gmail)",
   "@txnSourceEmail": {
     "description": "Detail row value: the payment was read from a bank email."
@@ -3152,24 +3173,6 @@
       }
     }
   },
-  "txnCategorySheetWhen": "Payment on {date}",
-  "@txnCategorySheetWhen": {
-    "description": "Category sheet: when the payment was made.",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "txnCategorySheetTo": "to {payee}",
-  "@txnCategorySheetTo": {
-    "description": "Category sheet: who the payment went to.",
-    "placeholders": {
-      "payee": {
-        "type": "String"
-      }
-    }
-  },
   "addWhen": "Dated today, {date}",
   "@addWhen": {
     "description": "Add screen: the date the expense is saved under.",
@@ -5797,6 +5800,38 @@
   "@linkedPickTwoMore": {
     "description": "Group page button text while fewer than two payments are ticked."
   },
+  "categorySearchHint": "Search or create a category",
+  "@categorySearchHint": {
+    "description": "Hint of the search field in the category sheet."
+  },
+  "categoryCreateFromSearch": "Create “{name}”",
+  "@categoryCreateFromSearch": {
+    "description": "Row that makes a category named after the search text.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryFincysGuess": "Fincy's guess",
+  "@categoryFincysGuess": {
+    "description": "Marks the category Fincy guessed in the category sheet."
+  },
+  "categorySheetFor": "For {payee} · {amount} · {date}",
+  "@categorySheetFor": {
+    "description": "Category sheet: the payment being sorted.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "categoryNew": "New category",
   "@categoryNew": {
     "description": "Row that opens the new-category sheet."
@@ -5961,5 +5996,228 @@
   "linkedReviewDone": "Done",
   "@linkedReviewDone": {
     "description": "Review screen: button that goes back when every suggestion is answered."
+  },
+  "justPaidTitle": "Just paid",
+  "@justPaidTitle": {
+    "description": "Home section and Full view: title of the payments Fincy asks about."
+  },
+  "justPaidLeft": "{n} left",
+  "@justPaidLeft": {
+    "description": "Just paid: how many questions are left.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "justPaidFullView": "Full view",
+  "@justPaidFullView": {
+    "description": "Just paid: text action that opens the full-screen page."
+  },
+  "justPaidGuessTag": "Fincy's guess · {reason}",
+  "@justPaidGuessTag": {
+    "description": "Just paid card: small tag above the guessed category; reason says why.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidNoGuess": "No guess yet",
+  "@justPaidNoGuess": {
+    "description": "Just paid card: tag when Fincy has no guess."
+  },
+  "justPaidWhatWasIt": "What was it?",
+  "@justPaidWhatWasIt": {
+    "description": "Just paid card: question when there is no guess."
+  },
+  "justPaidCategoryQuestion": "{category}?",
+  "@justPaidCategoryQuestion": {
+    "description": "Just paid card: the guessed category as a question.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidYes": "Yes",
+  "@justPaidYes": {
+    "description": "Just paid card: accepts the guess."
+  },
+  "justPaidChange": "Change",
+  "@justPaidChange": {
+    "description": "Just paid card: flips the card to pick another category."
+  },
+  "justPaidPick": "Pick a category",
+  "@justPaidPick": {
+    "description": "Just paid card: flips the card when there is no guess."
+  },
+  "justPaidPickFirst": "Pick a category first",
+  "@justPaidPickFirst": {
+    "description": "Just paid card: shown when a right swipe is blocked because there is no guess."
+  },
+  "justPaidLater": "Later",
+  "@justPaidLater": {
+    "description": "Just paid card: left swipe label that moves the card to the back."
+  },
+  "justPaidBackOfStack": "Back of the stack",
+  "@justPaidBackOfStack": {
+    "description": "Just paid card: second line of the left swipe preview."
+  },
+  "justPaidEveryPayee": "Every {payee} payment",
+  "@justPaidEveryPayee": {
+    "description": "Just paid card: right swipe preview for an always answer.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidUseForEvery": "Use for every {payee} payment",
+  "@justPaidUseForEvery": {
+    "description": "Just paid card back: switch that makes the answer a rule.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidBackSubtitle": "{amount} · {when}",
+  "@justPaidBackSubtitle": {
+    "description": "Just paid card back, under the title: the amount, then when it was paid (for example '₹486.00 · Today, 1:12 pm').",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidWhatWas": "What was {payee}?",
+  "@justPaidWhatWas": {
+    "description": "Just paid card back: title.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidMore": "More",
+  "@justPaidMore": {
+    "description": "Just paid card back: pill that opens the full category sheet."
+  },
+  "justPaidWhyWord": "Name has “{word}”",
+  "@justPaidWhyWord": {
+    "description": "Why Fincy guessed: a word in the payee name.",
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidWhyPerson": "Looks like a person",
+  "@justPaidWhyPerson": {
+    "description": "Why Fincy guessed: the payee looks like a person."
+  },
+  "justPaidAnsweredAlways": "{payee} is {category}. Every {payee} payment from now on.",
+  "@justPaidAnsweredAlways": {
+    "description": "Snackbar after answering with a rule.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidAnsweredOnce": "This {payee} payment is {category}.",
+  "@justPaidAnsweredOnce": {
+    "description": "Snackbar after answering for one payment.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidUndo": "Undo",
+  "@justPaidUndo": {
+    "description": "Snackbar action that takes back the answer."
+  },
+  "justPaidSwipeHint": "Swipe right for yes, left for later",
+  "@justPaidSwipeHint": {
+    "description": "Just paid: hint under the card deck."
+  },
+  "justPaidAllCaughtUp": "All caught up",
+  "@justPaidAllCaughtUp": {
+    "description": "Full view: title when every card is answered."
+  },
+  "justPaidAllCaughtUpBody": "{n, plural, =1{1 payment sorted. Fincy will sort new payments to these payees the same way.} other{{n} payments sorted. Fincy will sort new payments to these payees the same way.}}",
+  "@justPaidAllCaughtUpBody": {
+    "description": "Full view: summary when every card is answered.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "justPaidBackHome": "Back to Home",
+  "@justPaidBackHome": {
+    "description": "Full view: button that leaves the finished page."
+  },
+  "justPaidCloseLabel": "Close Just paid",
+  "@justPaidCloseLabel": {
+    "description": "Screen-reader label of the Full view close button."
+  },
+  "justPaidProgressLabel": "{answered} of {total} sorted",
+  "@justPaidProgressLabel": {
+    "description": "Screen-reader label of the Full view progress line.",
+    "placeholders": {
+      "answered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "justPaidActionYes": "Yes, use Fincy's guess",
+  "@justPaidActionYes": {
+    "description": "Screen-reader action on a card: accepts the guess."
+  },
+  "justPaidActionLater": "Later, move to the back of the stack",
+  "@justPaidActionLater": {
+    "description": "Screen-reader action on a card: snoozes it."
+  },
+  "justPaidActionChange": "Change the category",
+  "@justPaidActionChange": {
+    "description": "Screen-reader action on a card: flips it to pick a category."
+  },
+  "justPaidSubLine": "{bank} · {method} · {when}",
+  "@justPaidSubLine": {
+    "description": "Just paid card, second line under the payee: bank, payment method and the time (today) or date.",
+    "placeholders": {
+      "bank": {"type": "String"},
+      "method": {"type": "String"},
+      "when": {"type": "String"}
+    }
+  },
+  "justPaidSubLineMany": "{bank} · {method} · {when} · {count} payments",
+  "@justPaidSubLineMany": {
+    "description": "Just paid card, second line when the payee has several payments to sort.",
+    "placeholders": {
+      "bank": {"type": "String"},
+      "method": {"type": "String"},
+      "when": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "justPaidYesterday": "Yesterday",
+  "@justPaidYesterday": {
+    "description": "Just paid card: the day word for a payment made yesterday, before the time."
   }
 }

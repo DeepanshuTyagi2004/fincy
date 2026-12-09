@@ -196,6 +196,17 @@ class TipDismissals extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// A category question the user pushed to the back with "Later". [key] is the
+/// question key (`CategoryQuestion.key`).
+@DataClassName('QuestionSnoozeRow')
+class QuestionSnoozes extends Table {
+  TextColumn get key => text()();
+  DateTimeColumn get snoozedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
+
 /// A bank sender address the user added for email. [bankId] is the bundled
 /// bank it belongs to, or null when it is just a sender.
 @DataClassName('EmailSenderRow')
