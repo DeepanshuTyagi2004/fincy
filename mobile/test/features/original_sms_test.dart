@@ -235,6 +235,43 @@ void main() {
       expect(viewSms, findsNothing);
     });
 
+    shellTest('finds the message by sender, time and amount without an id', (
+      tester,
+    ) async {
+      final host = await open(tester, inboxId: null);
+      host.foundBody = SmsBodyMsg(
+        found: true,
+        sender: 'AD-TESTBK',
+        body: 'Found by the fallback',
+      );
+      await tester.ensureVisible(viewSms);
+      await tester.tap(viewSms);
+      await tester.pumpAndSettle();
+      expect(host.calls, isNot(contains('read-body')));
+      expect(find.text('Found by the fallback'), findsOneWidget);
+      final args = host.findArgs!;
+      expect(args[0], isNotNull); // the SMS sender
+      expect(args[2], const Duration(minutes: 2).inMilliseconds);
+      expect(args[3], matches(RegExp(r'^\d+\.\d\d$'))); // the amount
+    });
+
+    shellTest('falls back when the stored id no longer matches', (
+      tester,
+    ) async {
+      // Id 77 is set but the inbox has nothing there (no stored body).
+      final host = await open(tester);
+      host.foundBody = SmsBodyMsg(
+        found: true,
+        sender: 'AD-TESTBK',
+        body: 'Found after a stale id',
+      );
+      await tester.ensureVisible(viewSms);
+      await tester.tap(viewSms);
+      await tester.pumpAndSettle();
+      expect(host.calls, contains('read-body'));
+      expect(find.text('Found after a stale id'), findsOneWidget);
+    });
+
     shellTest('is shown without an inbox id, and says it is gone', (
       tester,
     ) async {

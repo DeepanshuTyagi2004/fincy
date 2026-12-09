@@ -27,6 +27,9 @@ Future<void> showOriginalSmsSheet(BuildContext context, SourceSmsRef ref) {
   );
 }
 
+/// How far from the stored time the fallback lookup looks for the message.
+const smsLookupWindow = Duration(minutes: 2);
+
 class _OriginalSms extends ConsumerStatefulWidget {
   const _OriginalSms({required this.source});
 
@@ -40,13 +43,22 @@ class _OriginalSmsState extends ConsumerState<_OriginalSms> {
   late final Future<({String sender, RawText body})?> _read = _load();
 
   Future<({String sender, RawText body})?> _load() async {
-    final id = widget.source.inboxId;
-    // fallback: findSmsBody(sender, receivedAt, amount) when the id is null or
-    // the id lookup finds nothing (to be wired with the platform fallback).
-    if (id == null) return null;
-    final msg = await ref
-        .read(hostApiProvider)
-        .readSmsBody(id, widget.source.receivedAt.millisecondsSinceEpoch);
+    final source = widget.source;
+    final host = ref.read(hostApiProvider);
+    final at = source.receivedAt.millisecondsSinceEpoch;
+    final id = source.inboxId;
+    // By inbox id first; when the id is missing or no longer matches, look the
+    // message up by sender, time and amount (#128).
+    var msg = id == null ? null : await host.readSmsBody(id, at);
+    if (msg == null || !msg.found || msg.body == null) {
+      final amount = source.amount;
+      msg = await host.findSmsBody(
+        source.sender,
+        at,
+        smsLookupWindow.inMilliseconds,
+        amount == null ? null : (amount.value / 100).toStringAsFixed(2),
+      );
+    }
     final body = msg.body;
     if (!msg.found || body == null) return null;
     return (sender: msg.sender ?? '', body: RawText(body));
