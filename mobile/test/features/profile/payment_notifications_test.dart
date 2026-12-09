@@ -61,7 +61,7 @@ Future<void> _open(
   );
 }
 
-final _row = find.widgetWithText(ListRow, 'Payment app notifications');
+final _row = find.widgetWithText(ListRow, 'Read payment notifications');
 
 void main() {
   shellTest('the Your data row reflects an access that is on', (tester) async {
@@ -102,7 +102,7 @@ void main() {
     await see(tester, _row);
     await tester.tap(_row);
     await settleReal(tester);
-    expect(find.text('Notification access is off'), findsOneWidget);
+    await see(tester, find.text('Notification access is off'));
     expect(access.syncs, 1);
     await tester.tap(find.widgetWithText(FincyButton, 'Open Android settings'));
     await tester.pump();
@@ -120,6 +120,26 @@ void main() {
     final apps = AppLocalizationsEn().notifAccessApps;
     expect(find.textContaining(apps), findsOneWidget);
     expect(apps, contains('Paytm'));
+  });
+
+  shellTest('Settings shows the same three disclosure strings as onboarding', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      _Access(false),
+      location: '/settings/payment-notifications',
+    );
+    final l10n = AppLocalizationsEn();
+    for (final text in [
+      l10n.notifAccessReads(l10n.notifAccessApps),
+      l10n.notifAccessIgnores,
+      l10n.notifAccessStays,
+    ]) {
+      expect(find.text(text), findsOneWidget);
+    }
+    expect(l10n.notifAccessIgnores, contains('does not read SMS'));
+    expect(l10n.notifAccessStays, contains('switch this off any time'));
   });
 
   const emailRows = <(GmailState, String?)>[
@@ -155,6 +175,6 @@ void main() {
       _Access(true),
       location: '/settings/payment-notifications',
     );
-    expect(find.text('Notification access is on'), findsOneWidget);
+    await see(tester, find.text('Notification access is on'));
   });
 }

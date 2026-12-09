@@ -18,6 +18,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
 import '../inbox/inbox_store.dart';
 import '../inbox/notice_prefs.dart';
+import '../onboarding/notification_access_copy.dart';
 import '../../platform/upi_handoff.dart' show UpiApp;
 import '../scan/upi_app_choice.dart';
 import '../splits/url_opener.dart';
@@ -213,19 +214,14 @@ class _PaymentNotificationsSectionState
     final l10n = AppLocalizations.of(context);
     final on = ref.watch(notificationAccessProvider) ?? false;
     return ProfileFrame(
-      title: l10n.settingsPaymentNotifications,
+      title: l10n.notifAccessTitle,
       bottom: FincyButton(
         label: l10n.settingsPaymentNotificationsOpen,
         onPressed: () =>
             ref.read(notificationAccessProvider.notifier).openSettings(),
       ),
       children: [
-        Text(
-          l10n.settingsPaymentNotificationsIntro(l10n.notifAccessApps),
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
-        ),
+        const NotificationAccessCopy(),
         const SizedBox(height: Space.s16),
         Semantics(
           liveRegion: true,

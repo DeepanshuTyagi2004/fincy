@@ -122,6 +122,18 @@ void main() {
       }
     });
 
+    shellTest('iPhone has no Re-read messages row', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(
+        tester,
+        engine,
+        location: '/settings',
+        overrides: [platformProvider.overrideWithValue(TargetPlatform.iOS)],
+      );
+      expect(find.widgetWithText(ListRow, 'Re-read messages'), findsNothing);
+    });
+
     shellTest('fits 320 dp at 200% text in both themes', (tester) async {
       for (final dark in [true, false]) {
         // A fresh tree: the last run's scroll offset is not kept.

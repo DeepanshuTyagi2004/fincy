@@ -351,12 +351,12 @@ void main() {
       );
       await tester.tap(find.byKey(ValueKey('recurring-${items.first.key}')));
       await tester.pumpAndSettle();
-      expect(_where(tester), Routes.transactionsFiltered(payee: 'Netflix'));
+      expect(_where(tester), Routes.transactionsFiltered(payee: 'Netflix', spentOnly: true));
       GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('recurring-${swiggy.key}')));
       await tester.pumpAndSettle();
-      expect(_where(tester), Routes.transactionsFiltered(merchantId: 'swiggy'));
+      expect(_where(tester), Routes.transactionsFiltered(merchantId: 'swiggy', spentOnly: true));
     });
 
     shellTest('Premium: singular count', (tester) async {
