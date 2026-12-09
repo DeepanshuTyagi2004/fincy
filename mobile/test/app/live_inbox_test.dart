@@ -34,7 +34,7 @@ class _Gmail extends GmailSync {
   int calls = 0;
 
   @override
-  Future<void> catchUpInBackground() async => calls++;
+  Future<void> poll() async => calls++;
 }
 
 Future<void> _signal(WidgetTester tester, String method) async {

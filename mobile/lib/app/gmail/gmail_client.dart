@@ -114,9 +114,18 @@ class GmailClient {
   /// token comes from Google's account-less client, which may answer for
   /// another account on the phone, so it is checked before any mail is read.
   Future<bool> opensMailbox(String token, String email) async {
-    final json = (await _getJson(Uri.parse(_profile), token))!;
-    final address = json['emailAddress'] as String?;
+    final address = (await profile(token)).email;
     return address != null && address.toLowerCase() == email.toLowerCase();
+  }
+
+  /// The mailbox [token] opens: its address and its current `historyId`
+  /// (Gmail's change counter, one cheap call). Each is null when absent.
+  Future<({String? email, String? historyId})> profile(String token) async {
+    final json = (await _getJson(Uri.parse(_profile), token))!;
+    return (
+      email: json['emailAddress'] as String?,
+      historyId: json['historyId'] as String?,
+    );
   }
 
   /// Revokes [token] and the grant behind it at Google. The token goes in

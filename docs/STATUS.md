@@ -10,6 +10,8 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 ## Built
 
+- **Gmail checked every 15 s while open (#141, 2026-12-09):** one `users/me/profile` call compares Gmail's `historyId`; only a change runs the incremental read, so a bank mail (for example slice, which sends no SMS under ₹500) shows within about 15-20 s while Fincy is open. Replaces the 2-minute gap from #134. Plan `docs/superpowers/plans/2026-12-09-gmail-live-poll.md`.
+
 - **Live inbox and fast catch-up (#134, 2026-12-09):** a bank SMS that arrives while Fincy is open is read within about 1 s (`ContentObserver`, `READ_SMS` only, no background work); notifications are live the same way. Open, resume and short pull skip all work when the inbox top is unchanged; new rows get a fast per-row classify (+5 rows on a 30,000-row ledger: about 200 ms before, 7-9 ms after, local), the full classify follows 3 s later. The SMS 30 s gap is gone; Gmail runs on open at most every 2 min and never holds the pull. Spec `docs/superpowers/specs/2026-12-09-live-inbox-fast-catchup-design.md`, plan `docs/superpowers/plans/2026-12-09-live-inbox-fast-catchup.md`.
 
 - `mobile/`, app milestone 1 (2026-12-06, #53-#56): design tokens and Geist theme, shared widgets, GoRouter shell with floating nav, live Home (hero, week, recent) and transaction detail from the engine, Insights/Budgets/Splits as honest placeholders, encrypted ledger (SQLite3MultipleCiphers, key in flutter_secure_storage), onboarding with SMS disclosure, history import (backfill newest first, catch-up on every open, resume), permission-missing states, debug-only sample loader. Android native: Pigeon contract with fingerprint check, `IngestGate`, `InboxReader`, permission resolver. Package `com.fincy.fincy`. 100% app coverage gate and Gradle unit tests run in CI.
@@ -128,6 +130,8 @@ Proposals and questions that need an owner decision. Once decided, move the resu
 - **Deferred (decide when scheduled, `DECISIONS.md` #23):** on-screen popups over other apps (need `SYSTEM_ALERT_WINDOW`, restricted by Google Play); investment tracking data sources.
 
 ## Session log
+
+- **2026-12-09 (Gmail every 15 s, #141):** owner asked for email payments to show as fast as SMS; chose a 15 s check while open over Gmail push (push later, with background SMS and payment notifications). Built `GmailSync.poll()` and `GmailLive`; review fix: a poll without a Google token shows Reconnect. Open: device check that a slice mail shows within about 20 s.
 
 - **2026-12-09 (missing slice mails, own-name transfers):** owner: new payments in mail did not show after a re-read. Every missed mail was a slice credit-card UPI spend with no template, stored as `unknown` and then skipped for good by `knownEmailIds`. Added `slice_email_card_upi_spent` (bundle v3 to v4), `unknown` and `rejected` mail kept by bundle version in `seen_emails` and upgraded in place when a newer bundle reads it, and a one-time 12-month Gmail listing per bundle (`emailBundleScanned`). The own-name rule had no name without `/v1/me`; the last known name is now saved in the key store (`user_name`), emptied by the wipe. Note: `mobile/.env.production` has no `FINCY_API_URL`, so a `with_env.sh production` build calls `localhost:8080`; phone builds need the tunnel URL (`npm run tunnel:apk`).
 
