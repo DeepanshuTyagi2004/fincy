@@ -1,0 +1,503 @@
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+
+import '../../app/format.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/amount_text.dart';
+import 'link_suggestion_card.dart';
+
+/// Sizes of the group page that no shared token covers (design K2, #118).
+abstract final class _GroupTokens {
+  static const double avatar = 56;
+  static const double ringWidth = 1.5;
+  static const double ringFill = .10;
+  static const double dimmed = .45;
+  static const double strike = 1;
+  static const double tagRadius = 5;
+}
+
+/// Up to two initials of [name], in capitals.
+String linkedInitials(String name) => name
+    .trim()
+    .split(RegExp(r'\s+'))
+    .where((w) => w.isNotEmpty)
+    .take(2)
+    .map((w) => String.fromCharCode(w.runes.first))
+    .join()
+    .toUpperCase();
+
+/// The IST dates the payments span: `5 Dec`, `3–7 Dec` or `28 Nov – 2 Dec`.
+/// [members] run oldest first.
+String linkedDateRange(List<LedgerEntry> members, String locale) {
+  final a = istNow(members.first.occurredAt);
+  final b = istNow(members.last.occurredAt);
+  final from = monthShort(a.month, locale);
+  if (a.year != b.year || a.month != b.month) {
+    return '${a.day} $from – ${b.day} ${monthShort(b.month, locale)}';
+  }
+  return a.day == b.day ? '${a.day} $from' : '${a.day}–${b.day} $from';
+}
+
+/// What came in and what went out across [entries], each as a positive amount.
+(Paise, Paise) linkTotals(Iterable<LedgerEntry> entries) {
+  var received = 0;
+  var paid = 0;
+  for (final e in entries) {
+    if (e.direction == Direction.credit) {
+      received += e.amount.value;
+    } else {
+      paid += e.amount.value;
+    }
+  }
+  return (Paise(received), Paise(paid));
+}
+
+/// Where a payment came from: added by hand, a UPI payment, else the channel
+/// that carried it (email, notification, or a bank text message).
+String linkedSourceLabel(AppLocalizations l10n, LedgerEntry e) {
+  if (e.bank == manualBank) return l10n.linkedSourceManual;
+  if (e.method == PaymentMethod.upi) return l10n.linkedSourceUpi;
+  if (e.channels.contains(Channel.email)) return l10n.linkedSourceEmail;
+  if (e.channels.contains(Channel.notification)) {
+    return l10n.linkedSourceNotification;
+  }
+  return l10n.linkedSourceSms;
+}
+
+/// The person in a silver-ringed avatar, the net large in the linked colour
+/// and a caption under it.
+class LinkedHero extends StatelessWidget {
+  const LinkedHero({
+    super.key,
+    required this.counterparty,
+    required this.net,
+    required this.direction,
+    required this.caption,
+  });
+
+  final String counterparty;
+  final Paise net;
+  final Direction direction;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final linked = colors.txn.linked;
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.s8),
+      child: Column(
+        children: [
+          ExcludeSemantics(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: linked.withValues(alpha: _GroupTokens.ringFill),
+                border: Border.all(
+                  color: linked,
+                  width: _GroupTokens.ringWidth,
+                ),
+              ),
+              child: SizedBox.square(
+                dimension: _GroupTokens.avatar,
+                child: Center(
+                  child: Text(
+                    linkedInitials(counterparty),
+                    style: text.titleMedium!.copyWith(
+                      color: linked,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.s8),
+          Text(
+            counterparty,
+            textAlign: TextAlign.center,
+            style: text.titleMedium!.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: Space.s8),
+          LinkedNetAmount(
+            key: const ValueKey('linked-hero-net'),
+            net: net,
+            direction: direction,
+            size: AmountSize.large,
+            alignment: Alignment.center,
+          ),
+          const SizedBox(height: Space.s4),
+          Text(
+            caption,
+            key: const ValueKey('linked-hero-caption'),
+            textAlign: TextAlign.center,
+            style: text.bodySmall!.copyWith(color: colors.text3),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The Received and Paid cells.
+class LinkedTotals extends StatelessWidget {
+  const LinkedTotals({super.key, required this.received, required this.paid});
+
+  final Paise received;
+  final Paise paid;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border.all(color: colors.line),
+        borderRadius: BorderRadius.circular(Radii.tile),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _Cell(
+                label: l10n.linkedTotalReceived,
+                amount: received,
+                color: colors.income,
+                valueKey: const ValueKey('linked-total-received'),
+              ),
+            ),
+            VerticalDivider(width: 1, thickness: 1, color: colors.line),
+            Expanded(
+              child: _Cell(
+                label: l10n.linkedTotalPaid,
+                amount: paid,
+                color: colors.text,
+                valueKey: const ValueKey('linked-total-paid'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Cell extends StatelessWidget {
+  const _Cell({
+    required this.label,
+    required this.amount,
+    required this.color,
+    required this.valueKey,
+  });
+
+  final String label;
+  final Paise amount;
+  final Color color;
+  final Key valueKey;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: Space.s16,
+      vertical: Space.s12,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall!.copyWith(color: context.fincyColors.text3),
+        ),
+        const SizedBox(height: Space.s4),
+        AmountText(
+          amount,
+          key: valueKey,
+          size: AmountSize.small,
+          color: color,
+          alignment: AlignmentDirectional.centerStart,
+        ),
+      ],
+    ),
+  );
+}
+
+/// One payment of a group: [title], the day and time with a small source tag,
+/// and the amount.
+///
+/// With [ticked] set it is a suggestion row: the whole row toggles through
+/// [onTap] and a checkbox (48 dp) shows the state; an unticked row is dimmed
+/// and its amount struck through. Without it [onTap] opens the payment, and
+/// [trailing] sits after the row (a clubbed group's remove button).
+class LinkedPaymentRow extends StatelessWidget {
+  const LinkedPaymentRow({
+    super.key,
+    required this.entry,
+    required this.title,
+    required this.onTap,
+    this.ticked,
+    this.trailing,
+  });
+
+  final LedgerEntry entry;
+  final String title;
+  final VoidCallback onTap;
+  final bool? ticked;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final on = ticked ?? true;
+    final ist = istNow(entry.occurredAt);
+    final locale = l10n.localeName;
+    final when = l10n.linkedPaymentWhen(
+      '${weekdayName(ist.weekday, locale)} ${ist.day} '
+      '${monthShort(ist.month, locale)}',
+      formatIstTime(entry.occurredAt),
+    );
+    final amount = AmountText(
+      entry.amount,
+      size: AmountSize.small,
+      color: on ? null : colors.text3,
+      sign: entry.direction == Direction.credit
+          ? AmountSign.income
+          : AmountSign.spend,
+    );
+    final body = Row(
+      children: [
+        if (ticked case final value?)
+          Checkbox(
+            key: ValueKey('linked-check-${entry.id}'),
+            value: value,
+            onChanged: (_) => onTap(),
+            activeColor: colors.txn.linked,
+            checkColor: colors.ink,
+            side: BorderSide(
+              color: colors.text3,
+              width: PatternTokens.memberCheckBorder,
+            ),
+          )
+        else
+          const SizedBox(width: Space.s12),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.s8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: text.bodyMedium!.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: on ? colors.text : colors.text3,
+                  ),
+                ),
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: Space.s8,
+                  children: [
+                    Text(
+                      when,
+                      style: text.bodySmall!.copyWith(color: colors.text3),
+                    ),
+                    _SourceTag(label: linkedSourceLabel(l10n, entry)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: Space.s12),
+        if (on)
+          amount
+        else
+          Stack(
+            key: ValueKey('linked-strike-${entry.id}'),
+            alignment: Alignment.center,
+            children: [
+              amount,
+              Positioned.fill(
+                child: Center(
+                  child: SizedBox(
+                    height: _GroupTokens.strike,
+                    child: ColoredBox(color: colors.text3),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        const SizedBox(width: Space.s12),
+      ],
+    );
+    final card = Opacity(
+      opacity: on ? 1 : _GroupTokens.dimmed,
+      child: Material(
+        color: colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.card),
+          side: BorderSide(color: colors.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.minTarget),
+            child: body,
+          ),
+        ),
+      ),
+    );
+    return MergeSemantics(
+      child: trailing == null
+          ? card
+          : Row(
+              children: [
+                Expanded(child: card),
+                trailing!,
+              ],
+            ),
+    );
+  }
+}
+
+class _SourceTag extends StatelessWidget {
+  const _SourceTag({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.all(color: colors.line),
+        borderRadius: BorderRadius.circular(_GroupTokens.tagRadius),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.s4),
+        child: Text(
+          label.toUpperCase(),
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall!.copyWith(color: colors.text3),
+        ),
+      ),
+    );
+  }
+}
+
+/// The filled silver pill of the bottom bar. A null [onTap] dims it.
+class LinkedSilverButton extends StatelessWidget {
+  const LinkedSilverButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final VoidCallback? onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Opacity(
+        opacity: onTap == null ? Opacities.disabled : 1,
+        child: Material(
+          color: colors.txn.linked,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Space.minTarget),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Space.s16,
+                  vertical: Space.s8,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(
+                        icon,
+                        size: PatternTokens.closeIconSize,
+                        color: colors.ink,
+                      ),
+                      const SizedBox(width: Space.s4),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                          color: colors.ink,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The sticky bar under the page: a ghost action on the left and the silver
+/// [primary] on the right, which takes the room left over.
+class LinkedBottomBar extends StatelessWidget {
+  const LinkedBottomBar({
+    super.key,
+    required this.ghost,
+    required this.primary,
+  });
+
+  final Widget ghost;
+  final Widget primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.line)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.screen,
+          vertical: Space.s8,
+        ),
+        child: Row(
+          children: [
+            Flexible(child: ghost),
+            const SizedBox(width: Space.s12),
+            Expanded(child: primary),
+          ],
+        ),
+      ),
+    );
+  }
+}

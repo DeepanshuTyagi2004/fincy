@@ -1,9 +1,9 @@
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/linked/linked_group_page.dart';
+import 'package:fincy/features/linked/linked_group_widgets.dart';
 import 'package:fincy/features/linked/linked_providers.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,7 +39,7 @@ final _group = LinkSuggestion(
 void main() {
   for (final size in [const Size(390, 844), smallPhone]) {
     for (final dark in [false, true]) {
-      testWidgets('clubbed member date shows in full at ${size.width} dp '
+      testWidgets('clubbed member rows fit at ${size.width} dp '
           '${dark ? 'dark' : 'light'}', (tester) async {
         await pumpFincy(
           tester,
@@ -54,15 +54,12 @@ void main() {
           size: size,
         );
         expect(tester.takeException(), isNull);
-        final date = find.byKey(const ValueKey('txn-row-date'));
-        expect(date, findsNWidgets(2));
-        for (final e in date.evaluate()) {
-          final p = e.renderObject! as RenderParagraph;
-          expect(p.text.toPlainText(), '5 Dec');
-          expect(p.didExceedMaxLines, isFalse);
-          // One line, laid out whole inside the screen.
-          expect(p.size.height, lessThan(p.text.style!.fontSize! * 2.5));
+        // Every payment row sits whole inside the screen.
+        final rows = find.byType(LinkedPaymentRow);
+        expect(rows, findsNWidgets(2));
+        for (final e in rows.evaluate()) {
           final r = tester.getRect(find.byWidget(e.widget));
+          expect(r.left, greaterThanOrEqualTo(0));
           expect(r.right, lessThanOrEqualTo(size.width));
         }
         final remove = tester.getSize(

@@ -1,0 +1,396 @@
+import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/linked/linked_group_page.dart';
+import 'package:fincy/features/linked/linked_group_widgets.dart';
+import 'package:fincy/features/linked/linked_providers.dart';
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/pump_fincy.dart';
+
+final _now = DateTime.utc(2026, 12, 9, 6);
+
+LedgerEntry _m(
+  int id,
+  Direction d,
+  int paise,
+  DateTime at, {
+  PaymentMethod method = PaymentMethod.other,
+  String bank = 'HDFC',
+  Set<Channel> channels = const {Channel.sms},
+  GroupStatus? status = GroupStatus.suggested,
+}) => LedgerEntry(
+  id: id,
+  amount: Paise(paise),
+  direction: d,
+  ledgerClass: d == Direction.debit ? LedgerClass.spend : LedgerClass.income,
+  occurredAt: at,
+  bank: bank,
+  method: method,
+  counterparty: 'Aditya Sharma',
+  groupId: 7,
+  groupStatus: status,
+  groupRole: status == GroupStatus.clubbed ? GroupRole.anchor : null,
+  channels: channels,
+);
+
+/// +500 (UPI), +2,000 (manual), -600 (email), +600 (notification): net +2,500.
+LinkSuggestion _group({GroupStatus? status = GroupStatus.suggested}) =>
+    LinkSuggestion(
+      id: 7,
+      counterparty: 'Aditya Sharma',
+      members: [
+        _m(
+          1,
+          Direction.credit,
+          50000,
+          DateTime.utc(2026, 12, 3, 9, 30),
+          method: PaymentMethod.upi,
+          status: status,
+        ),
+        _m(
+          2,
+          Direction.credit,
+          200000,
+          DateTime.utc(2026, 12, 4, 5, 30),
+          bank: manualBank,
+          status: status,
+        ),
+        _m(
+          3,
+          Direction.debit,
+          60000,
+          DateTime.utc(2026, 12, 5, 7, 30),
+          channels: {Channel.email},
+          status: status,
+        ),
+        _m(
+          4,
+          Direction.credit,
+          60000,
+          DateTime.utc(2026, 12, 7, 4, 30),
+          channels: {Channel.notification},
+          status: status,
+        ),
+      ],
+      net: const Paise(250000),
+      netDirection: Direction.credit,
+    );
+
+Future<void> _pump(
+  WidgetTester tester,
+  LinkSuggestion g, {
+  double textScale = 1,
+  bool dark = true,
+  Size size = const Size(390, 844),
+}) => pumpFincy(
+  tester,
+  ProviderScope(
+    overrides: [
+      nowProvider.overrideWithValue(_now),
+      linkedGroupProvider(7).overrideWith((ref) async => g),
+    ],
+    child: const LinkedGroupPage(id: 7),
+  ),
+  textScale: textScale,
+  dark: dark,
+  size: size,
+);
+
+Finder _text(String t) => find.text(t, findRichText: true);
+
+Finder _in(String key, String t) =>
+    find.descendant(of: find.byKey(ValueKey(key)), matching: _text(t));
+
+Finder _row(int id) => find.byKey(ValueKey('link-member-$id'));
+
+Future<void> _tapRow(WidgetTester tester, int id) async {
+  await tester.ensureVisible(_row(id));
+  await tester.tap(_row(id));
+  await tester.pump();
+}
+
+Future<void> _tapKeys(WidgetTester tester, Iterable<int> ids) async {
+  for (final id in ids) {
+    await _tapRow(tester, id);
+  }
+}
+
+LinkedSilverButton _club(WidgetTester tester) =>
+    tester.widget(find.byKey(const ValueKey('link-club')));
+
+class _Holder extends Notifier<LinkSuggestion> {
+  _Holder(this.initial);
+
+  final LinkSuggestion initial;
+
+  @override
+  LinkSuggestion build() => initial;
+
+  void set(LinkSuggestion g) => state = g;
+}
+
+void main() {
+  group('suggested group', () {
+    testWidgets('hero, totals, rows and source tags', (tester) async {
+      await _pump(tester, _group());
+      expect(_text('AS'), findsOneWidget);
+      expect(_text('Aditya Sharma'), findsOneWidget);
+      expect(_in('linked-hero-net', '+₹2,500'), findsOneWidget);
+      expect(_text('net received · 4 payments · 3–7 Dec'), findsOneWidget);
+      expect(_in('linked-total-received', '₹3,100'), findsOneWidget);
+      expect(_in('linked-total-paid', '₹600'), findsOneWidget);
+      expect(_text('Payments in this group'), findsOneWidget);
+      expect(_text('Received from Aditya Sharma'), findsNWidgets(3));
+      expect(_text('Paid to Aditya Sharma'), findsOneWidget);
+      expect(_text('Thu 3 Dec · 3:00 pm'), findsOneWidget);
+      expect(_text('Mon 7 Dec · 10:00 am'), findsOneWidget);
+      for (final tag in ['UPI', 'MANUAL', 'EMAIL', 'NOTIFICATION']) {
+        expect(_text(tag), findsOneWidget);
+      }
+      expect(_text('Club 4 payments'), findsOneWidget);
+      expect(_text('Keep separate'), findsOneWidget);
+      expect(find.byType(Checkbox), findsNWidgets(4));
+    });
+
+    testWidgets('an SMS payment is tagged SMS', (tester) async {
+      await _pump(
+        tester,
+        LinkSuggestion(
+          id: 7,
+          counterparty: 'Aditya Sharma',
+          members: [
+            _m(1, Direction.credit, 1000, DateTime.utc(2026, 12, 3)),
+            _m(2, Direction.debit, 500, DateTime.utc(2026, 12, 3, 5)),
+          ],
+          net: const Paise(500),
+          netDirection: Direction.credit,
+        ),
+      );
+      expect(_text('SMS'), findsNWidgets(2));
+      expect(_text('net received · 2 payments · 3 Dec'), findsOneWidget);
+    });
+
+    testWidgets('unticking a row updates net, totals, caption and button', (
+      tester,
+    ) async {
+      await _pump(tester, _group());
+      await _tapRow(tester, 2);
+      expect(_in('linked-hero-net', '+₹500'), findsOneWidget);
+      expect(_text('net received · 3 payments · 3–7 Dec'), findsOneWidget);
+      expect(_in('linked-total-received', '₹1,100'), findsOneWidget);
+      expect(_in('linked-total-paid', '₹600'), findsOneWidget);
+      expect(_text('Club 3 payments'), findsOneWidget);
+      // The unticked row is struck through; the others are not.
+      expect(find.byKey(const ValueKey('linked-strike-2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('linked-strike-1')), findsNothing);
+      expect(tester.widget<Checkbox>(find.byType(Checkbox).at(1)).value, false);
+      // Ticking it again restores everything.
+      await _tapRow(tester, 2);
+      expect(_in('linked-hero-net', '+₹2,500'), findsOneWidget);
+      expect(find.byKey(const ValueKey('linked-strike-2')), findsNothing);
+    });
+
+    testWidgets('the checkbox is its own 48 dp target and toggles', (
+      tester,
+    ) async {
+      await _pump(tester, _group());
+      final size = tester.getSize(find.byType(Checkbox).first);
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+      await tester.tap(find.byKey(const ValueKey('linked-check-1')));
+      await tester.pump();
+      expect(_text('Club 3 payments'), findsOneWidget);
+    });
+
+    testWidgets('a net paid reads paid, equal sides read settled', (
+      tester,
+    ) async {
+      await _pump(tester, _group());
+      // Keep +500 and -600 only.
+      await _tapKeys(tester, [2, 4]);
+      expect(_in('linked-hero-net', '−₹100'), findsOneWidget);
+      expect(_text('net paid · 2 payments · 3–7 Dec'), findsOneWidget);
+      // Keep -600 and +600 only.
+      await _tapKeys(tester, [1, 4, 2]);
+      await _tapRow(tester, 2);
+      expect(_in('linked-hero-net', 'Settled · ₹0'), findsOneWidget);
+      expect(_text('settled · 2 payments · 3–7 Dec'), findsOneWidget);
+    });
+
+    testWidgets('under two ticked the bar says Pick 2 or more, disabled', (
+      tester,
+    ) async {
+      await _pump(tester, _group());
+      await _tapKeys(tester, [1, 2, 3]);
+      expect(_text('Pick 2 or more'), findsOneWidget);
+      expect(_text('Club 1 payment'), findsNothing);
+      expect(_club(tester).onTap, isNull);
+      // A tap does nothing (no engine is wired here).
+      await tester.tap(find.byKey(const ValueKey('link-club')));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await _tapRow(tester, 1);
+      expect(_text('Club 2 payments'), findsOneWidget);
+      expect(_club(tester).onTap, isNotNull);
+    });
+
+    testWidgets('Select all and Deselect all', (tester) async {
+      await _pump(tester, _group());
+      expect(_text('Deselect all'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('linked-select-all')));
+      await tester.pump();
+      expect(_text('Select all'), findsOneWidget);
+      expect(_text('Pick 2 or more'), findsOneWidget);
+      expect(_in('linked-total-received', '₹0'), findsOneWidget);
+      // One left out: still "Select all".
+      await _tapKeys(tester, [1, 2, 3]);
+      expect(_text('Select all'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('linked-select-all')));
+      await tester.pump();
+      expect(_text('Deselect all'), findsOneWidget);
+      expect(_text('Club 4 payments'), findsOneWidget);
+    });
+
+    testWidgets('a refreshed group keeps ticks, a grown one starts ticked', (
+      tester,
+    ) async {
+      final holder = NotifierProvider<_Holder, LinkSuggestion>(
+        () => _Holder(_group()),
+      );
+      await pumpFincy(
+        tester,
+        ProviderScope(
+          overrides: [
+            nowProvider.overrideWithValue(_now),
+            linkedGroupProvider(
+              7,
+            ).overrideWith((ref) async => ref.watch(holder)),
+          ],
+          child: const LinkedGroupPage(id: 7),
+        ),
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(LinkedGroupPage)),
+      );
+      Future<void> update(LinkSuggestion g) async {
+        container.read(holder.notifier).set(g);
+        await tester.pump();
+        await tester.pump();
+      }
+
+      await _tapRow(tester, 1);
+      expect(_text('Club 3 payments'), findsOneWidget);
+      // The same payments again: the tick stays off.
+      await update(_group());
+      expect(_text('Club 3 payments'), findsOneWidget);
+      // One more payment arrives: everything starts ticked.
+      final g = _group();
+      await update(
+        LinkSuggestion(
+          id: 7,
+          counterparty: g.counterparty,
+          members: [
+            ...g.members,
+            _m(5, Direction.credit, 100, DateTime.utc(2026, 12, 8)),
+          ],
+          net: const Paise(250100),
+          netDirection: Direction.credit,
+        ),
+      );
+      expect(_text('Club 5 payments'), findsOneWidget);
+    });
+
+    for (final dark in [true, false]) {
+      for (final scale in [1.0, 2.0]) {
+        testWidgets('320 dp at text ${scale}x, dark $dark: no overflow', (
+          tester,
+        ) async {
+          await _pump(
+            tester,
+            _group(),
+            dark: dark,
+            textScale: scale,
+            size: smallPhone,
+          );
+          await _tapRow(tester, 3);
+          expect(tester.takeException(), isNull);
+          await _tapKeys(tester, [1, 2, 4]);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
+
+  group('clubbed and separate groups', () {
+    testWidgets('clubbed: no ticks; Unclub, Add and remove stay', (
+      tester,
+    ) async {
+      await _pump(tester, _group(status: GroupStatus.clubbed));
+      expect(find.byType(Checkbox), findsNothing);
+      expect(find.byKey(const ValueKey('link-club')), findsNothing);
+      expect(find.byKey(const ValueKey('link-unclub')), findsOneWidget);
+      expect(find.byKey(const ValueKey('link-add')), findsOneWidget);
+      expect(find.byKey(const ValueKey('link-remove-1')), findsOneWidget);
+      expect(_in('linked-hero-net', '+₹2,500'), findsOneWidget);
+      expect(find.byType(LinkedPaymentRow), findsNWidgets(4));
+      expect(_text('Counted once, as the net.'), findsOneWidget);
+      final remove = tester.getSize(
+        find.byKey(const ValueKey('link-remove-1')),
+      );
+      expect(remove.width, greaterThanOrEqualTo(48));
+      expect(remove.height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('separate: rows only, no bar', (tester) async {
+      await _pump(tester, _group(status: null));
+      expect(find.byType(LinkedPaymentRow), findsNWidgets(4));
+      expect(find.byType(Checkbox), findsNothing);
+      expect(find.byType(LinkedBottomBar), findsNothing);
+      expect(find.byKey(const ValueKey('link-unclub')), findsNothing);
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('clubbed at 320 dp, text ${scale}x: no overflow', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          _group(status: GroupStatus.clubbed),
+          textScale: scale,
+          dark: false,
+          size: smallPhone,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('helpers', () {
+    test('linkedInitials', () {
+      expect(linkedInitials('Ravi Kumar'), 'RK');
+      expect(linkedInitials('  asha  nair rao '), 'AN');
+      expect(linkedInitials('Ravi'), 'R');
+      expect(linkedInitials(' '), '');
+    });
+
+    test('linkedDateRange', () {
+      LedgerEntry at(DateTime d) => _m(1, Direction.debit, 100, d);
+      String range(DateTime a, DateTime b) =>
+          linkedDateRange([at(a), at(b)], 'en');
+      expect(
+        range(DateTime.utc(2026, 12, 5), DateTime.utc(2026, 12, 5, 3)),
+        '5 Dec',
+      );
+      expect(
+        range(DateTime.utc(2026, 12, 3), DateTime.utc(2026, 12, 7)),
+        '3–7 Dec',
+      );
+      expect(
+        range(DateTime.utc(2026, 11, 28), DateTime.utc(2026, 12, 2)),
+        '28 Nov – 2 Dec',
+      );
+    });
+  });
+}

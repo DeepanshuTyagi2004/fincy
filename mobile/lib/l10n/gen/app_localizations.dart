@@ -7141,6 +7141,114 @@ abstract class AppLocalizations {
   /// **'Payments'**
   String get linkedPaymentsHeader;
 
+  /// Under the net on the group page: more came in than went out, how many payments are ticked and their date range.
+  ///
+  /// In en, this message translates to:
+  /// **'net received · {count, plural, =1{1 payment} other{{count} payments}} · {range}'**
+  String linkedCaptionReceived(int count, String range);
+
+  /// Under the net on the group page: more went out than came in, how many payments are ticked and their date range.
+  ///
+  /// In en, this message translates to:
+  /// **'net paid · {count, plural, =1{1 payment} other{{count} payments}} · {range}'**
+  String linkedCaptionPaid(int count, String range);
+
+  /// Under the net on the group page: the ticked payments cancel out, how many and their date range.
+  ///
+  /// In en, this message translates to:
+  /// **'settled · {count, plural, =1{1 payment} other{{count} payments}} · {range}'**
+  String linkedCaptionSettled(int count, String range);
+
+  /// Group page: label over the total that came in.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get linkedTotalReceived;
+
+  /// Group page: label over the total that went out.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get linkedTotalPaid;
+
+  /// Group page: label over the list of payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments in this group'**
+  String get linkedPaymentsIn;
+
+  /// Group page: ticks every payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get linkedSelectAll;
+
+  /// Group page: unticks every payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect all'**
+  String get linkedDeselectAll;
+
+  /// Group page: a payment that came in from this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Received from {name}'**
+  String linkedReceivedFrom(String name);
+
+  /// Group page: a payment that went out to this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid to {name}'**
+  String linkedPaidTo(String name);
+
+  /// Group page: the day, date and time of a payment, such as Fri 4 Dec · 1:00 pm.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · {time}'**
+  String linkedPaymentWhen(String date, String time);
+
+  /// Small tag: the payment was a UPI payment.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get linkedSourceUpi;
+
+  /// Small tag: the payment came from a bank text message.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get linkedSourceSms;
+
+  /// Small tag: the payment came from an email.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get linkedSourceEmail;
+
+  /// Small tag: the payment came from a notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification'**
+  String get linkedSourceNotification;
+
+  /// Small tag: the user added the payment by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get linkedSourceManual;
+
+  /// Group page button that clubs the ticked payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Club {count, plural, =1{1 payment} other{{count} payments}}'**
+  String linkedClubPayments(int count);
+
+  /// Group page button text while fewer than two payments are ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick 2 or more'**
+  String get linkedPickTwoMore;
+
   /// Row that opens the new-category sheet.
   ///
   /// In en, this message translates to:
