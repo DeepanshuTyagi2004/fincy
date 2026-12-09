@@ -82,8 +82,14 @@ class ContractHost(
     override fun inboxPageAfter(afterId: Long, limit: Long): InboxPageMsg =
         read { reader.pageAfter(afterId, InboxReader.clampLimit(limit)) }
 
-    // Placeholder until the native task of plan 2026-12-09 lands.
-    override fun inboxTop(): InboxTopMsg? = null
+    // Reads no text, so it does not need the gate policy; a revoked permission
+    // is still reported as a code.
+    override fun inboxTop(): InboxTopMsg? =
+        try {
+            reader.top()
+        } catch (e: SecurityException) {
+            throw FlutterError("permission-denied", "SMS permission is not granted", null)
+        }
 
     override fun readSmsBody(inboxId: Long, receivedAtMillis: Long): SmsBodyMsg {
         val sms = try {

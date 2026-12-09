@@ -17,6 +17,14 @@ interface InboxSource {
      * [aroundMillis] first when the provider can sort, at most [limit].
      */
     fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows
+
+    /** The newest row (highest `_id`), reading only `_id` and `date`; null when empty. */
+    fun top(): InboxTopRow?
+}
+
+/** The newest inbox row, no text. A plain class like the other row types. */
+class InboxTopRow(val id: Long, val dateMillis: Long) {
+    override fun toString(): String = "InboxTopRow(id=$id)"
 }
 
 /** A forward-only cursor over inbox rows. */
