@@ -109,7 +109,7 @@ class _NotifAccessPageState extends ConsumerState<NotifAccessPage> {
         DisclosurePoint(
           Icons.check_circle_outline,
           l10n.notifAccessReadsHead,
-          l10n.notifAccessReads,
+          l10n.notifAccessReads(l10n.notifAccessApps),
           colors.accent,
         ),
         DisclosurePoint(

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
+import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txinbox_tokens.dart';
@@ -13,6 +15,7 @@ import '../../widgets/satellite.dart';
 import '../../widgets/screen_header.dart';
 import '../transaction/entry_display.dart';
 import '../transaction/pattern_label.dart';
+import '../transaction/txn_tile.dart';
 import 'inbox_store.dart';
 
 /// The notifications inbox: payments, budget alerts, splits and security
@@ -97,7 +100,11 @@ class InboxPage extends ConsumerWidget {
                                 _InboxRow(
                                   key: ValueKey('inbox-${items[i].id}'),
                                   item: items[i],
-                                  onTap: () => notifier.markRead(items[i].id),
+                                  onTap: () {
+                                    notifier.markRead(items[i].id);
+                                    final target = _target(items[i]);
+                                    if (target != null) context.push(target);
+                                  },
                                 ),
                               ],
                             ],
@@ -112,6 +119,14 @@ class InboxPage extends ConsumerWidget {
     );
   }
 }
+
+/// Where a tap goes: a payment opens its transaction, a pattern the patterns
+/// page; the other kinds only get read.
+String? _target(InboxItem item) => switch (item.kind) {
+  InboxKind.payment => Routes.txn(item.entry!.id),
+  InboxKind.pattern => Routes.insightsPatterns,
+  _ => null,
+};
 
 /// The bell inside turning rings, with how many are new and how many in all
 /// (prototype `#ntHero`).
@@ -172,22 +187,26 @@ class _InboxRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final amount = item.amount;
-    final label = item.label;
-    final payee = label == null ? '' : payeeLabelString(label, l10n);
+    final entry = item.entry;
     final pattern = item.pattern;
     final title = switch (item.kind) {
       InboxKind.payment =>
         item.received
-            ? l10n.inboxPaymentReceived(formatRupees(amount!), payee)
-            : l10n.inboxPaymentSpent(formatRupees(amount!), payee),
+            ? l10n.inboxPaymentReceived(
+                formatRupees(entry!.amount),
+                payeeLabelString(entry.payeeLabel, l10n),
+              )
+            : l10n.inboxPaymentSpent(
+                formatRupees(entry!.amount),
+                payeeLabelString(entry.payeeLabel, l10n),
+              ),
       InboxKind.pattern => l10n.inboxPatternTitle(patternTitle(l10n, pattern!)),
       _ => item.title!,
     };
     final when = '${formatIstDate(item.at)}, ${formatIstTime(item.at)}';
     final body = pattern == null ? item.body : l10n.inboxPatternBody;
     final icon = switch (item.kind) {
-      InboxKind.payment => Icons.north_east_rounded,
+      InboxKind.payment => Icons.north_east_rounded, // unused: TxnTile
       InboxKind.budget => Icons.pie_chart_outline_rounded,
       InboxKind.split => Icons.call_split_rounded,
       InboxKind.security => Icons.lock_outline,
@@ -234,14 +253,17 @@ class _InboxRow extends StatelessWidget {
                         ),
                 ),
                 const SizedBox(width: Space.s12),
-                SizedBox.square(
-                  dimension: TxInboxTokens.iconColumn,
-                  child: Icon(
-                    icon,
-                    color: colors.text,
-                    size: TxInboxTokens.iconColumn,
+                if (entry != null)
+                  TxnTile(entry: entry)
+                else
+                  SizedBox.square(
+                    dimension: TxInboxTokens.iconColumn,
+                    child: Icon(
+                      icon,
+                      color: colors.text,
+                      size: TxInboxTokens.iconColumn,
+                    ),
                   ),
-                ),
                 const SizedBox(width: Space.s12),
                 Expanded(
                   child: Column(

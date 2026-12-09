@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/auth/entitlement.dart';
 import '../../app/fincy_config.dart';
 import '../../app/import_controller.dart';
 import '../../app/notification_ingest.dart';
@@ -14,6 +15,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/locked_card.dart';
 import '../inbox/inbox_store.dart';
 import '../inbox/notice_prefs.dart';
 import '../../platform/upi_handoff.dart' show UpiApp;
@@ -84,28 +86,10 @@ class NotificationsSection extends ConsumerWidget {
               l10n.notifyPaymentsSub,
             ),
             row(
-              InboxKind.budget,
-              Icons.pie_chart_outline_rounded,
-              l10n.notifyBudgets,
-              l10n.notifyBudgetsSub,
-            ),
-            row(
-              InboxKind.split,
-              Icons.call_split_rounded,
-              l10n.notifySplits,
-              l10n.notifySplitsSub,
-            ),
-            row(
               InboxKind.pattern,
               Icons.auto_awesome_outlined,
               l10n.notifyPatterns,
               l10n.notifyPatternsSub,
-            ),
-            row(
-              InboxKind.security,
-              Icons.shield_outlined,
-              l10n.notifySecurity,
-              l10n.notifySecuritySub,
             ),
           ],
         ),
@@ -237,7 +221,7 @@ class _PaymentNotificationsSectionState
       ),
       children: [
         Text(
-          l10n.settingsPaymentNotificationsIntro,
+          l10n.settingsPaymentNotificationsIntro(l10n.notifAccessApps),
           style: Theme.of(
             context,
           ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
@@ -381,6 +365,19 @@ class _ExportSectionState extends ConsumerState<ExportSection> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
+    // Premium (#66); an unconfirmed plan counts as Free, like Trends.
+    if (!ref.watch(entitlementProvider).premium) {
+      return ProfileFrame(
+        title: l10n.settingsExport,
+        children: [
+          LockedCard(
+            title: l10n.exportLockedTitle,
+            benefit: l10n.exportLockedBenefit,
+            onUnlock: () => context.push(Routes.paywall),
+          ),
+        ],
+      );
+    }
     return asyncFrame(
       context,
       ref,

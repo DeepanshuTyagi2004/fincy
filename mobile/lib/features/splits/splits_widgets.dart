@@ -184,7 +184,7 @@ class BalanceAmount extends StatelessWidget {
       return Align(
         alignment: alignment,
         child: Text(
-          AppLocalizations.of(context).splitsSettled,
+          AppLocalizations.of(context).splitsSettledUp,
           style: Theme.of(
             context,
           ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text3),

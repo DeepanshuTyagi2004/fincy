@@ -472,22 +472,6 @@ class _BarPainter extends CustomPainter {
   bool shouldRepaint(_BarPainter old) => true;
 }
 
-/// A tile icon per category; unknown categories get a generic one.
-IconData _categoryIcon(String category) => switch (category) {
-  'food' => Icons.restaurant_rounded,
-  'groceries' => Icons.shopping_basket_outlined,
-  'transport' => Icons.directions_bus_outlined,
-  'fuel' => Icons.local_gas_station_outlined,
-  'shopping' => Icons.shopping_bag_outlined,
-  'rent' => Icons.home_outlined,
-  'utilities' => Icons.bolt_rounded,
-  'subscriptions' => Icons.autorenew_rounded,
-  'entertainment' => Icons.movie_outlined,
-  'travel' => Icons.flight_takeoff_rounded,
-  'personal_transfer' => Icons.swap_horiz_rounded,
-  _ => Icons.sell_outlined,
-};
-
 class _CategoryRow extends StatelessWidget {
   const _CategoryRow(this.usage, {required this.onOpen});
 
@@ -524,8 +508,10 @@ class _CategoryRow extends StatelessWidget {
                       child: SizedBox.square(
                         dimension: Sizes.tile,
                         child: Icon(
-                          _categoryIcon(usage.category!),
-                          color: colors.text,
+                          categoryIcon(usage.category!),
+                          color:
+                              categoryColor(context, usage.category!) ??
+                              colors.text,
                           size: Sizes.tileIcon,
                         ),
                       ),

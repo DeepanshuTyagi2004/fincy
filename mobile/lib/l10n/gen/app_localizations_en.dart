@@ -994,7 +994,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsCategories => 'Categories';
 
   @override
-  String get settingsImport => 'Import a statement';
+  String get settingsImport => 'Re-read messages';
 
   @override
   String get settingsExport => 'Export data';
@@ -1072,24 +1072,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifyPaymentsSub => 'Money in and out, as Fincy reads it';
-
-  @override
-  String get notifyBudgets => 'Budget alerts';
-
-  @override
-  String get notifyBudgetsSub => 'When a budget is close or over';
-
-  @override
-  String get notifySplits => 'Splits';
-
-  @override
-  String get notifySplitsSub => 'Requests, reminders and settle-ups';
-
-  @override
-  String get notifySecurity => 'Security';
-
-  @override
-  String get notifySecuritySub => 'Sign-ins and changes to your account';
 
   @override
   String get importSectionIntro =>
@@ -1863,6 +1845,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'See a year of spending and your cash flow month by month.';
 
   @override
+  String get yearLockedTitle => 'Your year is on Premium';
+
+  @override
+  String get yearLockedBenefit =>
+      'See every day of the year under or over budget.';
+
+  @override
+  String get exportLockedTitle => 'Export is on Premium';
+
+  @override
+  String get exportLockedBenefit =>
+      'Save your whole ledger as a CSV file for a spreadsheet.';
+
+  @override
   String get trendsSpentInYear => 'Last 12 months';
 
   @override
@@ -2003,9 +1999,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get splitsSettled => 'Settled';
 
   @override
   String get splitsOwesYou => 'Owes you';
@@ -4022,8 +4015,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifAccessReadsHead => 'Reads';
 
   @override
-  String get notifAccessReads =>
-      'Fincy reads notifications from payment and bank apps, such as Google Pay, PhonePe and Paytm, to catch payments with no SMS.';
+  String get notifAccessApps =>
+      'UPI, payment and bank apps, such as Google Pay, PhonePe and Paytm';
+
+  @override
+  String notifAccessReads(String apps) {
+    return 'Fincy reads notifications from $apps, to catch payments with no SMS.';
+  }
 
   @override
   String get notifAccessNeverHead => 'Never reads';
@@ -4062,8 +4060,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsPaymentNotificationsOff => 'Off';
 
   @override
-  String get settingsPaymentNotificationsIntro =>
-      'Fincy can read notifications from payment and bank apps on this phone, such as Google Pay, PhonePe and your bank, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.';
+  String settingsPaymentNotificationsIntro(String apps) {
+    return 'Fincy can read notifications from $apps on this phone, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.';
+  }
 
   @override
   String get settingsPaymentNotificationsStatusOn =>
@@ -4112,6 +4111,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsEmail => 'Email';
+
+  @override
+  String get settingsEmailLinked => 'Linked';
+
+  @override
+  String get settingsEmailNotLinked => 'Not linked';
+
+  @override
+  String get emailLoading => 'Checking your Gmail link';
 
   @override
   String emailLinkedAs(String email) {

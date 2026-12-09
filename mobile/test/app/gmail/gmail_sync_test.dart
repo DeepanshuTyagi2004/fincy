@@ -62,6 +62,10 @@ void main() {
     auth = FakeGmailAuthorizer();
     waits = [];
     container = open();
+    // The store read that ends the loading state.
+    container.read(gmailStateProvider);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
   });
   tearDown(() => engine.close());
 
@@ -276,7 +280,9 @@ void main() {
       ],
     );
     addTearDown(failing.dispose);
+    failing.read(gmailStateProvider);
     await failing.read(gmailSyncProvider).catchUp();
+    await Future<void>.delayed(Duration.zero);
     expect(failing.read(gmailStateProvider), isA<NotLinked>());
   });
 
@@ -546,12 +552,29 @@ void main() {
   test('the state loads from the store at start', () async {
     await linkStore(lastSync: _now);
     final fresh = open();
-    expect(fresh.read(gmailStateProvider), isA<NotLinked>());
+    expect(fresh.read(gmailStateProvider), isA<GmailLoading>());
     await Future<void>.delayed(Duration.zero);
     await Future<void>.delayed(Duration.zero);
     final s = fresh.read(gmailStateProvider);
     expect(s, isA<Linked>());
     expect((s as Linked).email, 'asha@example.com');
+  });
+
+  test('no link, or an unreadable store, ends loading as not linked', () async {
+    final none = open();
+    expect(none.read(gmailStateProvider), isA<GmailLoading>());
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(none.read(gmailStateProvider), isA<NotLinked>());
+
+    final broken = ProviderContainer(
+      overrides: [keyStoreProvider.overrideWithValue(_ThrowingKeys())],
+    );
+    addTearDown(broken.dispose);
+    broken.read(gmailStateProvider);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(broken.read(gmailStateProvider), isA<NotLinked>());
   });
 
   test('a message that cannot be read is skipped', () async {

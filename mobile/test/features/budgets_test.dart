@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/app/categories.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/budgets/budget_amount.dart';
 import 'package:fincy/features/budgets/budget_providers.dart';
@@ -189,6 +190,34 @@ void main() {
       );
       expect(find.text('Food'), findsOneWidget);
       expect(find.textContaining('left of'), findsNothing);
+    });
+
+    shellTest('a category row uses the shared icon, custom ones included', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      final made = (await tester.runAsync(
+        () => engine.createCategory(name: 'Pets', icon: 'pets', colorIndex: 1),
+      ))!;
+      CustomCategories.put(made);
+      addTearDown(CustomCategories.clear);
+      await tester.runAsync(() async {
+        await engine.setBudget(category: 'groceries', monthlyPaise: 100000000);
+        await engine.setBudget(category: made.id, monthlyPaise: 100000000);
+      });
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+      );
+      expect(find.byIcon(categoryIcon('groceries')), findsOneWidget);
+      final custom = tester.widget<Icon>(find.byIcon(categoryIcon(made.id)));
+      expect(custom.icon, isNot(Icons.tag_rounded));
+      expect(
+        custom.color,
+        categoryColor(tester.element(find.byWidget(custom)), made.id),
+      );
     });
 
     shellTest('re-reads when the ledger changes', (tester) async {
