@@ -453,23 +453,24 @@ void main() {
     });
   });
 
-  test('the end of an external run classifies in full, not in the fast tier',
-      () async {
-    final fullRuns = engine.classifyRuns;
-    engine.beginExternalRun();
-    // Rows the run wrote and left for its end, as Gmail does.
-    await engine.ingestEmails([
-      emailFromFixture(loadEmailFixtures().first),
-    ], classify: false);
-    await engine.endExternalRun();
+  test(
+    'the end of an external run classifies in full, not in the fast tier',
+    () async {
+      final fullRuns = engine.classifyRuns;
+      engine.beginExternalRun();
+      // Rows the run wrote and left for its end, as Gmail does.
+      await engine.ingestEmails([
+        emailFromFixture(loadEmailFixtures().first),
+      ], classify: false);
+      await engine.endExternalRun();
 
-    expect(engine.fastClassifyRuns, 0);
-    expect(engine.classifyRuns, greaterThan(fullRuns));
-    expect(await engine.isSettled(), isTrue);
-  });
+      expect(engine.fastClassifyRuns, 0);
+      expect(engine.classifyRuns, greaterThan(fullRuns));
+      expect(await engine.isSettled(), isTrue);
+    },
+  );
 
-  test('closing during a fast tier arms no full classify afterwards',
-      () async {
+  test('closing during a fast tier arms no full classify afterwards', () async {
     await engine.ingestNotifications(const [], classify: false);
     await engine.ingest([sms(debit(311, 'NEWSHOP'), at)]);
     final runs = engine.classifyRuns;

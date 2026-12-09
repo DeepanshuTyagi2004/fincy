@@ -359,32 +359,29 @@ void main() {
                 .getSingle())
             .read<int>('n');
 
-    test(
-      'is unsettled from its first written row to its end, and classifies '
-      'once at the end',
-      () async {
-        final seen = <bool>[];
-        final sub = engine.watchSettled().listen(seen.add);
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-        engine.beginExternalRun();
-        // Nothing written yet: the totals on screen are still the real ones.
-        expect(await engine.isSettled(), isTrue);
-        await engine.ingestEmails([
-          emailFromFixture(loadEmailFixtures().first),
-        ], classify: false);
-        expect(await unclassified(), 1);
-        expect(await engine.isSettled(), isFalse);
-        expect((await engine.monthSummary(2026, 12)).settled, isFalse);
-        await engine.endExternalRun();
-        expect(await unclassified(), 0);
-        expect(await engine.isSettled(), isTrue);
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-        await sub.cancel();
-        expect(seen.first, isTrue);
-        expect(seen, contains(false));
-        expect(seen.last, isTrue);
-      },
-    );
+    test('is unsettled from its first written row to its end, and classifies '
+        'once at the end', () async {
+      final seen = <bool>[];
+      final sub = engine.watchSettled().listen(seen.add);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      engine.beginExternalRun();
+      // Nothing written yet: the totals on screen are still the real ones.
+      expect(await engine.isSettled(), isTrue);
+      await engine.ingestEmails([
+        emailFromFixture(loadEmailFixtures().first),
+      ], classify: false);
+      expect(await unclassified(), 1);
+      expect(await engine.isSettled(), isFalse);
+      expect((await engine.monthSummary(2026, 12)).settled, isFalse);
+      await engine.endExternalRun();
+      expect(await unclassified(), 0);
+      expect(await engine.isSettled(), isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await sub.cancel();
+      expect(seen.first, isTrue);
+      expect(seen, contains(false));
+      expect(seen.last, isTrue);
+    });
 
     test('a run that writes nothing new never unsettles the ledger', () async {
       final mail = emailFromFixture(loadEmailFixtures().first, id: 'm1');
@@ -521,16 +518,19 @@ void main() {
       expect(await newer.knownEmailIds(['promo']), {'promo'});
     });
 
-    test('a mail no template reads is known until the bundle changes', () async {
-      await engine.ingestEmails([
-        emailOf(
-          id: 'odd',
-          body: 'Rs 99 moved somehow from your a/c xx1234 today',
-          at: at,
-        ),
-      ]);
-      expect(await engine.knownEmailIds(['odd']), {'odd'});
-    });
+    test(
+      'a mail no template reads is known until the bundle changes',
+      () async {
+        await engine.ingestEmails([
+          emailOf(
+            id: 'odd',
+            body: 'Rs 99 moved somehow from your a/c xx1234 today',
+            at: at,
+          ),
+        ]);
+        expect(await engine.knownEmailIds(['odd']), {'odd'});
+      },
+    );
 
     test('a newer bundle reads a mail the older one could not', () async {
       final dir = Directory.systemTemp.createTempSync('unknown');
@@ -575,11 +575,14 @@ void main() {
       expect([for (final e in events) e.read<String>('outcome')], ['parsed']);
     });
 
-    test('the mailbox needs a full read until this bundle has read it', () async {
-      expect(await engine.emailNeedsRescan(), isTrue);
-      await engine.markEmailRescanned();
-      expect(await engine.emailNeedsRescan(), isFalse);
-    });
+    test(
+      'the mailbox needs a full read until this bundle has read it',
+      () async {
+        expect(await engine.emailNeedsRescan(), isTrue);
+        await engine.markEmailRescanned();
+        expect(await engine.emailNeedsRescan(), isFalse);
+      },
+    );
 
     test('addEmailSender clears them', () async {
       await readPromo();

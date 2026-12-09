@@ -20,6 +20,10 @@ void main() {
   });
   tearDown(() => engine.close());
 
+  // The fixtures are dated 2026-12-05: every watch reads this clock, never
+  // the wall clock, so the 7 and 90 day windows hold on any run date.
+  final fixedNow = DateTime.utc(2026, 12, 10, 6);
+
   Future<int> addSpend(String payee) => db
       .into(db.transactions)
       .insert(
@@ -317,7 +321,7 @@ void main() {
 
   group('watchCategoryQuestions', () {
     Future<List<CategoryQuestion>> questions() =>
-        engine.watchCategoryQuestions().first;
+        engine.watchCategoryQuestions(now: () => fixedNow).first;
 
     test('answering removes, undoing restores', () async {
       final a = await addSpend('Kiran Store');
@@ -400,7 +404,9 @@ void main() {
       final settledSub = engine.watchSettled().listen((_) {});
       addTearDown(settledSub.cancel);
       final emissions = <List<CategoryQuestion>>[];
-      final sub = engine.watchCategoryQuestions().listen(emissions.add);
+      final sub = engine
+          .watchCategoryQuestions(now: () => fixedNow)
+          .listen(emissions.add);
       addTearDown(sub.cancel);
       await pumpEventQueue();
       final before = emissions.length;
@@ -415,7 +421,9 @@ void main() {
       final settledSub = engine.watchSettled().listen((_) {});
       addTearDown(settledSub.cancel);
       final emissions = <List<CategoryQuestion>>[];
-      final sub = engine.watchCategoryQuestions().listen(emissions.add);
+      final sub = engine
+          .watchCategoryQuestions(now: () => fixedNow)
+          .listen(emissions.add);
       addTearDown(sub.cancel);
       await pumpEventQueue();
       final before = emissions.length;
