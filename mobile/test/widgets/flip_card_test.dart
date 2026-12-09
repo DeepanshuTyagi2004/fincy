@@ -61,9 +61,7 @@ void main() {
     expect(_rotated(tester), isFalse);
   });
 
-  testWidgets('hidden face takes no taps and has no semantics', (
-    tester,
-  ) async {
+  testWidgets('hidden face takes no taps and has no semantics', (tester) async {
     var front = 0;
     var back = 0;
     final handle = tester.ensureSemantics();
@@ -74,10 +72,29 @@ void main() {
     );
     // Reduced motion keeps both faces in the tree, so the guard is tested.
     // The faces overlap, so a tap lands on the front only.
-    await tester.tap(find.text('back'));
+    await tester.tap(find.text('back'), warnIfMissed: false);
     expect((front, back), (1, 0));
     expect(find.bySemanticsLabel('back'), findsNothing);
     expect(find.bySemanticsLabel('front'), findsOneWidget);
     handle.dispose();
+  });
+
+  testWidgets('state does not carry over between faces', (tester) async {
+    Widget flip(bool showBack) => Scaffold(
+      body: FlipCard(
+        showBack: showBack,
+        front: const TextField(key: ValueKey('f')),
+        back: const TextField(key: ValueKey('b')),
+      ),
+    );
+    await pumpFincy(tester, flip(false));
+    await tester.enterText(find.byType(TextField), 'typed');
+    await pumpFincy(tester, flip(true), settle: false);
+    await tester.pumpAndSettle();
+    expect(find.text('typed'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'other');
+    await pumpFincy(tester, flip(false), settle: false);
+    await tester.pumpAndSettle();
+    expect(find.text('other'), findsNothing);
   });
 }

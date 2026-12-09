@@ -24,6 +24,9 @@ class FlipCard extends StatefulWidget {
   State<FlipCard> createState() => _FlipCardState();
 }
 
+const _frontKey = ValueKey('flip-front');
+const _backKey = ValueKey('flip-back');
+
 class _FlipCardState extends State<FlipCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _turn;
@@ -52,9 +55,12 @@ class _FlipCardState extends State<FlipCard>
     super.dispose();
   }
 
-  Widget _face(Widget child, bool visible) => IgnorePointer(
-    ignoring: !visible,
-    child: ExcludeSemantics(excluding: !visible, child: child),
+  Widget _face(Widget child, bool visible, Key key) => KeyedSubtree(
+    key: key,
+    child: IgnorePointer(
+      ignoring: !visible,
+      child: ExcludeSemantics(excluding: !visible, child: child),
+    ),
   );
 
   @override
@@ -68,8 +74,11 @@ class _FlipCardState extends State<FlipCard>
         if (reduced) {
           return Stack(
             children: [
-              Opacity(opacity: 1 - t, child: _face(widget.front, !onBack)),
-              Opacity(opacity: t, child: _face(widget.back, onBack)),
+              Opacity(
+                opacity: 1 - t,
+                child: _face(widget.front, !onBack, _frontKey),
+              ),
+              Opacity(opacity: t, child: _face(widget.back, onBack, _backKey)),
             ],
           );
         }
@@ -81,7 +90,9 @@ class _FlipCardState extends State<FlipCard>
           transform: Matrix4.identity()
             ..setEntry(3, 2, FincyMotion.flipPerspective)
             ..rotateY(onBack ? angle - math.pi : angle),
-          child: onBack ? _face(widget.back, true) : _face(widget.front, true),
+          child: onBack
+              ? _face(widget.back, true, _backKey)
+              : _face(widget.front, true, _frontKey),
         );
       },
     );

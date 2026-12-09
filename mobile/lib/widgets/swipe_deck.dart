@@ -330,7 +330,8 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
                         context,
                         key: 'swipeDeckPreviewRight',
                         alignment: Alignment.centerLeft,
-                        label: widget.rightLabelOf?.call(top) ?? widget.rightLabel,
+                        label:
+                            widget.rightLabelOf?.call(top) ?? widget.rightLabel,
                         sub: widget.rightSubLabel?.call(top),
                         icon:
                             widget.rightIconOf?.call(top) ??
@@ -396,7 +397,11 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
           strength: right * (blockedRight ? SwipeTokens.blockedGlow : 1),
           colors: [
             colors.accent.withValues(alpha: SwipeTokens.edgeAccentAlpha),
-            _rightColor(colors).withValues(alpha: SwipeTokens.edgeSilverAlpha),
+            _rightColor(colors).withValues(
+              alpha: widget.rightTone == SwipeTone.accent
+                  ? SwipeTokens.edgeAccentMidAlpha
+                  : SwipeTokens.edgeSilverAlpha,
+            ),
             _rightColor(colors).withValues(alpha: 0),
           ],
           toward: Alignment.centerRight,
@@ -416,10 +421,11 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     );
   }
 
-  /// The glow strip down the edge the card moves away from.
+  /// The colour of the right preview and its glow, by [SwipeDeck.rightTone].
   Color _rightColor(FincyColors colors) =>
       widget.rightTone == SwipeTone.accent ? colors.accent : colors.txn.linked;
 
+  /// The glow strip down the edge the card moves away from.
   Widget _edge({
     required String key,
     required Alignment alignment,
