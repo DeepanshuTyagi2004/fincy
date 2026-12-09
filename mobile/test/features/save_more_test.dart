@@ -2,8 +2,9 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/app/routes.dart';
+import 'package:fincy/features/transactions/transactions_page.dart';
 import 'package:fincy/features/insights/insights_providers.dart';
-import 'package:fincy/features/insights/save_payments_page.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/widgets/locked_card.dart';
 import 'package:fincy/app/auth/entitlement.dart';
@@ -321,8 +322,8 @@ void main() {
       );
       await tester.tap(find.text('See the payments'));
       await tester.pumpAndSettle();
-      expect(find.byType(SavePaymentsPage), findsOneWidget);
-      expect(find.text('The payments'), findsOneWidget);
+      expect(find.byType(TransactionsPage), findsOneWidget);
+      expect(find.text('Selected payments'), findsOneWidget);
       expect(find.byKey(const ValueKey('txn-row-1')), findsOneWidget);
       expect(find.byKey(const ValueKey('txn-row-2')), findsOneWidget);
       expect(find.byKey(const ValueKey('txn-row-3')), findsNothing);
@@ -383,7 +384,7 @@ void main() {
       );
       await tester.tap(find.text('See the payments'));
       await tester.pumpAndSettle();
-      expect(find.text('Nothing to show'), findsNothing);
+      expect(find.text('No matches'), findsNothing);
       expect(find.byType(LockedCard), findsOneWidget);
     });
 
@@ -404,62 +405,18 @@ void main() {
       expect(find.byType(LockedCard), findsNothing);
     });
 
-    shellTest('a payment that is gone leaves an empty reason', (tester) async {
+    shellTest('a payment that is gone leaves the no-match state', (
+      tester,
+    ) async {
       final engine = await openEngine(tester);
       await pumpApp(
         tester,
         engine,
-        initialLocation: '/insights/save/payments?ids=98,x,99',
+        initialLocation: Routes.transactionsFiltered(ids: const [98, 99]),
         reducedMotion: true,
         overrides: [ledgerOf(ledger)],
       );
-      expect(find.text('Nothing to show'), findsOneWidget);
-    });
-
-    shellTest('no ids at all is the same empty reason', (tester) async {
-      final engine = await openEngine(tester);
-      await pumpApp(
-        tester,
-        engine,
-        initialLocation: '/insights/save/payments',
-        reducedMotion: true,
-        overrides: [ledgerOf(ledger)],
-      );
-      expect(find.text('Nothing to show'), findsOneWidget);
-    });
-
-    shellTest('a failed ledger read offers a retry', (tester) async {
-      final engine = await openEngine(tester);
-      var calls = 0;
-      await pumpApp(
-        tester,
-        engine,
-        initialLocation: '/insights/save/payments?ids=1',
-        reducedMotion: true,
-        overrides: [
-          ledgerProvider.overrideWith((ref) {
-            if (calls++ == 0) return Stream.error(StateError('read failed'));
-            return Stream.value(ledger);
-          }),
-        ],
-      );
-      await tester.tap(find.text('Try again'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('txn-row-1')), findsOneWidget);
-    });
-
-    shellTest('loading shows its message', (tester) async {
-      final engine = await openEngine(tester);
-      await pumpApp(
-        tester,
-        engine,
-        initialLocation: '/insights/save/payments?ids=1',
-        reducedMotion: true,
-        settle: false,
-        overrides: [ledgerProvider.overrideWith((ref) => const Stream.empty())],
-      );
-      expect(find.byType(SavePaymentsPage), findsOneWidget);
-      expect(find.byKey(const ValueKey('txn-row-1')), findsNothing);
+      expect(find.text('No matches'), findsOneWidget);
     });
   });
 

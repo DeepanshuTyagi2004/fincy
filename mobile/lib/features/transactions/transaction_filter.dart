@@ -27,13 +27,17 @@ class TransactionFilter {
     this.insight,
     this.needsReviewOnly = false,
     this.payers,
+    this.ids,
+    this.title,
   });
 
   /// The filter a link such as [Routes.transactionsFiltered] asks for: `from`
   /// and `to` are `YYYY-MM-DD` IST days (both included), `weekday` 1 (Monday)
   /// to 7, `band` 0 to 11 (two hours each from 06:00 IST), `category` and
   /// `dir=spent` (spend only), `unsure=1`, and `merchant` (a merchant id) or
-  /// `payee` (a normalised payee), the group a Top spends row stands for. A value that does not parse is left out.
+  /// `payee` (a normalised payee), the group a Top spends row stands for, and
+  /// `ids` (a comma list of payment ids) with `title` (the card's name), the
+  /// payments behind a card. A value that does not parse is left out.
   factory TransactionFilter.fromQuery(Map<String, String> q) {
     DateTime? day(String? v) {
       final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(v ?? '');
@@ -67,6 +71,8 @@ class TransactionFilter {
           : spendGroupKey(counterparty: q['payee']),
       insight: insightFromQuery(q),
       payers: payersFromQuery(q),
+      ids: _idsFromQuery(q['ids']),
+      title: (q['title'] ?? '').trim().isEmpty ? null : q['title'],
     );
   }
 
@@ -108,6 +114,13 @@ class TransactionFilter {
   /// slice a link opens, grouped as the breakdown groups it.
   final Set<String>? payers;
 
+  /// Only these payments (`ids`): the ones a habit, pattern or Save more card
+  /// counted. Part of the link, so the linked chip clears it.
+  final Set<int>? ids;
+
+  /// The name of the card [ids] came from, shown on the linked chip.
+  final String? title;
+
   /// The part a chart link set, which the filter pills cannot show or change.
   bool get hasLinkedPart =>
       needsReviewOnly ||
@@ -117,7 +130,8 @@ class TransactionFilter {
       band != null ||
       spendKey != null ||
       insight != null ||
-      payers != null;
+      payers != null ||
+      ids != null;
 
   /// A part that makes the list a slice of the month, so the summary totals
   /// the rows shown instead of the whole month.
@@ -155,6 +169,8 @@ class TransactionFilter {
     insight: insight,
     needsReviewOnly: needsReviewOnly,
     payers: payers,
+    ids: ids,
+    title: title,
   );
 
   bool get isActive =>
@@ -164,6 +180,14 @@ class TransactionFilter {
       direction != null ||
       date != DatePreset.any ||
       unsureOnly;
+}
+
+/// The ids of an `ids` comma list; null when none parse.
+Set<int>? _idsFromQuery(String? raw) {
+  final ids = {
+    for (final part in (raw ?? '').split(',')) ?int.tryParse(part.trim()),
+  };
+  return ids.isEmpty ? null : ids;
 }
 
 /// The amount as typed into a search box: no rupee sign, commas or spaces.
@@ -206,6 +230,7 @@ bool _inLinked(LedgerEntry e, TransactionFilter f) {
     return false;
   }
   if (f.payers != null && !f.payers!.contains(e.payee ?? '')) return false;
+  if (f.ids != null && !f.ids!.contains(e.id)) return false;
   final ist = istNow(e.occurredAt);
   final day = DateTime.utc(ist.year, ist.month, ist.day);
   if (f.from != null && day.isBefore(f.from!)) return false;

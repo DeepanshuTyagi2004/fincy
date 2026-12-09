@@ -3009,6 +3009,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionsPayersChip => 'Payers';
 
   @override
+  String get transactionsSelectedChip => 'Selected payments';
+
+  @override
   String get transactionsNeedsReviewChip => 'To review';
 
   @override
@@ -3632,16 +3635,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get saveEmptyMessage =>
       'Fincy looks for habits in four weeks of your payments. Tips show here once there is enough, and a tip you dismiss does not come back.';
-
-  @override
-  String get savePaymentsTitle => 'The payments';
-
-  @override
-  String get savePaymentsEmptyTitle => 'Nothing to show';
-
-  @override
-  String get savePaymentsEmptyMessage =>
-      'These payments are no longer in your ledger.';
 
   @override
   String get saveTipFoodTitle => 'Fewer food delivery orders';

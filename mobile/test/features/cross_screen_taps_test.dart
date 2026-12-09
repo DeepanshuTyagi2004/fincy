@@ -454,7 +454,10 @@ void main() {
       await _open(tester, '/insights/save', overrides: [report]);
       await tester.tap(find.byType(ChartTap));
       await tester.pumpAndSettle();
-      expect(_where(tester).toString(), Routes.savePaymentsOf([1, 2, 3]));
+      expect(
+        _where(tester).toString(),
+        Routes.transactionsFiltered(ids: [1, 2, 3]),
+      );
     });
 
     shellTest('Premium: the gauge lists every tip', (tester) async {
@@ -470,7 +473,10 @@ void main() {
       );
       await tester.tap(find.byType(ChartTap));
       await tester.pumpAndSettle();
-      expect(_where(tester).toString(), Routes.savePaymentsOf([1, 2, 3, 4, 5]));
+      expect(
+        _where(tester).toString(),
+        Routes.transactionsFiltered(ids: [1, 2, 3, 4, 5]),
+      );
     });
   });
 }

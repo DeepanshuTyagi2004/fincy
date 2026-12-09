@@ -126,7 +126,8 @@ void main() {
       await pumpApp(
         tester,
         engine,
-        initialLocation: Routes.savePaymentsOf([1]),
+        initialLocation: Routes.transactionsFiltered(ids: [1]),
+        reducedMotion: true,
         overrides: [
           ledgerOf([
             grouped(1, GroupRole.anchor),

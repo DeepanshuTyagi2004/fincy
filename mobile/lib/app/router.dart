@@ -22,7 +22,6 @@ import '../features/insights/habits_page.dart';
 import '../features/insights/insights_page.dart';
 import '../features/insights/patterns_page.dart';
 import '../features/insights/save_more_page.dart';
-import '../features/insights/save_payments_page.dart';
 import '../features/linked/linked_group_page.dart';
 import '../features/linked/linked_review_page.dart';
 import '../features/linked/linked_suggestions_page.dart';
@@ -171,16 +170,6 @@ GoRouter createRouter({
       },
     ),
     GoRoute(path: Routes.saveMore, builder: (_, _) => const SaveMorePage()),
-    GoRoute(
-      path: Routes.savePayments,
-      builder: (_, state) => SavePaymentsPage(
-        title: state.uri.queryParameters['title'],
-        ids: {
-          for (final id in (state.uri.queryParameters['ids'] ?? '').split(','))
-            ?int.tryParse(id),
-        },
-      ),
-    ),
     GoRoute(path: Routes.inbox, builder: (_, _) => const InboxPage()),
     GoRoute(
       path: Routes.insightsPatterns,

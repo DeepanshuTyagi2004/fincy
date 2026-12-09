@@ -8,13 +8,6 @@ abstract final class Routes {
   /// Save more: the monthly savings tips (#97, #99).
   static const saveMore = '/insights/save';
 
-  /// The payments behind one Save more tip, habit or pattern; `ids` is a
-  /// comma list and the optional `title` is the screen's heading.
-  static const savePayments = '/insights/save/payments';
-  static String savePaymentsOf(List<int> ids, {String? title}) => Uri(
-    path: savePayments,
-    queryParameters: {'ids': ids.join(','), 'title': ?title},
-  ).toString();
   static const insightsHabits = '/insights/habits';
 
   /// Insights sub-screens (the money coach, #98).
@@ -88,7 +81,9 @@ abstract final class Routes {
   /// spends names it), keeps one group's payments. [filters] are extra query
   /// parameters (the Compare filters, see `insightQuery`). [unsureOnly] keeps
   /// the payments Fincy is unsure about and [needsReviewOnly] those waiting
-  /// for review, the rows behind the Home counts (#121).
+  /// for review, the rows behind the Home counts (#121). [ids] keeps exactly
+  /// those payments (the ones a habit, pattern or Save more card counted) and
+  /// [title] is the card's name shown on the chip.
   static String transactionsFiltered({
     DateTime? from,
     DateTime? to,
@@ -102,6 +97,8 @@ abstract final class Routes {
     Map<String, String> filters = const {},
     bool unsureOnly = false,
     bool needsReviewOnly = false,
+    Iterable<int>? ids,
+    String? title,
   }) {
     String day(DateTime d) =>
         '${d.year}-${d.month.toString().padLeft(2, '0')}-'
@@ -116,6 +113,8 @@ abstract final class Routes {
       if (unsureOnly) 'unsure': '1',
       if (needsReviewOnly) 'review': '1',
       if (merchantId != null) 'merchant': merchantId else 'payee': ?payee,
+      if (ids != null) 'ids': ids.join(','),
+      'title': ?title,
       ...filters,
     };
     return Uri(

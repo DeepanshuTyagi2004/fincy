@@ -496,6 +496,7 @@ class _LinkedChip extends StatelessWidget {
         HabitsTokens.firstBandHour + (band ?? 0) * HabitsTokens.bandHours;
     final parts = <String>[
       if (filter.needsReviewOnly) l10n.transactionsNeedsReviewChip,
+      if (filter.ids != null) filter.title ?? l10n.transactionsSelectedChip,
       ?subject,
       [
         if (weekday != null) weekdayName(weekday, locale, full: true),

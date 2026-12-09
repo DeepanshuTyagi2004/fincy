@@ -250,7 +250,7 @@ class _PatternAskCardState extends ConsumerState<PatternAskCard>
         : l10n.patternTagGoesTo(name);
     final readouts = patternReadouts(l10n, c);
     final title = patternTitle(l10n, c);
-    final route = Routes.savePaymentsOf(c.txnIds, title: title);
+    final route = Routes.transactionsFiltered(ids: c.txnIds, title: title);
     return PatternSurface(
       radius: PatternTokens.radius,
       glow: true,
@@ -645,7 +645,7 @@ class _PatternAutoRowState extends ConsumerState<PatternAutoRow>
     final on = c.status == PatternStatus.confirmed;
     final category = c.category;
     final title = patternTitle(l10n, c);
-    final route = Routes.savePaymentsOf(c.txnIds, title: title);
+    final route = Routes.transactionsFiltered(ids: c.txnIds, title: title);
     final body = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: Space.s16,
