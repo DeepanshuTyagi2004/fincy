@@ -309,11 +309,7 @@ void main() {
   shellTest('fits 320 dp at 200% text, both faces', (t) async {
     final engine = await openEngine(t, messages: unbrandedMessages);
     await _mount(t, engine, size: const Size(320, 1600), textScale: 2);
-    final ex = t.takeException();
-    debugPrint(
-      'XX ${ex is FlutterError ? ex.diagnostics.map((d) => d.toString()).join("\n") : ex}',
-    );
-    expect(ex, isNull);
+    expect(t.takeException(), isNull);
     await t.tap(_inTop(find.text('Change')));
     await _settle(t);
     expect(t.takeException(), isNull);
