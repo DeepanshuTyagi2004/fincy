@@ -7,6 +7,7 @@ import '../../app/import_controller.dart' show hostApiProvider;
 import '../../app/providers.dart' show engineProvider;
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 
@@ -26,9 +27,6 @@ Future<void> showOriginalSmsSheet(BuildContext context, SourceSmsRef ref) {
     builder: (_) => _OriginalSms(source: ref),
   );
 }
-
-/// How far from the stored time the fallback lookup looks for the message.
-const smsLookupWindow = Duration(minutes: 2);
 
 class _OriginalSms extends ConsumerStatefulWidget {
   const _OriginalSms({required this.source});
@@ -55,7 +53,7 @@ class _OriginalSmsState extends ConsumerState<_OriginalSms> {
       msg = await host.findSmsBody(
         source.sender,
         at,
-        smsLookupWindow.inMilliseconds,
+        TxnTokens.smsLookupWindow.inMilliseconds,
         amount == null ? null : (amount.value / 100).toStringAsFixed(2),
       );
     }
