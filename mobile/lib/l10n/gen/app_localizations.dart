@@ -1948,16 +1948,16 @@ abstract class AppLocalizations {
   /// **'Fincy re-reads all your messages: SMS on this phone, your linked email and payment notifications. It adds the payments it finds.'**
   String get importSectionIntro;
 
-  /// Note after the user asks for a full re-read of every message source.
+  /// Pill text while a full re-read of every message source runs.
   ///
   /// In en, this message translates to:
-  /// **'Re-reading all your messages. Numbers update when it\'s done.'**
+  /// **'Re-reading all messages'**
   String get refreshHardStarted;
 
-  /// Note when a full re-read was asked for again too soon, so only new messages were checked.
+  /// Pill text when a full re-read was asked for again too soon, so only new messages were checked.
   ///
   /// In en, this message translates to:
-  /// **'Everything was re-read a few minutes ago. Checked for new messages.'**
+  /// **'Up to date · checked for new messages'**
   String get refreshHardTooSoon;
 
   /// No description provided for @importSectionIos.

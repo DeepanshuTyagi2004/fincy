@@ -58,4 +58,37 @@ abstract final class RefreshTokens {
 
   /// The page springing back up after release.
   static const Duration back = Duration(milliseconds: 320);
+
+  /// The hard-refresh pill (#126): the surface is the card surface at
+  /// [pillSurfaceAlpha], the rim and the soft glow are the accent.
+  static const double pillSurfaceAlpha = .95;
+  static const double pillRimAlpha = .4;
+  static const double pillRim = 1;
+  static const double pillGlowAlpha = .25;
+  static const double pillGlowBlur = 18;
+
+  /// Padding inside the pill: top and bottom, the side next to the dot, and
+  /// the far side.
+  static const double pillPadV = 9;
+  static const double pillPadDot = 12;
+  static const double pillPadEnd = 16;
+
+  /// The dot and its glow, and the gap from the dot to the text.
+  static const double pillDot = 9;
+  static const double pillDotGlowAlpha = .9;
+  static const double pillDotGlowBlur = 8;
+  static const double pillDotGap = 10;
+
+  /// The dot pulses between full opacity and [pillDotDim]; one way takes
+  /// [pillPulseHalf].
+  static const double pillDotDim = .35;
+  static const Duration pillPulseHalf = Duration(milliseconds: 500);
+
+  /// Fraction of its own height the pill slides down from while it fades in.
+  static const double pillSlide = .4;
+
+  /// How long the "already done" pill stays, and the longest the
+  /// "re-reading" pill stays if the reads never report an end.
+  static const Duration pillDoneHold = Duration(milliseconds: 2500);
+  static const Duration pillSafety = Duration(seconds: 90);
 }

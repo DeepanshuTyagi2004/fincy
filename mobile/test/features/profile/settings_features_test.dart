@@ -537,7 +537,7 @@ void main() {
       expect(fake.rereads, 1);
       expect(access.syncs, 1);
       expect(gmail!.rescans, 1);
-      expect(find.textContaining('Re-reading all your messages'), findsOne);
+      expect(find.textContaining('Re-reading all messages'), findsOne);
     });
 
     shellTest('a rescan shows its title and a busy, disabled button', (
