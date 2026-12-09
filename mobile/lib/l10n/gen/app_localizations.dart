@@ -6428,35 +6428,23 @@ abstract class AppLocalizations {
   /// **'Nothing needs your OK right now.'**
   String get habitsPatternsNone;
 
-  /// Habit tile value: how often, e.g. 4× a week.
+  /// Habit card sentence under the share of spend on the busiest weekday, e.g. of your spending lands on Fridays.
   ///
   /// In en, this message translates to:
-  /// **'{orders}× a week'**
-  String habitsPerWeek(String orders);
+  /// **'of your spending lands on {weekday}s'**
+  String habitFactsBiggestDay(String weekday);
 
-  /// Habit tile note under the weekday with the most spend.
+  /// Habit card sentence under the typical (median) payment amount.
   ///
   /// In en, this message translates to:
-  /// **'Your biggest day: {percent}% of your spend'**
-  String habitsBiggestDayNote(int percent);
+  /// **'your typical payment, in ₹'**
+  String get habitFactsMedian;
 
-  /// Habit tile note under the typical payment.
+  /// Habit card sentence under the share of spend that goes to people.
   ///
   /// In en, this message translates to:
-  /// **'Half your payments are under this'**
-  String get habitsMedianNote;
-
-  /// Habit tile value: share of spend that goes to people.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}%'**
-  String habitsPeopleValue(int percent);
-
-  /// Habit tile note under the share to people.
-  ///
-  /// In en, this message translates to:
-  /// **'Of your spend goes to people, not shops'**
-  String get habitsPeopleNote;
+  /// **'goes to people, not shops'**
+  String get habitFactsPeople;
 
   /// Type label of a received payment on a transaction row.
   ///

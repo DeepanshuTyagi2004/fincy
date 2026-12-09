@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/categories.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
@@ -14,6 +15,7 @@ import '../../widgets/fincy_button.dart';
 import '../shell/fincy_snack.dart';
 import '../transaction/category_sheet.dart';
 import '../transaction/pattern_label.dart';
+import 'habit_card.dart';
 
 /// A group's heading: small label, with an optional count badge at the end.
 class PatternGroupLabel extends StatelessWidget {
@@ -653,13 +655,26 @@ class _PatternAutoRowState extends ConsumerState<PatternAutoRow>
 
 /// A habit: a big dot-digit number and what it counts, on a pattern card.
 class HabitTile extends StatelessWidget {
-  const HabitTile({super.key, required this.candidate});
+  const HabitTile({super.key, required this.figure, required this.facts})
+    : isAmount = false;
 
-  final PatternCandidate candidate;
+  /// A tile of a [HabitCard]: a rupee figure hides while amounts are hidden.
+  HabitTile.card(HabitCard card, {super.key, required BuildContext context})
+    : figure = card.figure,
+      facts = card.facts(
+        AppLocalizations.of(context),
+        Localizations.localeOf(context).toString(),
+      ),
+      isAmount = card.isAmount;
+
+  final String figure;
+  final String facts;
+  final bool isAmount;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
     return PatternSurface(
       child: Padding(
         padding: const EdgeInsets.all(Space.s16),
@@ -672,19 +687,57 @@ class HabitTile extends StatelessWidget {
                 constraints: const BoxConstraints(
                   maxWidth: Sizes.habitDigitsMax,
                 ),
-                child: DotDigits(patternFigure(candidate), on: colors.accent),
+                child: isAmount && AmountMask.of(context)
+                    ? Text(maskedAmount, style: text.titleLarge)
+                    : DotDigits(figure, on: colors.accent),
               ),
             ),
             const SizedBox(height: Space.s12),
-            Text(
-              patternFacts(AppLocalizations.of(context), candidate),
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium!.copyWith(color: colors.text2),
-            ),
+            Text(facts, style: text.bodyMedium!.copyWith(color: colors.text2)),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Habit tiles two to a row; one to a row at large text, where a tile would
+/// be too narrow for its sentence. The same grid on Insights, View all and
+/// Your habits (#120).
+class HabitGrid extends StatelessWidget {
+  const HabitGrid(this.habits, {super.key});
+
+  final List<HabitCard> habits;
+
+  @override
+  Widget build(BuildContext context) {
+    final columns = stackButtons(context) ? 1 : 2;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < habits.length; i += columns) ...[
+          if (i > 0) const SizedBox(height: Space.s12),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var j = i; j < i + columns; j++) ...[
+                  if (j > i) const SizedBox(width: Space.s12),
+                  Expanded(
+                    child: j < habits.length
+                        ? HabitTile.card(
+                            habits[j],
+                            key: ValueKey(habits[j].key),
+                            context: context,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

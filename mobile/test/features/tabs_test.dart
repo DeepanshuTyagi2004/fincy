@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/rendering.dart';
 
 import 'package:fincy/features/insights/category_breakdown.dart';
+import 'package:fincy/features/insights/insights_providers.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
@@ -58,7 +59,13 @@ void main() {
 
     shellTest('Overview shows spent and received side by side', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
-      await pumpApp(tester, engine, initialLocation: '/insights');
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/insights',
+        // The habit cards below draw dots too; this test counts the overview's.
+        overrides: [habitsProvider.overrideWith((ref) async => null)],
+      );
       await tester.tap(_tab(0));
       await tester.pumpAndSettle();
       expect(find.text('Spending overview'), findsOneWidget);

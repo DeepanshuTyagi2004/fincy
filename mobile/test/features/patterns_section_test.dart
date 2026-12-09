@@ -7,6 +7,7 @@ import 'package:fincy/features/inbox/notice_prefs.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/theme/tokens.dart';
+import 'package:fincy/features/insights/insights_providers.dart';
 import 'package:fincy/features/insights/pattern_rows.dart';
 import 'package:fincy/features/insights/patterns_page.dart';
 import 'package:fincy/features/insights/patterns_section.dart';
@@ -110,7 +111,12 @@ Future<void> _pump(
 }) => pumpFincy(
   tester,
   ProviderScope(
-    overrides: [engineProvider.overrideWithValue(engine), ...overrides],
+    overrides: [
+      engineProvider.overrideWithValue(engine),
+      // Habit facts are not what these tests are about: none, fixed.
+      habitsProvider.overrideWith((ref) async => null),
+      ...overrides,
+    ],
     child: Scaffold(
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
