@@ -203,7 +203,7 @@ abstract final class PatternTokens {
   /// Linked deck card (#116): height of each card edge peeking below the
   /// card, the width of a small deck card in the Home row, and how many lines
   /// its eyebrow may use.
-  static const double deckEdgeHeight = 4;
+  static const double deckEdgeHeight = 7;
   static const double miniDeckWidth = 176;
   static const int deckEyebrowLines = 2;
 

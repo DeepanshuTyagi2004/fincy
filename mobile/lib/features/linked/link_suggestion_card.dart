@@ -693,13 +693,15 @@ class _DeckEdge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final line = BorderSide(color: colors.line);
+    // Lighter than the page and with a visible rim, so the stack reads at a
+    // glance on the near-black background.
+    final line = BorderSide(color: colors.glassLine);
     const bottom = Radius.circular(Radii.small);
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: inset),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: colors.litCard.bottom,
+          color: colors.surface,
           border: Border(left: line, right: line, bottom: line),
           borderRadius: const BorderRadius.only(
             bottomLeft: bottom,
