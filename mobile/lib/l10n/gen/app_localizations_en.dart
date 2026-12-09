@@ -3861,8 +3861,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get habitsSalaryTitle => 'After salary day';
 
   @override
-  String get habitsSalaryShare =>
-      'of the month goes in the first week after salary';
+  String habitsSalaryShare(String date) {
+    return 'of the 4 weeks after your $date salary went in the first week';
+  }
 
   @override
   String get habitsSalaryEmpty => 'Fincy hasn\'t spotted a regular salary yet.';

@@ -4810,9 +4810,14 @@
   "@habitsSalaryTitle": {
     "description": "Your habits: after-salary card heading."
   },
-  "habitsSalaryShare": "of the month goes in the first week after salary",
+  "habitsSalaryShare": "of the 4 weeks after your {date} salary went in the first week",
   "@habitsSalaryShare": {
-    "description": "Your habits: caption under the first-week percentage."
+    "description": "Your habits: caption under the first-week percentage. It is the latest salary cycle; date is when that salary came in.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   },
   "habitsSalaryEmpty": "Fincy hasn't spotted a regular salary yet.",
   "@habitsSalaryEmpty": {

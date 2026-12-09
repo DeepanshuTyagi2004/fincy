@@ -10,7 +10,8 @@ typedef PeriodRange = ({DateTime fromUtc, DateTime toUtc});
 /// The transactions list for [range] (#106): its IST days, spend only,
 /// optionally one [category] or one top-spends group, and the [insight]
 /// filters (Compare's payee kind, bank, method, day and time, or a set of
-/// categories) the figure was computed with, so the list sums to it.
+/// categories) the figure was computed with, so the list sums to it. With
+/// [payers] it is the money received from them instead.
 /// [PeriodRange.toUtc] is exclusive, so the last day shown is the one a
 /// minute before it.
 String periodListRoute(
@@ -19,6 +20,7 @@ String periodListRoute(
   String? merchantId,
   String? payee,
   InsightFilters? insight,
+  Set<String>? payers,
 }) {
   final from = istNow(range.fromUtc);
   final to = istNow(range.toUtc.subtract(const Duration(minutes: 1)));
@@ -26,10 +28,14 @@ String periodListRoute(
     from: DateTime.utc(from.year, from.month, from.day),
     to: DateTime.utc(to.year, to.month, to.day),
     category: category,
-    spentOnly: true,
+    spentOnly: payers == null,
+    receivedOnly: payers != null,
     merchantId: merchantId,
     payee: payee,
-    filters: insight == null ? const {} : insightQuery(insight),
+    filters: {
+      if (insight != null) ...insightQuery(insight),
+      if (payers != null) ...payersQuery(payers),
+    },
   );
 }
 

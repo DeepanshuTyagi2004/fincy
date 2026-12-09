@@ -2,6 +2,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 
 import '../../app/format.dart';
 import '../../app/theme/habits_tokens.dart';
+import '../transaction/entry_display.dart';
 import 'insight_query.dart';
 
 /// The date presets of the filter.
@@ -25,6 +26,7 @@ class TransactionFilter {
     this.spendKey,
     this.insight,
     this.needsReviewOnly = false,
+    this.payers,
   });
 
   /// The filter a link such as [Routes.transactionsFiltered] asks for: `from`
@@ -47,7 +49,11 @@ class TransactionFilter {
 
     return TransactionFilter(
       category: q['category'],
-      direction: q['dir'] == 'spent' ? Direction.debit : null,
+      direction: switch (q['dir']) {
+        'spent' => Direction.debit,
+        'received' => Direction.credit,
+        _ => null,
+      },
       unsureOnly: q['unsure'] == '1',
       needsReviewOnly: q['review'] == '1',
       from: day(q['from']),
@@ -60,6 +66,7 @@ class TransactionFilter {
           ? null
           : spendGroupKey(counterparty: q['payee']),
       insight: insightFromQuery(q),
+      payers: payersFromQuery(q),
     );
   }
 
@@ -97,6 +104,10 @@ class TransactionFilter {
   /// review" pill counts (#121). Set by a link; the linked chip clears it.
   final bool needsReviewOnly;
 
+  /// Only income from these payers ('' for income with no payer): the Received
+  /// slice a link opens, grouped as the breakdown groups it.
+  final Set<String>? payers;
+
   /// The part a chart link set, which the filter pills cannot show or change.
   bool get hasLinkedPart =>
       needsReviewOnly ||
@@ -105,7 +116,8 @@ class TransactionFilter {
       weekday != null ||
       band != null ||
       spendKey != null ||
-      insight != null;
+      insight != null ||
+      payers != null;
 
   /// A part that makes the list a slice of the month, so the summary totals
   /// the rows shown instead of the whole month.
@@ -169,6 +181,7 @@ bool _inLinked(LedgerEntry e, TransactionFilter f) {
   if (f.insight != null && !entryMatchesInsightFilters(e, f.insight!)) {
     return false;
   }
+  if (f.payers != null && !f.payers!.contains(e.payee ?? '')) return false;
   final ist = istNow(e.occurredAt);
   final day = DateTime.utc(ist.year, ist.month, ist.day);
   if (f.from != null && day.isBefore(f.from!)) return false;

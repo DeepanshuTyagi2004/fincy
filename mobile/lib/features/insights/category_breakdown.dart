@@ -43,8 +43,7 @@ class CategoryBreakdown extends StatefulWidget {
   final String lastMonth;
   final String lastMonthShort;
 
-  /// Opens the payments a slice sums; null when the pies have none to open
-  /// (money received is by payer, not by category).
+  /// Opens the payments a slice sums; null when the pies have none to open.
   final ValueChanged<Slice>? onSeePayments;
 
   @override

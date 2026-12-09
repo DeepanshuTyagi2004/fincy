@@ -51,7 +51,9 @@ final class CompareResult {
   final List<PeriodRange> b;
 }
 
-InsightFilters _engineFilters(CompareFilters f) => InsightFilters(
+/// The engine filters of the Compare [f]; the one mapping Compare's figures
+/// and the lists they open both use.
+InsightFilters engineFilters(CompareFilters f) => InsightFilters(
   categories: f.category == null ? null : {f.category!},
   payeeKind: f.payee,
   bank: f.bank,
@@ -75,7 +77,7 @@ final compareProvider = FutureProvider.family<CompareResult, CompareQuery>((
     custom: query.custom,
   );
   await untilSettled(ref);
-  final filters = _engineFilters(query.filters);
+  final filters = engineFilters(query.filters);
   final a = await engine.periodSummary(
     ranges.a.fromUtc,
     ranges.a.toUtc,
@@ -151,21 +153,27 @@ final spendHeatmapProvider = FutureProvider<List<List<Paise>>>((ref) async {
   final now = ref.watch(nowProvider);
   final engine = ref.watch(engineProvider);
   await untilSettled(ref);
-  return engine.spendHeatmap(
-    istMonthStartUtc(now, monthsBack: heatmapMonthsBack),
-    nextIstMidnightUtc(now),
-  );
+  final range = heatmapRange(now);
+  return engine.spendHeatmap(range.fromUtc, range.toUtc);
 });
+
+/// The window both heatmaps cover: the IST month [heatmapMonthsBack] back to
+/// the next IST midnight, so a payment stamped later today is in.
+PeriodRange heatmapRange(DateTime now) => (
+  fromUtc: istMonthStartUtc(now, monthsBack: heatmapMonthsBack),
+  toUtc: nextIstMidnightUtc(now),
+);
 
 /// The busiest heatmap cell: [weekday] 1 (Monday) to 7, [band] 0 to 11 from
 /// 06:00 IST, and the category that took most of that cell's spend.
 typedef HeatPeak = ({int weekday, int band, String category});
 
-/// Share of the first week in the month after salary, and the average spend
-/// of each of the four weeks, over the completed salary cycles.
+/// Share of the first week in the four weeks after the latest salary, and the
+/// spend of each of the four weeks.
 ///
-/// [lastCycleStart] is when the latest of those cycles began (the salary
-/// credit), so a week column can open that cycle's own days.
+/// [lastCycleStart] is when that cycle began (the salary credit), so a week
+/// column opens that cycle's own days: the figures and the list a tap opens
+/// are the same payments (#121).
 typedef AfterSalary = ({
   int firstWeekPercent,
   List<Paise> weeks,
@@ -221,18 +229,19 @@ final habitCardsProvider = Provider<List<HabitCard>>(
   ),
 );
 
-/// Reads the habits for this IST month and the two before it, up to [now].
+/// Reads the habits for this IST month and the two before it, up to the end
+/// of today.
 Future<HabitsData> readHabits(
   FincyEngine engine,
   List<LedgerEntry> entries,
   DateTime now,
 ) async {
-  final from = istMonthStartUtc(now, monthsBack: 2);
-  final heat = await engine.spendHeatmap(from, now);
-  final total = await engine.periodSummary(from, now);
+  final (fromUtc: from, toUtc: to) = heatmapRange(now);
+  final heat = await engine.spendHeatmap(from, to);
+  final total = await engine.periodSummary(from, to);
   final people = await engine.periodSummary(
     from,
-    now,
+    to,
     filters: const InsightFilters(payeeKind: PayeeKind.person),
   );
   final spends = [
@@ -240,13 +249,13 @@ Future<HabitsData> readHabits(
       if (e.ledgerClass == LedgerClass.spend &&
           !e.excluded &&
           !e.occurredAt.isBefore(from) &&
-          e.occurredAt.isBefore(now))
+          e.occurredAt.isBefore(to))
         e,
   ];
   return HabitsData(
     heat: heat,
     peak: peakOf(heat, spends),
-    afterSalary: afterSalaryOf(await engine.salaryCycles(nowUtc: now)),
+    afterSalary: afterSalaryOf(await engine.salaryCycles(nowUtc: now), entries),
     medianPayment: _median(spends),
     peoplePercent: total.spend.value == 0
         ? null
@@ -292,22 +301,38 @@ HeatPeak? peakOf(List<List<Paise>> heat, List<LedgerEntry> spends) {
   return (weekday: weekday, band: band, category: top.key);
 }
 
-AfterSalary? afterSalaryOf(List<SalaryCycle> cycles) {
+/// The latest of [cycles]: its four weeks are IST calendar days counted from
+/// the day of the credit, the same days the list of a week shows, summed from
+/// [entries] (spend, not excluded). Null with no cycle or no spend in it.
+AfterSalary? afterSalaryOf(
+  List<SalaryCycle> cycles,
+  List<LedgerEntry> entries,
+) {
   if (cycles.isEmpty) return null;
-  final sums = List<int>.filled(cycles.first.weekSpend.length, 0);
-  for (final c in cycles) {
-    for (var w = 0; w < sums.length; w++) {
-      sums[w] += c.weekSpend[w].value;
-    }
+  final credited = cycles
+      .map((c) => c.creditedAt)
+      .reduce((a, b) => a.isAfter(b) ? a : b);
+  final weeks = cycles.first.weekSpend.length;
+  final credit = istNow(credited);
+  final start = DateTime.utc(credit.year, credit.month, credit.day);
+  final sums = List<int>.filled(weeks, 0);
+  for (final e in entries) {
+    if (e.ledgerClass != LedgerClass.spend || e.excluded) continue;
+    final at = istNow(e.occurredAt);
+    final days = DateTime.utc(
+      at.year,
+      at.month,
+      at.day,
+    ).difference(start).inDays;
+    if (days < 0 || days >= weeks * DateTime.daysPerWeek) continue;
+    sums[days ~/ DateTime.daysPerWeek] += e.amount.value;
   }
   final total = sums.fold(0, (a, b) => a + b);
   if (total == 0) return null;
   return (
     firstWeekPercent: _percent(sums.first, total),
-    weeks: [for (final s in sums) Paise(s ~/ cycles.length)],
-    lastCycleStart: cycles
-        .map((c) => c.creditedAt)
-        .reduce((a, b) => a.isAfter(b) ? a : b),
+    weeks: [for (final s in sums) Paise(s)],
+    lastCycleStart: credited,
   );
 }
 

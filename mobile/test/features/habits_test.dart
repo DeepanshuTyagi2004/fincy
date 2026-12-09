@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:fincy/app/format.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/insights/habits_page.dart';
 import 'package:fincy/features/insights/insights_providers.dart';
 import 'package:fincy/features/insights/pattern_rows.dart';
+import 'package:fincy/features/transactions/transaction_filter.dart';
 import 'package:fincy/widgets/dot_digits.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/entries.dart';
 import '../support/shell_harness.dart';
 
 List<List<Paise>> _heat({int friday = 4000}) => [
@@ -366,26 +369,126 @@ void main() {
     expect(peak, (weekday: 5, band: 7, category: 'food'));
   });
 
-  test('afterSalaryOf averages the weeks and shares the first one', () {
-    expect(afterSalaryOf(const []), isNull);
-    SalaryCycle cycle(List<int> weeks) => SalaryCycle(
+  group('the salary weeks are the latest cycle', () {
+    // Credited 2026-10-01 01:30 IST, so week 1 is IST 10-01 to 10-07.
+    final credited = DateTime.utc(2026, 9, 30, 20);
+    SalaryCycle cycle(DateTime at) => SalaryCycle(
       payer: 'ACME',
-      creditedAt: DateTime.utc(2026, 10),
+      creditedAt: at,
       amount: const Paise(5000000),
-      weekSpend: [for (final w in weeks) Paise(w)],
+      weekSpend: const [Paise(1), Paise(1), Paise(1), Paise(1)],
     );
-    expect(
-      afterSalaryOf([
-        cycle([0, 0, 0, 0]),
-      ]),
-      isNull,
-    );
-    final r = afterSalaryOf([
-      cycle([400, 300, 200, 100]),
-      cycle([600, 100, 100, 100]),
-    ])!;
-    expect(r.firstWeekPercent, 53);
-    expect(r.weeks.map((w) => w.value), [500, 200, 150, 100]);
-    expect(r.lastCycleStart, DateTime.utc(2026, 10));
+    LedgerEntry spend(
+      int id,
+      int paise,
+      DateTime at, {
+      bool excluded = false,
+    }) => entry(id: id, paise: paise, at: at, excluded: excluded);
+
+    final entries = [
+      // Earlier in the credit day: IST calendar days count, not the instant.
+      spend(1, 400, DateTime.utc(2026, 9, 30, 19)),
+      spend(2, 300, DateTime.utc(2026, 10, 7, 20)),
+      spend(3, 200, DateTime.utc(2026, 10, 15, 6)),
+      spend(4, 100, DateTime.utc(2026, 10, 28, 6)),
+      // Before the credit day, after week 4, excluded and income: none count.
+      spend(5, 999, DateTime.utc(2026, 9, 30, 6)),
+      spend(6, 999, DateTime.utc(2026, 10, 29, 6)),
+      spend(7, 999, DateTime.utc(2026, 10, 2, 6), excluded: true),
+      entry(id: 8, paise: 999, direction: Direction.credit, at: credited),
+    ];
+
+    test('figure and opened list agree for every week', () {
+      expect(afterSalaryOf(const [], entries), isNull);
+      expect(afterSalaryOf([cycle(credited)], const []), isNull);
+      final r = afterSalaryOf([
+        cycle(DateTime.utc(2026, 8, 31, 20)),
+        cycle(credited),
+        cycle(DateTime.utc(2026, 7, 31, 20)),
+      ], entries)!;
+      expect(r.weeks.map((w) => w.value), [400, 300, 200, 100]);
+      expect(r.firstWeekPercent, 40);
+      expect(r.lastCycleStart, credited);
+      final now = DateTime.utc(2026, 12, 9);
+      for (var w = 0; w < r.weeks.length; w++) {
+        final q = Uri.parse(salaryWeekRoute(credited, w)).queryParameters;
+        final listed = filterEntries(
+          entries.where((e) => !e.excluded).toList(),
+          TransactionFilter.fromQuery(q),
+          now,
+        );
+        expect(
+          listed.fold(0, (sum, e) => sum + e.amount.value),
+          r.weeks[w].value,
+          reason: 'week ${w + 1}',
+        );
+      }
+    });
+  });
+
+  group('both heatmaps cover the whole of today', () {
+    final clock = DateTime.utc(2026, 12, 9, 12);
+
+    test('the window ends at the next IST midnight', () {
+      final range = heatmapRange(clock);
+      expect(range.fromUtc, istMonthStartUtc(clock, monthsBack: 2));
+      expect(range.toUtc, DateTime.utc(2026, 12, 9, 18, 30));
+    });
+
+    shellTest('a payment stamped later today is on both', (tester) async {
+      final engine = await openEngine(
+        tester,
+        messages: [
+          // 18:00 IST, half an hour after the clock (17:30 IST).
+          fixtureSms(
+            'hdfc_upi_sent',
+            receivedAt: DateTime.utc(2026, 12, 9, 12, 30),
+          ),
+        ],
+      );
+      final entries = (await tester.runAsync(
+        () => engine.watchLedger().first,
+      ))!;
+      expect(entries.single.occurredAt.isAfter(clock), isTrue);
+      final habits = (await tester.runAsync(
+        () => readHabits(engine, entries, clock),
+      ))!;
+      final container = ProviderContainer(
+        overrides: [
+          engineProvider.overrideWithValue(engine),
+          settledProvider.overrideWith((ref) => Stream.value(true)),
+          nowProvider.overrideWithValue(clock),
+        ],
+      );
+      addTearDown(container.dispose);
+      final sub = container.listen(spendHeatmapProvider, (_, _) {});
+      addTearDown(sub.close);
+      final mini = (await tester.runAsync(
+        () => container.read(spendHeatmapProvider.future),
+      ))!;
+      int total(List<List<Paise>> h) =>
+          h.expand((r) => r).fold(0, (a, p) => a + p.value);
+      expect(total(habits.heat), entries.single.amount.value);
+      expect(total(mini), total(habits.heat));
+      expect(habits.medianPayment, entries.single.amount);
+    });
+  });
+
+  test('engineFilters maps every Compare filter', () {
+    final f = engineFilters((
+      category: 'food',
+      payee: PayeeKind.shop,
+      bank: 'HDFC',
+      method: PaymentMethod.card,
+      day: DayKind.weekend,
+      part: DayPart.night,
+    ));
+    expect(f.categories, {'food'});
+    expect(f.payeeKind, PayeeKind.shop);
+    expect(f.bank, 'HDFC');
+    expect(f.method, PaymentMethod.card);
+    expect(f.dayKind, DayKind.weekend);
+    expect(f.dayPart, DayPart.night);
+    expect(engineFilters(noCompareFilters).categories, isNull);
   });
 }

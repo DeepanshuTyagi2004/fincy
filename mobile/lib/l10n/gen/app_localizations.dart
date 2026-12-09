@@ -6392,11 +6392,11 @@ abstract class AppLocalizations {
   /// **'After salary day'**
   String get habitsSalaryTitle;
 
-  /// Your habits: caption under the first-week percentage.
+  /// Your habits: caption under the first-week percentage. It is the latest salary cycle; date is when that salary came in.
   ///
   /// In en, this message translates to:
-  /// **'of the month goes in the first week after salary'**
-  String get habitsSalaryShare;
+  /// **'of the 4 weeks after your {date} salary went in the first week'**
+  String habitsSalaryShare(String date);
 
   /// Your habits: no salary found.
   ///

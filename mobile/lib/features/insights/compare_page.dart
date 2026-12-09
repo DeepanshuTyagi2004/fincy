@@ -60,15 +60,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
   /// none is.
   InsightFilters? get _insight {
     final f = _filters;
-    final on = InsightFilters(
-      categories: f.category == null ? null : {f.category!},
-      payeeKind: f.payee,
-      bank: f.bank,
-      method: f.method,
-      dayKind: f.day,
-      dayPart: f.part,
-    );
-    return f == noCompareFilters ? null : on;
+    return f == noCompareFilters ? null : engineFilters(f);
   }
 
   ComparePeriod get _period => switch (_tab) {
