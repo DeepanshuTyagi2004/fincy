@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -181,6 +183,8 @@ class _Tile extends StatelessWidget {
   final String title;
   final String subtitle;
   final String route;
+
+  /// Screen reader text for the accent dot; no dot without it.
   final String? badge;
 
   @override
@@ -190,65 +194,47 @@ class _Tile extends StatelessWidget {
     return FincyCard(
       padding: FincyCard.inset,
       onTap: () => context.push(route),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: InsightsTokens.tileMinHeight,
-        ),
-        child: Stack(
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                SizedBox(
-                  height: InsightsTokens.miniHeight,
+      child: Stack(
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: InsightsTokens.pictureHeight,
+                  ),
                   child: ExcludeSemantics(child: picture),
                 ),
-                const SizedBox(height: Space.s12),
-                Text(title, style: text.titleMedium),
-                const SizedBox(height: Space.s4),
-                Text(
-                  subtitle,
-                  style: text.bodySmall!.copyWith(color: colors.text2),
-                ),
-              ],
-            ),
-            if (badge != null)
-              Positioned.directional(
-                textDirection: Directionality.of(context),
-                top: 0,
-                end: 0,
-                child: Semantics(
-                  label: badge,
-                  excludeSemantics: true,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.accent,
-                      borderRadius: BorderRadius.circular(Radii.pill),
-                    ),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minWidth: InsightsTokens.badgeMin,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Space.s8,
-                          vertical: Space.s4,
-                        ),
-                        child: Text(
-                          badge!,
-                          textAlign: TextAlign.center,
-                          style: text.labelSmall!.copyWith(
-                            color: colors.onAccent,
-                          ),
-                        ),
-                      ),
-                    ),
+              ),
+              const SizedBox(height: Space.s12),
+              Text(title, style: text.titleMedium),
+              const SizedBox(height: Space.s4),
+              Text(
+                subtitle,
+                style: text.bodySmall!.copyWith(color: colors.text2),
+              ),
+            ],
+          ),
+          if (badge != null)
+            Positioned.directional(
+              textDirection: Directionality.of(context),
+              top: 0,
+              end: 0,
+              child: Semantics(
+                label: badge,
+                excludeSemantics: true,
+                child: DecoratedBox(
+                  key: const ValueKey('entry-badge'),
+                  decoration: BoxDecoration(
+                    color: colors.accent,
+                    shape: BoxShape.circle,
                   ),
+                  child: const SizedBox.square(dimension: Sizes.badgeDot),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -287,7 +273,8 @@ class _CompareTile extends StatelessWidget {
     return _Tile(
       key: const ValueKey('entry-compare'),
       picture: CustomPaint(
-        painter: _BarsPainter(
+        size: Size.infinite,
+        painter: BarsPainter(
           values: [for (final d in recent) d.value],
           on: context.fincyColors.accent,
           off: context.fincyColors.dmOff,
@@ -328,33 +315,42 @@ class _HabitsTile extends StatelessWidget {
     }
     return _Tile(
       key: const ValueKey('entry-habits'),
-      picture: Align(
-        alignment: AlignmentDirectional.bottomStart,
-        child: CustomPaint(
-          size: Size(
-            (values.isEmpty ? 0 : values.first.length) *
-                InsightsTokens.miniStep,
-            values.length * InsightsTokens.miniStep,
-          ),
-          painter: _HeatPainter(
-            values: values,
-            peak: peak,
-            on: colors.accent,
-            off: colors.dmOff,
-          ),
+      picture: CustomPaint(
+        size: Size.infinite,
+        painter: HeatPainter(
+          values: values,
+          peak: peak,
+          on: colors.accent,
+          off: colors.dmOff,
         ),
       ),
       title: l10n.insightsHabitsTile,
       subtitle: subtitle,
       route: Routes.insightsHabits,
-      badge: count > 0 ? '$count' : null,
+      badge: count > 0 ? subtitle : null,
     );
   }
 }
 
+/// Where a grid of [cols] x [rows] dots sits in [size]: the pitch that fits
+/// both ways, the grid centred across and resting on the bottom edge.
+({double step, double radius, Offset origin}) _grid(
+  Size size,
+  int cols,
+  int rows,
+) {
+  final step = math.min(size.width / cols, size.height / rows);
+  return (
+    step: step,
+    radius: step * InsightsTokens.dotRadiusRatio,
+    origin: Offset((size.width - cols * step) / 2, size.height - rows * step),
+  );
+}
+
 /// Day columns, tallest day full height; a day with no spend is one dim dot.
-class _BarsPainter extends CustomPainter {
-  const _BarsPainter({
+@visibleForTesting
+class BarsPainter extends CustomPainter {
+  const BarsPainter({
     required this.values,
     required this.on,
     required this.off,
@@ -367,6 +363,7 @@ class _BarsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final peak = values.fold(0, (m, v) => v > m ? v : m);
+    final g = _grid(size, InsightsTokens.miniColumns, InsightsTokens.miniRows);
     final paint = Paint();
     for (var i = 0; i < values.length; i++) {
       final lit = peak == 0
@@ -376,12 +373,10 @@ class _BarsPainter extends CustomPainter {
         paint.color = r < lit ? on : off;
         canvas.drawCircle(
           Offset(
-            i * InsightsTokens.miniStep + InsightsTokens.miniRadius,
-            size.height -
-                r * InsightsTokens.miniStep -
-                InsightsTokens.miniRadius,
+            g.origin.dx + (i + .5) * g.step,
+            size.height - (r + .5) * g.step,
           ),
-          InsightsTokens.miniRadius,
+          g.radius,
           paint,
         );
       }
@@ -389,13 +384,14 @@ class _BarsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BarsPainter old) =>
+  bool shouldRepaint(BarsPainter old) =>
       old.values != values || old.on != on || old.off != off;
 }
 
 /// The weekday-by-time-of-day spend as dots, stronger where more was spent.
-class _HeatPainter extends CustomPainter {
-  const _HeatPainter({
+@visibleForTesting
+class HeatPainter extends CustomPainter {
+  const HeatPainter({
     required this.values,
     required this.peak,
     required this.on,
@@ -415,8 +411,12 @@ class _HeatPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final rows = values.length;
+    final cols = values.isEmpty ? 0 : values.first.length;
+    if (rows == 0 || cols == 0) return;
+    final g = _grid(size, cols, rows);
     final paint = Paint();
-    for (var r = 0; r < values.length; r++) {
+    for (var r = 0; r < rows; r++) {
       for (var c = 0; c < values[r].length; c++) {
         paint.color = switch (_level(values[r][c])) {
           0 => off,
@@ -426,10 +426,10 @@ class _HeatPainter extends CustomPainter {
         };
         canvas.drawCircle(
           Offset(
-            c * InsightsTokens.miniStep + InsightsTokens.miniRadius,
-            r * InsightsTokens.miniStep + InsightsTokens.miniRadius,
+            g.origin.dx + (c + .5) * g.step,
+            g.origin.dy + (r + .5) * g.step,
           ),
-          InsightsTokens.miniRadius,
+          g.radius,
           paint,
         );
       }
@@ -437,6 +437,6 @@ class _HeatPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_HeatPainter old) =>
+  bool shouldRepaint(HeatPainter old) =>
       old.values != values || old.peak != peak || old.on != on;
 }
