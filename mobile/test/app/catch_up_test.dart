@@ -212,6 +212,19 @@ void main() {
       expect(keys.values, contains('catch_up_last_full'));
     });
 
+    test('the rescan counts as a Gmail catch-up: a resume right after does '
+        'not start another', () async {
+      final c = open();
+      settled.add(true);
+      final catchUp = c.read(catchUpProvider);
+      await catchUp.hardRefresh();
+      expect(keys.values, contains('catch_up_last_gmail'));
+      now = _start.add(const Duration(minutes: 1));
+      await catchUp.auto();
+      await flush();
+      expect(gmail.calls, ['rescan']);
+    });
+
     test('Gmail is read only for a Ready user', () async {
       final c = open(auth: const Onboarding(OnboardingStep.name));
       settled.add(true);

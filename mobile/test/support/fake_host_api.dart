@@ -177,8 +177,15 @@ class FakeHostApi extends FincyHostApi {
     return upiResult;
   }
 
+  /// Makes [notificationAccessState] throw this (a non-platform failure).
+  Object? accessError;
+
   @override
-  Future<bool> notificationAccessState() async => notificationAccess;
+  Future<bool> notificationAccessState() async {
+    final error = accessError;
+    if (error != null) throw error;
+    return notificationAccess;
+  }
 
   @override
   Future<void> openNotificationAccessSettings() async =>

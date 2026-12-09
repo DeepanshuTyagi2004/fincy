@@ -268,6 +268,18 @@ void main() {
       expect(syncs(), 2, reason: 'exactly one rerun');
     });
 
+    test('a drain that throws does not throw from requestSync; a later '
+        'one still runs', () async {
+      host.accessError = StateError('boom');
+      await access().requestSync();
+      expect(syncs(), 1);
+      host.accessError = null;
+      host.notificationQueue.add(_gpay('k1'));
+      await access().requestSync();
+      expect(syncs(), 2);
+      expect(host.notificationQueue, isEmpty);
+    });
+
     test('a request during a direct sync waits for it, then drains', () async {
       final hold = Completer<void>();
       host.notificationHold = hold.future;

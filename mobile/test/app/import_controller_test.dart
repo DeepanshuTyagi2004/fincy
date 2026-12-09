@@ -401,6 +401,21 @@ void main() {
       expect(runs(), before + 1);
     });
 
+    test('a queued rerun does not start after stop()', () async {
+      await controller().start();
+      final hold = Completer<void>();
+      host.hold = hold.future;
+      final requested = controller().requestRun();
+      await Future<void>.delayed(Duration.zero);
+      unawaited(controller().requestRun());
+      final before = runs();
+      final stopped = controller().stop();
+      hold.complete();
+      await stopped;
+      await requested;
+      expect(runs(), before, reason: 'no run after stop');
+    });
+
     test(
       'without permission it ends permission-missing, no retry loop',
       () async {

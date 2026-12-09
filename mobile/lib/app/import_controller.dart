@@ -212,10 +212,15 @@ class ImportController extends Notifier<ImportStatus> {
       _again = true;
       return _requests!;
     }
-    return _requests = _runRequested().whenComplete(() => _requests = null);
+    return _requests = _runRequested(_epoch).whenComplete(
+      () => _requests = null,
+    );
   }
 
-  Future<void> _runRequested() async {
+  /// Stops for good once [stop] has run since the request came in (a wipe or
+  /// sign-out), so a queued rerun never starts after it.
+  Future<void> _runRequested(int epoch) async {
+    bool live() => ref.mounted && epoch == _epoch;
     do {
       _again = false;
       while (_running) {
@@ -225,8 +230,9 @@ class ImportController extends Notifier<ImportStatus> {
           // That run reports its own failure.
         }
       }
+      if (!live()) return;
       await start();
-    } while (_again);
+    } while (_again && live());
   }
 
   /// Hard refresh: reads the whole SMS inbox again with the current parser,

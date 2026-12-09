@@ -173,6 +173,11 @@ class CatchUp {
       return HardRefreshResult.tooSoon;
     }
     unawaited(_saveTime(_lastFullKey, now));
+    // The rescan below is a Gmail catch-up: a resume right after must not
+    // start another.
+    if (_ref.read(authStateProvider) is Ready) {
+      unawaited(_saveTime(_lastGmailKey, now));
+    }
     final runs = Future.wait([
       _ref.read(importControllerProvider.notifier).rereadAll(),
       _ref.read(notificationAccessProvider.notifier).sync(),

@@ -81,12 +81,22 @@ class NotificationAccess extends Notifier<bool?> {
     return _requests = _syncRequested().whenComplete(() => _requests = null);
   }
 
+  /// Never throws: it is fired without an await from the live signal, and
+  /// [sync] treats a failed drain as nothing read.
   Future<void> _syncRequested() async {
-    do {
-      _again = false;
-      await _inFlight;
-      await sync();
-    } while (_again);
+    try {
+      do {
+        _again = false;
+        try {
+          await _inFlight;
+        } on Object {
+          // That drain reports its own failure.
+        }
+        await sync();
+      } while (_again && ref.mounted);
+    } on Object {
+      // The queue stays as it was; the next signal or resume reads it.
+    }
   }
 
   Future<void> _drain() async {
