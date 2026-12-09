@@ -7,6 +7,7 @@ import 'package:meta/meta.dart';
 import 'budgets/budgets.dart' as budgets_;
 import 'categories/custom_categories.dart' as custom_;
 import 'categories/custom_categories.dart' show CustomCategory;
+import 'classify/category_questions.dart';
 import 'classify/classifier.dart';
 import 'classify/linked_groups.dart' show linkMaxSpan, linkMinMembers;
 import 'classify/merchants.dart';
@@ -785,6 +786,46 @@ final class FincyEngine {
             return byTime != 0 ? byTime : b.$1.id.compareTo(a.$1.id);
           });
           return _entriesOf(rows);
+        });
+  }
+
+  /// One question per payee for every uncategorised spend payment, in the
+  /// order the stack shows them. Emits again whenever the ledger, a snooze or
+  /// a custom category changes.
+  Stream<List<CategoryQuestion>> watchCategoryQuestions() {
+    return _db
+        .customSelect(
+          'SELECT 1',
+          readsFrom: {
+            _db.transactions,
+            _db.txnClassification,
+            _db.userDecisions,
+            _db.categoryRules,
+            _db.scanIntents,
+            _db.txnEvents,
+            _db.questionSnoozes,
+            _db.customCategories,
+          },
+        )
+        .watch()
+        .asyncMap((_) async {
+          final rows = await _db.classifiedTransactions();
+          final custom = await _db.select(_db.customCategories).get();
+          final snoozes = await _db.select(_db.questionSnoozes).get();
+          return buildCategoryQuestions(
+            entries: await _entriesOf(rows),
+            // Rules match the stored row's own payee, not a scan's.
+            payeeKeys: {
+              for (final (txn, _) in rows)
+                txn.id: ?payeeKeyOf(
+                  upiId: txn.upiId,
+                  counterparty: txn.counterparty,
+                ),
+            },
+            snoozes: {for (final s in snoozes) s.key: s.snoozedAt},
+            categoryKeys: {...categoryKeys, for (final c in custom) c.id},
+            now: DateTime.now(),
+          );
         });
   }
 

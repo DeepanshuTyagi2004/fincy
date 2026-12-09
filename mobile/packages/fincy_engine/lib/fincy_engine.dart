@@ -22,7 +22,9 @@ export 'src/engine.dart'
         MonthSummary,
         SourceSmsRef,
         manualBank;
+export 'src/classify/category_questions.dart' show CategoryQuestion;
 export 'src/classify/classifier.dart' show CategorySource, GroupRole;
+export 'src/classify/guess.dart' show GuessReason;
 export 'src/classify/transfers.dart' show TransferKind;
 export 'src/ingest/channel.dart' show Channel;
 export 'src/ingest/incoming_email.dart' show IncomingEmail;
