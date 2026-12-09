@@ -178,4 +178,73 @@ void main() {
       timeout: const Timeout(Duration(minutes: 5)),
     );
   }
+
+  for (final (rows, added, limitMs) in [(30000, 5, 20), (10000, 1, 10)]) {
+    test('+$added new rows on a $rows-row ledger: ingest and fast classify '
+        'under $limitMs ms', () async {
+      final engine = await FincyEngine.open(
+        executor: NativeDatabase.memory(),
+        parserBundleJson: bundleJson(),
+        merchantsJson: merchantsJson(),
+        fingerprintKey: List<int>.generate(32, (i) => i),
+        fullClassifyDelay: const Duration(hours: 1),
+      );
+      addTearDown(engine.close);
+      final db = engine.database;
+      await db.batch(
+        (b) => b.insertAll(db.transactions, [
+          for (var i = 0; i < rows; i++)
+            TransactionsCompanion.insert(
+              amountPaise: 1000 + (i % 400) * 100,
+              direction: i % 10 == 9 ? 'credit' : 'debit',
+              ledgerClass: i % 10 == 9 ? 'income' : 'spend',
+              occurredAt: DateTime.utc(
+                2026,
+                1,
+                1,
+              ).add(Duration(minutes: 20 * i)),
+              bank: 'HDFC',
+              accountLast4: Value(i % 2 == 0 ? '1111' : '2222'),
+              counterparty: Value('PERSON ${i % 1500}'),
+              method: 'upi',
+            ),
+        ]),
+      );
+      await engine.reclassify();
+      // The first reads after open pay for statement preparation and the
+      // VM's warm-up; the app has done both before a live message.
+      for (var warm = 0; warm < 3; warm++) {
+        await engine.ingest([
+          for (var i = 0; i < added; i++)
+            smsOf(
+              'Sent Rs.${60 + i + warm * 10}.00\nFrom HDFC Bank A/C *1111\n'
+              'To WARM$i\nOn 05/12/26\nRef ${800000009000 + i + warm * 10}\n'
+              'Not You?\nCall 18002586161/SMS BLOCK UPI to 7308080808',
+              DateTime.utc(2026, 12, 30, i + warm * 5),
+            ),
+        ]);
+      }
+      engine.fastClassifyRuns = 0;
+
+      final watch = Stopwatch()..start();
+      await engine.ingest([
+        for (var i = 0; i < added; i++)
+          smsOf(
+            'Sent Rs.${20 + i}.00\nFrom HDFC Bank A/C *1111\nTo NEWCO$i\n'
+            'On 05/12/26\nRef ${800000000000 + i}\nNot You?\n'
+            'Call 18002586161/SMS BLOCK UPI to 7308080808',
+            DateTime.utc(2027, 1, 1, i),
+          ),
+      ]);
+      watch.stop();
+      // ignore: avoid_print
+      print(
+        '+$added rows on $rows: ingest and fast classify '
+        '${watch.elapsedMilliseconds} ms',
+      );
+
+      expect(engine.fastClassifyRuns, 1);
+      expect(watch.elapsedMilliseconds, lessThan(limitMs));
+    }, timeout: const Timeout(Duration(minutes: 5)));
+  }
 }

@@ -1,0 +1,252 @@
+import 'package:drift/drift.dart';
+
+import '../classify/classifier.dart';
+import '../classify/merchants.dart';
+import '../classify/transfers.dart';
+import '../domain/money.dart';
+import '../domain/transaction.dart';
+import '../parse/bundle.dart';
+import '../rules/rules.dart';
+import '../scan/scan_match.dart';
+import '../store/database.dart';
+import 'classify_all.dart';
+
+/// The fast tier gives up, and the full classify runs instead, when the new
+/// rows and the rows they may pair with are more than this many.
+const fastTierMaxRows = 200;
+
+/// Classifies the transactions [ids] (rows an ingest wrote or updated) and
+/// writes the result, without reading the whole ledger: the fast tier of
+/// #134. Returns false, having written nothing, when the work is too big and
+/// a full classify should run (see [fastTierMaxRows]).
+///
+/// It applies the same per-row rules as [classifyAll] (the helpers are
+/// shared): merchant, payee rule, user decisions, unsure, scan, stored
+/// confirmed patterns, the payee's spend count and transfer pairing. A
+/// transfer pair is exact: the rows loaded are the closure of every row that
+/// could pair with a new one, so the greedy pairing sees whole components.
+/// An old row's stored group mark and scan match are kept as they are.
+///
+/// What only the full pass can answer is left to it: new pattern candidates,
+/// linked groups for the new rows, and the other payment counts. It never
+/// touches `pattern_candidates`, `txn_groups` or the `classifiedAt` cursor,
+/// and deletes nothing.
+Future<bool> classifyNew(
+  FincyDatabase db,
+  List<int> ids, {
+  required MerchantDirectory merchants,
+  required Map<String, BankTemplate> templates,
+  String? userName,
+  required DateTime nowUtc,
+}) => db.transaction(() async {
+  final fresh = await (db.select(
+    db.transactions,
+  )..where((t) => t.id.isIn(ids))).get();
+  final byId = {for (final r in fresh) r.id: r};
+  var frontier = fresh;
+  while (frontier.isNotEmpty) {
+    if (byId.length > fastTierMaxRows) return false;
+    frontier = [
+      for (final r in await _couldPairWith(db, frontier))
+        if (!byId.containsKey(r.id)) r,
+    ];
+    for (final r in frontier) {
+      byId[r.id] = r;
+    }
+  }
+  final rows = byId.values.toList();
+  final rowIds = byId.keys.toList();
+
+  final decisions = await decisionsByTxn(db, rowIds);
+  final templateIds = await templateIdsByTxn(db, rowIds);
+  final ambiguous = await ambiguousTxns(db, rowIds);
+  final resolver = await loadResolver(db);
+  final merchantOf = merchantsOf(rows, merchants);
+  final marks = transferMarksOf(
+    rows,
+    decisions: decisions,
+    templateIds: templateIds,
+    templates: templates,
+    merchantOf: merchantOf,
+    userName: userName,
+  );
+  final stored = {
+    for (final c in await (db.select(
+      db.txnClassification,
+    )..where((c) => c.txnId.isIn(rowIds))).get())
+      c.txnId: c,
+  };
+
+  final unscanned = [
+    for (final r in rows)
+      classInputOf(
+        r,
+        decisions: decisions[r.id],
+        mark: marks[r.id],
+        merchant: merchantOf[r.id],
+        ruleCategory: resolver.ruleCategoryOf(
+          upiId: r.upiId,
+          counterparty: r.counterparty,
+        ),
+      ),
+  ];
+  final scanCategory = await _scanCategories(db, unscanned, fresh, nowUtc);
+  final inputs = [
+    for (final i in unscanned)
+      i
+          .withScanCategory(scanCategory[i.id])
+          .withGroup(_storedGroupOf(stored[i.id])),
+  ];
+
+  final payeeCounts = await _payeeCounts(db, inputs, rowIds);
+  final confirmed = await confirmedPatterns(db);
+  final changed = <ClassRow>[];
+  for (final i in inputs) {
+    final row = classRowOf(
+      i,
+      classify(i, patterns: confirmed, payeeCounts: payeeCounts),
+      decisions: decisions,
+      templateIds: templateIds,
+      ambiguous: ambiguous,
+    );
+    if (stored[i.id] != row) changed.add(row);
+  }
+  if (changed.isNotEmpty) {
+    await db.batch(
+      (b) => b.insertAll(
+        db.txnClassification,
+        changed,
+        mode: InsertMode.insertOrReplace,
+      ),
+    );
+  }
+  return true;
+});
+
+/// The rows that could pair as own-account transfers with any of [rows]: the
+/// same amount, and within [transferPairWindow] or sharing a reference. A
+/// superset of what the pairing accepts, which also checks the account.
+Future<List<TxnRow>> _couldPairWith(FincyDatabase db, List<TxnRow> rows) {
+  final byAmount = <int, List<TxnRow>>{};
+  for (final r in rows) {
+    byAmount.putIfAbsent(r.amountPaise, () => []).add(r);
+  }
+  return (db.select(db.transactions)..where((t) {
+        Expression<bool> any = const Constant(false);
+        for (final MapEntry(key: amount, value: same) in byAmount.entries) {
+          final times = [for (final r in same) r.occurredAt]..sort();
+          final refs = {
+            for (final r in same)
+              if (r.reference != null) r.reference!,
+          };
+          Expression<bool> near = t.occurredAt.isBetweenValues(
+            times.first.subtract(transferPairWindow),
+            times.last.add(transferPairWindow),
+          );
+          if (refs.isNotEmpty) near = near | t.reference.isIn(refs);
+          any = any | (t.amountPaise.equals(amount) & near);
+        }
+        return any;
+      }))
+      .get();
+}
+
+GroupMark? _storedGroupOf(ClassRow? c) {
+  final id = c?.groupId;
+  if (c == null || id == null) return null;
+  final role = c.groupRole;
+  final amount = c.effectiveAmountPaise;
+  final direction = c.effectiveDirection;
+  return GroupMark(
+    id,
+    role: role == null ? null : GroupRole.values.byName(role),
+    amount: amount == null ? null : Paise(amount),
+    direction: direction == null ? null : Direction.values.byName(direction),
+  );
+}
+
+/// The scan category of each payment a scan matched. A recorded match stays;
+/// a scan not matched yet is offered only the [fresh] payments, and a match
+/// is recorded.
+Future<Map<int, String?>> _scanCategories(
+  FincyDatabase db,
+  List<ClassInput> inputs,
+  List<TxnRow> fresh,
+  DateTime nowUtc,
+) async {
+  final scans = await db.select(db.scanIntents).get();
+  final categoryOf = <int, String?>{
+    for (final s in scans)
+      if (s.matchedTxnId != null) s.matchedTxnId!: scanCategoryOf(s),
+  };
+  final cutoff = nowUtc.subtract(scanRetention);
+  final open = [
+    for (final s in scans)
+      if (s.matchedTxnId == null && !s.scannedAt.isBefore(cutoff)) s,
+  ];
+  if (open.isEmpty) return categoryOf;
+  final freshIds = {for (final r in fresh) r.id};
+  final matches = matchScans(
+    [for (final s in open) scanIntentOf(s)],
+    scanCandidatesOf([
+      for (final i in inputs)
+        if (freshIds.contains(i.id) && !categoryOf.containsKey(i.id)) i,
+    ]),
+  );
+  for (final s in open) {
+    final txnId = matches[s.id];
+    if (txnId == null) continue;
+    categoryOf[txnId] = scanCategoryOf(s);
+    await (db.update(db.scanIntents)..where((r) => r.id.equals(s.id))).write(
+      ScanIntentsCompanion(matchedTxnId: Value(txnId)),
+    );
+  }
+  return categoryOf;
+}
+
+/// How many spend payments each payee of [inputs] has: those of the ledger
+/// outside [rowIds] as stored, plus those among [inputs] as they classify now.
+// ponytail: the stored side matches payees by SQLite `lower(trim())`, so a
+// payee with doubled inner spaces or non-ASCII capitals is undercounted until
+// the full classify; only the "new payee" rule reads the count.
+Future<Map<String, int>> _payeeCounts(
+  FincyDatabase db,
+  List<ClassInput> inputs,
+  List<int> rowIds,
+) async {
+  final keys = {
+    for (final i in inputs)
+      ?payeeKeyOf(upiId: i.upiId, counterparty: i.counterparty),
+  };
+  final counts = <String, int>{};
+  for (final i in inputs) {
+    final t = patternTxnOf(i);
+    final key = t?.payeeKey;
+    if (key != null) counts.update(key, (n) => n + 1, ifAbsent: () => 1);
+  }
+  if (keys.isEmpty) return counts;
+  final rows = await db
+      .customSelect(
+        'SELECT lower(trim(coalesce(t.upi_id, t.counterparty))) AS k, '
+        'COUNT(*) AS n FROM transactions t '
+        'JOIN txn_classification c ON c.txn_id = t.id '
+        "WHERE c.ledger_class = 'spend' AND t.id NOT IN "
+        '(${List.filled(rowIds.length, '?').join(',')}) '
+        'AND lower(trim(coalesce(t.upi_id, t.counterparty))) IN '
+        '(${List.filled(keys.length, '?').join(',')}) GROUP BY k',
+        variables: [
+          for (final id in rowIds) Variable.withInt(id),
+          for (final k in keys) Variable.withString(k),
+        ],
+        readsFrom: {db.transactions, db.txnClassification},
+      )
+      .get();
+  for (final r in rows) {
+    counts.update(
+      r.read<String>('k'),
+      (n) => n + r.read<int>('n'),
+      ifAbsent: () => r.read<int>('n'),
+    );
+  }
+  return counts;
+}
