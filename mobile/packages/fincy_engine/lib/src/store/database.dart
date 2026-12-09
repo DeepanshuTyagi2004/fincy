@@ -57,13 +57,14 @@ int effectiveAmountOf(TxnRow row, ClassRow? cls) =>
     TxnGroupMembers,
     CustomCategories,
     SeenEmails,
+    QuestionSnoozes,
   ],
 )
 class FincyDatabase extends _$FincyDatabase {
   FincyDatabase(super.e);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -115,6 +116,7 @@ class FincyDatabase extends _$FincyDatabase {
       }
       if (from < 9 && to >= 9) await m.createTable(customCategories);
       if (from < 10 && to >= 10) await m.createTable(seenEmails);
+      if (from < 11 && to >= 11) await m.createTable(questionSnoozes);
     },
   );
 
