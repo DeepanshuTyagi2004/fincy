@@ -220,6 +220,52 @@ void main() {
     expect(peak, 3);
   });
 
+  test('a whole sync never has more than gmailMaxInFlight requests', () async {
+    await linkStore(lastSync: _now.subtract(const Duration(hours: 1)));
+    for (var i = 0; i < 200; i++) {
+      await engine.addEmailSender('alerts$i@bank-number-$i.example.com');
+    }
+    for (var i = 0; i < 60; i++) {
+      gmail.add(gmailMessage('m$i', plain: 'x'));
+    }
+    var inFlight = 0;
+    var peak = 0;
+    gmail.hold = (u) async {
+      inFlight++;
+      if (inFlight > peak) peak = inFlight;
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+      inFlight--;
+    };
+    await sync().catchUp();
+    expect(peak, gmailMaxInFlight);
+  });
+
+  test('a message fetch that fails once is retried, the run ends', () async {
+    await linkStore();
+    gmail.add(gmailMessage('m1', plain: 'x'));
+    var gets = 0;
+    gmail.override = (u) {
+      if (u.pathSegments.last == 'm1' && gets++ == 0) {
+        throw http.ClientException('drop');
+      }
+      return null;
+    };
+    await sync().catchUp();
+    expect(waits, [gmailBackoff.first]);
+    expect((state() as Linked).lastSync, _now);
+  });
+
+  test('a fetch that keeps dropping saves no sync time', () async {
+    await linkStore();
+    gmail.add(gmailMessage('m1', plain: 'x'));
+    gmail.override = (u) =>
+        u.pathSegments.last == 'm1' ? throw http.ClientException('x') : null;
+    await sync().catchUp();
+    expect(waits, gmailBackoff);
+    expect(state(), isA<Offline>());
+    expect(await container.read(gmailStoreProvider).lastSync(), isNull);
+  });
+
   test('the mailbox is verified once per session', () async {
     await linkStore(lastSync: _now.subtract(const Duration(hours: 1)));
     int profiles() =>
@@ -550,20 +596,23 @@ void main() {
     expect(await ledger(), hasLength(101));
   });
 
-  test('the first run holds the totals unsettled until it ends', () async {
-    await linkStore();
-    gmail.add(gmailMessage('m1', plain: debitBody));
-    final gate = Completer<void>();
-    gmail.hold = (u) =>
-        u.pathSegments.last == 'm1' ? gate.future : Future<void>.value();
-    final run = sync().catchUp();
-    await pumpEventQueue();
-    expect(await engine.isSettled(), isFalse);
-    gate.complete();
-    await run;
-    expect(await engine.isSettled(), isTrue);
-    expect(await ledger(), hasLength(1));
-  });
+  test(
+    'the first run leaves the totals settled until it writes a row',
+    () async {
+      await linkStore();
+      gmail.add(gmailMessage('m1', plain: debitBody));
+      final gate = Completer<void>();
+      gmail.hold = (u) =>
+          u.pathSegments.last == 'm1' ? gate.future : Future<void>.value();
+      final run = sync().catchUp();
+      await pumpEventQueue();
+      expect(await engine.isSettled(), isTrue);
+      gate.complete();
+      await run;
+      expect(await engine.isSettled(), isTrue);
+      expect(await ledger(), hasLength(1));
+    },
+  );
 
   test('a run that fails still ends the unsettled hold', () async {
     await linkStore();
