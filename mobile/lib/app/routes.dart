@@ -13,6 +13,9 @@ abstract final class Routes {
   /// Insights sub-screens (the money coach, #98).
   static const budgets = '/budgets';
   static const splits = '/splits';
+
+  /// The Just paid questions, full size.
+  static const justPaid = '/just-paid';
   static String txn(int id) => '/txn/$id';
 
   /// Payments Fincy thinks belong together (#105): the suggestions, and one

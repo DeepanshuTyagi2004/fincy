@@ -1,0 +1,318 @@
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/async_keep.dart';
+import '../../app/categories.dart';
+import '../../app/routes.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/read_glow_tokens.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_card.dart';
+import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/states.dart';
+import '../../widgets/swipe_deck.dart';
+import '../transaction/entry_display.dart';
+import 'answer_question.dart';
+import 'full_question_card.dart';
+import 'sorting_providers.dart';
+
+/// The Just paid questions one at a time, full size (`/just-paid`).
+///
+/// The deck is the list as it was when the page opened, so an answer never
+/// reshuffles it; a question that arrives meanwhile waits for the next visit.
+/// "Later" moves the card to the end of that list.
+class JustPaidPage extends ConsumerStatefulWidget {
+  const JustPaidPage({super.key});
+
+  @override
+  ConsumerState<JustPaidPage> createState() => _JustPaidPageState();
+}
+
+/// A question in the deck. [round] grows each time Later sends it to the back,
+/// so the deck sees it as a new card.
+class _Slot {
+  const _Slot(this.question, this.round);
+
+  final CategoryQuestion question;
+  final int round;
+
+  String get key => '${question.key}#$round';
+}
+
+typedef _Choice = ({String category, bool always});
+
+class _JustPaidPageState extends ConsumerState<JustPaidPage> {
+  final _controller = SwipeDeckController();
+  final _flipped = <String>{};
+  final _scope = <String, bool>{};
+  final _chosen = <String, _Choice>{};
+  final _answered = <String>{};
+  List<_Slot> _deck = const [];
+  int _total = 0;
+  bool _seeded = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _seed(List<CategoryQuestion> current) {
+    if (_seeded) return;
+    _seeded = true;
+    _deck = [for (final q in current) _Slot(q, 0)];
+    _total = current.length;
+  }
+
+  bool _always(CategoryQuestion q) => _scope[q.key] ?? q.rulePattern != null;
+
+  _Choice? _choiceOf(CategoryQuestion q) {
+    final chosen = _chosen[q.key];
+    if (chosen != null) return chosen;
+    final guess = q.guess;
+    return guess == null ? null : (category: guess, always: _always(q));
+  }
+
+  /// Not while the card is turned over, and no yes without a guess, unless a
+  /// pick on the back already chose the category.
+  bool _canSwipe(_Slot slot, SwipeDirection dir) {
+    final q = slot.question;
+    if (dir == SwipeDirection.right && _chosen.containsKey(q.key)) return true;
+    return !_flipped.contains(q.key) &&
+        (dir == SwipeDirection.left || q.guess != null);
+  }
+
+  /// A pick on the card: remember it and send the card off to the right.
+  void _answer(CategoryQuestion q, String category, bool always) {
+    setState(() => _chosen[q.key] = (category: category, always: always));
+    _controller.swipe(SwipeDirection.right);
+  }
+
+  Future<void> _onSwiped(_Slot slot, SwipeDirection dir) async {
+    final q = slot.question;
+    if (dir == SwipeDirection.left) {
+      await snoozeQuestion(ref, q);
+      if (!mounted) return;
+      setState(() {
+        _flipped.remove(q.key);
+        _deck = [
+          for (final s in _deck)
+            if (s.key != slot.key) s,
+          _Slot(q, slot.round + 1),
+        ];
+      });
+      return;
+    }
+    final choice = _choiceOf(q)!;
+    await answerQuestion(
+      ref,
+      ScaffoldMessenger.of(context),
+      q,
+      choice.category,
+      always: choice.always,
+    );
+    if (!mounted) return;
+    setState(() => _answered.add(q.key));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final all = ref.watch(categoryQuestionsProvider);
+    return FincyScaffold(
+      body: all.whenKept(
+        loading: () => LoadingState(message: l10n.homeLoading),
+        error: (_, _) => ErrorState(
+          title: l10n.homeErrorTitle,
+          message: l10n.homeErrorMessage,
+          actionLabel: l10n.homeErrorRetry,
+          onAction: () => ref.invalidate(categoryQuestionsProvider),
+          pinAction: true,
+        ),
+        data: (current) {
+          _seed(current);
+          return _body(context, l10n);
+        },
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context, AppLocalizations l10n) {
+    final open = [
+      for (final s in _deck)
+        if (!_answered.contains(s.question.key)) s,
+    ];
+    final colors = context.fincyColors;
+    return Column(
+      children: [
+        _TopBar(answered: _answered.length, total: _total),
+        Expanded(
+          key: const ValueKey('just-paid-deck'),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.screen,
+              Space.s12,
+              Space.screen,
+              Space.s12,
+            ),
+            child: SwipeDeck<_Slot>(
+              controller: _controller,
+              items: _deck,
+              itemKey: (s) => s.key,
+              rightTone: SwipeTone.accent,
+              leftLabel: l10n.justPaidLater,
+              rightLabel: l10n.justPaidYes,
+              leftSubLabel: (_) => l10n.justPaidBackOfStack,
+              leftIcon: Icons.schedule_rounded,
+              rightLabelOf: (s) {
+                final category = _choiceOf(s.question)?.category;
+                return category == null
+                    ? l10n.justPaidPick
+                    : categoryLabel(l10n, category);
+              },
+              rightIconOf: (s) {
+                final category = _choiceOf(s.question)?.category;
+                return category == null
+                    ? Icons.help_outline_rounded
+                    : categoryIcon(category);
+              },
+              rightSubLabel: (s) => _choiceOf(s.question)?.always ?? false
+                  ? l10n.justPaidEveryPayee(
+                      s.question.shown.payeeLabelText(l10n),
+                    )
+                  : l10n.txnCategoryJustThis,
+              canSwipe: _canSwipe,
+              blockedHint: (_, _) => l10n.justPaidPickFirst,
+              onSwiped: _onSwiped,
+              // Only the top card is built in full: the card behind it is an
+              // empty surface until it moves up.
+              cardBuilder: (context, s) => s.key == open.first.key
+                  ? _card(s.question)
+                  : const FincyCard(child: SizedBox.expand()),
+              onEmpty: (context) => EmptyState(
+                icon: Icons.check_circle_outline,
+                title: l10n.justPaidAllCaughtUp,
+                message: l10n.justPaidAllCaughtUpBody(_answered.length),
+                actionLabel: l10n.justPaidBackHome,
+                onAction: () =>
+                    context.canPop() ? context.pop() : context.go(Routes.home),
+              ),
+            ),
+          ),
+        ),
+        if (open.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.s12),
+            child: Text(
+              l10n.justPaidSwipeHint,
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall!.copyWith(color: colors.text3),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _card(CategoryQuestion q) => FullQuestionCard(
+    key: ValueKey('card-${q.key}'),
+    question: q,
+    flipped: _flipped.contains(q.key),
+    onFlip: (flip) =>
+        setState(() => flip ? _flipped.add(q.key) : _flipped.remove(q.key)),
+    always: _always(q),
+    onScope: (always) => setState(() => _scope[q.key] = always),
+    onAnswer: (category, always) => _answer(q, category, always),
+  );
+}
+
+/// The only chrome: a round close button, the progress line (answered of the
+/// count when the page opened) and "{n} left".
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.answered, required this.total});
+
+  final int answered;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final share = total == 0 ? 1.0 : answered / total;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.screen,
+        Space.s8,
+        Space.screen,
+        0,
+      ),
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            label: l10n.justPaidCloseLabel,
+            excludeSemantics: true,
+            onTap: () => _close(context),
+            child: FincyCard(
+              key: const ValueKey('just-paid-close'),
+              radius: Radii.pill,
+              onTap: () => _close(context),
+              child: const SizedBox.square(
+                dimension: Space.minTarget,
+                child: Icon(Icons.close_rounded),
+              ),
+            ),
+          ),
+          const SizedBox(width: Space.s16),
+          Expanded(
+            child: Semantics(
+              label: l10n.justPaidProgressLabel(answered, total),
+              child: ExcludeSemantics(
+                child: Stack(
+                  children: [
+                    Container(
+                      height: ReadGlowTokens.height,
+                      color: colors.surface3,
+                    ),
+                    FractionallySizedBox(
+                      key: const ValueKey('just-paid-progress'),
+                      widthFactor: share,
+                      child: Container(
+                        height: ReadGlowTokens.height,
+                        decoration: BoxDecoration(
+                          color: colors.accent,
+                          boxShadow: [
+                            BoxShadow(
+                              color: colors.accent.withValues(
+                                alpha: ReadGlowTokens.glowAlpha,
+                              ),
+                              blurRadius: ReadGlowTokens.glowSigma,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: Space.s16),
+          Text(
+            l10n.justPaidLeft(total - answered),
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium!.copyWith(color: colors.text2),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _close(BuildContext context) =>
+      context.canPop() ? context.pop() : context.go(Routes.home);
+}
