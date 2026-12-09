@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/catch_up.dart';
+import '../../app/refresh_actions.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
@@ -101,6 +102,7 @@ class BudgetsPage extends ConsumerWidget {
 
     return FincyRefresh(
       onRefresh: () => ref.read(catchUpProvider).pull(),
+      onHardRefresh: () => hardRefreshWithNote(context, ref),
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [

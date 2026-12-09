@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/auth/entitlement.dart';
 import '../../app/catch_up.dart';
+import '../../app/refresh_actions.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
@@ -210,6 +211,7 @@ class _MonthPage extends ConsumerWidget {
           ),
           data: (spend) => FincyRefresh(
             onRefresh: () => ref.read(catchUpProvider).pull(),
+            onHardRefresh: () => hardRefreshWithNote(context, ref),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(
