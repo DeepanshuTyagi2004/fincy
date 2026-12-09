@@ -118,6 +118,11 @@ class ImportController extends Notifier<ImportStatus> {
   /// The run in flight, so [stop] can wait for it.
   Future<void>? _run;
 
+  /// The [requestRun] loop in flight, and whether a request came in during
+  /// it (it then runs once more when the current run ends).
+  Future<void>? _requests;
+  bool _again = false;
+
   /// Bumped by [stop]: a run that started earlier ends without touching the
   /// ledger or the status again.
   int _epoch = 0;
@@ -196,6 +201,32 @@ class ImportController extends Notifier<ImportStatus> {
       _running = false;
       _run = null;
     }
+  }
+
+  /// A run that cannot miss a message that arrived while it ran (#134): when
+  /// idle it starts a run; during one it returns the same future and marks one
+  /// more run for when the current one ends, however many requests come in.
+  /// Completes after the last of them. Waits out a full re-read first.
+  Future<void> requestRun() {
+    if (_requests != null) {
+      _again = true;
+      return _requests!;
+    }
+    return _requests = _runRequested().whenComplete(() => _requests = null);
+  }
+
+  Future<void> _runRequested() async {
+    do {
+      _again = false;
+      while (_running) {
+        try {
+          await _run;
+        } on Object {
+          // That run reports its own failure.
+        }
+      }
+      await start();
+    } while (_again);
   }
 
   /// Hard refresh: reads the whole SMS inbox again with the current parser,

@@ -55,6 +55,9 @@ class FakeHostApi extends FincyHostApi {
   /// Page calls wait for this before answering, to pause a run mid-flight.
   Future<void>? hold;
 
+  /// Notification peeks wait for this, to pause a drain mid-flight.
+  Future<void>? notificationHold;
+
   /// Answer of [openUpiPayment]; the URIs it was given, in call order.
   OpenUpiResultMsg upiResult = OpenUpiResultMsg.opened;
   final upiUris = <String>[];
@@ -184,6 +187,7 @@ class FakeHostApi extends FincyHostApi {
   @override
   Future<List<NotificationMsg>> peekNotifications(int limit) async {
     drainLimits.add(limit);
+    await notificationHold;
     if (drainFails) throw PlatformException(code: 'drain-failed');
     return notificationQueue.take(limit).toList();
   }
