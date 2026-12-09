@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:test/test.dart';
 
@@ -430,7 +434,8 @@ void main() {
           .customSelect('SELECT * FROM seen_emails')
           .get();
       expect(rows, hasLength(1));
-      expect(rows.single.data, {'message_id': 'promo'});
+      expect(rows.single.data['message_id'], 'promo');
+      expect(rows.single.data.keys, {'message_id', 'bundle_version'});
     });
 
     test('a non-financial mail from a bank sender is remembered', () async {
@@ -453,6 +458,36 @@ void main() {
           .customSelect('SELECT * FROM seen_emails')
           .get();
       expect(rows, isEmpty);
+    });
+
+    test('a newer bundle version does not trust the seen id', () async {
+      final dir = Directory.systemTemp.createTempSync('seen');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/db.sqlite');
+      Future<FincyEngine> openAt(int delta) {
+        final bundle = jsonDecode(bundleJson()) as Map<String, Object?>;
+        bundle['version'] = (bundle['version']! as int) + delta;
+        return FincyEngine.open(
+          executor: NativeDatabase(file),
+          parserBundleJson: jsonEncode(bundle),
+          merchantsJson: merchantsJson(),
+          fingerprintKey: List<int>.generate(32, (i) => i),
+        );
+      }
+
+      final older = await openAt(0);
+      await older.ingestEmails([
+        emailOf(id: 'promo', from: 'news@example.com', body: 'Sale', at: at),
+      ]);
+      expect(await older.knownEmailIds(['promo']), {'promo'});
+      await older.close();
+      final newer = await openAt(1);
+      addTearDown(newer.close);
+      expect(await newer.knownEmailIds(['promo']), isEmpty);
+      await newer.ingestEmails([
+        emailOf(id: 'promo', from: 'news@example.com', body: 'Sale', at: at),
+      ]);
+      expect(await newer.knownEmailIds(['promo']), {'promo'});
     });
 
     test('addEmailSender clears them', () async {

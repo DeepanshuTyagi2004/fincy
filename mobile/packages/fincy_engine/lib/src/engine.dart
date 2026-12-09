@@ -379,7 +379,8 @@ final class FincyEngine {
         s.address: s.bankId,
     };
     return _ingestAll([
-      for (final e in emails) () => ingestEmail(_db, _parser, _key, e, senders),
+      for (final e in emails)
+        () => ingestEmail(_db, _parser, _key, e, senders, _bundleVersion),
     ], classify: classify);
   }
 
@@ -465,7 +466,7 @@ final class FincyEngine {
   )..where((s) => s.address.equals(address.trim().toLowerCase()))).go();
 
   /// Which of the Gmail message [messageIds] were already read (kept, recorded
-  /// as unknown or rejected, or read as no payment: only its id is kept), so a
+  /// as unknown or rejected, or read as no payment by this bundle version: only its id is kept), so a
   /// rerun does not fetch them again.
   Future<Set<String>> knownEmailIds(Iterable<String> messageIds) async {
     final ids = messageIds.toList();
@@ -478,9 +479,14 @@ final class FincyEngine {
                     _db.sourceEvents.externalId.isIn(ids),
               ))
             .get();
-    final seen = await (_db.select(
-      _db.seenEmails,
-    )..where((s) => s.messageId.isIn(ids))).map((s) => s.messageId).get();
+    final seen =
+        await (_db.select(_db.seenEmails)..where(
+              (s) =>
+                  s.messageId.isIn(ids) &
+                  s.bundleVersion.equals(_bundleVersion),
+            ))
+            .map((s) => s.messageId)
+            .get();
     return {
       for (final r in rows) r.read(_db.sourceEvents.externalId)!,
       ...seen,

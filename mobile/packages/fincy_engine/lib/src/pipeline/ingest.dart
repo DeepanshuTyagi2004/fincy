@@ -75,6 +75,7 @@ Future<IngestResult> ingestEmail(
   List<int> fingerprintKey,
   IncomingEmail email,
   Map<String, String?> userSenders,
+  int bundleVersion,
 ) {
   final address = email.from.trim().toLowerCase();
   final sender = parser.emailSender(address, userSenders);
@@ -89,6 +90,7 @@ Future<IngestResult> ingestEmail(
       text: RawText('${email.subject.reveal()}\n${email.body.reveal()}'),
       at: email.receivedAt,
       externalId: email.messageId,
+      bundleVersion: bundleVersion,
     ),
     sender == null
         ? const NonFinancial(NonFinancialKind.notBankSender)
@@ -134,6 +136,7 @@ final class _Source {
     this.inboxId,
     this.externalId,
     this.unlisted = false,
+    this.bundleVersion = 0,
   });
 
   final Channel channel;
@@ -150,6 +153,9 @@ final class _Source {
   final int? inboxId;
   final String? externalId;
   final bool unlisted;
+
+  /// The bundle that read an email, kept with its seen id.
+  final int bundleVersion;
 }
 
 Future<IngestResult> _ingest(
@@ -194,7 +200,7 @@ Future<IngestResult> _ingest(
         await db.countNonFinancial(kind.name);
         final messageId = source.externalId;
         if (source.channel == Channel.email && messageId != null) {
-          await db.markEmailSeen(messageId);
+          await db.markEmailSeen(messageId, source.bundleVersion);
         }
         return IngestResult.nonFinancial;
       case Parsed(:final facts, :final stamp, :final companion):

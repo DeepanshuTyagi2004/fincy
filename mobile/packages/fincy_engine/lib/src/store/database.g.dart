@@ -6550,8 +6550,19 @@ class $SeenEmailsTable extends SeenEmails
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _bundleVersionMeta = const VerificationMeta(
+    'bundleVersion',
+  );
   @override
-  List<GeneratedColumn> get $columns => [messageId];
+  late final GeneratedColumn<int> bundleVersion = GeneratedColumn<int>(
+    'bundle_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [messageId, bundleVersion];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -6572,6 +6583,17 @@ class $SeenEmailsTable extends SeenEmails
     } else if (isInserting) {
       context.missing(_messageIdMeta);
     }
+    if (data.containsKey('bundle_version')) {
+      context.handle(
+        _bundleVersionMeta,
+        bundleVersion.isAcceptableOrUnknown(
+          data['bundle_version']!,
+          _bundleVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_bundleVersionMeta);
+    }
     return context;
   }
 
@@ -6585,6 +6607,10 @@ class $SeenEmailsTable extends SeenEmails
         DriftSqlType.string,
         data['${effectivePrefix}message_id'],
       )!,
+      bundleVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bundle_version'],
+      )!,
     );
   }
 
@@ -6596,16 +6622,21 @@ class $SeenEmailsTable extends SeenEmails
 
 class SeenEmailRow extends DataClass implements Insertable<SeenEmailRow> {
   final String messageId;
-  const SeenEmailRow({required this.messageId});
+  final int bundleVersion;
+  const SeenEmailRow({required this.messageId, required this.bundleVersion});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['message_id'] = Variable<String>(messageId);
+    map['bundle_version'] = Variable<int>(bundleVersion);
     return map;
   }
 
   SeenEmailsCompanion toCompanion(bool nullToAbsent) {
-    return SeenEmailsCompanion(messageId: Value(messageId));
+    return SeenEmailsCompanion(
+      messageId: Value(messageId),
+      bundleVersion: Value(bundleVersion),
+    );
   }
 
   factory SeenEmailRow.fromJson(
@@ -6615,62 +6646,86 @@ class SeenEmailRow extends DataClass implements Insertable<SeenEmailRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SeenEmailRow(
       messageId: serializer.fromJson<String>(json['messageId']),
+      bundleVersion: serializer.fromJson<int>(json['bundleVersion']),
     );
   }
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{'messageId': serializer.toJson<String>(messageId)};
+    return <String, dynamic>{
+      'messageId': serializer.toJson<String>(messageId),
+      'bundleVersion': serializer.toJson<int>(bundleVersion),
+    };
   }
 
-  SeenEmailRow copyWith({String? messageId}) =>
-      SeenEmailRow(messageId: messageId ?? this.messageId);
+  SeenEmailRow copyWith({String? messageId, int? bundleVersion}) =>
+      SeenEmailRow(
+        messageId: messageId ?? this.messageId,
+        bundleVersion: bundleVersion ?? this.bundleVersion,
+      );
   SeenEmailRow copyWithCompanion(SeenEmailsCompanion data) {
     return SeenEmailRow(
       messageId: data.messageId.present ? data.messageId.value : this.messageId,
+      bundleVersion: data.bundleVersion.present
+          ? data.bundleVersion.value
+          : this.bundleVersion,
     );
   }
 
   @override
   String toString() {
     return (StringBuffer('SeenEmailRow(')
-          ..write('messageId: $messageId')
+          ..write('messageId: $messageId, ')
+          ..write('bundleVersion: $bundleVersion')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => messageId.hashCode;
+  int get hashCode => Object.hash(messageId, bundleVersion);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is SeenEmailRow && other.messageId == this.messageId);
+      (other is SeenEmailRow &&
+          other.messageId == this.messageId &&
+          other.bundleVersion == this.bundleVersion);
 }
 
 class SeenEmailsCompanion extends UpdateCompanion<SeenEmailRow> {
   final Value<String> messageId;
+  final Value<int> bundleVersion;
   final Value<int> rowid;
   const SeenEmailsCompanion({
     this.messageId = const Value.absent(),
+    this.bundleVersion = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SeenEmailsCompanion.insert({
     required String messageId,
+    required int bundleVersion,
     this.rowid = const Value.absent(),
-  }) : messageId = Value(messageId);
+  }) : messageId = Value(messageId),
+       bundleVersion = Value(bundleVersion);
   static Insertable<SeenEmailRow> custom({
     Expression<String>? messageId,
+    Expression<int>? bundleVersion,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (messageId != null) 'message_id': messageId,
+      if (bundleVersion != null) 'bundle_version': bundleVersion,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
-  SeenEmailsCompanion copyWith({Value<String>? messageId, Value<int>? rowid}) {
+  SeenEmailsCompanion copyWith({
+    Value<String>? messageId,
+    Value<int>? bundleVersion,
+    Value<int>? rowid,
+  }) {
     return SeenEmailsCompanion(
       messageId: messageId ?? this.messageId,
+      bundleVersion: bundleVersion ?? this.bundleVersion,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6680,6 +6735,9 @@ class SeenEmailsCompanion extends UpdateCompanion<SeenEmailRow> {
     final map = <String, Expression>{};
     if (messageId.present) {
       map['message_id'] = Variable<String>(messageId.value);
+    }
+    if (bundleVersion.present) {
+      map['bundle_version'] = Variable<int>(bundleVersion.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -6691,6 +6749,7 @@ class SeenEmailsCompanion extends UpdateCompanion<SeenEmailRow> {
   String toString() {
     return (StringBuffer('SeenEmailsCompanion(')
           ..write('messageId: $messageId, ')
+          ..write('bundleVersion: $bundleVersion, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -10423,9 +10482,17 @@ typedef $$CustomCategoriesTableProcessedTableManager =
       PrefetchHooks Function()
     >;
 typedef $$SeenEmailsTableCreateCompanionBuilder =
-    SeenEmailsCompanion Function({required String messageId, Value<int> rowid});
+    SeenEmailsCompanion Function({
+      required String messageId,
+      required int bundleVersion,
+      Value<int> rowid,
+    });
 typedef $$SeenEmailsTableUpdateCompanionBuilder =
-    SeenEmailsCompanion Function({Value<String> messageId, Value<int> rowid});
+    SeenEmailsCompanion Function({
+      Value<String> messageId,
+      Value<int> bundleVersion,
+      Value<int> rowid,
+    });
 
 class $$SeenEmailsTableFilterComposer
     extends Composer<_$FincyDatabase, $SeenEmailsTable> {
@@ -10438,6 +10505,11 @@ class $$SeenEmailsTableFilterComposer
   });
   ColumnFilters<String> get messageId => $composableBuilder(
     column: $table.messageId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bundleVersion => $composableBuilder(
+    column: $table.bundleVersion,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10455,6 +10527,11 @@ class $$SeenEmailsTableOrderingComposer
     column: $table.messageId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get bundleVersion => $composableBuilder(
+    column: $table.bundleVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SeenEmailsTableAnnotationComposer
@@ -10468,6 +10545,11 @@ class $$SeenEmailsTableAnnotationComposer
   });
   GeneratedColumn<String> get messageId =>
       $composableBuilder(column: $table.messageId, builder: (column) => column);
+
+  GeneratedColumn<int> get bundleVersion => $composableBuilder(
+    column: $table.bundleVersion,
+    builder: (column) => column,
+  );
 }
 
 class $$SeenEmailsTableTableManager
@@ -10502,14 +10584,21 @@ class $$SeenEmailsTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> messageId = const Value.absent(),
+                Value<int> bundleVersion = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => SeenEmailsCompanion(messageId: messageId, rowid: rowid),
+              }) => SeenEmailsCompanion(
+                messageId: messageId,
+                bundleVersion: bundleVersion,
+                rowid: rowid,
+              ),
           createCompanionCallback:
               ({
                 required String messageId,
+                required int bundleVersion,
                 Value<int> rowid = const Value.absent(),
               }) => SeenEmailsCompanion.insert(
                 messageId: messageId,
+                bundleVersion: bundleVersion,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -5528,8 +5528,16 @@ class SeenEmails extends Table with TableInfo<SeenEmails, SeenEmailsData> {
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
+  late final GeneratedColumn<int> bundleVersion = GeneratedColumn<int>(
+    'bundle_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
   @override
-  List<GeneratedColumn> get $columns => [messageId];
+  List<GeneratedColumn> get $columns => [messageId, bundleVersion];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -5544,6 +5552,10 @@ class SeenEmails extends Table with TableInfo<SeenEmails, SeenEmailsData> {
       messageId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}message_id'],
+      )!,
+      bundleVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bundle_version'],
       )!,
     );
   }
@@ -5561,16 +5573,21 @@ class SeenEmails extends Table with TableInfo<SeenEmails, SeenEmailsData> {
 
 class SeenEmailsData extends DataClass implements Insertable<SeenEmailsData> {
   final String messageId;
-  const SeenEmailsData({required this.messageId});
+  final int bundleVersion;
+  const SeenEmailsData({required this.messageId, required this.bundleVersion});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['message_id'] = Variable<String>(messageId);
+    map['bundle_version'] = Variable<int>(bundleVersion);
     return map;
   }
 
   SeenEmailsCompanion toCompanion(bool nullToAbsent) {
-    return SeenEmailsCompanion(messageId: Value(messageId));
+    return SeenEmailsCompanion(
+      messageId: Value(messageId),
+      bundleVersion: Value(bundleVersion),
+    );
   }
 
   factory SeenEmailsData.fromJson(
@@ -5580,62 +5597,86 @@ class SeenEmailsData extends DataClass implements Insertable<SeenEmailsData> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SeenEmailsData(
       messageId: serializer.fromJson<String>(json['messageId']),
+      bundleVersion: serializer.fromJson<int>(json['bundleVersion']),
     );
   }
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{'messageId': serializer.toJson<String>(messageId)};
+    return <String, dynamic>{
+      'messageId': serializer.toJson<String>(messageId),
+      'bundleVersion': serializer.toJson<int>(bundleVersion),
+    };
   }
 
-  SeenEmailsData copyWith({String? messageId}) =>
-      SeenEmailsData(messageId: messageId ?? this.messageId);
+  SeenEmailsData copyWith({String? messageId, int? bundleVersion}) =>
+      SeenEmailsData(
+        messageId: messageId ?? this.messageId,
+        bundleVersion: bundleVersion ?? this.bundleVersion,
+      );
   SeenEmailsData copyWithCompanion(SeenEmailsCompanion data) {
     return SeenEmailsData(
       messageId: data.messageId.present ? data.messageId.value : this.messageId,
+      bundleVersion: data.bundleVersion.present
+          ? data.bundleVersion.value
+          : this.bundleVersion,
     );
   }
 
   @override
   String toString() {
     return (StringBuffer('SeenEmailsData(')
-          ..write('messageId: $messageId')
+          ..write('messageId: $messageId, ')
+          ..write('bundleVersion: $bundleVersion')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => messageId.hashCode;
+  int get hashCode => Object.hash(messageId, bundleVersion);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is SeenEmailsData && other.messageId == this.messageId);
+      (other is SeenEmailsData &&
+          other.messageId == this.messageId &&
+          other.bundleVersion == this.bundleVersion);
 }
 
 class SeenEmailsCompanion extends UpdateCompanion<SeenEmailsData> {
   final Value<String> messageId;
+  final Value<int> bundleVersion;
   final Value<int> rowid;
   const SeenEmailsCompanion({
     this.messageId = const Value.absent(),
+    this.bundleVersion = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SeenEmailsCompanion.insert({
     required String messageId,
+    required int bundleVersion,
     this.rowid = const Value.absent(),
-  }) : messageId = Value(messageId);
+  }) : messageId = Value(messageId),
+       bundleVersion = Value(bundleVersion);
   static Insertable<SeenEmailsData> custom({
     Expression<String>? messageId,
+    Expression<int>? bundleVersion,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (messageId != null) 'message_id': messageId,
+      if (bundleVersion != null) 'bundle_version': bundleVersion,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
-  SeenEmailsCompanion copyWith({Value<String>? messageId, Value<int>? rowid}) {
+  SeenEmailsCompanion copyWith({
+    Value<String>? messageId,
+    Value<int>? bundleVersion,
+    Value<int>? rowid,
+  }) {
     return SeenEmailsCompanion(
       messageId: messageId ?? this.messageId,
+      bundleVersion: bundleVersion ?? this.bundleVersion,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5645,6 +5686,9 @@ class SeenEmailsCompanion extends UpdateCompanion<SeenEmailsData> {
     final map = <String, Expression>{};
     if (messageId.present) {
       map['message_id'] = Variable<String>(messageId.value);
+    }
+    if (bundleVersion.present) {
+      map['bundle_version'] = Variable<int>(bundleVersion.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -5656,6 +5700,7 @@ class SeenEmailsCompanion extends UpdateCompanion<SeenEmailsData> {
   String toString() {
     return (StringBuffer('SeenEmailsCompanion(')
           ..write('messageId: $messageId, ')
+          ..write('bundleVersion: $bundleVersion, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

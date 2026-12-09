@@ -414,11 +414,16 @@ class FincyDatabase extends _$FincyDatabase {
 
   Future<void> countNonFinancial(String kind) => _bump(kind);
 
-  /// Remembers a Gmail message id read as no payment.
-  Future<void> markEmailSeen(String messageId) => into(seenEmails).insert(
-    SeenEmailsCompanion.insert(messageId: messageId),
-    mode: InsertMode.insertOrIgnore,
-  );
+  /// Remembers a Gmail message id read as no payment by bundle
+  /// [bundleVersion]; a newer read replaces the version.
+  Future<void> markEmailSeen(String messageId, int bundleVersion) =>
+      into(seenEmails).insert(
+        SeenEmailsCompanion.insert(
+          messageId: messageId,
+          bundleVersion: bundleVersion,
+        ),
+        mode: InsertMode.insertOrReplace,
+      );
 
   /// Forgets every remembered id (a new sender or a relink re-reads mail).
   Future<void> clearSeenEmails() => delete(seenEmails).go();
