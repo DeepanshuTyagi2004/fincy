@@ -133,6 +133,30 @@ class TransactionFilter {
     unsureOnly: unsureOnly,
   );
 
+  /// A copy with the given parts changed. [category] and [direction] are
+  /// wrapped so a caller can set them to null (All).
+  TransactionFilter copyWith({
+    String? query,
+    String? Function()? category,
+    Direction? Function()? direction,
+    DatePreset? date,
+    bool? unsureOnly,
+  }) => TransactionFilter(
+    query: query ?? this.query,
+    category: category == null ? this.category : category(),
+    direction: direction == null ? this.direction : direction(),
+    date: date ?? this.date,
+    unsureOnly: unsureOnly ?? this.unsureOnly,
+    from: from,
+    to: to,
+    weekday: weekday,
+    band: band,
+    spendKey: spendKey,
+    insight: insight,
+    needsReviewOnly: needsReviewOnly,
+    payers: payers,
+  );
+
   bool get isActive =>
       hasLinkedPart ||
       query.trim().isNotEmpty ||

@@ -2374,6 +2374,18 @@ abstract class AppLocalizations {
   /// **'{from}-{to}'**
   String transactionsSummaryRange(String from, String to);
 
+  /// Label of the summary card on the list opened from the Home to-review pill; the card counts the rows and shows no amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments to review'**
+  String get transactionsSummaryReview;
+
+  /// Label of the summary card on the list opened from the Home unsure pill; the card counts the rows and shows no amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsure payments'**
+  String get transactionsSummaryUnsure;
+
   /// Label above the total on the All transactions summary while a filter narrows the list, e.g. Spent 1-7 Dec.
   ///
   /// In en, this message translates to:
@@ -7002,6 +7014,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{payee}, {count} payments that look like one, net {net}. Opens the group.'**
   String linkedDeckSemantics(String payee, int count, String net);
+
+  /// Screen reader label of a deck card while amounts are hidden: no net is spoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee}, {count} payments that look like one, amount hidden. Opens the group.'**
+  String linkedDeckSemanticsMasked(String payee, int count);
 
   /// Small line on a small deck card in the Home row: the dates and how many payments.
   ///

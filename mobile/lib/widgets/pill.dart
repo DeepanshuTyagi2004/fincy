@@ -27,7 +27,7 @@ class FincyPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    return FincyCard(
+    final pill = FincyCard(
       radius: Radii.pill,
       onTap: onTap,
       child: ConstrainedBox(
@@ -59,6 +59,22 @@ class FincyPill extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+    if (onTap == null) return pill;
+    // The pill stays 32 dp tall; the tap area around it is 48 dp.
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.minTarget),
+          child: Center(widthFactor: 1, heightFactor: 1, child: pill),
         ),
       ),
     );

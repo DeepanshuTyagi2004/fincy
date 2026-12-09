@@ -1,3 +1,4 @@
+import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/theme/fincy_theme.dart';
@@ -202,6 +203,35 @@ void main() {
       await tester.tap(find.text('Rohit Verma'));
       await tester.pumpAndSettle();
       expect(_text('GROUP 8'), findsOneWidget);
+    });
+  });
+
+  group('masked amounts', () {
+    const masked =
+        r'Aditya Sharma, 3 payments that look like one, amount hidden';
+
+    testWidgets('the big card does not speak the net', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        AmountMask(masked: true, child: LinkDeckCard(suggestion: _s())),
+        const [],
+      );
+      expect(find.bySemanticsLabel(RegExp(masked)), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Net|2,500')), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('the Home mini card does not speak the net', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        AmountMask(masked: true, child: LinkSuggestionSection()),
+        [_s()],
+      );
+      expect(find.bySemanticsLabel(RegExp(masked)), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Net|2,500')), findsNothing);
+      handle.dispose();
     });
   });
 

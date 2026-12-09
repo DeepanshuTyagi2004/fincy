@@ -28,6 +28,7 @@ LedgerEntry entry({
   bool excluded = false,
   GroupStatus? groupStatus,
   GroupRole? groupRole,
+  int? groupId,
 }) => LedgerEntry(
   id: id,
   amount: Paise(paise),
@@ -58,6 +59,7 @@ LedgerEntry entry({
   excluded: excluded,
   groupStatus: groupStatus,
   groupRole: groupRole,
+  groupId: groupId,
 );
 
 /// Makes the ledger stream emit exactly [entries].
