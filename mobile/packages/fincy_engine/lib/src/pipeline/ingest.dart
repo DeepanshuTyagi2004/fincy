@@ -192,6 +192,10 @@ Future<IngestResult> _ingest(
         return IngestResult.nonFinancial;
       case NonFinancial(:final kind):
         await db.countNonFinancial(kind.name);
+        final messageId = source.externalId;
+        if (source.channel == Channel.email && messageId != null) {
+          await db.markEmailSeen(messageId);
+        }
         return IngestResult.nonFinancial;
       case Parsed(:final facts, :final stamp, :final companion):
         var eventId = await insertNew(
