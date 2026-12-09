@@ -73,7 +73,7 @@ class ContentResolverInboxSource(private val resolver: ContentResolver) : InboxS
             null,
             null,
             sortOrder(false),
-        ) ?: return null
+        ) ?: throw IllegalStateException("inbox-unavailable") // not "empty": a failed query must not read as nothing new
         return cursor.use {
             if (it.moveToFirst()) {
                 InboxTopRow(

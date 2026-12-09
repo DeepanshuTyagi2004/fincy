@@ -31,6 +31,9 @@ class MainActivity : FlutterFragmentActivity() {
     private var watcher: InboxWatcher? = null
     private var sink: LiveSink? = null
 
+    // Main thread only. A signal posted just before onPause is dropped.
+    private var live = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (ScanLaunch.captureOnCreate(savedInstanceState)) captureLaunch(intent)
@@ -50,6 +53,9 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // A second engine setup replaces the watcher and sink: release the old ones.
+        sink?.let { LiveSignals.detach(it) }
+        watcher?.unregister()
         val gate = IngestGate()
         val reader = InboxReader(ContentResolverInboxSource(contentResolver), gate)
         FincyHostApi.setUp(
@@ -63,11 +69,11 @@ class MainActivity : FlutterFragmentActivity() {
         // are ignored: a signal is a hint, the next catch-up covers a miss.
         sink = object : LiveSink {
             override fun inboxChanged() {
-                main.post { events.inboxChanged {} }
+                main.post { if (live) events.inboxChanged {} }
             }
 
             override fun notificationQueued() {
-                main.post { events.notificationQueued {} }
+                main.post { if (live) events.notificationQueued {} }
             }
         }
         watcher = InboxWatcher(
@@ -80,11 +86,13 @@ class MainActivity : FlutterFragmentActivity() {
     // Live only while the app is in the foreground: no receiver, no background work.
     override fun onResume() {
         super.onResume()
+        live = true
         watcher?.register()
         sink?.let { LiveSignals.attach(it) }
     }
 
     override fun onPause() {
+        live = false
         sink?.let { LiveSignals.detach(it) }
         watcher?.unregister()
         super.onPause()
