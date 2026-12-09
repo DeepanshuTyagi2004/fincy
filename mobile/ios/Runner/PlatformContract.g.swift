@@ -604,6 +604,13 @@ protocol FincyHostApi {
   /// within 1 s of [receivedAtMillis] (Android reuses ids, #59). Display only.
   /// iOS: not found.
   func readSmsBody(inboxId: Int64, receivedAtMillis: Int64) throws -> SmsBodyMsg
+  /// Fallback for [readSmsBody] when the stored id is missing or stale: the
+  /// inbox message received within [windowMs] of [receivedAtMillis] from
+  /// sender [address] (prefix and suffix such as `VM-` and `-S` ignored, case
+  /// ignored) that mentions [amountText]; the nearest in time wins. A null
+  /// [address] or [amountText] drops that filter. Display only: the text is
+  /// never stored (#6, #102). iOS: not found.
+  func findSmsBody(address: String?, receivedAtMillis: Int64, windowMs: Int64, amountText: String?) throws -> SmsBodyMsg
   /// The UPI apps that can open `upi://pay`, sorted by label. Android only;
   /// iOS cannot list apps and answers an empty list.
   func listUpiApps() throws -> [UpiAppMsg]
@@ -773,6 +780,32 @@ class FincyHostApiSetup {
       }
     } else {
       readSmsBodyChannel.setMessageHandler(nil)
+    }
+    /// Fallback for [readSmsBody] when the stored id is missing or stale: the
+    /// inbox message received within [windowMs] of [receivedAtMillis] from
+    /// sender [address] (prefix and suffix such as `VM-` and `-S` ignored, case
+    /// ignored) that mentions [amountText]; the nearest in time wins. A null
+    /// [address] or [amountText] drops that filter. Display only: the text is
+    /// never stored (#6, #102). iOS: not found.
+    let findSmsBodyChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.findSmsBody\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.findSmsBody\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      findSmsBodyChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let addressArg: String? = nilOrValue(args[0])
+        let receivedAtMillisArg = args[1] as! Int64
+        let windowMsArg = args[2] as! Int64
+        let amountTextArg: String? = nilOrValue(args[3])
+        do {
+          let result = try api.findSmsBody(address: addressArg, receivedAtMillis: receivedAtMillisArg, windowMs: windowMsArg, amountText: amountTextArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      findSmsBodyChannel.setMessageHandler(nil)
     }
     /// The UPI apps that can open `upi://pay`, sorted by label. Android only;
     /// iOS cannot list apps and answers an empty list.

@@ -31,6 +31,46 @@ void main() {
     expect(first.body.length, host.inbox.last.body.length);
   });
 
+  test(
+    'findSmsBody passes sender, time, window and amount to the host',
+    () async {
+      host.foundBody = SmsBodyMsg(
+        body: 'Rs.250 debited',
+        sender: 'VM-SBIINB',
+        found: true,
+      );
+      final msg = await bridge.findSmsBody(
+        address: 'SBIINB',
+        receivedAt: DateTime.utc(2026, 12, 9),
+        amountText: '250.00',
+      );
+      expect(
+        [msg.found, msg.body, msg.sender],
+        [true, 'Rs.250 debited', 'VM-SBIINB'],
+      );
+      expect(host.findArgs, [
+        'SBIINB',
+        DateTime.utc(2026, 12, 9).millisecondsSinceEpoch,
+        120000,
+        '250.00',
+      ]);
+    },
+  );
+
+  test('findSmsBody honours a custom window and answers not found', () async {
+    final msg = await bridge.findSmsBody(
+      receivedAt: DateTime.utc(2026, 12, 9),
+      window: const Duration(seconds: 30),
+    );
+    expect(msg.found, isFalse);
+    expect(host.findArgs, [
+      null,
+      DateTime.utc(2026, 12, 9).millisecondsSinceEpoch,
+      30000,
+      null,
+    ]);
+  });
+
   test('pageAfter reads newer rows, oldest first', () async {
     final page = await bridge.pageAfter(30, 10);
     expect(page.admitted.map((m) => m.inboxId), [40, 50]);

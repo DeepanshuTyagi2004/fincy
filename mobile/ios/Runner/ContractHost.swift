@@ -57,6 +57,10 @@ final class ContractHost: FincyHostApi {
     SmsBodyMsg(body: nil, sender: nil, found: false)
   }
 
+  func findSmsBody(address: String?, receivedAtMillis: Int64, windowMs: Int64, amountText: String?) throws -> SmsBodyMsg {
+    SmsBodyMsg(body: nil, sender: nil, found: false)
+  }
+
   func inboxPageBefore(beforeId: Int64?, limit: Int64) throws -> InboxPageMsg { emptyPage() }
 
   func inboxPageAfter(afterId: Int64, limit: Int64) throws -> InboxPageMsg { emptyPage() }

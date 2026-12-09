@@ -92,6 +92,15 @@ class ContractHost(
         return if (sms == null) SmsBodyMsg(found = false) else SmsBodyMsg(body = sms.body, sender = sms.sender, found = true)
     }
 
+    override fun findSmsBody(address: String?, receivedAtMillis: Long, windowMs: Long, amountText: String?): SmsBodyMsg {
+        val sms = try {
+            reader.find(address, receivedAtMillis, windowMs, amountText)
+        } catch (e: SecurityException) {
+            null
+        }
+        return if (sms == null) SmsBodyMsg(found = false) else SmsBodyMsg(body = sms.body, sender = sms.sender, found = true)
+    }
+
     private fun read(page: () -> InboxPage): InboxPageMsg {
         // Without a policy the gate admits nothing but the page still reports
         // real ids, so Dart would move its cursor past unread messages for good.

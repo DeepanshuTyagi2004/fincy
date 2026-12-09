@@ -11,6 +11,12 @@ interface InboxSource {
      * `_id` order, at most [limit].
      */
     fun query(beforeId: Long?, afterId: Long?, ascending: Boolean, limit: Int): InboxRows
+
+    /**
+     * Rows with `date` between [fromMillis] and [toMillis] inclusive, nearest
+     * [aroundMillis] first when the provider can sort, at most [limit].
+     */
+    fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows
 }
 
 /** A forward-only cursor over inbox rows. */

@@ -18,6 +18,12 @@ private class FakeSource(private val rows: List<Row>) : InboxSource {
     var opened = 0
     var closed = 0
 
+    override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows {
+        opened++
+        val inWindow = rows.filter { it.date in fromMillis..toMillis }
+        return rowsOf(inWindow.sortedBy { Math.abs(it.date - aroundMillis) }.take(limit))
+    }
+
     override fun query(beforeId: Long?, afterId: Long?, ascending: Boolean, limit: Int): InboxRows {
         opened++
         val matching = rows
@@ -25,6 +31,10 @@ private class FakeSource(private val rows: List<Row>) : InboxSource {
             .filter { afterId == null || it.id > afterId }
             .sortedBy { if (ascending) it.id else -it.id }
             .take(limit)
+        return rowsOf(matching)
+    }
+
+    private fun rowsOf(matching: List<Row>): InboxRows {
         return object : InboxRows {
             private var i = -1
             private lateinit var current: Row
@@ -160,6 +170,9 @@ class InboxReaderTest {
                     override fun body(): String = throw IllegalStateException("boom")
                 }
             }
+
+            override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
+                throw UnsupportedOperationException()
         }
         try {
             InboxReader(failing, gate()).pageBefore(null, 5)
@@ -174,6 +187,9 @@ class InboxReaderTest {
         val greedy = object : InboxSource {
             override fun query(beforeId: Long?, afterId: Long?, ascending: Boolean, limit: Int) =
                 FakeSource(rows).query(beforeId, afterId, ascending, rows.size)
+
+            override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
+                throw UnsupportedOperationException()
         }
         assertEquals(2, InboxReader(greedy, gate()).pageBefore(null, 2).scanned)
     }
@@ -198,6 +214,9 @@ class InboxReaderTest {
                     override fun date() = 0L
                     override fun close() = Unit
                 }
+
+            override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
+                query(null, null, true, limit)
         }
         assertEquals(3, InboxReader(endless, gate()).pageBefore(null, 3).scanned)
         assertEquals(3, moves)
@@ -229,6 +248,9 @@ class InboxReaderTest {
         val sloppy = object : InboxSource {
             override fun query(beforeId: Long?, afterId: Long?, ascending: Boolean, limit: Int) =
                 FakeSource(rows).query(null, null, true, 6)
+
+            override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
+                throw UnsupportedOperationException()
         }
         assertEquals(debit, InboxReader(sloppy, gate()).original(4, 4000)!!.body)
     }
@@ -252,5 +274,116 @@ class InboxReaderTest {
         assertEquals(1, InboxReader.clampLimit(0))
         assertEquals(25, InboxReader.clampLimit(25))
         assertEquals(InboxReader.MAX_PAGE_SIZE, InboxReader.clampLimit(Long.MAX_VALUE))
+    }
+
+    // find: dates in ms. Rows 10, 11 and 14 are Rs 1,000 debits from HDFCBK.
+    private val findRows = listOf(
+        Row(10, "VM-HDFCBK-S", "Rs.1,000.00 debited from a/c XX1", 100_000),
+        Row(11, "AD-HDFCBK", "INR 1000 spent on card", 100_500),
+        Row(12, "AX-ICICIB", "Rs.1,000.00 debited", 100_100),
+        Row(13, "AD-HDFCBK", "Rs.21,000.00 debited", 100_050),
+        Row(14, "AD-HDFCBK", "Rs.1,000.00 debited", 500_000),
+    )
+
+    private fun find(
+        address: String?,
+        at: Long,
+        window: Long,
+        amount: String?,
+        source: FakeSource = FakeSource(findRows),
+    ) = InboxReader(source, gate()).find(address, at, window, amount)
+
+    @Test
+    fun `find matches by window, sender and amount`() {
+        val sms = find("HDFCBK", 100_000, 120_000, "1,000.00")!!
+        assertEquals("VM-HDFCBK-S", sms.sender)
+        assertEquals("Rs.1,000.00 debited from a/c XX1", sms.body)
+    }
+
+    @Test
+    fun `find normalises sender prefixes and suffixes in either direction`() {
+        for (wanted in listOf("hdfcbk", "VM-HDFCBK", "AD-HDFCBK-T", "HDFCBK-S", "  jd-hdfcbk ")) {
+            assertEquals(wanted, "VM-HDFCBK-S", find(wanted, 100_000, 1000, null)!!.sender)
+        }
+        assertNull(find("SBIINB", 100_000, 1000, null))
+        assertEquals("HDFCBK", InboxReader.senderCode("vm-hdfcbk-s"))
+        assertEquals("HDFCBK", InboxReader.senderCode("HDFCBK"))
+    }
+
+    @Test
+    fun `find takes the nearest in time among matches`() {
+        assertEquals("AD-HDFCBK", find("HDFCBK", 100_480, 120_000, "1000")!!.sender)
+        assertEquals("VM-HDFCBK-S", find("HDFCBK", 100_100, 120_000, "1000")!!.sender)
+        assertEquals("AX-ICICIB", find(null, 100_100, 120_000, null)!!.sender)
+    }
+
+    @Test
+    fun `find matches the amount in every common format and never a longer number`() {
+        for (text in listOf("1,000", "1000", "1,000.00", "Rs.1000", "INR 1,000.00", "\u20B91,000", "1000.0")) {
+            assertEquals(text, "VM-HDFCBK-S", find("HDFCBK", 100_000, 1000, text)!!.sender)
+        }
+        // "21,000.00" is not "1,000".
+        assertNull(find("HDFCBK", 100_050, 10, "1,000"))
+        assertEquals("AD-HDFCBK", find("HDFCBK", 100_500, 10, "1000")!!.sender)
+        assertNull(find("HDFCBK", 100_000, 1000, "999"))
+        assertTrue(InboxReader.bodyHasAmount("Rs 1,00,000.50.", java.math.BigDecimal("100000.50")))
+    }
+
+    @Test
+    fun `find ignores a blank sender and an unparsable amount`() {
+        assertEquals("VM-HDFCBK-S", find("", 100_000, 1000, "no digits")!!.sender)
+        assertEquals("VM-HDFCBK-S", find(null, 100_000, 1000, null)!!.sender)
+        assertNull(InboxReader.parseAmount(null))
+        assertNull(InboxReader.parseAmount("abc"))
+    }
+
+    @Test
+    fun `find returns null when nothing is in the window or nothing matches`() {
+        assertNull(find("HDFCBK", 300_000, 1000, null))
+        assertNull(find("SBIINB", 100_000, 120_000, null))
+        assertNull(find("HDFCBK", 100_000, 0, "5"))
+        assertNull(InboxReader(FakeSource(emptyList()), gate()).find("HDFCBK", 1, 1000, null))
+    }
+
+    @Test
+    fun `find skips a row dated outside the window that a provider returns anyway`() {
+        val sloppy = object : InboxSource {
+            override fun query(beforeId: Long?, afterId: Long?, ascending: Boolean, limit: Int): InboxRows =
+                throw UnsupportedOperationException()
+
+            override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int) =
+                FakeSource(findRows).query(null, null, true, 10)
+        }
+        assertNull(InboxReader(sloppy, gate()).find("HDFCBK", 300_000, 1000, "1000"))
+        assertEquals("AD-HDFCBK", InboxReader(sloppy, gate()).find("HDFCBK", 500_000, 1000, "1000")!!.sender)
+    }
+
+    @Test
+    fun `find caps the window at ten minutes, closes the cursor and propagates a denial`() {
+        val source = FakeSource(findRows)
+        // Row 14 is 700 s away: a 100 minute ask is capped to 10 minutes.
+        assertNull(find("HDFCBK", 1_200_000, 6_000_000, "1000", source))
+        assertEquals("AD-HDFCBK", find("HDFCBK", 1_100_000, 6_000_000, "1000", source)!!.sender)
+        assertEquals(source.opened, source.closed)
+        val denied = object : InboxSource {
+            override fun query(beforeId: Long?, afterId: Long?, ascending: Boolean, limit: Int): InboxRows =
+                throw SecurityException("denied")
+
+            override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
+                throw SecurityException("denied")
+        }
+        try {
+            InboxReader(denied, gate()).find("HDFCBK", 1, 1000, null)
+            org.junit.Assert.fail("expected SecurityException")
+        } catch (e: SecurityException) {
+            // ContractHost maps this to not found.
+        }
+    }
+
+    @Test
+    fun `find reads a body only after the sender matched`() {
+        val source = FakeSource(findRows)
+        find("ICICIB", 100_000, 1000, null, source)
+        assertEquals(setOf(12L), source.bodiesRead.toSet())
     }
 }

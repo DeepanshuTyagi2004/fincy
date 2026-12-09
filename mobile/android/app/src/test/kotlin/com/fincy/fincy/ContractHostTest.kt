@@ -33,6 +33,9 @@ class ContractHostTest {
                 override fun date() = 1000L
                 override fun close() {}
             }
+
+        override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
+            query(null, null, true, limit)
     }
 
     private val permissions = object : SmsPermissionPort {
@@ -92,9 +95,34 @@ class ContractHostTest {
         val denied = object : InboxSource {
             override fun query(beforeId: Long?, afterId: Long?, ascending: Boolean, limit: Int): InboxRows =
                 throw SecurityException("denied")
+
+            override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
+                throw SecurityException("denied")
         }
         val host = ContractHost(IngestGate(), InboxReader(denied, IngestGate()), permissions, upi, route)
         assertEquals(false, host.readSmsBody(1, 1000).found)
+    }
+
+    @Test
+    fun `findSmsBody finds by sender and window, else reports not found`() {
+        val host = host()
+        val found = host.findSmsBody("HDFCBK", 1500, 2000, "250")
+        assertEquals(true, found.found)
+        assertEquals("AD-HDFCBK", found.sender)
+        assertEquals(false, host.findSmsBody("SBIINB", 1500, 2000, null).found)
+    }
+
+    @Test
+    fun `findSmsBody without the SMS permission is not found`() {
+        val denied = object : InboxSource {
+            override fun query(beforeId: Long?, afterId: Long?, ascending: Boolean, limit: Int): InboxRows =
+                throw SecurityException("denied")
+
+            override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
+                throw SecurityException("denied")
+        }
+        val host = ContractHost(IngestGate(), InboxReader(denied, IngestGate()), permissions, upi, route)
+        assertEquals(false, host.findSmsBody("HDFCBK", 1000, 2000, null).found)
     }
 
     @Test
