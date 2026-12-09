@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/theme/swipe_tokens.dart';
 import 'package:fincy/widgets/swipe_deck.dart';
 import 'package:flutter/material.dart';
@@ -38,6 +39,9 @@ Widget _deck(
   String Function(String)? rightSub,
   String Function(String)? leftSub,
   IconData? rightIcon,
+  String Function(String)? rightLabelOf,
+  IconData Function(String)? rightIconOf,
+  SwipeTone rightTone = SwipeTone.linked,
 }) {
   return Scaffold(
     body: SwipeDeck<String>(
@@ -57,6 +61,9 @@ Widget _deck(
       rightSubLabel: rightSub,
       leftSubLabel: leftSub,
       rightIcon: rightIcon,
+      rightLabelOf: rightLabelOf,
+      rightIconOf: rightIconOf,
+      rightTone: rightTone,
     ),
   );
 }
@@ -280,6 +287,77 @@ void main() {
     await pumpFincy(tester, _deck(h));
     expect(find.byIcon(Icons.link_rounded), findsOneWidget);
     expect(find.textContaining('sub-'), findsNothing);
+  });
+
+  testWidgets('per-item right label and icon show in the preview', (
+    tester,
+  ) async {
+    final h = _Harness();
+    await pumpFincy(
+      tester,
+      _deck(
+        h,
+        rightLabelOf: (i) => 'Cat $i',
+        rightIconOf: (i) => i == 'A' ? Icons.star : Icons.home,
+      ),
+    );
+    expect(find.text('Cat A'), findsOneWidget);
+    expect(find.text('Club'), findsNothing);
+    expect(find.byIcon(Icons.star), findsOneWidget);
+    await _dragBy(tester, 250);
+    expect(find.text('Cat B'), findsOneWidget);
+    expect(find.byIcon(Icons.home), findsOneWidget);
+  });
+
+  testWidgets('accent tone colours the right ring with the accent', (
+    tester,
+  ) async {
+    final h = _Harness();
+    await pumpFincy(tester, _deck(h, rightTone: SwipeTone.accent));
+    final colors = tester.element(find.text('A')).fincyColors;
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.link_rounded)).color,
+      colors.accent,
+    );
+    await pumpFincy(tester, _deck(h));
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.link_rounded)).color,
+      colors.txn.linked,
+    );
+  });
+
+  testWidgets('canSwipe false keeps the card still and shows the hint', (
+    tester,
+  ) async {
+    final h = _Harness();
+    await pumpFincy(
+      tester,
+      _deck(
+        h,
+        canSwipe: (i, d) => false,
+        blockedHint: (i, d) => 'Flipped',
+        rightLabelOf: (i) => 'Cat $i',
+      ),
+    );
+    await _dragBy(tester, 250);
+    expect(h.swiped, isEmpty);
+    expect(find.text('A'), findsOneWidget);
+    expect(find.text('Flipped'), findsOneWidget);
+    await tester.pump(SwipeTokens.hintHold);
+  });
+
+  testWidgets('semantics action uses the per-item label', (tester) async {
+    final h = _Harness();
+    final handle = tester.ensureSemantics();
+    await pumpFincy(tester, _deck(h, rightLabelOf: (i) => 'Cat $i'));
+    final data = tester.getSemantics(find.text('A')).getSemanticsData();
+    expect(
+      data.customSemanticsActionIds!
+          .map(CustomSemanticsAction.getAction)
+          .map((a) => a!.label),
+      contains('Cat A'),
+    );
+    handle.dispose();
   });
 
   testWidgets('rotation follows the drag direction', (tester) async {

@@ -54,6 +54,10 @@ abstract final class SwipeTokens {
   static const double edgeWidth = 70;
   static const double edgeAccentAlpha = .45;
   static const double edgeSilverAlpha = .12;
+
+  /// A little way in from the edge when the right tone is the accent.
+  static const double edgeAccentMidAlpha = .12;
+
   static const double edgeGreyAlpha = .35;
   static const double edgeGreyMidAlpha = .08;
   static const double edgeMidStop = .35;
