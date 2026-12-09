@@ -4,7 +4,10 @@ import 'dart:convert';
 import 'package:fincy/app/app.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/catch_up.dart';
+import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/gmail/gmail_state.dart';
+import 'package:fincy/app/gmail/gmail_sync.dart';
+import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/notification_ingest.dart';
 import 'package:fincy/app/providers.dart';
@@ -97,7 +100,187 @@ Future<_Rig> _open(
   return rig;
 }
 
+class _FakeImport extends ImportController {
+  final calls = <String>[];
+  Completer<void>? hold;
+
+  @override
+  Future<void> start() async => calls.add('start');
+
+  @override
+  Future<void> rereadAll() async {
+    calls.add('reread');
+    await hold?.future;
+  }
+}
+
+class _FakeAccess extends NotificationAccess {
+  int syncs = 0;
+
+  @override
+  Future<void> sync() async => syncs++;
+}
+
+class _FakeGmail extends GmailSync {
+  _FakeGmail(super.ref);
+
+  final calls = <String>[];
+
+  @override
+  Future<void> rescan() async => calls.add('rescan');
+
+  @override
+  Future<void> catchUpInBackground() async => calls.add('catchUp');
+}
+
+class _FailingKeys implements KeyStore {
+  @override
+  Future<List<int>?> read(String name) async => null;
+
+  @override
+  Future<void> write(String name, List<int> value) =>
+      Future.error(StateError('no storage'));
+}
+
 void main() {
+  group('hardRefresh', () {
+    late _FakeImport import;
+    late _FakeAccess access;
+    late _FakeGmail gmail;
+    late MemoryKeyStore keys;
+    late DateTime now;
+    late StreamController<bool> settled;
+
+    ProviderContainer open({AuthState auth = const Ready(), KeyStore? store}) {
+      import = _FakeImport();
+      access = _FakeAccess();
+      keys = MemoryKeyStore();
+      now = _start;
+      settled = StreamController<bool>();
+      addTearDown(() => unawaited(settled.close()));
+      final c = ProviderContainer(
+        overrides: [
+          initialAuthStateProvider.overrideWithValue(auth),
+          importControllerProvider.overrideWith(() => import),
+          notificationAccessProvider.overrideWith(() => access),
+          gmailSyncProvider.overrideWith(_FakeGmail.new),
+          keyStoreProvider.overrideWithValue(store ?? keys),
+          clockSourceProvider.overrideWithValue(() => now),
+          settledProvider.overrideWith((ref) => settled.stream),
+        ],
+      );
+      addTearDown(c.dispose);
+      gmail = c.read(gmailSyncProvider) as _FakeGmail;
+      return c;
+    }
+
+    Future<void> flush() => Future<void>.delayed(Duration.zero);
+
+    test('not allowed while signed out', () async {
+      final c = open(auth: const SignedOut());
+      expect(
+        await c.read(catchUpProvider).hardRefresh(),
+        HardRefreshResult.notAllowed,
+      );
+      expect(import.calls, isEmpty);
+      expect(access.syncs, 0);
+    });
+
+    test('started runs every read and ends once settled', () async {
+      final c = open();
+      settled.add(true);
+      final result = await c.read(catchUpProvider).hardRefresh();
+      expect(result, HardRefreshResult.started);
+      expect(import.calls, ['reread']);
+      expect(access.syncs, 1);
+      expect(gmail.calls, ['rescan']);
+      expect(keys.values, contains('catch_up_last_full'));
+      expect(keys.values, contains('catch_up_last_run'));
+    });
+
+    test('Gmail is read only for a Ready user', () async {
+      final c = open(auth: const Onboarding(OnboardingStep.name));
+      settled.add(true);
+      await c.read(catchUpProvider).hardRefresh();
+      expect(import.calls, ['reread']);
+      expect(gmail.calls, isEmpty);
+    });
+
+    test('waits for the reads and for settled', () async {
+      final c = open();
+      import.hold = Completer<void>();
+      var ended = false;
+      unawaited(
+        c.read(catchUpProvider).hardRefresh().then((_) => ended = true),
+      );
+      await flush();
+      expect(ended, isFalse);
+      import.hold!.complete();
+      await flush();
+      expect(ended, isFalse, reason: 'not settled yet');
+      settled.add(true);
+      await flush();
+      expect(ended, isTrue);
+    });
+
+    test(
+      'a read that never settles ends at the cap',
+      () async {
+        final c = open();
+        final done = c.read(catchUpProvider).hardRefresh();
+        expect(await done, HardRefreshResult.started);
+      },
+      timeout: const Timeout(Duration(seconds: 30)),
+    );
+
+    test('inside 10 minutes it pulls; after, it starts again', () async {
+      final c = open();
+      settled.add(true);
+      final catchUp = c.read(catchUpProvider);
+      await catchUp.hardRefresh();
+      import.calls.clear();
+
+      now = _start.add(hardRefreshEvery - const Duration(seconds: 1));
+      expect(await catchUp.hardRefresh(), HardRefreshResult.tooSoon);
+      expect(import.calls, ['start'], reason: 'a pull, not a full read');
+      expect(gmail.calls, ['rescan', 'catchUp']);
+
+      now = _start.add(hardRefreshEvery);
+      expect(await catchUp.hardRefresh(), HardRefreshResult.started);
+      expect(import.calls, ['start', 'reread']);
+    });
+
+    test('a clock that went back counts as long ago', () async {
+      final c = open();
+      settled.add(true);
+      final catchUp = c.read(catchUpProvider);
+      await catchUp.hardRefresh();
+      now = _start.subtract(const Duration(minutes: 5));
+      expect(await catchUp.hardRefresh(), HardRefreshResult.started);
+    });
+
+    test('a time that cannot be stored does not stop the reads', () async {
+      final c = open(store: _FailingKeys());
+      settled.add(true);
+      expect(
+        await c.read(catchUpProvider).hardRefresh(),
+        HardRefreshResult.started,
+      );
+      expect(import.calls, ['reread']);
+    });
+
+    test('one at a time: a second call joins the first', () async {
+      final c = open();
+      settled.add(true);
+      final catchUp = c.read(catchUpProvider);
+      final a = catchUp.hardRefresh();
+      final b = catchUp.hardRefresh();
+      expect(identical(a, b), isTrue);
+      await a;
+      expect(import.calls, ['reread']);
+    });
+  });
+
   group('debounce', () {
     shellTest('a resume at 5 minutes reads nothing, at 16 minutes reads', (
       tester,
