@@ -3957,6 +3957,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String calendarWeekSpan(String start, String end) {
+    return '$start–$end';
+  }
+
+  @override
+  String calendarBusiestDate(String weekday, String day, String month) {
+    return '$weekday $day $month';
+  }
+
+  @override
+  String calendarBusiestDay(String date, String amount) {
+    return 'Busiest day: $date · $amount';
+  }
+
+  @override
+  String calendarBusiestDayMasked(String date) {
+    return 'Busiest day: $date';
+  }
+
+  @override
+  String calendarCardLabelBusiest(
+    String month,
+    String amount,
+    String date,
+    String peak,
+  ) {
+    return '$month, $amount spent. Busiest day $date, $peak. Opens the calendar';
+  }
+
+  @override
   String get calendarPrevMonth => 'Previous month';
 
   @override
@@ -4191,6 +4221,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkedUnclub => 'Unclub';
+
+  @override
+  String linkedDeckEyebrow(String range) {
+    return 'Linked? · $range';
+  }
+
+  @override
+  String linkedDeckNetOf(int count) {
+    return 'net of $count';
+  }
+
+  @override
+  String linkedDeckSemantics(String payee, int count, String net) {
+    return '$payee, $count payments that look like one, net $net. Opens the group.';
+  }
+
+  @override
+  String linkedMiniEyebrow(String range, int count) {
+    return '$range · $count';
+  }
+
+  @override
+  String get linkedNetCaption => 'net';
+
+  @override
+  String get linkedSectionTitle => 'Linked payments?';
+
+  @override
+  String linkedSeeAll(int count) {
+    return 'See all $count';
+  }
 
   @override
   String linkedMore(int count) {

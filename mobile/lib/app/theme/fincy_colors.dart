@@ -310,7 +310,7 @@ class TxnColors {
     transfer: Color(0xFF9AA8FF),
     cardBill: Color(0xFFF2B866),
     check: Color(0xFFFF9F6B),
-    linked: Color(0xFFFF6FB5),
+    linked: Color(0xFFC9C9CF),
     neutralTiles: [
       Color(0xFF26262B),
       Color(0xFF1F2A2A),
@@ -327,7 +327,7 @@ class TxnColors {
     transfer: Color(0xFF4350BC),
     cardBill: Color(0xFF7F5200),
     check: Color(0xFFA8420C),
-    linked: Color(0xFFB92A72),
+    linked: Color(0xFF5F5F68),
     neutralTiles: [
       Color(0xFFE4E4E0),
       Color(0xFFDDE8E5),

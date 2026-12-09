@@ -103,6 +103,14 @@ Scan to pay is switched off (#92, #94). Check the items below only if you turn i
 - [ ] Loading, empty, error, content and permission-missing states exist.
 - [ ] Money uses the shared formatter (Indian grouping) and is never shown by colour alone. User-facing text comes from localisation files.
 
+## Consistency across screens (owner rule, 2026-12-09)
+Check this in every final review, not only for the screens a change touches.
+- [ ] One concept, one source. Wherever the same thing appears on two screens (a preview and its "View all", a tile and the page it opens, Home and Insights), both read the same provider or list. A preview shows the first N of that list; it never filters or adds items on its own. Counts on one screen match the list on the screen it opens.
+- [ ] One concept, one look. The same kind of item (a habit, a pattern, a linked group, a transaction, a merchant) uses the same card or row widget everywhere it appears.
+- [ ] Totals agree. Spend, income and counts for the same period match across Home, the calendar, Insights, the category and merchant views, and exports. Linked, clubbed, transfer and excluded rows are treated the same way everywhere.
+- [ ] A tap opens what it shows. A row or tile that names a filter ("Blinkit · 2 payments", a category, a day) opens a list with exactly that filter and count.
+- [ ] One colour, one meaning. Words, badges and colours keep the same meaning on every screen. A count badge is never a bare number on one screen and a dot on another.
+
 ## Tests
 - [ ] Tests are feature-level unit or integration tests, not bloated, and need no emulator or device (`CODING_RULES.md` §4). Coverage stays at 100%.
 - [ ] Unit tests cover parsing, classification and reconciliation changes.

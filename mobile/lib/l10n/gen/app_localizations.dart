@@ -6530,6 +6530,41 @@ abstract class AppLocalizations {
   /// **'{month}. Opens the calendar'**
   String calendarCardLabelMasked(String month);
 
+  /// Date span of a week row on the Home month card, such as 7–13 (en dash).
+  ///
+  /// In en, this message translates to:
+  /// **'{start}–{end}'**
+  String calendarWeekSpan(String start, String end);
+
+  /// Short date of the busiest day, such as Fri 4 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekday} {day} {month}'**
+  String calendarBusiestDate(String weekday, String day, String month);
+
+  /// Pill under the Home month card grid: the day with the most spending and what was spent.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest day: {date} · {amount}'**
+  String calendarBusiestDay(String date, String amount);
+
+  /// Busiest-day pill while amounts are hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest day: {date}'**
+  String calendarBusiestDayMasked(String date);
+
+  /// Screen reader label of the Home month card: the month, what was spent, the busiest day and its amount, and what a tap does.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}, {amount} spent. Busiest day {date}, {peak}. Opens the calendar'**
+  String calendarCardLabelBusiest(
+    String month,
+    String amount,
+    String date,
+    String peak,
+  );
+
   /// Tooltip of the button that shows the previous month.
   ///
   /// In en, this message translates to:
@@ -6925,6 +6960,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unclub'**
   String get linkedUnclub;
+
+  /// Small line on a linked-payments deck card: the question and the dates the payments span, such as 3–7 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked? · {range}'**
+  String linkedDeckEyebrow(String range);
+
+  /// Under the net amount on a deck card: how many payments make it.
+  ///
+  /// In en, this message translates to:
+  /// **'net of {count}'**
+  String linkedDeckNetOf(int count);
+
+  /// Screen reader label of a deck card; net is spoken text such as 'Net ₹100 paid'.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee}, {count} payments that look like one, net {net}. Opens the group.'**
+  String linkedDeckSemantics(String payee, int count, String net);
+
+  /// Small line on a small deck card in the Home row: the dates and how many payments.
+  ///
+  /// In en, this message translates to:
+  /// **'{range} · {count}'**
+  String linkedMiniEyebrow(String range, int count);
+
+  /// Small caption under the net amount on a small deck card.
+  ///
+  /// In en, this message translates to:
+  /// **'net'**
+  String get linkedNetCaption;
+
+  /// Heading over the row of linked-payment suggestions on Home and Insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked payments?'**
+  String get linkedSectionTitle;
+
+  /// Link beside the Linked payments? heading that opens the list of every suggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'See all {count}'**
+  String linkedSeeAll(int count);
 
   /// Link under the suggestion card to the rest of the suggestions.
   ///

@@ -20,7 +20,8 @@ import 'pattern_rows.dart';
 /// its facts as a tile. A group with nothing in it is hidden. Free for
 /// everyone (#66).
 ///
-/// On Insights it shows at most [limit] rows in all, questions first, and a
+/// On Insights questions and automatic rows share [limit] rows, questions
+/// first, and habit tiles get their own [habitLimit] (#119), with a
 /// "View all ›" link beside the title (#98, #109); [PatternsSection.all] is
 /// the full list for its own page, where the page bar already holds the title
 /// and there is no link.
@@ -30,8 +31,13 @@ class PatternsSection extends ConsumerWidget {
   /// The full list with no title, for [PatternsPage].
   const PatternsSection.all({super.key}) : limit = null, showTitle = false;
 
-  /// Most pattern rows Insights shows before "View all".
+  /// Most question and automatic rows Insights shows together before
+  /// "View all".
   static const homeLimit = 5;
+
+  /// Most habit tiles Insights shows before "View all", on top of
+  /// [homeLimit] (#119).
+  static const habitLimit = 4;
 
   final int? limit;
   final bool showTitle;
@@ -112,14 +118,14 @@ class _Groups extends StatelessWidget {
       ..sort((a, b) => a.status.index.compareTo(b.status.index));
     final habits = pick({PatternStatus.insight});
     final cap = limit;
-    // Rows left for each group once the ones before it took theirs.
+    // Questions and automatic rows share the cap; habits have their own.
     final shownAsks = cap == null ? asks : asks.take(cap).toList();
     final shownAuto = cap == null
         ? auto
         : auto.take(cap - shownAsks.length).toList();
     final shownHabits = cap == null
         ? habits
-        : habits.take(cap - shownAsks.length - shownAuto.length).toList();
+        : habits.take(PatternsSection.habitLimit).toList();
     final groups = <Widget>[
       if (shownAsks.isNotEmpty)
         _Group(

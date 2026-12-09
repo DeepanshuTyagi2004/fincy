@@ -4972,6 +4972,72 @@
       }
     }
   },
+  "calendarWeekSpan": "{start}–{end}",
+  "@calendarWeekSpan": {
+    "description": "Date span of a week row on the Home month card, such as 7–13 (en dash).",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarBusiestDate": "{weekday} {day} {month}",
+  "@calendarBusiestDate": {
+    "description": "Short date of the busiest day, such as Fri 4 Dec.",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarBusiestDay": "Busiest day: {date} · {amount}",
+  "@calendarBusiestDay": {
+    "description": "Pill under the Home month card grid: the day with the most spending and what was spent.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarBusiestDayMasked": "Busiest day: {date}",
+  "@calendarBusiestDayMasked": {
+    "description": "Busiest-day pill while amounts are hidden.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarCardLabelBusiest": "{month}, {amount} spent. Busiest day {date}, {peak}. Opens the calendar",
+  "@calendarCardLabelBusiest": {
+    "description": "Screen reader label of the Home month card: the month, what was spent, the busiest day and its amount, and what a tap does.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "peak": {
+        "type": "String"
+      }
+    }
+  },
   "calendarPrevMonth": "Previous month",
   "@calendarPrevMonth": {
     "description": "Tooltip of the button that shows the previous month."
@@ -5294,6 +5360,68 @@
   "linkedUnclub": "Unclub",
   "@linkedUnclub": {
     "description": "Button that undoes a club so each payment counts on its own again."
+  },
+  "linkedDeckEyebrow": "Linked? · {range}",
+  "@linkedDeckEyebrow": {
+    "description": "Small line on a linked-payments deck card: the question and the dates the payments span, such as 3–7 Dec.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedDeckNetOf": "net of {count}",
+  "@linkedDeckNetOf": {
+    "description": "Under the net amount on a deck card: how many payments make it.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedDeckSemantics": "{payee}, {count} payments that look like one, net {net}. Opens the group.",
+  "@linkedDeckSemantics": {
+    "description": "Screen reader label of a deck card; net is spoken text such as 'Net ₹100 paid'.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "net": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedMiniEyebrow": "{range} · {count}",
+  "@linkedMiniEyebrow": {
+    "description": "Small line on a small deck card in the Home row: the dates and how many payments.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedNetCaption": "net",
+  "@linkedNetCaption": {
+    "description": "Small caption under the net amount on a small deck card."
+  },
+  "linkedSectionTitle": "Linked payments?",
+  "@linkedSectionTitle": {
+    "description": "Heading over the row of linked-payment suggestions on Home and Insights."
+  },
+  "linkedSeeAll": "See all {count}",
+  "@linkedSeeAll": {
+    "description": "Link beside the Linked payments? heading that opens the list of every suggestion.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "linkedMore": "+{count} more",
   "@linkedMore": {
