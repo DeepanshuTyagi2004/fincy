@@ -5436,6 +5436,125 @@
   "@linkedPaymentsHeader": {
     "description": "Heading above the payments of a linked group."
   },
+  "linkedCaptionReceived": "net received · {count, plural, =1{1 payment} other{{count} payments}} · {range}",
+  "@linkedCaptionReceived": {
+    "description": "Under the net on the group page: more came in than went out, how many payments are ticked and their date range.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedCaptionPaid": "net paid · {count, plural, =1{1 payment} other{{count} payments}} · {range}",
+  "@linkedCaptionPaid": {
+    "description": "Under the net on the group page: more went out than came in, how many payments are ticked and their date range.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedCaptionSettled": "settled · {count, plural, =1{1 payment} other{{count} payments}} · {range}",
+  "@linkedCaptionSettled": {
+    "description": "Under the net on the group page: the ticked payments cancel out, how many and their date range.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedTotalReceived": "Received",
+  "@linkedTotalReceived": {
+    "description": "Group page: label over the total that came in."
+  },
+  "linkedTotalPaid": "Paid",
+  "@linkedTotalPaid": {
+    "description": "Group page: label over the total that went out."
+  },
+  "linkedPaymentsIn": "Payments in this group",
+  "@linkedPaymentsIn": {
+    "description": "Group page: label over the list of payments."
+  },
+  "linkedSelectAll": "Select all",
+  "@linkedSelectAll": {
+    "description": "Group page: ticks every payment."
+  },
+  "linkedDeselectAll": "Deselect all",
+  "@linkedDeselectAll": {
+    "description": "Group page: unticks every payment."
+  },
+  "linkedReceivedFrom": "Received from {name}",
+  "@linkedReceivedFrom": {
+    "description": "Group page: a payment that came in from this person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedPaidTo": "Paid to {name}",
+  "@linkedPaidTo": {
+    "description": "Group page: a payment that went out to this person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedPaymentWhen": "{date} · {time}",
+  "@linkedPaymentWhen": {
+    "description": "Group page: the day, date and time of a payment, such as Fri 4 Dec · 1:00 pm.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedSourceUpi": "UPI",
+  "@linkedSourceUpi": {
+    "description": "Small tag: the payment was a UPI payment."
+  },
+  "linkedSourceSms": "SMS",
+  "@linkedSourceSms": {
+    "description": "Small tag: the payment came from a bank text message."
+  },
+  "linkedSourceEmail": "Email",
+  "@linkedSourceEmail": {
+    "description": "Small tag: the payment came from an email."
+  },
+  "linkedSourceNotification": "Notification",
+  "@linkedSourceNotification": {
+    "description": "Small tag: the payment came from a notification."
+  },
+  "linkedSourceManual": "Manual",
+  "@linkedSourceManual": {
+    "description": "Small tag: the user added the payment by hand."
+  },
+  "linkedClubPayments": "Club {count, plural, =1{1 payment} other{{count} payments}}",
+  "@linkedClubPayments": {
+    "description": "Group page button that clubs the ticked payments.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedPickTwoMore": "Pick 2 or more",
+  "@linkedPickTwoMore": {
+    "description": "Group page button text while fewer than two payments are ticked."
+  },
   "categoryNew": "New category",
   "@categoryNew": {
     "description": "Row that opens the new-category sheet."

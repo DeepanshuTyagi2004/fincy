@@ -4,24 +4,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
-import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
-import '../../widgets/entrance.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
-import '../transaction/transaction_row.dart';
+import '../insights/pattern_rows.dart';
 import 'link_suggestion_card.dart';
+import 'linked_group_widgets.dart';
 import 'linked_providers.dart';
 
-/// One group of linked payments (#105): the person, the net, every payment as
-/// its own row (a tap opens that payment), and the answer to give. A
-/// suggestion offers Club and Keep separate; a clubbed group offers Unclub.
+/// One group of linked payments (#105, #118): the person and the net up top,
+/// the Received and Paid totals, every payment as its own row, and the answer
+/// to give in a sticky bar.
+///
+/// A suggestion: each row toggles as a whole (the checkbox is a 48 dp target
+/// that does the same), so a payment is not opened from here. Unticked rows
+/// dim and strike their amount; the net, totals, caption and the silver
+/// "Club N payments" follow the ticks, and the bar reads "Pick 2 or more"
+/// under two. "Select all" ticks everything; once all are ticked it reads
+/// "Deselect all". A clubbed group has no ticks: a tap on a row opens that
+/// payment, a close button takes it out (down to one unclubs), and the bar
+/// offers Unclub and Add payment. A kept-separate group shows its rows only.
 class LinkedGroupPage extends ConsumerWidget {
   const LinkedGroupPage({super.key, required this.id});
 
@@ -53,7 +61,11 @@ class LinkedGroupPage extends ConsumerWidget {
                       onAction: () => context.go(Routes.home),
                       pinAction: true,
                     )
-                  : _Body(group: g, now: ref.watch(nowProvider)),
+                  : switch (g.members.first.groupStatus) {
+                      GroupStatus.clubbed => _ClubbedBody(group: g),
+                      GroupStatus.suggested => _SuggestedBody(group: g),
+                      null => _SeparateBody(group: g),
+                    },
             ),
           ),
         ],
@@ -62,54 +74,207 @@ class LinkedGroupPage extends ConsumerWidget {
   }
 }
 
-class _Body extends ConsumerWidget {
-  const _Body({required this.group, required this.now});
+/// "Received from Ravi" or "Paid to Ravi".
+String _title(AppLocalizations l10n, LedgerEntry m, String name) =>
+    m.direction == Direction.credit
+    ? l10n.linkedReceivedFrom(name)
+    : l10n.linkedPaidTo(name);
+
+/// The hero and the totals of [included], the payments that count.
+class _Summary extends StatelessWidget {
+  const _Summary({required this.group, required this.included});
 
   final LinkSuggestion group;
-  final DateTime now;
+  final List<LedgerEntry> included;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    final status = group.members.first.groupStatus;
-    final card = switch (status) {
-      GroupStatus.clubbed => _ClubbedCard(group: group, now: now),
-      null => _SeparateCard(group: group, now: now),
-      // A suggestion is the same card as on Home: tick, then Club.
-      GroupStatus.suggested => LinkSuggestionCard(
-        suggestion: group,
-        onClub: (ids) => answerLink(
-          context,
-          ref,
-          (e) => e.clubGroup(group.id, memberTxnIds: ids),
+    final (net, direction) = linkNet(included);
+    final (received, paid) = linkTotals(included);
+    final count = included.length;
+    final range = linkedDateRange(group.members, l10n.localeName);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LinkedHero(
+          counterparty: group.counterparty,
+          net: net,
+          direction: direction,
+          caption: switch (direction) {
+            Direction.credit => l10n.linkedCaptionReceived(count, range),
+            Direction.debit => l10n.linkedCaptionPaid(count, range),
+            Direction.unknown => l10n.linkedCaptionSettled(count, range),
+          },
         ),
-        onKeepSeparate: () =>
-            answerLink(context, ref, (e) => e.keepSeparate(group.id)),
+        const SizedBox(height: Space.s8),
+        LinkedTotals(received: received, paid: paid),
+        const SizedBox(height: Space.s16),
+      ],
+    );
+  }
+}
+
+/// The scrolling page over the sticky [bar], if any.
+class _Layout extends StatelessWidget {
+  const _Layout({required this.content, this.bar});
+
+  final List<Widget> content;
+  final Widget? bar;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Expanded(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            Space.screen,
+            Space.s16,
+            Space.screen,
+            Space.s16,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: content,
+          ),
+        ),
       ),
-    };
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        Space.screen,
-        Space.s16,
-        Space.screen,
-        FincyContentInset.of(context) + Space.s16,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Entrance(index: 0, child: card),
-          if (status != null) ...[
-            const SizedBox(height: Space.s12),
-            Text(
-              status == GroupStatus.clubbed
-                  ? l10n.linkedClubbedNote
-                  : l10n.linkedSuggestedNote,
-              textAlign: TextAlign.center,
-              style: text.bodySmall!.copyWith(color: context.fincyColors.text2),
+      ?bar,
+    ],
+  );
+}
+
+class _Note extends StatelessWidget {
+  const _Note(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.s12),
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: Theme.of(
+        context,
+      ).textTheme.bodySmall!.copyWith(color: context.fincyColors.text2),
+    ),
+  );
+}
+
+Widget _gap(Widget row) => Padding(
+  padding: const EdgeInsets.only(bottom: Space.s8),
+  child: row,
+);
+
+void _open(BuildContext context, LedgerEntry m) =>
+    context.push(Routes.txn(m.id));
+
+/// A suggestion: tick the payments to club, then Club or Keep separate.
+class _SuggestedBody extends ConsumerStatefulWidget {
+  const _SuggestedBody({required this.group});
+
+  final LinkSuggestion group;
+
+  @override
+  ConsumerState<_SuggestedBody> createState() => _SuggestedBodyState();
+}
+
+class _SuggestedBodyState extends ConsumerState<_SuggestedBody> {
+  late Set<int> _chosen = _allIds();
+
+  Set<int> _allIds() => {for (final m in widget.group.members) m.id};
+
+  @override
+  void didUpdateWidget(_SuggestedBody old) {
+    super.didUpdateWidget(old);
+    final all = _allIds();
+    // A new set of payments (another group, or one that grew) starts ticked.
+    if (all.length != _chosen.length ||
+        !all.containsAll(old.group.members.map((m) => m.id))) {
+      _chosen = all;
+    }
+  }
+
+  void _toggle(int id) => setState(() {
+    _chosen = _chosen.contains(id)
+        ? ({..._chosen}..remove(id))
+        : {..._chosen, id};
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final group = widget.group;
+    final ticked = [
+      for (final m in group.members)
+        if (_chosen.contains(m.id)) m,
+    ];
+    final all = ticked.length == group.members.length;
+    final canClub = ticked.length >= linkMinChosen;
+    return _Layout(
+      content: [
+        _Summary(group: group, included: ticked),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n.linkedPaymentsIn,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall!.copyWith(color: colors.text3),
+              ),
+            ),
+            PatternTapTarget(
+              key: const ValueKey('linked-select-all'),
+              label: all ? l10n.linkedDeselectAll : l10n.linkedSelectAll,
+              onTap: () => setState(() => _chosen = all ? {} : _allIds()),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+                child: Text(
+                  all ? l10n.linkedDeselectAll : l10n.linkedSelectAll,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge!.copyWith(color: colors.text2),
+                ),
+              ),
             ),
           ],
-        ],
+        ),
+        for (final m in group.members)
+          _gap(
+            LinkedPaymentRow(
+              key: ValueKey('link-member-${m.id}'),
+              entry: m,
+              title: _title(l10n, m, group.counterparty),
+              ticked: _chosen.contains(m.id),
+              onTap: () => _toggle(m.id),
+            ),
+          ),
+        _Note(l10n.linkedSuggestedNote),
+      ],
+      bar: LinkedBottomBar(
+        ghost: LinkGhostButton(
+          key: const ValueKey('link-keep'),
+          label: l10n.linkedKeepSeparate,
+          onTap: () =>
+              answerLink(context, ref, (e) => e.keepSeparate(group.id)),
+        ),
+        primary: LinkedSilverButton(
+          key: const ValueKey('link-club'),
+          label: canClub
+              ? l10n.linkedClubPayments(ticked.length)
+              : l10n.linkedPickTwoMore,
+          icon: canClub ? Icons.link_rounded : null,
+          onTap: canClub
+              ? () => answerLink(
+                  context,
+                  ref,
+                  (e) => e.clubGroup(group.id, memberTxnIds: {..._chosen}),
+                )
+              : null,
+        ),
       ),
     );
   }
@@ -117,117 +282,90 @@ class _Body extends ConsumerWidget {
 
 /// A group the user kept separate or unclubbed: its payments, each on its own,
 /// and nothing to answer.
-class _SeparateCard extends StatelessWidget {
-  const _SeparateCard({required this.group, required this.now});
+class _SeparateBody extends StatelessWidget {
+  const _SeparateBody({required this.group});
 
   final LinkSuggestion group;
-  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return LinkCardShell(
-      tag: l10n.txnTypeLinked(group.members.length),
-      title: group.counterparty,
-      semantics: l10n.linkedCardSemantics(
-        group.counterparty,
-        group.members.length,
-      ),
-      children: [
-        LinkRail(
-          rows: [
-            for (final m in group.members)
-              TransactionRow(
-                key: ValueKey('linked-member-${m.id}'),
-                entry: ownEntry(m),
-                now: now,
-              ),
-          ],
-        ),
+    return _Layout(
+      content: [
+        _Summary(group: group, included: group.members),
+        for (final m in group.members)
+          _gap(
+            LinkedPaymentRow(
+              key: ValueKey('linked-member-${m.id}'),
+              entry: m,
+              title: _title(l10n, m, group.counterparty),
+              onTap: () => _open(context, m),
+            ),
+          ),
       ],
     );
   }
 }
 
 /// A clubbed group (#112): every payment as its own row (a tap opens it) with
-/// a button to take it out, the net, Unclub and Add payment.
-class _ClubbedCard extends ConsumerWidget {
-  const _ClubbedCard({required this.group, required this.now});
+/// a button to take it out, and Unclub and Add payment in the bar.
+class _ClubbedBody extends ConsumerWidget {
+  const _ClubbedBody({required this.group});
 
   final LinkSuggestion group;
-  final DateTime now;
 
   Set<int> get _ids => {for (final m in group.members) m.id};
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return LinkCardShell(
-      tag: l10n.linkedTagClubbed(
-        group.members.length,
-        linkSpanDays(group.members),
-      ),
-      title: group.counterparty,
-      semantics: l10n.linkedCardSemantics(
-        group.counterparty,
-        group.members.length,
-      ),
-      children: [
-        LinkRail(
-          rows: [
-            for (final m in group.members)
-              Row(
-                children: [
-                  Expanded(
-                    child: TransactionRow(
-                      key: ValueKey('linked-member-${m.id}'),
-                      entry: ownEntry(m),
-                      now: now,
-                      compactDate: true,
-                    ),
-                  ),
-                  IconButton(
-                    key: ValueKey('link-remove-${m.id}'),
-                    tooltip: l10n.linkedRemovePayment,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: Space.minTarget,
-                      minHeight: Space.minTarget,
-                    ),
-                    icon: Icon(
-                      Icons.close,
-                      size: PatternTokens.closeIconSize + 4,
-                      color: context.fincyColors.text3,
-                    ),
-                    onPressed: () => answerLink(
-                      context,
-                      ref,
-                      (e) => e.editGroup(
-                        group.id,
-                        memberTxnIds: _ids..remove(m.id),
-                      ),
-                    ),
-                  ),
-                ],
+    return _Layout(
+      content: [
+        _Summary(group: group, included: group.members),
+        for (final m in group.members)
+          _gap(
+            LinkedPaymentRow(
+              key: ValueKey('linked-member-${m.id}'),
+              entry: m,
+              title: _title(l10n, m, group.counterparty),
+              onTap: () => _open(context, m),
+              trailing: IconButton(
+                key: ValueKey('link-remove-${m.id}'),
+                tooltip: l10n.linkedRemovePayment,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(
+                  minWidth: Space.minTarget,
+                  minHeight: Space.minTarget,
+                ),
+                icon: Icon(
+                  Icons.close,
+                  size: PatternTokens.closeIconSize + 4,
+                  color: context.fincyColors.text3,
+                ),
+                onPressed: () => answerLink(
+                  context,
+                  ref,
+                  (e) =>
+                      e.editGroup(group.id, memberTxnIds: _ids..remove(m.id)),
+                ),
               ),
-          ],
-        ),
-        const SizedBox(height: Space.s12),
-        LinkedNetReadout(net: group.net, direction: group.netDirection),
-        LinkActions(
-          ghost: LinkGhostButton(
-            key: const ValueKey('link-unclub'),
-            label: l10n.linkedUnclub,
-            onTap: () => answerLink(context, ref, (e) => e.unclub(group.id)),
+            ),
           ),
-          pill: LinkPillButton(
-            key: const ValueKey('link-add'),
-            label: l10n.linkedAddPayment,
-            icon: Icons.add,
-            onTap: () => _add(context, ref),
-          ),
-        ),
+        _Note(l10n.linkedClubbedNote),
       ],
+      bar: LinkedBottomBar(
+        ghost: LinkGhostButton(
+          key: const ValueKey('link-unclub'),
+          label: l10n.linkedUnclub,
+          onTap: () => answerLink(context, ref, (e) => e.unclub(group.id)),
+        ),
+        primary: LinkedSilverButton(
+          key: const ValueKey('link-add'),
+          label: l10n.linkedAddPayment,
+          icon: Icons.add,
+          onTap: () => _add(context, ref),
+        ),
+      ),
     );
   }
 

@@ -4291,6 +4291,98 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkedPaymentsHeader => 'Payments';
 
   @override
+  String linkedCaptionReceived(int count, String range) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return 'net received · $_temp0 · $range';
+  }
+
+  @override
+  String linkedCaptionPaid(int count, String range) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return 'net paid · $_temp0 · $range';
+  }
+
+  @override
+  String linkedCaptionSettled(int count, String range) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return 'settled · $_temp0 · $range';
+  }
+
+  @override
+  String get linkedTotalReceived => 'Received';
+
+  @override
+  String get linkedTotalPaid => 'Paid';
+
+  @override
+  String get linkedPaymentsIn => 'Payments in this group';
+
+  @override
+  String get linkedSelectAll => 'Select all';
+
+  @override
+  String get linkedDeselectAll => 'Deselect all';
+
+  @override
+  String linkedReceivedFrom(String name) {
+    return 'Received from $name';
+  }
+
+  @override
+  String linkedPaidTo(String name) {
+    return 'Paid to $name';
+  }
+
+  @override
+  String linkedPaymentWhen(String date, String time) {
+    return '$date · $time';
+  }
+
+  @override
+  String get linkedSourceUpi => 'UPI';
+
+  @override
+  String get linkedSourceSms => 'SMS';
+
+  @override
+  String get linkedSourceEmail => 'Email';
+
+  @override
+  String get linkedSourceNotification => 'Notification';
+
+  @override
+  String get linkedSourceManual => 'Manual';
+
+  @override
+  String linkedClubPayments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return 'Club $_temp0';
+  }
+
+  @override
+  String get linkedPickTwoMore => 'Pick 2 or more';
+
+  @override
   String get categoryNew => 'New category';
 
   @override
