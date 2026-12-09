@@ -2760,27 +2760,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String insightsChange(int percent, String month) {
-    return '$percent% vs $month';
+    return '$percent% vs same days of $month';
   }
 
   @override
   String insightsChangeNone(String month) {
-    return 'Nothing in $month';
+    return 'Nothing in same days of $month';
   }
 
   @override
   String insightsChangeUp(int percent, String month) {
-    return 'Up $percent percent on $month';
+    return 'Up $percent percent on the same days of $month';
   }
 
   @override
   String insightsChangeDown(int percent, String month) {
-    return 'Down $percent percent on $month';
+    return 'Down $percent percent on the same days of $month';
   }
 
   @override
   String insightsChangeSame(String month) {
-    return 'Same as $month';
+    return 'Level with the same days of $month';
   }
 
   @override
@@ -2961,6 +2961,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get txnRowUnsure => 'Unsure';
+
+  @override
+  String transactionsCategoriesChip(int count) {
+    return '$count categories';
+  }
+
+  @override
+  String get transactionsPayersChip => 'Payers';
 
   @override
   String get transactionsNeedsReviewChip => 'To review';

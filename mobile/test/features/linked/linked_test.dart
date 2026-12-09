@@ -219,6 +219,18 @@ void main() {
       ]);
     });
 
+    testWidgets('tapping the tick itself toggles the payment', (tester) async {
+      await _card(tester, _suggestion());
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('link-member-2')),
+          matching: find.byType(Checkbox),
+        ),
+      );
+      await tester.pump();
+      expect(_text('Club 1'), findsOneWidget);
+    });
+
     testWidgets('club passes only the ticked payments', (tester) async {
       final s = _suggestion();
       final three = LinkSuggestion(

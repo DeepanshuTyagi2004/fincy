@@ -517,6 +517,41 @@ class _LinkedChip extends StatelessWidget {
         ),
       );
     }
+    final insight = filter.insight;
+    if (insight != null) {
+      final cats = insight.categories;
+      parts.addAll([
+        if (cats != null && cats.length == 1)
+          categoryLabel(l10n, cats.first)
+        else if (cats != null)
+          l10n.transactionsCategoriesChip(cats.length),
+        switch (insight.payeeKind) {
+          null => '',
+          PayeeKind.person => l10n.comparePayeePeople,
+          PayeeKind.shop => l10n.comparePayeeShops,
+        },
+        switch (insight.method) {
+          null => '',
+          PaymentMethod.upi => l10n.methodUpi,
+          PaymentMethod.card => l10n.methodCard,
+          PaymentMethod.other => l10n.methodOther,
+        },
+        switch (insight.dayKind) {
+          null => '',
+          DayKind.weekday => l10n.compareDayWeekdays,
+          DayKind.weekend => l10n.compareDayWeekends,
+        },
+        switch (insight.dayPart) {
+          null => '',
+          DayPart.morning => l10n.compareTimeMorning,
+          DayPart.afternoon => l10n.compareTimeAfternoon,
+          DayPart.evening => l10n.compareTimeEvening,
+          DayPart.night => l10n.compareTimeNight,
+        },
+        insight.bank ?? '',
+      ]);
+    }
+    if (filter.payers != null) parts.add(l10n.transactionsPayersChip);
     return parts.where((p) => p.isNotEmpty).join(' · ');
   }
 
@@ -550,6 +585,8 @@ class _LinkedChip extends StatelessWidget {
                   Flexible(
                     child: Text(
                       label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(
                         context,
                       ).textTheme.labelLarge!.copyWith(color: colors.text),

@@ -4735,31 +4735,31 @@ abstract class AppLocalizations {
   /// Insights detail row: change against last month (short month name), after an arrow.
   ///
   /// In en, this message translates to:
-  /// **'{percent}% vs {month}'**
+  /// **'{percent}% vs same days of {month}'**
   String insightsChange(int percent, String month);
 
   /// Insights detail row: the slice had nothing last month (short month name).
   ///
   /// In en, this message translates to:
-  /// **'Nothing in {month}'**
+  /// **'Nothing in same days of {month}'**
   String insightsChangeNone(String month);
 
   /// Spoken change: more than last month (full month name).
   ///
   /// In en, this message translates to:
-  /// **'Up {percent} percent on {month}'**
+  /// **'Up {percent} percent on the same days of {month}'**
   String insightsChangeUp(int percent, String month);
 
   /// Spoken change: less than last month (full month name).
   ///
   /// In en, this message translates to:
-  /// **'Down {percent} percent on {month}'**
+  /// **'Down {percent} percent on the same days of {month}'**
   String insightsChangeDown(int percent, String month);
 
   /// Spoken change: about the same as last month (full month name).
   ///
   /// In en, this message translates to:
-  /// **'Same as {month}'**
+  /// **'Level with the same days of {month}'**
   String insightsChangeSame(String month);
 
   /// Spoken name of the Insights pie cluster on the Spent tab.
@@ -5061,6 +5061,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unsure'**
   String get txnRowUnsure;
+
+  /// Chip on the transactions list when a Compare link filters by several categories.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} categories'**
+  String transactionsCategoriesChip(int count);
+
+  /// Chip on the transactions list when a Received slice link limits the list to some payers.
+  ///
+  /// In en, this message translates to:
+  /// **'Payers'**
+  String get transactionsPayersChip;
 
   /// Chip on the transactions list when it shows only the payments waiting for review.
   ///

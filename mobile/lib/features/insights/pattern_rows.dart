@@ -649,9 +649,6 @@ class _PatternAutoRowState extends ConsumerState<PatternAutoRow>
 
 /// A habit: a big dot-digit number and what it counts, on a pattern card.
 class HabitTile extends StatelessWidget {
-  const HabitTile({super.key, required this.figure, required this.facts})
-    : isAmount = false;
-
   /// A tile of a [HabitCard]: a rupee figure hides while amounts are hidden.
   HabitTile.card(HabitCard card, {super.key, required BuildContext context})
     : figure = card.figure,

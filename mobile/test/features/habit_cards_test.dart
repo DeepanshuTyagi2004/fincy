@@ -168,17 +168,6 @@ void main() {
   });
 
   group('HabitTile', () {
-    shellTest('draws the figure and the facts', (tester) async {
-      final engine = await openEngine(tester);
-      await _pump(
-        tester,
-        engine,
-        const HabitTile(figure: '31%', facts: 'on Fridays'),
-      );
-      expect(find.byType(DotDigits), findsOneWidget);
-      expect(find.text('on Fridays'), findsOneWidget);
-    });
-
     shellTest('a rupee figure hides while amounts are hidden', (tester) async {
       final engine = await openEngine(tester);
       final median = habitCardsOf(

@@ -1,3 +1,4 @@
+import 'package:fincy/features/transactions/insight_query.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
@@ -169,6 +170,101 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('transactions-linked-chip')));
     await tester.pumpAndSettle();
     expect(_row(2), findsOneWidget);
+  });
+
+  group('the chip names what a link carries', () {
+    Future<String?> chipLabel(
+      WidgetTester tester,
+      InsightFilters filters, {
+      Set<String>? payers,
+    }) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: Routes.transactionsFiltered(
+          from: DateTime.utc(2026, 12),
+          to: DateTime.utc(2026, 12, 9),
+          filters: {
+            ...insightQuery(filters),
+            if (payers != null) ...payersQuery(payers),
+          },
+        ),
+        size: _tall,
+        overrides: [
+          ledgerOf([entry(id: 1, at: DateTime.utc(2026, 12, 5))]),
+        ],
+      );
+      final chip = find.byKey(const ValueKey('transactions-linked-chip'));
+      final label = tester.widget<Text>(
+        find.descendant(of: chip, matching: find.byType(Text)),
+      );
+      expect(label.overflow, TextOverflow.ellipsis);
+      expect(label.maxLines, 1);
+      return label.data;
+    }
+
+    shellTest('shops, card, weekends, night, a bank and payers', (
+      tester,
+    ) async {
+      final label = await chipLabel(
+        tester,
+        const InsightFilters(
+          categories: {'food'},
+          payeeKind: PayeeKind.shop,
+          method: PaymentMethod.card,
+          dayKind: DayKind.weekend,
+          dayPart: DayPart.night,
+          bank: 'HDFC',
+        ),
+        payers: {'Asha'},
+      );
+      for (final part in ['Dec', 'Shops', 'Card', 'Weekends', 'Night']) {
+        expect(label, contains(part));
+      }
+      expect(label, contains('HDFC'));
+      expect(label, endsWith('Payers'));
+      // Clearing the chip clears all of it.
+      await tester.tap(find.byKey(const ValueKey('transactions-linked-chip')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('transactions-linked-chip')),
+        findsNothing,
+      );
+    });
+
+    shellTest('people, UPI, weekdays, morning, several categories', (
+      tester,
+    ) async {
+      final label = await chipLabel(
+        tester,
+        const InsightFilters(
+          categories: {'food', 'travel'},
+          payeeKind: PayeeKind.person,
+          method: PaymentMethod.upi,
+          dayKind: DayKind.weekday,
+          dayPart: DayPart.morning,
+        ),
+      );
+      for (final part in ['2 categories', 'People', 'UPI', 'Weekdays']) {
+        expect(label, contains(part));
+      }
+      expect(label, contains('Morning'));
+    });
+
+    for (final (method, part, word) in [
+      (PaymentMethod.other, DayPart.afternoon, 'Afternoon'),
+      (PaymentMethod.other, DayPart.evening, 'Evening'),
+    ]) {
+      shellTest('$method and $word', (tester) async {
+        final label = await chipLabel(
+          tester,
+          InsightFilters(method: method, dayPart: part),
+        );
+        expect(label, contains(word));
+      });
+    }
   });
 
   shellTest('typing a merchant name finds a payee written another way', (

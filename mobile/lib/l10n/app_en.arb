@@ -3182,7 +3182,7 @@
       }
     }
   },
-  "insightsChange": "{percent}% vs {month}",
+  "insightsChange": "{percent}% vs same days of {month}",
   "@insightsChange": {
     "description": "Insights detail row: change against last month (short month name), after an arrow.",
     "placeholders": {
@@ -3194,7 +3194,7 @@
       }
     }
   },
-  "insightsChangeNone": "Nothing in {month}",
+  "insightsChangeNone": "Nothing in same days of {month}",
   "@insightsChangeNone": {
     "description": "Insights detail row: the slice had nothing last month (short month name).",
     "placeholders": {
@@ -3203,7 +3203,7 @@
       }
     }
   },
-  "insightsChangeUp": "Up {percent} percent on {month}",
+  "insightsChangeUp": "Up {percent} percent on the same days of {month}",
   "@insightsChangeUp": {
     "description": "Spoken change: more than last month (full month name).",
     "placeholders": {
@@ -3215,7 +3215,7 @@
       }
     }
   },
-  "insightsChangeDown": "Down {percent} percent on {month}",
+  "insightsChangeDown": "Down {percent} percent on the same days of {month}",
   "@insightsChangeDown": {
     "description": "Spoken change: less than last month (full month name).",
     "placeholders": {
@@ -3227,7 +3227,7 @@
       }
     }
   },
-  "insightsChangeSame": "Same as {month}",
+  "insightsChangeSame": "Level with the same days of {month}",
   "@insightsChangeSame": {
     "description": "Spoken change: about the same as last month (full month name).",
     "placeholders": {
@@ -3504,6 +3504,19 @@
   "txnRowUnsure": "Unsure",
   "@txnRowUnsure": {
     "description": "Small marker on a transaction row Fincy is not sure it read right."
+  },
+  "transactionsCategoriesChip": "{count} categories",
+  "@transactionsCategoriesChip": {
+    "description": "Chip on the transactions list when a Compare link filters by several categories.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transactionsPayersChip": "Payers",
+  "@transactionsPayersChip": {
+    "description": "Chip on the transactions list when a Received slice link limits the list to some payers."
   },
   "transactionsNeedsReviewChip": "To review",
   "@transactionsNeedsReviewChip": {

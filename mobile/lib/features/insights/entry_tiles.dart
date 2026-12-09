@@ -343,7 +343,9 @@ class _HabitsTile extends StatelessWidget {
   return (
     step: step,
     radius: step * InsightsTokens.dotRadiusRatio,
-    origin: Offset((size.width - cols * step) / 2, size.height - rows * step),
+    origin: Alignment.bottomCenter.alongSize(
+      Size(size.width - cols * step, size.height - rows * step),
+    ),
   );
 }
 

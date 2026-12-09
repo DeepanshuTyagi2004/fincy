@@ -342,7 +342,7 @@ void main() {
       expect(_inDetail('Food'), findsOneWidget);
       expect(_inDetail('28% of December'), findsOneWidget);
       expect(_inDetail('₹11,866'), findsOneWidget);
-      expect(_inDetail('12% vs Nov'), findsOneWidget);
+      expect(_inDetail('12% vs same days of Nov'), findsOneWidget);
       final accentBefore = _count(_rings(tester), FincyColors.dark.accent);
 
       await tester.tap(find.byKey(const ValueKey('pie-2')));
@@ -350,7 +350,7 @@ void main() {
       expect(_inDetail('Shopping'), findsOneWidget);
       expect(_inDetail('18% of December'), findsOneWidget);
       expect(_inDetail('₹7,628'), findsOneWidget);
-      expect(_inDetail('8% vs Nov'), findsOneWidget);
+      expect(_inDetail('8% vs same days of Nov'), findsOneWidget);
       expect(
         _count(_rings(tester), FincyColors.dark.accent),
         isNot(accentBefore),
@@ -389,22 +389,32 @@ void main() {
 
       expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
       expect(
-        find.bySemanticsLabel(RegExp('Up 12 percent on November')),
+        find.bySemanticsLabel(
+          RegExp('Up 12 percent on the same days of November'),
+        ),
         findsOneWidget,
       );
       await pick(1);
-      expect(_inDetail('0% vs Nov'), findsOneWidget);
+      expect(_inDetail('0% vs same days of Nov'), findsOneWidget);
       expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('Same as November')), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Level with the same days of November')),
+        findsOneWidget,
+      );
       await pick(2);
       expect(find.byIcon(Icons.arrow_downward_rounded), findsOneWidget);
       expect(
-        find.bySemanticsLabel(RegExp('Down 8 percent on November')),
+        find.bySemanticsLabel(
+          RegExp('Down 8 percent on the same days of November'),
+        ),
         findsOneWidget,
       );
       await pick(4);
-      expect(_inDetail('Nothing in Nov'), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('Nothing in Nov')), findsOneWidget);
+      expect(_inDetail('Nothing in same days of Nov'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Nothing in same days of Nov')),
+        findsOneWidget,
+      );
       handle.dispose();
     });
 

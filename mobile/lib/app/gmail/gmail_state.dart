@@ -116,7 +116,8 @@ final gmailStoreProvider = Provider<GmailStore>(
 class GmailController extends Notifier<GmailState> {
   @override
   GmailState build() {
-    unawaited(_load());
+    // After build returns, so a store that throws at once can still set state.
+    unawaited(Future.microtask(_load));
     return const GmailLoading();
   }
 
@@ -129,7 +130,7 @@ class GmailController extends Notifier<GmailState> {
     } on Object {
       // An unreadable store looks like no link; the Settings page offers it.
     }
-    if (state is GmailLoading && ref.mounted) state = found;
+    if (ref.mounted && state is GmailLoading) state = found;
   }
 
   void set(GmailState next) => state = next;
