@@ -10,6 +10,7 @@ import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:fincy/widgets/swipe_deck.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -183,6 +184,39 @@ void main() {
     expect(find.text('Pick a category first'), findsOneWidget);
     await t.pumpAndSettle(const Duration(seconds: 3));
     expect(find.text('1 left'), findsOneWidget);
+  });
+
+  shellTest('the screen-reader right action flips a card with no guess', (
+    t,
+  ) async {
+    final handle = t.ensureSemantics();
+    final engine = await openEngine(t);
+    final ctrl = StreamController<List<CategoryQuestion>>();
+    addTearDown(ctrl.close);
+    await _mount(
+      t,
+      engine,
+      overrides: [categoryQuestionsProvider.overrideWith((ref) => ctrl.stream)],
+    );
+    ctrl.add([question(guess: null)]);
+    await t.pumpAndSettle();
+    expect(t.widget<QuestionCard>(_top).flipped, isFalse);
+    int? id;
+    final actions = find.semantics.byPredicate((n) {
+      for (final i
+          in n.getSemanticsData().customSemanticsActionIds ?? <int>[]) {
+        if (CustomSemanticsAction.getAction(i)!.label == 'Pick a category') {
+          id = i;
+          return true;
+        }
+      }
+      return false;
+    });
+    expect(actions, findsOneWidget);
+    t.semantics.performAction(actions, SemanticsAction.customAction, args: id);
+    await t.pumpAndSettle();
+    expect(t.widget<QuestionCard>(_top).flipped, isTrue);
+    handle.dispose();
   });
 
   shellTest('list changes under the deck: nothing is answered twice', (

@@ -213,6 +213,8 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
                         (dir == SwipeDirection.left || q.guess != null)),
                 blockedHint: (q, _) =>
                     (_flipped[q.key] ?? false) ? '' : l10n.justPaidPickFirst,
+                onBlockedAction: (q, _) =>
+                    setState(() => _flipped[q.key] = true),
                 onSwiped: _onSwiped,
                 cardBuilder: (context, q) => QuestionCard(
                   question: q,

@@ -6,6 +6,7 @@ import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -226,6 +227,34 @@ void main() {
       _text('Payee1 is Shopping. Every Payee1 payment from now on.'),
       findsOneWidget,
     );
+  });
+
+  shellTest('the screen-reader right action flips a card with no guess', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _open(tester, _feed([_q(1, guess: null), _q(2)]));
+    expect(find.byKey(const ValueKey('cat-search')), findsNothing);
+    final actions = find.semantics.byPredicate(
+      (n) => n.getSemanticsData().customSemanticsActionIds?.isNotEmpty ?? false,
+    );
+    final id = actions
+        .evaluate()
+        .single
+        .getSemanticsData()
+        .customSemanticsActionIds!
+        .firstWhere(
+          (i) => CustomSemanticsAction.getAction(i)!.label == 'Pick a category',
+        );
+    tester.semantics.performAction(
+      actions,
+      SemanticsAction.customAction,
+      args: id,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('cat-search')), findsOneWidget);
+    expect(_text('2 left'), findsOneWidget);
+    handle.dispose();
   });
 
   shellTest('a payee-less question answers just this payment', (tester) async {

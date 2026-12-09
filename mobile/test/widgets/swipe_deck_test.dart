@@ -31,6 +31,7 @@ Widget _deck(
   List<String> items = const ['A', 'B', 'C'],
   bool Function(String, SwipeDirection)? canSwipe,
   String Function(String, SwipeDirection)? blockedHint,
+  void Function(String, SwipeDirection)? onBlockedAction,
   SwipeDeckController? controller,
   String left = 'Keep separate',
   String right = 'Club',
@@ -56,6 +57,7 @@ Widget _deck(
       rightLabel: right,
       canSwipe: canSwipe,
       blockedHint: blockedHint,
+      onBlockedAction: onBlockedAction,
       onEmpty: onEmpty,
       controller: controller,
       rightSubLabel: rightSub,
@@ -571,6 +573,49 @@ void main() {
     act('Keep separate');
     await tester.pumpAndSettle();
     expect(h.swiped.last, ('B', SwipeDirection.left));
+    handle.dispose();
+  });
+
+  testWidgets('a blocked screen-reader action runs onBlockedAction', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final h = _Harness();
+    final blocked = <(String, SwipeDirection)>[];
+    await pumpFincy(
+      tester,
+      _deck(
+        h,
+        canSwipe: (item, dir) => dir == SwipeDirection.left,
+        onBlockedAction: (item, dir) => blocked.add((item, dir)),
+      ),
+    );
+    final actions = find.semantics.byPredicate(
+      (n) => n.getSemanticsData().customSemanticsActionIds?.isNotEmpty ?? false,
+    );
+    void act(String label) {
+      final id = actions
+          .evaluate()
+          .single
+          .getSemanticsData()
+          .customSemanticsActionIds!
+          .firstWhere(
+            (i) => CustomSemanticsAction.getAction(i)!.label == label,
+          );
+      tester.semantics.performAction(
+        actions,
+        SemanticsAction.customAction,
+        args: id,
+      );
+    }
+
+    act('Club');
+    await tester.pumpAndSettle();
+    expect(blocked, [('A', SwipeDirection.right)]);
+    expect(h.swiped, isEmpty);
+    act('Keep separate');
+    await tester.pumpAndSettle();
+    expect(h.swiped, [('A', SwipeDirection.left)]);
     handle.dispose();
   });
 

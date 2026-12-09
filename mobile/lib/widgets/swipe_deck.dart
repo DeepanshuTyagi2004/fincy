@@ -62,6 +62,7 @@ class SwipeDeck<T> extends StatefulWidget {
     required this.rightLabel,
     this.canSwipe,
     this.blockedHint,
+    this.onBlockedAction,
     this.onEmpty,
     this.controller,
     this.rightIcon,
@@ -83,6 +84,10 @@ class SwipeDeck<T> extends StatefulWidget {
   /// False springs the card back and shows [blockedHint].
   final bool Function(T item, SwipeDirection dir)? canSwipe;
   final String Function(T item, SwipeDirection dir)? blockedHint;
+
+  /// What a screen-reader action does instead of the blocked hint when the
+  /// swipe it names is blocked (a card with no guess flips to its choices).
+  final void Function(T item, SwipeDirection dir)? onBlockedAction;
 
   /// Shown when no card is left.
   final Widget Function(BuildContext context)? onEmpty;
@@ -246,6 +251,16 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     _hintTimer = Timer(SwipeTokens.hintHold, () {
       if (mounted) setState(() => _hint = null);
     });
+  }
+
+  /// A screen-reader action: a blocked one runs [onBlockedAction] when given.
+  void _readerSwipe(T item, SwipeDirection dir) {
+    final blocked = widget.onBlockedAction;
+    if (blocked != null && !_allowed(item, dir)) {
+      blocked(item, dir);
+      return;
+    }
+    unawaited(commit(dir));
   }
 
   @override
@@ -595,11 +610,11 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
         customSemanticsActions: isTop
             ? {
                 CustomSemanticsAction(label: widget.leftLabel): () =>
-                    unawaited(commit(SwipeDirection.left)),
+                    _readerSwipe(item, SwipeDirection.left),
                 CustomSemanticsAction(
                   label: widget.rightLabelOf?.call(item) ?? widget.rightLabel,
                 ): () =>
-                    unawaited(commit(SwipeDirection.right)),
+                    _readerSwipe(item, SwipeDirection.right),
               }
             : const {},
         child: ExcludeSemantics(

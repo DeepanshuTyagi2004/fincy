@@ -229,6 +229,8 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
                   : l10n.txnCategoryJustThis,
               canSwipe: _canSwipe,
               blockedHint: (_, _) => l10n.justPaidPickFirst,
+              onBlockedAction: (s, _) =>
+                  setState(() => _flipped.add(s.question.key)),
               onSwiped: _onSwiped,
               // Only the top card is built in full: the card behind it is an
               // empty surface until it moves up.
