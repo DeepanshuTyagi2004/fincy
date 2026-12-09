@@ -17,12 +17,14 @@ import '../linked/linked_providers.dart';
 import '../transactions/transaction_filter.dart' show freeHistoryStartUtc;
 import '../transaction/transaction_row.dart';
 
-/// The payments a Save more tip is based on, newest first. The list route has
-/// no id filter, so this page lists exactly [ids] with the usual row.
+/// The payments a Save more tip, habit or pattern is based on, newest first.
+/// The list route has no id filter, so this page lists exactly [ids] with the
+/// usual row. [title] is the card's name; null shows the default heading.
 class SavePaymentsPage extends ConsumerWidget {
-  const SavePaymentsPage({super.key, required this.ids});
+  const SavePaymentsPage({super.key, required this.ids, this.title});
 
   final Set<int> ids;
+  final String? title;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,7 +36,7 @@ class SavePaymentsPage extends ConsumerWidget {
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
-            child: FincyScreenHeader(title: l10n.savePaymentsTitle),
+            child: FincyScreenHeader(title: title ?? l10n.savePaymentsTitle),
           ),
           ...ref
               .watch(ledgerProvider)

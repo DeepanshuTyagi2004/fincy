@@ -173,6 +173,7 @@ GoRouter createRouter({
     GoRoute(
       path: Routes.savePayments,
       builder: (_, state) => SavePaymentsPage(
+        title: state.uri.queryParameters['title'],
         ids: {
           for (final id in (state.uri.queryParameters['ids'] ?? '').split(','))
             ?int.tryParse(id),

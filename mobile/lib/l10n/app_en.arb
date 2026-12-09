@@ -1367,6 +1367,15 @@
       }
     }
   },
+  "habitShowPayments": "Show payments for {name}",
+  "@habitShowPayments": {
+    "description": "Screen reader label of a habit or pattern card that opens the payments behind it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "chartOpensPayments": "Opens these payments",
   "@chartOpensPayments": {
     "description": "Screen reader hint of a chart that opens the matching transactions."

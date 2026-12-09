@@ -2374,6 +2374,12 @@ abstract class AppLocalizations {
   /// **'Clear filter {filter}'**
   String transactionsClearChip(String filter);
 
+  /// Screen reader label of a habit or pattern card that opens the payments behind it.
+  ///
+  /// In en, this message translates to:
+  /// **'Show payments for {name}'**
+  String habitShowPayments(String name);
+
   /// Screen reader hint of a chart that opens the matching transactions.
   ///
   /// In en, this message translates to:

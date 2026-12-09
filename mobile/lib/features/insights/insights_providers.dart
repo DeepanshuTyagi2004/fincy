@@ -235,6 +235,7 @@ final habitCardsProvider = Provider<List<HabitCard>>(
   (ref) => habitCardsOf(
     ref.watch(patternsProvider).value ?? const [],
     ref.watch(habitsProvider).value,
+    ref.watch(nowProvider),
   ),
 );
 

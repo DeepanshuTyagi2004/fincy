@@ -13,6 +13,10 @@ enum PatternKind {
   dayParts,
 }
 
+/// The key under which a stored candidate keeps [PatternCandidate.txnIds]
+/// inside its facts JSON.
+const patternTxnIdsKey = 'txnIds';
+
 enum PatternStatus { suggested, confirmed, dismissed, off, insight }
 
 enum PayeeScope { newPayees, onePayee }
@@ -133,6 +137,7 @@ final class PatternCandidate {
     required this.status,
     required this.evidence,
     required this.facts,
+    this.txnIds = const [],
   });
 
   final String id;
@@ -145,6 +150,12 @@ final class PatternCandidate {
   /// Keys: count, minPaise, maxPaise, medianPaise, startHour, endHour,
   /// perWeekX10, peakHour (and the day-part shares for dayParts).
   final Map<String, int> facts;
+
+  /// The payments the detector counted for this candidate, so a card opens
+  /// exactly the payments its figures describe (#130). Empty for a candidate
+  /// loaded from a row written before ids were stored; the next classify
+  /// fills it.
+  final List<int> txnIds;
 }
 
 /// Minimum-evidence floors in one place.
@@ -449,6 +460,7 @@ List<PatternCandidate> _habit(
         'peakHour': _mode(hours),
         'medianPaise': _median(amounts),
       },
+      txnIds: _idsOf(orders),
     ),
   ];
 }
@@ -480,6 +492,7 @@ List<PatternCandidate> _dayParts(
         'nightPct': share((t) => t.atIst.hour >= 22 || t.atIst.hour < 5),
         'weekendPct': share((t) => t.atIst.weekday >= 6),
       },
+      txnIds: _idsOf(recent),
     ),
   ];
 }
@@ -506,7 +519,10 @@ PatternCandidate _candidate(
     'startHour': rule.startHour,
     'endHour': rule.endHour,
   },
+  txnIds: _idsOf(kept),
 );
+
+List<int> _idsOf(List<PatternTxn> txns) => [for (final t in txns) t.id];
 
 Map<String, List<PatternTxn>> _groupBy(
   List<PatternTxn> txns,

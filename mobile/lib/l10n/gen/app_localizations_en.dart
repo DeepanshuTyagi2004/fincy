@@ -1382,6 +1382,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String habitShowPayments(String name) {
+    return 'Show payments for $name';
+  }
+
+  @override
   String get chartOpensPayments => 'Opens these payments';
 
   @override
