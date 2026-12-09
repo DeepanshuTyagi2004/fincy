@@ -4633,4 +4633,138 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkedReviewDone => 'Done';
+
+  @override
+  String get justPaidTitle => 'Just paid';
+
+  @override
+  String justPaidLeft(int n) {
+    return '$n left';
+  }
+
+  @override
+  String get justPaidFullView => 'Full view';
+
+  @override
+  String justPaidGuessTag(String reason) {
+    return 'Fincy\'s guess · $reason';
+  }
+
+  @override
+  String get justPaidNoGuess => 'No guess yet';
+
+  @override
+  String get justPaidWhatWasIt => 'What was it?';
+
+  @override
+  String justPaidCategoryQuestion(String category) {
+    return '$category?';
+  }
+
+  @override
+  String get justPaidYes => 'Yes';
+
+  @override
+  String get justPaidChange => 'Change';
+
+  @override
+  String get justPaidPick => 'Pick a category';
+
+  @override
+  String get justPaidPickFirst => 'Pick a category first';
+
+  @override
+  String get justPaidLater => 'Later';
+
+  @override
+  String get justPaidBackOfStack => 'Back of the stack';
+
+  @override
+  String justPaidEveryPayee(String payee) {
+    return 'Every $payee payment';
+  }
+
+  @override
+  String justPaidUseForEvery(String payee) {
+    return 'Use for every $payee payment';
+  }
+
+  @override
+  String justPaidWhatWas(String payee) {
+    return 'What was $payee?';
+  }
+
+  @override
+  String get justPaidMore => 'More';
+
+  @override
+  String justPaidWhyWord(String word) {
+    return 'Name has “$word”';
+  }
+
+  @override
+  String get justPaidWhyPerson => 'Looks like a person';
+
+  @override
+  String justPaidAnsweredAlways(String payee, String category) {
+    return '$payee is $category. Every $payee payment from now on.';
+  }
+
+  @override
+  String justPaidAnsweredOnce(String payee, String category) {
+    return 'This $payee payment is $category.';
+  }
+
+  @override
+  String get justPaidUndo => 'Undo';
+
+  @override
+  String get justPaidSwipeHint => 'Swipe right for yes, left for later';
+
+  @override
+  String get justPaidAllCaughtUp => 'All caught up';
+
+  @override
+  String justPaidAllCaughtUpBody(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$n payments sorted. Fincy will sort new payments to these payees the same way.',
+      one:
+          '1 payment sorted. Fincy will sort new payments to these payees the same way.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get justPaidBackHome => 'Back to Home';
+
+  @override
+  String justPaidPayeeMonth(String payee, String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '1 payment',
+    );
+    return '$payee this month · $amount · $_temp0';
+  }
+
+  @override
+  String get justPaidCloseLabel => 'Close Just paid';
+
+  @override
+  String justPaidProgressLabel(int answered, int total) {
+    return '$answered of $total sorted';
+  }
+
+  @override
+  String get justPaidActionYes => 'Yes, use Fincy\'s guess';
+
+  @override
+  String get justPaidActionLater => 'Later, move to the back of the stack';
+
+  @override
+  String get justPaidActionChange => 'Change the category';
 }

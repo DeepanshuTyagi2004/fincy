@@ -5996,5 +5996,208 @@
   "linkedReviewDone": "Done",
   "@linkedReviewDone": {
     "description": "Review screen: button that goes back when every suggestion is answered."
+  },
+  "justPaidTitle": "Just paid",
+  "@justPaidTitle": {
+    "description": "Home section and Full view: title of the payments Fincy asks about."
+  },
+  "justPaidLeft": "{n} left",
+  "@justPaidLeft": {
+    "description": "Just paid: how many questions are left.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "justPaidFullView": "Full view",
+  "@justPaidFullView": {
+    "description": "Just paid: text action that opens the full-screen page."
+  },
+  "justPaidGuessTag": "Fincy's guess · {reason}",
+  "@justPaidGuessTag": {
+    "description": "Just paid card: small tag above the guessed category; reason says why.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidNoGuess": "No guess yet",
+  "@justPaidNoGuess": {
+    "description": "Just paid card: tag when Fincy has no guess."
+  },
+  "justPaidWhatWasIt": "What was it?",
+  "@justPaidWhatWasIt": {
+    "description": "Just paid card: question when there is no guess."
+  },
+  "justPaidCategoryQuestion": "{category}?",
+  "@justPaidCategoryQuestion": {
+    "description": "Just paid card: the guessed category as a question.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidYes": "Yes",
+  "@justPaidYes": {
+    "description": "Just paid card: accepts the guess."
+  },
+  "justPaidChange": "Change",
+  "@justPaidChange": {
+    "description": "Just paid card: flips the card to pick another category."
+  },
+  "justPaidPick": "Pick a category",
+  "@justPaidPick": {
+    "description": "Just paid card: flips the card when there is no guess."
+  },
+  "justPaidPickFirst": "Pick a category first",
+  "@justPaidPickFirst": {
+    "description": "Just paid card: shown when a right swipe is blocked because there is no guess."
+  },
+  "justPaidLater": "Later",
+  "@justPaidLater": {
+    "description": "Just paid card: left swipe label that moves the card to the back."
+  },
+  "justPaidBackOfStack": "Back of the stack",
+  "@justPaidBackOfStack": {
+    "description": "Just paid card: second line of the left swipe preview."
+  },
+  "justPaidEveryPayee": "Every {payee} payment",
+  "@justPaidEveryPayee": {
+    "description": "Just paid card: right swipe preview for an always answer.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidUseForEvery": "Use for every {payee} payment",
+  "@justPaidUseForEvery": {
+    "description": "Just paid card back: switch that makes the answer a rule.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidWhatWas": "What was {payee}?",
+  "@justPaidWhatWas": {
+    "description": "Just paid card back: title.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidMore": "More",
+  "@justPaidMore": {
+    "description": "Just paid card back: pill that opens the full category sheet."
+  },
+  "justPaidWhyWord": "Name has “{word}”",
+  "@justPaidWhyWord": {
+    "description": "Why Fincy guessed: a word in the payee name.",
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidWhyPerson": "Looks like a person",
+  "@justPaidWhyPerson": {
+    "description": "Why Fincy guessed: the payee looks like a person."
+  },
+  "justPaidAnsweredAlways": "{payee} is {category}. Every {payee} payment from now on.",
+  "@justPaidAnsweredAlways": {
+    "description": "Snackbar after answering with a rule.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidAnsweredOnce": "This {payee} payment is {category}.",
+  "@justPaidAnsweredOnce": {
+    "description": "Snackbar after answering for one payment.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "justPaidUndo": "Undo",
+  "@justPaidUndo": {
+    "description": "Snackbar action that takes back the answer."
+  },
+  "justPaidSwipeHint": "Swipe right for yes, left for later",
+  "@justPaidSwipeHint": {
+    "description": "Just paid: hint under the card deck."
+  },
+  "justPaidAllCaughtUp": "All caught up",
+  "@justPaidAllCaughtUp": {
+    "description": "Full view: title when every card is answered."
+  },
+  "justPaidAllCaughtUpBody": "{n, plural, =1{1 payment sorted. Fincy will sort new payments to these payees the same way.} other{{n} payments sorted. Fincy will sort new payments to these payees the same way.}}",
+  "@justPaidAllCaughtUpBody": {
+    "description": "Full view: summary when every card is answered.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "justPaidBackHome": "Back to Home",
+  "@justPaidBackHome": {
+    "description": "Full view: button that leaves the finished page."
+  },
+  "justPaidPayeeMonth": "{payee} this month · {amount} · {count, plural, =1{1 payment} other{{count} payments}}",
+  "@justPaidPayeeMonth": {
+    "description": "Full view card: what the payee cost this month.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "justPaidCloseLabel": "Close Just paid",
+  "@justPaidCloseLabel": {
+    "description": "Screen-reader label of the Full view close button."
+  },
+  "justPaidProgressLabel": "{answered} of {total} sorted",
+  "@justPaidProgressLabel": {
+    "description": "Screen-reader label of the Full view progress line.",
+    "placeholders": {
+      "answered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "justPaidActionYes": "Yes, use Fincy's guess",
+  "@justPaidActionYes": {
+    "description": "Screen-reader action on a card: accepts the guess."
+  },
+  "justPaidActionLater": "Later, move to the back of the stack",
+  "@justPaidActionLater": {
+    "description": "Screen-reader action on a card: snoozes it."
+  },
+  "justPaidActionChange": "Change the category",
+  "@justPaidActionChange": {
+    "description": "Screen-reader action on a card: flips it to pick a category."
   }
 }

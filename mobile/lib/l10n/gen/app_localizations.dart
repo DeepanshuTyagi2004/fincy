@@ -7554,6 +7554,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get linkedReviewDone;
+
+  /// Home section and Full view: title of the payments Fincy asks about.
+  ///
+  /// In en, this message translates to:
+  /// **'Just paid'**
+  String get justPaidTitle;
+
+  /// Just paid: how many questions are left.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} left'**
+  String justPaidLeft(int n);
+
+  /// Just paid: text action that opens the full-screen page.
+  ///
+  /// In en, this message translates to:
+  /// **'Full view'**
+  String get justPaidFullView;
+
+  /// Just paid card: small tag above the guessed category; reason says why.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy\'s guess · {reason}'**
+  String justPaidGuessTag(String reason);
+
+  /// Just paid card: tag when Fincy has no guess.
+  ///
+  /// In en, this message translates to:
+  /// **'No guess yet'**
+  String get justPaidNoGuess;
+
+  /// Just paid card: question when there is no guess.
+  ///
+  /// In en, this message translates to:
+  /// **'What was it?'**
+  String get justPaidWhatWasIt;
+
+  /// Just paid card: the guessed category as a question.
+  ///
+  /// In en, this message translates to:
+  /// **'{category}?'**
+  String justPaidCategoryQuestion(String category);
+
+  /// Just paid card: accepts the guess.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get justPaidYes;
+
+  /// Just paid card: flips the card to pick another category.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get justPaidChange;
+
+  /// Just paid card: flips the card when there is no guess.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a category'**
+  String get justPaidPick;
+
+  /// Just paid card: shown when a right swipe is blocked because there is no guess.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a category first'**
+  String get justPaidPickFirst;
+
+  /// Just paid card: left swipe label that moves the card to the back.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get justPaidLater;
+
+  /// Just paid card: second line of the left swipe preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Back of the stack'**
+  String get justPaidBackOfStack;
+
+  /// Just paid card: right swipe preview for an always answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {payee} payment'**
+  String justPaidEveryPayee(String payee);
+
+  /// Just paid card back: switch that makes the answer a rule.
+  ///
+  /// In en, this message translates to:
+  /// **'Use for every {payee} payment'**
+  String justPaidUseForEvery(String payee);
+
+  /// Just paid card back: title.
+  ///
+  /// In en, this message translates to:
+  /// **'What was {payee}?'**
+  String justPaidWhatWas(String payee);
+
+  /// Just paid card back: pill that opens the full category sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get justPaidMore;
+
+  /// Why Fincy guessed: a word in the payee name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name has “{word}”'**
+  String justPaidWhyWord(String word);
+
+  /// Why Fincy guessed: the payee looks like a person.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like a person'**
+  String get justPaidWhyPerson;
+
+  /// Snackbar after answering with a rule.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee} is {category}. Every {payee} payment from now on.'**
+  String justPaidAnsweredAlways(String payee, String category);
+
+  /// Snackbar after answering for one payment.
+  ///
+  /// In en, this message translates to:
+  /// **'This {payee} payment is {category}.'**
+  String justPaidAnsweredOnce(String payee, String category);
+
+  /// Snackbar action that takes back the answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get justPaidUndo;
+
+  /// Just paid: hint under the card deck.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe right for yes, left for later'**
+  String get justPaidSwipeHint;
+
+  /// Full view: title when every card is answered.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up'**
+  String get justPaidAllCaughtUp;
+
+  /// Full view: summary when every card is answered.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 payment sorted. Fincy will sort new payments to these payees the same way.} other{{n} payments sorted. Fincy will sort new payments to these payees the same way.}}'**
+  String justPaidAllCaughtUpBody(int n);
+
+  /// Full view: button that leaves the finished page.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Home'**
+  String get justPaidBackHome;
+
+  /// Full view card: what the payee cost this month.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee} this month · {amount} · {count, plural, =1{1 payment} other{{count} payments}}'**
+  String justPaidPayeeMonth(String payee, String amount, int count);
+
+  /// Screen-reader label of the Full view close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Just paid'**
+  String get justPaidCloseLabel;
+
+  /// Screen-reader label of the Full view progress line.
+  ///
+  /// In en, this message translates to:
+  /// **'{answered} of {total} sorted'**
+  String justPaidProgressLabel(int answered, int total);
+
+  /// Screen-reader action on a card: accepts the guess.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, use Fincy\'s guess'**
+  String get justPaidActionYes;
+
+  /// Screen-reader action on a card: snoozes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Later, move to the back of the stack'**
+  String get justPaidActionLater;
+
+  /// Screen-reader action on a card: flips it to pick a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the category'**
+  String get justPaidActionChange;
 }
 
 class _AppLocalizationsDelegate
