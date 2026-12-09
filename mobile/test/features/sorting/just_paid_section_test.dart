@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/theme/fincy_theme.dart';
@@ -17,6 +18,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../support/entries.dart';
 import '../../support/questions.dart';
 import '../../support/shell_harness.dart';
 
@@ -35,6 +37,7 @@ Future<void> _mount(
   bool disableAnimations = false,
   Size size = const Size(390, 1600),
   double textScale = 1,
+  bool masked = false,
 }) async {
   t.view
     ..physicalSize = size
@@ -44,8 +47,11 @@ Future<void> _mount(
     routes: [
       GoRoute(
         path: '/',
-        builder: (_, _) => const Scaffold(
-          body: SingleChildScrollView(child: JustPaidSection()),
+        builder: (_, _) => Scaffold(
+          body: AmountMask(
+            masked: masked,
+            child: const SingleChildScrollView(child: JustPaidSection()),
+          ),
         ),
       ),
       GoRoute(
@@ -339,6 +345,155 @@ void main() {
     await _settle(t);
     expect((await t.runAsync(engine.rules))!, isEmpty);
   });
+
+  group('an answer applies only to the question the user saw', () {
+    Future<Map<int, LedgerEntry>> ledger(
+      WidgetTester t,
+      FincyEngine e,
+    ) async => {
+      for (final x in (await t.runAsync(() => e.watchLedger().first))!) x.id: x,
+    };
+
+    // A card for a real payment [id] with no payee: "just this payment".
+    CategoryQuestion seen(int id, {List<int>? ids, int? shownId}) =>
+        CategoryQuestion(
+          key: 'txn:$id',
+          rulePattern: null,
+          txnIds: ids ?? [id],
+          shown: entry(id: shownId ?? id),
+          count: (ids ?? [id]).length,
+          totalPaise: 48600,
+          guess: 'food',
+          guessReason: GuessReason.shopWord,
+          guessWord: 'cafe',
+          likely: const ['food', 'groceries', 'shopping', 'transport'],
+          snoozed: false,
+        );
+
+    Future<(FincyEngine, StreamController<List<CategoryQuestion>>, List<int>)>
+    open(WidgetTester t) async {
+      final engine = await openEngine(t, messages: unbrandedMessages);
+      final ids = [
+        for (final q in (await t.runAsync(
+          () => engine.watchCategoryQuestions().first,
+        ))!)
+          q.shown.id,
+      ];
+      final ctrl = StreamController<List<CategoryQuestion>>();
+      addTearDown(ctrl.close);
+      await _mount(
+        t,
+        engine,
+        overrides: [
+          categoryQuestionsProvider.overrideWith((ref) => ctrl.stream),
+        ],
+      );
+      return (engine, ctrl, ids);
+    }
+
+    shellTest('a newer payment mid-swipe: only the one seen is sorted', (
+      t,
+    ) async {
+      final (engine, ctrl, ids) = await open(t);
+      final seenId = ids[0];
+      final newer = ids[1];
+      ctrl.add([seen(seenId), seen(ids[2])]);
+      await t.pumpAndSettle();
+      final g = await t.startGesture(t.getCenter(_top));
+      await g.moveBy(const Offset(250, 0));
+      await t.pump();
+      // The newer payment becomes the card's shown one while the finger is
+      // down; the seen one is still waiting under it.
+      ctrl.add([
+        seen(seenId, ids: [newer, seenId], shownId: newer),
+        seen(ids[2]),
+      ]);
+      await t.pump();
+      await g.up();
+      await _settle(t);
+      final all = await ledger(t, engine);
+      expect(all[seenId]!.category, 'food');
+      expect(all[newer]!.categorySource, CategorySource.none);
+    });
+
+    shellTest('the seen payment got sorted meanwhile: nothing is written', (
+      t,
+    ) async {
+      final (engine, ctrl, ids) = await open(t);
+      ctrl.add([
+        seen(ids[0], ids: [ids[0]]),
+      ]);
+      await t.pumpAndSettle();
+      final g = await t.startGesture(t.getCenter(_top));
+      await g.moveBy(const Offset(250, 0));
+      await t.pump();
+      // A name rule sorted the seen payment; an older one of the same key
+      // is the question's shown payment now.
+      ctrl.add([
+        seen(ids[0], ids: [ids[1]], shownId: ids[1]),
+      ]);
+      await t.pump();
+      await g.up();
+      await _settle(t);
+      final all = await ledger(t, engine);
+      expect(all[ids[0]]!.categorySource, CategorySource.none);
+      expect(all[ids[1]]!.categorySource, CategorySource.none);
+      // The card is back, showing the live payment, to be asked again.
+      expect(t.widget<QuestionCard>(_top).question.shown.id, ids[1]);
+      expect(find.text('1 left'), findsOneWidget);
+    });
+
+    shellTest('a stale pick after a reorder commits no other card', (t) async {
+      final (engine, ctrl, ids) = await open(t);
+      final a = seen(ids[0]);
+      final b = seen(ids[1]);
+      ctrl.add([a, b]);
+      await t.pumpAndSettle();
+      final pick = t.widget<QuestionCard>(_top).onAnswer;
+      // The list reorders while the picker is open: b is on top.
+      ctrl.add([b, a]);
+      await t.pumpAndSettle();
+      pick('shopping', false);
+      await _settle(t);
+      final all = await ledger(t, engine);
+      expect(all[ids[0]]!.categorySource, CategorySource.none);
+      expect(all[ids[1]]!.categorySource, CategorySource.none);
+      expect(find.text('2 left'), findsOneWidget);
+    });
+
+    shellTest('a pick commits its own card even if the list reorders', (
+      t,
+    ) async {
+      final (engine, ctrl, ids) = await open(t);
+      final a = seen(ids[0]);
+      final b = seen(ids[1]);
+      ctrl.add([a, b]);
+      await t.pumpAndSettle();
+      final pick = t.widget<QuestionCard>(_top).onAnswer;
+      pick('shopping', false);
+      await t.pump(const Duration(milliseconds: 50));
+      ctrl.add([b, a]);
+      await _settle(t);
+      final all = await ledger(t, engine);
+      expect(all[ids[0]]!.category, 'shopping');
+      expect(all[ids[1]]!.categorySource, CategorySource.none);
+    });
+  });
+
+  for (final masked in [true, false]) {
+    shellTest('card back amount, hidden amounts $masked', (t) async {
+      final engine = await openEngine(t, messages: unbrandedMessages);
+      await _mount(t, engine, masked: masked);
+      await t.tap(_inTop(find.text('Change')));
+      await _settle(t);
+      final mask = _inTop(
+        find.textContaining(maskedAmount, findRichText: true),
+      );
+      final rupees = _inTop(find.textContaining('₹', findRichText: true));
+      expect(mask, masked ? findsOneWidget : findsNothing);
+      expect(rupees, findsOneWidget);
+    });
+  }
 
   shellTest('fits 320 dp at 200% text, both faces', (t) async {
     final engine = await openEngine(t, messages: unbrandedMessages);

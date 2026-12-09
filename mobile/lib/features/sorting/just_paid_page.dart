@@ -44,11 +44,14 @@ class _Slot {
 
 typedef _Choice = ({String category, bool always});
 
+/// A pick on the back, with the question the user saw when they made it.
+typedef _Pick = ({CategoryQuestion q, String category, bool always});
+
 class _JustPaidPageState extends ConsumerState<JustPaidPage> {
   final _controller = SwipeDeckController();
   final _flipped = <String>{};
   final _scope = <String, bool>{};
-  final _chosen = <String, _Choice>{};
+  final _chosen = <String, _Pick>{};
   final _answered = <String>{};
   // Keys whose answer is being written: the list may drop them meanwhile.
   final _answering = <String>{};
@@ -75,7 +78,8 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
   /// payee's payments too): they are not questions any more. Answered cards
   /// stay, for the counts.
   void _reconcile(List<CategoryQuestion> current) {
-    final keys = {for (final q in current) q.key};
+    final live = {for (final q in current) q.key: q};
+    final keys = live.keys.toSet();
     final gone = {
       for (final s in _deck)
         if (!keys.contains(s.question.key) &&
@@ -83,10 +87,16 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
             !_answering.contains(s.question.key))
           s.question.key,
     };
-    if (gone.isEmpty) return;
+    // Survivors keep their place but show the live question: a rule may have
+    // sorted the payment a card showed, and another is its newest now. A card
+    // being answered keeps the question the user saw.
     _deck = [
       for (final s in _deck)
-        if (!gone.contains(s.question.key)) s,
+        if (!gone.contains(s.question.key))
+          _answered.contains(s.question.key) ||
+                  _answering.contains(s.question.key)
+              ? s
+              : _Slot(live[s.question.key]!, s.round),
     ];
     _total -= gone.length;
     for (final k in gone) {
@@ -100,7 +110,9 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
 
   _Choice? _choiceOf(CategoryQuestion q) {
     final chosen = _chosen[q.key];
-    if (chosen != null) return chosen;
+    if (chosen != null) {
+      return (category: chosen.category, always: chosen.always);
+    }
     final guess = q.guess;
     return guess == null ? null : (category: guess, always: _always(q));
   }
@@ -109,15 +121,44 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
   /// pick on the back already chose the category.
   bool _canSwipe(_Slot slot, SwipeDirection dir) {
     final q = slot.question;
-    if (dir == SwipeDirection.right && _chosen.containsKey(q.key)) return true;
+    if (dir == SwipeDirection.right && _chosen.isNotEmpty) {
+      return _chosen.containsKey(q.key);
+    }
     return !_flipped.contains(q.key) &&
         (dir == SwipeDirection.left || q.guess != null);
   }
 
-  /// A pick on the card: remember it and send the card off to the right.
-  void _answer(CategoryQuestion q, String category, bool always) {
-    setState(() => _chosen[q.key] = (category: category, always: always));
-    _controller.swipe(SwipeDirection.right);
+  /// A pick on the card: remember it with the question the user saw and send
+  /// the card off to the right. It answers its own card only: while a pick
+  /// waits, no other card swipes right (see [_canSwipe]).
+  Future<void> _answer(CategoryQuestion q, String category, bool always) async {
+    setState(() => _chosen[q.key] = (q: q, category: category, always: always));
+    await _controller.swipe(SwipeDirection.right);
+    // Blocked (another card is on top): the pick is dropped, so it does not
+    // block the card that is.
+    if (mounted && !_answering.contains(q.key) && !_answered.contains(q.key)) {
+      setState(() => _chosen.remove(q.key));
+    }
+  }
+
+  CategoryQuestion? _live(String key) => ref
+      .read(categoryQuestionsProvider)
+      .value
+      ?.where((c) => c.key == key)
+      .firstOrNull;
+
+  /// The card flew off but nothing was answered: it comes back (same place)
+  /// showing the live question, for the user to answer again.
+  void _returnCard(_Slot slot) {
+    final live = _live(slot.question.key);
+    setState(() {
+      _chosen.remove(slot.question.key);
+      _flipped.remove(slot.question.key);
+      _deck = [
+        for (final s in _deck)
+          if (s.key == slot.key) _Slot(live ?? s.question, s.round + 1) else s,
+      ];
+    });
   }
 
   Future<void> _onSwiped(_Slot slot, SwipeDirection dir) async {
@@ -135,13 +176,23 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
       });
       return;
     }
+    final picked = _chosen[q.key];
+    // What the user saw at the gesture, not the live question.
+    final asked = picked?.q ?? q;
     final choice = _choiceOf(q)!;
+    // A guess that changed while the card flew is not what the user said yes
+    // to: the card comes back to be answered again.
+    if (picked == null && _live(q.key)?.guess != q.guess) {
+      _returnCard(slot);
+      return;
+    }
     _answering.add(q.key);
+    bool applied;
     try {
-      await answerQuestion(
+      applied = await answerQuestion(
         ref,
         ScaffoldMessenger.of(context),
-        q,
+        asked,
         choice.category,
         always: choice.always,
       );
@@ -154,9 +205,14 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
       _answering.remove(q.key);
     }
     if (!mounted) return;
+    if (!applied) {
+      _returnCard(slot);
+      return;
+    }
     setState(() {
+      _chosen.remove(q.key);
       _answered.add(q.key);
-      _sorted += choice.always && q.rulePattern != null ? q.count : 1;
+      _sorted += choice.always && asked.rulePattern != null ? asked.count : 1;
     });
   }
 

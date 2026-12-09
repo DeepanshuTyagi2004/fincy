@@ -41,7 +41,9 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
   final _scope = <String, bool>{};
 
   /// An answer picked on the back, waiting for the card to fly off.
-  final _pending = <String, ({String category, bool always})>{};
+  /// It keeps the question the user saw: the answer applies only to that.
+  final _pending =
+      <String, ({CategoryQuestion q, String category, bool always})>{};
 
   /// A card sent to the back of the stack gets a new deck key once the new
   /// order arrives, so the deck shows it again.
@@ -94,15 +96,36 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
       return;
     }
     final picked = _pending.remove(q.key);
-    final category = picked?.category ?? now.guess;
+    // The question as the user saw it at the gesture, not the live one: a
+    // newer payment may have taken its place on the card since.
+    final asked = picked?.q ?? q;
+    final category = picked?.category ?? asked.guess;
     if (category == null) return;
-    await answerQuestion(
+    // A guess that changed while the card flew (its category is gone, say) is
+    // not what the user said yes to: ask again.
+    if (picked == null && now.guess != asked.guess) {
+      _returnCard(q.key);
+      return;
+    }
+    final applied = await answerQuestion(
       ref,
       ScaffoldMessenger.of(context),
-      now,
+      asked,
       category,
-      always: picked?.always ?? _scopeOf(now),
+      always: picked?.always ?? _scopeOf(asked),
     );
+    if (!applied) _returnCard(q.key);
+  }
+
+  /// The card flew off but nothing was answered: show it again as it is now.
+  void _returnCard(String key) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {
+        _flipped.remove(key);
+        _bump(key);
+      });
+    });
   }
 
   void _bump(String key) {
@@ -113,7 +136,7 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
   /// Answers from the card (Yes, or a category on its back): the card flies
   /// off right like a swipe.
   Future<void> _answer(CategoryQuestion q, String category, bool always) async {
-    _pending[q.key] = (category: category, always: always);
+    _pending[q.key] = (q: q, category: category, always: always);
     await _controller.swipe(SwipeDirection.right);
     _pending.remove(q.key);
   }
@@ -207,9 +230,12 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
                     : l10n.txnCategoryJustThis,
                 leftLabel: l10n.justPaidLater,
                 leftSubLabel: (_) => l10n.justPaidBackOfStack,
+                // While a pick waits for its card, no other card may answer
+                // (with its own guess) in its place.
                 canSwipe: (q, dir) =>
                     _pending.containsKey(q.key) ||
-                    (!(_flipped[q.key] ?? false) &&
+                    (_pending.isEmpty &&
+                        !(_flipped[q.key] ?? false) &&
                         (dir == SwipeDirection.left || q.guess != null)),
                 blockedHint: (q, _) =>
                     (_flipped[q.key] ?? false) ? '' : l10n.justPaidPickFirst,

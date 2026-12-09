@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../shell/fincy_snack.dart';
 import '../transaction/entry_display.dart';
+import 'sorting_providers.dart';
 
 /// Answers [q] with [category] and says so with an Undo snack.
 ///
@@ -14,17 +15,31 @@ import '../transaction/entry_display.dart';
 /// without a [CategoryQuestion.rulePattern] (no payee) it is forced to "just
 /// this payment". Undo removes that rule, or clears that one payment's
 /// category, which brings the question back.
-Future<void> answerQuestion(
+///
+/// [q] is the question the user saw when they answered, not a fresh read: the
+/// answer applies only to it. "Just this payment" writes [q]'s shown payment,
+/// and only while that payment is still one of the live question's payments;
+/// otherwise (a newer payment arrived, or a rule sorted it) nothing is
+/// written and false comes back, so the caller shows the card again and the
+/// user is asked anew. A question that is gone is not answered either.
+Future<bool> answerQuestion(
   WidgetRef ref,
   ScaffoldMessengerState messenger,
   CategoryQuestion q,
   String category, {
   required bool always,
 }) async {
-  final engine = ref.read(engineProvider);
-  final l10n = AppLocalizations.of(messenger.context);
+  final live = ref
+      .read(categoryQuestionsProvider)
+      .value
+      ?.where((c) => c.key == q.key)
+      .firstOrNull;
+  if (live == null) return false;
   final pattern = q.rulePattern;
   final everyPayment = always && pattern != null;
+  if (!everyPayment && !live.txnIds.contains(q.shown.id)) return false;
+  final engine = ref.read(engineProvider);
+  final l10n = AppLocalizations.of(messenger.context);
   final payee = q.shown.payeeLabelText(l10n);
   final name = categoryLabel(l10n, category);
   if (everyPayment) {
@@ -42,6 +57,7 @@ Future<void> answerQuestion(
         ? engine.removeRule(pattern)
         : engine.clearCategory(q.shown.id),
   );
+  return true;
 }
 
 /// "Later": the question goes to the back of the stack.

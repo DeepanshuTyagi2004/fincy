@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/features/sorting/full_question_card.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/states.dart';
@@ -10,6 +11,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../support/entries.dart';
 import '../../support/profile_harness.dart';
 import '../../support/pump_fincy.dart';
 import '../../support/questions.dart';
@@ -463,6 +465,117 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  group('an answer applies only to the question the user saw', () {
+    // Payee [n] with these payments, [shown] the newest.
+    CategoryQuestion qOf(int n, List<int> ids) => CategoryQuestion(
+      key: 'payee$n',
+      rulePattern: null,
+      txnIds: ids,
+      shown: entry(id: ids.first, counterparty: 'Payee$n'),
+      count: ids.length,
+      totalPaise: 48600,
+      guess: 'food',
+      guessReason: GuessReason.shopWord,
+      guessWord: 'cafe',
+      likely: const ['food', 'groceries', 'shopping', 'transport'],
+      snoozed: false,
+    );
+
+    int shownId(WidgetTester tester) => tester
+        .widget<FullQuestionCard>(find.byType(FullQuestionCard))
+        .question
+        .shown
+        .id;
+
+    shellTest('survivors show the live payment, in snapshot order', (
+      tester,
+    ) async {
+      final feed = _feed([
+        qOf(1, [1]),
+        qOf(2, [2]),
+      ]);
+      await _open(tester, feed);
+      // A name rule sorted payment 1; payment 11 is the card's newest now.
+      feed.add([
+        qOf(2, [2]),
+        qOf(1, [11]),
+      ]);
+      await settleReal(tester);
+      expect(shownId(tester), 11);
+      expect(_text('Payee1'), findsWidgets);
+    });
+
+    shellTest('the shown payment sorted mid-swipe: no write, asked again', (
+      tester,
+    ) async {
+      final feed = _feed([
+        qOf(1, [1, 5]),
+      ]);
+      final engine = await _open(tester, feed);
+      final deck = find.byKey(const ValueKey('just-paid-deck'));
+      final g = await tester.startGesture(tester.getCenter(deck));
+      await g.moveBy(const Offset(200, 0));
+      await tester.pump();
+      feed.add([
+        qOf(1, [5]),
+      ]);
+      await tester.pump();
+      await g.moveBy(const Offset(200, 0));
+      await g.up();
+      await settleReal(tester);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(_labelled('0 of 1 sorted'), findsOneWidget);
+      expect(shownId(tester), 5);
+      expect(find.byKey(const ValueKey('pill-yes')), findsOneWidget);
+      expect((await tester.runAsync(engine.rules))!, isEmpty);
+    });
+
+    shellTest('the question vanishing mid-swipe answers nothing', (
+      tester,
+    ) async {
+      final feed = _feed([
+        qOf(1, [1]),
+        qOf(2, [2]),
+      ]);
+      await _open(tester, feed);
+      final deck = find.byKey(const ValueKey('just-paid-deck'));
+      final g = await tester.startGesture(tester.getCenter(deck));
+      await g.moveBy(const Offset(200, 0));
+      await tester.pump();
+      feed.add([
+        qOf(2, [2]),
+      ]);
+      await tester.pump();
+      await g.moveBy(const Offset(200, 0));
+      await g.up();
+      await settleReal(tester);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    shellTest('a stale pick for a vanished card blocks no other card', (
+      tester,
+    ) async {
+      final feed = _feed([
+        qOf(1, [1]),
+        qOf(2, [2]),
+      ]);
+      await _open(tester, feed);
+      final stale = tester
+          .widget<FullQuestionCard>(find.byType(FullQuestionCard))
+          .onAnswer;
+      feed.add([
+        qOf(2, [2]),
+      ]);
+      await settleReal(tester);
+      stale('shopping', false);
+      await settleReal(tester);
+      expect(_text('1 left'), findsOneWidget);
+      // The card on top still answers with its own guess.
+      await _swipe(tester, 700);
+      expect(_text('This Payee2 payment is Food.'), findsOneWidget);
+    });
   });
 
   for (final dark in [true, false]) {
