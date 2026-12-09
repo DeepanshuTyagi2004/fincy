@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:test/test.dart';
 
@@ -434,6 +438,111 @@ void main() {
       await engine.monthSummary(2026, 12);
       expect(await unclassified(), 0);
       expect(await engine.isSettled(), isTrue);
+    });
+  });
+
+  group('mail read as not a payment is remembered by id only', () {
+    Future<void> readPromo() => engine.ingestEmails([
+      emailOf(
+        id: 'promo',
+        from: 'news@example.com',
+        subject: 'Big sale',
+        body: 'Everything is half price this week',
+        at: at,
+      ),
+    ]);
+
+    test('a non-bank email id is known after ingest', () async {
+      await readPromo();
+      expect(await engine.knownEmailIds(['promo', 'other']), {'promo'});
+      expect(await ledger(), isEmpty);
+    });
+
+    test('reading it twice keeps one row and stores only the id', () async {
+      await readPromo();
+      await readPromo();
+      final rows = await engine.database
+          .customSelect('SELECT * FROM seen_emails')
+          .get();
+      expect(rows, hasLength(1));
+      expect(rows.single.data['message_id'], 'promo');
+      expect(rows.single.data.keys, {'message_id', 'bundle_version'});
+    });
+
+    test('a non-financial mail from a bank sender is remembered', () async {
+      await engine.ingestEmails([
+        emailOf(id: 'otp', body: 'Your OTP is 123456, do not share it', at: at),
+      ]);
+      expect(await engine.knownEmailIds(['otp']), {'otp'});
+    });
+
+    test('an SMS or notification leaves it alone', () async {
+      await engine.ingest([smsOf('Hello from a friend', at)]);
+      await engine.ingestNotifications([
+        notificationOf(
+          package: 'com.example.unknown',
+          text: 'Rs 5 spent',
+          at: at,
+        ),
+      ]);
+      final rows = await engine.database
+          .customSelect('SELECT * FROM seen_emails')
+          .get();
+      expect(rows, isEmpty);
+    });
+
+    test('a newer bundle version does not trust the seen id', () async {
+      final dir = Directory.systemTemp.createTempSync('seen');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/db.sqlite');
+      Future<FincyEngine> openAt(int delta) {
+        final bundle = jsonDecode(bundleJson()) as Map<String, Object?>;
+        bundle['version'] = (bundle['version']! as int) + delta;
+        return FincyEngine.open(
+          executor: NativeDatabase(file),
+          parserBundleJson: jsonEncode(bundle),
+          merchantsJson: merchantsJson(),
+          fingerprintKey: List<int>.generate(32, (i) => i),
+        );
+      }
+
+      final older = await openAt(0);
+      await older.ingestEmails([
+        emailOf(id: 'promo', from: 'news@example.com', body: 'Sale', at: at),
+      ]);
+      expect(await older.knownEmailIds(['promo']), {'promo'});
+      await older.close();
+      final newer = await openAt(1);
+      addTearDown(newer.close);
+      expect(await newer.knownEmailIds(['promo']), isEmpty);
+      await newer.ingestEmails([
+        emailOf(id: 'promo', from: 'news@example.com', body: 'Sale', at: at),
+      ]);
+      expect(await newer.knownEmailIds(['promo']), {'promo'});
+    });
+
+    test('addEmailSender clears them', () async {
+      await readPromo();
+      await engine.addEmailSender('news@example.com');
+      expect(await engine.knownEmailIds(['promo']), isEmpty);
+    });
+
+    test('deleteUnusedEmailEvents clears them', () async {
+      await readPromo();
+      await engine.deleteUnusedEmailEvents();
+      expect(await engine.knownEmailIds(['promo']), isEmpty);
+    });
+
+    test('deleteEmailOnlyTransactions clears them', () async {
+      await readPromo();
+      await engine.deleteEmailOnlyTransactions();
+      expect(await engine.knownEmailIds(['promo']), isEmpty);
+    });
+
+    test('wipe clears them', () async {
+      await readPromo();
+      await engine.wipe();
+      expect(await engine.knownEmailIds(['promo']), isEmpty);
     });
   });
 }

@@ -379,7 +379,8 @@ final class FincyEngine {
         s.address: s.bankId,
     };
     return _ingestAll([
-      for (final e in emails) () => ingestEmail(_db, _parser, _key, e, senders),
+      for (final e in emails)
+        () => ingestEmail(_db, _parser, _key, e, senders, _bundleVersion),
     ], classify: classify);
   }
 
@@ -442,28 +443,34 @@ final class FincyEngine {
 
   /// Adds a sender the user wants read. Throws [ArgumentError] unless
   /// [address] looks like `name@host.tld`. Adding one twice changes nothing.
-  Future<void> addEmailSender(String address) {
+  /// Mail skipped before as not from a bank sender is read again, so the
+  /// remembered ids are forgotten.
+  Future<void> addEmailSender(String address) async {
     final value = address.trim().toLowerCase();
     if (!_emailShape.hasMatch(value)) {
       throw ArgumentError.value(address, 'address', 'not an email address');
     }
-    return _db
-        .into(_db.emailSenders)
-        .insert(
-          EmailSendersCompanion.insert(
-            address: value,
-            addedAt: DateTime.now().toUtc(),
-          ),
-          mode: InsertMode.insertOrIgnore,
-        );
+    await _db.transaction(() async {
+      await _db
+          .into(_db.emailSenders)
+          .insert(
+            EmailSendersCompanion.insert(
+              address: value,
+              addedAt: DateTime.now().toUtc(),
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+      await _db.clearSeenEmails();
+    });
   }
 
   Future<void> removeEmailSender(String address) => (_db.delete(
     _db.emailSenders,
   )..where((s) => s.address.equals(address.trim().toLowerCase()))).go();
 
-  /// Which of the Gmail message [messageIds] were already read (kept, or
-  /// recorded as unknown or rejected), so a rerun does not fetch them again.
+  /// Which of the Gmail message [messageIds] were already read (kept, recorded
+  /// as unknown or rejected, or read as no payment by this bundle version: only its id is kept), so a
+  /// rerun does not fetch them again.
   Future<Set<String>> knownEmailIds(Iterable<String> messageIds) async {
     final ids = messageIds.toList();
     if (ids.isEmpty) return {};
@@ -475,7 +482,18 @@ final class FincyEngine {
                     _db.sourceEvents.externalId.isIn(ids),
               ))
             .get();
-    return {for (final r in rows) r.read(_db.sourceEvents.externalId)!};
+    final seen =
+        await (_db.select(_db.seenEmails)..where(
+              (s) =>
+                  s.messageId.isIn(ids) &
+                  s.bundleVersion.equals(_bundleVersion),
+            ))
+            .map((s) => s.messageId)
+            .get();
+    return {
+      for (final r in rows) r.read(_db.sourceEvents.externalId)!,
+      ...seen,
+    };
   }
 
   /// Deletes every transaction whose events all came from email, with those

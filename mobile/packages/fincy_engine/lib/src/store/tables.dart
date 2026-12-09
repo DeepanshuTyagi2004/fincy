@@ -245,3 +245,16 @@ class CustomCategories extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+/// Gmail message ids read as not a payment (not a bank sender, a promo, a
+/// statement), so a rerun does not fetch them again. The id only: no text, no
+/// sender, nothing else of the mail is kept. [bundleVersion] is the parser
+/// bundle that read it: a newer bundle reads the mail again.
+@DataClassName('SeenEmailRow')
+class SeenEmails extends Table {
+  TextColumn get messageId => text()();
+  IntColumn get bundleVersion => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {messageId};
+}
