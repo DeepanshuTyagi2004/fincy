@@ -15,6 +15,7 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
 import '../insights/pattern_rows.dart';
 import 'linked_providers.dart';
+import 'open_payment_body.dart';
 
 /// How many days the payments span, first to last, at least 1.
 int linkSpanDays(List<LedgerEntry> members) {
@@ -407,7 +408,8 @@ class _LinkSuggestionCardState extends State<LinkSuggestionCard> {
 /// A payment may only be clubbed with at least one other.
 const linkMinChosen = 2;
 
-/// One timeline row: a tick, the date and the signed amount. An unticked
+/// One timeline row: a tick that toggles, and the date and signed amount that
+/// open the payment (#130). An unticked
 /// payment is dimmed: it counts on its own.
 class _MemberRow extends StatelessWidget {
   const _MemberRow({
@@ -424,43 +426,55 @@ class _MemberRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    return MergeSemantics(
-      child: InkWell(
-        onTap: onToggle,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Space.minTarget),
-          child: Row(
-            children: [
-              Checkbox(
-                value: ticked,
-                onChanged: (_) => onToggle(),
-                activeColor: colors.accent,
-                checkColor: colors.onAccent,
-                side: BorderSide(
-                  color: colors.text3,
-                  width: PatternTokens.memberCheckBorder,
-                ),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: Space.minTarget),
+      child: Row(
+        children: [
+          Semantics(
+            label: AppLocalizations.of(context).linkedTickSemantics,
+            child: Checkbox(
+              key: ValueKey('link-check-${entry.id}'),
+              value: ticked,
+              onChanged: (_) => onToggle(),
+              activeColor: colors.accent,
+              checkColor: colors.onAccent,
+              side: BorderSide(
+                color: colors.text3,
+                width: PatternTokens.memberCheckBorder,
               ),
-              Expanded(
-                child: Text(
-                  formatIstDate(entry.occurredAt),
-                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                    color: ticked ? colors.text : colors.text3,
-                  ),
-                ),
-              ),
-              const SizedBox(width: Space.s12),
-              AmountText(
-                entry.amount,
-                size: AmountSize.small,
-                color: ticked ? null : colors.text3,
-                sign: entry.direction == Direction.credit
-                    ? AmountSign.income
-                    : AmountSign.spend,
-              ),
-            ],
+            ),
           ),
-        ),
+          Expanded(
+            child: OpenPaymentBody(
+              id: entry.id,
+              label: formatIstDate(entry.occurredAt),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Space.minTarget),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        formatIstDate(entry.occurredAt),
+                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                          color: ticked ? colors.text : colors.text3,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: Space.s12),
+                    AmountText(
+                      entry.amount,
+                      size: AmountSize.small,
+                      color: ticked ? null : colors.text3,
+                      sign: entry.direction == Direction.credit
+                          ? AmountSign.income
+                          : AmountSign.spend,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

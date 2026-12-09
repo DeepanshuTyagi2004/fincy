@@ -5635,6 +5635,19 @@
   "@linkedRemovePayment": {
     "description": "Spoken label of the button that takes one payment out of a clubbed group."
   },
+  "openPaymentSemantics": "Open payment {label}",
+  "@openPaymentSemantics": {
+    "description": "Spoken label of the part of a payment row that opens the payment, such as Open payment Aditya Sharma, Fri 4 Dec.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedTickSemantics": "Include this payment",
+  "@linkedTickSemantics": {
+    "description": "Spoken label of the checkbox of a payment in a suggested group."
+  },
   "linkedAddSemantics": "Add this payment to the group",
   "@linkedAddSemantics": {
     "description": "Spoken label of a payment in the add-payment sheet."

@@ -7201,6 +7201,18 @@ abstract class AppLocalizations {
   /// **'Remove from group'**
   String get linkedRemovePayment;
 
+  /// Spoken label of the part of a payment row that opens the payment, such as Open payment Aditya Sharma, Fri 4 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'Open payment {label}'**
+  String openPaymentSemantics(String label);
+
+  /// Spoken label of the checkbox of a payment in a suggested group.
+  ///
+  /// In en, this message translates to:
+  /// **'Include this payment'**
+  String get linkedTickSemantics;
+
   /// Spoken label of a payment in the add-payment sheet.
   ///
   /// In en, this message translates to:

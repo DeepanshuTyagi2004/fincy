@@ -7,6 +7,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import 'link_suggestion_card.dart';
+import 'open_payment_body.dart';
 
 /// Sizes of the group page that no shared token covers (design K2, #118).
 abstract final class _GroupTokens {
@@ -235,23 +236,23 @@ class _Cell extends StatelessWidget {
 /// One payment of a group: [title], the day and time with a small source tag,
 /// and the amount.
 ///
-/// With [ticked] set it is a suggestion row: the whole row toggles through
-/// [onTap] and a checkbox (48 dp) shows the state; an unticked row is dimmed
-/// and its amount struck through. Without it [onTap] opens the payment, and
+/// The body of the row always opens the payment (#130). With [ticked] set it
+/// is a suggestion row: a checkbox (48 dp) beside the body toggles through
+/// [onToggle]; an unticked row is dimmed and its amount struck through.
 /// [trailing] sits after the row (a clubbed group's remove button).
 class LinkedPaymentRow extends StatelessWidget {
   const LinkedPaymentRow({
     super.key,
     required this.entry,
     required this.title,
-    required this.onTap,
+    this.onToggle,
     this.ticked,
     this.trailing,
   });
 
   final LedgerEntry entry;
   final String title;
-  final VoidCallback onTap;
+  final VoidCallback? onToggle;
   final bool? ticked;
   final Widget? trailing;
 
@@ -278,20 +279,6 @@ class LinkedPaymentRow extends StatelessWidget {
     );
     final body = Row(
       children: [
-        if (ticked case final value?)
-          Checkbox(
-            key: ValueKey('linked-check-${entry.id}'),
-            value: value,
-            onChanged: (_) => onTap(),
-            activeColor: colors.txn.linked,
-            checkColor: colors.ink,
-            side: BorderSide(
-              color: colors.text3,
-              width: PatternTokens.memberCheckBorder,
-            ),
-          )
-        else
-          const SizedBox(width: Space.s12),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: Space.s8),
@@ -351,25 +338,55 @@ class LinkedPaymentRow extends StatelessWidget {
           side: BorderSide(color: colors.line),
         ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Space.minTarget),
-            child: body,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.minTarget),
+          child: Row(
+            children: [
+              if (ticked case final value?)
+                Semantics(
+                  label: l10n.linkedTickSemantics,
+                  child: Checkbox(
+                    key: ValueKey('linked-check-${entry.id}'),
+                    value: value,
+                    onChanged: (_) => onToggle?.call(),
+                    activeColor: colors.txn.linked,
+                    checkColor: colors.ink,
+                    side: BorderSide(
+                      color: colors.text3,
+                      width: PatternTokens.memberCheckBorder,
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: OpenPaymentBody(
+                  id: entry.id,
+                  label: '$title, $when',
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: Space.minTarget,
+                    ),
+                    child: Row(
+                      children: [
+                        if (ticked == null) const SizedBox(width: Space.s12),
+                        Expanded(child: body),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
-    return MergeSemantics(
-      child: trailing == null
-          ? card
-          : Row(
-              children: [
-                Expanded(child: card),
-                trailing!,
-              ],
-            ),
-    );
+    return trailing == null
+        ? card
+        : Row(
+            children: [
+              Expanded(child: card),
+              trailing!,
+            ],
+          );
   }
 }
 
