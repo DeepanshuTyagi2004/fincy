@@ -1,9 +1,9 @@
 import '../domain/money.dart';
-import '../domain/time.dart';
 import '../domain/transaction.dart';
 import '../recurring/recurring.dart';
 import '../store/database.dart';
 import 'salary.dart';
+import 'savings_rate.dart';
 
 enum TipKind {
   foodDelivery,
@@ -126,9 +126,6 @@ const _subscriptionActiveDays = 35;
 
 /// Only these categories are optional enough to suggest cancelling.
 const _subscriptionCategories = {'subscriptions', 'entertainment'};
-
-/// The latest payments shown as a subscription tip's evidence.
-const _subscriptionEvidence = 3;
 
 /// Four weekends in four weeks, with a payment or two each.
 const _weekendMinCount = 6;
@@ -336,7 +333,7 @@ Iterable<SavingsTip> _subscriptionTips(
       ([
         for (final s in spend)
           if (s.key == key) s,
-      ]..sort((a, b) => b.at.compareTo(a.at))).take(_subscriptionEvidence),
+      ]..sort((a, b) => b.at.compareTo(a.at))),
       {'amountPaise': value.amount.value, 'months': value.months},
     ),
 ];
@@ -540,9 +537,7 @@ bool _inFirstWeek(SpendRow r, DateTime credited) =>
   Paise total,
   DateTime now,
 ) {
-  final ist = now.add(_istShift);
-  // Month 0 rolls over into December of the year before.
-  final range = istMonthRangeUtc(ist.year, ist.month - 1);
+  final range = lastCompleteIstMonth(now);
   bool inRange(DateTime at) =>
       !at.isBefore(range.fromUtc) && at.isBefore(range.toUtc);
   var income = 0;
@@ -553,8 +548,9 @@ bool _inFirstWeek(SpendRow r, DateTime credited) =>
       income += effectiveAmountOf(txn, cls);
     }
   }
-  if (income == 0) return (null, null);
   final kept = income - _sum(spend.where((r) => inRange(r.at)));
-  final reach = (kept + total.value) * 100 ~/ income;
-  return (kept * 100 ~/ income, reach > 100 ? 100 : reach);
+  final reach = savingsPercentOf(kept + total.value, income);
+  return reach == null
+      ? (null, null)
+      : (savingsPercentOf(kept, income), reach > 100 ? 100 : reach);
 }

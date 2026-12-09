@@ -184,6 +184,42 @@ void main() {
       expect(await spend(const InsightFilters(dayPart: DayPart.evening)), 200);
       expect(await spend(const InsightFilters(dayPart: DayPart.night)), 400);
     });
+    test(
+      'the entry predicate agrees with periodSummary on every filter',
+      () async {
+        await engine.reclassify();
+        final entries = await engine.watchLedger().first;
+        const all = [
+          InsightFilters(categories: {'food'}),
+          InsightFilters(payeeKind: PayeeKind.shop),
+          InsightFilters(payeeKind: PayeeKind.person),
+          InsightFilters(bank: 'ICICI'),
+          InsightFilters(accountLast4: '1111'),
+          InsightFilters(accountLast4: '9999'),
+          InsightFilters(method: PaymentMethod.card),
+          InsightFilters(dayKind: DayKind.weekend),
+          InsightFilters(dayKind: DayKind.weekday),
+          InsightFilters(dayPart: DayPart.morning),
+          InsightFilters(dayPart: DayPart.afternoon),
+          InsightFilters(dayPart: DayPart.evening),
+          InsightFilters(dayPart: DayPart.night),
+          InsightFilters(payeeKind: PayeeKind.person, dayKind: DayKind.weekday),
+          InsightFilters(),
+        ];
+        for (final f in all) {
+          final summary = await engine.periodSummary(from, to, filters: f);
+          final listed = entries.where(
+            (e) =>
+                e.ledgerClass == LedgerClass.spend &&
+                entryMatchesInsightFilters(e, f),
+          );
+          expect(
+            listed.fold(0, (sum, e) => sum + e.amount.value),
+            summary.spend.value,
+          );
+        }
+      },
+    );
     test('filters combine and also drive compare', () async {
       const f = InsightFilters(
         payeeKind: PayeeKind.person,

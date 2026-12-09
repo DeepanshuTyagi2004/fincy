@@ -11,6 +11,7 @@ import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/home_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import 'breakdown.dart';
 import 'pie_pack.dart';
@@ -29,6 +30,7 @@ class CategoryBreakdown extends StatefulWidget {
     required this.month,
     required this.lastMonth,
     required this.lastMonthShort,
+    this.onSeePayments,
   });
 
   final String title;
@@ -40,6 +42,10 @@ class CategoryBreakdown extends StatefulWidget {
   final String month;
   final String lastMonth;
   final String lastMonthShort;
+
+  /// Opens the payments a slice sums; null when the pies have none to open
+  /// (money received is by payer, not by category).
+  final ValueChanged<Slice>? onSeePayments;
 
   @override
   State<CategoryBreakdown> createState() => _CategoryBreakdownState();
@@ -182,6 +188,17 @@ class _CategoryBreakdownState extends State<CategoryBreakdown> {
                 lastMonth: widget.lastMonth,
                 lastMonthShort: widget.lastMonthShort,
               ),
+              if (widget.onSeePayments != null)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: FincyButton(
+                    key: const ValueKey('pie-see-payments'),
+                    label: l10n.insightsSeePayments,
+                    kind: FincyButtonKind.text,
+                    expand: false,
+                    onPressed: () => widget.onSeePayments!(slices[selected]),
+                  ),
+                ),
             ],
           );
         },

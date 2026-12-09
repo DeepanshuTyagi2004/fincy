@@ -3,6 +3,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import '../../app/format.dart';
 import '../../app/theme/habits_tokens.dart';
 import '../transaction/entry_display.dart';
+import 'insight_query.dart';
 
 /// The date presets of the filter.
 enum DatePreset { any, week, thisMonth, lastMonth }
@@ -23,6 +24,7 @@ class TransactionFilter {
     this.weekday,
     this.band,
     this.spendKey,
+    this.insight,
   });
 
   /// The filter a link such as [Routes.transactionsFiltered] asks for: `from`
@@ -56,6 +58,7 @@ class TransactionFilter {
           : q['payee'] == null
           ? null
           : spendGroupKey(counterparty: q['payee']),
+      insight: insightFromQuery(q),
     );
   }
 
@@ -85,13 +88,18 @@ class TransactionFilter {
   /// Only the payments of one top-spends group, by [spendGroupKey].
   final String? spendKey;
 
+  /// The Compare filters behind the figure a link opens (payee kind, bank,
+  /// method, day kind, day part, categories), applied like `periodSummary`.
+  final InsightFilters? insight;
+
   /// The part a chart link set, which the filter pills cannot show or change.
   bool get hasLinkedPart =>
       from != null ||
       to != null ||
       weekday != null ||
       band != null ||
-      spendKey != null;
+      spendKey != null ||
+      insight != null;
 
   /// A part that makes the list a slice of the month, so the summary totals
   /// the rows shown instead of the whole month.
@@ -150,6 +158,9 @@ String? spendSubject(List<LedgerEntry> entries, TransactionFilter filter) {
 bool _inLinked(LedgerEntry e, TransactionFilter f) {
   if (!f.hasLinkedPart) return true;
   if (f.spendKey != null && _spendKeyOf(e) != f.spendKey) return false;
+  if (f.insight != null && !entryMatchesInsightFilters(e, f.insight!)) {
+    return false;
+  }
   final ist = istNow(e.occurredAt);
   final day = DateTime.utc(ist.year, ist.month, ist.day);
   if (f.from != null && day.isBefore(f.from!)) return false;
