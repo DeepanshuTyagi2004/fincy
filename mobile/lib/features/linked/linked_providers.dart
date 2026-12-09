@@ -7,13 +7,18 @@ import '../../l10n/gen/app_localizations.dart';
 import '../shell/fincy_snack.dart';
 import '../transaction/entry_display.dart';
 
-/// The groups of payments the user has not answered yet, newest first (#105).
-final linkSuggestionsProvider = StreamProvider<List<LinkSuggestion>>(
-  (ref) => ref.watch(engineProvider).watchLinkSuggestions(),
-);
+/// The groups of payments the user has not answered yet, newest first (#105),
+/// as of the last settled moment (#115).
+final linkSuggestionsProvider = StreamProvider<List<LinkSuggestion>>((ref) {
+  ref.watch(ledgerProvider);
+  return whileSettled(ref, ref.watch(engineProvider).watchLinkSuggestions());
+});
 
-/// One group with its payments, whatever its state. Read again whenever the
-/// ledger changes, so a club or an unclub shows at once.
+/// One group with its payments, whatever its state. Read live, with no wait
+/// for a read to settle (#115): it lists the user's own payments, not totals,
+/// and the page must open at once during a long read. Read again whenever the
+/// ledger changes; [LinkedGroupAnswer] reads it again after an answer, as the
+/// ledger does not change until the read settles.
 final linkedGroupProvider = FutureProvider.family<LinkSuggestion?, int>((
   ref,
   id,
@@ -23,7 +28,8 @@ final linkedGroupProvider = FutureProvider.family<LinkSuggestion?, int>((
 });
 
 /// Payments the user can add to a clubbed group: the same person within 7
-/// days (#112). Read again whenever the ledger changes.
+/// days (#112). Read live like [linkedGroupProvider]; read again whenever the
+/// ledger changes.
 final groupCandidatesProvider = FutureProvider.family<List<LedgerEntry>, int>((
   ref,
   id,

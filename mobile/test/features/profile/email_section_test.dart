@@ -70,7 +70,26 @@ Future<void> _real(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+class _Loading extends GmailController {
+  @override
+  GmailState build() => const GmailLoading();
+}
+
 void main() {
+  shellTest('while the link state loads there is no Link Gmail', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    await ProfileRig(FakeApi()).pump(
+      tester,
+      engine,
+      location: '/settings/email',
+      overrides: [gmailStateProvider.overrideWith(_Loading.new)],
+    );
+    expect(find.text('Checking your Gmail link'), findsOneWidget);
+    expect(_button('Link Gmail'), findsNothing);
+  });
+
   group('not linked', () {
     shellTest('shows the disclosure and links', (tester) async {
       final rig = await _open(tester, linked: false);

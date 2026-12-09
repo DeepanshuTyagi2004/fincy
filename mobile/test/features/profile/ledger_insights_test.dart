@@ -15,13 +15,13 @@ List<LedgerEntry> _month({
     id: 100,
     paise: income,
     direction: Direction.credit,
-    at: DateTime.utc(2026, 12, 1, 6),
+    at: DateTime.utc(2026, 11, 1, 6),
   ),
   for (var i = 0; i < n - 1; i++)
     entry(
       id: i + 1,
       paise: spend ~/ (n - 1),
-      at: DateTime.utc(2026, 12, 2 + i, 6),
+      at: DateTime.utc(2026, 11, 2 + i, 6),
     ),
 ];
 
@@ -30,11 +30,11 @@ void main() {
     test('too few payments or no income: getting started', () {
       expect(moneyPersonality(const [], now), MoneyPersonality.gettingStarted);
       expect(
-        moneyPersonality([entry(at: DateTime.utc(2026, 12, 2))], now),
+        moneyPersonality([entry(at: DateTime.utc(2026, 11, 2))], now),
         MoneyPersonality.gettingStarted,
       );
       final noIncome = [
-        for (var i = 0; i < 6; i++) entry(id: i, at: DateTime.utc(2026, 12, 2)),
+        for (var i = 0; i < 6; i++) entry(id: i, at: DateTime.utc(2026, 11, 2)),
       ];
       expect(moneyPersonality(noIncome, now), MoneyPersonality.gettingStarted);
       expect(savingsPercent(noIncome, now), isNull);
@@ -60,24 +60,46 @@ void main() {
       expect(savingsPercent(_month(income: 100000, spend: 40000), now), 60);
     });
 
-    test('ignores payments older than 30 days or in the future', () {
+    test('looks at the last complete month only', () {
       final list = [
         ..._month(income: 100000, spend: 40000),
         entry(id: 50, paise: 9999999, at: DateTime.utc(2026, 10, 1)),
-        entry(id: 51, paise: 9999999, at: DateTime.utc(2027, 1, 1)),
+        entry(id: 51, paise: 9999999, at: DateTime.utc(2026, 12, 5)),
       ];
       expect(savingsPercent(list, now), 60);
+      // The rate is the one Save more shows: nearest percent.
+      expect(savingsPercent(_month(income: 300000, spend: 100001), now), 67);
     });
   });
 
-  test('tracked stats count payments and months', () {
+  test('tracked stats count spend and income, not transfers or members', () {
     expect(trackedStats(const []), (payments: 0, months: 0));
     final list = [
       entry(id: 1, at: DateTime.utc(2026, 8, 5)),
-      entry(id: 2, at: DateTime.utc(2026, 12, 5)),
+      entry(id: 2, at: DateTime.utc(2026, 12, 5), direction: Direction.credit),
       entry(id: 3, at: DateTime.utc(2026, 10, 5)),
+      // Not payments: a transfer, a card bill, a guess in review, a member.
+      entry(id: 4, ledgerClass: LedgerClass.transfer),
+      entry(id: 5, ledgerClass: LedgerClass.transfer),
+      entry(id: 6, ledgerClass: LedgerClass.needsReview),
+      entry(
+        id: 7,
+        groupStatus: GroupStatus.clubbed,
+        groupRole: GroupRole.member,
+      ),
+      // The anchor stands for its group, so it counts once.
+      entry(
+        id: 8,
+        at: DateTime.utc(2026, 12, 6),
+        groupStatus: GroupStatus.clubbed,
+        groupRole: GroupRole.anchor,
+      ),
     ];
-    expect(trackedStats(list), (payments: 3, months: 5));
+    expect(trackedStats(list), (payments: 4, months: 5));
+    expect(trackedStats([entry(ledgerClass: LedgerClass.transfer)]), (
+      payments: 0,
+      months: 0,
+    ));
   });
 
   test('bank accounts group by bank and last four, busiest first', () {

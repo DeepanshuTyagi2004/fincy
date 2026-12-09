@@ -84,12 +84,22 @@ Future<void> untilSettled(Ref ref) {
   return settled.future;
 }
 
+/// [live] without what it gives while messages are read: values that arrive
+/// during a read are dropped, so a provider that already has a value keeps it
+/// until the read settles (#115). One first built during a read has no value
+/// yet and stays loading until the settle. A provider using it also watches
+/// [ledgerProvider], whose one step at the settle rebuilds it with a fresh
+/// read.
+Stream<T> whileSettled<T>(Ref ref, Stream<T> live) =>
+    live.where((_) => ref.read(settledProvider).value == true);
+
 /// The behaviour patterns Fincy noticed, with the user's answers (never the
-/// dismissed ones). No automatic retry, like [ledgerProvider].
-final patternsProvider = StreamProvider<List<PatternCandidate>>(
-  (ref) => ref.watch(engineProvider).watchPatterns(),
-  retry: (_, _) => null,
-);
+/// dismissed ones), as of the last settled moment (#115). No automatic retry,
+/// like [ledgerProvider].
+final patternsProvider = StreamProvider<List<PatternCandidate>>((ref) {
+  ref.watch(ledgerProvider);
+  return whileSettled(ref, ref.watch(engineProvider).watchPatterns());
+}, retry: (_, _) => null);
 
 /// Where the first-run flag and the keys live. Overridden at start.
 final keyStoreProvider = Provider<KeyStore>(

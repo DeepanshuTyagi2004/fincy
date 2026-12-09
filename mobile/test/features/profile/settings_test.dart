@@ -106,8 +106,8 @@ void main() {
         ('Notifications', 'Choose which notices'),
         ('Data and privacy', 'Share category votes'),
         ('Categories', 'Groceries'),
-        ('Import a statement', 'Fincy reads your bank messages'),
-        ('Export data', 'Save your ledger as a CSV file'),
+        ('Re-read messages', 'Fincy re-reads all your messages'),
+        ('Export data', 'Export is on Premium'),
         ('Plan', 'You are on the Free plan.'),
         ('Sign out', 'Sign out?'),
         ('Delete account', 'Delete your account?'),
@@ -120,6 +120,18 @@ void main() {
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
       }
+    });
+
+    shellTest('iPhone has no Re-read messages row', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(
+        tester,
+        engine,
+        location: '/settings',
+        overrides: [platformProvider.overrideWithValue(TargetPlatform.iOS)],
+      );
+      expect(find.widgetWithText(ListRow, 'Re-read messages'), findsNothing);
     });
 
     shellTest('fits 320 dp at 200% text in both themes', (tester) async {

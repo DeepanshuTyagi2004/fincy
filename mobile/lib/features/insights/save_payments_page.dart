@@ -1,13 +1,19 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/auth/entitlement.dart';
 import '../../app/providers.dart';
+import '../../app/routes.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/locked_card.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
+import '../linked/linked_providers.dart';
+import '../transactions/transaction_filter.dart' show freeHistoryStartUtc;
 import '../transaction/transaction_row.dart';
 
 /// The payments a Save more tip is based on, newest first. The list route has
@@ -43,7 +49,12 @@ class SavePaymentsPage extends ConsumerWidget {
                     ),
                   ),
                 ],
-                data: (entries) => _rows(context, entries, now),
+                data: (entries) => _rows(
+                  context,
+                  entries,
+                  now,
+                  ref.watch(entitlementProvider).premium,
+                ),
               ),
         ],
       ),
@@ -54,13 +65,24 @@ class SavePaymentsPage extends ConsumerWidget {
     BuildContext context,
     List<LedgerEntry> entries,
     DateTime now,
+    bool premium,
   ) {
     final l10n = AppLocalizations.of(context);
-    final shown = [
+    final linked = linkedCounts(entries);
+    // Free keeps the same recent window as Transactions and the calendar.
+    final cutoff = freeHistoryStartUtc(now);
+    final tip = [
       for (final e in entries)
         if (ids.contains(e.id)) e,
     ];
-    if (shown.isEmpty) {
+    final shown = premium
+        ? tip
+        : [
+            for (final e in tip)
+              if (!e.occurredAt.isBefore(cutoff)) e,
+          ];
+    final locked = shown.length != tip.length;
+    if (shown.isEmpty && !locked) {
       return [
         SliverFillRemaining(
           hasScrollBody: true,
@@ -75,12 +97,25 @@ class SavePaymentsPage extends ConsumerWidget {
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: Space.screen),
         sliver: SliverList.builder(
-          itemCount: shown.length,
-          itemBuilder: (context, i) => TransactionRow(
-            key: ValueKey('txn-row-${shown[i].id}'),
-            entry: shown[i],
-            now: now,
-          ),
+          itemCount: shown.length + (locked ? 1 : 0),
+          itemBuilder: (context, i) {
+            if (i == shown.length) {
+              return Padding(
+                padding: const EdgeInsets.only(top: Space.s16),
+                child: LockedCard(
+                  title: l10n.transactionsLockedTitle,
+                  benefit: l10n.transactionsLockedBenefit,
+                  onUnlock: () => context.push(Routes.paywall),
+                ),
+              );
+            }
+            return TransactionRow(
+              key: ValueKey('txn-row-${shown[i].id}'),
+              entry: shown[i],
+              now: now,
+              linkedCount: linked[shown[i].groupId],
+            );
+          },
         ),
       ),
       SliverToBoxAdapter(

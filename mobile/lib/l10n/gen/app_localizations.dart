@@ -331,19 +331,19 @@ abstract class AppLocalizations {
   /// Hero pill: spending fell against last month.
   ///
   /// In en, this message translates to:
-  /// **'{percent}% less than {month}'**
+  /// **'{percent}% less than the same days of {month}'**
   String heroLess(int percent, String month);
 
   /// Hero pill: spending rose against last month.
   ///
   /// In en, this message translates to:
-  /// **'{percent}% more than {month}'**
+  /// **'{percent}% more than the same days of {month}'**
   String heroMore(int percent, String month);
 
   /// Hero pill: spending equals last month.
   ///
   /// In en, this message translates to:
-  /// **'Same as {month}'**
+  /// **'Level with the same days of {month}'**
   String heroSame(String month);
 
   /// Spoken by screen readers for the Home hero when the month summary failed to load.
@@ -841,7 +841,7 @@ abstract class AppLocalizations {
   /// Title of the import screen when it is done.
   ///
   /// In en, this message translates to:
-  /// **'Import finished'**
+  /// **'Reading finished'**
   String get importTitleDone;
 
   /// Import progress. Counts are grouped, for example 4,120.
@@ -865,7 +865,7 @@ abstract class AppLocalizations {
   /// Title of the import screen after an error.
   ///
   /// In en, this message translates to:
-  /// **'Import stopped'**
+  /// **'Reading stopped'**
   String get importFailedTitle;
 
   /// Message of the import screen after an error.
@@ -1303,7 +1303,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileStatSavings.
   ///
   /// In en, this message translates to:
-  /// **'Savings rate'**
+  /// **'Savings rate, last month'**
   String get profileStatSavings;
 
   /// No description provided for @profileStatPayments.
@@ -1789,7 +1789,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsImport.
   ///
   /// In en, this message translates to:
-  /// **'Import a statement'**
+  /// **'Re-read messages'**
   String get settingsImport;
 
   /// No description provided for @settingsExport.
@@ -1942,47 +1942,23 @@ abstract class AppLocalizations {
   /// **'Money in and out, as Fincy reads it'**
   String get notifyPaymentsSub;
 
-  /// No description provided for @notifyBudgets.
-  ///
-  /// In en, this message translates to:
-  /// **'Budget alerts'**
-  String get notifyBudgets;
-
-  /// No description provided for @notifyBudgetsSub.
-  ///
-  /// In en, this message translates to:
-  /// **'When a budget is close or over'**
-  String get notifyBudgetsSub;
-
-  /// No description provided for @notifySplits.
-  ///
-  /// In en, this message translates to:
-  /// **'Splits'**
-  String get notifySplits;
-
-  /// No description provided for @notifySplitsSub.
-  ///
-  /// In en, this message translates to:
-  /// **'Requests, reminders and settle-ups'**
-  String get notifySplitsSub;
-
-  /// No description provided for @notifySecurity.
-  ///
-  /// In en, this message translates to:
-  /// **'Security'**
-  String get notifySecurity;
-
-  /// No description provided for @notifySecuritySub.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign-ins and changes to your account'**
-  String get notifySecuritySub;
-
   /// No description provided for @importSectionIntro.
   ///
   /// In en, this message translates to:
-  /// **'Fincy reads your bank messages on this phone and adds the payments it finds.'**
+  /// **'Fincy re-reads all your messages: SMS on this phone, your linked email and payment notifications. It adds the payments it finds.'**
   String get importSectionIntro;
+
+  /// Note after the user asks for a full re-read of every message source.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-reading all your messages. Numbers update when it\'s done.'**
+  String get refreshHardStarted;
+
+  /// Note when a full re-read was asked for again too soon, so only new messages were checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything was re-read a few minutes ago. Checked for new messages.'**
+  String get refreshHardTooSoon;
 
   /// No description provided for @importSectionIos.
   ///
@@ -2005,7 +1981,7 @@ abstract class AppLocalizations {
   /// No description provided for @importAgain.
   ///
   /// In en, this message translates to:
-  /// **'Import again'**
+  /// **'Read again'**
   String get importAgain;
 
   /// No description provided for @exportIntro.
@@ -2409,6 +2385,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{from}-{to}'**
   String transactionsSummaryRange(String from, String to);
+
+  /// Label of the summary card on the list opened from the Home to-review pill; the card counts the rows and shows no amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments to review'**
+  String get transactionsSummaryReview;
+
+  /// Label of the summary card on the list opened from the Home unsure pill; the card counts the rows and shows no amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsure payments'**
+  String get transactionsSummaryUnsure;
 
   /// Label above the total on the All transactions summary while a filter narrows the list, e.g. Spent 1-7 Dec.
   ///
@@ -3082,6 +3070,18 @@ abstract class AppLocalizations {
   /// **'Reading your messages'**
   String get stateReadingTitle;
 
+  /// Hint above the page while it is pulled down far enough for a quick check for new messages. Pulling further re-reads every message.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull more to re-read everything'**
+  String get refreshPullMore;
+
+  /// Hint above the page once it is pulled far enough that letting go re-reads every message.
+  ///
+  /// In en, this message translates to:
+  /// **'Release to re-read everything'**
+  String get refreshReleaseHard;
+
   /// Said once by the screen reader when the thin progress line at the top of the app appears while Fincy reads new messages.
   ///
   /// In en, this message translates to:
@@ -3154,6 +3154,12 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get paywallDone;
 
+  /// Spending pies: button under the selected slice that opens the payments it sums.
+  ///
+  /// In en, this message translates to:
+  /// **'See payments'**
+  String get insightsSeePayments;
+
   /// Text action on Insights that opens Trends (Premium).
   ///
   /// In en, this message translates to:
@@ -3201,6 +3207,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'See a year of spending and your cash flow month by month.'**
   String get trendsLockedBenefit;
+
+  /// Locked card title on the Year view and Profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Your year is on Premium'**
+  String get yearLockedTitle;
+
+  /// Locked card benefit on the Year view and Profile.
+  ///
+  /// In en, this message translates to:
+  /// **'See every day of the year under or over budget.'**
+  String get yearLockedBenefit;
+
+  /// Locked card title on Export data.
+  ///
+  /// In en, this message translates to:
+  /// **'Export is on Premium'**
+  String get exportLockedTitle;
+
+  /// Locked card benefit on Export data.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your whole ledger as a CSV file for a spreadsheet.'**
+  String get exportLockedBenefit;
 
   /// Caption in the middle of the Trends rings.
   ///
@@ -3430,12 +3460,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 person} other{{count} people}}'**
   String splitsMembersCount(int count);
 
-  /// Splits: Settled
-  ///
-  /// In en, this message translates to:
-  /// **'Settled'**
-  String get splitsSettled;
-
   /// Splits: Owes you
   ///
   /// In en, this message translates to:
@@ -3471,12 +3495,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settled up'**
   String get splitsSettledUp;
-
-  /// Splits: All settled
-  ///
-  /// In en, this message translates to:
-  /// **'All settled'**
-  String get splitsAllSettled;
 
   /// Splits: You paid · {date}
   ///
@@ -4747,31 +4765,31 @@ abstract class AppLocalizations {
   /// Insights detail row: change against last month (short month name), after an arrow.
   ///
   /// In en, this message translates to:
-  /// **'{percent}% vs {month}'**
+  /// **'{percent}% vs same days of {month}'**
   String insightsChange(int percent, String month);
 
   /// Insights detail row: the slice had nothing last month (short month name).
   ///
   /// In en, this message translates to:
-  /// **'Nothing in {month}'**
+  /// **'Nothing in same days of {month}'**
   String insightsChangeNone(String month);
 
   /// Spoken change: more than last month (full month name).
   ///
   /// In en, this message translates to:
-  /// **'Up {percent} percent on {month}'**
+  /// **'Up {percent} percent on the same days of {month}'**
   String insightsChangeUp(int percent, String month);
 
   /// Spoken change: less than last month (full month name).
   ///
   /// In en, this message translates to:
-  /// **'Down {percent} percent on {month}'**
+  /// **'Down {percent} percent on the same days of {month}'**
   String insightsChangeDown(int percent, String month);
 
   /// Spoken change: about the same as last month (full month name).
   ///
   /// In en, this message translates to:
-  /// **'Same as {month}'**
+  /// **'Level with the same days of {month}'**
   String insightsChangeSame(String month);
 
   /// Spoken name of the Insights pie cluster on the Spent tab.
@@ -5067,6 +5085,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved. This payment is now {category}.'**
   String txnCategoryChangedOne(String category);
+
+  /// Small marker on a transaction row Fincy is not sure it read right.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsure'**
+  String get txnRowUnsure;
+
+  /// Chip on the transactions list when a Compare link filters by several categories.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} categories'**
+  String transactionsCategoriesChip(int count);
+
+  /// Chip on the transactions list when a Received slice link limits the list to some payers.
+  ///
+  /// In en, this message translates to:
+  /// **'Payers'**
+  String get transactionsPayersChip;
+
+  /// Chip on the transactions list when it shows only the payments waiting for review.
+  ///
+  /// In en, this message translates to:
+  /// **'To review'**
+  String get transactionsNeedsReviewChip;
 
   /// Filter pill: only payments Fincy is unsure about.
   ///
@@ -6392,11 +6434,11 @@ abstract class AppLocalizations {
   /// **'After salary day'**
   String get habitsSalaryTitle;
 
-  /// Your habits: caption under the first-week percentage.
+  /// Your habits: caption under the first-week percentage. It is the latest salary cycle; date is when that salary came in.
   ///
   /// In en, this message translates to:
-  /// **'of the month goes in the first week after salary'**
-  String get habitsSalaryShare;
+  /// **'of the 4 weeks after your {date} salary went in the first week'**
+  String habitsSalaryShare(String date);
 
   /// Your habits: no salary found.
   ///
@@ -6440,35 +6482,23 @@ abstract class AppLocalizations {
   /// **'Nothing needs your OK right now.'**
   String get habitsPatternsNone;
 
-  /// Habit tile value: how often, e.g. 4× a week.
+  /// Habit card sentence under the share of spend on the busiest weekday, e.g. of your spending lands on Fridays.
   ///
   /// In en, this message translates to:
-  /// **'{orders}× a week'**
-  String habitsPerWeek(String orders);
+  /// **'of your spending lands on {weekday}s'**
+  String habitFactsBiggestDay(String weekday);
 
-  /// Habit tile note under the weekday with the most spend.
+  /// Habit card sentence under the typical (median) payment amount.
   ///
   /// In en, this message translates to:
-  /// **'Your biggest day: {percent}% of your spend'**
-  String habitsBiggestDayNote(int percent);
+  /// **'your typical payment, in ₹'**
+  String get habitFactsMedian;
 
-  /// Habit tile note under the typical payment.
+  /// Habit card sentence under the share of spend that goes to people.
   ///
   /// In en, this message translates to:
-  /// **'Half your payments are under this'**
-  String get habitsMedianNote;
-
-  /// Habit tile value: share of spend that goes to people.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}%'**
-  String habitsPeopleValue(int percent);
-
-  /// Habit tile note under the share to people.
-  ///
-  /// In en, this message translates to:
-  /// **'Of your spend goes to people, not shops'**
-  String get habitsPeopleNote;
+  /// **'goes to people, not shops'**
+  String get habitFactsPeople;
 
   /// Type label of a received payment on a transaction row.
   ///
@@ -6530,6 +6560,41 @@ abstract class AppLocalizations {
   /// **'{month}. Opens the calendar'**
   String calendarCardLabelMasked(String month);
 
+  /// Date span of a week row on the Home month card, such as 7–13 (en dash).
+  ///
+  /// In en, this message translates to:
+  /// **'{start}–{end}'**
+  String calendarWeekSpan(String start, String end);
+
+  /// Short date of the busiest day, such as Fri 4 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekday} {day} {month}'**
+  String calendarBusiestDate(String weekday, String day, String month);
+
+  /// Pill under the Home month card grid: the day with the most spending and what was spent.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest day: {date} · {amount}'**
+  String calendarBusiestDay(String date, String amount);
+
+  /// Busiest-day pill while amounts are hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest day: {date}'**
+  String calendarBusiestDayMasked(String date);
+
+  /// Screen reader label of the Home month card: the month, what was spent, the busiest day and its amount, and what a tap does.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}, {amount} spent. Busiest day {date}, {peak}. Opens the calendar'**
+  String calendarCardLabelBusiest(
+    String month,
+    String amount,
+    String date,
+    String peak,
+  );
+
   /// Tooltip of the button that shows the previous month.
   ///
   /// In en, this message translates to:
@@ -6584,11 +6649,17 @@ abstract class AppLocalizations {
   /// **'Reads'**
   String get notifAccessReadsHead;
 
+  /// Which apps' notifications are read, as in NotificationAllowlist.kt; used in the onboarding disclosure and in Settings so both say the same.
+  ///
+  /// In en, this message translates to:
+  /// **'payment, bank and shopping apps such as Google Pay, PhonePe, Paytm and Amazon'**
+  String get notifAccessApps;
+
   /// Notification-access disclosure: what is read.
   ///
   /// In en, this message translates to:
-  /// **'Fincy reads notifications from payment and bank apps, such as Google Pay, PhonePe and Paytm, to catch payments with no SMS.'**
-  String get notifAccessReads;
+  /// **'Fincy reads notifications from {apps}, to catch payments with no SMS.'**
+  String notifAccessReads(String apps);
 
   /// Notification-access disclosure: heading of what is not read.
   ///
@@ -6638,12 +6709,6 @@ abstract class AppLocalizations {
   /// **'Bank apps'**
   String get notifAccessChipBank;
 
-  /// Settings row and screen title for reading payment-app notifications.
-  ///
-  /// In en, this message translates to:
-  /// **'Payment app notifications'**
-  String get settingsPaymentNotifications;
-
   /// Settings row: notification access is on.
   ///
   /// In en, this message translates to:
@@ -6655,12 +6720,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off'**
   String get settingsPaymentNotificationsOff;
-
-  /// Settings screen: what notification access does.
-  ///
-  /// In en, this message translates to:
-  /// **'Fincy can read notifications from payment and bank apps on this phone, such as Google Pay, PhonePe and your bank, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.'**
-  String get settingsPaymentNotificationsIntro;
 
   /// Settings screen: status row when access is on.
   ///
@@ -6745,6 +6804,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Email'**
   String get settingsEmail;
+
+  /// Settings Email row: a Gmail account is linked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked'**
+  String get settingsEmailLinked;
+
+  /// Settings Email row: no Gmail account is linked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not linked'**
+  String get settingsEmailNotLinked;
+
+  /// Settings Email page while the link state is being read.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your Gmail link'**
+  String get emailLoading;
 
   /// Settings: the linked Gmail address.
   ///
@@ -6926,6 +7003,54 @@ abstract class AppLocalizations {
   /// **'Unclub'**
   String get linkedUnclub;
 
+  /// Small line on a linked-payments deck card: the question and the dates the payments span, such as 3–7 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked? · {range}'**
+  String linkedDeckEyebrow(String range);
+
+  /// Under the net amount on a deck card: how many payments make it.
+  ///
+  /// In en, this message translates to:
+  /// **'net of {count}'**
+  String linkedDeckNetOf(int count);
+
+  /// Screen reader label of a deck card; net is spoken text such as 'Net ₹100 paid'.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee}, {count} payments that look like one, net {net}. Opens the group.'**
+  String linkedDeckSemantics(String payee, int count, String net);
+
+  /// Screen reader label of a deck card while amounts are hidden: no net is spoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee}, {count} payments that look like one, amount hidden. Opens the group.'**
+  String linkedDeckSemanticsMasked(String payee, int count);
+
+  /// Small line on a small deck card in the Home row: the dates and how many payments.
+  ///
+  /// In en, this message translates to:
+  /// **'{range} · {count}'**
+  String linkedMiniEyebrow(String range, int count);
+
+  /// Small caption under the net amount on a small deck card.
+  ///
+  /// In en, this message translates to:
+  /// **'net'**
+  String get linkedNetCaption;
+
+  /// Heading over the row of linked-payment suggestions on Home and Insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked payments?'**
+  String get linkedSectionTitle;
+
+  /// Link beside the Linked payments? heading that opens the list of every suggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'See all {count}'**
+  String linkedSeeAll(int count);
+
   /// Link under the suggestion card to the rest of the suggestions.
   ///
   /// In en, this message translates to:
@@ -7063,6 +7188,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Payments'**
   String get linkedPaymentsHeader;
+
+  /// Under the net on the group page: more came in than went out, how many payments are ticked and their date range.
+  ///
+  /// In en, this message translates to:
+  /// **'net received · {count, plural, =1{1 payment} other{{count} payments}} · {range}'**
+  String linkedCaptionReceived(int count, String range);
+
+  /// Under the net on the group page: more went out than came in, how many payments are ticked and their date range.
+  ///
+  /// In en, this message translates to:
+  /// **'net paid · {count, plural, =1{1 payment} other{{count} payments}} · {range}'**
+  String linkedCaptionPaid(int count, String range);
+
+  /// Under the net on the group page: the ticked payments cancel out, how many and their date range.
+  ///
+  /// In en, this message translates to:
+  /// **'settled · {count, plural, =1{1 payment} other{{count} payments}} · {range}'**
+  String linkedCaptionSettled(int count, String range);
+
+  /// Group page: label over the total that came in.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get linkedTotalReceived;
+
+  /// Group page: label over the total that went out.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get linkedTotalPaid;
+
+  /// Group page: label over the list of payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments in this group'**
+  String get linkedPaymentsIn;
+
+  /// Group page: ticks every payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get linkedSelectAll;
+
+  /// Group page: unticks every payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect all'**
+  String get linkedDeselectAll;
+
+  /// Group page: a payment that came in from this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Received from {name}'**
+  String linkedReceivedFrom(String name);
+
+  /// Group page: a payment that went out to this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid to {name}'**
+  String linkedPaidTo(String name);
+
+  /// Group page: the day, date and time of a payment, such as Fri 4 Dec · 1:00 pm.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · {time}'**
+  String linkedPaymentWhen(String date, String time);
+
+  /// Small tag: the payment was a UPI payment.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get linkedSourceUpi;
+
+  /// Small tag: the payment came from a bank text message.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get linkedSourceSms;
+
+  /// Small tag: the payment came from an email.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get linkedSourceEmail;
+
+  /// Small tag: the payment came from a notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification'**
+  String get linkedSourceNotification;
+
+  /// Small tag: the user added the payment by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get linkedSourceManual;
+
+  /// Group page button that clubs the ticked payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Club {count, plural, =1{1 payment} other{{count} payments}}'**
+  String linkedClubPayments(int count);
+
+  /// Group page button text while fewer than two payments are ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick 2 or more'**
+  String get linkedPickTwoMore;
 
   /// Row that opens the new-category sheet.
   ///

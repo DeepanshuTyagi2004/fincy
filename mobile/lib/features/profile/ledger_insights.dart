@@ -1,6 +1,7 @@
 import 'package:fincy_engine/fincy_engine.dart';
 
 import '../../app/format.dart';
+import '../transaction/entry_display.dart';
 
 /// The label under the user's name, worked out on the phone from the ledger
 /// (spec §4.1: no ledger data leaves the device).
@@ -12,7 +13,7 @@ enum MoneyPersonality {
   overspender,
 }
 
-/// Fewest payments in the last 30 days before a label is given.
+/// Fewest payments in the last complete month before a label is given.
 const int personalityMinPayments = 5;
 
 /// Savings rate (income minus spend, over income) at or above which the user
@@ -20,32 +21,51 @@ const int personalityMinPayments = 5;
 const double steadySaverRate = .3;
 const double balancedRate = .1;
 
-/// Days the personality and savings rate look back.
-const int personalityWindowDays = 30;
-const Duration _window = Duration(days: personalityWindowDays);
+/// The payments Fincy counts as tracked: spend and income, not transfers, card
+/// bills, guesses held in review or members folded into a clubbed group. The
+/// one definition of "a payment" on this page.
+Iterable<LedgerEntry> trackedPayments(List<LedgerEntry> entries) =>
+    entries.where(
+      (e) =>
+          (e.ledgerClass == LedgerClass.spend ||
+              e.ledgerClass == LedgerClass.income) &&
+          !e.isClubbedMember,
+    );
 
-/// Savings rate over the 30 days before [now], in percent (rounded), or null
-/// when there is no income to compare with.
-int? savingsPercent(List<LedgerEntry> entries, DateTime now) {
-  final from = now.subtract(_window);
+/// The tracked payments of the last complete IST month (the window of Save
+/// more too) with their income and spend, in paise.
+({int count, int income, int spend}) _lastMonth(
+  List<LedgerEntry> entries,
+  DateTime now,
+) {
+  final month = lastCompleteIstMonth(now);
+  var count = 0;
   var spend = 0;
   var income = 0;
-  for (final e in entries) {
-    if (e.occurredAt.isBefore(from) || e.occurredAt.isAfter(now)) continue;
+  for (final e in trackedPayments(entries)) {
+    if (e.occurredAt.isBefore(month.fromUtc) ||
+        !e.occurredAt.isBefore(month.toUtc)) {
+      continue;
+    }
+    count++;
     if (e.ledgerClass == LedgerClass.spend) spend += e.amount.value;
     if (e.ledgerClass == LedgerClass.income) income += e.amount.value;
   }
-  if (income <= 0) return null;
-  return ((income - spend) * 100 / income).round();
+  return (count: count, income: income, spend: spend);
+}
+
+/// Savings rate of the last complete IST month, in percent, or null when that
+/// month had no income. The same window and rounding as Save more, through the
+/// engine's [lastCompleteIstMonth] and [savingsPercentOf].
+int? savingsPercent(List<LedgerEntry> entries, DateTime now) {
+  final m = _lastMonth(entries, now);
+  return savingsPercentOf(m.income - m.spend, m.income);
 }
 
 MoneyPersonality moneyPersonality(List<LedgerEntry> entries, DateTime now) {
-  final from = now.subtract(_window);
-  final recent = entries
-      .where((e) => !e.occurredAt.isBefore(from) && !e.occurredAt.isAfter(now))
-      .length;
   final percent = savingsPercent(entries, now);
-  if (recent < personalityMinPayments || percent == null) {
+  if (_lastMonth(entries, now).count < personalityMinPayments ||
+      percent == null) {
     return MoneyPersonality.gettingStarted;
   }
   final rate = percent / 100;
@@ -69,18 +89,20 @@ int monthSpend(List<LedgerEntry> entries, DateTime now) {
   return total;
 }
 
-/// Payments tracked and the IST months they span (first to last, inclusive).
+/// Payments tracked ([trackedPayments]) and the IST months they span (first to
+/// last, inclusive).
 ({int payments, int months}) trackedStats(List<LedgerEntry> entries) {
-  if (entries.isEmpty) return (payments: 0, months: 0);
-  var first = istNow(entries.first.occurredAt);
+  final tracked = trackedPayments(entries).toList();
+  if (tracked.isEmpty) return (payments: 0, months: 0);
+  var first = istNow(tracked.first.occurredAt);
   var last = first;
-  for (final e in entries) {
+  for (final e in tracked) {
     final at = istNow(e.occurredAt);
     if (at.isBefore(first)) first = at;
     if (at.isAfter(last)) last = at;
   }
   return (
-    payments: entries.length,
+    payments: tracked.length,
     months: (last.year - first.year) * 12 + last.month - first.month + 1,
   );
 }

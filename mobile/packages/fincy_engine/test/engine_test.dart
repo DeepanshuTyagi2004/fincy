@@ -215,6 +215,19 @@ void main() {
     expect(summary.income, const Paise(15184932));
     expect(summary.needsReview, 1);
     expect(summary.unsure, greaterThanOrEqualTo(1));
+    // One rule: the count is the number of December rows the list calls unsure.
+    final december = [
+      for (final e in await ledger())
+        if (e.occurredAt.isAfter(DateTime.utc(2026, 11, 30, 18, 30)) &&
+            e.occurredAt.isBefore(DateTime.utc(2026, 12, 31, 18, 30)))
+          e,
+    ];
+    expect(summary.unsure, december.where((e) => e.showsUnsure).length);
+    // Same for the "to review" count and the needs-review list.
+    expect(
+      summary.needsReview,
+      december.where((e) => e.showsNeedsReview).length,
+    );
   });
 
   test(

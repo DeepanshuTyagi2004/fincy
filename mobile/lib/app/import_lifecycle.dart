@@ -10,7 +10,7 @@ import 'format.dart';
 import 'providers.dart';
 
 /// Starts the message reads ([CatchUp]) when the app opens and on resume, at
-/// most once every [catchUpEvery] (#115): the SMS import or catch-up, the
+/// most once every [catchUpMinGap] (#115): the SMS import or catch-up, the
 /// payment-app notification drain and a linked Gmail account's catch-up. A
 /// resume inside that gap only re-checks the SMS permission. The moment the
 /// user becomes ready (sign-in, end of setup) starts them at once; an unlock

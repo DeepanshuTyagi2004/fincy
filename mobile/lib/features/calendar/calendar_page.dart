@@ -1,10 +1,14 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/auth/entitlement.dart';
 import '../../app/catch_up.dart';
+import '../../app/refresh_actions.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
+import '../../app/routes.dart';
 import '../../app/theme/calendar_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
@@ -13,10 +17,12 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_refresh.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/locked_card.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import '../linked/linked_providers.dart';
 import '../transaction/transaction_row.dart';
+import '../transactions/transaction_filter.dart' show freeHistoryStartUtc;
 import 'calendar_providers.dart';
 import 'month_grid.dart';
 
@@ -174,8 +180,25 @@ class _MonthPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    if (ref.watch(firstReadProvider)) return const ReadingState();
     final now = ref.watch(nowProvider);
+    // Free sees 3 months (#66, #121): older months show the same lock card as
+    // the Transactions list and none of their amounts.
+    final beforeCutoff = istDayStartUtc(
+      month.year,
+      month.month,
+      1,
+    ).isBefore(freeHistoryStartUtc(now));
+    if (beforeCutoff && !ref.watch(entitlementProvider).premium) {
+      return Padding(
+        padding: const EdgeInsets.all(Space.s12),
+        child: LockedCard(
+          title: l10n.transactionsLockedTitle,
+          benefit: l10n.transactionsLockedBenefit,
+          onUnlock: () => context.push(Routes.paywall),
+        ),
+      );
+    }
+    if (ref.watch(firstReadProvider)) return const ReadingState();
     return ref
         .watch(monthSpendProvider(month))
         .when(
@@ -188,6 +211,7 @@ class _MonthPage extends ConsumerWidget {
           ),
           data: (spend) => FincyRefresh(
             onRefresh: () => ref.read(catchUpProvider).pull(),
+            onHardRefresh: () => hardRefreshWithNote(context, ref),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(

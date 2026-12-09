@@ -1,7 +1,7 @@
 @Tags(['benchmark'])
 library;
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show TableUpdateQuery, Value;
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:test/test.dart';
@@ -96,4 +96,86 @@ void main() {
     },
     timeout: const Timeout(Duration(minutes: 5)),
   );
+
+  for (final size in [10000, 30000]) {
+    test(
+      'an unchanged classify of $size transactions writes nothing',
+      () async {
+        final engine = await FincyEngine.open(
+          executor: NativeDatabase.memory(),
+          parserBundleJson: bundleJson(),
+          merchantsJson: merchantsJson(),
+          fingerprintKey: List<int>.generate(32, (i) => i),
+        );
+        addTearDown(engine.close);
+        final db = engine.database;
+        await db.batch(
+          (b) => b.insertAll(db.transactions, [
+            for (var i = 0; i < size; i++)
+              TransactionsCompanion.insert(
+                amountPaise: 1000 + (i % 400) * 100,
+                direction: i % 10 == 9 ? 'credit' : 'debit',
+                ledgerClass: i % 10 == 9 ? 'income' : 'spend',
+                occurredAt: DateTime.utc(
+                  2026,
+                  1,
+                  1,
+                ).add(Duration(minutes: 20 * i)),
+                bank: 'HDFC',
+                accountLast4: Value(i % 2 == 0 ? '1111' : '2222'),
+                counterparty: Value('PERSON ${i % 1500}'),
+                method: 'upi',
+              ),
+          ]),
+        );
+        final first = Stopwatch()..start();
+        await engine.reclassify();
+        first.stop();
+
+        var writes = 0;
+        final sub = db
+            .tableUpdates(
+              TableUpdateQuery.onAllTables([
+                db.txnClassification,
+                db.patternCandidates,
+                db.txnGroups,
+                db.scanIntents,
+              ]),
+            )
+            .listen((_) => writes++);
+        final clean = Stopwatch()..start();
+        await engine.classifyIfDirty();
+        clean.stop();
+        final forced = Stopwatch()..start();
+        await engine.reclassify();
+        forced.stop();
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await sub.cancel();
+
+        final more = Stopwatch()..start();
+        await engine.ingest([
+          for (var i = 0; i < 5; i++)
+            smsOf(
+              'Sent Rs.${20 + i}.00\nFrom HDFC Bank A/C *1111\nTo NEWCO$i\n'
+              'On 05/12/26\nRef ${700000000000 + i}\nNot You?\n'
+              'Call 18002586161/SMS BLOCK UPI to 7308080808',
+              DateTime.utc(2027, 1, 1, i),
+            ),
+        ]);
+        more.stop();
+        // ignore: avoid_print
+        print(
+          '$size rows: full ${first.elapsedMilliseconds} ms, unchanged '
+          'classifyIfDirty ${clean.elapsedMicroseconds} us, unchanged '
+          'forced ${forced.elapsedMilliseconds} ms, +5 rows ingest and '
+          'classify ${more.elapsedMilliseconds} ms',
+        );
+
+        expect(writes, 0);
+        expect(clean.elapsedMilliseconds, lessThan(5));
+        expect(forced.elapsed, lessThan(first.elapsed));
+      },
+      timeout: const Timeout(Duration(minutes: 5)),
+    );
+  }
 }

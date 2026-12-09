@@ -1,5 +1,6 @@
 import '../domain/money.dart';
 import '../domain/transaction.dart';
+import 'period.dart' show payeeOf, spendGroupKey;
 import '../store/database.dart';
 
 /// One regular salary credit and what was spent in the four weeks after it.
@@ -16,7 +17,8 @@ final class SalaryCycle {
   final DateTime creditedAt;
   final Paise amount;
 
-  /// Spend in the four 7-day windows that start at [creditedAt].
+  /// Spend in the four weeks after the credit: 7 IST calendar days each,
+  /// counted from the day of [creditedAt] (see [istDaysFrom]).
   final List<Paise> weekSpend;
 }
 
@@ -38,7 +40,9 @@ final class SpendRow {
   final String category;
   final String? merchantId;
 
-  /// Lower-cased UPI id, else payee name; the key `recurring()` groups by.
+  /// The `spendGroupKey` of the payee (the matched scan names it when the
+  /// message did not): the key `detectRecurring` groups by and Top spends
+  /// uses.
   final String? key;
 }
 
@@ -58,27 +62,53 @@ const salaryWeeks = 4;
 /// Days in one week window after a salary credit.
 const weekDays = 7;
 
-List<SpendRow> spendRowsOf(List<(TxnRow, ClassRow?)> rows, Set<int> excluded) =>
-    [
-      for (final (txn, cls) in rows)
-        if (effectiveClassOf(txn, cls) == LedgerClass.spend &&
-            !excluded.contains(txn.id))
-          SpendRow(
-            id: txn.id,
-            paise: effectiveAmountOf(txn, cls),
-            at: txn.occurredAt.toUtc(),
-            category: cls?.category ?? 'other',
-            merchantId: cls?.merchantId,
-            key: txn.upiId?.toLowerCase() ?? txn.counterparty?.toLowerCase(),
-          ),
-    ];
+List<SpendRow> spendRowsOf(
+  List<(TxnRow, ClassRow?)> rows,
+  Set<int> excluded, [
+  Map<int, ScanRow> scans = const {},
+]) => [
+  for (final (txn, cls) in rows)
+    if (effectiveClassOf(txn, cls) == LedgerClass.spend &&
+        !excluded.contains(txn.id))
+      SpendRow(
+        id: txn.id,
+        paise: effectiveAmountOf(txn, cls),
+        at: txn.occurredAt.toUtc(),
+        category: cls?.category ?? 'other',
+        merchantId: cls?.merchantId,
+        key: _keyOf(txn, cls, scans[txn.id]),
+      ),
+];
 
-/// Spend per 7-day window for [salaryWeeks] windows starting at [from].
+String _keyOf(TxnRow txn, ClassRow? cls, ScanRow? scan) {
+  final (:counterparty, :upiId) = payeeOf(txn, scan);
+  return spendGroupKey(
+    merchantId: cls?.merchantId,
+    counterparty: counterparty,
+    upiId: upiId,
+  );
+}
+
+const _istShift = Duration(hours: 5, minutes: 30);
+
+int _istDayNumber(DateTime at) =>
+    at.toUtc().add(_istShift).millisecondsSinceEpoch ~/
+    Duration.millisecondsPerDay;
+
+/// IST calendar days from the day of [from] to the day of [at]; negative
+/// before it. A salary week is 7 of these, counted from the credit day, the
+/// same week the Your habits card shows.
+int istDaysFrom(DateTime from, DateTime at) =>
+    _istDayNumber(at) - _istDayNumber(from);
+
+/// Spend per salary week for [salaryWeeks] weeks from the day of [from].
 List<Paise> weekSpendAfter(DateTime from, Iterable<SpendRow> spend) {
   final weeks = List<int>.filled(salaryWeeks, 0);
   for (final row in spend) {
-    final week = row.at.difference(from).inDays ~/ weekDays;
-    if (!row.at.isBefore(from) && week < salaryWeeks) weeks[week] += row.paise;
+    final days = istDaysFrom(from, row.at);
+    if (days >= 0 && days ~/ weekDays < salaryWeeks) {
+      weeks[days ~/ weekDays] += row.paise;
+    }
   }
   return [for (final w in weeks) Paise(w)];
 }

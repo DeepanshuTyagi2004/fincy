@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/catch_up.dart';
+import '../../app/refresh_actions.dart';
 import '../../app/clock.dart';
 import '../../app/format.dart';
 import '../../app/import_controller.dart';
@@ -26,6 +27,8 @@ import '../../widgets/states.dart';
 import '../auth/sign_in_controller.dart' show dataClearedNoticeProvider;
 import '../calendar/calendar_providers.dart';
 import '../calendar/month_calendar_card.dart';
+import '../insights/compare_periods.dart' show percentChange;
+import '../insights/insights_providers.dart';
 import '../linked/link_suggestion_card.dart';
 import '../linked/linked_providers.dart';
 import 'hero_card.dart';
@@ -34,11 +37,6 @@ import 'home_backdrop.dart';
 import 'recent_list.dart';
 import 'ripple_pulse.dart';
 import '../shell/fincy_snack.dart';
-
-/// Percent of a month-on-month change is rounded to nearest: x * 100 plus half
-/// the divisor, integer-divided.
-const _percentScale = 100;
-const _halfDivisor = 2;
 
 /// The Home tab: greeting, the month's total on the hero art, quick actions,
 /// this week's spending and the recent transactions. Loading, empty, error
@@ -266,17 +264,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     final summary = summaryState.value;
     // A failed read shows a dash and a retry, never a made-up zero.
     final summaryFailed = summaryState.hasError && summary == null;
-    final previous = ref
-        .watch(
-          monthSummaryProvider((
-            year: ist.month == DateTime.january ? ist.year - 1 : ist.year,
-            month: ist.month == DateTime.january
-                ? DateTime.december
-                : ist.month - 1,
-          )),
-        )
-        .value;
-    final previousMonth = monthName(
+    // Month so far against the same days of last month, from the provider the
+    // Insights Compare tile reads, so both show one figure (#121).
+    final compare = ref.watch(compareProvider(monthSoFarQuery)).value;
+    final lastMonth = monthShort(
       ist.month == DateTime.january ? DateTime.december : ist.month - 1,
       locale,
     );
@@ -289,6 +280,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     final totals = reading ? null : summary;
     final unsure = totals?.unsure ?? 0;
 
+    // The IST days this month's counts cover, for the lists they open.
+    final monthFirstDay = DateTime.utc(ist.year, ist.month);
+    final monthLastDay = DateTime.utc(ist.year, ist.month + 1, 0);
+
     final String? pill;
     if (totals == null) {
       pill = null;
@@ -296,26 +291,26 @@ class _HomePageState extends ConsumerState<HomePage> {
       pill = totals.needsReview > 0
           ? l10n.heroToReview(totals.needsReview)
           : null;
-    } else if (previous == null ||
-        !previous.settled ||
-        previous.spend.value == 0) {
+    } else if (compare == null || compare.comparison.b.spend.value == 0) {
       pill = null;
     } else {
-      final diff = totals.spend.value - previous.spend.value;
-      final percent =
-          (diff.abs() * _percentScale + previous.spend.value ~/ _halfDivisor) ~/
-          previous.spend.value;
-      pill = diff == 0 || percent == 0
-          ? l10n.heroSame(previousMonth)
-          : diff < 0
-          ? l10n.heroLess(percent, previousMonth)
-          : l10n.heroMore(percent, previousMonth);
+      // b is above zero here, so the change is known.
+      final percent = percentChange(
+        compare.comparison.a.spend,
+        compare.comparison.b.spend,
+      )!;
+      pill = percent == 0
+          ? l10n.heroSame(lastMonth)
+          : percent < 0
+          ? l10n.heroLess(percent.abs(), lastMonth)
+          : l10n.heroMore(percent, lastMonth);
     }
 
     final greeting = _greeting(context);
 
     return FincyRefresh(
       onRefresh: () => ref.read(catchUpProvider).pull(),
+      onHardRefresh: () => hardRefreshWithNote(context, ref),
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         controller: _scroll,
@@ -370,7 +365,22 @@ class _HomePageState extends ConsumerState<HomePage> {
                           : l10n.heroSpentLabel(month),
                       pill: pill,
                       note: unsure > 0 ? l10n.heroUnsure(unsure) : null,
-                      onNote: () => context.push(Routes.transactionsUnsure),
+                      onNote: () => context.push(
+                        Routes.transactionsFiltered(
+                          from: monthFirstDay,
+                          to: monthLastDay,
+                          unsureOnly: true,
+                        ),
+                      ),
+                      onPill: _received
+                          ? () => context.push(
+                              Routes.transactionsFiltered(
+                                from: monthFirstDay,
+                                to: monthLastDay,
+                                needsReviewOnly: true,
+                              ),
+                            )
+                          : null,
                     ),
                   ),
                   const SizedBox(height: Space.s16),

@@ -90,7 +90,7 @@ class _Content extends StatelessWidget {
         ? l10n.splitsGetBack
         : net < 0
         ? l10n.splitsYouOwe
-        : l10n.splitsAllSettled;
+        : l10n.splitsSettledUp;
     String nameOf(String userId) => group.members
         .firstWhere(
           (m) => m.userId == userId,

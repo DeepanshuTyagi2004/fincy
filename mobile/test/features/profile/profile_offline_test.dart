@@ -25,10 +25,10 @@ List<LedgerEntry> _ledger() => [
     id: 1,
     paise: 100000,
     direction: Direction.credit,
-    at: DateTime.utc(2026, 12, 1),
+    at: DateTime.utc(2026, 11, 1),
   ),
   for (var i = 0; i < 5; i++)
-    entry(id: 2 + i, paise: 10000, at: DateTime.utc(2026, 12, 2 + i)),
+    entry(id: 2 + i, paise: 10000, at: DateTime.utc(2026, 11, 2 + i)),
 ];
 
 void main() {

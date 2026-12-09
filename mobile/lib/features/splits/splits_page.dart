@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/catch_up.dart';
+import '../../app/refresh_actions.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/splits_tokens.dart';
@@ -69,6 +70,7 @@ class SplitsPage extends ConsumerWidget {
           refreshSplits(ref);
           await ref.read(catchUpProvider).pull();
         },
+        onHardRefresh: () => hardRefreshWithNote(context, ref),
       );
     }
 
@@ -129,6 +131,7 @@ class _Content extends StatelessWidget {
     required this.pending,
     required this.onRetry,
     required this.onRefresh,
+    required this.onHardRefresh,
   });
 
   /// Null until the server part has loaded: the device part shows without it.
@@ -140,6 +143,9 @@ class _Content extends StatelessWidget {
 
   /// Pull to refresh: the server part again, and a message catch-up (#115).
   final RefreshCallback onRefresh;
+
+  /// Deep pull: the whole-inbox read with a note (#124).
+  final RefreshCallback onHardRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -163,6 +169,7 @@ class _Content extends StatelessWidget {
 
     return FincyRefresh(
       onRefresh: onRefresh,
+      onHardRefresh: onHardRefresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(

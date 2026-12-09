@@ -1,9 +1,12 @@
+import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/profile/ledger_insights.dart';
 import 'package:fincy/features/profile/list_pages.dart';
 import 'package:fincy/features/profile/profile_strips.dart';
 import 'package:fincy/features/splits/invites.dart';
 import 'package:fincy/l10n/gen/app_localizations_en.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
+import 'package:fincy/widgets/locked_card.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +23,10 @@ final _december = DateTime.utc(2026, 12, 8);
 Finder _sheetChip(String label) => find.descendant(
   of: find.byType(BottomSheet),
   matching: find.widgetWithText(ChoiceChip, label),
+);
+
+final _premium = entitlementProvider.overrideWithValue(
+  const Entitlement(premium: true),
 );
 
 void main() {
@@ -78,6 +85,7 @@ void main() {
         tester,
         engine,
         overrides: [
+          _premium,
           ledgerOf([entry(id: 1, paise: 10000, at: DateTime.utc(2026, 12, 2))]),
         ],
       );
@@ -100,12 +108,27 @@ void main() {
       final rig = ProfileRig(FakeApi());
       final engine = await openEngine(tester);
       await tester.runAsync(() => engine.setBudget(monthlyPaise: 5000000));
-      await rig.pump(tester, engine);
+      await rig.pump(tester, engine, overrides: [_premium]);
       await see(tester, find.byType(YearStrip));
       await tester.tap(find.byType(YearStrip));
       await settleReal(tester);
       expect(find.text('Your year'), findsWidgets);
       expect(find.byType(YearStrip), findsNothing);
+    });
+
+    shellTest('Free sees a lock card instead of the year strip', (
+      tester,
+    ) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await tester.runAsync(() => engine.setBudget(monthlyPaise: 5000000));
+      await rig.pump(tester, engine);
+      await see(tester, find.text('Your year is on Premium'));
+      expect(find.byType(YearStrip), findsNothing);
+      expect(find.byType(LockedCard), findsOneWidget);
+      await tester.tap(find.text('Unlock with Premium'));
+      await settleReal(tester);
+      expect(find.byType(PaywallPage), findsOneWidget);
     });
 
     shellTest('year strip is hidden without a budget; tiles open pages', (

@@ -7,16 +7,29 @@ import 'fincy_card.dart';
 /// A small rounded label with an optional icon (the prototype's `.pill`).
 /// Wraps to a second line rather than overflow at large text sizes.
 class FincyPill extends StatelessWidget {
-  const FincyPill({super.key, required this.label, this.icon});
+  const FincyPill({
+    super.key,
+    required this.label,
+    this.icon,
+    this.iconColor,
+    this.onTap,
+  });
 
   final String label;
   final IconData? icon;
 
+  /// The icon's colour; the text colour when null.
+  final Color? iconColor;
+
+  /// Makes the pill a button, such as "3 transactions to review".
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    return FincyCard(
+    final pill = FincyCard(
       radius: Radii.pill,
+      onTap: onTap,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: Sizes.pillHeight),
         child: Padding(
@@ -29,7 +42,11 @@ class FincyPill extends StatelessWidget {
             children: [
               if (icon != null) ...[
                 ExcludeSemantics(
-                  child: Icon(icon, size: Sizes.pillIcon, color: colors.text),
+                  child: Icon(
+                    icon,
+                    size: Sizes.pillIcon,
+                    color: iconColor ?? colors.text,
+                  ),
                 ),
                 const SizedBox(width: Space.s8),
               ],
@@ -42,6 +59,22 @@ class FincyPill extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+    if (onTap == null) return pill;
+    // The pill stays 32 dp tall; the tap area around it is 48 dp.
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.minTarget),
+          child: Center(widthFactor: 1, heightFactor: 1, child: pill),
         ),
       ),
     );

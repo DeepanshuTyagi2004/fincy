@@ -1,3 +1,4 @@
+import 'package:fincy/features/transactions/insight_query.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
@@ -94,10 +95,211 @@ void main() {
         ]),
       ],
     );
-    expect(find.text('2 payments'), findsOneWidget);
+    // The transfer is in no total, so it is not one of the payments.
+    expect(find.text('1 payment'), findsOneWidget);
     await tester.tap(find.text('Spent'));
     await tester.pumpAndSettle();
     expect(find.text('1 payment'), findsOneWidget);
+  });
+
+  shellTest('the month card counts the rows its amount sums', (tester) async {
+    final engine = await openEngine(tester);
+    final at = DateTime.utc(2026, 12, 9, 5);
+    await pumpApp(
+      tester,
+      engine,
+      reducedMotion: true,
+      initialLocation: '/transactions',
+      size: _tall,
+      overrides: [
+        ledgerOf([
+          entry(id: 1, at: at),
+          entry(id: 2, at: at),
+          entry(id: 3, at: at, direction: Direction.credit),
+          entry(id: 4, at: at, ledgerClass: LedgerClass.transfer),
+          entry(id: 5, at: DateTime.utc(2026, 11, 9)),
+        ]),
+      ],
+    );
+    // All: the amount is spend, so two spend rows this month.
+    expect(find.text('2 payments'), findsOneWidget);
+    await tester.tap(find.text('Received'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 payment'), findsOneWidget);
+    // A narrowed list counts its rows of the shown class too.
+    await tester.tap(find.text('All').first);
+    await tester.tap(find.text('This month'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 payments'), findsOneWidget);
+  });
+
+  shellTest('the needs-review link lists exactly the pill\'s rows', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    final at = DateTime.utc(2026, 12, 9, 5);
+    await pumpApp(
+      tester,
+      engine,
+      reducedMotion: true,
+      initialLocation: Routes.transactionsFiltered(
+        from: DateTime.utc(2026, 12),
+        to: DateTime.utc(2026, 12, 31),
+        needsReviewOnly: true,
+      ),
+      size: _tall,
+      overrides: [
+        ledgerOf([
+          entry(id: 1, at: at, direction: Direction.unknown),
+          entry(id: 2, at: at),
+          entry(id: 3, at: at, direction: Direction.unknown, excluded: true),
+          entry(
+            id: 4,
+            at: DateTime.utc(2026, 11, 9),
+            direction: Direction.unknown,
+          ),
+        ]),
+      ],
+    );
+    expect(_row(1), findsOneWidget);
+    expect(_row(2), findsNothing);
+    expect(_row(3), findsNothing);
+    expect(_row(4), findsNothing);
+    expect(find.textContaining('To review'), findsOneWidget);
+    // The chip clears the link.
+    await tester.tap(find.byKey(const ValueKey('transactions-linked-chip')));
+    await tester.pumpAndSettle();
+    expect(_row(2), findsOneWidget);
+  });
+
+  group('the chip names what a link carries', () {
+    Future<String?> chipLabel(
+      WidgetTester tester,
+      InsightFilters filters, {
+      Set<String>? payers,
+    }) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: Routes.transactionsFiltered(
+          from: DateTime.utc(2026, 12),
+          to: DateTime.utc(2026, 12, 9),
+          filters: {
+            ...insightQuery(filters),
+            if (payers != null) ...payersQuery(payers),
+          },
+        ),
+        size: _tall,
+        overrides: [
+          ledgerOf([entry(id: 1, at: DateTime.utc(2026, 12, 5))]),
+        ],
+      );
+      final chip = find.byKey(const ValueKey('transactions-linked-chip'));
+      final label = tester.widget<Text>(
+        find.descendant(of: chip, matching: find.byType(Text)),
+      );
+      expect(label.overflow, TextOverflow.ellipsis);
+      expect(label.maxLines, 1);
+      return label.data;
+    }
+
+    shellTest('shops, card, weekends, night, a bank and payers', (
+      tester,
+    ) async {
+      final label = await chipLabel(
+        tester,
+        const InsightFilters(
+          categories: {'food'},
+          payeeKind: PayeeKind.shop,
+          method: PaymentMethod.card,
+          dayKind: DayKind.weekend,
+          dayPart: DayPart.night,
+          bank: 'HDFC',
+        ),
+        payers: {'Asha'},
+      );
+      for (final part in ['Dec', 'Shops', 'Card', 'Weekends', 'Night']) {
+        expect(label, contains(part));
+      }
+      expect(label, contains('HDFC'));
+      expect(label, endsWith('Payers'));
+      // Clearing the chip clears all of it.
+      await tester.tap(find.byKey(const ValueKey('transactions-linked-chip')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('transactions-linked-chip')),
+        findsNothing,
+      );
+    });
+
+    shellTest('people, UPI, weekdays, morning, several categories', (
+      tester,
+    ) async {
+      final label = await chipLabel(
+        tester,
+        const InsightFilters(
+          categories: {'food', 'travel'},
+          payeeKind: PayeeKind.person,
+          method: PaymentMethod.upi,
+          dayKind: DayKind.weekday,
+          dayPart: DayPart.morning,
+        ),
+      );
+      for (final part in ['2 categories', 'People', 'UPI', 'Weekdays']) {
+        expect(label, contains(part));
+      }
+      expect(label, contains('Morning'));
+    });
+
+    for (final (method, part, word) in [
+      (PaymentMethod.other, DayPart.afternoon, 'Afternoon'),
+      (PaymentMethod.other, DayPart.evening, 'Evening'),
+    ]) {
+      shellTest('$method and $word', (tester) async {
+        final label = await chipLabel(
+          tester,
+          InsightFilters(method: method, dayPart: part),
+        );
+        expect(label, contains(word));
+      });
+    }
+  });
+
+  shellTest('typing a merchant name finds a payee written another way', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      reducedMotion: true,
+      initialLocation: '/transactions',
+      size: _tall,
+      overrides: [
+        ledgerOf([
+          entry(
+            id: 1,
+            counterparty: 'BLINKIT COMMERCE PVT',
+            merchantName: 'Blinkit',
+            at: DateTime.utc(2026, 12, 9, 5),
+          ),
+          entry(
+            id: 2,
+            counterparty: 'Ramesh',
+            at: DateTime.utc(2026, 12, 9, 5),
+          ),
+        ]),
+      ],
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('transactions-search')),
+      'blinkit',
+    );
+    await tester.pumpAndSettle();
+    expect(_row(1), findsOneWidget);
+    expect(_row(2), findsNothing);
   });
 
   shellTest('lists every transaction newest first from the ledger', (

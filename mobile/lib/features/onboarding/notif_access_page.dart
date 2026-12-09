@@ -6,17 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/auth/auth_state.dart';
 import '../../app/notification_ingest.dart';
 import '../../app/providers.dart';
-import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/first_run_tokens.dart';
 import '../../app/theme/rings_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_card.dart';
 import '../../widgets/first_run_scaffold.dart';
 import '../../widgets/rings.dart';
+import 'notification_access_copy.dart';
 import 'onboarding_flow.dart';
-import 'sms_disclosure_page.dart' show DisclosurePoint;
 
 /// The disclosure that comes before Android's Notification access screen
 /// (`GOOGLE_PLAY_COMPLIANCE.md` §3). "Allow notification access" only opens
@@ -66,7 +64,6 @@ class _NotifAccessPageState extends ConsumerState<NotifAccessPage> {
     });
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    final colors = context.fincyColors;
     return FirstRunScaffold(
       hero: FirstRunHero(
         title: l10n.notifAccessTitle,
@@ -106,26 +103,7 @@ class _NotifAccessPageState extends ConsumerState<NotifAccessPage> {
         ),
       ),
       body: [
-        DisclosurePoint(
-          Icons.check_circle_outline,
-          l10n.notifAccessReadsHead,
-          l10n.notifAccessReads,
-          colors.accent,
-        ),
-        DisclosurePoint(
-          Icons.block,
-          l10n.notifAccessNeverHead,
-          l10n.notifAccessIgnores,
-          colors.text2,
-        ),
-        FincyCard(
-          radius: Radii.tile,
-          padding: FincyCard.inset,
-          child: Text(
-            l10n.notifAccessStays,
-            style: text.bodySmall!.copyWith(color: colors.text2),
-          ),
-        ),
+        const NotificationAccessCopy(),
         if (_opened) ...[
           const SizedBox(height: Space.s12),
           FirstRunText(l10n.notifAccessOpenNote, liveRegion: true),

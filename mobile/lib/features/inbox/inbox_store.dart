@@ -16,9 +16,7 @@ class InboxItem {
     required this.kind,
     required this.at,
     this.read = false,
-    this.label,
-    this.amount,
-    this.received = false,
+    this.entry,
     this.title,
     this.body,
     this.pattern,
@@ -31,11 +29,12 @@ class InboxItem {
   final DateTime at;
   final bool read;
 
-  /// Payment only: the payee label, the amount, and whether
-  /// money came in.
-  final PayeeLabel? label;
-  final Paise? amount;
-  final bool received;
+  /// Payment only: the ledger entry, so the row looks and opens like the same
+  /// payment in every other list.
+  final LedgerEntry? entry;
+
+  /// Payment only: money came in (the entry's effective class is income).
+  bool get received => entry?.ledgerClass == LedgerClass.income;
 
   /// Other kinds: the heading and the text.
   final String? title;
@@ -49,9 +48,7 @@ class InboxItem {
     kind: kind,
     at: at,
     read: true,
-    label: label,
-    amount: amount,
-    received: received,
+    entry: entry,
     title: title,
     body: body,
     pattern: pattern,
@@ -77,13 +74,12 @@ class InboxNotifier extends Notifier<List<InboxItem>> {
       final event = next.value;
       if (event == null) return;
       for (final e in event.entries.reversed) {
-        _insert(
-          InboxKind.payment,
-          e.occurredAt,
-          label: e.payeeLabel,
-          amount: e.amount,
-          received: e.direction == Direction.credit,
-        );
+        // Transfers, card bills and rows to review are not announced.
+        if (e.ledgerClass != LedgerClass.spend &&
+            e.ledgerClass != LedgerClass.income) {
+          continue;
+        }
+        _insert(InboxKind.payment, e.occurredAt, entry: e);
       }
     });
     ref.listen(patternsProvider, (_, next) {
@@ -107,9 +103,7 @@ class InboxNotifier extends Notifier<List<InboxItem>> {
   void _insert(
     InboxKind kind,
     DateTime at, {
-    PayeeLabel? label,
-    Paise? amount,
-    bool received = false,
+    LedgerEntry? entry,
     String? title,
     String? body,
     PatternCandidate? pattern,
@@ -120,9 +114,7 @@ class InboxNotifier extends Notifier<List<InboxItem>> {
       id: ++_lastId,
       kind: kind,
       at: at,
-      label: label,
-      amount: amount,
-      received: received,
+      entry: entry,
       title: title,
       body: body,
       pattern: pattern,

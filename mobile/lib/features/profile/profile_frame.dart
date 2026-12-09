@@ -33,6 +33,7 @@ class ProfileFrame extends StatelessWidget {
     this.action,
     this.bottom,
     this.onRefresh,
+    this.onHardRefresh,
   });
 
   /// A frame whose whole body is one state (loading or error).
@@ -43,7 +44,8 @@ class ProfileFrame extends StatelessWidget {
   }) : children = const [],
        action = null,
        bottom = null,
-       onRefresh = null;
+       onRefresh = null,
+       onHardRefresh = null;
 
   final String title;
   final List<Widget> children;
@@ -56,6 +58,9 @@ class ProfileFrame extends StatelessWidget {
 
   /// Pull to refresh on the body (#115), for a top-level screen.
   final RefreshCallback? onRefresh;
+
+  /// Deep pull: the whole-inbox read (#124). Used with [onRefresh].
+  final RefreshCallback? onHardRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -136,7 +141,11 @@ class ProfileFrame extends StatelessWidget {
     final onRefresh = this.onRefresh;
     return onRefresh == null
         ? body
-        : FincyRefresh(onRefresh: onRefresh, child: body);
+        : FincyRefresh(
+            onRefresh: onRefresh,
+            onHardRefresh: onHardRefresh,
+            child: body,
+          );
   }
 }
 

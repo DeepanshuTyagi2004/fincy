@@ -188,7 +188,9 @@ void main() {
       await openSplits(tester, api, location: '/person/$rohanId');
       expect(find.text('Rohan Mehta owes you ₹1,240'), findsOneWidget);
       api.gate = Completer<void>().future;
-      _container(tester).invalidate(personViewProvider(rohanId));
+      _container(
+        tester,
+      ).invalidate(personViewProvider((id: rohanId, groupId: null)));
       _container(tester).invalidate(balancesProvider);
       await tester.pump();
       await tester.pump();

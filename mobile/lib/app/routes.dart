@@ -77,14 +77,14 @@ abstract final class Routes {
   static const help = '/help';
   static const transactions = '/transactions';
 
-  /// The all-transactions list filtered to payments Fincy is unsure about.
-  static const transactionsUnsure = '/transactions?unsure=1';
-
   /// The transactions list opened on a chart's own slice (#106). [from] and
   /// [to] are IST days (both included; only the date counts), [weekday] is 1
   /// (Monday) to 7, [band] 0 to 11 (two hours each from 06:00 IST), and
-  /// [spentOnly] hides money received. [merchantId], else [payee] (as Top
-  /// spends names it), keeps one group's payments.
+  /// [spentOnly] hides money received; [receivedOnly] shows only that. [merchantId], else [payee] (as Top
+  /// spends names it), keeps one group's payments. [filters] are extra query
+  /// parameters (the Compare filters, see `insightQuery`). [unsureOnly] keeps
+  /// the payments Fincy is unsure about and [needsReviewOnly] those waiting
+  /// for review, the rows behind the Home counts (#121).
   static String transactionsFiltered({
     DateTime? from,
     DateTime? to,
@@ -92,8 +92,12 @@ abstract final class Routes {
     int? weekday,
     int? band,
     bool spentOnly = false,
+    bool receivedOnly = false,
     String? merchantId,
     String? payee,
+    Map<String, String> filters = const {},
+    bool unsureOnly = false,
+    bool needsReviewOnly = false,
   }) {
     String day(DateTime d) =>
         '${d.year}-${d.month.toString().padLeft(2, '0')}-'
@@ -104,8 +108,11 @@ abstract final class Routes {
       'category': ?category,
       if (weekday != null) 'weekday': '$weekday',
       if (band != null) 'band': '$band',
-      if (spentOnly) 'dir': 'spent',
+      if (spentOnly) 'dir': 'spent' else if (receivedOnly) 'dir': 'received',
+      if (unsureOnly) 'unsure': '1',
+      if (needsReviewOnly) 'review': '1',
       if (merchantId != null) 'merchant': merchantId else 'payee': ?payee,
+      ...filters,
     };
     return Uri(
       path: transactions,

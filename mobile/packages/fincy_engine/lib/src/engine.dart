@@ -162,6 +162,28 @@ final class LedgerEntry {
   final bool unsure;
   final bool looksRightConfirmed;
 
+  /// Fincy guessed the read and the user has not confirmed it. A guess is
+  /// spend or income, or held in review (an unlisted sender) with a direction
+  /// it read. A transfer, a row with no direction and a row the user said is
+  /// not a payment have their own label; a payment folded into a clubbed
+  /// group shows only on the group page. This is the one rule: the Home
+  /// "unsure" count ([MonthSummary.unsure]) and the unsure list both use it.
+  bool get showsUnsure => isShownUnsure(
+    unsure: unsure,
+    looksRightConfirmed: looksRightConfirmed,
+    excluded: excluded,
+    direction: direction,
+    ledgerClass: ledgerClass,
+    clubbedMember:
+        groupStatus == GroupStatus.clubbed && groupRole == GroupRole.member,
+  );
+
+  /// Waiting for the user's review: in the Home "to review" count
+  /// ([MonthSummary.needsReview]) and the needs-review list. A row the user
+  /// said is not a payment is out of both.
+  bool get showsNeedsReview =>
+      isShownNeedsReview(ledgerClass: ledgerClass, excluded: excluded);
+
   /// The user said this is not a payment. It is in review and out of every
   /// total, and it is not unsure.
   final bool excluded;
@@ -177,6 +199,29 @@ final class LedgerEntry {
   /// Anchor or member, once the group is clubbed.
   final GroupRole? groupRole;
 }
+
+/// The rule behind [LedgerEntry.showsUnsure], on the raw fields so the month
+/// count can use it without building entries.
+bool isShownUnsure({
+  required bool unsure,
+  required bool looksRightConfirmed,
+  required bool excluded,
+  required Direction direction,
+  required LedgerClass ledgerClass,
+  required bool clubbedMember,
+}) =>
+    unsure &&
+    !looksRightConfirmed &&
+    !excluded &&
+    !clubbedMember &&
+    direction != Direction.unknown &&
+    ledgerClass != LedgerClass.transfer;
+
+/// The rule behind [LedgerEntry.showsNeedsReview], on the raw fields.
+bool isShownNeedsReview({
+  required LedgerClass ledgerClass,
+  required bool excluded,
+}) => ledgerClass == LedgerClass.needsReview && !excluded;
 
 /// Where a payment's group stands; a separate group is not shown, so it has
 /// no value here.
@@ -215,8 +260,9 @@ final class MonthSummary {
   final Paise income;
   final int needsReview;
 
-  /// Spend and income rows this month that Fincy guessed and the user has not
-  /// confirmed. A guess still held in review is in [needsReview] only.
+  /// Payments this month that [LedgerEntry.showsUnsure] (a guess the user has
+  /// not confirmed), including a guess held in review, which is also in
+  /// [needsReview]. It is exactly the rows the unsure list opens for the month.
   final int unsure;
 
   /// False while a history run is in progress or a transaction has no
@@ -301,6 +347,9 @@ final class FincyEngine {
   @visibleForTesting
   FincyDatabase get database => _db;
 
+  /// Reads SMS the app hands over (a live message). Classifies once when
+  /// something new was stored, after any other read now going; a batch of
+  /// duplicates classifies nothing.
   Future<IngestReport> ingest(List<IncomingSms> messages) => _ingestAll([
     for (final sms in messages) () => ingestOne(_db, _parser, _key, sms),
   ]);
@@ -324,13 +373,15 @@ final class FincyEngine {
   }
 
   /// Reads payment-app notifications the platform queued. Only packages the
-  /// bundle lists are read.
+  /// bundle lists are read. Without [classify] the rows wait for
+  /// [classifyIfDirty].
   Future<IngestReport> ingestNotifications(
-    List<IncomingNotification> notifications,
-  ) => _ingestAll([
+    List<IncomingNotification> notifications, {
+    bool classify = true,
+  }) => _ingestAll([
     for (final n in notifications)
       () => ingestNotification(_db, _parser, _key, n),
-  ]);
+  ], classify: classify);
 
   Future<IngestReport> _ingestAll(
     List<Future<IngestResult> Function()> steps, {
@@ -338,10 +389,19 @@ final class FincyEngine {
   }) async {
     await _ensureClassified();
     final counts = <IngestResult, int>{};
-    for (final step in steps) {
-      counts.update(await step(), (n) => n + 1, ifAbsent: () => 1);
+    _reads++;
+    try {
+      for (final step in steps) {
+        final result = await step();
+        if (ingestWroteRows(result)) _dirty = true;
+        counts.update(result, (n) => n + 1, ifAbsent: () => 1);
+      }
+    } finally {
+      _reads--;
+      _flushIdle();
     }
-    if (classify) await reclassify();
+    // The last read to end classifies for all that overlapped it.
+    if (classify) await _classifyWhenIdle();
     return IngestReport(
       parsed: counts[IngestResult.parsed] ?? 0,
       duplicates: counts[IngestResult.duplicate] ?? 0,
@@ -434,8 +494,9 @@ final class FincyEngine {
           _key,
           archive,
           pageLimit,
-          reclassify,
+          classifyIfDirty,
           _bundleVersion,
+          onChange: _rowsChanged,
         ),
       );
 
@@ -449,8 +510,9 @@ final class FincyEngine {
           _key,
           archive,
           pageLimit,
-          reclassify,
+          classifyIfDirty,
           _bundleVersion,
+          onChange: _rowsChanged,
         ),
       );
 
@@ -470,10 +532,53 @@ final class FincyEngine {
           pageLimit,
           reclassify,
           _bundleVersion,
+          onChange: _rowsChanged,
         ),
+        holdFromStart: true,
       );
 
-  bool _historyRunning = false;
+  /// A history run is going and has written rows, so the ledger is not
+  /// settled until it ends. A run that finds nothing never sets this.
+  bool _historyHeld = false;
+
+  /// A history run owns the engine (at most one at a time).
+  bool _historyClaimed = false;
+
+  /// Transactions or events changed since the last classify started.
+  bool _dirty = false;
+
+  /// Reads (ingest calls) now going; a classify waits for them.
+  int _reads = 0;
+
+  /// Callers of [_classifyWhenIdle] waiting for the last read to end.
+  Completer<void>? _idle;
+
+  /// The classify now running, and the one queued behind it.
+  Future<void>? _classifying;
+  Future<void>? _classifyNext;
+
+  /// A history run wrote a row: classification is stale and the run holds
+  /// the settled snapshot from now until it ends.
+  void _rowsChanged() {
+    _dirty = true;
+    if (_historyHeld) return;
+    _historyHeld = true;
+    _ping();
+  }
+
+  Future<void> _classifyWhenIdle() {
+    final wait = (_idle ??= Completer<void>()).future;
+    _flushIdle();
+    return wait;
+  }
+
+  /// Once no read is going, classifies if needed for everyone waiting.
+  void _flushIdle() {
+    final idle = _idle;
+    if (_reads > 0 || idle == null) return;
+    _idle = null;
+    classifyIfDirty().then(idle.complete, onError: idle.completeError);
+  }
 
   /// Pings when a history run starts or ends, so [watchSettled] re-reads.
   final _runChanges = StreamController<void>.broadcast(sync: true);
@@ -497,7 +602,7 @@ final class FincyEngine {
   /// run no longer holds the ledger unsettled, even when the classify fails.
   Future<void> endExternalRun() async {
     try {
-      await reclassify();
+      await classifyIfDirty();
     } on Object {
       // The rows stay unclassified: the next read or write classifies them.
       _classifiedChecked = false;
@@ -511,7 +616,7 @@ final class FincyEngine {
   /// True when no history run is in progress and every transaction has a
   /// classification row, so totals read now are the real ones.
   Future<bool> isSettled() async =>
-      !_historyRunning && _externalRuns == 0 && !await _db.hasUnclassified();
+      !_historyHeld && _externalRuns == 0 && !await _db.hasUnclassified();
 
   /// [isSettled] now, and again on every run start or end and ledger change.
   /// Distinct values only.
@@ -527,7 +632,7 @@ final class FincyEngine {
     void read(Object? _) {
       // Reads queue, so values come out in the order the changes happened.
       reading = reading.then((_) async {
-        if (!_historyRunning && _externalRuns == 0) await _ensureClassified();
+        if (!_historyHeld && _externalRuns == 0) await _ensureClassified();
         if (!out.isClosed) out.add(await isSettled());
       });
     }
@@ -553,22 +658,30 @@ final class FincyEngine {
 
   /// At most one history run per engine. The flag is taken when the stream is
   /// listened to and cleared on completion, error and cancellation.
+  ///
+  /// The run holds the ledger unsettled (see [isSettled]) only once it writes
+  /// a row, or from the start with [holdFromStart]; a run that finds nothing
+  /// new leaves [watchSettled] and the ledger watchers quiet (#125).
   Stream<ImportProgress> _singleFlight(
-    Stream<ImportProgress> Function() start,
-  ) async* {
-    if (_historyRunning) throw StateError('history import already running');
-    _historyRunning = true;
-    _ping();
+    Stream<ImportProgress> Function() start, {
+    bool holdFromStart = false,
+  }) async* {
+    if (_historyClaimed) throw StateError('history import already running');
+    _historyClaimed = true;
+    if (holdFromStart) _rowsChanged();
     var finished = false;
     try {
       await _ensureClassified();
       yield* start();
       finished = true;
     } finally {
-      _historyRunning = false;
+      _historyClaimed = false;
       // A run that did not finish may have failed its own classify: look again.
       if (!finished) _classifiedChecked = false;
-      _ping();
+      if (_historyHeld) {
+        _historyHeld = false;
+        _ping();
+      }
     }
   }
 
@@ -623,6 +736,12 @@ final class FincyEngine {
         });
   }
 
+  /// Scans that matched a payment, by that payment's id.
+  Future<Map<int, ScanRow>> _matchedScans() async => {
+    for (final s in await _db.select(_db.scanIntents).get())
+      if (s.matchedTxnId != null) s.matchedTxnId!: s,
+  };
+
   /// Entries for [rows], in the order given. [original] shows each payment's
   /// own amount and direction, as the members of a group do.
   Future<List<LedgerEntry>> _entriesOf(
@@ -639,10 +758,7 @@ final class FincyEngine {
       for (final d in decisions)
         if (d.kind == decisionExclude) d.txnId,
     };
-    final scans = {
-      for (final s in await _db.select(_db.scanIntents).get())
-        if (s.matchedTxnId != null) s.matchedTxnId!: s,
-    };
+    final scans = await _matchedScans();
     final channels = await _db.channelsByTxn();
     final byId = {for (final (txn, _) in rows) txn.id: txn};
     return [
@@ -861,7 +977,11 @@ final class FincyEngine {
   Future<List<budgets_.BudgetUsage>> budgetUsage(int year, int month) =>
       budgets_.budgetUsage(_db, year, month);
 
-  Future<List<RecurringPayment>> recurring() => detectRecurring(_db);
+  /// Payees paid about monthly and still active at [nowUtc] (default now).
+  Future<List<RecurringPayment>> recurring({DateTime? nowUtc}) async {
+    await _ensureClassified();
+    return detectRecurring(_db, _merchants, nowUtc: nowUtc);
+  }
 
   /// Regular salary credits with the four weeks of spend after each. A cycle
   /// is listed only once its four weeks are over by [nowUtc] (default now).
@@ -881,12 +1001,13 @@ final class FincyEngine {
     return buildSavingsReport(
       rows: await _db.classifiedTransactions(),
       excluded: await _excludedIds(),
-      recurring: await recurring(),
+      recurring: await recurring(nowUtc: nowUtc),
       dismissed: {
         for (final d in await _db.select(_db.tipDismissals).get()) d.id,
       },
       nowUtc: nowUtc,
       settled: await isSettled(),
+      scans: await _matchedScans(),
     );
   }
 
@@ -1035,19 +1156,36 @@ final class FincyEngine {
     var income = const Paise(0);
     var needsReview = 0;
     var unsure = 0;
-    final excluded = await _excludedIds();
+    final decisions = await _db.select(_db.userDecisions).get();
+    final excluded = {
+      for (final d in decisions)
+        if (d.kind == decisionExclude) d.txnId,
+    };
+    final confirmed = {
+      for (final d in decisions)
+        if (d.kind == decisionLooksRight) d.txnId,
+    };
     for (final (txn, cls) in rows) {
       final amount = Paise(effectiveAmountOf(txn, cls));
       final ledgerClass = effectiveClassOf(txn, cls);
       final isExcluded = excluded.contains(txn.id);
       if (ledgerClass == LedgerClass.spend) spend += amount;
       if (ledgerClass == LedgerClass.income) income += amount;
-      if (ledgerClass == LedgerClass.needsReview && !isExcluded) needsReview++;
-      // Only a guess already counted as spend or income is "unsure"; a guess
-      // held in review shows under needsReview alone.
-      final counted =
-          ledgerClass == LedgerClass.spend || ledgerClass == LedgerClass.income;
-      if (counted && (cls?.unsure ?? false)) unsure++;
+      if (isShownNeedsReview(ledgerClass: ledgerClass, excluded: isExcluded)) {
+        needsReview++;
+      }
+      if (isShownUnsure(
+        unsure: cls?.unsure ?? false,
+        looksRightConfirmed: confirmed.contains(txn.id),
+        excluded: isExcluded,
+        direction: Direction.values.byName(
+          cls?.effectiveDirection ?? txn.direction,
+        ),
+        ledgerClass: ledgerClass,
+        clubbedMember: cls?.groupRole == GroupRole.member.name,
+      )) {
+        unsure++;
+      }
     }
     return MonthSummary(
       spend: spend,
@@ -1080,6 +1218,7 @@ final class FincyEngine {
     toUtc,
     excluded: await _excludedIds(),
     settled: await isSettled(),
+    resolver: await rules_.loadResolver(_db),
     filters: filters,
   );
 
@@ -1099,6 +1238,8 @@ final class FincyEngine {
   }) async => summarizeTopSpends(
     await _periodRows(fromUtc, toUtc),
     excluded: await _excludedIds(),
+    scans: await _matchedScans(),
+    resolver: await rules_.loadResolver(_db),
     merchantName: (id) => _merchants.byId(id)?.name,
     merchantColor: (id) => _merchants.byId(id)?.color,
     limit: limit,
@@ -1239,14 +1380,58 @@ final class FincyEngine {
         );
   }
 
-  /// Re-derives every class, category and pattern candidate.
-  Future<void> reclassify() => classifyAll(
-    _db,
-    merchants: _merchants,
-    templates: _templates,
-    userName: _userName,
-    nowUtc: DateTime.now().toUtc(),
-  );
+  /// Re-derives every class, category and pattern candidate, whatever
+  /// changed: for a user decision, a rule, a category or name change, a
+  /// bundle update and the hard refresh. Asks while a classify is running run
+  /// once more after it, all together (see [classifyIfDirty]).
+  Future<void> reclassify() {
+    final running = _classifying;
+    if (running == null) return _startClassify();
+    return _classifyNext ??= running
+        .then<void>((_) {}, onError: (Object _) {})
+        .then((_) {
+          _classifyNext = null;
+          return _startClassify();
+        });
+  }
+
+  /// Classifies once, only if a transaction or event row was inserted,
+  /// updated or deleted since the last classify started; else does nothing
+  /// and writes nothing. When a classify is running, waits for it (and for
+  /// the one queued behind it), so the ledger is classified when this
+  /// returns. The app calls it once per open after every source ended.
+  Future<void> classifyIfDirty() {
+    if (_dirty) return reclassify();
+    return _classifyNext ?? _classifying ?? Future<void>.value();
+  }
+
+  /// How many times the classifier has run on this engine.
+  @visibleForTesting
+  int classifyRuns = 0;
+
+  Future<void> _startClassify() {
+    _dirty = false;
+    classifyRuns++;
+    final run = classifyAll(
+      _db,
+      merchants: _merchants,
+      templates: _templates,
+      userName: _userName,
+      nowUtc: DateTime.now().toUtc(),
+    );
+    _classifying = run;
+    return run.then(
+      (_) {
+        if (identical(_classifying, run)) _classifying = null;
+      },
+      onError: (Object error, StackTrace stack) {
+        // Not classified: the next classifyIfDirty tries again.
+        _dirty = true;
+        if (identical(_classifying, run)) _classifying = null;
+        Error.throwWithStackTrace(error, stack);
+      },
+    );
+  }
 
   /// Deletes every row of every table: the ledger, the budgets and the rules.
   /// Used once the account is deleted on the server.
@@ -1280,6 +1465,7 @@ LedgerEntry _entryOf(
   );
   final merchantId = cls?.merchantId;
   final merchant = merchantId == null ? null : merchants.byId(merchantId);
+  final payee = payeeOf(row, scan);
   return LedgerEntry(
     id: row.id,
     amount: Paise(original ? row.amountPaise : effectiveAmountOf(row, cls)),
@@ -1291,11 +1477,10 @@ LedgerEntry _entryOf(
     occurredAt: row.occurredAt.toUtc(),
     bank: row.bank,
     accountLast4: row.accountLast4,
-    // A matched scan names the payee when the message did not.
-    counterparty: row.counterparty ?? scan?.pn,
-    upiId: row.upiId ?? scan?.pa,
+    counterparty: payee.counterparty,
+    upiId: payee.upiId,
     method: PaymentMethod.values.byName(row.method),
-    category: cls?.category ?? ruleCategory ?? rules_.defaultCategory,
+    category: resolver.categoryOfRow(row, cls),
     categorySource: cls == null
         ? (ruleCategory == null ? CategorySource.none : CategorySource.userRule)
         : CategorySource.values.byName(cls.categorySource),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/catch_up.dart' show readGoingProvider;
 import 'package:fincy/app/engine_user_name.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/user_name.dart';
@@ -101,6 +102,14 @@ void main() {
     expect(container.read(smsPermissionGrantedProvider), isTrue);
   });
 
+  test('a cold-start catch-up with nothing new never shows running', () async {
+    await controller().start();
+    container = open();
+    await controller().start();
+    expect(seen, isNotEmpty);
+    expect(seen, everyElement(isA<ImportDone>()));
+  });
+
   test('a second start catches up on new messages only', () async {
     await controller().start();
     host.inbox.addAll([
@@ -153,6 +162,93 @@ void main() {
       expect(await ledger(), hasLength(5));
     },
   );
+
+  group('rereadAll', () {
+    test('rescans the whole inbox though no parser update asks', () async {
+      await controller().start();
+      expect(await engine.needsRescan(), isFalse);
+      seen.clear();
+      final before = await ledger();
+      await controller().rereadAll();
+      expect(seen.whereType<ImportRescanning>(), isNotEmpty);
+      final done = status() as ImportDone;
+      expect(done.progress.scanned, 5, reason: 'totals are not doubled');
+      expect(await ledger(), hasLength(before.length));
+    });
+
+    test('the glow shows during it', () async {
+      await controller().start();
+      var going = false;
+      container.listen(importControllerProvider, (_, _) {
+        going = going || container.read(readGoingProvider);
+      });
+      await controller().rereadAll();
+      expect(going, isTrue);
+    });
+
+    test('a first import with no backfill is that backfill', () async {
+      await controller().rereadAll();
+      expect(status(), isA<ImportDone>());
+      expect(seen.whereType<ImportRescanning>(), isEmpty);
+      expect(await ledger(), hasLength(5));
+    });
+
+    test('waits for a running import and never overlaps it', () async {
+      final hold = Completer<void>();
+      host.hold = hold.future;
+      final start = controller().start();
+      await Future<void>.delayed(Duration.zero);
+      var reread = false;
+      final all = controller().rereadAll().then((_) => reread = true);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(reread, isFalse);
+      hold.complete();
+      await start;
+      await all;
+      expect(reread, isTrue);
+      expect(status(), isA<ImportDone>());
+    });
+
+    test('a second call joins the first', () async {
+      await controller().start();
+      final a = controller().rereadAll();
+      expect(identical(a, controller().rereadAll()), isTrue);
+      await a;
+    });
+
+    test('a start during a re-read does nothing', () async {
+      await controller().start();
+      final hold = Completer<void>();
+      host.hold = hold.future;
+      host.calls.clear();
+      final all = controller().rereadAll();
+      await Future<void>.delayed(Duration.zero);
+      await controller().start().timeout(const Duration(seconds: 1));
+      expect(host.calls.where((c) => c.startsWith('page')), isEmpty);
+      hold.complete();
+      await all;
+    });
+
+    test('does nothing on iPhone', () async {
+      container = open(platform: TargetPlatform.iOS);
+      await controller().rereadAll();
+      expect(status(), isA<ImportUnsupported>());
+      expect(host.calls, isEmpty);
+    });
+
+    test('does nothing when signed out', () async {
+      container = open(auth: const SignedOut());
+      await controller().rereadAll();
+      expect(host.calls, isEmpty);
+    });
+
+    test('without permission it ends permission-missing', () async {
+      host.permission = SmsPermissionStateMsg.denied;
+      await controller().rereadAll();
+      expect(status(), isA<ImportPermissionMissing>());
+      expect(host.pageCalls, 0);
+    });
+  });
 
   test('a rescan that fails ends failed', () async {
     await controller().start();

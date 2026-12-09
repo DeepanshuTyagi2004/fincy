@@ -364,4 +364,15 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('minus 189 rupees')), findsOneWidget);
     });
   });
+
+  testWidgets('a row Fincy is unsure about says so; a confirmed one does not', (
+    tester,
+  ) async {
+    await _pump(tester, entry(unsure: true));
+    expect(find.textContaining('Unsure', findRichText: true), findsOneWidget);
+    await _pump(tester, entry(unsure: true, looksRight: true));
+    expect(find.textContaining('Unsure', findRichText: true), findsNothing);
+    await _pump(tester, entry(unsure: true, excluded: true));
+    expect(find.textContaining('Unsure', findRichText: true), findsNothing);
+  });
 }

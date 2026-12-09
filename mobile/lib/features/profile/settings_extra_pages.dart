@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/auth/entitlement.dart';
 import '../../app/fincy_config.dart';
 import '../../app/import_controller.dart';
 import '../../app/notification_ingest.dart';
 import '../../app/providers.dart';
+import '../../app/refresh_actions.dart';
 import '../../app/routes.dart';
 import '../../app/scan_to_pay.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -14,8 +16,10 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/locked_card.dart';
 import '../inbox/inbox_store.dart';
 import '../inbox/notice_prefs.dart';
+import '../onboarding/notification_access_copy.dart';
 import '../../platform/upi_handoff.dart' show UpiApp;
 import '../scan/upi_app_choice.dart';
 import '../splits/url_opener.dart';
@@ -84,28 +88,10 @@ class NotificationsSection extends ConsumerWidget {
               l10n.notifyPaymentsSub,
             ),
             row(
-              InboxKind.budget,
-              Icons.pie_chart_outline_rounded,
-              l10n.notifyBudgets,
-              l10n.notifyBudgetsSub,
-            ),
-            row(
-              InboxKind.split,
-              Icons.call_split_rounded,
-              l10n.notifySplits,
-              l10n.notifySplitsSub,
-            ),
-            row(
               InboxKind.pattern,
               Icons.auto_awesome_outlined,
               l10n.notifyPatterns,
               l10n.notifyPatternsSub,
-            ),
-            row(
-              InboxKind.security,
-              Icons.shield_outlined,
-              l10n.notifySecurity,
-              l10n.notifySecuritySub,
             ),
           ],
         ),
@@ -229,19 +215,14 @@ class _PaymentNotificationsSectionState
     final l10n = AppLocalizations.of(context);
     final on = ref.watch(notificationAccessProvider) ?? false;
     return ProfileFrame(
-      title: l10n.settingsPaymentNotifications,
+      title: l10n.notifAccessTitle,
       bottom: FincyButton(
         label: l10n.settingsPaymentNotificationsOpen,
         onPressed: () =>
             ref.read(notificationAccessProvider.notifier).openSettings(),
       ),
       children: [
-        Text(
-          l10n.settingsPaymentNotificationsIntro,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
-        ),
+        const NotificationAccessCopy(),
         const SizedBox(height: Space.s16),
         Semantics(
           liveRegion: true,
@@ -304,7 +285,7 @@ class ImportSection extends ConsumerWidget {
               icon: running ? null : Icons.refresh_rounded,
               onPressed: running
                   ? null
-                  : () => ref.read(importControllerProvider.notifier).start(),
+                  : () => hardRefreshWithNote(context, ref),
             ),
       children: [
         Text(
@@ -381,6 +362,19 @@ class _ExportSectionState extends ConsumerState<ExportSection> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
+    // Premium (#66); an unconfirmed plan counts as Free, like Trends.
+    if (!ref.watch(entitlementProvider).premium) {
+      return ProfileFrame(
+        title: l10n.settingsExport,
+        children: [
+          LockedCard(
+            title: l10n.exportLockedTitle,
+            benefit: l10n.exportLockedBenefit,
+            onUnlock: () => context.push(Routes.paywall),
+          ),
+        ],
+      );
+    }
     return asyncFrame(
       context,
       ref,

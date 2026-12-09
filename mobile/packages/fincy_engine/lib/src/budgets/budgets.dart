@@ -90,9 +90,7 @@ Future<List<BudgetUsage>> budgetUsage(
     if (effectiveClassOf(txn, cls) != LedgerClass.spend) continue;
     final amount = effectiveAmountOf(txn, cls);
     total += amount;
-    final category =
-        cls?.category ??
-        resolver.categoryOf(upiId: txn.upiId, counterparty: txn.counterparty);
+    final category = resolver.categoryOfRow(txn, cls);
     byCategory.update(category, (n) => n + amount, ifAbsent: () => amount);
   }
   return [

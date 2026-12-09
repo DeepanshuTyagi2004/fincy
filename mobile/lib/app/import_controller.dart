@@ -112,6 +112,9 @@ class ImportController extends Notifier<ImportStatus> {
 
   bool _running = false;
 
+  /// The full re-read in flight (or waiting for the run before it).
+  Future<void>? _reread;
+
   /// The run in flight, so [stop] can wait for it.
   Future<void>? _run;
 
@@ -195,7 +198,37 @@ class ImportController extends Notifier<ImportStatus> {
     }
   }
 
-  Future<void> _import(int epoch) async {
+  /// Hard refresh: reads the whole SMS inbox again with the current parser,
+  /// even when no parser update asks for it. Adds what the earlier reads
+  /// missed and deletes nothing; decisions stay. One read at a time: it waits
+  /// for an import that is going, and a second call joins the first. Android
+  /// only; the permission and sign-in checks are those of [start].
+  Future<void> rereadAll() {
+    if (state is ImportUnsupported || !_allowed) return Future.value();
+    return _reread ??= _rereadOnce().whenComplete(() => _reread = null);
+  }
+
+  Future<void> _rereadOnce() async {
+    while (_running) {
+      try {
+        await _run;
+      } on Object {
+        // That run reports its own failure.
+      }
+    }
+    if (!_allowed) return;
+    _running = true;
+    final run = _import(_epoch, rescanAll: true);
+    _run = run;
+    try {
+      await run;
+    } finally {
+      _running = false;
+      _run = null;
+    }
+  }
+
+  Future<void> _import(int epoch, {bool rescanAll = false}) async {
     try {
       final bridge = ref.read(androidBridgeProvider);
       final engine = ref.read(engineProvider);
@@ -204,21 +237,30 @@ class ImportController extends Notifier<ImportStatus> {
         return;
       }
       if (!ref.mounted || epoch != _epoch) return;
+      final backfillDone = (await engine.importState()).backfillDone;
+      if (!ref.mounted || epoch != _epoch) return;
       final previous = state;
-      _quiet = previous is ImportDone;
+      // A catch-up after process start (#125) reads little: it is quiet, and
+      // only the engine's own settled signal shows the glow once rows come in.
+      _quiet =
+          previous is ImportDone ||
+          (previous is ImportIdle && backfillDone && !rescanAll);
       _base = previous is ImportDone ? previous.progress : _noProgress;
+      if (previous is ImportIdle && _quiet) _set(ImportDone(_noProgress));
       if (!_quiet) _set(ImportRunning(_base));
       // The native side may have been recreated since the last run.
       bridge.newRun();
-      final backfillDone = (await engine.importState()).backfillDone;
-      if (!ref.mounted || epoch != _epoch) return;
       if (backfillDone) {
         await follow(engine.catchUp(bridge));
       } else {
         await _backfill(engine, bridge, epoch);
       }
       if (!ref.mounted || epoch != _epoch || state is! ImportDone) return;
-      if (await engine.needsRescan()) await _rescan(engine, bridge, epoch);
+      // A finished backfill has read the whole inbox already, so a forced
+      // re-read follows only a catch-up.
+      if ((rescanAll && backfillDone) || await engine.needsRescan()) {
+        await _rescan(engine, bridge, epoch);
+      }
     } on SmsPermissionRevoked {
       if (epoch == _epoch) _set(const ImportPermissionMissing());
     } on Object catch (e, st) {

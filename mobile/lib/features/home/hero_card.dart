@@ -29,6 +29,7 @@ class HeroCard extends StatelessWidget {
     this.onRetry,
     this.note,
     this.onNote,
+    this.onPill,
   });
 
   /// Null while the total loads or when it could not be read: the hero shows a
@@ -52,6 +53,9 @@ class HeroCard extends StatelessWidget {
   /// it a button.
   final String? note;
   final VoidCallback? onNote;
+
+  /// Makes the pill a button, when it names rows that can be listed.
+  final VoidCallback? onPill;
 
   @override
   Widget build(BuildContext context) {
@@ -146,7 +150,11 @@ class HeroCard extends StatelessWidget {
                               kind: FincyButtonKind.secondary,
                               onPressed: onRetry,
                             )
-                          : FincyPill(key: ValueKey(pill), label: pill!),
+                          : FincyPill(
+                              key: ValueKey(pill),
+                              label: pill!,
+                              onTap: onPill,
+                            ),
                     ),
                   ),
                 ],

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/catch_up.dart';
+import '../../app/refresh_actions.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
@@ -22,6 +23,7 @@ import '../../widgets/states.dart';
 import 'breakdown.dart';
 import '../linked/link_suggestion_card.dart';
 import 'category_breakdown.dart';
+import 'compare_periods.dart';
 import 'entry_tiles.dart';
 import 'patterns_section.dart';
 import 'top_spends.dart';
@@ -66,6 +68,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
 
     return FincyRefresh(
       onRefresh: () => ref.read(catchUpProvider).pull(),
+      onHardRefresh: () => hardRefreshWithNote(context, ref),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
@@ -149,6 +152,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     year: ist.year,
                     month: ist.month,
                     spent: !received,
+                    nowUtc: now,
                   );
                   if (slices.isEmpty) {
                     return FincyCard(
@@ -171,6 +175,19 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     month: month,
                     lastMonth: monthName(lastMonth, locale),
                     lastMonthShort: monthShort(lastMonth, locale),
+                    // The month the pies sum, spend only (#106).
+                    onSeePayments: (slice) => context.push(
+                      periodListRoute(
+                        (
+                          fromUtc: istMonthStartUtc(now),
+                          toUtc: istMonthStartUtc(now, monthsBack: -1),
+                        ),
+                        insight: received
+                            ? null
+                            : InsightFilters(categories: slice.categories),
+                        payers: received ? slice.payers : null,
+                      ),
+                    ),
                   );
                 },
               ),

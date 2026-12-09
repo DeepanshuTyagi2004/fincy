@@ -20,6 +20,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/satellite.dart';
 import '../../widgets/states.dart';
+import '../transaction/txn_tile.dart';
 import 'premium_header.dart';
 import 'premium_previews.dart';
 import 'trends_data.dart';
@@ -151,6 +152,27 @@ class _RecurringEmpty extends StatelessWidget {
   }
 }
 
+/// What the row calls the payee: the merchant directory's name, else the
+/// payee as the ledger names it, as Top spends and the list do.
+String _nameOf(RecurringPayment r) => r.merchantName ?? r.name;
+
+/// A recurring payment as the ledger entry its tile draws: the same brand
+/// colour, logo slot and initial as a transaction row (#101).
+LedgerEntry _tileEntry(RecurringPayment r) => LedgerEntry(
+  id: 0,
+  amount: r.amount,
+  direction: Direction.debit,
+  ledgerClass: LedgerClass.spend,
+  occurredAt: r.lastSeen,
+  bank: '',
+  method: PaymentMethod.other,
+  counterparty: r.name,
+  category: 'subscriptions',
+  merchantName: r.merchantName,
+  merchantId: r.merchantId,
+  merchantColor: r.merchantColor,
+);
+
 class _RecurringData extends StatelessWidget {
   const _RecurringData({required this.items});
 
@@ -181,7 +203,7 @@ class _RecurringData extends StatelessWidget {
                         Icons.autorenew_rounded,
                         size: Sizes.pillIcon,
                       ),
-                      label: r.payee.split(' ').first,
+                      label: _nameOf(r).split(' ').first,
                     ),
                   ),
               ],
@@ -224,10 +246,22 @@ class _RecurringData extends StatelessWidget {
               children: [
                 for (final r in items)
                   ListRow(
-                    icon: Icons.autorenew_rounded,
-                    title: r.payee,
+                    key: ValueKey('recurring-${r.key}'),
+                    leading: ExcludeSemantics(
+                      child: TxnTile(entry: _tileEntry(r)),
+                    ),
+                    title: _nameOf(r),
                     subtitle: l10n.recurringNext(formatIstDate(r.nextExpected)),
                     trailing: AmountText(r.amount, sign: AmountSign.spend),
+                    // Opens exactly this payee's payments, the group Top
+                    // spends opens.
+                    onTap: () => context.push(
+                      Routes.transactionsFiltered(
+                        merchantId: r.merchantId,
+                        payee: r.name,
+                        spentOnly: true,
+                      ),
+                    ),
                   ),
               ],
             ),

@@ -26,6 +26,9 @@ LedgerEntry entry({
   bool unsure = false,
   bool looksRight = false,
   bool excluded = false,
+  GroupStatus? groupStatus,
+  GroupRole? groupRole,
+  int? groupId,
 }) => LedgerEntry(
   id: id,
   amount: Paise(paise),
@@ -54,6 +57,9 @@ LedgerEntry entry({
   unsure: unsure,
   looksRightConfirmed: looksRight,
   excluded: excluded,
+  groupStatus: groupStatus,
+  groupRole: groupRole,
+  groupId: groupId,
 );
 
 /// Makes the ledger stream emit exactly [entries].

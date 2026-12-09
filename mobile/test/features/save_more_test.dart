@@ -5,6 +5,7 @@ import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/insights/insights_providers.dart';
 import 'package:fincy/features/insights/save_payments_page.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
+import 'package:fincy/widgets/locked_card.dart';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/store/database.dart'
@@ -325,6 +326,82 @@ void main() {
       expect(find.byKey(const ValueKey('txn-row-1')), findsOneWidget);
       expect(find.byKey(const ValueKey('txn-row-2')), findsOneWidget);
       expect(find.byKey(const ValueKey('txn-row-3')), findsNothing);
+    });
+
+    final old = entry(
+      id: 4,
+      counterparty: 'Dominos',
+      at: DateTime.utc(2024, 1, 5, 6),
+    );
+    final tipWithOld = _tip(
+      TipKind.foodDelivery,
+      'delivery',
+      1600,
+      const {'count': 16, 'totalPaise': 640000},
+      ids: const [1, 4],
+    );
+
+    shellTest('Free: payments before the free window are locked', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        overrides: [
+          ledgerOf([...ledger, old]),
+          _reportOf(_report([tipWithOld])),
+        ],
+      );
+      await tester.tap(find.text('See the payments'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('txn-row-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('txn-row-4')), findsNothing);
+      expect(find.byType(LockedCard), findsOneWidget);
+      await tester.tap(find.text('Unlock with Premium'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallPage), findsOneWidget);
+    });
+
+    shellTest('Free: only old payments shows just the locked card', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        overrides: [
+          ledgerOf([...ledger, old]),
+          _reportOf(
+            _report([
+              _tip(
+                TipKind.foodDelivery,
+                'delivery',
+                1600,
+                const {'count': 16, 'totalPaise': 640000},
+                ids: const [4],
+              ),
+            ]),
+          ),
+        ],
+      );
+      await tester.tap(find.text('See the payments'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing to show'), findsNothing);
+      expect(find.byType(LockedCard), findsOneWidget);
+    });
+
+    shellTest('Premium: older payments are listed with no lock', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        premium: true,
+        overrides: [
+          ledgerOf([...ledger, old]),
+          _reportOf(_report([tipWithOld])),
+        ],
+      );
+      await tester.tap(find.text('See the payments'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('txn-row-4')), findsOneWidget);
+      expect(find.byType(LockedCard), findsNothing);
     });
 
     shellTest('a payment that is gone leaves an empty reason', (tester) async {

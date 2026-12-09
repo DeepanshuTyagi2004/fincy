@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/catch_up.dart';
+import '../../app/refresh_actions.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
@@ -68,17 +69,12 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     DatePreset? date,
     bool? unsureOnly,
   }) => setState(
-    () => _filter = TransactionFilter(
-      query: query ?? _filter.query,
-      category: category == null ? _filter.category : category(),
-      direction: direction == null ? _filter.direction : direction(),
-      date: date ?? _filter.date,
-      unsureOnly: unsureOnly ?? _filter.unsureOnly,
-      from: _filter.from,
-      to: _filter.to,
-      weekday: _filter.weekday,
-      band: _filter.band,
-      spendKey: _filter.spendKey,
+    () => _filter = _filter.copyWith(
+      query: query,
+      category: category,
+      direction: direction,
+      date: date,
+      unsureOnly: unsureOnly,
     ),
   );
 
@@ -100,6 +96,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     return FincyScaffold(
       body: FincyRefresh(
         onRefresh: () => ref.read(catchUpProvider).pull(),
+        onHardRefresh: () => hardRefreshWithNote(context, ref),
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
@@ -223,6 +220,14 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           ];
     final locked = visible.length != matched.length;
     final subject = spendSubject(entries, _filter);
+    // The card's amount is spend, or income on the Received chip; its payment
+    // count is exactly the rows that amount sums (#121).
+    final shown = _filter.direction ?? Direction.debit;
+    // The review and unsure lists hold rows of every class, some with no
+    // direction yet: the card counts exactly the rows shown and sums nothing.
+    final countsRows =
+        (_filter.needsReviewOnly || _filter.unsureOnly) &&
+        _filter.direction == null;
     final inset = FincyContentInset.of(context);
 
     final Widget results;
@@ -293,9 +298,16 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                   now: now,
                   summary: _sliceSummary(visible),
                   reading: ref.watch(firstReadProvider),
-                  count: visible.length,
-                  label: _sliceLabel(l10n, subject),
+                  count: countsRows
+                      ? visible.length
+                      : visible.where((e) => matchesDirection(e, shown)).length,
+                  label: countsRows
+                      ? (_filter.needsReviewOnly
+                            ? l10n.transactionsSummaryReview
+                            : l10n.transactionsSummaryUnsure)
+                      : _sliceLabel(l10n, subject),
                   direction: _filter.direction,
+                  showAmount: !countsRows,
                 )
               : _MonthCard(
                   now: now,
@@ -306,7 +318,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                   count: [
                     for (final e in entries)
                       if (!e.occurredAt.isBefore(istMonthStartUtc(now)) &&
-                          matchesDirection(e, _filter.direction) &&
+                          matchesDirection(e, shown) &&
                           (premium || !e.occurredAt.isBefore(cutoff)))
                         e,
                   ].length,
@@ -482,6 +494,7 @@ class _LinkedChip extends StatelessWidget {
     final start =
         HabitsTokens.firstBandHour + (band ?? 0) * HabitsTokens.bandHours;
     final parts = <String>[
+      if (filter.needsReviewOnly) l10n.transactionsNeedsReviewChip,
       ?subject,
       [
         if (weekday != null) weekdayName(weekday, locale, full: true),
@@ -510,6 +523,41 @@ class _LinkedChip extends StatelessWidget {
         ),
       );
     }
+    final insight = filter.insight;
+    if (insight != null) {
+      final cats = insight.categories;
+      parts.addAll([
+        if (cats != null && cats.length == 1)
+          categoryLabel(l10n, cats.first)
+        else if (cats != null)
+          l10n.transactionsCategoriesChip(cats.length),
+        switch (insight.payeeKind) {
+          null => '',
+          PayeeKind.person => l10n.comparePayeePeople,
+          PayeeKind.shop => l10n.comparePayeeShops,
+        },
+        switch (insight.method) {
+          null => '',
+          PaymentMethod.upi => l10n.methodUpi,
+          PaymentMethod.card => l10n.methodCard,
+          PaymentMethod.other => l10n.methodOther,
+        },
+        switch (insight.dayKind) {
+          null => '',
+          DayKind.weekday => l10n.compareDayWeekdays,
+          DayKind.weekend => l10n.compareDayWeekends,
+        },
+        switch (insight.dayPart) {
+          null => '',
+          DayPart.morning => l10n.compareTimeMorning,
+          DayPart.afternoon => l10n.compareTimeAfternoon,
+          DayPart.evening => l10n.compareTimeEvening,
+          DayPart.night => l10n.compareTimeNight,
+        },
+        insight.bank ?? '',
+      ]);
+    }
+    if (filter.payers != null) parts.add(l10n.transactionsPayersChip);
     return parts.where((p) => p.isNotEmpty).join(' · ');
   }
 
@@ -543,6 +591,8 @@ class _LinkedChip extends StatelessWidget {
                   Flexible(
                     child: Text(
                       label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(
                         context,
                       ).textTheme.labelLarge!.copyWith(color: colors.text),
@@ -596,9 +646,13 @@ class _MonthCard extends StatelessWidget {
     required this.count,
     required this.label,
     required this.direction,
+    this.showAmount = true,
   });
 
   final DateTime now;
+
+  /// False on a list that only counts its rows (to review, unsure).
+  final bool showAmount;
 
   /// Null while the totals load or could not be read.
   final MonthSummary? summary;
@@ -668,7 +722,9 @@ class _MonthCard extends StatelessWidget {
                     style: text.bodySmall!.copyWith(color: colors.text2),
                   ),
                   const SizedBox(height: Space.s4),
-                  if (waiting)
+                  if (!showAmount)
+                    const SizedBox.shrink()
+                  else if (waiting)
                     Text(
                       l10n.stateReadingTitle,
                       style: text.titleLarge!.copyWith(color: colors.text2),
@@ -682,12 +738,15 @@ class _MonthCard extends StatelessWidget {
                       size: AmountSize.large,
                       alignment: AlignmentDirectional.centerStart,
                     ),
-                  const SizedBox(height: Space.s8),
+                  if (showAmount) const SizedBox(height: Space.s8),
                   Wrap(
                     spacing: Space.s8,
                     runSpacing: Space.s8,
                     children: [
-                      if (s != null && !received && s.income.value > 0)
+                      if (showAmount &&
+                          s != null &&
+                          !received &&
+                          s.income.value > 0)
                         _InPill(
                           label: l10n.transactionsMonthIn(
                             formatRupees(s.income, sign: AmountSign.income),

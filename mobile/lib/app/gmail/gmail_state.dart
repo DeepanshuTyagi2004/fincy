@@ -23,6 +23,12 @@ sealed class GmailAccount extends GmailState {
   final DateTime? lastSync;
 }
 
+/// The store has not been read yet, so nothing is known: screens show neither
+/// "Link Gmail" nor a linked account.
+final class GmailLoading extends GmailState {
+  const GmailLoading();
+}
+
 /// No Gmail account is linked.
 final class NotLinked extends GmailState {
   const NotLinked();
@@ -105,25 +111,26 @@ final gmailStoreProvider = Provider<GmailStore>(
   (ref) => GmailStore(ref.watch(keyStoreProvider)),
 );
 
-/// Holds the [GmailState]. Starts as [NotLinked] and reads the store once,
+/// Holds the [GmailState]. Starts as [GmailLoading] and reads the store once,
 /// unless a link or run has already set it.
 class GmailController extends Notifier<GmailState> {
   @override
   GmailState build() {
-    unawaited(_load());
-    return const NotLinked();
+    // After build returns, so a store that throws at once can still set state.
+    unawaited(Future.microtask(_load));
+    return const GmailLoading();
   }
 
   Future<void> _load() async {
+    GmailState found = const NotLinked();
     try {
       final store = ref.read(gmailStoreProvider);
       final email = await store.email();
-      if (email == null) return;
-      final last = await store.lastSync();
-      if (state is NotLinked && ref.mounted) state = Linked(email, last);
+      if (email != null) found = Linked(email, await store.lastSync());
     } on Object {
       // An unreadable store looks like no link; the Settings page offers it.
     }
+    if (ref.mounted && state is GmailLoading) state = found;
   }
 
   void set(GmailState next) => state = next;

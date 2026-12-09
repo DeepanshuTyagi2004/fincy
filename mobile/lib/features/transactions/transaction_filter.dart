@@ -3,6 +3,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import '../../app/format.dart';
 import '../../app/theme/habits_tokens.dart';
 import '../transaction/entry_display.dart';
+import 'insight_query.dart';
 
 /// The date presets of the filter.
 enum DatePreset { any, week, thisMonth, lastMonth }
@@ -23,6 +24,9 @@ class TransactionFilter {
     this.weekday,
     this.band,
     this.spendKey,
+    this.insight,
+    this.needsReviewOnly = false,
+    this.payers,
   });
 
   /// The filter a link such as [Routes.transactionsFiltered] asks for: `from`
@@ -45,8 +49,13 @@ class TransactionFilter {
 
     return TransactionFilter(
       category: q['category'],
-      direction: q['dir'] == 'spent' ? Direction.debit : null,
+      direction: switch (q['dir']) {
+        'spent' => Direction.debit,
+        'received' => Direction.credit,
+        _ => null,
+      },
       unsureOnly: q['unsure'] == '1',
+      needsReviewOnly: q['review'] == '1',
       from: day(q['from']),
       to: day(q['to']),
       weekday: inRange('weekday', DateTime.monday, DateTime.sunday),
@@ -56,6 +65,8 @@ class TransactionFilter {
           : q['payee'] == null
           ? null
           : spendGroupKey(counterparty: q['payee']),
+      insight: insightFromQuery(q),
+      payers: payersFromQuery(q),
     );
   }
 
@@ -85,13 +96,28 @@ class TransactionFilter {
   /// Only the payments of one top-spends group, by [spendGroupKey].
   final String? spendKey;
 
+  /// The Compare filters behind the figure a link opens (payee kind, bank,
+  /// method, day kind, day part, categories), applied like `periodSummary`.
+  final InsightFilters? insight;
+
+  /// Only payments waiting for review (`review=1`): the rows the Home "to
+  /// review" pill counts (#121). Set by a link; the linked chip clears it.
+  final bool needsReviewOnly;
+
+  /// Only income from these payers ('' for income with no payer): the Received
+  /// slice a link opens, grouped as the breakdown groups it.
+  final Set<String>? payers;
+
   /// The part a chart link set, which the filter pills cannot show or change.
   bool get hasLinkedPart =>
+      needsReviewOnly ||
       from != null ||
       to != null ||
       weekday != null ||
       band != null ||
-      spendKey != null;
+      spendKey != null ||
+      insight != null ||
+      payers != null;
 
   /// A part that makes the list a slice of the month, so the summary totals
   /// the rows shown instead of the whole month.
@@ -105,6 +131,30 @@ class TransactionFilter {
     direction: direction,
     date: date,
     unsureOnly: unsureOnly,
+  );
+
+  /// A copy with the given parts changed. [category] and [direction] are
+  /// wrapped so a caller can set them to null (All).
+  TransactionFilter copyWith({
+    String? query,
+    String? Function()? category,
+    Direction? Function()? direction,
+    DatePreset? date,
+    bool? unsureOnly,
+  }) => TransactionFilter(
+    query: query ?? this.query,
+    category: category == null ? this.category : category(),
+    direction: direction == null ? this.direction : direction(),
+    date: date ?? this.date,
+    unsureOnly: unsureOnly ?? this.unsureOnly,
+    from: from,
+    to: to,
+    weekday: weekday,
+    band: band,
+    spendKey: spendKey,
+    insight: insight,
+    needsReviewOnly: needsReviewOnly,
+    payers: payers,
   );
 
   bool get isActive =>
@@ -124,6 +174,8 @@ bool _matchesQuery(LedgerEntry e, String query) {
   if (q.isEmpty) return true;
   if ((e.counterparty ?? '').toLowerCase().contains(q)) return true;
   if ((e.upiId ?? '').toLowerCase().contains(q)) return true;
+  // The name the row and Top spends show for a known merchant (#121).
+  if ((e.merchantName ?? '').toLowerCase().contains(q)) return true;
   final amount = _plainAmount(q);
   return amount.isNotEmpty &&
       _plainAmount(formatRupees(e.amount, paise: true)).contains(amount);
@@ -150,6 +202,10 @@ String? spendSubject(List<LedgerEntry> entries, TransactionFilter filter) {
 bool _inLinked(LedgerEntry e, TransactionFilter f) {
   if (!f.hasLinkedPart) return true;
   if (f.spendKey != null && _spendKeyOf(e) != f.spendKey) return false;
+  if (f.insight != null && !entryMatchesInsightFilters(e, f.insight!)) {
+    return false;
+  }
+  if (f.payers != null && !f.payers!.contains(e.payee ?? '')) return false;
   final ist = istNow(e.occurredAt);
   final day = DateTime.utc(ist.year, ist.month, ist.day);
   if (f.from != null && day.isBefore(f.from!)) return false;
@@ -196,6 +252,7 @@ List<LedgerEntry> filterEntries(
     if ((filter.category == null || e.category == filter.category) &&
         matchesDirection(e, filter.direction) &&
         (!filter.unsureOnly || e.showsUnsure) &&
+        (!filter.needsReviewOnly || e.showsNeedsReview) &&
         _inDate(e, filter.date, nowUtc) &&
         _inLinked(e, filter) &&
         _matchesQuery(e, filter.query))

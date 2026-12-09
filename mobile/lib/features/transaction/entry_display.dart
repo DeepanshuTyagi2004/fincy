@@ -38,6 +38,14 @@ extension EntryDisplay on LedgerEntry {
   /// The payee as the bank wrote it, or null when it named none.
   String? get payee => counterparty ?? upiId;
 
+  /// The top-spends group the entry belongs to: what "same payee" means on
+  /// every screen and what a list filter by that group matches.
+  String get spendKey => spendGroupKey(
+    merchantId: merchantId,
+    counterparty: counterparty,
+    upiId: upiId,
+  );
+
   /// What the row calls its payee (#102): the payee, the transfer pair, the
   /// card bill, else the method and bank. Never "Unknown payee".
   String payeeLabelText(AppLocalizations l10n) =>
@@ -102,17 +110,6 @@ extension EntryDisplay on LedgerEntry {
   bool get isManual => bank == manualBank;
 
   bool get isTransfer => ledgerClass == LedgerClass.transfer;
-
-  /// Fincy guessed the read and the user has not confirmed it. A guess is
-  /// spend or income, or held in review (an unlisted sender) with a direction
-  /// it read. A transfer, a row with no direction and a row the user said is
-  /// not a payment have their own label.
-  bool get showsUnsure =>
-      unsure &&
-      !looksRightConfirmed &&
-      !excluded &&
-      direction != Direction.unknown &&
-      ledgerClass != LedgerClass.transfer;
 
   /// A guess from an unlisted sender, held in review with the direction it
   /// read. It is in no total until the user confirms it.

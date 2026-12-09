@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/catch_up.dart';
+import '../../app/refresh_actions.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/auth/entitlement.dart';
@@ -14,6 +15,7 @@ import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/locked_card.dart';
 import '../../widgets/orb.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/rings.dart';
@@ -76,6 +78,7 @@ class ProfilePage extends ConsumerWidget {
     return ProfileFrame(
       title: l10n.profileTitle,
       onRefresh: () => ref.read(catchUpProvider).pull(),
+      onHardRefresh: () => hardRefreshWithNote(context, ref),
       action: IconButton(
         tooltip: l10n.profileEditAction,
         onPressed: () => context.push(Routes.profileEdit),
@@ -214,10 +217,17 @@ class ProfilePage extends ConsumerWidget {
           ),
           if (budget > 0) ...[
             StripHead(title: l10n.profileYearHead, hint: l10n.profileYearHint),
-            YearStrip(
-              data: yearData(entries, budget, now),
-              onTap: () => context.push(Routes.year),
-            ),
+            if (entitlement.premium)
+              YearStrip(
+                data: yearData(entries, budget, now),
+                onTap: () => context.push(Routes.year),
+              )
+            else
+              LockedCard(
+                title: l10n.yearLockedTitle,
+                benefit: l10n.yearLockedBenefit,
+                onUnlock: () => context.push(Routes.paywall),
+              ),
           ],
           StripHead(
             title: l10n.profileMilestonesHead,

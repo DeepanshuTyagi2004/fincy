@@ -56,6 +56,13 @@ class _ComparePageState extends ConsumerState<ComparePage> {
     part: _part,
   );
 
+  /// The filters on, as the list a figure opens must apply them; null when
+  /// none is.
+  InsightFilters? get _insight {
+    final f = _filters;
+    return f == noCompareFilters ? null : engineFilters(f);
+  }
+
   ComparePeriod get _period => switch (_tab) {
     0 => ComparePeriod.monthSoFar,
     1 => ComparePeriod.fullMonth,
@@ -401,8 +408,10 @@ class _ComparePageState extends ConsumerState<ComparePage> {
               result: result,
               nowLabel: now,
               thenLabel: then,
-              onCategory: (c) =>
-                  context.push(periodListRoute(result.a, category: c)),
+              filters: _insight,
+              onCategory: (c) => context.push(
+                periodListRoute(result.a, category: c, insight: _insight),
+              ),
             );
           },
         );

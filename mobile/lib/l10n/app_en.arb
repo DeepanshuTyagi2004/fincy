@@ -189,7 +189,7 @@
   "@heroSwapToSpent": {
     "description": "Spoken label of the swap button while received is shown."
   },
-  "heroLess": "{percent}% less than {month}",
+  "heroLess": "{percent}% less than the same days of {month}",
   "@heroLess": {
     "description": "Hero pill: spending fell against last month.",
     "placeholders": {
@@ -201,7 +201,7 @@
       }
     }
   },
-  "heroMore": "{percent}% more than {month}",
+  "heroMore": "{percent}% more than the same days of {month}",
   "@heroMore": {
     "description": "Hero pill: spending rose against last month.",
     "placeholders": {
@@ -213,7 +213,7 @@
       }
     }
   },
-  "heroSame": "Same as {month}",
+  "heroSame": "Level with the same days of {month}",
   "@heroSame": {
     "description": "Hero pill: spending equals last month.",
     "placeholders": {
@@ -638,7 +638,7 @@
   "@importRescanBody": {
     "description": "Explains why the inbox is being read again."
   },
-  "importTitleDone": "Import finished",
+  "importTitleDone": "Reading finished",
   "@importTitleDone": {
     "description": "Title of the import screen when it is done."
   },
@@ -664,7 +664,7 @@
   "@importContinue": {
     "description": "Button on the import screen that opens Home."
   },
-  "importFailedTitle": "Import stopped",
+  "importFailedTitle": "Reading stopped",
   "@importFailedTitle": {
     "description": "Title of the import screen after an error."
   },
@@ -955,7 +955,7 @@
   "profilePersonalityOver": "Overspending",
   "planPremium": "Premium",
   "planFree": "Free",
-  "profileStatSavings": "Savings rate",
+  "profileStatSavings": "Savings rate, last month",
   "profileStatPayments": "Payments tracked",
   "profileStatMonths": "Months tracked",
   "profileGroupYou": "You",
@@ -1043,7 +1043,7 @@
   "settingsNotifications": "Notifications",
   "settingsPrivacy": "Data and privacy",
   "settingsCategories": "Categories",
-  "settingsImport": "Import a statement",
+  "settingsImport": "Re-read messages",
   "settingsExport": "Export data",
   "settingsPlan": "Plan",
   "settingsAccount": "Account",
@@ -1069,17 +1069,19 @@
   "notifyIntro": "Choose which notices Fincy puts in your inbox. Alerts on your lock screen follow your phone settings.",
   "notifyPayments": "Payments",
   "notifyPaymentsSub": "Money in and out, as Fincy reads it",
-  "notifyBudgets": "Budget alerts",
-  "notifyBudgetsSub": "When a budget is close or over",
-  "notifySplits": "Splits",
-  "notifySplitsSub": "Requests, reminders and settle-ups",
-  "notifySecurity": "Security",
-  "notifySecuritySub": "Sign-ins and changes to your account",
-  "importSectionIntro": "Fincy reads your bank messages on this phone and adds the payments it finds.",
+  "importSectionIntro": "Fincy re-reads all your messages: SMS on this phone, your linked email and payment notifications. It adds the payments it finds.",
+  "refreshHardStarted": "Re-reading all your messages. Numbers update when it's done.",
+  "@refreshHardStarted": {
+    "description": "Note after the user asks for a full re-read of every message source."
+  },
+  "refreshHardTooSoon": "Everything was re-read a few minutes ago. Checked for new messages.",
+  "@refreshHardTooSoon": {
+    "description": "Note when a full re-read was asked for again too soon, so only new messages were checked."
+  },
   "importSectionIos": "An iPhone has no SMS inbox to read. Add payments by hand or with Shortcuts.",
   "importSectionIdle": "No import has run in this session.",
   "importSectionRunning": "Importing...",
-  "importAgain": "Import again",
+  "importAgain": "Read again",
   "exportIntro": "Save your ledger as a CSV file for a spreadsheet. Amounts are in rupees and dates are in IST.",
   "exportAction": "Export as CSV",
   "exportBusy": "Preparing...",
@@ -1390,6 +1392,14 @@
         "type": "String"
       }
     }
+  },
+  "transactionsSummaryReview": "Payments to review",
+  "@transactionsSummaryReview": {
+    "description": "Label of the summary card on the list opened from the Home to-review pill; the card counts the rows and shows no amount."
+  },
+  "transactionsSummaryUnsure": "Unsure payments",
+  "@transactionsSummaryUnsure": {
+    "description": "Label of the summary card on the list opened from the Home unsure pill; the card counts the rows and shows no amount."
   },
   "transactionsSummarySlice": "{kind, select, spent{Spent {range}} received{Received {range}} other{Matching {range}}}",
   "@transactionsSummarySlice": {
@@ -1920,6 +1930,14 @@
   "@stateReadingTitle": {
     "description": "Title shown instead of a total while Fincy is still reading the user's messages."
   },
+  "refreshPullMore": "Pull more to re-read everything",
+  "@refreshPullMore": {
+    "description": "Hint above the page while it is pulled down far enough for a quick check for new messages. Pulling further re-reads every message."
+  },
+  "refreshReleaseHard": "Release to re-read everything",
+  "@refreshReleaseHard": {
+    "description": "Hint above the page once it is pulled far enough that letting go re-reads every message."
+  },
   "readGlowUpdating": "Updating",
   "@readGlowUpdating": {
     "description": "Said once by the screen reader when the thin progress line at the top of the app appears while Fincy reads new messages."
@@ -1968,6 +1986,10 @@
   "@paywallDone": {
     "description": "Button that closes the paywall after a successful purchase."
   },
+  "insightsSeePayments": "See payments",
+  "@insightsSeePayments": {
+    "description": "Spending pies: button under the selected slice that opens the payments it sums."
+  },
   "insightsViewAll": "View all",
   "@insightsViewAll": {
     "description": "Text action on Insights that opens Trends (Premium)."
@@ -1999,6 +2021,22 @@
   "trendsLockedBenefit": "See a year of spending and your cash flow month by month.",
   "@trendsLockedBenefit": {
     "description": "Locked card benefit on Trends."
+  },
+  "yearLockedTitle": "Your year is on Premium",
+  "@yearLockedTitle": {
+    "description": "Locked card title on the Year view and Profile."
+  },
+  "yearLockedBenefit": "See every day of the year under or over budget.",
+  "@yearLockedBenefit": {
+    "description": "Locked card benefit on the Year view and Profile."
+  },
+  "exportLockedTitle": "Export is on Premium",
+  "@exportLockedTitle": {
+    "description": "Locked card title on Export data."
+  },
+  "exportLockedBenefit": "Save your whole ledger as a CSV file for a spreadsheet.",
+  "@exportLockedBenefit": {
+    "description": "Locked card benefit on Export data."
   },
   "trendsSpentInYear": "Last 12 months",
   "@trendsSpentInYear": {
@@ -2172,10 +2210,6 @@
       }
     }
   },
-  "splitsSettled": "Settled",
-  "@splitsSettled": {
-    "description": "Splits: Settled"
-  },
   "splitsOwesYou": "Owes you",
   "@splitsOwesYou": {
     "description": "Splits: Owes you"
@@ -2199,10 +2233,6 @@
   "splitsSettledUp": "Settled up",
   "@splitsSettledUp": {
     "description": "Splits: Settled up"
-  },
-  "splitsAllSettled": "All settled",
-  "@splitsAllSettled": {
-    "description": "Splits: All settled"
   },
   "splitsYouPaid": "You paid · {date}",
   "@splitsYouPaid": {
@@ -3172,7 +3202,7 @@
       }
     }
   },
-  "insightsChange": "{percent}% vs {month}",
+  "insightsChange": "{percent}% vs same days of {month}",
   "@insightsChange": {
     "description": "Insights detail row: change against last month (short month name), after an arrow.",
     "placeholders": {
@@ -3184,7 +3214,7 @@
       }
     }
   },
-  "insightsChangeNone": "Nothing in {month}",
+  "insightsChangeNone": "Nothing in same days of {month}",
   "@insightsChangeNone": {
     "description": "Insights detail row: the slice had nothing last month (short month name).",
     "placeholders": {
@@ -3193,7 +3223,7 @@
       }
     }
   },
-  "insightsChangeUp": "Up {percent} percent on {month}",
+  "insightsChangeUp": "Up {percent} percent on the same days of {month}",
   "@insightsChangeUp": {
     "description": "Spoken change: more than last month (full month name).",
     "placeholders": {
@@ -3205,7 +3235,7 @@
       }
     }
   },
-  "insightsChangeDown": "Down {percent} percent on {month}",
+  "insightsChangeDown": "Down {percent} percent on the same days of {month}",
   "@insightsChangeDown": {
     "description": "Spoken change: less than last month (full month name).",
     "placeholders": {
@@ -3217,7 +3247,7 @@
       }
     }
   },
-  "insightsChangeSame": "Same as {month}",
+  "insightsChangeSame": "Level with the same days of {month}",
   "@insightsChangeSame": {
     "description": "Spoken change: about the same as last month (full month name).",
     "placeholders": {
@@ -3490,6 +3520,27 @@
         "type": "String"
       }
     }
+  },
+  "txnRowUnsure": "Unsure",
+  "@txnRowUnsure": {
+    "description": "Small marker on a transaction row Fincy is not sure it read right."
+  },
+  "transactionsCategoriesChip": "{count} categories",
+  "@transactionsCategoriesChip": {
+    "description": "Chip on the transactions list when a Compare link filters by several categories.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transactionsPayersChip": "Payers",
+  "@transactionsPayersChip": {
+    "description": "Chip on the transactions list when a Received slice link limits the list to some payers."
+  },
+  "transactionsNeedsReviewChip": "To review",
+  "@transactionsNeedsReviewChip": {
+    "description": "Chip on the transactions list when it shows only the payments waiting for review."
   },
   "transactionsUnsureOnly": "Unsure",
   "@transactionsUnsureOnly": {
@@ -4792,9 +4843,14 @@
   "@habitsSalaryTitle": {
     "description": "Your habits: after-salary card heading."
   },
-  "habitsSalaryShare": "of the month goes in the first week after salary",
+  "habitsSalaryShare": "of the 4 weeks after your {date} salary went in the first week",
   "@habitsSalaryShare": {
-    "description": "Your habits: caption under the first-week percentage."
+    "description": "Your habits: caption under the first-week percentage. It is the latest salary cycle; date is when that salary came in.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   },
   "habitsSalaryEmpty": "Fincy hasn't spotted a regular salary yet.",
   "@habitsSalaryEmpty": {
@@ -4850,40 +4906,22 @@
   "@habitsPatternsNone": {
     "description": "Your habits: no pattern waits for an answer."
   },
-  "habitsPerWeek": "{orders}× a week",
-  "@habitsPerWeek": {
-    "description": "Habit tile value: how often, e.g. 4× a week.",
+  "habitFactsBiggestDay": "of your spending lands on {weekday}s",
+  "@habitFactsBiggestDay": {
+    "description": "Habit card sentence under the share of spend on the busiest weekday, e.g. of your spending lands on Fridays.",
     "placeholders": {
-      "orders": {
+      "weekday": {
         "type": "String"
       }
     }
   },
-  "habitsBiggestDayNote": "Your biggest day: {percent}% of your spend",
-  "@habitsBiggestDayNote": {
-    "description": "Habit tile note under the weekday with the most spend.",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
+  "habitFactsMedian": "your typical payment, in ₹",
+  "@habitFactsMedian": {
+    "description": "Habit card sentence under the typical (median) payment amount."
   },
-  "habitsMedianNote": "Half your payments are under this",
-  "@habitsMedianNote": {
-    "description": "Habit tile note under the typical payment."
-  },
-  "habitsPeopleValue": "{percent}%",
-  "@habitsPeopleValue": {
-    "description": "Habit tile value: share of spend that goes to people.",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "habitsPeopleNote": "Of your spend goes to people, not shops",
-  "@habitsPeopleNote": {
-    "description": "Habit tile note under the share to people."
+  "habitFactsPeople": "goes to people, not shops",
+  "@habitFactsPeople": {
+    "description": "Habit card sentence under the share of spend that goes to people."
   },
   "txnTypeReceived": "Received",
   "@txnTypeReceived": {
@@ -4972,6 +5010,72 @@
       }
     }
   },
+  "calendarWeekSpan": "{start}–{end}",
+  "@calendarWeekSpan": {
+    "description": "Date span of a week row on the Home month card, such as 7–13 (en dash).",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarBusiestDate": "{weekday} {day} {month}",
+  "@calendarBusiestDate": {
+    "description": "Short date of the busiest day, such as Fri 4 Dec.",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarBusiestDay": "Busiest day: {date} · {amount}",
+  "@calendarBusiestDay": {
+    "description": "Pill under the Home month card grid: the day with the most spending and what was spent.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarBusiestDayMasked": "Busiest day: {date}",
+  "@calendarBusiestDayMasked": {
+    "description": "Busiest-day pill while amounts are hidden.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarCardLabelBusiest": "{month}, {amount} spent. Busiest day {date}, {peak}. Opens the calendar",
+  "@calendarCardLabelBusiest": {
+    "description": "Screen reader label of the Home month card: the month, what was spent, the busiest day and its amount, and what a tap does.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "peak": {
+        "type": "String"
+      }
+    }
+  },
   "calendarPrevMonth": "Previous month",
   "@calendarPrevMonth": {
     "description": "Tooltip of the button that shows the previous month."
@@ -5037,9 +5141,18 @@
   "@notifAccessReadsHead": {
     "description": "Notification-access disclosure: heading of what is read."
   },
-  "notifAccessReads": "Fincy reads notifications from payment and bank apps, such as Google Pay, PhonePe and Paytm, to catch payments with no SMS.",
+  "notifAccessApps": "payment, bank and shopping apps such as Google Pay, PhonePe, Paytm and Amazon",
+  "@notifAccessApps": {
+    "description": "Which apps' notifications are read, as in NotificationAllowlist.kt; used in the onboarding disclosure and in Settings so both say the same."
+  },
+  "notifAccessReads": "Fincy reads notifications from {apps}, to catch payments with no SMS.",
   "@notifAccessReads": {
-    "description": "Notification-access disclosure: what is read."
+    "description": "Notification-access disclosure: what is read.",
+    "placeholders": {
+      "apps": {
+        "type": "String"
+      }
+    }
   },
   "notifAccessNeverHead": "Never reads",
   "@notifAccessNeverHead": {
@@ -5073,10 +5186,6 @@
   "@notifAccessChipBank": {
     "description": "Notification-access disclosure: ring chip for what is read."
   },
-  "settingsPaymentNotifications": "Payment app notifications",
-  "@settingsPaymentNotifications": {
-    "description": "Settings row and screen title for reading payment-app notifications."
-  },
   "settingsPaymentNotificationsOn": "On",
   "@settingsPaymentNotificationsOn": {
     "description": "Settings row: notification access is on."
@@ -5084,10 +5193,6 @@
   "settingsPaymentNotificationsOff": "Off",
   "@settingsPaymentNotificationsOff": {
     "description": "Settings row: notification access is off."
-  },
-  "settingsPaymentNotificationsIntro": "Fincy can read notifications from payment and bank apps on this phone, such as Google Pay, PhonePe and your bank, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.",
-  "@settingsPaymentNotificationsIntro": {
-    "description": "Settings screen: what notification access does."
   },
   "settingsPaymentNotificationsStatusOn": "Notification access is on",
   "@settingsPaymentNotificationsStatusOn": {
@@ -5144,6 +5249,18 @@
   "settingsEmail": "Email",
   "@settingsEmail": {
     "description": "Settings row and page title for the Gmail link."
+  },
+  "settingsEmailLinked": "Linked",
+  "@settingsEmailLinked": {
+    "description": "Settings Email row: a Gmail account is linked."
+  },
+  "settingsEmailNotLinked": "Not linked",
+  "@settingsEmailNotLinked": {
+    "description": "Settings Email row: no Gmail account is linked."
+  },
+  "emailLoading": "Checking your Gmail link",
+  "@emailLoading": {
+    "description": "Settings Email page while the link state is being read."
   },
   "emailLinkedAs": "Linked: {email}",
   "@emailLinkedAs": {
@@ -5295,6 +5412,80 @@
   "@linkedUnclub": {
     "description": "Button that undoes a club so each payment counts on its own again."
   },
+  "linkedDeckEyebrow": "Linked? · {range}",
+  "@linkedDeckEyebrow": {
+    "description": "Small line on a linked-payments deck card: the question and the dates the payments span, such as 3–7 Dec.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedDeckNetOf": "net of {count}",
+  "@linkedDeckNetOf": {
+    "description": "Under the net amount on a deck card: how many payments make it.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedDeckSemantics": "{payee}, {count} payments that look like one, net {net}. Opens the group.",
+  "@linkedDeckSemantics": {
+    "description": "Screen reader label of a deck card; net is spoken text such as 'Net ₹100 paid'.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "net": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedDeckSemanticsMasked": "{payee}, {count} payments that look like one, amount hidden. Opens the group.",
+  "@linkedDeckSemanticsMasked": {
+    "description": "Screen reader label of a deck card while amounts are hidden: no net is spoken.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedMiniEyebrow": "{range} · {count}",
+  "@linkedMiniEyebrow": {
+    "description": "Small line on a small deck card in the Home row: the dates and how many payments.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedNetCaption": "net",
+  "@linkedNetCaption": {
+    "description": "Small caption under the net amount on a small deck card."
+  },
+  "linkedSectionTitle": "Linked payments?",
+  "@linkedSectionTitle": {
+    "description": "Heading over the row of linked-payment suggestions on Home and Insights."
+  },
+  "linkedSeeAll": "See all {count}",
+  "@linkedSeeAll": {
+    "description": "Link beside the Linked payments? heading that opens the list of every suggestion.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "linkedMore": "+{count} more",
   "@linkedMore": {
     "description": "Link under the suggestion card to the rest of the suggestions.",
@@ -5435,6 +5626,125 @@
   "linkedPaymentsHeader": "Payments",
   "@linkedPaymentsHeader": {
     "description": "Heading above the payments of a linked group."
+  },
+  "linkedCaptionReceived": "net received · {count, plural, =1{1 payment} other{{count} payments}} · {range}",
+  "@linkedCaptionReceived": {
+    "description": "Under the net on the group page: more came in than went out, how many payments are ticked and their date range.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedCaptionPaid": "net paid · {count, plural, =1{1 payment} other{{count} payments}} · {range}",
+  "@linkedCaptionPaid": {
+    "description": "Under the net on the group page: more went out than came in, how many payments are ticked and their date range.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedCaptionSettled": "settled · {count, plural, =1{1 payment} other{{count} payments}} · {range}",
+  "@linkedCaptionSettled": {
+    "description": "Under the net on the group page: the ticked payments cancel out, how many and their date range.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedTotalReceived": "Received",
+  "@linkedTotalReceived": {
+    "description": "Group page: label over the total that came in."
+  },
+  "linkedTotalPaid": "Paid",
+  "@linkedTotalPaid": {
+    "description": "Group page: label over the total that went out."
+  },
+  "linkedPaymentsIn": "Payments in this group",
+  "@linkedPaymentsIn": {
+    "description": "Group page: label over the list of payments."
+  },
+  "linkedSelectAll": "Select all",
+  "@linkedSelectAll": {
+    "description": "Group page: ticks every payment."
+  },
+  "linkedDeselectAll": "Deselect all",
+  "@linkedDeselectAll": {
+    "description": "Group page: unticks every payment."
+  },
+  "linkedReceivedFrom": "Received from {name}",
+  "@linkedReceivedFrom": {
+    "description": "Group page: a payment that came in from this person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedPaidTo": "Paid to {name}",
+  "@linkedPaidTo": {
+    "description": "Group page: a payment that went out to this person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedPaymentWhen": "{date} · {time}",
+  "@linkedPaymentWhen": {
+    "description": "Group page: the day, date and time of a payment, such as Fri 4 Dec · 1:00 pm.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedSourceUpi": "UPI",
+  "@linkedSourceUpi": {
+    "description": "Small tag: the payment was a UPI payment."
+  },
+  "linkedSourceSms": "SMS",
+  "@linkedSourceSms": {
+    "description": "Small tag: the payment came from a bank text message."
+  },
+  "linkedSourceEmail": "Email",
+  "@linkedSourceEmail": {
+    "description": "Small tag: the payment came from an email."
+  },
+  "linkedSourceNotification": "Notification",
+  "@linkedSourceNotification": {
+    "description": "Small tag: the payment came from a notification."
+  },
+  "linkedSourceManual": "Manual",
+  "@linkedSourceManual": {
+    "description": "Small tag: the user added the payment by hand."
+  },
+  "linkedClubPayments": "Club {count, plural, =1{1 payment} other{{count} payments}}",
+  "@linkedClubPayments": {
+    "description": "Group page button that clubs the ticked payments.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedPickTwoMore": "Pick 2 or more",
+  "@linkedPickTwoMore": {
+    "description": "Group page button text while fewer than two payments are ticked."
   },
   "categoryNew": "New category",
   "@categoryNew": {

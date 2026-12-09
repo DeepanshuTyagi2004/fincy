@@ -256,10 +256,11 @@ void main() {
       fixtureSms('generic_unlisted_sender_with_account'),
       fixtureSms('hdfc_card_spent'),
     ]);
-    // The unlisted-sender guess is held in review, so it is not counted as
-    // unsure in the month summary; the row itself is unsure.
-    expect((await engine.monthSummary(2026, 12)).unsure, 0);
+    // The unlisted-sender guess is held in review and is still unsure: the
+    // month count and the unsure list agree.
+    expect((await engine.monthSummary(2026, 12)).unsure, 1);
     final unsure = (await ledger()).singleWhere((e) => e.unsure);
+    expect(unsure.showsUnsure, isTrue);
     expect(unsure.looksRightConfirmed, isFalse);
 
     await engine.confirmLooksRight(unsure.id);
@@ -295,9 +296,11 @@ void main() {
         ),
     ];
     await engine.reclassify();
-    expect(await engine.recurring(), hasLength(1));
+    // A fixed clock: recurring drops payees not seen within 35 days.
+    final now = DateTime.utc(2026, 11, 20);
+    expect(await engine.recurring(nowUtc: now), hasLength(1));
     await engine.setTransfer(ids.first, isTransfer: true);
-    expect(await engine.recurring(), isEmpty);
+    expect(await engine.recurring(nowUtc: now), isEmpty);
   });
 
   test(

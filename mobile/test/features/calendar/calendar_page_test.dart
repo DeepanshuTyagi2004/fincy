@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/calendar/calendar_page.dart';
 import 'package:fincy/features/calendar/calendar_providers.dart';
@@ -29,10 +30,11 @@ List<Override> _overrides({
   bool settled = true,
   Map<int, Map<int, Paise>>? months,
   Override? spend,
+  List<LedgerEntry>? ledger,
 }) => [
   nowProvider.overrideWithValue(_now),
   settledProvider.overrideWith((ref) => Stream.value(settled)),
-  ledgerOf(_ledger),
+  ledgerOf(ledger ?? _ledger),
   spend ??
       monthSpendProvider.overrideWith(
         (ref, m) async =>
@@ -51,11 +53,13 @@ Future<void> _pump(
   List<Override>? overrides,
   Size size = const Size(390, 844),
   double textScale = 1,
+  bool still = false,
 }) => pumpFincy(
   tester,
   ProviderScope(overrides: overrides ?? _overrides(), child: page),
   size: size,
   textScale: textScale,
+  disableAnimations: still,
 );
 
 Finder _date(int day) => find.byKey(ValueKey('cal-date-$day'));
@@ -69,6 +73,60 @@ const _icon = {
 };
 
 void main() {
+  group('free history', () {
+    // 3 Sep 2026 is before the Free cutoff (1 Oct) on this clock.
+    final old = entry(id: 9, paise: 77000, at: DateTime.utc(2026, 9, 3, 6));
+    List<Override> plan(Entitlement e) => [
+      ..._overrides(
+        months: {
+          9: {3: _p(770)},
+        },
+        ledger: [..._ledger, old],
+      ),
+      entitlementProvider.overrideWithValue(e),
+    ];
+
+    for (final e in [Entitlement.free, Entitlement.unconfirmedFree]) {
+      testWidgets(
+        'a month before the cutoff is locked (unconfirmed ${e.unconfirmed})',
+        (tester) async {
+          await _pump(
+            tester,
+            page: const CalendarPage(year: 2026, month: 9, day: 3),
+            overrides: plan(e),
+            still: true,
+          );
+          expect(find.text('September 2026'), findsOneWidget);
+          expect(find.text('Older transactions'), findsOneWidget);
+          expect(find.byType(TransactionRow), findsNothing);
+          expect(find.text('₹770', findRichText: true), findsNothing);
+        },
+      );
+    }
+
+    testWidgets('the oldest free month still shows its amounts', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        page: const CalendarPage(year: 2026, month: 10),
+        overrides: plan(Entitlement.free),
+      );
+      expect(find.text('Older transactions'), findsNothing);
+    });
+
+    testWidgets('Premium sees the older month', (tester) async {
+      await _pump(
+        tester,
+        page: const CalendarPage(year: 2026, month: 9, day: 3),
+        overrides: plan(const Entitlement(premium: true)),
+      );
+      expect(find.text('Older transactions'), findsNothing);
+      expect(find.byType(TransactionRow), findsOneWidget);
+      expect(find.text('₹770', findRichText: true), findsWidgets);
+    });
+  });
+
   testWidgets('opens on this month with today chosen', (tester) async {
     await _pump(tester);
     expect(find.text('Calendar'), findsOneWidget);
@@ -135,7 +193,7 @@ void main() {
   });
 
   testWidgets('the oldest month has no previous arrow', (tester) async {
-    await _pump(tester);
+    await _pump(tester, still: true);
     for (var i = 0; i < 120; i++) {
       _arrow(tester, 'prev').onPressed!();
       await tester.pumpAndSettle();

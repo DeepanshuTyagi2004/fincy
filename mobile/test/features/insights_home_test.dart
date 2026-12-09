@@ -1,6 +1,12 @@
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/widgets/fincy_card.dart';
+import 'package:fincy/app/theme/insights_tokens.dart';
+import 'package:fincy/app/theme/tokens.dart';
+import 'package:fincy/features/insights/entry_tiles.dart';
 import 'package:fincy/widgets/amount_text.dart';
 import 'package:fincy/features/insights/compare_page.dart';
+import 'package:fincy/features/insights/habits_page.dart'
+    show heatLevel, heatLevelColors;
 import 'package:fincy/features/insights/insights_providers.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
@@ -106,6 +112,8 @@ Future<void> _open(
   Future<List<TopSpend>> Function()? topRead,
   Future<SavingsReport> Function()? reportRead,
   Future<List<List<Paise>>> Function()? heatRead,
+  double textScale = 1,
+  Size size = const Size(390, 844),
 }) async {
   final engine = await openEngine(tester);
   await pumpApp(
@@ -113,6 +121,8 @@ Future<void> _open(
     engine,
     initialLocation: '/insights',
     reducedMotion: true,
+    textScale: textScale,
+    size: size,
     now: now,
     overrides: [
       compareProvider.overrideWith(
@@ -142,6 +152,41 @@ Future<void> _see(WidgetTester tester, Finder f) => tester.scrollUntilVisible(
   200,
   scrollable: find.byType(Scrollable).first,
 );
+
+const _dot = ValueKey('entry-badge');
+final _levels = heatLevelColors(FincyColors.dark);
+
+/// What a painter draws into [size]: the dot count, radius and the far edge
+/// of the dot centres.
+({int count, double radius, double maxX, double maxY}) _record(
+  CustomPainter painter,
+  Size size,
+) {
+  final recorder = _Recorder();
+  painter.paint(recorder, size);
+  return (
+    count: recorder.centres.length,
+    radius: recorder.radius,
+    maxX: recorder.centres.fold(0, (m, o) => o.dx > m ? o.dx : m),
+    maxY: recorder.centres.fold(0, (m, o) => o.dy > m ? o.dy : m),
+  );
+}
+
+class _Recorder implements Canvas {
+  final centres = <Offset>[];
+  final colors = <Color>[];
+  double radius = 0;
+
+  @override
+  void drawCircle(Offset c, double r, Paint paint) {
+    centres.add(c);
+    colors.add(paint.color);
+    radius = r;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
 
 void main() {
   shellTest('pace pill: below last month, with the forecast from day 4', (
@@ -369,13 +414,148 @@ void main() {
     expect(find.text('−13% vs same days of Nov'), findsOneWidget);
     expect(find.text('Your habits'), findsOneWidget);
     expect(find.text('When you spend · 3 to confirm'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('entry-habits')),
-        matching: find.text('3'),
-      ),
-      findsOneWidget,
+    // The badge is a dot with a spoken label, no number.
+    final habits = find.byKey(const ValueKey('entry-habits'));
+    expect(find.descendant(of: habits, matching: find.text('3')), findsNothing);
+    expect(find.descendant(of: habits, matching: find.byKey(_dot)), findsOne);
+    final semantics = tester.widget<Semantics>(
+      find
+          .ancestor(of: find.byKey(_dot), matching: find.byType(Semantics))
+          .first,
     );
+    expect(semantics.properties.label, 'When you spend · 3 to confirm');
+  });
+
+  shellTest('entry tiles: dot picture fills the width, title hugs subtitle', (
+    tester,
+  ) async {
+    await _open(tester, patterns: [_ask('a')]);
+    await _see(tester, find.byKey(const ValueKey('entry-habits')));
+    for (final key in ['entry-compare', 'entry-habits']) {
+      final tile = find.byKey(ValueKey(key));
+      final card = tester.getRect(tile);
+      final paint = find.descendant(
+        of: tile,
+        matching: find.byType(CustomPaint),
+      );
+      final picture = tester.getRect(paint.last);
+      expect(
+        picture.height,
+        greaterThanOrEqualTo(InsightsTokens.pictureHeight),
+      );
+      expect(
+        picture.width,
+        greaterThan(card.width - FincyCard.inset.horizontal - 1),
+      );
+      final title = tester.getRect(
+        find.descendant(of: tile, matching: find.byType(Text)).first,
+      );
+      final sub = tester.getRect(
+        find.descendant(of: tile, matching: find.byType(Text)).last,
+      );
+      expect(sub.top - title.bottom, closeTo(Space.s4, 2));
+    }
+    expect(
+      tester.getSize(find.byKey(const ValueKey('entry-compare'))).height,
+      tester.getSize(find.byKey(const ValueKey('entry-habits'))).height,
+    );
+  });
+
+  shellTest('entry tiles: no overflow at 2x text on a narrow screen', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      patterns: [_ask('a')],
+      textScale: 2,
+      size: const Size(320, 800),
+    );
+    await _see(tester, find.byKey(const ValueKey('entry-habits')));
+    expect(tester.takeException(), isNull);
+  });
+
+  test('dot painters fill the width they are given', () {
+    const size = Size(200, 100);
+    final bars = _record(
+      const BarsPainter(values: [1, 2], on: Colors.red, off: Colors.grey),
+      size,
+    );
+    // 8 columns x 5 rows: height binds at 20 (width would allow 25).
+    expect(bars.radius, closeTo(20 * InsightsTokens.dotRadiusRatio, .001));
+    final heat = _record(
+      HeatPainter(
+        values: [
+          for (var r = 0; r < 7; r++) [for (var c = 0; c < 12; c++) 1],
+        ],
+        peak: 1,
+        levels: _levels,
+      ),
+      size,
+    );
+    // 7 rows bind: step 100 / 7, grid centred across.
+    expect(heat.radius, closeTo(100 / 7 * InsightsTokens.dotRadiusRatio, .001));
+    expect(heat.maxY + 100 / 7 / 2, closeTo(size.height, .001));
+    final empty = _record(
+      HeatPainter(values: [], peak: 0, levels: _levels),
+      size,
+    );
+    expect(empty.count, 0);
+  });
+
+  test('dot painters repaint only on a change', () {
+    const a = BarsPainter(values: [1], on: Colors.red, off: Colors.grey);
+    expect(a.shouldRepaint(a), isFalse);
+    expect(
+      a.shouldRepaint(
+        const BarsPainter(values: [2], on: Colors.red, off: Colors.grey),
+      ),
+      isTrue,
+    );
+    final h = HeatPainter(values: [], peak: 0, levels: _levels);
+    expect(h.shouldRepaint(h), isFalse);
+    expect(
+      h.shouldRepaint(HeatPainter(values: [], peak: 1, levels: _levels)),
+      isTrue,
+    );
+    expect(
+      h.shouldRepaint(
+        const HeatPainter(values: [], peak: 0, levels: [Colors.red]),
+      ),
+      isTrue,
+    );
+  });
+
+  test('a heat cell has the same colour on the tile and on the page', () {
+    const peak = 4000;
+    final values = [
+      [0, 1, 1000, 1001, 2000, 3000, 3001, 4000],
+    ];
+    final recorder = _Recorder();
+    HeatPainter(
+      values: values,
+      peak: peak,
+      levels: _levels,
+    ).paint(recorder, const Size(80, 10));
+    expect(recorder.colors.map((c) => c.toARGB32()), [
+      for (final v in values.first)
+        _levels[heatLevel(Paise(v), const Paise(peak))].toARGB32(),
+    ]);
+    // Four levels, not the tile's old three.
+    expect(recorder.colors.map((c) => c.toARGB32()).toSet().length, 5);
+  });
+
+  shellTest('entry tiles: waiting patterns on an empty heatmap', (
+    tester,
+  ) async {
+    await _open(tester, heat: _heat(spent: false), patterns: [_ask('a')]);
+    await _see(tester, find.byKey(const ValueKey('entry-habits')));
+    expect(find.text('No payments to chart yet'), findsOneWidget);
+    final semantics = tester.widget<Semantics>(
+      find
+          .ancestor(of: find.byKey(_dot), matching: find.byType(Semantics))
+          .first,
+    );
+    expect(semantics.properties.label, 'When you spend · 1 to confirm');
   });
 
   shellTest('entry tiles: no tips, no heat, no questions', (tester) async {
@@ -384,8 +564,9 @@ void main() {
     expect(find.text('No savings tips yet'), findsOneWidget);
     expect(find.textContaining('about four weeks'), findsOneWidget);
     expect(find.text('No payments to chart yet'), findsOneWidget);
-    // No ring, and no badge (the tile holds its title and subtitle only).
+    // No ring, and no badge dot (the tile holds its title and subtitle only).
     expect(find.text('0%'), findsNothing);
+    expect(find.byKey(_dot), findsNothing);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('entry-habits')),

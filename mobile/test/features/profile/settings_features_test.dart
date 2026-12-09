@@ -2,11 +2,14 @@ import 'dart:async';
 
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/fincy_config.dart';
+import 'package:fincy/app/gmail/gmail_sync.dart';
 import 'package:fincy/app/import_controller.dart';
+import 'package:fincy/app/notification_ingest.dart';
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/premium/purchase_controller.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/inbox/inbox_store.dart';
+import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/premium/terms_page.dart';
 import 'package:fincy/features/inbox/notice_prefs.dart';
 import 'package:fincy/features/profile/ledger_csv.dart';
@@ -59,7 +62,35 @@ class _Import extends ImportController {
     starts++;
     if (onStart != null) state = onStart!;
   }
+
+  int rereads = 0;
+
+  @override
+  Future<void> rereadAll() async {
+    rereads++;
+    if (onStart != null) state = onStart!;
+  }
 }
+
+class _Access extends NotificationAccess {
+  int syncs = 0;
+
+  @override
+  Future<void> sync() async => syncs++;
+}
+
+class _Gmail extends GmailSync {
+  _Gmail(super.ref);
+
+  int rescans = 0;
+
+  @override
+  Future<void> rescan() async => rescans++;
+}
+
+final _premium = entitlementProvider.overrideWithValue(
+  const Entitlement(premium: true),
+);
 
 Future<void> _open(
   WidgetTester tester,
@@ -360,31 +391,31 @@ void main() {
     shellTest('switches are saved and filter the inbox', (tester) async {
       final keys = MemoryKeyStore();
       await _open(tester, '/settings/notifications', keys: keys);
-      expect(find.byType(Switch), findsNWidgets(InboxKind.values.length));
+      expect(find.byType(Switch), findsNWidgets(2));
       await tester.tap(
         find.descendant(
-          of: find.widgetWithText(SwitchRow, 'Budget alerts'),
+          of: find.widgetWithText(SwitchRow, 'Payments'),
           matching: find.byType(Switch),
         ),
       );
       await settleReal(tester);
-      expect(String.fromCharCodes(keys.values['notice_kinds_off']!), 'budget');
+      expect(String.fromCharCodes(keys.values['notice_kinds_off']!), 'payment');
       final c = containerOf(tester);
       final inbox = c.read(inboxProvider.notifier);
       final at = DateTime.utc(2026, 12, 9);
-      inbox.add(kind: InboxKind.budget, at: at, title: 'b', body: 'b');
+      inbox.add(kind: InboxKind.payment, at: at, title: 'b', body: 'b');
       inbox.add(kind: InboxKind.split, at: at, title: 's', body: 's');
       expect(c.read(inboxProvider).map((i) => i.kind), [InboxKind.split]);
       // Turning it back on lets it in again.
       await tester.tap(
         find.descendant(
-          of: find.widgetWithText(SwitchRow, 'Budget alerts'),
+          of: find.widgetWithText(SwitchRow, 'Payments'),
           matching: find.byType(Switch),
         ),
       );
       await settleReal(tester);
       expect(String.fromCharCodes(keys.values['notice_kinds_off']!), '');
-      inbox.add(kind: InboxKind.budget, at: at, title: 'b', body: 'b');
+      inbox.add(kind: InboxKind.payment, at: at, title: 'b', body: 'b');
       expect(c.read(inboxProvider), hasLength(2));
     });
 
@@ -419,7 +450,7 @@ void main() {
           textScale: 2,
           dark: dark,
         );
-        await see(tester, find.text('Security'));
+        await see(tester, find.text('Your patterns'));
       }
     });
   });
@@ -435,6 +466,8 @@ void main() {
       nonFinancial: 0,
       done: false,
     );
+    late _Access access;
+    _Gmail? gmail;
     Future<_Import> openImport(
       WidgetTester tester,
       ImportStatus status, {
@@ -443,10 +476,16 @@ void main() {
       bool dark = true,
     }) async {
       final fake = _Import(status);
+      access = _Access();
+      gmail = null;
       await _open(
         tester,
         '/settings/import',
-        overrides: [importControllerProvider.overrideWith(() => fake)],
+        overrides: [
+          importControllerProvider.overrideWith(() => fake),
+          notificationAccessProvider.overrideWith(() => access),
+          gmailSyncProvider.overrideWith((ref) => gmail = _Gmail(ref)),
+        ],
         size: size,
         textScale: textScale,
         dark: dark,
@@ -456,8 +495,8 @@ void main() {
 
     for (final (status, title, detail) in <(ImportStatus, String, String?)>[
       (const ImportIdle(), 'No import has run in this session.', null),
-      (const ImportDone(progress), 'Import finished', 'Checked 120 messages'),
-      (const ImportFailed('x'), 'Import stopped', 'Something went wrong'),
+      (const ImportDone(progress), 'Reading finished', 'Checked 120 messages'),
+      (const ImportFailed('x'), 'Reading stopped', 'Something went wrong'),
       (
         const ImportPermissionMissing(),
         'SMS access is off',
@@ -468,9 +507,10 @@ void main() {
         final fake = await openImport(tester, status);
         expect(find.text(title), findsOneWidget);
         if (detail != null) expect(find.textContaining(detail), findsOneWidget);
-        await tester.tap(find.text('Import again'));
+        await tester.tap(find.text('Read again'));
         await tester.pump();
-        expect(fake.starts, 1);
+        expect(fake.rereads, 1);
+        expect(fake.starts, 0);
       });
     }
 
@@ -479,14 +519,25 @@ void main() {
     ) async {
       final fake = await openImport(tester, const ImportIdle());
       fake.onStart = const ImportRunning(progress);
-      await tester.tap(find.text('Import again'));
+      await tester.tap(find.text('Read again'));
       await tester.pump();
       expect(find.text('Reading your messages'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.text('Importing...'), findsOneWidget);
       await tester.tap(find.text('Importing...'));
       await tester.pump();
-      expect(fake.starts, 1);
+      expect(fake.rereads, 1);
+    });
+
+    shellTest('the button re-reads everything and says so', (tester) async {
+      final fake = await openImport(tester, const ImportIdle());
+      await tester.tap(find.text('Read again'));
+      await tester.pump();
+      await tester.pump();
+      expect(fake.rereads, 1);
+      expect(access.syncs, 1);
+      expect(gmail!.rescans, 1);
+      expect(find.textContaining('Re-reading all your messages'), findsOne);
     });
 
     shellTest('a rescan shows its title and a busy, disabled button', (
@@ -494,20 +545,20 @@ void main() {
     ) async {
       final fake = await openImport(tester, const ImportIdle());
       fake.onStart = const ImportRescanning(progress);
-      await tester.tap(find.text('Import again'));
+      await tester.tap(find.text('Read again'));
       await tester.pump();
       expect(find.text('Reading your past SMS again'), findsOneWidget);
       expect(find.textContaining('Checked 120 messages'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       await tester.tap(find.text('Importing...'));
       await tester.pump();
-      expect(fake.starts, 1);
+      expect(fake.rereads, 1);
     });
 
     shellTest('iPhone has no button and says why', (tester) async {
       await openImport(tester, const ImportUnsupported());
       expect(find.textContaining('no SMS inbox'), findsOneWidget);
-      expect(find.text('Import again'), findsNothing);
+      expect(find.text('Read again'), findsNothing);
     });
 
     shellTest('fits 320 dp at 2x text in both themes', (tester) async {
@@ -527,6 +578,26 @@ void main() {
   });
 
   group('export', () {
+    for (final plan in [Entitlement.free, Entitlement.unconfirmedFree]) {
+      shellTest('is locked on ${plan.unconfirmed ? 'unconfirmed' : 'Free'}', (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          '/settings/export',
+          overrides: [
+            entitlementProvider.overrideWithValue(plan),
+            ledgerOf([entry()]),
+          ],
+        );
+        expect(find.text('Export is on Premium'), findsOneWidget);
+        expect(find.text('Export as CSV'), findsNothing);
+        await tester.tap(find.text('Unlock with Premium'));
+        await tester.pumpAndSettle();
+        expect(find.byType(PaywallPage), findsOneWidget);
+      });
+    }
+
     shellTest('shares the CSV and shows busy feedback', (tester) async {
       final shared = <String>[];
       final hold = Completer<void>();
@@ -534,6 +605,7 @@ void main() {
         tester,
         '/settings/export',
         overrides: [
+          _premium,
           ledgerOf([entry(), entry(id: 2, paise: 100)]),
           csvSharerProvider.overrideWithValue((csv) async {
             shared.add(csv);
@@ -561,6 +633,7 @@ void main() {
         tester,
         '/settings/export',
         overrides: [
+          _premium,
           ledgerOf([entry()]),
           csvSharerProvider.overrideWithValue((csv) async {
             if (fail) throw StateError('no share sheet');
@@ -578,7 +651,11 @@ void main() {
     });
 
     shellTest('an empty ledger cannot be exported', (tester) async {
-      await _open(tester, '/settings/export', overrides: [ledgerOf([])]);
+      await _open(
+        tester,
+        '/settings/export',
+        overrides: [_premium, ledgerOf([])],
+      );
       expect(find.text('No transactions to export'), findsOneWidget);
       expect(
         tester.widget<FincyButton>(find.byType(FincyButton)).onPressed,
@@ -592,6 +669,7 @@ void main() {
           tester,
           '/settings/export',
           overrides: [
+            _premium,
             ledgerOf([entry()]),
           ],
           size: const Size(320, 568),

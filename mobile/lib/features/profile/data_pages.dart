@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
@@ -15,6 +16,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/locked_card.dart';
 import '../../widgets/pill.dart';
 import '../../widgets/states.dart';
 import '../categories/category_editor.dart';
@@ -319,6 +321,19 @@ class YearPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    // Premium (#66); an unconfirmed plan counts as Free, like Trends.
+    if (!ref.watch(entitlementProvider).premium) {
+      return ProfileFrame(
+        title: l10n.yearTitle,
+        children: [
+          LockedCard(
+            title: l10n.yearLockedTitle,
+            benefit: l10n.yearLockedBenefit,
+            onUnlock: () => context.push(Routes.paywall),
+          ),
+        ],
+      );
+    }
     return asyncFrame(
       context,
       ref,

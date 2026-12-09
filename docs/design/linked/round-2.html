@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fincy · Linked payments and Home calendar, round 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#08080A; --surface:#151517; --surface2:#1E1E21; --surface3:#2A2A2E;
+    --line:rgba(255,255,255,.07); --edge:rgba(255,255,255,.09);
+    --text:#F4F4F5; --text2:#A1A1AA; --text3:#86868F;
+    --accent:#5CC8B2;
+    --club:#C9C9CF; --clubSoft:rgba(201,201,207,.10); --clubLine:rgba(201,201,207,.30);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#000; color:var(--text); font-family:Geist,system-ui,sans-serif; padding:32px 24px 80px; }
+  h1 { font-size:22px; font-weight:600; }
+  .lede { color:var(--text2); font-size:14px; margin:6px 0 8px; max-width:900px; line-height:1.5; }
+  h2 { font-size:15px; font-weight:600; margin:40px 0 4px; }
+  .sub { color:var(--text3); font-size:13px; margin-bottom:16px; max-width:900px; line-height:1.5; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  .opt { width:360px; }
+  .tag { font-size:12px; color:var(--text3); text-transform:uppercase; letter-spacing:1.4px; margin-bottom:6px; }
+  .name { font-size:16px; font-weight:600; margin-bottom:4px; }
+  .why { font-size:13px; color:var(--text2); line-height:1.45; margin-bottom:12px; min-height:56px; }
+  .phone { background:var(--bg); border-radius:28px; padding:18px 14px; border:1px solid #1b1b1e; position:relative; }
+  .phone.tall { min-height:720px; padding-bottom:110px; }
+  .hint { color:var(--text3); font-size:11px; text-align:center; margin-top:8px; }
+  .mono { font-family:'Geist Mono',monospace; font-variant-numeric:tabular-nums; }
+  .in { color:var(--accent); }
+  .net { color:var(--club); font-weight:600; }
+  .eyebrow { font-size:10.5px; letter-spacing:1.6px; text-transform:uppercase; color:var(--text3); }
+  .card { background:linear-gradient(180deg,#121215,#0C0C0E); border:1px solid var(--edge); border-radius:22px; padding:16px; }
+  .icon { width:40px; height:40px; border-radius:13px; background:var(--clubSoft); border:1px solid var(--clubLine); display:grid; place-items:center; color:var(--club); flex:none; }
+  .icon svg { width:20px; height:20px; }
+
+  /* deck */
+  .deck { position:relative; padding-bottom:12px; cursor:pointer; }
+  .deck + .deck { margin-top:10px; }
+  .deck .card { position:relative; z-index:2; }
+  .deck:before, .deck:after { content:''; position:absolute; left:14px; right:14px; height:20px; border-radius:0 0 18px 18px; border:1px solid var(--edge); border-top:0; background:#0E0E10; }
+  .deck:before { bottom:6px; z-index:1; }
+  .deck:after { bottom:0; left:28px; right:28px; z-index:0; background:#0B0B0D; }
+  .c-head { display:flex; gap:12px; align-items:center; }
+  .mid { flex:1; min-width:0; }
+  .who { font-size:16px; font-weight:600; margin-top:2px; }
+  .rt { text-align:right; } .rt b { font-size:17px; display:block; } .rt span { font-size:11px; color:var(--text3); }
+  .chips { display:flex; gap:6px; margin-top:12px; flex-wrap:wrap; }
+  .chip { font-size:12px; padding:5px 9px; border-radius:999px; background:var(--surface2); border:1px solid var(--line); }
+  .chev { color:var(--text3); flex:none; }
+
+  /* detail page */
+  .top { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+  .back { width:38px; height:38px; border-radius:50%; background:var(--surface); display:grid; place-items:center; color:var(--text2); }
+  .top b { font-size:17px; font-weight:600; flex:1; text-align:center; margin-right:50px; }
+  .hero { text-align:center; padding:8px 0 18px; }
+  .hero .av { width:56px; height:56px; border-radius:50%; margin:0 auto 10px; background:var(--clubSoft); box-shadow:0 0 0 1.5px var(--club); display:grid; place-items:center; font-weight:600; color:var(--club); font-size:18px; }
+  .hero .nm { font-size:18px; font-weight:600; }
+  .hero .nt { font-size:34px; font-weight:600; margin-top:8px; letter-spacing:-.5px; }
+  .hero .cap { font-size:12px; color:var(--text3); margin-top:2px; }
+  .split { display:grid; grid-template-columns:1fr 1fr; background:var(--surface); border:1px solid var(--line); border-radius:14px; margin-bottom:16px; }
+  .split div { padding:10px 14px; } .split div + div { border-left:1px solid var(--line); }
+  .split small { display:block; font-size:10.5px; letter-spacing:1.2px; text-transform:uppercase; color:var(--text3); margin-bottom:3px; }
+  .split b { font-size:15px; }
+  .sec { display:flex; justify-content:space-between; font-size:12px; color:var(--text3); margin:0 2px 8px; }
+  .sec a { color:var(--text2); text-decoration:none; cursor:pointer; }
+  .pay { display:flex; gap:12px; align-items:center; padding:12px; border-radius:16px; background:var(--surface); border:1px solid var(--line); cursor:pointer; }
+  .pay + .pay { margin-top:8px; }
+  .pay .m { flex:1; } .pay .m b { font-size:14px; font-weight:500; display:block; } .pay .m span { font-size:11.5px; color:var(--text3); }
+  .ck { width:22px; height:22px; border-radius:7px; background:var(--club); display:grid; place-items:center; color:#18181b; flex:none; }
+  .ck svg { width:14px; height:14px; }
+  .pay.off { opacity:.45; } .pay.off .ck { background:transparent; border:1.5px solid var(--text3); color:transparent; }
+  .pay.off .amt { text-decoration:line-through; }
+  .src { font-size:10px; letter-spacing:.8px; text-transform:uppercase; color:var(--text3); border:1px solid var(--line); border-radius:5px; padding:1px 5px; margin-left:4px; }
+  .bar { position:absolute; left:14px; right:14px; bottom:16px; background:rgba(21,21,23,.96); border:1px solid var(--edge); border-radius:20px; padding:12px 14px; display:flex; align-items:center; gap:12px; }
+  .bar .s { flex:1; font-size:12px; color:var(--text3); } .bar .s b { display:block; font-size:15px; color:var(--text); }
+  .ghost { color:var(--text2); font-size:13.5px; padding:8px 2px; cursor:pointer; }
+  .btn { background:var(--club); color:#18181b; font-weight:600; font-size:14px; border-radius:999px; padding:10px 16px; cursor:pointer; white-space:nowrap; }
+
+  /* habits grid */
+  .hd { width:16px; height:16px; border-radius:50%; background:#202023; justify-self:center; }
+  .hd.l1 { background:#173a33; } .hd.l2 { background:#1f5247; } .hd.l3 { background:#2f7d6c; }
+  .hd.l4 { background:#5CC8B2; box-shadow:0 0 12px rgba(92,200,178,.55); }
+  .hd.fut { background:#141416; } .hd.none { visibility:hidden; }
+  .hd.today { background:transparent; box-shadow:inset 0 0 0 1.5px var(--text); }
+  .g { display:grid; gap:6px 6px; align-items:center; }
+  .g .l { font-size:11.5px; color:var(--text2); }
+  .g .x { font-size:10.5px; color:var(--text3); text-align:center; }
+  .g .wt { font-size:11px; color:var(--text2); text-align:right; }
+  .g .wt.cur { color:var(--text); }
+  .ch { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px; }
+  .ch b { font-size:16px; font-weight:600; } .ch span { font-size:13px; color:var(--text2); }
+  .peak { margin-top:14px; border:1px solid rgba(92,200,178,.35); border-radius:999px; padding:8px 14px; font-size:12.5px; display:flex; gap:10px; align-items:center; background:linear-gradient(180deg,rgba(92,200,178,.08),transparent); }
+  .peak i { width:8px; height:8px; border-radius:50%; background:var(--accent); flex:none; }
+  .m1 { display:flex; gap:16px; }
+  .m1 .side { flex:1; display:flex; flex-direction:column; gap:12px; border-left:1px solid var(--line); padding-left:14px; justify-content:center; }
+  .m1 .side small { display:block; font-size:10px; letter-spacing:1.2px; text-transform:uppercase; color:var(--text3); margin-bottom:2px; }
+  .m1 .side b { font-size:14px; font-weight:600; }
+
+  /* home linked card options */
+  .k1 { position:relative; padding-bottom:14px; cursor:pointer; }
+  .k1:before, .k1:after { content:''; position:absolute; left:14px; right:14px; height:22px; border-radius:0 0 18px 18px; border:1px solid var(--edge); border-top:0; background:#0E0E10; }
+  .k1:before { bottom:7px; z-index:1; } .k1:after { bottom:0; left:28px; right:28px; background:#0B0B0D; }
+  .k1 .card { position:relative; z-index:2; }
+  .count { font-size:11px; color:var(--club); background:var(--clubSoft); border:1px solid var(--clubLine); border-radius:999px; padding:3px 9px; white-space:nowrap; }
+  .carousel { display:flex; gap:10px; overflow:hidden; margin:0 -14px; padding:0 14px; }
+  .mini { flex:none; width:210px; }
+  .mini .card { padding:14px; }
+  .mini .who { font-size:14.5px; }
+  .mini .rt b { font-size:15px; }
+  .sh { display:flex; justify-content:space-between; align-items:baseline; margin:0 2px 10px; }
+  .sh b { font-size:17px; font-weight:600; } .sh span { font-size:13px; color:var(--text2); }
+  .avs { display:flex; } .avs span { width:30px; height:30px; border-radius:50%; background:var(--surface2); border:2px solid #0f0f11; display:grid; place-items:center; font-size:11px; font-weight:600; color:var(--club); margin-left:-8px; box-shadow:0 0 0 1px var(--clubLine) inset; }
+  .avs span:first-child { margin-left:0; }
+  .lines { margin-top:12px; }
+  .ln { display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); font-size:13.5px; }
+  .ln .dots { display:flex; gap:3px; } .ln .dots i { width:5px; height:5px; border-radius:50%; background:var(--club); opacity:.8; }
+  .ln .n { flex:1; }
+</style>
+</head>
+<body>
+
+<h1>Linked payments and Home calendar, round 2</h1>
+<p class="lede">Decided: silver for linked payments, and the stacked deck card. Tapping a deck now opens its own page. Still open: the Home calendar layout and the Home linked card.</p>
+
+<h2>1 · Deck card, then its full page</h2>
+<p class="sub">Left: the Linked payments list. Right: the page that opens when you tap a deck. Tap payments on the right to untick them; the net and the Club button update.</p>
+<div class="row">
+  <div class="opt">
+    <div class="tag">Linked payments list</div>
+    <div class="phone">
+      <div class="deck">
+        <div class="card">
+          <div class="c-head">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></div>
+            <div class="mid"><div class="eyebrow">Linked? · 3–7 Dec</div><div class="who">Aditya Sharma</div></div>
+            <div class="rt"><b class="mono net">+₹2,500</b><span>net of 4</span></div>
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
+          </div>
+          <div class="chips"><span class="chip mono in">+500</span><span class="chip mono in">+2,000</span><span class="chip mono">−600</span><span class="chip mono in">+600</span></div>
+        </div>
+      </div>
+      <div class="deck">
+        <div class="card">
+          <div class="c-head">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></div>
+            <div class="mid"><div class="eyebrow">Linked? · 11 Nov</div><div class="who">Akansha Tyagi</div></div>
+            <div class="rt"><b class="mono net">+₹586</b><span>net of 2</span></div>
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
+          </div>
+          <div class="chips"><span class="chip mono in">+1,086</span><span class="chip mono">−500</span></div>
+        </div>
+      </div>
+      <div class="deck">
+        <div class="card">
+          <div class="c-head">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></div>
+            <div class="mid"><div class="eyebrow">Linked? · 18–21 Nov</div><div class="who">Rohit Verma</div></div>
+            <div class="rt"><b class="mono net">−₹1,200</b><span>net of 3</span></div>
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
+          </div>
+          <div class="chips"><span class="chip mono">−2,000</span><span class="chip mono in">+500</span><span class="chip mono in">+300</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="opt">
+    <div class="tag">Opens: group page</div>
+    <div class="phone tall">
+      <div class="top"><span class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5m6-6-6 6 6 6"/></svg></span><b>Linked payments</b></div>
+      <div class="hero">
+        <div class="av">AS</div>
+        <div class="nm">Aditya Sharma</div>
+        <div class="nt mono net" id="netv">+₹2,500</div>
+        <div class="cap" id="netc">net received · 4 payments · 3–7 Dec</div>
+      </div>
+      <div class="split">
+        <div><small>Received</small><b class="mono in" id="inv">₹3,100</b></div>
+        <div><small>Paid</small><b class="mono" id="outv">₹600</b></div>
+      </div>
+      <div class="sec"><span>Payments in this group</span><a id="all">Deselect all</a></div>
+      <div id="pays">
+        <div class="pay" data-a="500"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><div class="m"><b>Received from Aditya</b><span>Thu 3 Dec · 9:14 pm<span class="src">UPI</span></span></div><span class="mono in amt">+₹500</span></div>
+        <div class="pay" data-a="2000"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><div class="m"><b>Received from Aditya</b><span>Sat 5 Dec · 11:02 am<span class="src">SMS</span></span></div><span class="mono in amt">+₹2,000</span></div>
+        <div class="pay" data-a="-600"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><div class="m"><b>Paid to Aditya</b><span>Sat 5 Dec · 6:40 pm<span class="src">Email</span></span></div><span class="mono amt">−₹600</span></div>
+        <div class="pay" data-a="600"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><div class="m"><b>Received from Aditya</b><span>Mon 7 Dec · 8:05 am<span class="src">UPI</span></span></div><span class="mono in amt">+₹600</span></div>
+      </div>
+      <div class="bar">
+        <span class="ghost">Keep separate</span>
+        <div class="s"></div>
+        <span class="btn" id="clubb">Club 4 payments</span>
+      </div>
+    </div>
+    <div class="hint">Tap a payment to leave it out.</div>
+  </div>
+</div>
+
+<h2>2 · Home calendar: this month, in the Your habits grid</h2>
+<p class="sub">The H2 grid and dot size, but only December. Days of the week are rows, as on Your habits. The two layouts differ in what fills the space next to five week columns.</p>
+<div class="row">
+  <div class="opt">
+    <div class="tag">Option M1</div>
+    <div class="name">Grid with week totals</div>
+    <div class="why">Mon–Sun as rows, the five weeks of December as columns, each week's total under its column. A side panel shows this week, the busiest day and the daily average.</div>
+    <div class="phone"><div class="card">
+      <div class="ch"><b>December</b><span class="mono">₹10,153</span></div>
+      <div class="m1"><div class="g" id="m1"></div>
+        <div class="side">
+          <div><small>This week</small><b class="mono">₹2,410</b></div>
+          <div><small>Busiest day</small><b>Fri 4 Dec</b></div>
+          <div><small>Daily average</small><b class="mono">₹1,128</b></div>
+        </div></div>
+    </div></div>
+  </div>
+  <div class="opt">
+    <div class="tag">Option M2</div>
+    <div class="name">Weeks as rows</div>
+    <div class="why">Each row is one week of December, Mon to Sun left to right, with the week's total at the end of the row. Same dots as Your habits. Reads like a calendar, so dates are easy to find.</div>
+    <div class="phone"><div class="card">
+      <div class="ch"><b>December</b><span class="mono">₹10,153</span></div>
+      <div class="g" id="m2"></div>
+      <div class="peak"><i></i>Busiest day: Fri 4 Dec · ₹3,240</div>
+    </div></div>
+  </div>
+</div>
+
+<h2>3 · Home linked payments card</h2>
+<p class="sub">Replaces the full suggestion and "+8 more" on Home. All three open the Linked payments list; tapping a person opens their group page directly.</p>
+<div class="row">
+  <div class="opt">
+    <div class="tag">Option K1</div>
+    <div class="name">One deck, more behind it</div>
+    <div class="why">The top suggestion as a deck card, with a count of the others. Matches the list page exactly, so the same card means the same thing everywhere.</div>
+    <div class="phone">
+      <div class="sh"><b>Linked payments?</b><span class="count">9 groups</span></div>
+      <div class="k1"><div class="card">
+        <div class="c-head">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></div>
+          <div class="mid"><div class="eyebrow">3–7 Dec</div><div class="who">Aditya Sharma</div></div>
+          <div class="rt"><b class="mono net">+₹2,500</b><span>net of 4</span></div>
+        </div>
+        <div class="chips"><span class="chip mono in">+500</span><span class="chip mono in">+2,000</span><span class="chip mono">−600</span><span class="chip mono in">+600</span></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="opt">
+    <div class="tag">Option K2</div>
+    <div class="name">Swipeable decks</div>
+    <div class="why">A row of small deck cards you swipe sideways, one per person. Shows several groups without taking more height.</div>
+    <div class="phone">
+      <div class="sh"><b>Linked payments?</b><span>See all 9</span></div>
+      <div class="carousel">
+        <div class="mini deck"><div class="card">
+          <div class="eyebrow">3–7 Dec · 4</div><div class="who">Aditya Sharma</div>
+          <div class="rt" style="text-align:left;margin-top:8px"><b class="mono net">+₹2,500</b><span>net</span></div>
+        </div></div>
+        <div class="mini deck"><div class="card">
+          <div class="eyebrow">11 Nov · 2</div><div class="who">Akansha Tyagi</div>
+          <div class="rt" style="text-align:left;margin-top:8px"><b class="mono net">+₹586</b><span>net</span></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+  <div class="opt">
+    <div class="tag">Option K3</div>
+    <div class="name">Summary with people</div>
+    <div class="why">One card: who, how many, and the top three as single lines with a dot per payment. Most information in the least space.</div>
+    <div class="phone"><div class="card">
+      <div class="c-head">
+        <div class="avs"><span>AS</span><span>AT</span><span>RV</span></div>
+        <div class="mid" style="padding-left:4px"><div class="eyebrow">Linked payments?</div><div class="who" style="font-size:15px">9 groups to review</div></div>
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
+      </div>
+      <div class="lines">
+        <div class="ln"><span class="n">Aditya Sharma</span><span class="dots"><i></i><i></i><i></i><i></i></span><span class="mono net" style="min-width:70px;text-align:right">+₹2,500</span></div>
+        <div class="ln"><span class="n">Akansha Tyagi</span><span class="dots"><i></i><i></i></span><span class="mono net" style="min-width:70px;text-align:right">+₹586</span></div>
+        <div class="ln"><span class="n">Rohit Verma</span><span class="dots"><i></i><i></i><i></i></span><span class="mono net" style="min-width:70px;text-align:right">−₹1,200</span></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<script>
+  // Group page: live totals.
+  const fmt = n => '₹' + Math.abs(n).toLocaleString('en-IN');
+  function recompute() {
+    const on = [...document.querySelectorAll('#pays .pay:not(.off)')];
+    let inn = 0, out = 0;
+    on.forEach(p => { const a = +p.dataset.a; a > 0 ? inn += a : out -= a; });
+    const net = inn - out;
+    document.getElementById('inv').textContent = fmt(inn);
+    document.getElementById('outv').textContent = fmt(out);
+    document.getElementById('netv').textContent = (net >= 0 ? '+' : '−') + fmt(net);
+    document.getElementById('netc').textContent = `net ${net >= 0 ? 'received' : 'paid'} · ${on.length} of 4 payments`;
+    const b = document.getElementById('clubb');
+    b.textContent = on.length < 2 ? 'Pick 2 or more' : `Club ${on.length} payments`;
+    b.style.opacity = on.length < 2 ? .4 : 1;
+    document.getElementById('all').textContent = on.length ? 'Deselect all' : 'Select all';
+  }
+  document.querySelectorAll('#pays .pay').forEach(p => p.addEventListener('click', () => { p.classList.toggle('off'); recompute(); }));
+  document.getElementById('all').addEventListener('click', () => {
+    const any = document.querySelector('#pays .pay:not(.off)');
+    document.querySelectorAll('#pays .pay').forEach(p => p.classList.toggle('off', !!any));
+    recompute();
+  });
+
+  // December 2026: the 1st is a Tuesday; today is Wed 9 Dec.
+  const lv = {1:0,2:2,3:2,4:4,5:2,6:2,7:1,8:2};
+  const cls = d => d < 1 || d > 31 ? 'hd none' : d === 9 ? 'hd today' : d > 9 ? 'hd fut' : 'hd' + (lv[d] ? ' l' + lv[d] : '');
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const wk = ['₹7,743','₹2,410','–','–','–'];
+  (function(){
+    const g = document.getElementById('m1'); g.style.gridTemplateColumns = '30px repeat(5,18px)';
+    for (let r = 0; r < 7; r++) {
+      g.insertAdjacentHTML('beforeend', `<span class="l">${days[r]}</span>`);
+      for (let c = 0; c < 5; c++) g.insertAdjacentHTML('beforeend', `<span class="${cls(c*7+r)}"></span>`);
+    }
+    g.insertAdjacentHTML('beforeend', '<span></span>' + ['1','7','14','21','28'].map(x => `<span class="x">${x}</span>`).join(''));
+  })();
+  (function(){
+    const g = document.getElementById('m2'); g.style.gridTemplateColumns = '44px repeat(7,1fr) 56px';
+    g.insertAdjacentHTML('beforeend', '<span></span>' + days.map(d => `<span class="x">${d[0]}</span>`).join('') + '<span></span>');
+    const lab = ['1–6','7–13','14–20','21–27','28–31'];
+    for (let c = 0; c < 5; c++) {
+      g.insertAdjacentHTML('beforeend', `<span class="l">${lab[c]}</span>`);
+      for (let r = 0; r < 7; r++) g.insertAdjacentHTML('beforeend', `<span class="${cls(c*7+r)}"></span>`);
+      g.insertAdjacentHTML('beforeend', `<span class="wt mono ${c===1?'cur':''}">${wk[c]}</span>`);
+    }
+  })();
+</script>
+</body>
+</html>

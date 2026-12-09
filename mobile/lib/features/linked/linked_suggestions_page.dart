@@ -10,7 +10,7 @@ import 'link_suggestion_card.dart';
 import 'linked_providers.dart';
 
 /// Every group of payments still waiting for an answer, newest first, one
-/// card each (#105); an answered one leaves the list.
+/// deck card each (#105); an answered one leaves the list.
 class LinkedSuggestionsPage extends ConsumerWidget {
   const LinkedSuggestionsPage({super.key});
 
@@ -49,20 +49,7 @@ class LinkedSuggestionsPage extends ConsumerWidget {
                           const SizedBox(height: Space.s12),
                       itemBuilder: (context, i) {
                         final s = groups[i];
-                        return LinkSuggestionCard(
-                          key: ValueKey(s.id),
-                          suggestion: s,
-                          onClub: (ids) => answerLink(
-                            context,
-                            ref,
-                            (e) => e.clubGroup(s.id, memberTxnIds: ids),
-                          ),
-                          onKeepSeparate: () => answerLink(
-                            context,
-                            ref,
-                            (e) => e.keepSeparate(s.id),
-                          ),
-                        );
+                        return LinkDeckCard(key: ValueKey(s.id), suggestion: s);
                       },
                     ),
             ),

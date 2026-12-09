@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fincy · Linked payments card options</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#08080A; --surface:#151517; --surface2:#1E1E21; --surface3:#2A2A2E;
+    --line:rgba(255,255,255,.07); --edge:rgba(255,255,255,.09);
+    --text:#F4F4F5; --text2:#A1A1AA; --text3:#86868F;
+    --accent:#5CC8B2; --accentSoft:rgba(92,200,178,.14);
+    --club:#E8B86A; --clubSoft:rgba(232,184,106,.14); --clubLine:rgba(232,184,106,.35);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#000; color:var(--text); font-family:Geist,system-ui,sans-serif; padding:32px 24px 80px; }
+  h1 { font-size:22px; font-weight:600; }
+  .lede { color:var(--text2); font-size:14px; margin:6px 0 24px; max-width:900px; line-height:1.5; }
+  h2 { font-size:15px; font-weight:600; margin:40px 0 4px; letter-spacing:.2px; }
+  .sub { color:var(--text3); font-size:13px; margin-bottom:16px; max-width:900px; line-height:1.5; }
+
+  /* colour picker */
+  .swatches { display:flex; gap:12px; flex-wrap:wrap; position:sticky; top:0; background:#000; padding:12px 0; z-index:5; }
+  .sw { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:14px; border:1px solid var(--line); background:var(--surface); cursor:pointer; font-size:13px; color:var(--text2); }
+  .sw.on { border-color:var(--text2); color:var(--text); }
+  .sw i { width:18px; height:18px; border-radius:50%; display:block; }
+  .sw small { color:var(--text3); font-family:'Geist Mono',monospace; font-size:11px; }
+
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  .opt { width:360px; }
+  .opt > .tag { font-size:12px; color:var(--text3); text-transform:uppercase; letter-spacing:1.4px; margin-bottom:6px; }
+  .opt > .name { font-size:16px; font-weight:600; margin-bottom:4px; }
+  .opt > .why { font-size:13px; color:var(--text2); line-height:1.45; margin-bottom:12px; min-height:56px; }
+  .phone { background:var(--bg); border-radius:28px; padding:18px 14px; border:1px solid #1b1b1e; }
+  .hint { color:var(--text3); font-size:11px; text-align:center; margin-top:8px; }
+
+  /* shared card */
+  .card { background:linear-gradient(180deg,#121215,#0C0C0E); border:1px solid var(--edge); border-radius:22px; padding:16px; cursor:pointer; transition:border-color .2s; }
+  .card + .card { margin-top:10px; }
+  .card.open { border-color:var(--clubLine); }
+  .eyebrow { font-size:10.5px; letter-spacing:1.6px; text-transform:uppercase; color:var(--text3); }
+  .who { font-size:16px; font-weight:600; margin-top:2px; }
+  .mono { font-family:'Geist Mono',monospace; font-variant-numeric:tabular-nums; }
+  .in { color:var(--accent); }
+  .out { color:var(--text); }
+  .net { color:var(--club); font-weight:600; }
+  .icon { width:40px; height:40px; border-radius:13px; background:var(--clubSoft); border:1px solid var(--clubLine); display:grid; place-items:center; color:var(--club); flex:none; }
+  .icon svg { width:20px; height:20px; }
+  .chev { color:var(--text3); transition:transform .2s; flex:none; }
+  .open .chev { transform:rotate(180deg); }
+  .body { display:none; margin-top:14px; border-top:1px solid var(--line); padding-top:6px; }
+  .open .body { display:block; }
+  .p { display:flex; align-items:center; gap:12px; padding:10px 2px; font-size:14px; }
+  .p .d { flex:1; color:var(--text2); }
+  .p.off .d, .p.off .mono { opacity:.4; text-decoration:line-through; }
+  .ck { width:20px; height:20px; border-radius:6px; background:var(--club); display:grid; place-items:center; color:#1a1408; flex:none; }
+  .off .ck { background:transparent; border:1.5px solid var(--text3); color:transparent; }
+  .ck svg { width:13px; height:13px; }
+  .actions { display:flex; justify-content:space-between; align-items:center; margin-top:10px; }
+  .ghost { color:var(--text2); font-size:14px; padding:10px 4px; }
+  .btn { background:var(--club); color:#1a1408; font-weight:600; font-size:14px; border-radius:999px; padding:10px 18px; }
+  .sumline { display:flex; justify-content:space-between; align-items:baseline; margin-top:10px; font-size:13px; color:var(--text2); }
+
+  /* A: compact row */
+  .a-head { display:flex; gap:12px; align-items:center; }
+  .a-mid { flex:1; min-width:0; }
+  .a-net { text-align:right; }
+  .a-net b { font-size:17px; display:block; }
+  .a-net span { font-size:11px; color:var(--text3); }
+  .bar { display:flex; height:4px; border-radius:4px; overflow:hidden; margin-top:12px; gap:2px; }
+  .bar i { display:block; height:100%; }
+
+  /* B: stat strip */
+  .b-top { display:flex; justify-content:space-between; align-items:center; }
+  .stats { display:grid; grid-template-columns:1fr 1fr 1.2fr; margin-top:14px; background:var(--surface); border-radius:14px; border:1px solid var(--line); }
+  .stats div { padding:10px 12px; }
+  .stats div + div { border-left:1px solid var(--line); }
+  .stats small { display:block; font-size:10.5px; letter-spacing:1.2px; text-transform:uppercase; color:var(--text3); margin-bottom:3px; }
+  .stats b { font-size:15px; }
+  .dots { position:relative; height:34px; margin-top:12px; }
+  .dots:before { content:''; position:absolute; left:0; right:0; top:50%; height:1px; background:var(--line); }
+  .dots i { position:absolute; width:8px; height:8px; border-radius:50%; transform:translate(-50%,-50%); }
+
+  /* C: stacked deck */
+  .deck { position:relative; padding-bottom:12px; }
+  .deck .card { position:relative; z-index:2; }
+  .deck:before, .deck:after { content:''; position:absolute; left:14px; right:14px; height:20px; border-radius:0 0 18px 18px; border:1px solid var(--edge); border-top:0; background:#0E0E10; }
+  .deck:before { bottom:6px; z-index:1; }
+  .deck:after { bottom:0; left:28px; right:28px; z-index:0; background:#0B0B0D; }
+  .deck.open:before, .deck.open:after { display:none; }
+  .c-head { display:flex; gap:12px; align-items:center; }
+  .chips { display:flex; gap:6px; margin-top:12px; flex-wrap:wrap; }
+  .chip { font-size:12px; padding:5px 9px; border-radius:999px; background:var(--surface2); border:1px solid var(--line); }
+
+  /* home summary */
+  .home-sum { display:flex; align-items:center; gap:12px; }
+  .home-sum .a-mid b { font-size:15px; }
+  .mini { display:flex; justify-content:space-between; padding:9px 0; font-size:13.5px; border-top:1px solid var(--line); }
+  .mini:first-child { border-top:0; }
+
+  /* clubbed in list */
+  .list { margin-top:10px; }
+  .t { display:flex; gap:12px; align-items:center; padding:10px 4px; }
+  .av { width:40px; height:40px; border-radius:50%; background:var(--surface2); display:grid; place-items:center; font-weight:600; color:var(--text2); flex:none; font-size:14px; }
+  .av.cl { background:var(--clubSoft); box-shadow:0 0 0 1.5px var(--club); color:var(--club); }
+  .av.cl svg { width:18px; height:18px; }
+  .t .m { flex:1; }
+  .t .m b { font-size:14.5px; font-weight:500; display:block; }
+  .t .m span { font-size:12px; color:var(--text3); }
+  .pill { white-space:nowrap; font-size:10px; letter-spacing:1px; text-transform:uppercase; color:var(--club); background:var(--clubSoft); border-radius:6px; padding:2px 6px; margin-left:6px; vertical-align:2px; }
+
+  /* habits-style grid */
+  .hb { display:grid; gap:7px; align-items:center; }
+  .hb .l { font-size:12px; color:var(--text2); padding-right:6px; }
+  .hb .x { font-size:11px; color:var(--text3); text-align:center; }
+  .hd { width:20px; height:20px; border-radius:50%; background:#202023; justify-self:center; }
+  .hd.l1 { background:#173a33; } .hd.l2 { background:#1f5247; } .hd.l3 { background:#2f7d6c; }
+  .hd.l4 { background:#5CC8B2; box-shadow:0 0 14px rgba(92,200,178,.55); }
+  .hd.fut { background:#141416; }
+  .hd.today { background:transparent; box-shadow:inset 0 0 0 1.5px var(--text); }
+  .hd.none { visibility:hidden; }
+  .peak { margin-top:14px; border:1px solid rgba(92,200,178,.35); border-radius:999px; padding:9px 14px; font-size:13px; display:flex; gap:10px; align-items:center; background:linear-gradient(180deg,rgba(92,200,178,.08),transparent); }
+  .peak i { width:9px; height:9px; border-radius:50%; background:var(--accent); flex:none; }
+  .ch { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px; }
+  .ch b { font-size:16px; font-weight:600; } .ch span { font-size:13px; color:var(--text2); }
+  .wk { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; text-align:center; }
+  .wk .hd { width:26px; height:26px; margin:6px auto; }
+  .wk small { display:block; font-size:11px; color:var(--text3); }
+  .wk em { font-style:normal; font-size:11px; color:var(--text2); font-family:'Geist Mono',monospace; }
+</style>
+</head>
+<body>
+
+<h1>Linked payments: card options</h1>
+<p class="lede">Today every suggestion shows all its payments with checkboxes, so one card fills the screen. Each option below starts as a one-glance summary. Tap a card to open it, then untick payments to adjust and club. The colour row at the top repaints every mockup, so you can pick a layout and a colour separately.</p>
+
+<div class="swatches" id="sw">
+  <div class="sw on" data-c="#E8B86A"><i style="background:#E8B86A"></i>Amber <small>#E8B86A</small></div>
+  <div class="sw" data-c="#9D8CFF"><i style="background:#9D8CFF"></i>Violet <small>#9D8CFF</small></div>
+  <div class="sw" data-c="#6AB7FF"><i style="background:#6AB7FF"></i>Sky <small>#6AB7FF</small></div>
+  <div class="sw" data-c="#C9C9CF"><i style="background:#C9C9CF"></i>Silver (no new hue) <small>#C9C9CF</small></div>
+  <div class="sw" data-c="#FF6FB5"><i style="background:#FF6FB5"></i>Current pink <small>#FF6FB5</small></div>
+</div>
+
+<h2>1 · Suggestion card (Linked payments screen)</h2>
+<p class="sub">Collapsed by default. The second card in each phone is already open to show the adjust step.</p>
+
+<div class="row">
+
+  <!-- OPTION A -->
+  <div class="opt">
+    <div class="tag">Option A</div>
+    <div class="name">Compact row</div>
+    <div class="why">Reads like a transaction row: name, count, date range, and the net on the right. A thin bar shows how much came in against how much went out. The quietest option.</div>
+    <div class="phone">
+      <div class="card" data-toggle>
+        <div class="a-head">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></div>
+          <div class="a-mid"><div class="who">Aditya Sharma</div><div class="eyebrow" style="margin-top:3px">4 payments · 3–7 Dec</div></div>
+          <div class="a-net"><b class="mono net">+₹2,500</b><span>net</span></div>
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <div class="bar"><i style="flex:3100;background:var(--accent)"></i><i style="flex:600;background:var(--text3)"></i></div>
+        <div class="body">
+          <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">3 Dec</span><span class="mono in">+₹500</span></div>
+          <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">5 Dec</span><span class="mono in">+₹2,000</span></div>
+          <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">5 Dec</span><span class="mono out">−₹600</span></div>
+          <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">7 Dec</span><span class="mono in">+₹600</span></div>
+          <div class="actions"><span class="ghost">Keep separate</span><span class="btn">Club 4</span></div>
+        </div>
+      </div>
+      <div class="card open" data-toggle>
+        <div class="a-head">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></div>
+          <div class="a-mid"><div class="who">Akansha Tyagi</div><div class="eyebrow" style="margin-top:3px">2 payments · 11 Nov</div></div>
+          <div class="a-net"><b class="mono net">+₹586</b><span>net</span></div>
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <div class="bar"><i style="flex:1086;background:var(--accent)"></i><i style="flex:500;background:var(--text3)"></i></div>
+        <div class="body">
+          <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">11 Nov · 10:42</span><span class="mono in">+₹1,086</span></div>
+          <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">11 Nov · 18:05</span><span class="mono out">−₹500</span></div>
+          <div class="actions"><span class="ghost">Keep separate</span><span class="btn">Club 2</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="hint">Tap a card to open or close it.</div>
+  </div>
+
+  <!-- OPTION B -->
+  <div class="opt">
+    <div class="tag">Option B</div>
+    <div class="name">In · Out · Net strip</div>
+    <div class="why">Shows the maths up front in three cells. A timeline under it puts each payment as a dot: received above the line, paid below, sized by amount. Best when you want to see why the net is what it is.</div>
+    <div class="phone">
+      <div class="card" data-toggle>
+        <div class="b-top">
+          <div><div class="eyebrow">Linked? · 4 payments · 3–7 Dec</div><div class="who">Aditya Sharma</div></div>
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <div class="stats">
+          <div><small>In</small><b class="mono in">₹3,100</b></div>
+          <div><small>Out</small><b class="mono out">₹600</b></div>
+          <div><small>Net</small><b class="mono net">+₹2,500</b></div>
+        </div>
+        <div class="dots">
+          <i style="left:4%;top:28%;background:var(--accent);width:7px;height:7px"></i>
+          <i style="left:50%;top:22%;background:var(--accent);width:13px;height:13px"></i>
+          <i style="left:54%;top:76%;background:var(--text3);width:8px;height:8px"></i>
+          <i style="left:96%;top:28%;background:var(--accent);width:8px;height:8px"></i>
+        </div>
+        <div class="body">
+          <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">3 Dec</span><span class="mono in">+₹500</span></div>
+          <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">5 Dec</span><span class="mono in">+₹2,000</span></div>
+          <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">5 Dec</span><span class="mono out">−₹600</span></div>
+          <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">7 Dec</span><span class="mono in">+₹600</span></div>
+          <div class="actions"><span class="ghost">Keep separate</span><span class="btn">Club 4</span></div>
+        </div>
+      </div>
+      <div class="card open" data-toggle>
+        <div class="b-top">
+          <div><div class="eyebrow">Linked? · 2 payments · 11 Nov</div><div class="who">Akansha Tyagi</div></div>
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <div class="stats">
+          <div><small>In</small><b class="mono in">₹1,086</b></div>
+          <div><small>Out</small><b class="mono out">₹0</b></div>
+          <div><small>Net</small><b class="mono net">+₹1,086</b></div>
+        </div>
+        <div class="body">
+          <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">11 Nov · 10:42</span><span class="mono in">+₹1,086</span></div>
+          <div class="p off"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">11 Nov · 18:05</span><span class="mono out">−₹500</span></div>
+          <div class="sumline"><span>1 payment left out</span><span></span></div>
+          <div class="actions"><span class="ghost">Keep separate</span><span class="btn">Club 1</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="hint">Open card shows one payment unticked: the strip updates live.</div>
+  </div>
+
+  <!-- OPTION C -->
+  <div class="opt">
+    <div class="tag">Option C</div>
+    <div class="name">Stacked deck</div>
+    <div class="why">The card looks like a small stack, so it reads as "several payments in one" before you read anything. Payment amounts show as chips. Tapping fans the stack out into the adjust list.</div>
+    <div class="phone">
+      <div class="deck" data-deck>
+        <div class="card">
+          <div class="c-head">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></div>
+            <div class="a-mid"><div class="eyebrow">Linked? · 3–7 Dec</div><div class="who">Aditya Sharma</div></div>
+            <div class="a-net"><b class="mono net">+₹2,500</b><span>net of 4</span></div>
+          </div>
+          <div class="chips"><span class="chip mono in">+500</span><span class="chip mono in">+2,000</span><span class="chip mono">−600</span><span class="chip mono in">+600</span></div>
+          <div class="body">
+            <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">3 Dec</span><span class="mono in">+₹500</span></div>
+            <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">5 Dec</span><span class="mono in">+₹2,000</span></div>
+            <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">5 Dec</span><span class="mono out">−₹600</span></div>
+            <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">7 Dec</span><span class="mono in">+₹600</span></div>
+            <div class="actions"><span class="ghost">Keep separate</span><span class="btn">Club 4</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="deck open" data-deck style="margin-top:10px">
+        <div class="card open">
+          <div class="c-head">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></div>
+            <div class="a-mid"><div class="eyebrow">Linked? · 11 Nov</div><div class="who">Akansha Tyagi</div></div>
+            <div class="a-net"><b class="mono net">+₹586</b><span>net of 2</span></div>
+          </div>
+          <div class="chips"><span class="chip mono in">+1,086</span><span class="chip mono">−500</span></div>
+          <div class="body">
+            <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">11 Nov · 10:42</span><span class="mono in">+₹1,086</span></div>
+            <div class="p"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><span class="d">11 Nov · 18:05</span><span class="mono out">−₹500</span></div>
+            <div class="actions"><span class="ghost">Keep separate</span><span class="btn">Club 2</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="hint">Tap a stack to fan it out.</div>
+  </div>
+</div>
+
+<h2>2 · Home card</h2>
+<p class="sub">Home has 9 suggestions today and shows only the first one in full, with "+8 more". Instead, one summary card lists the top three as single lines and opens the Linked payments screen.</p>
+<div class="row">
+  <div class="opt">
+    <div class="phone">
+      <div class="card">
+        <div class="home-sum">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></div>
+          <div class="a-mid"><div class="eyebrow">Linked payments?</div><b>9 groups to review</b></div>
+          <span class="ghost" style="color:var(--club)">Review</span>
+        </div>
+        <div style="margin-top:12px">
+          <div class="mini"><span>Aditya Sharma <span style="color:var(--text3)">· 4</span></span><span class="mono net">+₹2,500</span></div>
+          <div class="mini"><span>Akansha Tyagi <span style="color:var(--text3)">· 2</span></span><span class="mono net">+₹586</span></div>
+          <div class="mini"><span>Rohit Verma <span style="color:var(--text3)">· 3</span></span><span class="mono net">−₹1,200</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="opt">
+    <div class="tag" style="margin-top:0">After clubbing</div>
+    <div class="why" style="min-height:0">How a clubbed group then looks in Recent and the transaction list. The colour marks it as one combined entry.</div>
+    <div class="phone">
+      <div class="list">
+        <div class="t"><div class="av">H</div><div class="m"><b>Health Plus Pharmacy</b><span>Health · 8 Dec</span></div><span class="mono">−₹148</span></div>
+        <div class="t"><div class="av cl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></div><div class="m"><b>Aditya Sharma<span class="pill">4 clubbed</span></b><span>3–7 Dec</span></div><span class="mono net">+₹2,500</span></div>
+        <div class="t"><div class="av">S</div><div class="m"><b>Swiggy</b><span>Food · 7 Dec</span></div><span class="mono">−₹412</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<h2>3 · Home calendar in the Your habits style</h2>
+<p class="sub">Your habits draws a grid with days of the week as rows (Mon to Sun) and small dots, brighter where you spent more. These three options bring that look to Home, replacing the big month calendar. Tapping any of them still opens the full month calendar.</p>
+<div class="row">
+  <div class="opt">
+    <div class="tag">Option H1</div>
+    <div class="name">This month, weeks as columns</div>
+    <div class="why">Days of the week as rows, the 5 weeks of December as columns. Same dots and labels as Your habits. The peak day sits in a pill below, as on Your habits.</div>
+    <div class="phone"><div class="card"><div class="ch"><b>December</b><span class="mono">₹10,153</span></div><div class="hb" id="h1"></div><div class="peak"><i></i>Peak: Fri 4 Dec · ₹3,240</div></div></div>
+  </div>
+  <div class="opt">
+    <div class="tag">Option H2</div>
+    <div class="name">Last 12 weeks</div>
+    <div class="why">The same grid as Your habits, 12 week columns ending this week, with the month names below. Shows how December compares with October and November at a glance.</div>
+    <div class="phone"><div class="card"><div class="ch"><b>Last 12 weeks</b><span class="mono">₹10,153 in Dec</span></div><div class="hb" id="h2"></div><div class="peak"><i></i>Busiest week: 2–8 Nov · ₹9,870</div></div></div>
+  </div>
+  <div class="opt">
+    <div class="tag">Option H3</div>
+    <div class="name">This week strip</div>
+    <div class="why">One row, Monday to Sunday of this week, with the amount under each dot. The smallest card. The month total stays in the header.</div>
+    <div class="phone"><div class="card"><div class="ch"><b>This week</b><span class="mono">₹2,410 · Dec ₹10,153</span></div><div class="wk" id="h3"></div></div></div>
+  </div>
+</div>
+
+<script>
+  const root = document.documentElement;
+  function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; }
+  document.querySelectorAll('.sw').forEach(s => s.addEventListener('click', () => {
+    document.querySelectorAll('.sw').forEach(x => x.classList.remove('on'));
+    s.classList.add('on');
+    const c = s.dataset.c;
+    root.style.setProperty('--club', c);
+    root.style.setProperty('--clubSoft', hexA(c, .14));
+    root.style.setProperty('--clubLine', hexA(c, .35));
+  }));
+  document.querySelectorAll('[data-toggle]').forEach(c => c.addEventListener('click', e => {
+    if (e.target.closest('.body')) return; c.classList.toggle('open');
+  }));
+  document.querySelectorAll('[data-deck]').forEach(d => d.addEventListener('click', e => {
+    if (e.target.closest('.body')) return; d.classList.toggle('open'); d.querySelector('.card').classList.toggle('open');
+  }));
+  document.querySelectorAll('.p').forEach(p => p.addEventListener('click', () => p.classList.toggle('off')));
+
+  // H1: December 2026 starts on Tuesday; today is Wed 9 Dec.
+  (function(){
+    const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const lv={1:0,2:2,3:2,4:4,5:2,6:2,7:1,8:2,9:'t'};
+    const g=document.getElementById('h1'); g.style.gridTemplateColumns='40px repeat(5,1fr)';
+    for(let r=0;r<7;r++){ g.insertAdjacentHTML('beforeend',`<span class="l">${days[r]}</span>`);
+      for(let c=0;c<5;c++){ const d=c*7+r; let cls='hd';
+        if(d<1||d>31) cls+=' none'; else if(lv[d]==='t') cls+=' today'; else if(d>9) cls+=' fut'; else if(lv[d]) cls+=' l'+lv[d];
+        g.insertAdjacentHTML('beforeend',`<span class="${cls}"></span>`);} }
+    g.insertAdjacentHTML('beforeend','<span></span>'+['1','7','14','21','28'].map(x=>`<span class="x">${x}</span>`).join(''));
+  })();
+  (function(){
+    const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const g=document.getElementById('h2'); g.style.gridTemplateColumns='34px repeat(12,1fr)'; g.style.gap='6px 4px';
+    let seed=7; const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
+    for(let r=0;r<7;r++){ g.insertAdjacentHTML('beforeend',`<span class="l">${days[r]}</span>`);
+      for(let c=0;c<12;c++){ let cls='hd'; const v=rnd();
+        if(c===11&&r>2) cls+=' fut'; else if(c===11&&r===2) cls+=' today';
+        else cls+= v>.93?' l4':v>.7?' l3':v>.45?' l2':v>.25?' l1':'';
+        g.insertAdjacentHTML('beforeend',`<span class="${cls}" style="width:16px;height:16px"></span>`);} }
+    g.insertAdjacentHTML('beforeend','<span></span><span class="x" style="grid-column:span 4">Oct</span><span class="x" style="grid-column:span 4">Nov</span><span class="x" style="grid-column:span 4">Dec</span>');
+  })();
+  (function(){
+    const d=[['M','7','l2','₹640'],['T','8','l3','₹1,120'],['W','9','today','₹650'],['T','10','fut','–'],['F','11','fut','–'],['S','12','fut','–'],['S','13','fut','–']];
+    document.getElementById('h3').innerHTML=d.map(([w,n,c,a])=>`<div><small>${w}</small><span class="hd ${c}" style="display:block"></span><small>${n}</small><em>${a}</em></div>`).join('');
+  })();
+</script>
+</body>
+</html>

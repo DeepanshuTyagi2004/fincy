@@ -5,7 +5,7 @@ import 'package:drift/drift.dart'
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/store/database.dart'
-    show TransactionsCompanion;
+    show ScanIntentsCompanion, TransactionsCompanion;
 import 'package:test/test.dart';
 
 import 'support.dart';
@@ -177,7 +177,7 @@ void main() {
 
   group('subscriptions', () {
     test(
-      'a paid-up monthly subscription fires with its last payments',
+      'a paid-up monthly subscription fires with every payment as evidence',
       () async {
         for (final d in [5, 35, 65, 95]) {
           await add(engine, d, 499, 'Netflix');
@@ -185,8 +185,75 @@ void main() {
         final tip = (await tipsOf(TipKind.subscription)).single;
         expect(tip.id, 'subscription:netflix');
         expect(tip.monthlySaving.value, 49900);
-        expect(tip.evidenceTxnIds, hasLength(3));
+        expect(tip.evidenceTxnIds, hasLength(4));
         expect(tip.facts['months'], 4);
+      },
+    );
+
+    test('the evidence is the payments "seen in N months" counts', () async {
+      for (final d in [5, 35, 65, 95]) {
+        await add(engine, d, 499, 'Netflix');
+      }
+      // A one-off at another amount is not counted.
+      final odd = await add(engine, 20, 999, 'Netflix');
+      final tip = (await tipsOf(TipKind.subscription)).single;
+      expect(tip.facts['months'], 4);
+      expect(tip.evidenceTxnIds, hasLength(4));
+      expect(tip.evidenceTxnIds, isNot(contains(odd)));
+    });
+
+    test('a subscription named only by a scan is a tip with its own '
+        'payments as evidence', () async {
+      final days = [5, 35, 65, 95];
+      final ids = [
+        for (final d in days)
+          await engine.database
+              .into(engine.database.transactions)
+              .insert(
+                TransactionsCompanion.insert(
+                  amountPaise: 49900,
+                  direction: 'debit',
+                  ledgerClass: 'spend',
+                  occurredAt: now.subtract(Duration(days: d)),
+                  bank: 'HDFC',
+                  method: 'upi',
+                ),
+              ),
+      ];
+      for (final id in ids) {
+        await engine.setCategory(id, 'subscriptions');
+      }
+      // Classified first: a rescan drops a scan match with no UPI id.
+      await engine.reclassify();
+      for (final (i, id) in ids.indexed) {
+        await engine.database
+            .into(engine.database.scanIntents)
+            .insert(
+              ScanIntentsCompanion.insert(
+                pa: 'ott@okbank',
+                pn: const Value('Ott Plus'),
+                scannedAt: now.subtract(Duration(days: days[i])),
+                matchedTxnId: Value(id),
+              ),
+            );
+      }
+      final tip = (await engine.savingsTips(now)).tips.single;
+      expect(tip.kind, TipKind.subscription);
+      expect(tip.id, 'subscription:ott@okbank');
+      expect(tip.evidenceTxnIds, unorderedEquals(ids));
+    });
+
+    test(
+      'a recurring payee whose payments are all excluded is no tip',
+      () async {
+        final ids = <int>[
+          for (final d in [5, 35, 65, 95]) await add(engine, d, 499, 'Netflix'),
+        ];
+        await read();
+        for (final id in ids) {
+          await engine.setExcluded(id, excluded: true);
+        }
+        expect(await tipsOf(TipKind.subscription), isEmpty);
       },
     );
 
@@ -456,6 +523,25 @@ void main() {
       expect(tip.evidenceTxnIds, hasLength(3));
     });
 
+    test('the first week is 7 IST days from the credit day', () async {
+      // Credits at 23:00 IST. A payment that morning counts (the day is the
+      // credit day); one at 00:00 IST on the 7th day after is 1 hour
+      // short of 7 x 24 hours later, but already in the second week.
+      for (final d in [95, 65, 35]) {
+        await add(engine, d, 50000, 'ACME Corp', credit: true, istHour: 23);
+        await add(engine, d, 5000, 'Chaayos', istHour: 8);
+        await add(engine, d - 7, 5000, 'Chaayos', istHour: 0);
+        for (final later in [10, 17, 24]) {
+          await add(engine, d - later, 500, 'Chaayos');
+        }
+      }
+      final cycles = await engine.salaryCycles(nowUtc: now);
+      expect(cycles.first.weekSpend.first.value, 500000);
+      final tip = (await tipsOf(TipKind.afterSalaryWeek)).single;
+      expect(tip.facts['firstWeekPaise'], 500000);
+      expect(tip.evidenceTxnIds, hasLength(3));
+    });
+
     test('an even month after salary has no tip', () async {
       await payDays(firstWeek: 500, laterWeek: 500);
       expect(await tipsOf(TipKind.afterSalaryWeek), isEmpty);
@@ -519,10 +605,10 @@ void main() {
       expect(savings, [...savings]..sort((a, b) => b.compareTo(a)));
       expect(report.totalMonthly.value, savings.reduce((a, b) => a + b));
       // Income 100000, spend 60000 + 499 (Netflix on 3 Nov) in November.
-      expect(report.savingsRate, 39);
+      expect(report.savingsRate, 40);
       expect(
         report.couldReach,
-        (3950100 + report.totalMonthly.value) * 100 ~/ 10000000,
+        ((3950100 + report.totalMonthly.value) * 100 / 10000000).round(),
       );
     });
 

@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/premium/recurring_page.dart';
+import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/premium/trends_data.dart';
+import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/widgets/locked_card.dart';
@@ -13,6 +15,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../support/premium_support.dart';
 import '../../support/pump_fincy.dart' show smallPhone;
@@ -31,14 +34,29 @@ List<MonthTotals> _months({int lastSpend = 400000, int lastIncome = 900000}) =>
         ),
     ];
 
-RecurringPayment _rec(String payee, int rupees, DateTime next) =>
-    RecurringPayment(
-      payee: payee,
-      amount: Paise(rupees * 100),
-      lastSeen: next.subtract(const Duration(days: 30)),
-      nextExpected: next,
-      months: 3,
-    );
+RecurringPayment _rec(
+  String payee,
+  int rupees,
+  DateTime next, {
+  String? merchantId,
+  String? merchantName,
+}) => RecurringPayment(
+  payee: payee,
+  name: payee,
+  txnIds: const [],
+  key: spendGroupKey(merchantId: merchantId, counterparty: payee),
+  merchantId: merchantId,
+  merchantName: merchantName,
+  merchantColor: merchantId == null ? null : 0xFFFC8019,
+  amount: Paise(rupees * 100),
+  lastSeen: next.subtract(const Duration(days: 30)),
+  nextExpected: next,
+  months: 3,
+);
+
+/// The route the app is showing now.
+String _where(WidgetTester tester) =>
+    GoRouterState.of(tester.element(find.byType(Scaffold).last)).uri.toString();
 
 Future<void> _open(
   WidgetTester tester,
@@ -293,6 +311,53 @@ void main() {
       expect(find.text('Netflix'), findsWidgets);
       expect(find.text('Next 15 Dec 2026'), findsOneWidget);
       expect(find.text('−₹1,500'), findsOneWidget);
+    });
+
+    shellTest('a row shows the merchant name and logo tile', (tester) async {
+      final swiggy = _rec(
+        'SWIGGY LIMITED',
+        299,
+        DateTime.utc(2026, 12, 15, 6),
+        merchantId: 'swiggy',
+        merchantName: 'Swiggy',
+      );
+      await _open(
+        tester,
+        '/recurring',
+        extra: [
+          recurringProvider.overrideWith((ref) async => [swiggy]),
+        ],
+      );
+      expect(find.text('Swiggy'), findsWidgets);
+      expect(find.text('SWIGGY LIMITED'), findsNothing);
+      expect(find.byType(TxnTile), findsOneWidget);
+    });
+
+    shellTest('a row opens that payee\'s payments, as the list keys them', (
+      tester,
+    ) async {
+      final swiggy = _rec(
+        'SWIGGY LIMITED',
+        299,
+        DateTime.utc(2026, 12, 15, 6),
+        merchantId: 'swiggy',
+        merchantName: 'Swiggy',
+      );
+      await _open(
+        tester,
+        '/recurring',
+        extra: [
+          recurringProvider.overrideWith((ref) async => [swiggy, ...items]),
+        ],
+      );
+      await tester.tap(find.byKey(ValueKey('recurring-${items.first.key}')));
+      await tester.pumpAndSettle();
+      expect(_where(tester), Routes.transactionsFiltered(payee: 'Netflix', spentOnly: true));
+      GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('recurring-${swiggy.key}')));
+      await tester.pumpAndSettle();
+      expect(_where(tester), Routes.transactionsFiltered(merchantId: 'swiggy', spentOnly: true));
     });
 
     shellTest('Premium: singular count', (tester) async {

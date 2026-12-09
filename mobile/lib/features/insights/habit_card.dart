@@ -1,0 +1,72 @@
+import 'package:fincy_engine/fincy_engine.dart';
+
+import '../../app/format.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../transaction/pattern_label.dart';
+import 'insights_providers.dart';
+
+/// One habit card (#120): a dot-digit [figure], and a sentence that says what
+/// it counts. The same list feeds "Your patterns", View all and Your habits.
+final class HabitCard {
+  const HabitCard({
+    required this.key,
+    required this.figure,
+    required this.facts,
+    this.isAmount = false,
+  });
+
+  /// A habit pattern: its own figure and facts.
+  factory HabitCard.pattern(PatternCandidate c) => HabitCard(
+    key: 'pattern-${c.id}',
+    figure: patternFigure(c),
+    facts: (l10n, _) => patternFacts(l10n, c),
+  );
+
+  /// Stable key, so a card keeps its state as the list changes.
+  final String key;
+
+  /// What the dots draw: digits, comma, full stop or percent only.
+  final String figure;
+
+  /// The sentence under the figure, for this locale.
+  final String Function(AppLocalizations l10n, String locale) facts;
+
+  /// True for a rupee figure, which hides while amounts are hidden.
+  final bool isAmount;
+}
+
+/// The habit patterns, then the facts Your habits worked out, each only when
+/// there is something to say.
+List<HabitCard> habitCardsOf(
+  List<PatternCandidate> patterns,
+  HabitsData? data,
+) {
+  final day = data?.biggestDay;
+  final median = data?.medianPayment;
+  final people = data?.peoplePercent;
+  return [
+    for (final c in patterns)
+      if (c.status == PatternStatus.insight) HabitCard.pattern(c),
+    if (day != null)
+      HabitCard(
+        key: 'habit-biggest-day',
+        figure: '${day.percent}%',
+        facts: (l10n, locale) => l10n.habitFactsBiggestDay(
+          weekdayName(day.weekday, locale, full: true),
+        ),
+      ),
+    if (median != null)
+      HabitCard(
+        key: 'habit-median',
+        figure: formatRupees(median).replaceFirst('₹', ''),
+        facts: (l10n, _) => l10n.habitFactsMedian,
+        isAmount: true,
+      ),
+    if (people != null)
+      HabitCard(
+        key: 'habit-people',
+        figure: '$people%',
+        facts: (l10n, _) => l10n.habitFactsPeople,
+      ),
+  ];
+}

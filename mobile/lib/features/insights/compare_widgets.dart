@@ -33,9 +33,13 @@ class CompareBody extends StatelessWidget {
     required this.nowLabel,
     required this.thenLabel,
     required this.onCategory,
+    this.filters,
   });
 
   final CompareResult result;
+
+  /// The filters the figures were computed with; every tap carries them.
+  final InsightFilters? filters;
   final String nowLabel;
   final String thenLabel;
   final ValueChanged<String> onCategory;
@@ -65,9 +69,15 @@ class CompareBody extends StatelessWidget {
           nowLabel: nowLabel,
           thenLabel: thenLabel,
           range: result.a,
+          filters: filters,
         ),
         const SizedBox(height: Space.s16),
-        _DayCard(now: c.a.byDay, then: c.b.byDay, start: result.a.fromUtc),
+        _DayCard(
+          now: c.a.byDay,
+          then: c.b.byDay,
+          start: result.a.fromUtc,
+          filters: filters,
+        ),
         const SizedBox(height: Space.s24),
         _Categories(comparison: c, onCategory: onCategory),
       ],
@@ -82,9 +92,11 @@ class _RingCard extends StatelessWidget {
     required this.nowLabel,
     required this.thenLabel,
     required this.range,
+    required this.filters,
   });
 
   final PeriodRange range;
+  final InsightFilters? filters;
   final Paise now;
   final Paise then;
   final String nowLabel;
@@ -115,7 +127,8 @@ class _RingCard extends StatelessWidget {
           ChartTap(
             label: _spoken(l10n, percent),
             hint: l10n.chartOpensPayments,
-            onTap: (_, _) => context.push(periodListRoute(range)),
+            onTap: (_, _) =>
+                context.push(periodListRoute(range, insight: filters)),
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -260,13 +273,22 @@ class _Legend extends StatelessWidget {
 }
 
 class _DayCard extends StatelessWidget {
-  const _DayCard({required this.now, required this.then, required this.start});
+  const _DayCard({
+    required this.now,
+    required this.then,
+    required this.start,
+    required this.filters,
+  });
 
   final List<Paise> now;
   final List<Paise> then;
 
   /// The first instant of the first day of [now]; day `i` opens the calendar.
   final DateTime start;
+
+  /// With a filter on, a day opens that day's filtered payments, not the
+  /// unfiltered calendar.
+  final InsightFilters? filters;
 
   @override
   Widget build(BuildContext context) {
@@ -285,7 +307,15 @@ class _DayCard extends StatelessWidget {
     void openDay(int i) {
       final first = istNow(start);
       final day = DateTime.utc(first.year, first.month, first.day + i);
-      context.push(Routes.calendarOf(day.year, day.month, day: day.day));
+      final f = filters;
+      context.push(
+        f == null
+            ? Routes.calendarOf(day.year, day.month, day: day.day)
+            : periodListRoute((
+                fromUtc: istDayStartUtc(day.year, day.month, day.day),
+                toUtc: istDayStartUtc(day.year, day.month, day.day + 1),
+              ), insight: f),
+      );
     }
 
     return FincyCard(

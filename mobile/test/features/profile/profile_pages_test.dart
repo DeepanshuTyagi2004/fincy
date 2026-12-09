@@ -37,10 +37,10 @@ void main() {
               id: 1,
               paise: 100000,
               direction: Direction.credit,
-              at: DateTime.utc(2026, 12, 1),
+              at: DateTime.utc(2026, 11, 1),
             ),
             for (var i = 0; i < 5; i++)
-              entry(id: 2 + i, paise: 10000, at: DateTime.utc(2026, 12, 2 + i)),
+              entry(id: 2 + i, paise: 10000, at: DateTime.utc(2026, 11, 2 + i)),
           ]),
           entitlementProvider.overrideWithValue(
             const Entitlement(premium: true),
@@ -103,7 +103,16 @@ void main() {
     shellTest('rows open their pages and edit opens the form', (tester) async {
       final rig = await _rig();
       final engine = await openEngine(tester);
-      await rig.pump(tester, engine, overrides: [ledgerOf(const [])]);
+      await rig.pump(
+        tester,
+        engine,
+        overrides: [
+          ledgerOf(const []),
+          entitlementProvider.overrideWithValue(
+            const Entitlement(premium: true),
+          ),
+        ],
+      );
       await tester.tap(find.byTooltip('Edit profile'));
       await tester.pumpAndSettle();
       expect(find.text('Orb colour'), findsOneWidget);

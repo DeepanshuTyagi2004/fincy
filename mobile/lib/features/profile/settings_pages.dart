@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/auth/entitlement.dart';
+import '../../app/gmail/gmail_state.dart';
 import '../../app/import_controller.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/notification_ingest.dart';
@@ -201,19 +202,32 @@ class SettingsPage extends ConsumerWidget {
               l10n.settingsCategories,
               SettingsSections.categories,
             ),
-            nav(
-              Icons.receipt_long_outlined,
-              l10n.settingsImport,
-              SettingsSections.statementImport,
-            ),
+            // Android only: iPhone has no SMS inbox to read again.
+            if (ref.watch(platformProvider) == TargetPlatform.android)
+              nav(
+                Icons.receipt_long_outlined,
+                l10n.settingsImport,
+                SettingsSections.statementImport,
+              ),
             nav(Icons.ios_share, l10n.settingsExport, SettingsSections.export),
-            nav(Icons.mail_outline, l10n.settingsEmail, SettingsSections.email),
+            navRow(
+              context,
+              icon: Icons.mail_outline,
+              title: l10n.settingsEmail,
+              // No state while the store is still being read.
+              subtitle: switch (ref.watch(gmailStateProvider)) {
+                GmailLoading() => null,
+                NotLinked() => l10n.settingsEmailNotLinked,
+                _ => l10n.settingsEmailLinked,
+              },
+              route: Routes.settingsOf(SettingsSections.email),
+            ),
             // Android only: iPhone has no notification listener.
             if (ref.watch(platformProvider) == TargetPlatform.android)
               navRow(
                 context,
                 icon: Icons.notifications_active_outlined,
-                title: l10n.settingsPaymentNotifications,
+                title: l10n.notifAccessTitle,
                 subtitle: switch (ref.watch(notificationAccessProvider)) {
                   true => l10n.settingsPaymentNotificationsOn,
                   false => l10n.settingsPaymentNotificationsOff,

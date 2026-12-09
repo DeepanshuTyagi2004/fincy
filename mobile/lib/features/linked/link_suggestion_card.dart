@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
@@ -125,6 +126,28 @@ class LinkRail extends StatelessWidget {
   );
 }
 
+/// "Net ₹1,400 received", "Net ₹100 paid" or "Settled ₹0".
+String linkNetReadout(AppLocalizations l10n, Paise net, Direction direction) {
+  final amount = formatRupees(net);
+  return switch (direction) {
+    Direction.credit => l10n.linkedNetReceived(amount),
+    Direction.debit => l10n.linkedNetPaid(amount),
+    Direction.unknown => l10n.linkedNetSettled(amount),
+  };
+}
+
+/// The dates [members] span, in IST: `11 Nov`, `3–7 Dec` or `28 Nov – 2 Dec`.
+String linkDateRange(BuildContext context, List<LedgerEntry> members) {
+  final locale = Localizations.localeOf(context).languageCode;
+  final from = istNow(members.first.occurredAt);
+  final to = istNow(members.last.occurredAt);
+  String day(DateTime d) => '${d.day} ${monthShort(d.month, locale)}';
+  if (from.year == to.year && from.month == to.month) {
+    return from.day == to.day ? day(from) : '${from.day}–${day(to)}';
+  }
+  return '${day(from)} – ${day(to)}';
+}
+
 /// "Net ₹1,400 received", "Net ₹100 paid" or "Settled ₹0", in the linked
 /// colour, under a hairline.
 class LinkedNetReadout extends StatelessWidget {
@@ -140,7 +163,6 @@ class LinkedNetReadout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final amount = formatRupees(net);
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: context.fincyColors.line)),
@@ -148,11 +170,7 @@ class LinkedNetReadout extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.only(top: Space.s12),
         child: Text(
-          switch (direction) {
-            Direction.credit => l10n.linkedNetReceived(amount),
-            Direction.debit => l10n.linkedNetPaid(amount),
-            Direction.unknown => l10n.linkedNetSettled(amount),
-          },
+          linkNetReadout(l10n, net, direction),
           style: Theme.of(context).textTheme.titleMedium!.copyWith(
             color: context.fincyColors.txn.linked,
             fontWeight: FontWeight.w600,
@@ -482,35 +500,327 @@ class LinkedNetAmount extends StatelessWidget {
   );
 }
 
-/// The newest suggestion as a [LinkSuggestionCard] wired to the engine, with
-/// "+N more" opening the list; nothing at all while there is none (#105).
+/// A suggestion as a collapsed stack of cards (#116): the link tile, "Linked?
+/// · dates", the person, the net with "net of N", one chip per payment and a
+/// chevron, with two thinner card edges peeking below. The whole card opens
+/// the group's page.
+class LinkDeckCard extends StatelessWidget {
+  const LinkDeckCard({super.key, required this.suggestion});
+
+  final LinkSuggestion suggestion;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final s = suggestion;
+    return _LinkTap(
+      suggestion: s,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PatternSurface(
+            radius: PatternTokens.radius,
+            child: Padding(
+              padding: const EdgeInsets.all(Space.s16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      PatternIconTile(
+                        icon: Icons.link_rounded,
+                        color: colors.txn.linked,
+                      ),
+                      const SizedBox(width: Space.s12),
+                      Expanded(
+                        flex: PatternTokens.deckNameFlex,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n
+                                  .linkedDeckEyebrow(
+                                    linkDateRange(context, s.members),
+                                  )
+                                  .toUpperCase(),
+                              maxLines: PatternTokens.deckEyebrowLines,
+                              overflow: TextOverflow.ellipsis,
+                              style: patternTagStyle(context),
+                            ),
+                            Text(
+                              s.counterparty,
+                              maxLines: Sizes.payeeMaxLines,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.titleMedium!.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: Space.s8),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            LinkedNetAmount(
+                              net: s.net,
+                              direction: s.netDirection,
+                            ),
+                            Text(
+                              l10n.linkedDeckNetOf(s.members.length),
+                              style: text.labelSmall!.copyWith(
+                                color: colors.text3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right_rounded, color: colors.text3),
+                    ],
+                  ),
+                  const SizedBox(height: Space.s12),
+                  Wrap(
+                    spacing: Space.s8,
+                    runSpacing: Space.s8,
+                    children: [
+                      for (final m in s.members) _PaymentChip(entry: m),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const _DeckEdge(inset: Space.s8),
+          const _DeckEdge(inset: Space.s16),
+        ],
+      ),
+    );
+  }
+}
+
+/// One tap target around a deck card: a button for a screen reader, labelled
+/// with the person and the net, that opens the group's page.
+class _LinkTap extends StatelessWidget {
+  const _LinkTap({required this.suggestion, required this.child});
+
+  final LinkSuggestion suggestion;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final s = suggestion;
+    void open() => context.push(Routes.linkedGroupOf(s.id));
+    return Semantics(
+      button: true,
+      excludeSemantics: true,
+      label: AmountMask.of(context)
+          ? l10n.linkedDeckSemanticsMasked(s.counterparty, s.members.length)
+          : l10n.linkedDeckSemantics(
+              s.counterparty,
+              s.members.length,
+              linkNetReadout(l10n, s.net, s.netDirection),
+            ),
+      onTap: open,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: open,
+        child: child,
+      ),
+    );
+  }
+}
+
+/// One payment of a deck card: received in teal with a plus, paid in plain
+/// text with a minus.
+class _PaymentChip extends StatelessWidget {
+  const _PaymentChip({required this.entry});
+
+  final LedgerEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final received = entry.direction == Direction.credit;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.all(color: colors.line),
+        borderRadius: BorderRadius.circular(Radii.pill),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s8,
+          vertical: Space.s4,
+        ),
+        child: Text(
+          formatRupees(
+            entry.amount,
+            sign: received ? AmountSign.income : AmountSign.spend,
+          ),
+          style: Theme.of(context).textTheme.labelMedium!.copyWith(
+            color: received ? colors.txn.received : colors.text2,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A thin card edge under a deck card, narrower by [inset] each side.
+class _DeckEdge extends StatelessWidget {
+  const _DeckEdge({required this.inset});
+
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final line = BorderSide(color: colors.line);
+    const bottom = Radius.circular(Radii.small);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: inset),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.litCard.bottom,
+          border: Border(left: line, right: line, bottom: line),
+          borderRadius: const BorderRadius.only(
+            bottomLeft: bottom,
+            bottomRight: bottom,
+          ),
+        ),
+        child: const SizedBox(height: PatternTokens.deckEdgeHeight),
+      ),
+    );
+  }
+}
+
+/// "Linked payments?" with "See all N", then a sideways-swiping row of small
+/// deck cards, one per suggestion (#118); nothing at all while there is none.
 class LinkSuggestionSection extends ConsumerWidget {
   const LinkSuggestionSection({super.key, this.padding = EdgeInsets.zero});
 
-  /// Space around the card, only while it shows.
+  /// Space around the section, only while it shows.
   final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final all = ref.watch(linkSuggestionsProvider).value;
     if (all == null || all.isEmpty) return const SizedBox.shrink();
-    final s = all.first;
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
     return Padding(
       padding: padding,
       // Full width inside the left-aligned columns of Home and Insights.
       child: SizedBox(
         width: double.infinity,
-        child: LinkSuggestionCard(
-          suggestion: s,
-          moreCount: all.length - 1,
-          onMore: () => context.push(Routes.linked),
-          onClub: (ids) => answerLink(
-            context,
-            ref,
-            (e) => e.clubGroup(s.id, memberTxnIds: ids),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.linkedSectionTitle,
+                      style: text.titleSmall!.copyWith(color: colors.text2),
+                    ),
+                  ),
+                ),
+                PatternTapTarget(
+                  key: const ValueKey('link-see-all'),
+                  label: l10n.linkedSeeAll(all.length),
+                  onTap: () => context.push(Routes.linked),
+                  child: Text(
+                    l10n.linkedSeeAll(all.length),
+                    style: text.labelLarge!.copyWith(
+                      color: colors.accent,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            // Cards grow with the text: the row is as tall as the tallest.
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final s in all) ...[
+                      _MiniDeckCard(key: ValueKey('link-mini-${s.id}'), s: s),
+                      const SizedBox(width: Space.s12),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A small deck card of the Home row: dates and count, the person, the net.
+class _MiniDeckCard extends StatelessWidget {
+  const _MiniDeckCard({super.key, required this.s});
+
+  final LinkSuggestion s;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    return _LinkTap(
+      suggestion: s,
+      child: SizedBox(
+        width: PatternTokens.miniDeckWidth,
+        child: PatternSurface(
+          radius: Radii.card,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.s12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n
+                      .linkedMiniEyebrow(
+                        linkDateRange(context, s.members),
+                        s.members.length,
+                      )
+                      .toUpperCase(),
+                  maxLines: PatternTokens.deckEyebrowLines,
+                  overflow: TextOverflow.ellipsis,
+                  style: patternTagStyle(context),
+                ),
+                Text(
+                  s.counterparty,
+                  maxLines: Sizes.payeeMaxLines,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleSmall!.copyWith(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: Space.s8),
+                LinkedNetAmount(
+                  net: s.net,
+                  direction: s.netDirection,
+                  alignment: AlignmentDirectional.centerStart,
+                ),
+                Text(
+                  l10n.linkedNetCaption,
+                  style: text.labelSmall!.copyWith(
+                    color: context.fincyColors.text3,
+                  ),
+                ),
+              ],
+            ),
           ),
-          onKeepSeparate: () =>
-              answerLink(context, ref, (e) => e.keepSeparate(s.id)),
         ),
       ),
     );

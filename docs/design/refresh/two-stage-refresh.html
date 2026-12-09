@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fincy · Two-stage pull to refresh</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#08080A; --surface:#151517; --surface2:#1E1E21; --surface3:#2A2A2E;
+    --line:rgba(255,255,255,.07); --edge:rgba(255,255,255,.09);
+    --text:#F4F4F5; --text2:#A1A1AA; --text3:#86868F;
+    --accent:#5CC8B2; --accentSoft:rgba(92,200,178,.14);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#000; color:var(--text); font-family:Geist,system-ui,sans-serif; padding:32px 24px 80px; user-select:none; }
+  h1 { font-size:22px; font-weight:600; }
+  .lede { color:var(--text2); font-size:14px; margin:6px 0 24px; max-width:920px; line-height:1.5; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  .opt { width:340px; }
+  .tag { font-size:12px; color:var(--text3); text-transform:uppercase; letter-spacing:1.4px; margin-bottom:6px; }
+  .name { font-size:16px; font-weight:600; margin-bottom:4px; }
+  .why { font-size:13px; color:var(--text2); line-height:1.45; margin-bottom:12px; min-height:74px; }
+  .hint2 { color:var(--text3); font-size:11px; text-align:center; margin-top:8px; }
+
+  /* phone */
+  .phone { position:relative; height:640px; background:var(--bg); border-radius:32px; border:1px solid #1b1b1e; overflow:hidden; cursor:grab; touch-action:none; }
+  .phone:active { cursor:grabbing; }
+  .status { height:30px; display:flex; justify-content:space-between; padding:8px 22px 0; font-size:12px; color:var(--text2); position:relative; z-index:3; background:var(--bg); }
+  .glow { position:absolute; top:30px; left:0; right:0; height:2px; z-index:4; opacity:0; background:linear-gradient(90deg,transparent,var(--accent),transparent); background-size:50% 100%; background-repeat:no-repeat; animation:sweep 1.4s linear infinite; }
+  .glow.on { opacity:1; }
+  @keyframes sweep { from { background-position:-50% 0 } to { background-position:150% 0 } }
+  .zone { position:absolute; top:30px; left:0; right:0; height:220px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; z-index:1; pointer-events:none; }
+  .content { position:absolute; top:30px; left:0; right:0; bottom:0; padding:12px 14px; z-index:2; background:var(--bg); will-change:transform; }
+  .content.snap { transition:transform .35s cubic-bezier(.2,.9,.3,1); }
+
+  /* fake home */
+  .hdr { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .orb { width:36px; height:36px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#c9b6ff,#6b4bd6 60%,#2a1f55); }
+  .hdr small { display:block; font-size:11px; color:var(--text3); } .hdr b { font-size:15px; }
+  .hero { border-radius:22px; padding:20px; text-align:center; background:linear-gradient(180deg,#16201e,#0c0e0e); border:1px solid rgba(92,200,178,.25); }
+  .hero small { font-size:12px; color:var(--text2); }
+  .hero .amt { font-size:34px; font-weight:600; margin:6px 0; letter-spacing:-.5px; font-family:'Geist Mono',monospace; }
+  .hero .pill { display:inline-block; font-size:11.5px; padding:6px 12px; border-radius:999px; background:#0b0b0d; border:1px solid var(--line); color:var(--text2); }
+  .card { margin-top:12px; border-radius:20px; padding:14px; background:linear-gradient(180deg,#121215,#0C0C0E); border:1px solid var(--edge); }
+  .card b { font-size:14px; } .card .ln { height:10px; border-radius:5px; background:var(--surface2); margin-top:10px; }
+  .card .ln.s { width:60%; }
+  .snack { position:absolute; left:14px; right:14px; bottom:18px; z-index:6; background:var(--surface3); color:var(--text); font-size:12.5px; line-height:1.4; border-radius:14px; padding:11px 14px; transform:translateY(120%); opacity:0; transition:all .3s; }
+  .snack.on { transform:none; opacity:1; }
+
+  /* indicator shared */
+  .hintText { margin-top:10px; font-size:12px; color:var(--text2); text-align:center; transition:color .15s; white-space:nowrap; }
+  .hintText.hard { color:var(--accent); font-weight:600; }
+
+  /* A: classic spinner + second ring */
+  .a-ind { margin-top:14px; width:40px; height:40px; border-radius:50%; background:var(--surface2); display:grid; place-items:center; box-shadow:0 4px 14px rgba(0,0,0,.5); position:relative; }
+  .a-ind svg { width:40px; height:40px; position:absolute; inset:0; }
+  .a-ind .ico { width:18px; height:18px; color:var(--accent); position:relative; transition:transform .2s; }
+  .a-ind.hard { box-shadow:0 0 18px rgba(92,200,178,.55); }
+  .spin { animation:rot .9s linear infinite; }
+  @keyframes rot { to { transform:rotate(360deg) } }
+
+  /* B: dot row */
+  .b-ind { margin-top:18px; display:flex; gap:7px; }
+  .b-ind i { width:9px; height:9px; border-radius:50%; background:#202023; transition:background .08s, box-shadow .08s; }
+  .b-ind i.on { background:#2f7d6c; }
+  .b-ind i.hard { background:var(--accent); box-shadow:0 0 8px rgba(92,200,178,.7); }
+  .b-ind.load i { animation:pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { background:#202023; box-shadow:none } 50% { background:var(--accent); box-shadow:0 0 8px rgba(92,200,178,.7) } }
+
+  /* C: two-notch track */
+  .c-ind { margin-top:16px; width:220px; position:relative; height:46px; }
+  .c-track { position:absolute; top:10px; left:0; right:0; height:4px; border-radius:2px; background:#202023; }
+  .c-fill { position:absolute; top:10px; left:0; height:4px; border-radius:2px; background:var(--accent); width:0; }
+  .c-notch { position:absolute; top:4px; width:16px; height:16px; border-radius:50%; background:var(--surface2); border:2px solid #2a2a2e; transform:translateX(-50%); transition:all .12s; }
+  .c-notch.on { border-color:var(--accent); background:var(--accentSoft); }
+  .c-notch.hard { background:var(--accent); box-shadow:0 0 10px rgba(92,200,178,.7); }
+  .c-lab { position:absolute; top:26px; font-size:10.5px; color:var(--text3); transform:translateX(-50%); white-space:nowrap; }
+  .c-lab.on { color:var(--text); }
+  .c-ind.load .c-fill { animation:loadbar 1.1s ease-in-out infinite; }
+  @keyframes loadbar { 0% { left:0; width:0 } 50% { left:20%; width:60% } 100% { left:100%; width:0 } }
+
+  .legend { margin-top:26px; color:var(--text2); font-size:13px; line-height:1.6; max-width:920px; }
+  .legend b { color:var(--text); }
+  .rm { margin-top:10px; display:flex; gap:10px; align-items:center; color:var(--text2); font-size:13px; }
+</style>
+</head>
+<body>
+<h1>Two-stage pull to refresh</h1>
+<p class="lede">Drag any phone down with the mouse (or your finger on a touch screen) and let go. A short pull checks only new messages. Keep pulling past the second point to re-read every SMS, email and notification again; the hint changes and, on the phone, you'd feel a light tick. After a full re-read the numbers stay as they were until it finishes, with the glowing line on top (as today), and a short note at the bottom.</p>
+<label class="rm"><input type="checkbox" id="rm"> Reduced motion (no spin, no pulse; text only)</label>
+<div style="height:18px"></div>
+
+<div class="row">
+  <div class="opt">
+    <div class="tag">Option A</div>
+    <div class="name">Spinner with a second ring</div>
+    <div class="why">Today's round spinner. The first pull draws one ring; pulling further fills a second outer ring and swaps the arrow for a "re-read all" icon with a soft glow. Closest to what Android users expect.</div>
+    <div class="phone" data-opt="A"></div>
+    <div class="hint2">Drag down, release.</div>
+  </div>
+  <div class="opt">
+    <div class="tag">Option B</div>
+    <div class="name">Dot row (Fincy dot style)</div>
+    <div class="why">A row of 10 dots fills as you pull: the first 5 in dim teal mean "check new", the last 5 light up bright with a glow for "re-read all". While loading the dots pulse. Matches the dot-matrix look of the rest of the app.</div>
+    <div class="phone" data-opt="B"></div>
+    <div class="hint2">Drag down, release.</div>
+  </div>
+  <div class="opt">
+    <div class="tag">Option C</div>
+    <div class="name">Two-notch track</div>
+    <div class="why">A small track with two labelled stops, "New messages" and "Re-read all". The fill slides as you pull and the stop you'd land on lights up. The most explicit; a little more UI than the others.</div>
+    <div class="phone" data-opt="C"></div>
+    <div class="hint2">Drag down, release.</div>
+  </div>
+</div>
+
+<p class="legend"><b>Same in all three:</b> stage 1 at about 80 dp (today's trigger), stage 2 at about 170 dp. The hint reads "Pull further to re-read all messages", then "Release to re-read all messages". A short refresh ends silently as today. A full re-read shows "Re-reading all your messages. Numbers update when it's done." If one ran in the last 10 minutes, a deep pull checks new messages only and says "Everything was re-read a few minutes ago. Checked for new messages." Screen readers hear the hint changes; Settings › Re-read messages does the same full re-read without the gesture.</p>
+
+<template id="phoneTpl">
+  <div class="status"><span>9:41</span><span>●●● 100</span></div>
+  <div class="glow"></div>
+  <div class="zone"></div>
+  <div class="content">
+    <div class="hdr"><div class="orb"></div><div><small>Good evening</small><b>Deepanshu</b></div></div>
+    <div class="hero"><small>Spent in December</small><div class="amt">₹10,153.42</div><span class="pill">57% less than the same days of Nov</span></div>
+    <div class="card"><b>December</b><div class="ln"></div><div class="ln s"></div><div class="ln"></div></div>
+    <div class="card"><b>Linked payments?</b><div class="ln s"></div></div>
+  </div>
+  <div class="snack"></div>
+</template>
+
+<script>
+const S1 = 80, S2 = 170, MAX = 220;
+let reduced = false;
+document.getElementById('rm').addEventListener('change', e => { reduced = e.target.checked; });
+const lastFull = {};
+
+function indicator(opt) {
+  if (opt === 'A') return `<div class="a-ind"><svg viewBox="0 0 40 40"><circle class="r1" cx="20" cy="20" r="15" fill="none" stroke="#5CC8B2" stroke-width="3" stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="94.2" transform="rotate(-90 20 20)"/><circle class="r2" cx="20" cy="20" r="19" fill="none" stroke="#5CC8B2" stroke-opacity=".7" stroke-width="2" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="119.4" transform="rotate(-90 20 20)"/></svg><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path class="p" d="M12 5v14m0 0-5-5m5 5 5-5"/></svg></div><div class="hintText"></div>`;
+  if (opt === 'B') return `<div class="b-ind">${'<i></i>'.repeat(10)}</div><div class="hintText"></div>`;
+  return `<div class="c-ind"><div class="c-track"></div><div class="c-fill"></div><div class="c-notch n1" style="left:30%"></div><div class="c-notch n2" style="left:92%"></div><div class="c-lab l1" style="left:30%">New messages</div><div class="c-lab l2" style="left:86%">Re-read all</div></div><div class="hintText"></div>`;
+}
+
+function render(ph, d, loading) {
+  const opt = ph.dataset.opt, z = ph.querySelector('.zone'), hint = z.querySelector('.hintText');
+  const st = d >= S2 ? 2 : d >= S1 ? 1 : 0;
+  z.style.opacity = loading ? 1 : Math.min(1, d / 40);
+  hint.textContent = loading ? '' : st === 2 ? 'Release to re-read all messages' : st === 1 ? 'Pull further to re-read all messages' : '';
+  hint.classList.toggle('hard', st === 2);
+  if (opt === 'A') {
+    const ind = z.querySelector('.a-ind');
+    const r1 = Math.min(1, d / S1), r2 = d <= S1 ? 0 : Math.min(1, (d - S1) / (S2 - S1));
+    ind.querySelector('.r1').setAttribute('stroke-dashoffset', 94.2 * (1 - (loading ? .75 : r1)));
+    ind.querySelector('.r2').setAttribute('stroke-dashoffset', 119.4 * (1 - (loading && ind.dataset.mode === 'hard' ? .75 : r2)));
+    ind.classList.toggle('hard', st === 2 || (loading && ind.dataset.mode === 'hard'));
+    const p = ind.querySelector('.p');
+    const hardIcon = st === 2 || (loading && ind.dataset.mode === 'hard');
+    p.setAttribute('d', hardIcon ? 'M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4' : 'M12 5v14m0 0-5-5m5 5 5-5');
+    ind.querySelector('svg').classList.toggle('spin', loading && !reduced);
+  } else if (opt === 'B') {
+    const dots = [...z.querySelectorAll('.b-ind i')];
+    const lit = loading ? 0 : Math.min(10, Math.floor(d / (S2 / 10)));
+    dots.forEach((x, i) => { x.className = i < lit ? (i >= 5 ? 'hard' : 'on') : ''; });
+    if (loading && reduced) dots.forEach((x, i) => { x.className = (z.dataset.mode === 'hard' || i < 5) ? (i >= 5 ? 'hard' : 'on') : ''; });
+    z.querySelector('.b-ind').classList.toggle('load', loading && !reduced);
+  } else {
+    const fill = z.querySelector('.c-fill'), f = Math.min(1, d / S2);
+    fill.style.width = loading ? '' : (f * 92) + '%';
+    z.querySelector('.c-ind').classList.toggle('load', loading && !reduced);
+    if (loading && reduced) fill.style.width = (z.dataset.mode === 'hard' ? 92 : 30) + '%';
+    z.querySelector('.n1').className = 'c-notch n1' + (st >= 1 ? ' on' : '');
+    z.querySelector('.n2').className = 'c-notch n2' + (st === 2 ? ' hard' : '');
+    z.querySelector('.l1').className = 'c-lab l1' + (st === 1 ? ' on' : '');
+    z.querySelector('.l2').className = 'c-lab l2' + (st === 2 ? ' on' : '');
+  }
+}
+
+function snack(ph, text) {
+  const s = ph.querySelector('.snack'); s.textContent = text; s.classList.add('on');
+  setTimeout(() => s.classList.remove('on'), 3200);
+}
+
+document.querySelectorAll('.phone').forEach(ph => {
+  ph.innerHTML = document.getElementById('phoneTpl').innerHTML;
+  const z = ph.querySelector('.zone'); z.innerHTML = indicator(ph.dataset.opt);
+  const c = ph.querySelector('.content');
+  let y0 = null, d = 0, busy = false, tick = false;
+  const set = v => { c.style.transform = `translateY(${v}px)`; };
+  render(ph, 0, false);
+  ph.addEventListener('pointerdown', e => { if (busy) return; y0 = e.clientY; c.classList.remove('snap'); ph.setPointerCapture(e.pointerId); });
+  ph.addEventListener('pointermove', e => {
+    if (y0 === null) return;
+    const raw = Math.max(0, e.clientY - y0);
+    d = raw < S2 ? raw * .9 : S2 * .9 + (raw - S2) * .35;   // resistance past stage 2
+    d = Math.min(d, MAX);
+    const nowHard = d >= S2 * .9;
+    if (nowHard && !tick) { tick = true; ph.animate([{ transform:'translateX(0)' },{ transform:'translateX(1px)' },{ transform:'translateX(0)' }], { duration: 60 }); }
+    if (!nowHard) tick = false;
+    set(d); render(ph, d / .9, false);
+  });
+  const end = () => {
+    if (y0 === null) return; y0 = null;
+    const st = d / .9 >= S2 ? 2 : d / .9 >= S1 ? 1 : 0;
+    c.classList.add('snap');
+    if (st === 0) { d = 0; set(0); render(ph, 0, false); return; }
+    busy = true;
+    let mode = st === 2 ? 'hard' : 'quick';
+    const now = Date.now(), key = ph.dataset.opt;
+    let tooSoon = false;
+    if (mode === 'hard' && lastFull[key] && now - lastFull[key] < 10 * 60 * 1000) { mode = 'quick'; tooSoon = true; }
+    if (mode === 'hard') lastFull[key] = now;
+    z.dataset.mode = mode; const a = z.querySelector('.a-ind'); if (a) a.dataset.mode = mode;
+    set(64); render(ph, 0, true);
+    const glow = ph.querySelector('.glow');
+    if (mode === 'hard') { glow.classList.add('on'); snack(ph, 'Re-reading all your messages. Numbers update when it\'s done.'); }
+    if (tooSoon) snack(ph, 'Everything was re-read a few minutes ago. Checked for new messages.');
+    setTimeout(() => {
+      set(0); d = 0; busy = false; render(ph, 0, false); tick = false;
+      if (mode === 'hard') setTimeout(() => glow.classList.remove('on'), 2500);
+    }, mode === 'hard' ? 1800 : 1100);
+  };
+  ph.addEventListener('pointerup', end); ph.addEventListener('pointercancel', end);
+});
+</script>
+</body>
+</html>
