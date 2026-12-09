@@ -91,12 +91,14 @@ class NotificationAccess extends Notifier<bool?> {
                 isUtc: true,
               ),
             ),
-        ]);
+        ], classify: false);
         // Acked only now: a failed ingest above leaves the batch queued, and a
         // crash before this line just re-ingests it (the engine dedupes).
         await host.ackNotifications([for (final m in batch) m.key]);
         if (batch.length < notificationBatch) break;
       }
+      // One classify for the whole drain; a no-op when nothing was added.
+      await engine.classifyIfDirty();
     } on PlatformException {
       // Recoverable: the next open or resume tries again.
     } finally {

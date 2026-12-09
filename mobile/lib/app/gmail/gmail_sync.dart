@@ -201,8 +201,8 @@ class GmailSync {
           added,
         );
       } finally {
-        // Switch to `engine.classifyIfDirty()` once the engine has it.
-        if (added.rows > 0) await engine.reclassify();
+        // One classify for the whole catch-up, only when a page added rows.
+        if (added.rows > 0) await engine.classifyIfDirty();
       }
     }
     engine.beginExternalRun();

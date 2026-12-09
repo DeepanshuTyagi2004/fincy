@@ -296,9 +296,11 @@ void main() {
         ),
     ];
     await engine.reclassify();
-    expect(await engine.recurring(), hasLength(1));
+    // A fixed clock: recurring drops payees not seen within 35 days.
+    final now = DateTime.utc(2026, 11, 20);
+    expect(await engine.recurring(nowUtc: now), hasLength(1));
     await engine.setTransfer(ids.first, isTransfer: true);
-    expect(await engine.recurring(), isEmpty);
+    expect(await engine.recurring(nowUtc: now), isEmpty);
   });
 
   test(

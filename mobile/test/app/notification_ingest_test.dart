@@ -131,6 +131,9 @@ void main() {
     await _real(tester);
     expect(host.notificationQueue, isEmpty);
     expect(host.drainLimits.length, greaterThanOrEqualTo(2));
+    // The batches only insert; the drain classifies once at its end (#125).
+    // The SMS import that ran alongside may add at most one more.
+    expect(engine.classifyRuns, lessThanOrEqualTo(2));
   });
 
   shellTest('no access shows nothing and empties the queue', (tester) async {
