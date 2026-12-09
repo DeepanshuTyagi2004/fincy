@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/async_keep.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/format.dart';
 import '../../app/routes.dart';
@@ -84,7 +85,7 @@ class _TrendsBody extends ConsumerWidget {
     }
     return ref
         .watch(trendsProvider)
-        .when(
+        .whenKept(
           loading: () => SizedBox(
             height: Sizes.emptyCardHeight,
             child: LoadingState(message: l10n.trendsLoading),

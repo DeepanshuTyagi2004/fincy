@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/async_keep.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
@@ -43,7 +44,7 @@ class SaveMorePage extends ConsumerWidget {
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: FincyScreenHeader(title: l10n.saveTitle)),
-          ...report.when(
+          ...report.whenKept(
             loading: () => [fill(LoadingState(message: l10n.saveLoading))],
             error: (_, _) => [
               fill(

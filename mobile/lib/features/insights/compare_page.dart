@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/async_keep.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
@@ -399,7 +400,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
     final query = (period: _period, custom: _custom, filters: _filters);
     return ref
         .watch(compareProvider(query))
-        .when(
+        .whenKept(
           loading: () => wait(LoadingState(message: l10n.compareLoading)),
           error: (_, _) => failed(() => ref.invalidate(compareProvider(query))),
           data: (result) {
