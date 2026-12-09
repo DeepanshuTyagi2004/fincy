@@ -550,17 +550,24 @@ void main() {
     expect(await ledger(), hasLength(101));
   });
 
-  test('the first run holds the totals unsettled until it ends', () async {
+  test('the first run holds the totals from its first new row to its end '
+      '(#131)', () async {
     await linkStore();
     gmail.add(gmailMessage('m1', plain: debitBody));
     final gate = Completer<void>();
     gmail.hold = (u) =>
         u.pathSegments.last == 'm1' ? gate.future : Future<void>.value();
+    final seen = <bool>[];
+    final sub = engine.watchSettled().listen(seen.add);
     final run = sync().catchUp();
     await pumpEventQueue();
-    expect(await engine.isSettled(), isFalse);
+    // Nothing written yet: the totals on screen stay as they are.
+    expect(await engine.isSettled(), isTrue);
     gate.complete();
     await run;
+    await pumpEventQueue();
+    await sub.cancel();
+    expect(seen, contains(false));
     expect(await engine.isSettled(), isTrue);
     expect(await ledger(), hasLength(1));
   });
