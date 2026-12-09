@@ -7746,6 +7746,23 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change the category'**
   String get justPaidActionChange;
+
+  /// Just paid card, second line under the payee: bank, payment method and the time (today) or date.
+  ///
+  /// In en, this message translates to:
+  /// **'{bank} · {method} · {when}'**
+  String justPaidSubLine(String bank, String method, String when);
+
+  /// Just paid card, second line when the payee has several payments to sort.
+  ///
+  /// In en, this message translates to:
+  /// **'{bank} · {method} · {when} · {count} payments'**
+  String justPaidSubLineMany(
+    String bank,
+    String method,
+    String when,
+    int count,
+  );
 }
 
 class _AppLocalizationsDelegate

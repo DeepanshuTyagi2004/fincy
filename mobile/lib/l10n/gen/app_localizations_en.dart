@@ -4767,4 +4767,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get justPaidActionChange => 'Change the category';
+
+  @override
+  String justPaidSubLine(String bank, String method, String when) {
+    return '$bank · $method · $when';
+  }
+
+  @override
+  String justPaidSubLineMany(
+    String bank,
+    String method,
+    String when,
+    int count,
+  ) {
+    return '$bank · $method · $when · $count payments';
+  }
 }

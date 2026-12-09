@@ -1,0 +1,144 @@
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/format.dart';
+import '../../app/providers.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/sorting_tokens.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/amount_text.dart';
+import '../../widgets/fincy_card.dart';
+import '../../widgets/flip_card.dart';
+import '../transaction/entry_display.dart';
+import '../transaction/txn_tile.dart';
+import 'compact_category_back.dart';
+import 'question_parts.dart';
+
+/// The Home "Just paid" card: the payment, Fincy's guess and the Change / Yes
+/// pills. Change flips it to the [CompactCategoryBack]. The parent keeps
+/// [flipped] and the "every payment" scope ([always]); answering (Yes or a
+/// category on the back) calls [onAnswer]. The face that is not showing takes
+/// no taps.
+class QuestionCard extends ConsumerWidget {
+  const QuestionCard({
+    super.key,
+    required this.question,
+    required this.flipped,
+    required this.onFlip,
+    required this.always,
+    required this.onScope,
+    required this.onAnswer,
+  });
+
+  final CategoryQuestion question;
+  final bool flipped;
+  final ValueChanged<bool> onFlip;
+  final bool always;
+  final ValueChanged<bool> onScope;
+  final void Function(String category, bool always) onAnswer;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final q = question;
+    final e = q.shown;
+    final now = ref.watch(nowProvider);
+    final when = formatIstDate(e.occurredAt) == formatIstDate(now)
+        ? formatIstTime(e.occurredAt)
+        : formatIstDate(e.occurredAt);
+    final method = e.methodLabel(l10n);
+    final sub = q.count > 1
+        ? l10n.justPaidSubLineMany(e.bank, method, when, q.count)
+        : l10n.justPaidSubLine(e.bank, method, when);
+    final guess = q.guess;
+    final front = SingleChildScrollView(
+      padding: FincyCard.inset,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LayoutBuilder(
+            builder: (context, box) => Row(
+              children: [
+                ExcludeSemantics(child: TxnTile(entry: e)),
+                const SizedBox(width: Space.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        e.payeeLabelText(l10n),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleMedium,
+                      ),
+                      const SizedBox(height: SortingTokens.lineGap),
+                      Text(
+                        sub,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall!.copyWith(color: colors.text2),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: Space.s12),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: box.maxWidth * Sizes.rowTrailingShare,
+                  ),
+                  child: AmountText(
+                    e.amount,
+                    sign: AmountSign.spend,
+                    color: colors.spend,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Space.s12),
+          Divider(height: 1, thickness: 1, color: colors.line),
+          const SizedBox(height: Space.s12),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: Space.s8,
+            children: [
+              GuessBlock(question: q),
+              AnswerPills(
+                hasGuess: guess != null,
+                onChange: () => onFlip(true),
+                onYes: () => onAnswer(guess!, always),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    final back = SingleChildScrollView(
+      padding: FincyCard.inset,
+      child: CompactCategoryBack(
+        question: q,
+        always: always,
+        onScope: onScope,
+        onBack: () => onFlip(false),
+        onAnswer: onAnswer,
+      ),
+    );
+    return Semantics(
+      customSemanticsActions: {
+        CustomSemanticsAction(label: l10n.justPaidActionChange): () =>
+            onFlip(true),
+      },
+      child: FlipCard(
+        showBack: flipped,
+        front: SizedBox.expand(child: FincyCard(child: front)),
+        back: SizedBox.expand(child: FincyCard(child: back)),
+      ),
+    );
+  }
+}

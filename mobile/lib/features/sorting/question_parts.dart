@@ -38,6 +38,7 @@ class GuessBlock extends StatelessWidget {
       label: '$tag. $title',
       child: ExcludeSemantics(
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               width: circle,
@@ -64,7 +65,7 @@ class GuessBlock extends StatelessWidget {
               ),
             ),
             const SizedBox(width: SortingTokens.guessGap),
-            Expanded(
+            Flexible(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
