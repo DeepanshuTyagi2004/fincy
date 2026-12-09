@@ -106,14 +106,15 @@ Future<void> _pump(
   double textScale = 1,
   bool dark = true,
   bool settle = true,
+  Widget section = const PatternsSection(),
 }) => pumpFincy(
   tester,
   ProviderScope(
     overrides: [engineProvider.overrideWithValue(engine), ...overrides],
-    child: const Scaffold(
+    child: Scaffold(
       body: SingleChildScrollView(
-        padding: EdgeInsets.all(20),
-        child: PatternsSection(),
+        padding: const EdgeInsets.all(20),
+        child: section,
       ),
     ),
   ),
@@ -915,13 +916,65 @@ void main() {
     ) async {
       final engine = await openEngine(tester);
       await _pump(tester, engine, overrides: [_patterns(Stream.value(eight))]);
-      expect(rows(), 5);
+      expect(rows(), 6);
       expect(find.byType(PatternAskCard), findsNWidgets(4));
       expect(find.byType(PatternAutoRow), findsOneWidget);
-      expect(find.text('Habits'), findsNothing);
+      expect(find.byType(HabitTile), findsOneWidget);
       // The old bottom button is gone; the link sits in the header.
       expect(find.byKey(const ValueKey('patterns-view-all')), findsNothing);
       expect(find.text('View all ›'), findsOneWidget);
+    });
+
+    List<PatternCandidate> mix(int asks, int auto, int habits) => [
+      for (var i = 0; i < asks; i++) _candidate(id: 'ask$i'),
+      for (var i = 0; i < auto; i++)
+        _candidate(id: 'auto$i', status: PatternStatus.confirmed),
+      for (var i = 0; i < habits; i++)
+        _candidate(
+          id: 'habit$i',
+          kind: PatternKind.foodDelivery,
+          rule: null,
+          category: null,
+          status: PatternStatus.insight,
+          facts: _foodHabit.facts,
+        ),
+    ];
+
+    shellTest('habits get their own cap of four on Insights', (tester) async {
+      final engine = await openEngine(tester);
+      await _pump(
+        tester,
+        engine,
+        overrides: [_patterns(Stream.value(mix(3, 2, 6)))],
+      );
+      expect(find.byType(PatternAskCard), findsNWidgets(3));
+      expect(find.byType(PatternAutoRow), findsNWidgets(2));
+      expect(find.byType(HabitTile), findsNWidgets(PatternsSection.habitLimit));
+    });
+
+    shellTest('many questions fill the shared cap but not the habits', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await _pump(
+        tester,
+        engine,
+        overrides: [_patterns(Stream.value(mix(6, 0, 6)))],
+      );
+      expect(find.byType(PatternAskCard), findsNWidgets(5));
+      expect(find.byType(PatternAutoRow), findsNothing);
+      expect(find.byType(HabitTile), findsNWidgets(4));
+    });
+
+    shellTest('the full list shows every row', (tester) async {
+      final engine = await openEngine(tester);
+      await _pump(
+        tester,
+        engine,
+        section: const PatternsSection.all(),
+        overrides: [_patterns(Stream.value(mix(6, 2, 6)))],
+      );
+      expect(rows(), 14);
     });
 
     shellTest('View all shows in the header on Insights even for few rows', (
