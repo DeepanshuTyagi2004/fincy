@@ -1,4 +1,5 @@
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -44,7 +45,10 @@ class LinkedGroupPage extends ConsumerWidget {
         children: [
           FincyScreenHeader(title: l10n.linkedGroupTitle),
           Expanded(
+            // A ledger change re-reads the group; keep the page (and its
+            // ticks) on screen meanwhile.
             child: group.when(
+              skipLoadingOnReload: true,
               loading: () => LoadingState(message: l10n.homeLoading),
               error: (_, _) => ErrorState(
                 title: l10n.homeErrorTitle,
@@ -188,12 +192,10 @@ class _SuggestedBodyState extends ConsumerState<_SuggestedBody> {
   @override
   void didUpdateWidget(_SuggestedBody old) {
     super.didUpdateWidget(old);
-    final all = _allIds();
-    // A new set of payments (another group, or one that grew) starts ticked.
-    if (all.length != _chosen.length ||
-        !all.containsAll(old.group.members.map((m) => m.id))) {
-      _chosen = all;
-    }
+    // Other payments (another group, or one that grew) start ticked; the
+    // same payments read again keep the user's ticks.
+    final before = {for (final m in old.group.members) m.id};
+    if (!setEquals(before, _allIds())) _chosen = _allIds();
   }
 
   void _toggle(int id) => setState(() {
@@ -226,17 +228,19 @@ class _SuggestedBodyState extends ConsumerState<_SuggestedBody> {
                 ).textTheme.bodySmall!.copyWith(color: colors.text3),
               ),
             ),
-            PatternTapTarget(
-              key: const ValueKey('linked-select-all'),
-              label: all ? l10n.linkedDeselectAll : l10n.linkedSelectAll,
-              onTap: () => setState(() => _chosen = all ? {} : _allIds()),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Space.s8),
-                child: Text(
-                  all ? l10n.linkedDeselectAll : l10n.linkedSelectAll,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelLarge!.copyWith(color: colors.text2),
+            Flexible(
+              child: PatternTapTarget(
+                key: const ValueKey('linked-select-all'),
+                label: all ? l10n.linkedDeselectAll : l10n.linkedSelectAll,
+                onTap: () => setState(() => _chosen = all ? {} : _allIds()),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+                  child: Text(
+                    all ? l10n.linkedDeselectAll : l10n.linkedSelectAll,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelLarge!.copyWith(color: colors.text2),
+                  ),
                 ),
               ),
             ),
