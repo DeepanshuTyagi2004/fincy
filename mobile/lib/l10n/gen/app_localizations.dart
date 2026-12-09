@@ -6961,6 +6961,48 @@ abstract class AppLocalizations {
   /// **'Unclub'**
   String get linkedUnclub;
 
+  /// Small line on a linked-payments deck card: the question and the dates the payments span, such as 3–7 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked? · {range}'**
+  String linkedDeckEyebrow(String range);
+
+  /// Under the net amount on a deck card: how many payments make it.
+  ///
+  /// In en, this message translates to:
+  /// **'net of {count}'**
+  String linkedDeckNetOf(int count);
+
+  /// Screen reader label of a deck card; net is spoken text such as 'Net ₹100 paid'.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee}, {count} payments that look like one, net {net}. Opens the group.'**
+  String linkedDeckSemantics(String payee, int count, String net);
+
+  /// Small line on a small deck card in the Home row: the dates and how many payments.
+  ///
+  /// In en, this message translates to:
+  /// **'{range} · {count}'**
+  String linkedMiniEyebrow(String range, int count);
+
+  /// Small caption under the net amount on a small deck card.
+  ///
+  /// In en, this message translates to:
+  /// **'net'**
+  String get linkedNetCaption;
+
+  /// Heading over the row of linked-payment suggestions on Home and Insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked payments?'**
+  String get linkedSectionTitle;
+
+  /// Link beside the Linked payments? heading that opens the list of every suggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'See all {count}'**
+  String linkedSeeAll(int count);
+
   /// Link under the suggestion card to the rest of the suggestions.
   ///
   /// In en, this message translates to:
