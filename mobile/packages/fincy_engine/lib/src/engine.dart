@@ -1074,6 +1074,18 @@ final class FincyEngine {
         mode: InsertMode.insertOrIgnore,
       );
 
+  /// "Later" on a category question: [key] (`CategoryQuestion.key`) goes to
+  /// the back of the stack. Asking again moves it back to now.
+  Future<void> snoozeQuestion(String key) => _db
+      .into(_db.questionSnoozes)
+      .insert(
+        QuestionSnoozesCompanion.insert(
+          key: key,
+          snoozedAt: DateTime.now().toUtc(),
+        ),
+        mode: InsertMode.insertOrReplace,
+      );
+
   /// The categories the user made, oldest first.
   Future<List<CustomCategory>> customCategories() =>
       custom_.listCustomCategories(_db);
@@ -1343,6 +1355,17 @@ final class FincyEngine {
     final value = category.trim().toLowerCase();
     if (value.isEmpty) throw ArgumentError.value(category, 'category', 'empty');
     return _decide(txnId, decisionCategory, value);
+  }
+
+  /// Undoes [setCategory]: removes the user's category for this payment (other
+  /// decisions stay) and reclassifies, so the payment is sorted by its source
+  /// again or by none.
+  Future<void> clearCategory(int txnId) async {
+    await (_db.delete(_db.userDecisions)..where(
+          (d) => d.txnId.equals(txnId) & d.kind.equals(decisionCategory),
+        ))
+        .go();
+    await reclassify();
   }
 
   /// The user checked a guessed row and it is right. A guess from a sender
