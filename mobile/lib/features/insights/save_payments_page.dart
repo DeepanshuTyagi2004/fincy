@@ -8,6 +8,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
+import '../linked/linked_providers.dart';
 import '../transaction/transaction_row.dart';
 
 /// The payments a Save more tip is based on, newest first. The list route has
@@ -56,6 +57,7 @@ class SavePaymentsPage extends ConsumerWidget {
     DateTime now,
   ) {
     final l10n = AppLocalizations.of(context);
+    final linked = linkedCounts(entries);
     final shown = [
       for (final e in entries)
         if (ids.contains(e.id)) e,
@@ -80,6 +82,7 @@ class SavePaymentsPage extends ConsumerWidget {
             key: ValueKey('txn-row-${shown[i].id}'),
             entry: shown[i],
             now: now,
+            linkedCount: linked[shown[i].groupId],
           ),
         ),
       ),

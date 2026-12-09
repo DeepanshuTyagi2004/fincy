@@ -68,6 +68,34 @@ void main() {
   DateTime soon(int minutes) =>
       DateTime.now().toUtc().add(Duration(minutes: minutes));
 
+  group('top spends group like the list', () {
+    test(
+      'a scan-named payee groups with the same name, as the list does',
+      () async {
+        final a = await payment(at: soon(2), upiId: 'demo.shop@okbank');
+        final b = await payment(at: soon(3), counterparty: 'Demo Store');
+        await record(_qr());
+        final top = await engine.topSpends(
+          DateTime.now().toUtc().subtract(const Duration(days: 1)),
+          DateTime.now().toUtc().add(const Duration(hours: 1)),
+        );
+        expect(top, hasLength(1));
+        expect(top.single.count, 2);
+        expect(top.single.payee, 'Demo Store');
+        final keys = {
+          for (final e in await engine.watchLedger().first)
+            if (e.id == a || e.id == b)
+              spendGroupKey(
+                merchantId: e.merchantId,
+                counterparty: e.counterparty,
+                upiId: e.upiId,
+              ),
+        };
+        expect(keys, {top.single.key});
+      },
+    );
+  });
+
   group('matching in classifyAll', () {
     test('a UPI id match gives the MCC category, payee and UPI id', () async {
       final id = await payment(at: soon(2), upiId: 'demo.shop@okbank');

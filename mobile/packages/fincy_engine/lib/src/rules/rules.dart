@@ -49,6 +49,12 @@ final class RuleResolver {
   String categoryOf({String? upiId, String? counterparty}) =>
       ruleCategoryOf(upiId: upiId, counterparty: counterparty) ??
       defaultCategory;
+
+  /// The one category rule every screen uses: the stored class, else a rule
+  /// on the payee, else [defaultCategory].
+  String categoryOfRow(TxnRow txn, ClassRow? cls) =>
+      cls?.category ??
+      categoryOf(upiId: txn.upiId, counterparty: txn.counterparty);
 }
 
 Future<List<CategoryRule>> listRules(FincyDatabase db) async {

@@ -1,7 +1,7 @@
 import '../domain/money.dart';
 import '../domain/time.dart';
 import '../domain/transaction.dart';
-import '../rules/rules.dart' show defaultCategory;
+import '../rules/rules.dart' show RuleResolver, defaultCategory;
 import '../store/database.dart';
 
 const Duration _istOffset = Duration(hours: 5, minutes: 30);
@@ -113,17 +113,19 @@ String spendGroupKey({
     ? 'm:$merchantId'
     : 'p:${(counterparty ?? upiId ?? 'Unknown').trim().toLowerCase()}';
 
+/// The payee name and UPI id [txn] shows: its own, else the matched scan's
+/// (a scan names the payee when the message did not).
+({String? counterparty, String? upiId}) payeeOf(TxnRow txn, ScanRow? scan) =>
+    (counterparty: txn.counterparty ?? scan?.pn, upiId: txn.upiId ?? scan?.pa);
+
 /// A stored row with its classification, as read by the period queries.
 typedef PeriodRow = (TxnRow, ClassRow?);
 
 DateTime _ist(DateTime utc) => utc.toUtc().add(_istOffset);
 
-bool _matches(TxnRow txn, ClassRow? cls, InsightFilters? f) {
+bool _matches(TxnRow txn, ClassRow? cls, String category, InsightFilters? f) {
   if (f == null) return true;
-  if (f.categories != null &&
-      !f.categories!.contains(cls?.category ?? defaultCategory)) {
-    return false;
-  }
+  if (f.categories != null && !f.categories!.contains(category)) return false;
   if (f.payeeKind != null) {
     final kind = cls?.merchantId == null ? PayeeKind.person : PayeeKind.shop;
     if (kind != f.payeeKind) return false;
@@ -161,6 +163,7 @@ PeriodSummary summarizePeriod(
   DateTime toUtc, {
   required Set<int> excluded,
   required bool settled,
+  required RuleResolver resolver,
   InsightFilters? filters,
 }) {
   final first = _ist(fromUtc);
@@ -178,7 +181,8 @@ PeriodSummary summarizePeriod(
     if (ledgerClass != LedgerClass.spend && ledgerClass != LedgerClass.income) {
       continue;
     }
-    if (!_matches(txn, cls, filters)) continue;
+    final category = resolver.categoryOfRow(txn, cls);
+    if (!_matches(txn, cls, category, filters)) continue;
     count++;
     final amount = effectiveAmountOf(txn, cls);
     if (ledgerClass == LedgerClass.income) {
@@ -186,7 +190,6 @@ PeriodSummary summarizePeriod(
       continue;
     }
     spend += amount;
-    final category = cls?.category ?? defaultCategory;
     byCategory[category] = (byCategory[category] ?? 0) + amount;
     final wall = _ist(txn.occurredAt);
     final index = DateTime.utc(
@@ -220,10 +223,13 @@ Comparison compareSummaries(PeriodSummary a, PeriodSummary b) {
 }
 
 /// Spend rows grouped by merchant id, else by payee (UPI id when the message
-/// has no name), largest total first.
+/// has no name), largest total first. [scans] (by transaction id) name a
+/// payee the message did not, as the ledger entries do.
 List<TopSpend> summarizeTopSpends(
   List<PeriodRow> rows, {
   required Set<int> excluded,
+  required Map<int, ScanRow> scans,
+  required RuleResolver resolver,
   required String? Function(String merchantId) merchantName,
   required int? Function(String merchantId) merchantColor,
   required int limit,
@@ -231,10 +237,16 @@ List<TopSpend> summarizeTopSpends(
   final groups = <String, _Group>{};
   for (final (txn, cls) in rows) {
     if (_countedClass(txn, cls, excluded) != LedgerClass.spend) continue;
-    final payee = txn.counterparty ?? txn.upiId ?? 'Unknown';
+    final (:counterparty, :upiId) = payeeOf(txn, scans[txn.id]);
     final merchantId = cls?.merchantId;
-    final key = spendGroupKey(merchantId: merchantId, counterparty: payee);
-    groups.putIfAbsent(key, () => _Group(merchantId)).add(txn, cls, payee);
+    final key = spendGroupKey(
+      merchantId: merchantId,
+      counterparty: counterparty,
+      upiId: upiId,
+    );
+    groups
+        .putIfAbsent(key, () => _Group(merchantId))
+        .add(txn, cls, counterparty ?? upiId ?? 'Unknown', resolver);
   }
   final sorted = groups.values.toList()
     ..sort((x, y) {
@@ -271,7 +283,7 @@ final class _Group {
   String category = defaultCategory;
   DateTime? _latest;
 
-  void add(TxnRow txn, ClassRow? cls, String name) {
+  void add(TxnRow txn, ClassRow? cls, String name, RuleResolver resolver) {
     total += effectiveAmountOf(txn, cls);
     count++;
     final at = txn.occurredAt;
@@ -283,7 +295,7 @@ final class _Group {
       _latest = at;
       latestId = txn.id;
       payee = name;
-      category = cls?.category ?? defaultCategory;
+      category = resolver.categoryOfRow(txn, cls);
     }
   }
 }

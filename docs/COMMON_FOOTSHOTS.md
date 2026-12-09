@@ -213,3 +213,9 @@ A widget test that calls `tester.runAsync(() => engine.ingest(...))` after `pump
 Total providers await `untilSettled(ref)`, which waits on `ref.listen(settledProvider)` (#115). Riverpod 3 pauses a provider that no widget or container listens to, and a paused provider's `ref.listen` callbacks do not fire. So `container.read(budgetUsageProvider.future)` in a plain test (or any code that reads a total's `.future` without listening) hangs when the settled signal is not yet `true` at the first read. Screens are unaffected: they watch the provider.
 
 **Fix:** listen first, like a screen: `container.listen(budgetUsageProvider, (_, _) {})`, then read `.future` (`budget_usage_month_test.dart`). App code reads totals with `ref.watch`, never a bare `.future` read.
+
+## One group key, one category rule (2026-12-09)
+
+- A payment's payee is its own name or UPI id, else the matched scan's (`payeeOf`). Top spends, recurring and the list filter must all key with `spendGroupKey` over those enriched fields, or "X · N payments" opens a different N. A new payee list uses `spendGroupKey` (app: `LedgerEntry.spendKey`), never raw `counterparty`.
+- A payment's category is `RuleResolver.categoryOfRow`: its class, else the payee rule, else `other`. Do not write `cls?.category ?? defaultCategory` in a new query.
+- A provider that reads engine streams (`watchPatterns`, `watchLinkSuggestions`) wraps them in `whileSettled` and watches `ledgerProvider`, so a read never shows half-read rows (#115). One-shot readers `await untilSettled(ref)`.

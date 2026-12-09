@@ -7,19 +7,23 @@ import '../../l10n/gen/app_localizations.dart';
 import '../shell/fincy_snack.dart';
 import '../transaction/entry_display.dart';
 
-/// The groups of payments the user has not answered yet, newest first (#105).
-final linkSuggestionsProvider = StreamProvider<List<LinkSuggestion>>(
-  (ref) => ref.watch(engineProvider).watchLinkSuggestions(),
-);
+/// The groups of payments the user has not answered yet, newest first (#105),
+/// as of the last settled moment (#115).
+final linkSuggestionsProvider = StreamProvider<List<LinkSuggestion>>((ref) {
+  ref.watch(ledgerProvider);
+  return whileSettled(ref, ref.watch(engineProvider).watchLinkSuggestions());
+});
 
 /// One group with its payments, whatever its state. Read again whenever the
 /// ledger changes, so a club or an unclub shows at once.
 final linkedGroupProvider = FutureProvider.family<LinkSuggestion?, int>((
   ref,
   id,
-) {
+) async {
   ref.watch(ledgerProvider);
-  return ref.watch(engineProvider).groupDetail(id);
+  final engine = ref.watch(engineProvider);
+  await untilSettled(ref);
+  return engine.groupDetail(id);
 });
 
 /// Payments the user can add to a clubbed group: the same person within 7
@@ -27,9 +31,11 @@ final linkedGroupProvider = FutureProvider.family<LinkSuggestion?, int>((
 final groupCandidatesProvider = FutureProvider.family<List<LedgerEntry>, int>((
   ref,
   id,
-) {
+) async {
   ref.watch(ledgerProvider);
-  return ref.watch(engineProvider).groupCandidates(id);
+  final engine = ref.watch(engineProvider);
+  await untilSettled(ref);
+  return engine.groupCandidates(id);
 });
 
 /// How many payments each clubbed group holds, by group id.

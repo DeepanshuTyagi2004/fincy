@@ -38,6 +38,14 @@ extension EntryDisplay on LedgerEntry {
   /// The payee as the bank wrote it, or null when it named none.
   String? get payee => counterparty ?? upiId;
 
+  /// The top-spends group the entry belongs to: what "same payee" means on
+  /// every screen and what a list filter by that group matches.
+  String get spendKey => spendGroupKey(
+    merchantId: merchantId,
+    counterparty: counterparty,
+    upiId: upiId,
+  );
+
   /// What the row calls its payee (#102): the payee, the transfer pair, the
   /// card bill, else the method and bank. Never "Unknown payee".
   String payeeLabelText(AppLocalizations l10n) =>
