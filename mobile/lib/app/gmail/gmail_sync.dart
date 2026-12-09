@@ -13,7 +13,10 @@ const gmailBackfillWindow = Duration(days: 365);
 
 /// A catch-up starts this long before the last run, so mail that arrived
 /// while it ran is not missed. Duplicates are ignored by message id.
-const gmailOverlap = Duration(days: 1);
+const gmailOverlap = Duration(minutes: 10);
+
+/// Sender-query groups read at once.
+const _queryConcurrency = 3;
 
 /// The longest `q` sent to Gmail; longer sender lists use several queries.
 const gmailMaxQuery = 1500;
@@ -64,8 +67,13 @@ class GmailSync {
   /// a fresh run follows it.
   bool _rerun = false;
 
+  /// The account whose mailbox this session's token already opened; the
+  /// profile call is skipped for it until a token is refused or the link
+  /// changes.
+  String? _verified;
+
   /// The first run (12 months, newest first) or a catch-up from the last
-  /// run minus a day. Never throws: the outcome is the [GmailState].
+  /// run minus [gmailOverlap]. Never throws: the outcome is the [GmailState].
   Future<void> catchUp() =>
       _running ??= _loop().whenComplete(() => _running = null);
 
@@ -90,6 +98,7 @@ class GmailSync {
   Future<void> cancel() async {
     _generation++;
     _rerun = false;
+    _verified = null;
     final running = _running;
     if (running != null) await running;
   }
@@ -135,9 +144,12 @@ class GmailSync {
         try {
           // The token may be for another Google account on the phone, which
           // would read another mailbox.
-          final mine = await client.opensMailbox(token, email);
-          if (cancelled()) return;
-          if (!mine) return set(NeedsReconnect(email, last));
+          if (_verified != email) {
+            final mine = await client.opensMailbox(token, email);
+            if (cancelled()) return;
+            if (!mine) return set(NeedsReconnect(email, last));
+            _verified = email;
+          }
           final done = await _read(token, email, last, since, cancelled, set);
           // Unlinked or rescanned while it ran: save nothing.
           if (!done || _rerun || cancelled()) return;
@@ -146,6 +158,7 @@ class GmailSync {
           return;
         } on GmailAuthError {
           // An expired cached token: drop it and ask once more.
+          _verified = null;
           await auth.invalidate(token);
         }
       }
@@ -162,7 +175,8 @@ class GmailSync {
 
   /// Reads every page of every sender query. The first run (no [last]) is a
   /// history read: the totals stay unsettled until it ends (#95) and it
-  /// classifies once at the end; a catch-up is small and classifies per page.
+  /// classifies once at the end. A catch-up ingests every page unclassified
+  /// and classifies once at its end, only if it added rows (#125).
   /// False when it was cancelled or unlinked part-way.
   Future<bool> _read(
     String token,
@@ -174,10 +188,34 @@ class GmailSync {
   ) async {
     final engine = _ref.read(engineProvider);
     final backfill = last == null;
-    if (!backfill) return _readPages(token, email, last, since, cancelled, set);
+    if (!backfill) {
+      final added = _Added();
+      try {
+        return await _readPages(
+          token,
+          email,
+          last,
+          since,
+          cancelled,
+          set,
+          added,
+        );
+      } finally {
+        // Switch to `engine.classifyIfDirty()` once the engine has it.
+        if (added.rows > 0) await engine.reclassify();
+      }
+    }
     engine.beginExternalRun();
     try {
-      return await _readPages(token, email, last, since, cancelled, set);
+      return await _readPages(
+        token,
+        email,
+        last,
+        since,
+        cancelled,
+        set,
+        _Added(),
+      );
     } finally {
       await engine.endExternalRun();
     }
@@ -190,46 +228,83 @@ class GmailSync {
     DateTime since,
     bool Function() cancelled,
     void Function(GmailState) set,
+    _Added added,
+  ) async {
+    final engine = _ref.read(engineProvider);
+    final seen = <String>{};
+    final queries = gmailQueries(await engine.emailSenderQuery(), since);
+    var fetched = 0;
+    var stopped = false;
+    var next = 0;
+
+    Future<void> worker() async {
+      while (!stopped && next < queries.length) {
+        final q = queries[next++];
+        final ok = await _readQuery(token, q, seen, cancelled, (n) {
+          fetched += n;
+          set(Syncing(email, last, fetched));
+        }, added);
+        if (!ok) stopped = true;
+      }
+    }
+
+    await Future.wait([
+      for (var i = 0; i < _queryConcurrency && i < queries.length; i++)
+        worker(),
+    ]);
+    return !stopped;
+  }
+
+  /// Reads every page of one sender query. False when cancelled or unlinked.
+  Future<bool> _readQuery(
+    String token,
+    String q,
+    Set<String> seen,
+    bool Function() cancelled,
+    void Function(int) fetchedMore,
+    _Added added,
   ) async {
     final client = _ref.read(gmailClientProvider);
     final engine = _ref.read(engineProvider);
-    final seen = <String>{};
-    var fetched = 0;
-    for (final q in gmailQueries(await engine.emailSenderQuery(), since)) {
-      String? page;
-      do {
-        final ids = await client.list(token, q, pageToken: page);
-        page = ids.nextPageToken;
-        final listed = [
-          for (final id in ids.ids)
-            if (seen.add(id)) id,
-        ];
-        // Mail an earlier (failed) run already read is not fetched again.
-        final known = await engine.knownEmailIds(listed);
-        final fresh = [
-          for (final id in listed)
-            if (!known.contains(id)) id,
-        ];
-        final mails = <IncomingEmail>[];
-        for (var i = 0; i < fresh.length; i += _fetchBatch) {
-          final batch = fresh.skip(i).take(_fetchBatch);
-          final got = await Future.wait([
-            for (final id in batch) client.get(token, id),
-          ]);
-          // Unlinked mid-run: ingest nothing more.
-          if (cancelled() || _ref.read(gmailStateProvider) is NotLinked) {
-            return false;
-          }
-          mails.addAll(got.nonNulls);
-          fetched += got.length;
-          set(Syncing(email, last, fetched));
+    String? page;
+    do {
+      final ids = await client.list(token, q, pageToken: page);
+      page = ids.nextPageToken;
+      final listed = [
+        for (final id in ids.ids)
+          if (seen.add(id)) id,
+      ];
+      // Mail an earlier (failed) run already read is not fetched again.
+      final known = await engine.knownEmailIds(listed);
+      final fresh = [
+        for (final id in listed)
+          if (!known.contains(id)) id,
+      ];
+      final mails = <IncomingEmail>[];
+      for (var i = 0; i < fresh.length; i += _fetchBatch) {
+        final batch = fresh.skip(i).take(_fetchBatch);
+        final got = await Future.wait([
+          for (final id in batch) client.get(token, id),
+        ]);
+        // Unlinked mid-run: ingest nothing more.
+        if (cancelled() || _ref.read(gmailStateProvider) is NotLinked) {
+          return false;
         }
-        // One ingest per page; the first run classifies once at its end.
-        if (mails.isNotEmpty) {
-          await engine.ingestEmails(mails, classify: last != null);
-        }
-      } while (page != null);
-    }
+        mails.addAll(got.nonNulls);
+        fetchedMore(got.length);
+      }
+      // One ingest per page, never classifying: the first run classifies at
+      // the end of its external run, a catch-up once at its end.
+      if (mails.isNotEmpty) {
+        final report = await engine.ingestEmails(mails, classify: false);
+        added.rows += report.parsed;
+      }
+    } while (page != null);
     return true;
   }
+}
+
+/// Rows a catch-up added, counted across its concurrent query groups.
+class _Added {
+  int rows = 0;
 }

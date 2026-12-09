@@ -102,6 +102,14 @@ void main() {
     expect(container.read(smsPermissionGrantedProvider), isTrue);
   });
 
+  test('a cold-start catch-up with nothing new never shows running', () async {
+    await controller().start();
+    container = open();
+    await controller().start();
+    expect(seen, isNotEmpty);
+    expect(seen, everyElement(isA<ImportDone>()));
+  });
+
   test('a second start catches up on new messages only', () async {
     await controller().start();
     host.inbox.addAll([

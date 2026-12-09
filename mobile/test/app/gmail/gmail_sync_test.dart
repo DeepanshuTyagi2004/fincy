@@ -152,7 +152,7 @@ void main() {
     expect(gmail.lists.last.queryParameters['pageToken'], isNotNull);
   });
 
-  test('catch-up resumes from last sync minus a day', () async {
+  test('catch-up resumes from last sync minus ten minutes', () async {
     final last = DateTime.utc(2026, 12, 6, 12);
     await linkStore(lastSync: last);
     await sync().catchUp();
@@ -161,6 +161,82 @@ void main() {
     expect(q, endsWith(' after:$after'));
     expect((state() as Linked).lastSync, _now);
     expect(await container.read(gmailStoreProvider).lastSync(), _now);
+  });
+
+  test('a catch-up classifies once at its end, not per page', () async {
+    await linkStore(lastSync: _now.subtract(const Duration(hours: 1)));
+    gmail.add(gmailMessage('m0', plain: debitBody, at: _now));
+    for (var i = 1; i < 120; i++) {
+      gmail.add(gmailMessage('m$i', plain: 'Newsletter $i', at: _now));
+    }
+    final gate = Completer<void>();
+    final atPageTwo = Completer<void>();
+    gmail.hold = (u) async {
+      // The 101st mail is on page two: page one is already ingested.
+      if (u.pathSegments.last == 'm100') {
+        atPageTwo.complete();
+        await gate.future;
+      }
+    };
+    final run = sync().catchUp();
+    await atPageTwo.future;
+    expect(await engine.knownEmailIds(['m0']), contains('m0'));
+    expect(await engine.isSettled(), isFalse);
+    gate.complete();
+    await run;
+    expect(await engine.isSettled(), isTrue);
+    expect(await ledger(), hasLength(1));
+  });
+
+  test('a catch-up that adds nothing classifies nothing', () async {
+    await linkStore(lastSync: _now.subtract(const Duration(hours: 1)));
+    gmail.add(gmailMessage('m1', plain: 'Newsletter', at: _now));
+    await sync().catchUp();
+    expect(state(), isA<Linked>());
+    expect(await ledger(), isEmpty);
+  });
+
+  test('sender groups are read concurrently, at most three at once', () async {
+    await linkStore(lastSync: _now.subtract(const Duration(hours: 1)));
+    final senders = [
+      for (var i = 0; i < 200; i++) 'alerts$i@bank-number-$i.example.com',
+    ];
+    for (final s in senders) {
+      await engine.addEmailSender(s);
+    }
+    var inFlight = 0;
+    var peak = 0;
+    var lists = 0;
+    gmail.hold = (u) async {
+      if (u.pathSegments.last != 'messages') return;
+      lists++;
+      inFlight++;
+      if (inFlight > peak) peak = inFlight;
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      inFlight--;
+    };
+    await sync().catchUp();
+    expect(lists, greaterThan(3));
+    expect(peak, 3);
+  });
+
+  test('the mailbox is verified once per session', () async {
+    await linkStore(lastSync: _now.subtract(const Duration(hours: 1)));
+    int profiles() =>
+        gmail.requests.where((u) => u.pathSegments.last == 'profile').length;
+    await sync().catchUp();
+    await sync().catchUp();
+    expect(profiles(), 1);
+    // A refused token starts the check again; so does a cancel.
+    auth.token = 'stale';
+    await sync().catchUp();
+    auth.token = 'tok';
+    await sync().catchUp();
+    expect(profiles(), greaterThan(1));
+    final before = profiles();
+    await sync().cancel();
+    await sync().catchUp();
+    expect(profiles(), before + 1);
   });
 
   test('revoked token asks to reconnect', () async {

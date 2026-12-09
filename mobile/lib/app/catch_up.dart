@@ -12,8 +12,13 @@ import 'notification_ingest.dart';
 import 'providers.dart';
 
 /// The shortest gap between two automatic catch-ups on app open and resume
-/// (#115). Pull to refresh does not wait for it.
-const catchUpEvery = Duration(minutes: 15);
+/// (#125): only a guard against rapid app-switch thrash, since each catch-up
+/// is incremental and cheap. Pull to refresh does not wait for it.
+const catchUpMinGap = Duration(seconds: 30);
+
+/// A read that began this recently counts as the same start: the cold-start
+/// `now()` and the first-frame `auto()` must not start two.
+const catchUpDoubleStart = Duration(seconds: 5);
 
 /// The shortest gap between two hard refreshes, each a read of the whole SMS
 /// inbox and the whole Gmail window. Inside it a hard refresh is a pull.
@@ -54,6 +59,7 @@ class CatchUp {
   Future<void>? _pull;
   Future<HardRefreshResult>? _hard;
   Completer<HardRefreshResult>? _decision;
+  DateTime? _lastBegan;
 
   /// Reads run only for a signed-in user whose app is open (Ready) or
   /// finishing first-run setup.
@@ -63,16 +69,18 @@ class CatchUp {
   }
 
   /// On app open and resume: starts the reads when the last catch-up began
-  /// [catchUpEvery] ago or more; otherwise it only re-checks the SMS
+  /// [catchUpMinGap] ago or more (and none began in the last
+  /// [catchUpDoubleStart]); otherwise it only re-checks the SMS
   /// permission, which is one cheap platform call.
   Future<void> auto() async {
     if (!_allowed) return;
     final now = _ref.read(clockSourceProvider)();
+    if (_startedWithin(now, catchUpDoubleStart)) return;
     final last = await _lastRun();
     final recent =
         last != null &&
         !now.isBefore(last) &&
-        now.difference(last) < catchUpEvery;
+        now.difference(last) < catchUpMinGap;
     if (recent) {
       await _ref.read(importControllerProvider.notifier).recheckPermission();
       return;
@@ -157,7 +165,15 @@ class CatchUp {
     return HardRefreshResult.started;
   }
 
+  bool _startedWithin(DateTime now, Duration span) {
+    final began = _lastBegan;
+    return began != null &&
+        !now.isBefore(began) &&
+        now.difference(began) < span;
+  }
+
   List<Future<void>> _begin(DateTime now) {
+    _lastBegan = now;
     unawaited(_saveTime(_lastRunKey, now));
     return [
       _ref.read(importControllerProvider.notifier).start(),
