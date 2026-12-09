@@ -29,6 +29,8 @@ const _excluded = {
   // Only `static const` fields (abstract final classes): nothing to execute.
   'lib/app/theme/splits_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
+  'lib/app/theme/sorting_tokens.dart':
+      'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/rings_tokens.dart':
       'compile-time constants only, no executable lines (absent from lcov)',
   'lib/app/theme/profile_tokens.dart':
