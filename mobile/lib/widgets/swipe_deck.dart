@@ -33,8 +33,10 @@ abstract interface class _DeckHandle {
   int get remaining;
 }
 
-/// A dating-app-style stack (#127): drag the top card right or left, a stamp
-/// and tint preview the answer, release past the threshold (or fling) and the
+/// A dating-app-style stack (#127, #129): drag the top card right or left,
+/// the space it uncovers previews the answer (a ring, icon and label on the
+/// side it came from) and a glow runs down the edge it moves away from;
+/// nothing is drawn on the card. Release past the threshold (or fling) and the
 /// card flies off and [onSwiped] runs. The next card waits behind, slightly
 /// smaller. Generic over the card: the screen draws it with [cardBuilder].
 ///
@@ -43,7 +45,8 @@ abstract interface class _DeckHandle {
 /// view inside it still scrolls. The top card moves in a slight arc rather
 /// than following the finger vertically, which would fight that scrolling.
 /// Right wears the silver linked colour with an accent glow; left stays
-/// neutral (`text2`), calm rather than an alarm.
+/// neutral (`text2`), calm rather than an alarm. A blocked side shows dimmed
+/// and never locks.
 class SwipeDeck<T> extends StatefulWidget {
   const SwipeDeck({
     super.key,
@@ -57,6 +60,10 @@ class SwipeDeck<T> extends StatefulWidget {
     this.blockedHint,
     this.onEmpty,
     this.controller,
+    this.rightIcon,
+    this.leftIcon,
+    this.rightSubLabel,
+    this.leftSubLabel,
   });
 
   final List<T> items;
@@ -74,6 +81,14 @@ class SwipeDeck<T> extends StatefulWidget {
   final Widget Function(BuildContext context)? onEmpty;
   final SwipeDeckController? controller;
 
+  /// Icons in the preview rings; default link (right) and close (left).
+  final IconData? rightIcon;
+  final IconData? leftIcon;
+
+  /// Small line under the preview label, for the top card; none by default.
+  final String Function(T item)? rightSubLabel;
+  final String Function(T item)? leftSubLabel;
+
   @override
   State<SwipeDeck<T>> createState() => _SwipeDeckState<T>();
 }
@@ -90,6 +105,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
   double _width = 0;
   int _crossed = 0;
   bool _busy = false;
+  SwipeDirection? _flying;
   String? _hint;
   Timer? _hintTimer;
 
@@ -140,7 +156,10 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
 
   Offset _arc(double dx) => Offset(dx, -dx.abs() * SwipeTokens.arcShare);
 
+  /// Drag progress toward [dir], 0 to 1; a swipe the controller or a fling
+  /// commits counts as full while the card flies off.
   double _progress(SwipeDirection dir) {
+    if (_flying == dir) return 1;
     if (_threshold <= 0) return 0;
     final side = dir == SwipeDirection.right ? _offset.dx : -_offset.dx;
     return (side / _threshold).clamp(0.0, 1.0);
@@ -188,6 +207,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
 
   void _springBack() {
     _crossed = 0;
+    _flying = null;
     if (_reduced()) {
       setState(() => _offset = Offset.zero);
       return;
@@ -228,6 +248,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     }
     _busy = true;
     _crossed = 0;
+    setState(() => _flying = dir);
     final sign = dir == SwipeDirection.right ? 1.0 : -1.0;
     final away = _arc(sign * _width * SwipeTokens.flyShare);
     if (_reduced()) {
@@ -257,6 +278,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     setState(() {
       if (widget.items.any((i) => widget.itemKey(i) == key)) _done.add(key);
       _offset = Offset.zero;
+      _flying = null;
       _busy = false;
     });
     widget.controller?._changed();
@@ -271,52 +293,255 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     final colors = context.fincyColors;
     final top = visible.first;
     final labelStyle = Theme.of(context).textTheme.labelMedium;
-    return Column(
+    final right = _progress(SwipeDirection.right);
+    final left = _progress(SwipeDirection.left);
+    final blockedRight = !_allowed(top, SwipeDirection.right);
+    final blockedLeft = !_allowed(top, SwipeDirection.left);
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, box) {
-              _width = box.maxWidth;
-              final p = math.max(
-                _progress(SwipeDirection.left),
-                _progress(SwipeDirection.right),
-              );
-              return Stack(
-                fit: StackFit.expand,
-                clipBehavior: Clip.none,
-                children: [
-                  if (visible.length > 1)
-                    _layer(
-                      context,
-                      visible[1],
-                      isTop: false,
-                      offset: Offset(0, SwipeTokens.behindDrop * (1 - p)),
-                      scale:
-                          SwipeTokens.behindScale +
-                          (1 - SwipeTokens.behindScale) * p,
-                    ),
-                  _layer(context, top, isTop: true, offset: _offset, scale: 1),
-                ],
-              );
-            },
-          ),
+        Column(
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  _width = box.maxWidth;
+                  final p = math.max(left, right);
+                  return Stack(
+                    fit: StackFit.expand,
+                    clipBehavior: Clip.none,
+                    children: [
+                      _side(
+                        context,
+                        key: 'swipeDeckPreviewRight',
+                        alignment: Alignment.centerLeft,
+                        label: widget.rightLabel,
+                        sub: widget.rightSubLabel?.call(top),
+                        icon: widget.rightIcon ?? Icons.link_rounded,
+                        progress: right,
+                        blocked: blockedRight,
+                        club: true,
+                      ),
+                      _side(
+                        context,
+                        key: 'swipeDeckPreviewLeft',
+                        alignment: Alignment.centerRight,
+                        label: widget.leftLabel,
+                        sub: widget.leftSubLabel?.call(top),
+                        icon: widget.leftIcon ?? Icons.close_rounded,
+                        progress: left,
+                        blocked: blockedLeft,
+                        club: false,
+                      ),
+                      if (visible.length > 1)
+                        _layer(
+                          context,
+                          visible[1],
+                          isTop: false,
+                          offset: Offset(0, SwipeTokens.behindDrop * (1 - p)),
+                          scale:
+                              SwipeTokens.behindScale +
+                              (1 - SwipeTokens.behindScale) * p,
+                        ),
+                      _layer(
+                        context,
+                        top,
+                        isTop: true,
+                        offset: _offset,
+                        scale: 1,
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Space.minTarget),
+              child: Center(
+                child: _hint == null
+                    ? null
+                    : Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _hint!,
+                          textAlign: TextAlign.center,
+                          style: labelStyle?.copyWith(color: colors.text2),
+                        ),
+                      ),
+              ),
+            ),
+          ],
         ),
-        ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Space.minTarget),
-          child: Center(
-            child: _hint == null
-                ? null
-                : Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      _hint!,
-                      textAlign: TextAlign.center,
-                      style: labelStyle?.copyWith(color: colors.text2),
-                    ),
-                  ),
-          ),
+        _edge(
+          key: 'swipeDeckGlowLeft',
+          alignment: Alignment.centerLeft,
+          strength: right * (blockedRight ? SwipeTokens.blockedGlow : 1),
+          colors: [
+            colors.accent.withValues(alpha: SwipeTokens.edgeAccentAlpha),
+            colors.txn.linked.withValues(alpha: SwipeTokens.edgeSilverAlpha),
+            colors.txn.linked.withValues(alpha: 0),
+          ],
+          toward: Alignment.centerRight,
+        ),
+        _edge(
+          key: 'swipeDeckGlowRight',
+          alignment: Alignment.centerRight,
+          strength: left * (blockedLeft ? SwipeTokens.blockedGlow : 1),
+          colors: [
+            colors.text3.withValues(alpha: SwipeTokens.edgeGreyAlpha),
+            colors.text3.withValues(alpha: SwipeTokens.edgeGreyMidAlpha),
+            colors.text3.withValues(alpha: 0),
+          ],
+          toward: Alignment.centerLeft,
         ),
       ],
+    );
+  }
+
+  /// The glow strip down the edge the card moves away from.
+  Widget _edge({
+    required String key,
+    required Alignment alignment,
+    required double strength,
+    required List<Color> colors,
+    required Alignment toward,
+  }) {
+    return Align(
+      alignment: alignment,
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: Opacity(
+            key: ValueKey(key),
+            opacity: strength,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: alignment,
+                  end: toward,
+                  colors: colors,
+                  stops: const [0, SwipeTokens.edgeMidStop, 1],
+                ),
+              ),
+              child: const SizedBox(
+                width: SwipeTokens.edgeWidth,
+                height: double.infinity,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The preview of one swipe, in the space the card uncovers on the other
+  /// side: a ring with an icon, the label, an optional sub-label.
+  Widget _side(
+    BuildContext context, {
+    required String key,
+    required Alignment alignment,
+    required String label,
+    required String? sub,
+    required IconData icon,
+    required double progress,
+    required bool blocked,
+    required bool club,
+  }) {
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final color = club ? colors.txn.linked : colors.text2;
+    final locked = progress >= 1 && !blocked;
+    return Align(
+      alignment: alignment,
+      child: FractionallySizedBox(
+        widthFactor: SwipeTokens.sideWidthShare,
+        child: IgnorePointer(
+          child: ExcludeSemantics(
+            child: Opacity(
+              key: ValueKey(key),
+              opacity: progress * (blocked ? SwipeTokens.blockedPreview : 1),
+              child: LayoutBuilder(
+                builder: (context, box) => FittedBox(
+                  // Large text wraps first, then the whole preview shrinks
+                  // rather than overflow a short deck.
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: box.maxWidth,
+                    child: Padding(
+                      padding: const EdgeInsets.all(Space.s8),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Transform.scale(
+                            key: ValueKey('${key}Ring'),
+                            scale: locked ? SwipeTokens.lockScale : 1,
+                            child: Container(
+                              width: SwipeTokens.ringSize,
+                              height: SwipeTokens.ringSize,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: color.withValues(
+                                  alpha: club
+                                      ? SwipeTokens.clubFillAlpha
+                                      : SwipeTokens.keepFillAlpha,
+                                ),
+                                border: Border.all(
+                                  color: color.withValues(
+                                    alpha: club
+                                        ? SwipeTokens.clubLineAlpha
+                                        : SwipeTokens.keepLineAlpha,
+                                  ),
+                                  width: SwipeTokens.ringBorder,
+                                ),
+                                boxShadow: club
+                                    ? [
+                                        BoxShadow(
+                                          color: colors.accent.withValues(
+                                            alpha: locked
+                                                ? SwipeTokens
+                                                      .ringGlowLockedAlpha
+                                                : SwipeTokens.ringGlowAlpha,
+                                          ),
+                                          blurRadius: locked
+                                              ? SwipeTokens.ringGlowLockedBlur
+                                              : SwipeTokens.ringGlowBlur,
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: Icon(
+                                icon,
+                                color: color,
+                                size: SwipeTokens.iconSize,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: Space.s8),
+                          Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            style: text.labelLarge?.copyWith(
+                              color: color,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (sub != null)
+                            Text(
+                              sub,
+                              textAlign: TextAlign.center,
+                              style: text.bodySmall?.copyWith(
+                                color: colors.text3,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -329,17 +554,11 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     required Offset offset,
     required double scale,
   }) {
-    final colors = context.fincyColors;
     final reduced = _reduced();
-    final right = isTop ? _progress(SwipeDirection.right) : 0.0;
-    final left = isTop ? _progress(SwipeDirection.left) : 0.0;
     final tilt = reduced || _threshold <= 0 || !isTop
         ? 0.0
         : (_offset.dx / _threshold).clamp(-1.0, 1.0) *
               _radians(SwipeTokens.maxTiltDegrees);
-    final blockedRight = isTop && !_allowed(item, SwipeDirection.right);
-    final blockedLeft = isTop && !_allowed(item, SwipeDirection.left);
-    final maxStamp = _width * SwipeTokens.stampMaxWidthShare;
     final key = widget.itemKey(item);
 
     return KeyedSubtree(
@@ -370,118 +589,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
                   angle: tilt,
                   child: Transform.scale(
                     scale: scale,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        widget.cardBuilder(context, item),
-                        ExcludeSemantics(
-                          child: IgnorePointer(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(Radii.card),
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  ColoredBox(
-                                    color: colors.txn.linked.withValues(
-                                      alpha: SwipeTokens.tintAlpha * right,
-                                    ),
-                                  ),
-                                  ColoredBox(
-                                    color: colors.text2.withValues(
-                                      alpha: SwipeTokens.tintAlpha * left,
-                                    ),
-                                  ),
-                                  _stamp(
-                                    context,
-                                    widget.rightLabel,
-                                    colors.txn.linked,
-                                    right,
-                                    blockedRight,
-                                    maxStamp,
-                                    glow: colors.accent,
-                                    key: 'swipeDeckStampRight',
-                                    alignment: Alignment.topLeft,
-                                    tilt: -SwipeTokens.stampTiltDegrees,
-                                  ),
-                                  _stamp(
-                                    context,
-                                    widget.leftLabel,
-                                    colors.text2,
-                                    left,
-                                    blockedLeft,
-                                    maxStamp,
-                                    key: 'swipeDeckStampLeft',
-                                    alignment: Alignment.topRight,
-                                    tilt: SwipeTokens.stampTiltDegrees,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _stamp(
-    BuildContext context,
-    String label,
-    Color color,
-    double progress,
-    bool blocked,
-    double maxWidth, {
-    required String key,
-    required Alignment alignment,
-    required double tilt,
-    Color? glow,
-  }) {
-    final style = Theme.of(context).textTheme.titleMedium;
-    return Align(
-      alignment: alignment,
-      child: Padding(
-        padding: const EdgeInsets.all(Space.s16),
-        child: Opacity(
-          key: ValueKey(key),
-          opacity: progress * (blocked ? SwipeTokens.stampBlocked : 1),
-          child: Transform.rotate(
-            angle: _radians(tilt),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxWidth),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Radii.small),
-                  border: Border.all(
-                    color: color,
-                    width: SwipeTokens.stampBorder,
-                  ),
-                  boxShadow: glow == null
-                      ? null
-                      : [
-                          BoxShadow(
-                            color: glow.withValues(
-                              alpha: SwipeTokens.stampGlowAlpha,
-                            ),
-                            blurRadius: SwipeTokens.stampGlowBlur,
-                          ),
-                        ],
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Space.s12,
-                    vertical: Space.s4,
-                  ),
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: style?.copyWith(color: color),
+                    child: widget.cardBuilder(context, item),
                   ),
                 ),
               ),
