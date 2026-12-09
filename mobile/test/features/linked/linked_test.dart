@@ -693,6 +693,133 @@ void main() {
       expect(_text('−₹700'), findsOneWidget);
     });
 
+    group('during a read that has not settled (#115)', () {
+      /// The group page with a read that never settles; [reads] counts how
+      /// often the group is read from the engine.
+      Future<void> pumpDuringRead(
+        WidgetTester tester,
+        FincyEngine engine,
+        int id,
+        List<int> reads,
+      ) async {
+        await pumpApp(
+          tester,
+          engine,
+          size: _tall,
+          initialLocation: Routes.linkedGroupOf(id),
+          settle: false,
+          overrides: [
+            settledProvider.overrideWith((ref) => Stream.value(false)),
+            ledgerProvider.overrideWith((ref) => const Stream.empty()),
+            linkedGroupProvider.overrideWith((ref, id) {
+              reads.add(id);
+              return engine.groupDetail(id);
+            }),
+          ],
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      /// Two taps in a row, then the engine's real I/O.
+      Future<void> doubleTap(WidgetTester tester, Key button) async {
+        await tester.tap(find.byKey(button));
+        await tester.tap(find.byKey(button), warnIfMissed: false);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      shellTest('the group page opens at once', (tester) async {
+        final engine = await openEngine(tester, messages: _chain());
+        final id = (await tester.runAsync(
+          () => engine.watchLinkSuggestions().first,
+        ))!.single.id;
+        await pumpDuringRead(tester, engine, id, []);
+        expect(find.byType(LinkedPaymentRow), findsNWidgets(2));
+        expect(find.byKey(const ValueKey('link-club')), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      shellTest('a double tap on Club fires once and shows the club', (
+        tester,
+      ) async {
+        final engine = await openEngine(tester, messages: _chain());
+        final id = (await tester.runAsync(
+          () => engine.watchLinkSuggestions().first,
+        ))!.single.id;
+        final reads = <int>[];
+        await pumpDuringRead(tester, engine, id, reads);
+        expect(reads, hasLength(1));
+        await doubleTap(tester, const ValueKey('link-club'));
+        expect(find.text('Could not save that. Try again.'), findsNothing);
+        expect(find.byKey(const ValueKey('link-unclub')), findsOneWidget);
+        // One answer, one re-read.
+        expect(reads, hasLength(2));
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      shellTest('Keep separate fires once and shows the new state', (
+        tester,
+      ) async {
+        final engine = await openEngine(tester, messages: _chain());
+        final id = (await tester.runAsync(
+          () => engine.watchLinkSuggestions().first,
+        ))!.single.id;
+        final reads = <int>[];
+        await pumpDuringRead(tester, engine, id, reads);
+        await doubleTap(tester, const ValueKey('link-keep'));
+        expect(find.byKey(const ValueKey('link-club')), findsNothing);
+        expect(reads, hasLength(2));
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      shellTest('Unclub, remove and Add fire once each', (tester) async {
+        final engine = await openEngine(
+          tester,
+          messages: [..._chain(), ..._third(), ..._later()],
+        );
+        final id = (await tester.runAsync(
+          () => engine.watchLinkSuggestions().first,
+        ))!.single.id;
+        await tester.runAsync(() => engine.clubGroup(id));
+        final reads = <int>[];
+        await pumpDuringRead(tester, engine, id, reads);
+        final members = (await tester.runAsync(
+          () => engine.groupDetail(id),
+        ))!.members;
+        await doubleTap(tester, ValueKey('link-remove-${members.last.id}'));
+        expect(
+          find.byType(LinkedPaymentRow),
+          findsNWidgets(members.length - 1),
+        );
+        expect(reads, hasLength(2));
+        await tester.tap(find.byKey(const ValueKey('link-add')));
+        await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)),
+        );
+        await tester.pumpAndSettle();
+        final candidate = find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith('link-candidate-'),
+        );
+        await tester.tap(candidate.first);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(LinkedPaymentRow), findsNWidgets(members.length));
+        await doubleTap(tester, const ValueKey('link-unclub'));
+        expect(find.byKey(const ValueKey('link-unclub')), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      });
+    });
+
     shellTest('clubbed group: nothing to add says so', (tester) async {
       final engine = await openEngine(tester, messages: _chain());
       final id = await clubbedGroupId(tester, engine);

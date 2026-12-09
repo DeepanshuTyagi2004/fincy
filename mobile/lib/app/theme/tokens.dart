@@ -188,6 +188,9 @@ abstract final class PatternTokens {
   static const double yesBorder = .55;
   static const double closeIconSize = 14;
 
+  /// The close icon on a linked payment row, a size above [closeIconSize].
+  static const double memberCloseIconSize = 18;
+
   /// One weekday dot, and the gap between two weekday columns.
   static const double dayDot = 5;
   static const double dayGap = 7;

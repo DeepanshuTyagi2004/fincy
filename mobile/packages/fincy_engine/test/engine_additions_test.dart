@@ -303,6 +303,50 @@ void main() {
       expect(found.single.payee, 'demo.shop@okbank');
     });
 
+    test(
+      'a payment with no name or UPI id of its own takes the scan\'s',
+      () async {
+        final ids = [
+          for (final m in [9, 10, 11])
+            await add(100, DateTime.utc(2026, m, 5, 4)),
+        ];
+        // Classified first: a rescan drops a scan match with no UPI id.
+        await engine.reclassify();
+        for (final (i, id) in ids.indexed) {
+          await engine.database
+              .into(engine.database.scanIntents)
+              .insert(
+                ScanIntentsCompanion.insert(
+                  pa: 'demo.shop@okbank',
+                  pn: const Value('Demo Store'),
+                  scannedAt: DateTime.utc(2026, 9 + i, 5, 4),
+                  matchedTxnId: Value(id),
+                ),
+              );
+        }
+        final found = await engine.recurring(nowUtc: DateTime.utc(2026, 12, 1));
+        expect(found.single.key, 'p:demo store');
+        expect(found.single.payee, 'Demo Store');
+        expect(found.single.upiId, 'demo.shop@okbank');
+        expect(found.single.txnIds, ids);
+        final top = await engine.topSpends(
+          DateTime.utc(2026, 9),
+          DateTime.utc(2026, 12),
+        );
+        expect(top.single.key, found.single.key);
+      },
+    );
+
+    test('a payment no scan names either stays out', () async {
+      for (final m in [9, 10, 11]) {
+        await add(100, DateTime.utc(2026, m, 5, 4));
+      }
+      expect(
+        await engine.recurring(nowUtc: DateTime.utc(2026, 12, 1)),
+        isEmpty,
+      );
+    });
+
     test('a plain payee keys as p:name', () async {
       await monthly('Ravi Kumar', [9, 10, 11]);
       final found = await engine.recurring(nowUtc: DateTime.utc(2026, 12, 1));

@@ -16,6 +16,7 @@ final class RecurringPayment {
     required this.months,
     required this.key,
     required this.name,
+    required this.txnIds,
     this.upiId,
     this.merchantId,
     this.merchantName,
@@ -46,6 +47,10 @@ final class RecurringPayment {
 
   /// Distinct IST months in which it was seen.
   final int months;
+
+  /// The payments the amount and [months] count (within 10% of the median),
+  /// oldest first.
+  final List<int> txnIds;
 }
 
 const _minMonths = 3;
@@ -65,15 +70,17 @@ Future<List<RecurringPayment>> detectRecurring(
     for (final s in await db.select(db.scanIntents).get())
       if (s.matchedTxnId != null) s.matchedTxnId!: s,
   };
-  // Each row with the amount that counts: a clubbed net, not its own.
-  final groups = <String, List<(TxnRow, int)>>{};
+  // Each row with the amount that counts (a clubbed net, not its own) and the
+  // payee it shows (the matched scan names it when the message did not).
+  final groups = <String, List<_Counted>>{};
   final merchants = <String, String?>{};
   final names = <String, String>{};
   for (final (txn, cls) in await db.classifiedTransactions()) {
     if (effectiveClassOf(txn, cls) != LedgerClass.spend) continue;
-    // Savings tips look a payment up by its own name or UPI id.
-    if (txn.upiId == null && txn.counterparty == null) continue;
-    final (:counterparty, :upiId) = payeeOf(txn, scans[txn.id]);
+    final payee = payeeOf(txn, scans[txn.id]);
+    final (:counterparty, :upiId) = payee;
+    // No payee at all (top spends calls it "Unknown"): nothing to name.
+    if (counterparty == null && upiId == null) continue;
     final key = spendGroupKey(
       merchantId: cls?.merchantId,
       counterparty: counterparty,
@@ -81,27 +88,35 @@ Future<List<RecurringPayment>> detectRecurring(
     );
     merchants[key] = cls?.merchantId;
     names[key] = counterparty ?? upiId!;
-    groups.putIfAbsent(key, () => []).add((txn, effectiveAmountOf(txn, cls)));
+    groups.putIfAbsent(key, () => []).add((
+      txn: txn,
+      paise: effectiveAmountOf(txn, cls),
+      payee: payee,
+    ));
   }
   final found = <RecurringPayment>[];
   for (final MapEntry(:key, value: group) in groups.entries) {
-    final median = _median([for (final (_, paise) in group) paise]);
+    final median = _median([for (final c in group) c.paise]);
     final near = [
-      for (final (txn, paise) in group)
-        if ((paise - median).abs() * 10 <= median) txn,
-    ]..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
-    final months = {for (final r in near) _istMonthOf(r.occurredAt)};
+      for (final c in group)
+        if ((c.paise - median).abs() * 10 <= median) c,
+    ]..sort((a, b) => a.txn.occurredAt.compareTo(b.txn.occurredAt));
+    final months = {for (final c in near) _istMonthOf(c.txn.occurredAt)};
     if (months.length < _minMonths) continue;
     final last = near.last;
-    final lastUtc = last.occurredAt.toUtc();
+    final lastUtc = last.txn.occurredAt.toUtc();
     if (now.difference(lastUtc).inDays > subscriptionActiveDays) continue;
     final merchant = merchants[key] == null
         ? null
         : directory.byId(merchants[key]!);
     found.add(
       RecurringPayment(
-        payee: last.counterparty ?? last.upiId!,
-        upiId: last.upiId,
+        payee:
+            last.txn.counterparty ??
+            last.txn.upiId ??
+            last.payee.counterparty ??
+            last.payee.upiId!,
+        upiId: last.payee.upiId,
         merchantId: merchants[key],
         merchantName: merchant?.name,
         merchantColor: merchant?.color,
@@ -111,12 +126,19 @@ Future<List<RecurringPayment>> detectRecurring(
         lastSeen: lastUtc,
         nextExpected: _plusOneMonth(lastUtc),
         months: months.length,
+        txnIds: [for (final c in near) c.txn.id],
       ),
     );
   }
   found.sort((a, b) => a.nextExpected.compareTo(b.nextExpected));
   return found;
 }
+
+typedef _Counted = ({
+  TxnRow txn,
+  int paise,
+  ({String? counterparty, String? upiId}) payee,
+});
 
 int _median(List<int> values) {
   final sorted = [...values]..sort();

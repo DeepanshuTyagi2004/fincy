@@ -43,6 +43,7 @@ RecurringPayment _rec(
 }) => RecurringPayment(
   payee: payee,
   name: payee,
+  txnIds: const [],
   key: spendGroupKey(merchantId: merchantId, counterparty: payee),
   merchantId: merchantId,
   merchantName: merchantName,
