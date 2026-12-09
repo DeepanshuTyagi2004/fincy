@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../domain/transaction.dart';
@@ -190,6 +191,35 @@ class FincyDatabase extends _$FincyDatabase {
       readsFrom: {transactions, txnClassification},
     ).getSingle();
     return row.read<int>('missing') == 1;
+  }
+
+  /// A pattern saved before its payment ids were kept (#130): the next open
+  /// classifies once so every pattern card can list its payments.
+  Future<bool> hasPatternsWithoutIds() async {
+    final row = await customSelect(
+      "SELECT EXISTS(SELECT 1 FROM pattern_candidates "
+      "WHERE facts_json NOT LIKE '%\"txnIds\"%') AS missing",
+      readsFrom: {patternCandidates},
+    ).getSingle();
+    return row.read<int>('missing') == 1;
+  }
+
+  /// Gives every pattern still without payment ids an empty list, so a row
+  /// the detectors no longer find does not trigger a classify on every open.
+  Future<void> markPatternsWithoutIds() async {
+    final rows = await (select(
+      patternCandidates,
+    )..where((p) => p.factsJson.like('%"txnIds"%').not())).get();
+    for (final row in rows) {
+      final facts = jsonDecode(row.factsJson) as Map<String, Object?>;
+      await (update(
+        patternCandidates,
+      )..where((p) => p.id.equals(row.id))).write(
+        PatternCandidatesCompanion(
+          factsJson: Value(jsonEncode({...facts, 'txnIds': <int>[]})),
+        ),
+      );
+    }
   }
 
   /// Transactions already linked to an event carrying [reference].

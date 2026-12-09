@@ -339,7 +339,9 @@ final class FincyEngine {
   /// wrong database key fails where the app's bootstrap expects it.
   Future<void> _ensureClassified() async {
     if (_classifiedChecked) return;
-    if (await _db.hasUnclassified()) await reclassify();
+    final oldPatterns = await _db.hasPatternsWithoutIds();
+    if (oldPatterns || await _db.hasUnclassified()) await reclassify();
+    if (oldPatterns) await _db.markPatternsWithoutIds();
     _classifiedChecked = true;
   }
 
