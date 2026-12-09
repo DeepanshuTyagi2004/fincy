@@ -13,6 +13,7 @@ import '../platform/contract.g.dart' show FincyHostApi;
 import '../features/auth/sign_in_service.dart';
 import '../features/lock/app_lock.dart';
 import '../features/onboarding/notification_permission.dart';
+import '../features/shell/fincy_snack.dart';
 import '../features/profile/profile_providers.dart' show themeModeProvider;
 import '../features/premium/premium_lifecycle.dart';
 import 'auth/auth_redirect.dart';
@@ -256,12 +257,11 @@ class _FreshStartNoticeState extends State<_FreshStartNotice> {
     if (!widget.show) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).freshStartNotice),
-          showCloseIcon: true,
-          duration: const Duration(seconds: 10),
-        ),
+      showFincySnack(
+        ScaffoldMessenger.of(context),
+        AppLocalizations.of(context).freshStartNotice,
+        showClose: true,
+        duration: const Duration(seconds: 10),
       );
     });
   }

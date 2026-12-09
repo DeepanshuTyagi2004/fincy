@@ -15,6 +15,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/satellite.dart';
 import '../../widgets/states.dart';
+import '../shell/fincy_snack.dart';
 import '../splits/invites.dart' show inviteSharerProvider;
 import 'ledger_insights.dart';
 import 'profile_frame.dart';
@@ -416,7 +417,7 @@ class InvitePage extends ConsumerWidget {
                     final messenger = ScaffoldMessenger.of(context);
                     final copied = l10n.inviteCopied;
                     await Clipboard.setData(ClipboardData(text: referral.code));
-                    messenger.showSnackBar(SnackBar(content: Text(copied)));
+                    showFincySnack(messenger, copied);
                   },
                 ),
               ],

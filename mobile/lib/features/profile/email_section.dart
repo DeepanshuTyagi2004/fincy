@@ -15,6 +15,7 @@ import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/states.dart';
+import '../shell/fincy_snack.dart';
 import 'profile_frame.dart';
 
 /// The sender addresses the user added, as they change.
@@ -73,12 +74,10 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
           .unlink(removeEmailOnly: choice, interactive: true);
     });
     if (ok && !revoked) {
-      messenger.showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          duration: EmailSectionTokens.unconfirmedSnack,
-          content: Text(l10n.emailUnlinkUnconfirmed),
-        ),
+      showFincySnack(
+        messenger,
+        l10n.emailUnlinkUnconfirmed,
+        duration: EmailSectionTokens.unconfirmedSnack,
       );
     }
   }
