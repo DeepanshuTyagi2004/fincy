@@ -49,10 +49,10 @@ void _resume(WidgetTester tester) {
 }
 
 /// Pulls the screen's list down far enough to refresh.
-Future<void> _pull(WidgetTester tester) async {
+Future<void> _pull(WidgetTester tester, {double dy = 400}) async {
   await tester.fling(
     find.byType(FincyRefresh).first,
-    const Offset(0, 400),
+    Offset(0, dy),
     1000,
   );
   await tester.pump();
@@ -343,7 +343,8 @@ void main() {
     test('now() then auto() at cold start starts the reads once', () async {
       final catchUp = open().read(catchUpProvider)..now();
       await catchUp.auto();
-      expect(import.calls, ['start']);
+      // The second call starts nothing; it only re-checks the permission.
+      expect(import.calls, ['start', 'recheck']);
     });
 
     test('auto() reads again after the guard, not before', () async {
@@ -533,10 +534,33 @@ void main() {
         await _real(tester);
         expect(find.byType(FincyRefresh), findsWidgets);
         expect(tester.takeException(), isNull);
-        await _pull(tester);
+        await _pull(tester, dy: 150);
         await _real(tester);
         await tester.pump(pullRefreshCap);
         expect(find.byType(RefreshProgressIndicator), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+
+      shellTest('$path deep pull shows the note at 320 dp and text 2.0', (
+        tester,
+      ) async {
+        final engine = await openEngine(tester, messages: sampleMessages);
+        await pumpApp(
+          tester,
+          engine,
+          initialLocation: path,
+          size: const Size(320, 568),
+          textScale: 2,
+          reducedMotion: true,
+          settle: false,
+        );
+        await _real(tester);
+        await _real(tester);
+        await _pull(tester, dy: 600);
+        await _real(tester);
+        expect(find.byType(SnackBar), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pump(pullRefreshCap);
       });
     }
   });

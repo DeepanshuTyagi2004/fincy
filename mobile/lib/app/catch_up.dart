@@ -71,17 +71,17 @@ class CatchUp {
   /// On app open and resume: starts the reads when the last catch-up began
   /// [catchUpMinGap] ago or more (and none began in the last
   /// [catchUpDoubleStart]); otherwise it only re-checks the SMS
-  /// permission, which is one cheap platform call.
+  /// permission (which is one cheap platform call, so a grant or a revoke in
+  /// system settings is seen even right after a start).
   Future<void> auto() async {
     if (!_allowed) return;
     final now = _ref.read(clockSourceProvider)();
-    if (_startedWithin(now, catchUpDoubleStart)) return;
     final last = await _lastRun();
     final recent =
         last != null &&
         !now.isBefore(last) &&
         now.difference(last) < catchUpMinGap;
-    if (recent) {
+    if (_startedWithin(now, catchUpDoubleStart) || recent) {
       await _ref.read(importControllerProvider.notifier).recheckPermission();
       return;
     }
