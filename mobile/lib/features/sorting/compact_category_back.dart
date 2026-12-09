@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/categories.dart';
 import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/sorting_tokens.dart';
 import '../../app/theme/tokens.dart';
@@ -128,7 +129,9 @@ class _CompactCategoryBackState extends State<CompactCategoryBack> {
                   ),
                   Text(
                     l10n.justPaidBackSubtitle(
-                      formatRupees(q.shown.amount, sign: q.shown.sign),
+                      AmountMask.of(context)
+                          ? maskedAmount
+                          : formatRupees(q.shown.amount, sign: q.shown.sign),
                       questionWhen(l10n, q.shown.occurredAt, widget.now),
                     ),
                     style: text.bodySmall!.copyWith(color: colors.text2),
