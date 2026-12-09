@@ -5,6 +5,7 @@ import '../../app/theme/sorting_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/flip_card.dart';
+import '../transaction/entry_display.dart';
 import '../transaction/payment_detail_parts.dart';
 import 'full_category_back.dart';
 import 'question_parts.dart';
@@ -66,8 +67,10 @@ class FullQuestionCard extends StatelessWidget {
         const SizedBox(height: Space.s16),
         PaymentDetailRows(entry: q.shown, compact: true),
         ViewOriginalSms(entry: q.shown),
-        const SizedBox(height: Space.s12),
-        PayeeMonth(entry: q.shown),
+        if (q.shown.payee != null) ...[
+          const SizedBox(height: Space.s12),
+          PayeeMonth(entry: q.shown),
+        ],
       ],
     );
     final pinned = Column(

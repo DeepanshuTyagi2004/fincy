@@ -79,6 +79,12 @@ void main() {
       expect(answers, [('food', true)]);
     });
 
+    testWidgets('a payment with no payee still builds', (t) async {
+      await _mount(t, question(counterparty: null, rulePattern: null));
+      expect(t.takeException(), isNull);
+      expect(find.byKey(const ValueKey('pill-yes')), findsOneWidget);
+    });
+
     testWidgets('no payee: Yes is a single payment', (t) async {
       final answers = await _mount(t, question(rulePattern: null));
       await t.tap(find.byKey(const ValueKey('pill-yes')));
