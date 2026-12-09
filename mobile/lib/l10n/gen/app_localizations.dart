@@ -7428,6 +7428,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete {name}'**
   String categoryDeleteTooltip(String name);
+
+  /// Title of the swipe review screen for linked-payment suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Review linked payments'**
+  String get linkedReviewTitle;
+
+  /// Small button beside See all that opens the swipe review of linked-payment suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get linkedReviewButton;
+
+  /// Spoken label of the Review button.
+  ///
+  /// In en, this message translates to:
+  /// **'Review linked payments one by one'**
+  String get linkedReviewButtonSemantics;
+
+  /// Review screen: which suggestion is on top.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String linkedReviewCounter(int current, int total);
+
+  /// Review screen: shown when every suggestion has an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'All linked payments reviewed'**
+  String get linkedReviewDoneTitle;
+
+  /// Review screen: what the user decided, shown when done.
+  ///
+  /// In en, this message translates to:
+  /// **'{clubbed} clubbed · {kept} kept separate'**
+  String linkedReviewDoneCounts(int clubbed, int kept);
+
+  /// Review screen: button that goes back when every suggestion is answered.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get linkedReviewDone;
 }
 
 class _AppLocalizationsDelegate

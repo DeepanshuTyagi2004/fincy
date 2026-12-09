@@ -1,0 +1,318 @@
+import 'package:fincy_engine/fincy_engine.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/async_keep.dart';
+import '../../app/routes.dart';
+import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/screen_header.dart';
+import '../../widgets/states.dart';
+import '../../widgets/swipe_deck.dart';
+import '../insights/pattern_rows.dart';
+import 'link_suggestion_card.dart';
+import 'linked_group_page.dart';
+import 'linked_group_widgets.dart';
+import 'linked_providers.dart';
+
+/// Swipe review of the linked-payment suggestions (#127): one card per
+/// suggestion with the full group detail, ticks per card. Right clubs the
+/// ticked payments (two or more), left keeps the group separate.
+///
+/// The deck is the list as it was when the page opened, so an answer does not
+/// reshuffle it; a suggestion that arrives meanwhile joins at the end.
+class LinkedReviewPage extends ConsumerStatefulWidget {
+  const LinkedReviewPage({super.key});
+
+  @override
+  ConsumerState<LinkedReviewPage> createState() => _LinkedReviewPageState();
+}
+
+class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
+  final _controller = SwipeDeckController();
+
+  /// Ticked payment ids by suggestion id; a suggestion not in here has all
+  /// its payments ticked.
+  final _ticks = ValueNotifier<Map<int, Set<int>>>(const {});
+  final _answered = <int>{};
+  List<LinkSuggestion> _deck = const [];
+  bool _seeded = false;
+  bool _busy = false;
+  int _clubbed = 0;
+  int _kept = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _ticks.dispose();
+    super.dispose();
+  }
+
+  void _sync(List<LinkSuggestion> current) {
+    if (!_seeded) {
+      _seeded = true;
+      _deck = current;
+      return;
+    }
+    final known = {for (final s in _deck) s.id};
+    final fresh = [
+      for (final s in current)
+        if (!known.contains(s.id)) s,
+    ];
+    if (fresh.isNotEmpty) _deck = [..._deck, ...fresh];
+  }
+
+  Set<int> _tickedOf(LinkSuggestion s) =>
+      _ticks.value[s.id] ?? {for (final m in s.members) m.id};
+
+  void _setTicks(LinkSuggestion s, Set<int> ids) =>
+      _ticks.value = {..._ticks.value, s.id: ids};
+
+  void _toggle(LinkSuggestion s, int id) {
+    final ticked = _tickedOf(s);
+    _setTicks(
+      s,
+      ticked.contains(id) ? ({...ticked}..remove(id)) : {...ticked, id},
+    );
+  }
+
+  void _selectAll(LinkSuggestion s, bool all) =>
+      _setTicks(s, all ? {} : {for (final m in s.members) m.id});
+
+  Future<void> _onSwiped(LinkSuggestion s, SwipeDirection dir) async {
+    final club = dir == SwipeDirection.right;
+    final ids = {..._tickedOf(s)};
+    setState(() => _busy = true);
+    final ok = await answerLink(
+      context,
+      ref,
+      (e) => club ? e.clubGroup(s.id, memberTxnIds: ids) : e.keepSeparate(s.id),
+    );
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _answered.add(s.id);
+      if (ok) club ? _clubbed++ : _kept++;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final all = ref.watch(linkSuggestionsProvider);
+    return FincyScaffold(
+      body: Column(
+        children: [
+          FincyScreenHeader(title: l10n.linkedReviewTitle),
+          Expanded(
+            child: all.whenKept(
+              loading: () => LoadingState(message: l10n.homeLoading),
+              error: (_, _) => ErrorState(
+                title: l10n.homeErrorTitle,
+                message: l10n.homeErrorMessage,
+                actionLabel: l10n.homeErrorRetry,
+                onAction: () => ref.invalidate(linkSuggestionsProvider),
+                pinAction: true,
+              ),
+              data: (current) {
+                _sync(current);
+                return _deck.isEmpty
+                    ? EmptyState(
+                        title: l10n.linkedGroupTitle,
+                        message: l10n.linkedNoSuggestions,
+                      )
+                    : _body(context, l10n);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context, AppLocalizations l10n) {
+    final colors = context.fincyColors;
+    final open = [
+      for (final s in _deck)
+        if (!_answered.contains(s.id)) s,
+    ];
+    return Column(
+      children: [
+        if (open.isNotEmpty)
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              l10n.linkedReviewCounter(_answered.length + 1, _deck.length),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall!.copyWith(color: colors.text2),
+            ),
+          ),
+        // Keyed: the counter and the buttons come and go around it, and the
+        // deck must keep its own state.
+        Expanded(
+          key: const ValueKey('review-deck'),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.screen,
+              Space.s12,
+              Space.screen,
+              Space.s12,
+            ),
+            child: SwipeDeck<LinkSuggestion>(
+              controller: _controller,
+              items: _deck,
+              itemKey: (s) => s.id,
+              leftLabel: l10n.linkedKeepSeparate,
+              rightLabel: l10n.linkedClub,
+              canSwipe: (s, dir) =>
+                  dir == SwipeDirection.left ||
+                  _tickedOf(s).length >= linkMinChosen,
+              blockedHint: (_, _) => l10n.linkedPickTwoMore,
+              onSwiped: _onSwiped,
+              cardBuilder: (context, s) => _ReviewCard(
+                suggestion: s,
+                ticks: _ticks,
+                onToggle: (id) => _toggle(s, id),
+                onSelectAll: (all) => _selectAll(s, all),
+              ),
+              onEmpty: (context) => EmptyState(
+                icon: Icons.check_circle_outline,
+                title: l10n.linkedReviewDoneTitle,
+                message: l10n.linkedReviewDoneCounts(_clubbed, _kept),
+                actionLabel: l10n.linkedReviewDone,
+                onAction: () =>
+                    context.canPop() ? context.pop() : context.go(Routes.home),
+              ),
+            ),
+          ),
+        ),
+        if (open.isNotEmpty) _buttons(l10n, open.first),
+      ],
+    );
+  }
+
+  Widget _buttons(
+    AppLocalizations l10n,
+    LinkSuggestion top,
+  ) => ValueListenableBuilder(
+    valueListenable: _ticks,
+    builder: (context, _, _) {
+      final count = _tickedOf(top).length;
+      final canClub = count >= linkMinChosen;
+      return LinkedBottomBar(
+        stackOnLargeText: true,
+        ghost: LinkedOutlineButton(
+          key: const ValueKey('review-keep'),
+          label: l10n.linkedKeepSeparate,
+          icon: Icons.close,
+          glass: true,
+          onTap: _busy ? null : () => _controller.swipe(SwipeDirection.left),
+        ),
+        primary: LinkedSilverButton(
+          key: const ValueKey('review-club'),
+          label: canClub ? l10n.linkedClubCount(count) : l10n.linkedPickTwoMore,
+          icon: canClub ? Icons.link_rounded : null,
+          lit: true,
+          onTap: canClub && !_busy
+              ? () => _controller.swipe(SwipeDirection.right)
+              : null,
+        ),
+      );
+    },
+  );
+}
+
+/// One suggestion in full: the hero, totals, a Select all toggle and every
+/// payment with its tick, in a lit card that scrolls when the list is long.
+class _ReviewCard extends StatelessWidget {
+  const _ReviewCard({
+    required this.suggestion,
+    required this.ticks,
+    required this.onToggle,
+    required this.onSelectAll,
+  });
+
+  final LinkSuggestion suggestion;
+  final ValueListenable<Map<int, Set<int>>> ticks;
+  final ValueChanged<int> onToggle;
+  final ValueChanged<bool> onSelectAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final s = suggestion;
+    return PatternSurface(
+      child: SizedBox.expand(
+        child: ValueListenableBuilder(
+          valueListenable: ticks,
+          builder: (context, map, _) {
+            final chosen = map[s.id] ?? {for (final m in s.members) m.id};
+            final included = [
+              for (final m in s.members)
+                if (chosen.contains(m.id)) m,
+            ];
+            final all = included.length == s.members.length;
+            final toggle = all ? l10n.linkedDeselectAll : l10n.linkedSelectAll;
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(Space.s16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LinkedSummary(group: s, included: included),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          l10n.linkedPaymentsIn,
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodySmall!.copyWith(color: colors.text3),
+                        ),
+                      ),
+                      const SizedBox(width: Space.s8),
+                      Flexible(
+                        child: PatternTapTarget(
+                          key: const ValueKey('review-select-all'),
+                          label: toggle,
+                          onTap: () => onSelectAll(all),
+                          child: Text(
+                            toggle,
+                            style: Theme.of(context).textTheme.labelLarge!
+                                .copyWith(
+                                  color: colors.accent,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: Space.s8),
+                  for (final m in s.members)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: Space.s8),
+                      child: LinkedPaymentRow(
+                        key: ValueKey('review-member-${s.id}-${m.id}'),
+                        entry: m,
+                        title: linkedPaymentTitle(l10n, m, s.counterparty),
+                        ticked: chosen.contains(m.id),
+                        onTap: () => onToggle(m.id),
+                        onOpen: () => context.push(Routes.txn(m.id)),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

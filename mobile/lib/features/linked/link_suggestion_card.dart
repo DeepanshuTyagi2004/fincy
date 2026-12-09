@@ -748,16 +748,26 @@ class LinkSuggestionSection extends ConsumerWidget {
                     ),
                   ),
                 ),
-                PatternTapTarget(
-                  key: const ValueKey('link-see-all'),
-                  label: l10n.linkedSeeAll(all.length),
-                  onTap: () => context.push(Routes.linked),
-                  child: Text(
-                    l10n.linkedSeeAll(all.length),
-                    style: text.labelLarge!.copyWith(
-                      color: colors.accent,
-                      fontWeight: FontWeight.w600,
-                    ),
+                // Wraps under the title instead of overflowing on large text.
+                Flexible(
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const LinkedReviewButton(),
+                      PatternTapTarget(
+                        key: const ValueKey('link-see-all'),
+                        label: l10n.linkedSeeAll(all.length),
+                        onTap: () => context.push(Routes.linked),
+                        child: Text(
+                          l10n.linkedSeeAll(all.length),
+                          style: text.labelLarge!.copyWith(
+                            color: colors.accent,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -779,6 +789,44 @@ class LinkSuggestionSection extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Review": opens the swipe review of the suggestions (#127). A small accent
+/// label with a cards icon in a 48 dp target; show it only while there are
+/// suggestions.
+class LinkedReviewButton extends StatelessWidget {
+  const LinkedReviewButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    return PatternTapTarget(
+      key: const ValueKey('link-review'),
+      label: l10n.linkedReviewButtonSemantics,
+      onTap: () => context.push(Routes.linkedReview),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.style_outlined,
+            size: PatternTokens.memberCloseIconSize,
+            color: colors.accent,
+          ),
+          const SizedBox(width: Space.s4),
+          Flexible(
+            child: Text(
+              l10n.linkedReviewButton,
+              style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                color: colors.accent,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

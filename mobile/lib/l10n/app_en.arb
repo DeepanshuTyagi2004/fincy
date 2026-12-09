@@ -5866,5 +5866,49 @@
         "type": "String"
       }
     }
+  },
+  "linkedReviewTitle": "Review linked payments",
+  "@linkedReviewTitle": {
+    "description": "Title of the swipe review screen for linked-payment suggestions."
+  },
+  "linkedReviewButton": "Review",
+  "@linkedReviewButton": {
+    "description": "Small button beside See all that opens the swipe review of linked-payment suggestions."
+  },
+  "linkedReviewButtonSemantics": "Review linked payments one by one",
+  "@linkedReviewButtonSemantics": {
+    "description": "Spoken label of the Review button."
+  },
+  "linkedReviewCounter": "{current} of {total}",
+  "@linkedReviewCounter": {
+    "description": "Review screen: which suggestion is on top.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedReviewDoneTitle": "All linked payments reviewed",
+  "@linkedReviewDoneTitle": {
+    "description": "Review screen: shown when every suggestion has an answer."
+  },
+  "linkedReviewDoneCounts": "{clubbed} clubbed · {kept} kept separate",
+  "@linkedReviewDoneCounts": {
+    "description": "Review screen: what the user decided, shown when done.",
+    "placeholders": {
+      "clubbed": {
+        "type": "int"
+      },
+      "kept": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedReviewDone": "Done",
+  "@linkedReviewDone": {
+    "description": "Review screen: button that goes back when every suggestion is answered."
   }
 }
