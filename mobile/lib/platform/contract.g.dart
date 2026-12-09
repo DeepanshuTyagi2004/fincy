@@ -707,6 +707,31 @@ class FincyHostApi {
     return pigeonVar_replyValue! as SmsBodyMsg;
   }
 
+  /// Fallback for [readSmsBody] when the stored id is missing or stale: the
+  /// inbox message received within [windowMs] of [receivedAtMillis] from
+  /// sender [address] (prefix and suffix such as `VM-` and `-S` ignored, case
+  /// ignored) that mentions [amountText]; the nearest in time wins. A null
+  /// [address] or [amountText] drops that filter. Display only: the text is
+  /// never stored (#6, #102). iOS: not found.
+  Future<SmsBodyMsg> findSmsBody(String? address, int receivedAtMillis, int windowMs, String? amountText) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.findSmsBody$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[address, receivedAtMillis, windowMs, amountText]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as SmsBodyMsg;
+  }
+
   /// The UPI apps that can open `upi://pay`, sorted by label. Android only;
   /// iOS cannot list apps and answers an empty list.
   Future<List<UpiAppMsg>> listUpiApps() async {

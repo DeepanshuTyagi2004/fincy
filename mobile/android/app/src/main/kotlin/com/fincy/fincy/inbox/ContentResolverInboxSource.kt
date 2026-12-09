@@ -43,6 +43,28 @@ class ContentResolverInboxSource(private val resolver: ContentResolver) : InboxS
         }
     }
 
+    override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows {
+        // No LIMIT in the sort order (see [sortOrder]); the reader caps iteration.
+        val cursor = resolver.query(
+            Telephony.Sms.Inbox.CONTENT_URI,
+            arrayOf(
+                BaseColumns._ID,
+                Telephony.Sms.ADDRESS,
+                Telephony.Sms.BODY,
+                Telephony.Sms.DATE,
+            ),
+            "${Telephony.Sms.DATE} BETWEEN ? AND ?",
+            arrayOf(fromMillis.toString(), toMillis.toString()),
+            "ABS(${Telephony.Sms.DATE} - $aroundMillis) ASC",
+        ) ?: return EmptyRows
+        return try {
+            CursorRows(cursor)
+        } catch (e: RuntimeException) {
+            cursor.close()
+            throw e
+        }
+    }
+
     internal companion object {
         /**
          * Only column and direction: providers with strict SQL grammar reject

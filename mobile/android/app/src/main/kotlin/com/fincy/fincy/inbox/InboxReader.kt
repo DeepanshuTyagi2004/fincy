@@ -47,6 +47,36 @@ class InboxReader(private val source: InboxSource, private val gate: IngestGate)
         /** Dart stores the received time in whole seconds. */
         const val DATE_TOLERANCE_MILLIS = 1000L
 
+        /** Rows looked at by [find]; a two-minute window holds few messages. */
+        const val FIND_LIMIT = 200
+
+        /** Upper bound for the [find] window: ten minutes. */
+        const val MAX_WINDOW_MILLIS = 600_000L
+
+        private val PREFIX = Regex("^[A-Z]{2}-")
+        private val SUFFIX = Regex("-[A-Z]$")
+        private val NUMBER = Regex("\\d[\\d,]*(?:\\.\\d+)?")
+
+        /** Upper case, without an operator prefix ("VM-") or a category suffix ("-S"). */
+        fun senderCode(address: String): String =
+            address.trim().uppercase().replace(PREFIX, "").replace(SUFFIX, "")
+
+        /** True when both addresses name the same sender code. */
+        fun sameSender(wanted: String, actual: String?): Boolean =
+            actual != null && senderCode(wanted) == senderCode(actual)
+
+        /** The number in [text] ("Rs.1,000.00", "INR 1000", "₹1,000"), or null. */
+        fun parseAmount(text: String?): java.math.BigDecimal? {
+            val match = NUMBER.find(text ?: return null) ?: return null
+            return match.value.replace(",", "").toBigDecimalOrNull()
+        }
+
+        /** True when [body] holds [amount] as a whole number token, in any grouping. */
+        fun bodyHasAmount(body: String, amount: java.math.BigDecimal): Boolean =
+            NUMBER.findAll(body).any {
+                it.value.trimEnd('.').replace(",", "").toBigDecimalOrNull()?.compareTo(amount) == 0
+            }
+
         /** Clamps a caller-supplied page size to 1..[MAX_PAGE_SIZE]. */
         fun clampLimit(requested: Long): Int =
             requested.coerceIn(1L, MAX_PAGE_SIZE.toLong()).toInt()
@@ -78,6 +108,39 @@ class InboxReader(private val source: InboxSource, private val gate: IngestGate)
             rows.close()
         }
         return null
+    }
+
+    /**
+     * Fallback when the stored id is missing or stale: the message received
+     * within [windowMs] of [receivedAtMillis] whose sender matches [address]
+     * (see [sameSender]) and, when [amountText] parses, whose body mentions
+     * that amount (see [bodyHasAmount]). The nearest in time wins. A blank
+     * [address] or unparsable [amountText] drops that filter. Like [original],
+     * not gated and never stored.
+     */
+    fun find(address: String?, receivedAtMillis: Long, windowMs: Long, amountText: String?): OriginalSms? {
+        val window = windowMs.coerceIn(0L, MAX_WINDOW_MILLIS)
+        val wanted = parseAmount(amountText)
+        val rows = source.queryWindow(receivedAtMillis - window, receivedAtMillis + window, receivedAtMillis, FIND_LIMIT)
+        var best: OriginalSms? = null
+        var bestGap = Long.MAX_VALUE
+        var scanned = 0
+        try {
+            while (scanned < FIND_LIMIT && rows.moveToNext()) {
+                scanned++
+                val gap = kotlin.math.abs(rows.date() - receivedAtMillis)
+                if (gap > window || gap >= bestGap) continue
+                val sender = rows.address()
+                if (!address.isNullOrBlank() && !sameSender(address, sender)) continue
+                val body = rows.body()
+                if (wanted != null && !bodyHasAmount(body, wanted)) continue
+                best = OriginalSms(sender ?: "", body)
+                bestGap = gap
+            }
+        } finally {
+            rows.close()
+        }
+        return best
     }
 
     private fun page(beforeId: Long?, afterId: Long?, ascending: Boolean, limit: Int): InboxPage {

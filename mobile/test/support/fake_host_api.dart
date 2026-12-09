@@ -137,6 +137,22 @@ class FakeHostApi extends FincyHostApi {
     return bodies[inboxId] ?? SmsBodyMsg(found: false);
   }
 
+  /// What [findSmsBody] answers; null is not found. [findArgs] records the last call.
+  SmsBodyMsg? foundBody;
+  List<Object?>? findArgs;
+
+  @override
+  Future<SmsBodyMsg> findSmsBody(
+    String? address,
+    int receivedAtMillis,
+    int windowMs,
+    String? amountText,
+  ) async {
+    calls.add('find-body');
+    findArgs = [address, receivedAtMillis, windowMs, amountText];
+    return foundBody ?? SmsBodyMsg(found: false);
+  }
+
   @override
   Future<List<UpiAppMsg>> listUpiApps() async {
     if (upiListFails) throw PlatformException(code: 'upi-list-failed');

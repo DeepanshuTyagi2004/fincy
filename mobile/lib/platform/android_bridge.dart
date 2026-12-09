@@ -52,6 +52,22 @@ class AndroidBridge implements SmsArchive {
 
   Future<void> openSettings() => _host.openAppSettings();
 
+  /// The original SMS found by sender, time and amount, for when its stored
+  /// inbox id is missing or stale. Not found on iOS, without the permission,
+  /// or when nothing in the [window] around [receivedAt] matches. Display
+  /// only: the text is never stored (#6, #102).
+  Future<SmsBodyMsg> findSmsBody({
+    String? address,
+    required DateTime receivedAt,
+    Duration window = const Duration(minutes: 2),
+    String? amountText,
+  }) => _host.findSmsBody(
+    address,
+    receivedAt.millisecondsSinceEpoch,
+    window.inMilliseconds,
+    amountText,
+  );
+
   @override
   Future<SmsPage> pageBefore(int? beforeId, int limit) =>
       _read(() => _host.inboxPageBefore(beforeId, limit));
