@@ -15,7 +15,6 @@ import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/states.dart';
-
 import '../shell/fincy_snack.dart';
 import 'profile_frame.dart';
 

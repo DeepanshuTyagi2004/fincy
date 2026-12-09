@@ -37,6 +37,7 @@ void showFincySnack(
       behavior: SnackBarBehavior.floating,
       backgroundColor: ShellTokens.snackClear,
       elevation: 0,
+      clipBehavior: Clip.none,
       padding: EdgeInsets.zero,
       duration:
           duration ??
@@ -82,6 +83,7 @@ class _SnackCard extends StatelessWidget {
     final body = Theme.of(context).textTheme.bodyMedium!;
     final label = actionLabel;
     return FincyCard(
+      raised: true,
       radius: ShellTokens.snackRadius,
       padding: ShellTokens.snackPadding,
       child: Row(
@@ -101,8 +103,8 @@ class _SnackCard extends StatelessWidget {
                 minimumSize: const Size(Space.minTarget, Space.minTarget),
               ),
               onPressed: () {
-                onAction?.call();
                 messenger.hideCurrentSnackBar();
+                onAction?.call();
               },
               child: Text(label, style: body.copyWith(color: colors.accent)),
             ),

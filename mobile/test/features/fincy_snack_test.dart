@@ -79,6 +79,49 @@ void main() {
     );
   });
 
+  testWidgets(
+    'the card is raised, radius small, and the snack is not clipped',
+    (tester) async {
+      final snack = await _show(tester, const Size(390, 844));
+      expect(snack.clipBehavior, Clip.none);
+      final card = tester.widget<FincyCard>(find.byType(FincyCard));
+      expect(card.raised, isTrue);
+      expect(card.radius, Radii.small);
+      final context = tester.element(find.byType(FincyCard));
+      final colors = context.fincyColors;
+      final box =
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .descendant(
+                          of: find.byType(FincyCard),
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as BoxDecoration;
+      final gradient = box.gradient! as LinearGradient;
+      expect(gradient.colors, [colors.surface2, colors.surface]);
+      expect(box.boxShadow, isNotEmpty);
+    },
+  );
+
+  testWidgets('the action hides the snack before it runs onAction', (
+    tester,
+  ) async {
+    await _show(
+      tester,
+      const Size(390, 844),
+      actionLabel: 'Undo',
+      onAction: () => throw StateError('boom'),
+    );
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(tester.takeException(), isA<StateError>());
+  });
+
   testWidgets('the action shows in the accent, is 48 dp and runs once', (
     tester,
   ) async {

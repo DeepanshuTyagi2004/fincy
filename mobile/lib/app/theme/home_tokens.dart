@@ -84,7 +84,7 @@ abstract final class ShellTokens {
   static const Color snackClear = Color(0x00000000);
 
   /// The snackbar card's corner radius and inner padding.
-  static const double snackRadius = Radii.tile;
+  static const double snackRadius = Radii.small;
   static const EdgeInsets snackPadding = EdgeInsets.symmetric(
     horizontal: Space.s16,
     vertical: Space.s8,

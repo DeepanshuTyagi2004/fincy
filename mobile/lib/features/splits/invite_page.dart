@@ -14,7 +14,6 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
-
 import '../shell/fincy_snack.dart';
 import 'invites.dart';
 import 'splits_repository.dart';

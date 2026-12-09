@@ -21,7 +21,6 @@ import '../../widgets/orb.dart';
 import '../../widgets/fincy_refresh.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
-
 import '../shell/fincy_snack.dart';
 import 'profile_providers.dart';
 
