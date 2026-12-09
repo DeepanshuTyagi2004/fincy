@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderBase;
 import 'package:go_router/go_router.dart';
 
+import '../../app/async_keep.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -404,7 +405,7 @@ Widget asyncFrame<T>(
   final l10n = AppLocalizations.of(context);
   return ref
       .watch(provider)
-      .when(
+      .whenKept(
         data: builder,
         loading: () => ProfileFrame.state(
           title: title,

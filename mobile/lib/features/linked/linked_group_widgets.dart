@@ -16,6 +16,8 @@ abstract final class _GroupTokens {
   static const double dimmed = .45;
   static const double strike = 1;
   static const double tagRadius = 5;
+  static const int ghostFlex = 2;
+  static const int primaryFlex = 3;
 }
 
 /// Up to two initials of [name], in capitals.
@@ -88,7 +90,7 @@ class LinkedHero extends StatelessWidget {
     final linked = colors.txn.linked;
     final text = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Space.s8),
+      padding: const EdgeInsets.only(top: Space.s8),
       child: Column(
         children: [
           ExcludeSemantics(
@@ -133,6 +135,8 @@ class LinkedHero extends StatelessWidget {
           Text(
             caption,
             key: const ValueKey('linked-hero-caption'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: text.bodySmall!.copyWith(color: colors.text3),
           ),
@@ -427,34 +431,37 @@ class LinkedSilverButton extends StatelessWidget {
             onTap: onTap,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: Space.minTarget),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.s16,
-                  vertical: Space.s8,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (icon != null) ...[
-                      Icon(
-                        icon,
-                        size: PatternTokens.closeIconSize,
-                        color: colors.ink,
-                      ),
-                      const SizedBox(width: Space.s4),
-                    ],
-                    Flexible(
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.labelLarge!.copyWith(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Space.s16,
+                    vertical: Space.s8,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (icon != null) ...[
+                        Icon(
+                          icon,
+                          size: PatternTokens.closeIconSize,
                           color: colors.ink,
-                          fontWeight: FontWeight.w600,
+                        ),
+                        const SizedBox(width: Space.s4),
+                      ],
+                      Flexible(
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.labelLarge!
+                              .copyWith(
+                                color: colors.ink,
+                                fontWeight: FontWeight.w600,
+                              ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -465,8 +472,64 @@ class LinkedSilverButton extends StatelessWidget {
   }
 }
 
-/// The sticky bar under the page: a ghost action on the left and the silver
-/// [primary] on the right, which takes the room left over.
+/// The outlined pill beside the silver one: [label] in plain text on a
+/// hairline. A null [onTap] dims it.
+class LinkedOutlineButton extends StatelessWidget {
+  const LinkedOutlineButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+  });
+
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Opacity(
+        opacity: onTap == null ? Opacities.disabled : 1,
+        child: Material(
+          color: colors.surface,
+          shape: StadiumBorder(side: BorderSide(color: colors.line)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Space.minTarget),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Space.s16,
+                    vertical: Space.s8,
+                  ),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                      color: colors.text,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The sticky bar under the page: a raised surface with a hairline on top and
+/// the screen's bottom inset below. [ghost] (outlined) and the silver
+/// [primary] sit side by side, the same height; the silver one is wider.
 class LinkedBottomBar extends StatelessWidget {
   const LinkedBottomBar({
     super.key,
@@ -486,16 +549,21 @@ class LinkedBottomBar extends StatelessWidget {
         border: Border(top: BorderSide(color: colors.line)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.screen,
-          vertical: Space.s8,
+        padding: EdgeInsets.fromLTRB(
+          Space.screen,
+          Space.s12,
+          Space.screen,
+          Space.s12 + MediaQuery.paddingOf(context).bottom,
         ),
-        child: Row(
-          children: [
-            Flexible(child: ghost),
-            const SizedBox(width: Space.s12),
-            Expanded(child: primary),
-          ],
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: _GroupTokens.ghostFlex, child: ghost),
+              const SizedBox(width: Space.s12),
+              Expanded(flex: _GroupTokens.primaryFlex, child: primary),
+            ],
+          ),
         ),
       ),
     );

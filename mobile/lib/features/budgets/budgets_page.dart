@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/async_keep.dart';
 import '../../app/catch_up.dart';
 import '../../app/refresh_actions.dart';
 import '../../app/auth/entitlement.dart';
@@ -110,7 +111,7 @@ class BudgetsPage extends ConsumerWidget {
           if (!settled)
             fill(const ReadingState())
           else
-            usage.when(
+            usage.whenKept(
               loading: () => fill(LoadingState(message: l10n.budgetsLoading)),
               error: (_, _) => fill(
                 ErrorState(

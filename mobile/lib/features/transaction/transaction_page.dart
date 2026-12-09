@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/async_keep.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/import_controller.dart' show platformProvider;
@@ -48,7 +49,7 @@ class TransactionPage extends ConsumerWidget {
       child: state,
     );
 
-    final Widget content = ledger.when(
+    final Widget content = ledger.whenKept(
       loading: () => LoadingState(message: l10n.homeLoading),
       error: (_, _) => pinned(
         ErrorState(

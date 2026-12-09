@@ -14,6 +14,11 @@
 # Networks > Tunnels) that routes a hostname to http://localhost:$PORT, then
 # set CLOUDFLARE_TUNNEL_TOKEN and FINCY_PUBLIC_URL (https://api.example.com)
 # in the environment. An APK built once then keeps working across restarts.
+# ngrok (fixed URL, no own domain needed): run `ngrok config add-authtoken
+# <token>` once, claim the free static domain in the ngrok dashboard (Domains),
+# then set NGROK_DOMAIN=<name>.ngrok-free.app (in the shell or in the
+# git-ignored .tunnel/ngrok.env). When NGROK_DOMAIN is set, ngrok is used
+# instead of Cloudflare.
 set -eu
 ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
 PORT=${PORT:-3210}
@@ -21,14 +26,24 @@ STATE_DIR="$ROOT_DIR/.tunnel"
 mkdir -p "$STATE_DIR"
 BACKEND_LOG="$STATE_DIR/backend.log"
 TUNNEL_LOG="$STATE_DIR/cloudflared.log"
+# Local, git-ignored settings (for example NGROK_DOMAIN=...).
+# shellcheck disable=SC1091
+if [ -f "$STATE_DIR/ngrok.env" ]; then . "$STATE_DIR/ngrok.env"; fi
 
 apk=false
 [ "${1:-}" = "--apk" ] && apk=true
 
-command -v cloudflared >/dev/null 2>&1 || {
-  echo "cloudflared is not installed: brew install cloudflared" >&2
-  exit 1
-}
+if [ -n "${NGROK_DOMAIN:-}" ]; then
+  command -v ngrok >/dev/null 2>&1 || {
+    echo "ngrok is not installed: brew install ngrok" >&2
+    exit 1
+  }
+else
+  command -v cloudflared >/dev/null 2>&1 || {
+    echo "cloudflared is not installed: brew install cloudflared" >&2
+    exit 1
+  }
+fi
 
 pids=""
 cleanup() {
@@ -64,8 +79,15 @@ else
   }
 fi
 
-echo "Starting Cloudflare Tunnel (log: $TUNNEL_LOG)..."
-if [ -n "${CLOUDFLARE_TUNNEL_TOKEN:-}" ]; then
+if [ -n "${NGROK_DOMAIN:-}" ]; then
+  TUNNEL_LOG="$STATE_DIR/ngrok.log"
+  echo "Starting ngrok on https://$NGROK_DOMAIN (log: $TUNNEL_LOG)..."
+  ngrok http "http://localhost:$PORT" --url "https://$NGROK_DOMAIN" \
+    --log stdout --log-format logfmt >"$TUNNEL_LOG" 2>&1 &
+  pids="$pids $!"
+  url="https://$NGROK_DOMAIN"
+elif [ -n "${CLOUDFLARE_TUNNEL_TOKEN:-}" ]; then
+  echo "Starting Cloudflare Tunnel (log: $TUNNEL_LOG)..."
   [ -n "${FINCY_PUBLIC_URL:-}" ] || {
     echo "Set FINCY_PUBLIC_URL to the named tunnel's https hostname." >&2
     exit 1
@@ -74,6 +96,7 @@ if [ -n "${CLOUDFLARE_TUNNEL_TOKEN:-}" ]; then
   pids="$pids $!"
   url=${FINCY_PUBLIC_URL%/}
 else
+  echo "Starting Cloudflare Tunnel (log: $TUNNEL_LOG)..."
   cloudflared tunnel --no-autoupdate --url "http://localhost:$PORT" >"$TUNNEL_LOG" 2>&1 &
   pids="$pids $!"
   url=""

@@ -205,6 +205,51 @@ void main() {
     expect(haptics, 0);
   });
 
+  testWidgets('the opened space is the opaque page background (#124)', (
+    tester,
+  ) async {
+    await pump(tester);
+    final g = await pull(tester, 130);
+    final space = find.ancestor(
+      of: find.byType(CustomPaint),
+      matching: find.byType(ColoredBox),
+    );
+    final band = tester.widget<ColoredBox>(space.first);
+    expect(band.color, tester.element(space.first).fincyColors.bg);
+    expect(band.color.a, 1);
+    // The band covers exactly the gap the page left.
+    expect(tester.getSize(space.first).height, closeTo(offset(tester), .01));
+    await letGo(tester, g);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the hint is readable and sits just above the wave', (
+    tester,
+  ) async {
+    await pump(tester);
+    final g = await pull(tester, 130);
+    final colors = tester.element(find.text(pullMore)).fincyColors;
+    final body = Theme.of(tester.element(find.text(pullMore))).textTheme;
+    final soft = tester.widget<Text>(find.text(pullMore)).style!;
+    expect(soft.color, colors.text2);
+    expect(soft.fontSize, body.bodyMedium!.fontSize);
+    final gap = offset(tester);
+    // Bottom edge of the text clears the wave's resting line.
+    expect(
+      tester.getBottomLeft(find.text(pullMore)).dy,
+      lessThanOrEqualTo(
+        gap - RefreshTokens.waveBaseline - RefreshTokens.textGap + .01,
+      ),
+    );
+    expect(tester.getTopLeft(find.text(pullMore)).dy, greaterThanOrEqualTo(0));
+    await g.moveBy(const Offset(0, 100));
+    await tester.pump();
+    final deep = tester.widget<Text>(find.text(release)).style!;
+    expect((deep.color, deep.fontWeight), (colors.accent, FontWeight.w600));
+    await letGo(tester, g);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('the page follows the pull, resists past stage 2, is capped', (
     tester,
   ) async {

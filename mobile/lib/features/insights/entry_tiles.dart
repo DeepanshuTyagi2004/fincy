@@ -174,6 +174,8 @@ class _Tile extends StatelessWidget {
   const _Tile({
     super.key,
     required this.picture,
+    required this.columns,
+    required this.rows,
     required this.title,
     required this.subtitle,
     required this.route,
@@ -181,6 +183,10 @@ class _Tile extends StatelessWidget {
   });
 
   final Widget picture;
+
+  /// The dot grid of [picture], which fixes its shape.
+  final int columns;
+  final int rows;
   final String title;
   final String subtitle;
   final String route;
@@ -195,46 +201,39 @@ class _Tile extends StatelessWidget {
     return FincyCard(
       padding: FincyCard.inset,
       onTap: () => context.push(route),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          // The picture is exactly its grid: width / columns is the pitch,
+          // so it has no spare height and sits at the top of the card.
+          AspectRatio(
+            aspectRatio: columns / rows,
+            child: ExcludeSemantics(child: picture),
+          ),
+          const SizedBox(height: Space.s12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Expanded(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: InsightsTokens.pictureHeight,
+              Flexible(child: Text(title, style: text.titleMedium)),
+              if (badge != null) ...[
+                const SizedBox(width: Space.s8),
+                Semantics(
+                  label: badge,
+                  excludeSemantics: true,
+                  child: DecoratedBox(
+                    key: const ValueKey('entry-badge'),
+                    decoration: BoxDecoration(
+                      color: colors.accent,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const SizedBox.square(dimension: Sizes.badgeDot),
                   ),
-                  child: ExcludeSemantics(child: picture),
                 ),
-              ),
-              const SizedBox(height: Space.s12),
-              Text(title, style: text.titleMedium),
-              const SizedBox(height: Space.s4),
-              Text(
-                subtitle,
-                style: text.bodySmall!.copyWith(color: colors.text2),
-              ),
+              ],
             ],
           ),
-          if (badge != null)
-            Positioned.directional(
-              textDirection: Directionality.of(context),
-              top: 0,
-              end: 0,
-              child: Semantics(
-                label: badge,
-                excludeSemantics: true,
-                child: DecoratedBox(
-                  key: const ValueKey('entry-badge'),
-                  decoration: BoxDecoration(
-                    color: colors.accent,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const SizedBox.square(dimension: Sizes.badgeDot),
-                ),
-              ),
-            ),
+          const SizedBox(height: Space.s4),
+          Text(subtitle, style: text.bodySmall!.copyWith(color: colors.text2)),
         ],
       ),
     );
@@ -273,6 +272,8 @@ class _CompareTile extends StatelessWidget {
     }
     return _Tile(
       key: const ValueKey('entry-compare'),
+      columns: InsightsTokens.miniColumns,
+      rows: InsightsTokens.miniRows,
       picture: CustomPaint(
         size: Size.infinite,
         painter: BarsPainter(
@@ -316,6 +317,8 @@ class _HabitsTile extends StatelessWidget {
     }
     return _Tile(
       key: const ValueKey('entry-habits'),
+      columns: math.max(1, values.isEmpty ? 0 : values.first.length),
+      rows: math.max(1, values.length),
       picture: CustomPaint(
         size: Size.infinite,
         painter: HeatPainter(
@@ -332,21 +335,12 @@ class _HabitsTile extends StatelessWidget {
   }
 }
 
-/// Where a grid of [cols] x [rows] dots sits in [size]: the pitch that fits
-/// both ways, the grid centred across and resting on the bottom edge.
-({double step, double radius, Offset origin}) _grid(
-  Size size,
-  int cols,
-  int rows,
-) {
+/// A grid of [cols] x [rows] dots in [size]: the pitch that fits both ways,
+/// starting at the top left. The tile sizes the picture to the grid, so
+/// the pitch is the width over [cols].
+({double step, double radius}) _grid(Size size, int cols, int rows) {
   final step = math.min(size.width / cols, size.height / rows);
-  return (
-    step: step,
-    radius: step * InsightsTokens.dotRadiusRatio,
-    origin: Alignment.bottomCenter.alongSize(
-      Size(size.width - cols * step, size.height - rows * step),
-    ),
-  );
+  return (step: step, radius: step * InsightsTokens.dotRadiusRatio);
 }
 
 /// Day columns, tallest day full height; a day with no spend is one dim dot.
@@ -375,8 +369,8 @@ class BarsPainter extends CustomPainter {
         paint.color = r < lit ? on : off;
         canvas.drawCircle(
           Offset(
-            g.origin.dx + (i + .5) * g.step,
-            size.height - (r + .5) * g.step,
+            (i + .5) * g.step,
+            (InsightsTokens.miniRows - r - .5) * g.step,
           ),
           g.radius,
           paint,
@@ -417,10 +411,7 @@ class HeatPainter extends CustomPainter {
       for (var c = 0; c < values[r].length; c++) {
         paint.color = levels[heatLevel(Paise(values[r][c]), Paise(peak))];
         canvas.drawCircle(
-          Offset(
-            g.origin.dx + (c + .5) * g.step,
-            g.origin.dy + (r + .5) * g.step,
-          ),
+          Offset((c + .5) * g.step, (r + .5) * g.step),
           g.radius,
           paint,
         );

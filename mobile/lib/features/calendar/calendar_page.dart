@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/async_keep.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/catch_up.dart';
 import '../../app/refresh_actions.dart';
@@ -201,7 +202,7 @@ class _MonthPage extends ConsumerWidget {
     if (ref.watch(firstReadProvider)) return const ReadingState();
     return ref
         .watch(monthSpendProvider(month))
-        .when(
+        .whenKept(
           loading: () => LoadingState(message: l10n.homeLoading),
           error: (_, _) => ErrorState(
             title: l10n.homeErrorTitle,

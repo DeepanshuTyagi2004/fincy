@@ -134,9 +134,9 @@ class _Summary extends StatelessWidget {
             Direction.unknown => l10n.linkedCaptionSettled(count, range),
           },
         ),
-        const SizedBox(height: Space.s8),
-        LinkedTotals(received: received, paid: paid),
         const SizedBox(height: Space.s16),
+        LinkedTotals(received: received, paid: paid),
+        const SizedBox(height: Space.s24),
       ],
     );
   }
@@ -243,8 +243,9 @@ class _SuggestedBodyState extends ConsumerState<_SuggestedBody>
       content: [
         _Summary(group: group, included: ticked),
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Expanded(
+            Flexible(
               child: Text(
                 l10n.linkedPaymentsIn,
                 style: Theme.of(
@@ -252,24 +253,24 @@ class _SuggestedBodyState extends ConsumerState<_SuggestedBody>
                 ).textTheme.bodySmall!.copyWith(color: colors.text3),
               ),
             ),
+            const SizedBox(width: Space.s8),
             Flexible(
               child: PatternTapTarget(
                 key: const ValueKey('linked-select-all'),
                 label: all ? l10n.linkedDeselectAll : l10n.linkedSelectAll,
                 onTap: () => setState(() => _chosen = all ? {} : _allIds()),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.s8),
-                  child: Text(
-                    all ? l10n.linkedDeselectAll : l10n.linkedSelectAll,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.labelLarge!.copyWith(color: colors.text2),
+                child: Text(
+                  all ? l10n.linkedDeselectAll : l10n.linkedSelectAll,
+                  style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                    color: colors.accent,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ),
           ],
         ),
+        const SizedBox(height: Space.s8),
         for (final m in group.members)
           _gap(
             LinkedPaymentRow(
@@ -283,7 +284,7 @@ class _SuggestedBodyState extends ConsumerState<_SuggestedBody>
         _Note(l10n.linkedSuggestedNote),
       ],
       bar: LinkedBottomBar(
-        ghost: LinkGhostButton(
+        ghost: LinkedOutlineButton(
           key: const ValueKey('link-keep'),
           label: l10n.linkedKeepSeparate,
           onTap: answering
@@ -393,7 +394,7 @@ class _ClubbedBodyState extends ConsumerState<_ClubbedBody>
         _Note(l10n.linkedClubbedNote),
       ],
       bar: LinkedBottomBar(
-        ghost: LinkGhostButton(
+        ghost: LinkedOutlineButton(
           key: const ValueKey('link-unclub'),
           label: l10n.linkedUnclub,
           onTap: answering

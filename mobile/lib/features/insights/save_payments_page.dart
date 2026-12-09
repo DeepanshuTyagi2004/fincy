@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/async_keep.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
@@ -37,7 +38,7 @@ class SavePaymentsPage extends ConsumerWidget {
           ),
           ...ref
               .watch(ledgerProvider)
-              .when(
+              .whenKept(
                 loading: () => [fill(LoadingState(message: l10n.homeLoading))],
                 error: (_, _) => [
                   fill(

@@ -32,6 +32,9 @@ abstract final class RefreshTokens {
   static const double waveBox = 40;
   static const double waveBaseline = 20;
 
+  /// Gap between the wave's resting line and the text above it.
+  static const double textGap = 10;
+
   /// Horizontal step of the polyline.
   static const double waveStep = 6;
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/async_keep.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
@@ -38,7 +39,7 @@ class HabitsPage extends ConsumerWidget {
         children: [
           FincyScreenHeader(title: l10n.habitsTitle),
           Expanded(
-            child: habits.when(
+            child: habits.whenKept(
               loading: () => LoadingState(message: l10n.habitsLoading),
               error: (_, _) => ErrorState(
                 title: l10n.habitsErrorTitle,

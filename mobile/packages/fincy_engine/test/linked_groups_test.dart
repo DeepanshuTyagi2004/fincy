@@ -737,7 +737,10 @@ void main() {
         }
         await engine.reclassify();
         await club();
-        final rent = (await engine.recurring()).single;
+        // A fixed clock: recurring drops payees not seen within 35 days.
+        final rent = (await engine.recurring(
+          nowUtc: DateTime.utc(2026, 11, 20),
+        )).single;
         expect(rent.amount, const Paise(100000));
       });
 

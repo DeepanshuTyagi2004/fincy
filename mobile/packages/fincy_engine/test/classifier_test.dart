@@ -285,6 +285,22 @@ void main() {
     expect(spent(await engine.budgetUsage(2026, 12)), [530000, 30000]);
   });
 
+  test('recurring defaults to the current time', () async {
+    // No clock given: payees are judged against now, so a fresh run of
+    // monthly payments ending this month is found.
+    final now = DateTime.now().toUtc();
+    for (final back in [62, 31, 0]) {
+      await addTxn(
+        Direction.debit,
+        15000,
+        now.subtract(Duration(days: back)),
+        counterparty: 'LANDLORD',
+      );
+    }
+    await engine.reclassify();
+    expect(await engine.recurring(), hasLength(1));
+  });
+
   test('recurring ignores transfers', () async {
     final ids = [
       for (final month in [9, 10, 11])

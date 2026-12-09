@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/async_keep.dart';
 import '../../app/catch_up.dart';
 import '../../app/refresh_actions.dart';
 import '../../app/format.dart';
@@ -127,7 +128,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             const SizedBox(height: Space.s16),
             Entrance(
               index: 2,
-              child: ledger.when(
+              child: ledger.whenKept(
                 loading: () => SizedBox(
                   height: Sizes.emptyCardHeight,
                   child: LoadingState(message: l10n.insightsLoading),
@@ -214,7 +215,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                 index: 4,
                 child: !settled
                     ? const _Reading()
-                    : summary.when(
+                    : summary.whenKept(
                         loading: () => SizedBox(
                           height: Sizes.emptyCardHeight,
                           child: LoadingState(message: l10n.insightsLoading),

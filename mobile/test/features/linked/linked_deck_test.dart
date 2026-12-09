@@ -2,6 +2,7 @@ import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/theme/fincy_theme.dart';
+import 'package:fincy/features/insights/pattern_rows.dart';
 import 'package:fincy/features/linked/link_suggestion_card.dart';
 import 'package:fincy/features/linked/linked_providers.dart';
 import 'package:fincy/features/linked/linked_suggestions_page.dart';
@@ -279,6 +280,41 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('link-see-all')));
       await tester.pumpAndSettle();
       expect(_text('LIST PAGE'), findsOneWidget);
+    });
+
+    testWidgets('each mini card is a small stack: two edges, not clipped', (
+      tester,
+    ) async {
+      await _pump(tester, const LinkSuggestionSection(), [
+        _s(),
+        _s(id: 8, who: 'Rohit Verma', net: 0, dir: Direction.unknown),
+      ]);
+      final row = tester.getRect(find.byType(IntrinsicHeight).first);
+      for (final id in [7, 8]) {
+        final mini = find.byKey(ValueKey('link-mini-$id'));
+        final e0 = find.descendant(
+          of: mini,
+          matching: find.byKey(const ValueKey('deck-edge-0')),
+        );
+        final e1 = find.descendant(
+          of: mini,
+          matching: find.byKey(const ValueKey('deck-edge-1')),
+        );
+        expect(e0, findsOneWidget);
+        expect(e1, findsOneWidget);
+        final card = tester.getRect(
+          find.descendant(of: mini, matching: find.byType(PatternSurface)),
+        );
+        expect(tester.getRect(e0).top, card.bottom);
+        expect(tester.getRect(e1).top, tester.getRect(e0).bottom);
+        double face(Finder edge) => tester
+            .getSize(
+              find.descendant(of: edge, matching: find.byType(DecoratedBox)),
+            )
+            .width;
+        expect(face(e1), lessThan(face(e0)));
+        expect(tester.getRect(e1).bottom, lessThanOrEqualTo(row.bottom));
+      }
     });
 
     testWidgets('swipes sideways to reach later cards', (tester) async {

@@ -426,39 +426,59 @@ void main() {
     expect(semantics.properties.label, 'When you spend · 3 to confirm');
   });
 
-  shellTest('entry tiles: dot picture fills the width, title hugs subtitle', (
+  shellTest('entry tiles: graphic on top, text right below, badge inline', (
     tester,
   ) async {
     await _open(tester, patterns: [_ask('a')]);
     await _see(tester, find.byKey(const ValueKey('entry-habits')));
-    for (final key in ['entry-compare', 'entry-habits']) {
+    const grids = {'entry-compare': (8, 5), 'entry-habits': (12, 7)};
+    for (final key in grids.keys) {
+      final (cols, rows) = grids[key]!;
       final tile = find.byKey(ValueKey(key));
       final card = tester.getRect(tile);
-      final paint = find.descendant(
-        of: tile,
-        matching: find.byType(CustomPaint),
+      final graphic = tester.getRect(
+        find.descendant(of: tile, matching: find.byType(AspectRatio)),
       );
-      final picture = tester.getRect(paint.last);
+      // No gap above the dots.
+      expect(graphic.top, closeTo(card.top + FincyCard.inset.top, 1));
       expect(
-        picture.height,
-        greaterThanOrEqualTo(InsightsTokens.pictureHeight),
+        graphic.width,
+        closeTo(card.width - FincyCard.inset.horizontal, 1),
       );
-      expect(
-        picture.width,
-        greaterThan(card.width - FincyCard.inset.horizontal - 1),
-      );
-      final title = tester.getRect(
-        find.descendant(of: tile, matching: find.byType(Text)).first,
-      );
-      final sub = tester.getRect(
-        find.descendant(of: tile, matching: find.byType(Text)).last,
-      );
+      // Exactly the grid: pitch is width / cols.
+      expect(graphic.height, closeTo(graphic.width / cols * rows, .01));
+      final texts = find.descendant(of: tile, matching: find.byType(Text));
+      final title = tester.getRect(texts.first);
+      final sub = tester.getRect(texts.last);
+      expect(title.top, closeTo(graphic.bottom + Space.s12, .01));
       expect(sub.top - title.bottom, closeTo(Space.s4, 2));
+      // Spare height goes under the text.
+      expect(
+        card.bottom - sub.bottom,
+        greaterThanOrEqualTo(FincyCard.inset.bottom - 1),
+      );
     }
     expect(
       tester.getSize(find.byKey(const ValueKey('entry-compare'))).height,
       tester.getSize(find.byKey(const ValueKey('entry-habits'))).height,
     );
+    final habits = find.byKey(const ValueKey('entry-habits'));
+    final dot = tester.getRect(find.byKey(_dot));
+    final graphic = tester.getRect(
+      find.descendant(of: habits, matching: find.byType(AspectRatio)),
+    );
+    final title = tester.getRect(
+      find.descendant(of: habits, matching: find.text('Your habits')),
+    );
+    expect(dot.overlaps(graphic), isFalse);
+    expect(dot.left - title.right, closeTo(Space.s8, .01));
+    expect(dot.center.dy, closeTo(title.center.dy, 1));
+  });
+
+  shellTest('entry tiles: no badge without questions', (tester) async {
+    await _open(tester);
+    await _see(tester, find.byKey(const ValueKey('entry-habits')));
+    expect(find.byKey(_dot), findsNothing);
   });
 
   shellTest('entry tiles: no overflow at 2x text on a narrow screen', (

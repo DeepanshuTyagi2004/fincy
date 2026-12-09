@@ -12,9 +12,6 @@ abstract final class InsightsTokens {
   static const double saveRingRadius = 36;
   static const int percentMax = 100;
 
-  /// Least height of the dot picture on an entry tile (about half of it).
-  static const double pictureHeight = 96;
-
   /// The Compare tile's day columns: how many and the most dots in one.
   static const int miniColumns = 8;
   static const int miniRows = 5;

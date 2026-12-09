@@ -68,6 +68,8 @@ class PatternsSection extends ConsumerWidget {
         ),
         const SizedBox(height: Space.s24),
         patterns.when(
+          // A re-read keeps the last patterns on screen (#115).
+          skipLoadingOnReload: true,
           loading: () => SizedBox(
             height: Sizes.emptyCardHeight,
             child: LoadingState(message: l10n.patternsLoading),

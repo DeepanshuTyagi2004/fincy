@@ -593,8 +593,7 @@ class LinkDeckCard extends StatelessWidget {
               ),
             ),
           ),
-          const _DeckEdge(inset: Space.s8),
-          const _DeckEdge(inset: Space.s16),
+          const DeckEdges(),
         ],
       ),
     );
@@ -670,22 +669,39 @@ class _PaymentChip extends StatelessWidget {
   }
 }
 
+/// The two thin card edges peeking below a deck card, each narrower than the
+/// one above. Shared by the big and the small deck card.
+class DeckEdges extends StatelessWidget {
+  const DeckEdges({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _DeckEdge(key: ValueKey('deck-edge-0'), inset: Space.s8),
+      _DeckEdge(key: ValueKey('deck-edge-1'), inset: Space.s16),
+    ],
+  );
+}
+
 /// A thin card edge under a deck card, narrower by [inset] each side.
 class _DeckEdge extends StatelessWidget {
-  const _DeckEdge({required this.inset});
+  const _DeckEdge({super.key, required this.inset});
 
   final double inset;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final line = BorderSide(color: colors.line);
+    // Lighter than the page and with a visible rim, so the stack reads at a
+    // glance on the near-black background.
+    final line = BorderSide(color: colors.glassLine);
     const bottom = Radius.circular(Radii.small);
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: inset),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: colors.litCard.bottom,
+          color: colors.surface,
           border: Border(left: line, right: line, bottom: line),
           borderRadius: const BorderRadius.only(
             bottomLeft: bottom,
@@ -782,45 +798,55 @@ class _MiniDeckCard extends StatelessWidget {
       suggestion: s,
       child: SizedBox(
         width: PatternTokens.miniDeckWidth,
-        child: PatternSurface(
-          radius: Radii.card,
-          child: Padding(
-            padding: const EdgeInsets.all(Space.s12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n
-                      .linkedMiniEyebrow(
-                        linkDateRange(context, s.members),
-                        s.members.length,
-                      )
-                      .toUpperCase(),
-                  maxLines: PatternTokens.deckEyebrowLines,
-                  overflow: TextOverflow.ellipsis,
-                  style: patternTagStyle(context),
-                ),
-                Text(
-                  s.counterparty,
-                  maxLines: Sizes.payeeMaxLines,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleSmall!.copyWith(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: Space.s8),
-                LinkedNetAmount(
-                  net: s.net,
-                  direction: s.netDirection,
-                  alignment: AlignmentDirectional.centerStart,
-                ),
-                Text(
-                  l10n.linkedNetCaption,
-                  style: text.labelSmall!.copyWith(
-                    color: context.fincyColors.text3,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: PatternSurface(
+                radius: Radii.card,
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.s12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n
+                            .linkedMiniEyebrow(
+                              linkDateRange(context, s.members),
+                              s.members.length,
+                            )
+                            .toUpperCase(),
+                        maxLines: PatternTokens.deckEyebrowLines,
+                        overflow: TextOverflow.ellipsis,
+                        style: patternTagStyle(context),
+                      ),
+                      Text(
+                        s.counterparty,
+                        maxLines: Sizes.payeeMaxLines,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleSmall!.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: Space.s8),
+                      LinkedNetAmount(
+                        net: s.net,
+                        direction: s.netDirection,
+                        alignment: AlignmentDirectional.centerStart,
+                      ),
+                      Text(
+                        l10n.linkedNetCaption,
+                        style: text.labelSmall!.copyWith(
+                          color: context.fincyColors.text3,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+            const DeckEdges(),
+          ],
         ),
       ),
     );
