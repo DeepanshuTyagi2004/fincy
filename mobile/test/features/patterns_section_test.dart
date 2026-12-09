@@ -115,6 +115,8 @@ Future<void> _pump(
       engineProvider.overrideWithValue(engine),
       // Habit facts are not what these tests are about: none, fixed.
       habitsProvider.overrideWith((ref) async => null),
+      // patternsProvider follows the settled snapshot (#115): settled here.
+      settledProvider.overrideWith((ref) => Stream.value(true)),
       ...overrides,
     ],
     child: Scaffold(
