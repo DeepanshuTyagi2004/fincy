@@ -196,6 +196,16 @@ abstract final class PatternTokens {
   /// outline of a member's include box.
   static const double memberRule = 2;
   static const double memberCheckBorder = 1.5;
+
+  /// Linked deck card (#116): height of each card edge peeking below the
+  /// card, the width of a small deck card in the Home row, and how many lines
+  /// its eyebrow may use.
+  static const double deckEdgeHeight = 4;
+  static const double miniDeckWidth = 176;
+  static const int deckEyebrowLines = 2;
+
+  /// The name column gets this share of a deck card's row; the net gets 1.
+  static const int deckNameFlex = 2;
 }
 
 /// Text scale thresholds for layout changes.

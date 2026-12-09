@@ -5295,6 +5295,68 @@
   "@linkedUnclub": {
     "description": "Button that undoes a club so each payment counts on its own again."
   },
+  "linkedDeckEyebrow": "Linked? · {range}",
+  "@linkedDeckEyebrow": {
+    "description": "Small line on a linked-payments deck card: the question and the dates the payments span, such as 3–7 Dec.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedDeckNetOf": "net of {count}",
+  "@linkedDeckNetOf": {
+    "description": "Under the net amount on a deck card: how many payments make it.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedDeckSemantics": "{payee}, {count} payments that look like one, net {net}. Opens the group.",
+  "@linkedDeckSemantics": {
+    "description": "Screen reader label of a deck card; net is spoken text such as 'Net ₹100 paid'.",
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "net": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedMiniEyebrow": "{range} · {count}",
+  "@linkedMiniEyebrow": {
+    "description": "Small line on a small deck card in the Home row: the dates and how many payments.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedNetCaption": "net",
+  "@linkedNetCaption": {
+    "description": "Small caption under the net amount on a small deck card."
+  },
+  "linkedSectionTitle": "Linked payments?",
+  "@linkedSectionTitle": {
+    "description": "Heading over the row of linked-payment suggestions on Home and Insights."
+  },
+  "linkedSeeAll": "See all {count}",
+  "@linkedSeeAll": {
+    "description": "Link beside the Linked payments? heading that opens the list of every suggestion.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "linkedMore": "+{count} more",
   "@linkedMore": {
     "description": "Link under the suggestion card to the rest of the suggestions.",

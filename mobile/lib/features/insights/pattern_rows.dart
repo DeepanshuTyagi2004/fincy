@@ -305,13 +305,16 @@ TextStyle patternTagStyle(BuildContext context) =>
 
 /// The 40 dp lit category tile: faint accent fill, accent border and icon.
 class PatternIconTile extends StatelessWidget {
-  const PatternIconTile({super.key, required this.icon});
+  const PatternIconTile({super.key, required this.icon, this.color});
 
   final IconData icon;
 
+  /// The tint; the accent when null.
+  final Color? color;
+
   @override
   Widget build(BuildContext context) {
-    final accent = context.fincyColors.accent;
+    final accent = color ?? context.fincyColors.accent;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: accent.withValues(alpha: PatternTokens.tileFill),

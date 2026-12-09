@@ -4193,6 +4193,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkedUnclub => 'Unclub';
 
   @override
+  String linkedDeckEyebrow(String range) {
+    return 'Linked? · $range';
+  }
+
+  @override
+  String linkedDeckNetOf(int count) {
+    return 'net of $count';
+  }
+
+  @override
+  String linkedDeckSemantics(String payee, int count, String net) {
+    return '$payee, $count payments that look like one, net $net. Opens the group.';
+  }
+
+  @override
+  String linkedMiniEyebrow(String range, int count) {
+    return '$range · $count';
+  }
+
+  @override
+  String get linkedNetCaption => 'net';
+
+  @override
+  String get linkedSectionTitle => 'Linked payments?';
+
+  @override
+  String linkedSeeAll(int count) {
+    return 'See all $count';
+  }
+
+  @override
   String linkedMore(int count) {
     return '+$count more';
   }
