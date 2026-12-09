@@ -209,6 +209,7 @@ SavingsReport buildSavingsReport({
   required Set<String> dismissed,
   required DateTime nowUtc,
   required bool settled,
+  Map<int, ScanRow> scans = const {},
 }) {
   if (!settled) {
     return const SavingsReport(
@@ -217,7 +218,7 @@ SavingsReport buildSavingsReport({
       settled: false,
     );
   }
-  final spend = spendRowsOf(rows, excluded);
+  final spend = spendRowsOf(rows, excluded, scans);
   final tips = <SavingsTip>[];
   if (_historyDays(rows, nowUtc) >= _minHistoryDays) {
     final subs = _activeSubscriptions(recurring, spend, nowUtc);
@@ -302,41 +303,50 @@ SavingsTip? _tip(
   );
 }
 
-/// Recurring payments to optional categories, paid recently, by row key.
+/// Recurring payments to optional categories, paid recently, by payee key.
 /// Reuses [detectRecurring] through [recurring].
 Map<String, RecurringPayment> _activeSubscriptions(
   List<RecurringPayment> recurring,
   List<SpendRow> spend,
   DateTime now,
 ) {
+  final byId = {for (final s in spend) s.id: s};
   final active = <String, RecurringPayment>{};
   for (final r in recurring) {
-    final key = r.upiId?.toLowerCase() ?? r.payee.toLowerCase();
     if (now.difference(r.lastSeen).inDays > subscriptionActiveDays) continue;
-    final latest = spend.where((s) => s.key == key).reduce(_later);
-    if (_subscriptionCategories.contains(latest.category)) active[key] = r;
+    final counted = _counted(r, byId);
+    if (counted.isEmpty) continue;
+    if (_subscriptionCategories.contains(counted.reduce(_later).category)) {
+      active[r.key] = r;
+    }
   }
   return active;
 }
 
+/// The payments [r] counts that are still spend (not excluded).
+List<SpendRow> _counted(RecurringPayment r, Map<int, SpendRow> byId) => [
+  for (final id in r.txnIds) ?byId[id],
+];
+
 SpendRow _later(SpendRow a, SpendRow b) => a.at.isAfter(b.at) ? a : b;
 
+/// The evidence is the payments "seen in N months" counts, newest first.
 Iterable<SavingsTip> _subscriptionTips(
   Map<String, RecurringPayment> subs,
   List<SpendRow> spend,
-) => [
-  for (final MapEntry(:key, :value) in subs.entries)
-    ?_tip(
-      TipKind.subscription,
-      key,
-      value.amount.value,
-      ([
-        for (final s in spend)
-          if (s.key == key) s,
-      ]..sort((a, b) => b.at.compareTo(a.at))),
-      {'amountPaise': value.amount.value, 'months': value.months},
-    ),
-];
+) {
+  final byId = {for (final s in spend) s.id: s};
+  return [
+    for (final r in subs.values)
+      ?_tip(
+        TipKind.subscription,
+        r.upiId?.toLowerCase() ?? r.payee.toLowerCase(),
+        r.amount.value,
+        _counted(r, byId)..sort((a, b) => b.at.compareTo(a.at)),
+        {'amountPaise': r.amount.value, 'months': r.months},
+      ),
+  ];
+}
 
 bool _isLateNight(DateTime at) {
   final hour = at.add(_istShift).hour;
@@ -524,9 +534,12 @@ Iterable<SavingsTip> _afterSalaryTips(
   ];
 }
 
-bool _inFirstWeek(SpendRow r, DateTime credited) =>
-    !r.at.isBefore(credited) &&
-    r.at.isBefore(credited.add(const Duration(days: weekDays)));
+/// The first week after a salary: 7 IST calendar days from the credit day,
+/// as the Your habits card counts it.
+bool _inFirstWeek(SpendRow r, DateTime credited) {
+  final days = istDaysFrom(credited, r.at);
+  return days >= 0 && days < weekDays;
+}
 
 /// Savings rate of the last complete IST month, and the rate if every tip
 /// were followed. Null when that month had no income.

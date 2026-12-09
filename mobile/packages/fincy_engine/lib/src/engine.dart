@@ -181,10 +181,8 @@ final class LedgerEntry {
   /// Waiting for the user's review: in the Home "to review" count
   /// ([MonthSummary.needsReview]) and the needs-review list. A row the user
   /// said is not a payment is out of both.
-  bool get showsNeedsReview => isShownNeedsReview(
-    ledgerClass: ledgerClass,
-    excluded: excluded,
-  );
+  bool get showsNeedsReview =>
+      isShownNeedsReview(ledgerClass: ledgerClass, excluded: excluded);
 
   /// The user said this is not a payment. It is in review and out of every
   /// total, and it is not unsure.
@@ -942,6 +940,7 @@ final class FincyEngine {
       },
       nowUtc: nowUtc,
       settled: await isSettled(),
+      scans: await _matchedScans(),
     );
   }
 

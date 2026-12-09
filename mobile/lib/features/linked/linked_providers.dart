@@ -14,28 +14,28 @@ final linkSuggestionsProvider = StreamProvider<List<LinkSuggestion>>((ref) {
   return whileSettled(ref, ref.watch(engineProvider).watchLinkSuggestions());
 });
 
-/// One group with its payments, whatever its state. Read again whenever the
-/// ledger changes, so a club or an unclub shows at once.
+/// One group with its payments, whatever its state. Read live, with no wait
+/// for a read to settle (#115): it lists the user's own payments, not totals,
+/// and the page must open at once during a long read. Read again whenever the
+/// ledger changes; [LinkedGroupAnswer] reads it again after an answer, as the
+/// ledger does not change until the read settles.
 final linkedGroupProvider = FutureProvider.family<LinkSuggestion?, int>((
   ref,
   id,
-) async {
+) {
   ref.watch(ledgerProvider);
-  final engine = ref.watch(engineProvider);
-  await untilSettled(ref);
-  return engine.groupDetail(id);
+  return ref.watch(engineProvider).groupDetail(id);
 });
 
 /// Payments the user can add to a clubbed group: the same person within 7
-/// days (#112). Read again whenever the ledger changes.
+/// days (#112). Read live like [linkedGroupProvider]; read again whenever the
+/// ledger changes.
 final groupCandidatesProvider = FutureProvider.family<List<LedgerEntry>, int>((
   ref,
   id,
-) async {
+) {
   ref.watch(ledgerProvider);
-  final engine = ref.watch(engineProvider);
-  await untilSettled(ref);
-  return engine.groupCandidates(id);
+  return ref.watch(engineProvider).groupCandidates(id);
 });
 
 /// How many payments each clubbed group holds, by group id.

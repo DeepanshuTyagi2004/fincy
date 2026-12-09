@@ -209,16 +209,13 @@ void main() {
       expect(container.read(linkSuggestionsProvider).value, isEmpty);
     });
 
-    test('a linked group and its candidates wait for the settle', () async {
+    test('a linked group and its candidates read live during a read', () async {
       container
         ..listen(linkedGroupProvider(1), (_, _) {})
         ..listen(groupCandidatesProvider(1), (_, _) {});
       await settle(false);
       ledger.add(const []);
       await pumpEventQueue();
-      expect(container.read(linkedGroupProvider(1)).isLoading, isTrue);
-      expect(container.read(groupCandidatesProvider(1)).isLoading, isTrue);
-      await settle(true);
       expect(container.read(linkedGroupProvider(1)).hasValue, isTrue);
       expect(container.read(groupCandidatesProvider(1)).hasValue, isTrue);
     });

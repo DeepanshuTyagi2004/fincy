@@ -84,10 +84,12 @@ Future<void> untilSettled(Ref ref) {
   return settled.future;
 }
 
-/// [live] without what it gives while messages are read: it keeps its last
-/// settled value until the read settles (#115). A provider using it also
-/// watches [ledgerProvider], whose one step at the settle rebuilds it with a
-/// fresh read.
+/// [live] without what it gives while messages are read: values that arrive
+/// during a read are dropped, so a provider that already has a value keeps it
+/// until the read settles (#115). One first built during a read has no value
+/// yet and stays loading until the settle. A provider using it also watches
+/// [ledgerProvider], whose one step at the settle rebuilds it with a fresh
+/// read.
 Stream<T> whileSettled<T>(Ref ref, Stream<T> live) =>
     live.where((_) => ref.read(settledProvider).value == true);
 

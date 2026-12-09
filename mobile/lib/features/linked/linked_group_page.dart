@@ -78,6 +78,29 @@ class LinkedGroupPage extends ConsumerWidget {
   }
 }
 
+/// Runs the answers of one group page: one at a time (a second tap while one
+/// saves does nothing, and the bar is disabled), then the group and its
+/// candidates are read again, because the ledger does not change until a
+/// running read settles (#115).
+mixin LinkedGroupAnswer<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+  bool answering = false;
+
+  Future<void> answer(
+    int groupId,
+    Future<void> Function(FincyEngine engine) run,
+  ) async {
+    if (answering) return;
+    setState(() => answering = true);
+    final ok = await answerLink(context, ref, run);
+    if (ok) {
+      ref
+        ..invalidate(linkedGroupProvider(groupId))
+        ..invalidate(groupCandidatesProvider(groupId));
+    }
+    if (mounted) setState(() => answering = false);
+  }
+}
+
 /// "Received from Ravi" or "Paid to Ravi".
 String _title(AppLocalizations l10n, LedgerEntry m, String name) =>
     m.direction == Direction.credit
@@ -184,7 +207,8 @@ class _SuggestedBody extends ConsumerStatefulWidget {
   ConsumerState<_SuggestedBody> createState() => _SuggestedBodyState();
 }
 
-class _SuggestedBodyState extends ConsumerState<_SuggestedBody> {
+class _SuggestedBodyState extends ConsumerState<_SuggestedBody>
+    with LinkedGroupAnswer<_SuggestedBody> {
   late Set<int> _chosen = _allIds();
 
   Set<int> _allIds() => {for (final m in widget.group.members) m.id};
@@ -262,8 +286,9 @@ class _SuggestedBodyState extends ConsumerState<_SuggestedBody> {
         ghost: LinkGhostButton(
           key: const ValueKey('link-keep'),
           label: l10n.linkedKeepSeparate,
-          onTap: () =>
-              answerLink(context, ref, (e) => e.keepSeparate(group.id)),
+          onTap: answering
+              ? null
+              : () => answer(group.id, (e) => e.keepSeparate(group.id)),
         ),
         primary: LinkedSilverButton(
           key: const ValueKey('link-club'),
@@ -271,10 +296,9 @@ class _SuggestedBodyState extends ConsumerState<_SuggestedBody> {
               ? l10n.linkedClubPayments(ticked.length)
               : l10n.linkedPickTwoMore,
           icon: canClub ? Icons.link_rounded : null,
-          onTap: canClub
-              ? () => answerLink(
-                  context,
-                  ref,
+          onTap: canClub && !answering
+              ? () => answer(
+                  group.id,
                   (e) => e.clubGroup(group.id, memberTxnIds: {..._chosen}),
                 )
               : null,
@@ -313,15 +337,23 @@ class _SeparateBody extends StatelessWidget {
 
 /// A clubbed group (#112): every payment as its own row (a tap opens it) with
 /// a button to take it out, and Unclub and Add payment in the bar.
-class _ClubbedBody extends ConsumerWidget {
+class _ClubbedBody extends ConsumerStatefulWidget {
   const _ClubbedBody({required this.group});
 
   final LinkSuggestion group;
 
+  @override
+  ConsumerState<_ClubbedBody> createState() => _ClubbedBodyState();
+}
+
+class _ClubbedBodyState extends ConsumerState<_ClubbedBody>
+    with LinkedGroupAnswer<_ClubbedBody> {
+  LinkSuggestion get group => widget.group;
+
   Set<int> get _ids => {for (final m in group.members) m.id};
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return _Layout(
       content: [
@@ -343,15 +375,18 @@ class _ClubbedBody extends ConsumerWidget {
                 ),
                 icon: Icon(
                   Icons.close,
-                  size: PatternTokens.closeIconSize + 4,
+                  size: PatternTokens.memberCloseIconSize,
                   color: context.fincyColors.text3,
                 ),
-                onPressed: () => answerLink(
-                  context,
-                  ref,
-                  (e) =>
-                      e.editGroup(group.id, memberTxnIds: _ids..remove(m.id)),
-                ),
+                onPressed: answering
+                    ? null
+                    : () => answer(
+                        group.id,
+                        (e) => e.editGroup(
+                          group.id,
+                          memberTxnIds: _ids..remove(m.id),
+                        ),
+                      ),
               ),
             ),
           ),
@@ -361,28 +396,29 @@ class _ClubbedBody extends ConsumerWidget {
         ghost: LinkGhostButton(
           key: const ValueKey('link-unclub'),
           label: l10n.linkedUnclub,
-          onTap: () => answerLink(context, ref, (e) => e.unclub(group.id)),
+          onTap: answering
+              ? null
+              : () => answer(group.id, (e) => e.unclub(group.id)),
         ),
         primary: LinkedSilverButton(
           key: const ValueKey('link-add'),
           label: l10n.linkedAddPayment,
           icon: Icons.add,
-          onTap: () => _add(context, ref),
+          onTap: answering ? null : _add,
         ),
       ),
     );
   }
 
-  Future<void> _add(BuildContext context, WidgetRef ref) async {
+  Future<void> _add() async {
     final picked = await showFincyBottomSheet<int>(
       context,
       title: AppLocalizations.of(context).linkedAddTitle,
       builder: (_) => _Candidates(groupId: group.id),
     );
-    if (picked == null || !context.mounted) return;
-    await answerLink(
-      context,
-      ref,
+    if (picked == null || !mounted) return;
+    await answer(
+      group.id,
       (e) => e.editGroup(group.id, memberTxnIds: {..._ids, picked}),
     );
   }
