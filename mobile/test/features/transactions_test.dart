@@ -172,6 +172,63 @@ void main() {
     expect(_row(2), findsOneWidget);
   });
 
+  group('the payments behind a card', () {
+    Future<void> open(WidgetTester tester, {String? title}) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: Routes.transactionsFiltered(
+          ids: [1, 3, 4],
+          title: title,
+        ),
+        size: _tall,
+        overrides: [ledgerOf(_entries), _premium],
+      );
+    }
+
+    shellTest(
+      'lists only those payments under day headers, named by the card',
+      (tester) async {
+        await open(tester, title: 'Weekday morning rides');
+        expect(_row(1), findsOneWidget);
+        expect(_row(3), findsOneWidget);
+        expect(_row(4), findsOneWidget);
+        expect(_row(2), findsNothing);
+        expect(_row(5), findsNothing);
+        expect(find.text('Tue 8 Dec'), findsOneWidget);
+        expect(find.text('Tue 10 Nov'), findsOneWidget);
+        expect(find.text('Weekday morning rides'), findsOneWidget);
+      },
+    );
+
+    shellTest('no card name falls back to a generic chip', (tester) async {
+      await open(tester);
+      expect(find.text('Selected payments'), findsOneWidget);
+    });
+
+    shellTest('the search works on them and the chip shows them all', (
+      tester,
+    ) async {
+      await open(tester, title: 'Rides');
+      await tester.enterText(_search, 'zomato');
+      await tester.pumpAndSettle();
+      expect(_row(3), findsOneWidget);
+      expect(_row(1), findsNothing);
+      // Salary is not behind the card, so a search for it finds nothing.
+      await tester.enterText(_search, 'salary');
+      await tester.pumpAndSettle();
+      expect(_row(2), findsNothing);
+      expect(find.text('No matches'), findsOneWidget);
+      await tester.enterText(_search, '');
+      await tester.tap(find.byKey(const ValueKey('transactions-linked-chip')));
+      await tester.pumpAndSettle();
+      expect(_row(2), findsOneWidget);
+      expect(_row(5), findsOneWidget);
+    });
+  });
+
   group('the chip names what a link carries', () {
     Future<String?> chipLabel(
       WidgetTester tester,

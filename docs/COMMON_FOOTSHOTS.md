@@ -237,3 +237,10 @@ A provider that awaits `untilSettled` (or watches `ledgerProvider`/`nowProvider`
 The transaction Source row showed "Bank SMS, read on this phone" for every non-manual payment, so an email or notification payment claimed an SMS that did not exist, and "View original SMS" stayed silently hidden. Separately, `inbox_id` was written only when an SMS event was first inserted, so an event stored without one (or under a reused id) kept it forever when the same SMS was read again.
 
 **Fix:** derive the label from `LedgerEntry.channels` (`sourceLabel`); `sourceSmsOf` returns a ref for any SMS-channel event, id or not. `_duplicateOf` heals `inbox_id` on every SMS re-match. When a new ingest path matches an existing event, write the identifying columns it now knows.
+
+## A failed Gmail backfill held the totals on every open (2026-12-09, #131)
+
+- **Symptom:** after a full kill, Insights' Spending overview showed "Adding up this month" for 20-40 s on every open, while the hero total showed at once.
+- **Cause:** `GmailSync._read` called `beginExternalRun()` for the 12-month backfill, which made `isSettled` false for the whole run even when it wrote nothing. On the phone the backfill never finished (`GmailQuotaStop` after the backoff, or one `GmailOffline` from a single message fetch), so `lastSync` was never saved and every open began the backfill again. Mail that parses to no payment is not stored, so each retry fetched the same ~180 messages.
+- **Fix:** an external run holds the ledger only from its first written row (`FincyEngine._holdExternal`), as history runs do since #125. The backfill itself now finishes (#132): at most 8 requests in flight, retries on dropped connections and rate limits (1, 2, 4, 8 s), and non-payment mail ids kept in `seen_emails` so a retry skips them. When a run "holds the ledger", check that it holds it only while it changes rows, and check what happens when the run fails every time.
+

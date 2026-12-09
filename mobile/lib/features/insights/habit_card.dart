@@ -26,8 +26,10 @@ final class HabitCard {
     figure: patternFigure(c),
     facts: (l10n, _) => patternFacts(l10n, c),
     name: (l10n, _) => patternTitle(l10n, c),
-    route: (l10n) =>
-        Routes.savePaymentsOf(c.txnIds, title: patternTitle(l10n, c)),
+    route: (l10n) => Routes.transactionsFiltered(
+      ids: c.txnIds,
+      title: patternTitle(l10n, c),
+    ),
   );
 
   /// Stable key, so a card keeps its state as the list changes.

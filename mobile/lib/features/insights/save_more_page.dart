@@ -105,8 +105,9 @@ class SaveMorePage extends ConsumerWidget {
                 key: ValueKey(tip.id),
                 tip: tip,
                 share: tip.monthlySaving.value / total,
-                onSeePayments: () =>
-                    context.push(Routes.savePaymentsOf(tip.evidenceTxnIds)),
+                onSeePayments: () => context.push(
+                  Routes.transactionsFiltered(ids: tip.evidenceTxnIds),
+                ),
                 onDismiss: () => _dismiss(ref, tip),
               ),
             ],
@@ -238,7 +239,8 @@ class _Gauge extends StatelessWidget {
         ChartTap(
           label: l10n.saveGaugeSemantics(now, reach),
           hint: l10n.chartOpensPayments,
-          onTap: (_, _) => context.push(Routes.savePaymentsOf(evidenceIds)),
+          onTap: (_, _) =>
+              context.push(Routes.transactionsFiltered(ids: evidenceIds)),
           child: Stack(
             alignment: Alignment.center,
             children: [

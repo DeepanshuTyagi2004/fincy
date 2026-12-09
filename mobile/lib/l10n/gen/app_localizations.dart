@@ -5146,6 +5146,12 @@ abstract class AppLocalizations {
   /// **'Payers'**
   String get transactionsPayersChip;
 
+  /// Chip on the transactions list when a card link limits the list to the payments behind it and gives no card name.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected payments'**
+  String get transactionsSelectedChip;
+
   /// Chip on the transactions list when it shows only the payments waiting for review.
   ///
   /// In en, this message translates to:
@@ -6116,24 +6122,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fincy looks for habits in four weeks of your payments. Tips show here once there is enough, and a tip you dismiss does not come back.'**
   String get saveEmptyMessage;
-
-  /// Payments behind a tip: screen title.
-  ///
-  /// In en, this message translates to:
-  /// **'The payments'**
-  String get savePaymentsTitle;
-
-  /// Payments behind a tip: shown when none of them is on this phone any more.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing to show'**
-  String get savePaymentsEmptyTitle;
-
-  /// Payments behind a tip: why the list is empty.
-  ///
-  /// In en, this message translates to:
-  /// **'These payments are no longer in your ledger.'**
-  String get savePaymentsEmptyMessage;
 
   /// Save more tip: food delivery headline.
   ///

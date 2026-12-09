@@ -3571,6 +3571,10 @@
   "@transactionsPayersChip": {
     "description": "Chip on the transactions list when a Received slice link limits the list to some payers."
   },
+  "transactionsSelectedChip": "Selected payments",
+  "@transactionsSelectedChip": {
+    "description": "Chip on the transactions list when a card link limits the list to the payments behind it and gives no card name."
+  },
   "transactionsNeedsReviewChip": "To review",
   "@transactionsNeedsReviewChip": {
     "description": "Chip on the transactions list when it shows only the payments waiting for review."
@@ -4436,18 +4440,6 @@
   "saveEmptyMessage": "Fincy looks for habits in four weeks of your payments. Tips show here once there is enough, and a tip you dismiss does not come back.",
   "@saveEmptyMessage": {
     "description": "Save more: why there are no tips."
-  },
-  "savePaymentsTitle": "The payments",
-  "@savePaymentsTitle": {
-    "description": "Payments behind a tip: screen title."
-  },
-  "savePaymentsEmptyTitle": "Nothing to show",
-  "@savePaymentsEmptyTitle": {
-    "description": "Payments behind a tip: shown when none of them is on this phone any more."
-  },
-  "savePaymentsEmptyMessage": "These payments are no longer in your ledger.",
-  "@savePaymentsEmptyMessage": {
-    "description": "Payments behind a tip: why the list is empty."
   },
   "saveTipFoodTitle": "Fewer food delivery orders",
   "@saveTipFoodTitle": {

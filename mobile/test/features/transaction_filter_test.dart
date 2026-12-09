@@ -105,6 +105,49 @@ void main() {
     expect([for (final e in filterEntries(list, filter, _now)) e.id], [1]);
   });
 
+  test('the ids filter keeps exactly the payments behind a card', () {
+    final f = TransactionFilter.fromQuery({
+      'ids': '1,3,x, 4 ',
+      'title': 'Rides',
+    });
+    expect(f.ids, {1, 3, 4});
+    expect(f.title, 'Rides');
+    expect(f.hasLinkedPart && f.isActive && f.narrowsMonth, isTrue);
+    expect(run(f), [1, 3, 4]);
+    // It combines with the other parts.
+    expect(
+      run(
+        TransactionFilter(
+          ids: const {1, 2, 3},
+          direction: Direction.debit,
+          category: 'food',
+        ),
+      ),
+      [3],
+    );
+    expect(run(TransactionFilter(ids: const {1, 2}, query: 'swig')), [1]);
+    expect(f.copyWith(query: 'x').ids, {1, 3, 4});
+    expect(f.copyWith(query: 'x').title, 'Rides');
+    // The chip clears the card's part.
+    expect(f.withoutLinkedPart().ids, isNull);
+    expect(f.withoutLinkedPart().title, isNull);
+    expect(f.withoutLinkedPart().isActive, isFalse);
+  });
+
+  test('the ids link round-trips and ignores junk', () {
+    final route = Routes.transactionsFiltered(
+      ids: [5, 6],
+      title: 'Food, orders & more',
+    );
+    final f = TransactionFilter.fromQuery(Uri.parse(route).queryParameters);
+    expect(f.ids, {5, 6});
+    expect(f.title, 'Food, orders & more');
+    final junk = TransactionFilter.fromQuery({'ids': 'a,,b', 'title': ' '});
+    expect(junk.ids, isNull);
+    expect(junk.title, isNull);
+    expect(TransactionFilter.fromQuery({}).ids, isNull);
+  });
+
   test('the needs-review filter keeps the rows the Home pill counts', () {
     final list = [
       entry(id: 1, direction: Direction.unknown),

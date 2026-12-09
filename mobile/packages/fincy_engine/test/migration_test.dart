@@ -13,6 +13,7 @@ import 'drift/fincy/generated/schema_v5.dart' as v5;
 import 'drift/fincy/generated/schema_v6.dart' as v6;
 import 'drift/fincy/generated/schema_v7.dart' as v7;
 import 'drift/fincy/generated/schema_v8.dart' as v8;
+import 'drift/fincy/generated/schema_v10.dart' as v10;
 import 'drift/fincy/generated/schema_v9.dart' as v9;
 
 void main() {
@@ -274,10 +275,31 @@ void main() {
     },
   );
 
-  test('upgrades v1 to v9 with a matching schema', () async {
+  test('upgrades v9 to v10 keeping rows; seen emails start empty', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 9,
+      newVersion: 10,
+      createOld: v9.DatabaseAtV9.new,
+      createNew: v10.DatabaseAtV10.new,
+      openTestedDatabase: FincyDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.budgets,
+          v9.BudgetsData(category: 'food', monthlyPaise: 500000),
+        );
+      },
+      validateItems: (newDb) async {
+        final row = (await newDb.select(newDb.budgets).get()).single;
+        expect(row.monthlyPaise, 500000);
+        expect(await newDb.select(newDb.seenEmails).get(), isEmpty);
+      },
+    );
+  });
+
+  test('upgrades v1 to v10 with a matching schema', () async {
     final schema = await verifier.schemaAt(1);
     final db = FincyDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
     await db.close();
   });
 

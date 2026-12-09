@@ -91,7 +91,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final uri = _where(tester);
-      expect(uri.path, Routes.savePayments);
+      expect(uri.path, Routes.transactions);
       expect(_idsOf(uri), seeded.toSet());
       expect(uri.queryParameters['title'], 'Weekday morning rides');
       // The list shows the card's count, under the card's name.
@@ -131,7 +131,7 @@ void main() {
 
       await tester.tap(find.byType(PatternAutoRow));
       await tester.pumpAndSettle();
-      expect(_where(tester).path, Routes.savePayments);
+      expect(_where(tester).path, Routes.transactions);
       expect(_idsOf(_where(tester)), seeded.toSet());
     });
 
@@ -151,7 +151,7 @@ void main() {
         find.semantics.byLabel('Show payments for Weekday morning rides'),
       );
       await tester.pumpAndSettle();
-      expect(_where(tester).path, Routes.savePayments);
+      expect(_where(tester).path, Routes.transactions);
       handle.dispose();
     });
   });
@@ -188,7 +188,7 @@ void main() {
       await tester.tap(find.byType(HabitTile));
       await tester.pumpAndSettle();
       final uri = _where(tester);
-      expect(uri.path, Routes.savePayments);
+      expect(uri.path, Routes.transactions);
       expect(_idsOf(uri), {7, 8, 9});
       expect(uri.queryParameters['title'], 'Food delivery');
     });

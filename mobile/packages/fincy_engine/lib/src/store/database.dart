@@ -56,13 +56,14 @@ int effectiveAmountOf(TxnRow row, ClassRow? cls) =>
     TxnGroups,
     TxnGroupMembers,
     CustomCategories,
+    SeenEmails,
   ],
 )
 class FincyDatabase extends _$FincyDatabase {
   FincyDatabase(super.e);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -113,6 +114,7 @@ class FincyDatabase extends _$FincyDatabase {
         await m.createTable(txnGroupMembers);
       }
       if (from < 9 && to >= 9) await m.createTable(customCategories);
+      if (from < 10 && to >= 10) await m.createTable(seenEmails);
     },
   );
 
@@ -315,8 +317,10 @@ class FincyDatabase extends _$FincyDatabase {
       if (entry.value.every((c) => c == Channel.email)) entry.key,
   ];
 
-  /// Deletes the email events that no transaction uses.
+  /// Deletes the email events that no transaction uses, and forgets the ids
+  /// of mail read as no payment, so a relink reads all of it again.
   Future<void> deleteUnusedEmailEvents() async {
+    await clearSeenEmails();
     final used = selectOnly(txnEvents)..addColumns([txnEvents.eventId]);
     await (delete(sourceEvents)..where(
           (e) => e.channel.equals(Channel.email.name) & e.id.isNotInQuery(used),
@@ -409,6 +413,20 @@ class FincyDatabase extends _$FincyDatabase {
   }
 
   Future<void> countNonFinancial(String kind) => _bump(kind);
+
+  /// Remembers a Gmail message id read as no payment by bundle
+  /// [bundleVersion]; a newer read replaces the version.
+  Future<void> markEmailSeen(String messageId, int bundleVersion) =>
+      into(seenEmails).insert(
+        SeenEmailsCompanion.insert(
+          messageId: messageId,
+          bundleVersion: bundleVersion,
+        ),
+        mode: InsertMode.insertOrReplace,
+      );
+
+  /// Forgets every remembered id (a new sender or a relink re-reads mail).
+  Future<void> clearSeenEmails() => delete(seenEmails).go();
 
   /// Counts a message that moves money but comes from a sender the app has no
   /// bank for. [code] is the sender code only, never any text of the message.

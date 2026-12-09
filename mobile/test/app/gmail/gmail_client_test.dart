@@ -250,7 +250,7 @@ void main() {
         throwsA(isA<GmailQuotaStop>()),
       );
       expect(waits, gmailBackoff);
-      expect(gmail.requests, hasLength(4));
+      expect(gmail.requests, hasLength(gmailBackoff.length + 1));
     });
 
     test('a 429 that clears is retried; a rate-limit 403 counts', () async {
@@ -306,18 +306,86 @@ void main() {
       expect(await clientFor(gmail).revokeToken('tok'), isFalse);
     });
 
-    test('network errors mean offline', () async {
+    test('network errors are retried, then mean offline', () async {
       for (final error in <Object>[
         const SocketException('x'),
         http.ClientException('x'),
         TimeoutException('x'),
       ]) {
-        final client = GmailClient(MockClient((_) async => throw error));
+        var calls = 0;
+        final waits = <Duration>[];
+        final client = GmailClient(
+          MockClient((_) async {
+            calls++;
+            throw error;
+          }),
+          delay: (d) async => waits.add(d),
+        );
         await expectLater(
           client.list('tok', 'q'),
           throwsA(isA<GmailOffline>()),
         );
+        expect(waits, gmailBackoff);
+        expect(calls, gmailBackoff.length + 1);
       }
+    });
+
+    test('a dropped connection on get succeeds on the retry', () async {
+      for (final error in <Object>[
+        http.ClientException('x'),
+        const SocketException('x'),
+      ]) {
+        final gmail = FakeGmail()..add(gmailMessage('a', plain: 'x'));
+        var calls = 0;
+        gmail.override = (_) => calls++ == 0 ? throw error : null;
+        final waits = <Duration>[];
+        final mail = await clientFor(gmail, waits: waits).get('tok', 'a');
+        expect(mail!.messageId, 'a');
+        expect(waits, [gmailBackoff.first]);
+      }
+    });
+
+    test('the back-off is 1, 2, 4 then 8 seconds', () {
+      expect(gmailBackoff, const [
+        Duration(seconds: 1),
+        Duration(seconds: 2),
+        Duration(seconds: 4),
+        Duration(seconds: 8),
+      ]);
+    });
+
+    test('never more than gmailMaxInFlight requests at once', () async {
+      var inFlight = 0;
+      var peak = 0;
+      final gmail = FakeGmail();
+      for (var i = 0; i < 30; i++) {
+        gmail.add(gmailMessage('m$i', plain: 'x'));
+      }
+      gmail.hold = (_) async {
+        inFlight++;
+        if (inFlight > peak) peak = inFlight;
+        await Future<void>.delayed(const Duration(milliseconds: 2));
+        inFlight--;
+      };
+      final client = clientFor(gmail);
+      final got = await Future.wait([
+        for (var i = 0; i < 30; i++) client.get('tok', 'm$i'),
+      ]);
+      expect(got.nonNulls, hasLength(30));
+      expect(peak, gmailMaxInFlight);
+    });
+
+    test('an error that is not a network error is not retried', () async {
+      var calls = 0;
+      final client = GmailClient(
+        MockClient((_) async {
+          calls++;
+          throw StateError('x');
+        }),
+        delay: (_) async {},
+      );
+      await expectLater(client.list('tok', 'q'), throwsStateError);
+      expect(calls, 1);
     });
   });
 }

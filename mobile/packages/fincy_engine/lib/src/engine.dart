@@ -379,7 +379,8 @@ final class FincyEngine {
         s.address: s.bankId,
     };
     return _ingestAll([
-      for (final e in emails) () => ingestEmail(_db, _parser, _key, e, senders),
+      for (final e in emails)
+        () => ingestEmail(_db, _parser, _key, e, senders, _bundleVersion),
     ], classify: classify);
   }
 
@@ -404,7 +405,10 @@ final class FincyEngine {
     try {
       for (final step in steps) {
         final result = await step();
-        if (ingestWroteRows(result)) _dirty = true;
+        if (ingestWroteRows(result)) {
+          _dirty = true;
+          _holdExternal();
+        }
         counts.update(result, (n) => n + 1, ifAbsent: () => 1);
       }
     } finally {
@@ -439,28 +443,34 @@ final class FincyEngine {
 
   /// Adds a sender the user wants read. Throws [ArgumentError] unless
   /// [address] looks like `name@host.tld`. Adding one twice changes nothing.
-  Future<void> addEmailSender(String address) {
+  /// Mail skipped before as not from a bank sender is read again, so the
+  /// remembered ids are forgotten.
+  Future<void> addEmailSender(String address) async {
     final value = address.trim().toLowerCase();
     if (!_emailShape.hasMatch(value)) {
       throw ArgumentError.value(address, 'address', 'not an email address');
     }
-    return _db
-        .into(_db.emailSenders)
-        .insert(
-          EmailSendersCompanion.insert(
-            address: value,
-            addedAt: DateTime.now().toUtc(),
-          ),
-          mode: InsertMode.insertOrIgnore,
-        );
+    await _db.transaction(() async {
+      await _db
+          .into(_db.emailSenders)
+          .insert(
+            EmailSendersCompanion.insert(
+              address: value,
+              addedAt: DateTime.now().toUtc(),
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+      await _db.clearSeenEmails();
+    });
   }
 
   Future<void> removeEmailSender(String address) => (_db.delete(
     _db.emailSenders,
   )..where((s) => s.address.equals(address.trim().toLowerCase()))).go();
 
-  /// Which of the Gmail message [messageIds] were already read (kept, or
-  /// recorded as unknown or rejected), so a rerun does not fetch them again.
+  /// Which of the Gmail message [messageIds] were already read (kept, recorded
+  /// as unknown or rejected, or read as no payment by this bundle version: only its id is kept), so a
+  /// rerun does not fetch them again.
   Future<Set<String>> knownEmailIds(Iterable<String> messageIds) async {
     final ids = messageIds.toList();
     if (ids.isEmpty) return {};
@@ -472,7 +482,18 @@ final class FincyEngine {
                     _db.sourceEvents.externalId.isIn(ids),
               ))
             .get();
-    return {for (final r in rows) r.read(_db.sourceEvents.externalId)!};
+    final seen =
+        await (_db.select(_db.seenEmails)..where(
+              (s) =>
+                  s.messageId.isIn(ids) &
+                  s.bundleVersion.equals(_bundleVersion),
+            ))
+            .map((s) => s.messageId)
+            .get();
+    return {
+      for (final r in rows) r.read(_db.sourceEvents.externalId)!,
+      ...seen,
+    };
   }
 
   /// Deletes every transaction whose events all came from email, with those
@@ -601,11 +622,23 @@ final class FincyEngine {
   /// History reads the app drives itself (the Gmail backfill) now going.
   int _externalRuns = 0;
 
+  /// An external run has written a row: the ledger is not settled until the
+  /// last external run ends.
+  bool _externalHeld = false;
+
   /// Marks a history read the app drives itself (the Gmail backfill) as
-  /// going: [isSettled] is false until the matching [endExternalRun]. Pair
-  /// every call, in a `finally`.
+  /// going. Like a history run it holds the ledger unsettled only once it
+  /// writes a row, so a run that finds nothing new (a backfill retried after
+  /// a failure re-reads mail it already has) leaves the totals as they are.
+  /// Pair every call with [endExternalRun], in a `finally`.
   void beginExternalRun() {
     _externalRuns++;
+    _ping();
+  }
+
+  void _holdExternal() {
+    if (_externalRuns == 0 || _externalHeld) return;
+    _externalHeld = true;
     _ping();
   }
 
@@ -620,14 +653,16 @@ final class FincyEngine {
       rethrow;
     } finally {
       _externalRuns--;
+      if (_externalRuns == 0) _externalHeld = false;
       _ping();
     }
   }
 
-  /// True when no history run is in progress and every transaction has a
-  /// classification row, so totals read now are the real ones.
+  /// True when no history run that has written rows is in progress and every
+  /// transaction has a classification row, so totals read now are the real
+  /// ones.
   Future<bool> isSettled() async =>
-      !_historyHeld && _externalRuns == 0 && !await _db.hasUnclassified();
+      !_historyHeld && !_externalHeld && !await _db.hasUnclassified();
 
   /// [isSettled] now, and again on every run start or end and ledger change.
   /// Distinct values only.

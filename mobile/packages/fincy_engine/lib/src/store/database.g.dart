@@ -6533,6 +6533,229 @@ class CustomCategoriesCompanion extends UpdateCompanion<CustomCategoryRow> {
   }
 }
 
+class $SeenEmailsTable extends SeenEmails
+    with TableInfo<$SeenEmailsTable, SeenEmailRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SeenEmailsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _messageIdMeta = const VerificationMeta(
+    'messageId',
+  );
+  @override
+  late final GeneratedColumn<String> messageId = GeneratedColumn<String>(
+    'message_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bundleVersionMeta = const VerificationMeta(
+    'bundleVersion',
+  );
+  @override
+  late final GeneratedColumn<int> bundleVersion = GeneratedColumn<int>(
+    'bundle_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [messageId, bundleVersion];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'seen_emails';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SeenEmailRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('message_id')) {
+      context.handle(
+        _messageIdMeta,
+        messageId.isAcceptableOrUnknown(data['message_id']!, _messageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_messageIdMeta);
+    }
+    if (data.containsKey('bundle_version')) {
+      context.handle(
+        _bundleVersionMeta,
+        bundleVersion.isAcceptableOrUnknown(
+          data['bundle_version']!,
+          _bundleVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_bundleVersionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {messageId};
+  @override
+  SeenEmailRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SeenEmailRow(
+      messageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}message_id'],
+      )!,
+      bundleVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bundle_version'],
+      )!,
+    );
+  }
+
+  @override
+  $SeenEmailsTable createAlias(String alias) {
+    return $SeenEmailsTable(attachedDatabase, alias);
+  }
+}
+
+class SeenEmailRow extends DataClass implements Insertable<SeenEmailRow> {
+  final String messageId;
+  final int bundleVersion;
+  const SeenEmailRow({required this.messageId, required this.bundleVersion});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['message_id'] = Variable<String>(messageId);
+    map['bundle_version'] = Variable<int>(bundleVersion);
+    return map;
+  }
+
+  SeenEmailsCompanion toCompanion(bool nullToAbsent) {
+    return SeenEmailsCompanion(
+      messageId: Value(messageId),
+      bundleVersion: Value(bundleVersion),
+    );
+  }
+
+  factory SeenEmailRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SeenEmailRow(
+      messageId: serializer.fromJson<String>(json['messageId']),
+      bundleVersion: serializer.fromJson<int>(json['bundleVersion']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'messageId': serializer.toJson<String>(messageId),
+      'bundleVersion': serializer.toJson<int>(bundleVersion),
+    };
+  }
+
+  SeenEmailRow copyWith({String? messageId, int? bundleVersion}) =>
+      SeenEmailRow(
+        messageId: messageId ?? this.messageId,
+        bundleVersion: bundleVersion ?? this.bundleVersion,
+      );
+  SeenEmailRow copyWithCompanion(SeenEmailsCompanion data) {
+    return SeenEmailRow(
+      messageId: data.messageId.present ? data.messageId.value : this.messageId,
+      bundleVersion: data.bundleVersion.present
+          ? data.bundleVersion.value
+          : this.bundleVersion,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeenEmailRow(')
+          ..write('messageId: $messageId, ')
+          ..write('bundleVersion: $bundleVersion')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(messageId, bundleVersion);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SeenEmailRow &&
+          other.messageId == this.messageId &&
+          other.bundleVersion == this.bundleVersion);
+}
+
+class SeenEmailsCompanion extends UpdateCompanion<SeenEmailRow> {
+  final Value<String> messageId;
+  final Value<int> bundleVersion;
+  final Value<int> rowid;
+  const SeenEmailsCompanion({
+    this.messageId = const Value.absent(),
+    this.bundleVersion = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SeenEmailsCompanion.insert({
+    required String messageId,
+    required int bundleVersion,
+    this.rowid = const Value.absent(),
+  }) : messageId = Value(messageId),
+       bundleVersion = Value(bundleVersion);
+  static Insertable<SeenEmailRow> custom({
+    Expression<String>? messageId,
+    Expression<int>? bundleVersion,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (messageId != null) 'message_id': messageId,
+      if (bundleVersion != null) 'bundle_version': bundleVersion,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SeenEmailsCompanion copyWith({
+    Value<String>? messageId,
+    Value<int>? bundleVersion,
+    Value<int>? rowid,
+  }) {
+    return SeenEmailsCompanion(
+      messageId: messageId ?? this.messageId,
+      bundleVersion: bundleVersion ?? this.bundleVersion,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (messageId.present) {
+      map['message_id'] = Variable<String>(messageId.value);
+    }
+    if (bundleVersion.present) {
+      map['bundle_version'] = Variable<int>(bundleVersion.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeenEmailsCompanion(')
+          ..write('messageId: $messageId, ')
+          ..write('bundleVersion: $bundleVersion, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$FincyDatabase extends GeneratedDatabase {
   _$FincyDatabase(QueryExecutor e) : super(e);
   $FincyDatabaseManager get managers => $FincyDatabaseManager(this);
@@ -6558,6 +6781,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
   late final $CustomCategoriesTable customCategories = $CustomCategoriesTable(
     this,
   );
+  late final $SeenEmailsTable seenEmails = $SeenEmailsTable(this);
   late final Index sourceEventsInboxId = Index(
     'source_events_inbox_id',
     'CREATE INDEX source_events_inbox_id ON source_events (inbox_id)',
@@ -6603,6 +6827,7 @@ abstract class _$FincyDatabase extends GeneratedDatabase {
     txnGroups,
     txnGroupMembers,
     customCategories,
+    seenEmails,
     sourceEventsInboxId,
     sourceEventsFingerprint,
     sourceEventsReference,
@@ -10256,6 +10481,160 @@ typedef $$CustomCategoriesTableProcessedTableManager =
       CustomCategoryRow,
       PrefetchHooks Function()
     >;
+typedef $$SeenEmailsTableCreateCompanionBuilder =
+    SeenEmailsCompanion Function({
+      required String messageId,
+      required int bundleVersion,
+      Value<int> rowid,
+    });
+typedef $$SeenEmailsTableUpdateCompanionBuilder =
+    SeenEmailsCompanion Function({
+      Value<String> messageId,
+      Value<int> bundleVersion,
+      Value<int> rowid,
+    });
+
+class $$SeenEmailsTableFilterComposer
+    extends Composer<_$FincyDatabase, $SeenEmailsTable> {
+  $$SeenEmailsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get messageId => $composableBuilder(
+    column: $table.messageId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bundleVersion => $composableBuilder(
+    column: $table.bundleVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SeenEmailsTableOrderingComposer
+    extends Composer<_$FincyDatabase, $SeenEmailsTable> {
+  $$SeenEmailsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get messageId => $composableBuilder(
+    column: $table.messageId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bundleVersion => $composableBuilder(
+    column: $table.bundleVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SeenEmailsTableAnnotationComposer
+    extends Composer<_$FincyDatabase, $SeenEmailsTable> {
+  $$SeenEmailsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get messageId =>
+      $composableBuilder(column: $table.messageId, builder: (column) => column);
+
+  GeneratedColumn<int> get bundleVersion => $composableBuilder(
+    column: $table.bundleVersion,
+    builder: (column) => column,
+  );
+}
+
+class $$SeenEmailsTableTableManager
+    extends
+        RootTableManager<
+          _$FincyDatabase,
+          $SeenEmailsTable,
+          SeenEmailRow,
+          $$SeenEmailsTableFilterComposer,
+          $$SeenEmailsTableOrderingComposer,
+          $$SeenEmailsTableAnnotationComposer,
+          $$SeenEmailsTableCreateCompanionBuilder,
+          $$SeenEmailsTableUpdateCompanionBuilder,
+          (
+            SeenEmailRow,
+            BaseReferences<_$FincyDatabase, $SeenEmailsTable, SeenEmailRow>,
+          ),
+          SeenEmailRow,
+          PrefetchHooks Function()
+        > {
+  $$SeenEmailsTableTableManager(_$FincyDatabase db, $SeenEmailsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SeenEmailsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SeenEmailsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SeenEmailsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> messageId = const Value.absent(),
+                Value<int> bundleVersion = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SeenEmailsCompanion(
+                messageId: messageId,
+                bundleVersion: bundleVersion,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String messageId,
+                required int bundleVersion,
+                Value<int> rowid = const Value.absent(),
+              }) => SeenEmailsCompanion.insert(
+                messageId: messageId,
+                bundleVersion: bundleVersion,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SeenEmailsTable, SeenEmailRow>(table),
+                  BaseReferences<
+                    _$FincyDatabase,
+                    $SeenEmailsTable,
+                    SeenEmailRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SeenEmailsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FincyDatabase,
+      $SeenEmailsTable,
+      SeenEmailRow,
+      $$SeenEmailsTableFilterComposer,
+      $$SeenEmailsTableOrderingComposer,
+      $$SeenEmailsTableAnnotationComposer,
+      $$SeenEmailsTableCreateCompanionBuilder,
+      $$SeenEmailsTableUpdateCompanionBuilder,
+      (
+        SeenEmailRow,
+        BaseReferences<_$FincyDatabase, $SeenEmailsTable, SeenEmailRow>,
+      ),
+      SeenEmailRow,
+      PrefetchHooks Function()
+    >;
 
 class $FincyDatabaseManager {
   final _$FincyDatabase _db;
@@ -10292,4 +10671,6 @@ class $FincyDatabaseManager {
       $$TxnGroupMembersTableTableManager(_db, _db.txnGroupMembers);
   $$CustomCategoriesTableTableManager get customCategories =>
       $$CustomCategoriesTableTableManager(_db, _db.customCategories);
+  $$SeenEmailsTableTableManager get seenEmails =>
+      $$SeenEmailsTableTableManager(_db, _db.seenEmails);
 }
