@@ -13,6 +13,10 @@ const smsBackfillLow = 'smsBackfillLow';
 /// Highest SMS `_id` seen by catch-up.
 const smsCatchupHigh = 'smsCatchupHigh';
 
+/// Received time (epoch ms) of the inbox row [smsCatchupHigh] points at, as
+/// the last finished catch-up saw it. With the id it tells "nothing new".
+const smsCatchupHighAt = 'smsCatchupHighAt';
+
 /// 1 once the backfill has reached the oldest message.
 const smsBackfillDone = 'smsBackfillDone';
 
@@ -22,6 +26,9 @@ const ambiguousReason = 'ambiguous';
 
 /// Parser bundle version the last full classification pass used.
 const bundleVersionScanned = 'bundleVersionScanned';
+
+/// The bundle version that last read the whole linked mailbox window.
+const emailBundleScanned = 'emailBundleScanned';
 
 /// When the classifier last ran over the ledger.
 const classifiedAt = 'classifiedAt';

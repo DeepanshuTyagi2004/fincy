@@ -42,65 +42,25 @@ Future<void> classifyAll(
   required DateTime nowUtc,
 }) => db.transaction(() async {
   final rows = await db.select(db.transactions).get();
-  final decisions = await _decisionsByTxn(db);
-  final templateIds = await _templateIdsByTxn(db);
-  final ambiguous = await _ambiguousTxns(db);
+  final decisions = await decisionsByTxn(db);
+  final templateIds = await templateIdsByTxn(db);
+  final ambiguous = await ambiguousTxns(db);
   final resolver = await loadResolver(db);
-  // One directory search per distinct payee, not per row.
-  final matched = <(String?, String?), Merchant?>{};
-  final merchantOf = {
-    for (final r in rows)
-      r.id: matched.putIfAbsent((
-        r.counterparty,
-        r.upiId,
-      ), () => merchants.match(counterparty: r.counterparty, upiId: r.upiId)),
-  };
-
-  // A row the user decided is kept out of detection, so an undo on one leg
-  // of a pair frees the other leg too. A guess still held in review and a row
-  // the user excluded are not payments yet, so they never pair.
-  final undecided = [
-    for (final r in rows)
-      if (decisions[r.id]?[decisionTransfer] == null &&
-          decisions[r.id]?[decisionExclude] == null &&
-          _ingestClassOf(r, decisions[r.id]) != LedgerClass.needsReview)
-        r,
-  ];
-  final marks = findTransfers([
-    for (final r in undecided)
-      TransferTxn(
-        id: r.id,
-        amount: Paise(r.amountPaise),
-        direction: Direction.values.byName(r.direction),
-        at: r.occurredAt.toUtc(),
-        bank: r.bank,
-        account: r.accountLast4,
-        counterparty: r.counterparty,
-        upiId: r.upiId,
-        reference: r.reference,
-        kind: _isCardPayment(templateIds[r.id], templates)
-            ? TemplateKind.cardPayment
-            : TemplateKind.payment,
-        merchant: merchantOf[r.id],
-      ),
-  ], userName: userName);
+  final merchantOf = merchantsOf(rows, merchants);
+  final marks = transferMarksOf(
+    rows,
+    decisions: decisions,
+    templateIds: templateIds,
+    templates: templates,
+    merchantOf: merchantOf,
+    userName: userName,
+  );
 
   final unscanned = [
     for (final r in rows)
-      ClassInput(
-        id: r.id,
-        amount: Paise(r.amountPaise),
-        direction: Direction.values.byName(r.direction),
-        ingestClass: _ingestClassOf(r, decisions[r.id]),
-        occurredAt: r.occurredAt.toUtc(),
-        counterparty: r.counterparty,
-        upiId: r.upiId,
-        userCategory: decisions[r.id]?[decisionCategory],
-        userTransfer: switch (decisions[r.id]?[decisionTransfer]) {
-          null => null,
-          final v => v == 'true',
-        },
-        excluded: decisions[r.id]?[decisionExclude] != null,
+      classInputOf(
+        r,
+        decisions: decisions[r.id],
         mark: marks[r.id],
         merchant: merchantOf[r.id],
         ruleCategory: resolver.ruleCategoryOf(
@@ -125,35 +85,18 @@ Future<void> classifyAll(
     }
   }
   await _savePatterns(db, detected, nowUtc);
-  final confirmed = await _confirmedPatterns(db);
+  final confirmed = await confirmedPatterns(db);
 
-  final computed = <ClassRow>[];
-  for (final i in inputs) {
-    final result = classify(i, patterns: confirmed, payeeCounts: payeeCounts);
-    final ids = templateIds[i.id] ?? const [];
-    final unsure =
-        (ambiguous.contains(i.id) ||
-            ids.isNotEmpty && ids.every((id) => id == genericTemplateId)) &&
-        decisions[i.id]?[decisionLooksRight] == null &&
-        !i.excluded;
-    computed.add(
-      ClassRow(
-        txnId: i.id,
-        ledgerClass: result.ledgerClass.name,
-        category: result.category,
-        categorySource: result.source.name,
-        merchantId: result.merchantId,
-        patternId: result.patternId,
-        transferKind: result.transferKind?.name,
-        linkedTxnId: result.linkedTxnId,
-        unsure: unsure,
-        groupId: i.group?.id,
-        groupRole: i.group?.role?.name,
-        effectiveAmountPaise: i.group?.amount?.value,
-        effectiveDirection: i.group?.direction?.name,
+  final computed = [
+    for (final i in inputs)
+      classRowOf(
+        i,
+        classify(i, patterns: confirmed, payeeCounts: payeeCounts),
+        decisions: decisions,
+        templateIds: templateIds,
+        ambiguous: ambiguous,
       ),
-    );
-  }
+  ];
   // Write only what differs from the stored rows, so a run that changes
   // nothing writes nothing and no watcher fires.
   final stored = {
@@ -190,6 +133,143 @@ Future<void> classifyAll(
   }
 });
 
+/// One merchant lookup per distinct payee, not per row.
+Map<int, Merchant?> merchantsOf(
+  Iterable<TxnRow> rows,
+  MerchantDirectory merchants,
+) {
+  final matched = <(String?, String?), Merchant?>{};
+  return {
+    for (final r in rows)
+      r.id: matched.putIfAbsent((
+        r.counterparty,
+        r.upiId,
+      ), () => merchants.match(counterparty: r.counterparty, upiId: r.upiId)),
+  };
+}
+
+/// The transfer verdicts for [rows].
+///
+/// A row the user decided is kept out of detection, so an undo on one leg
+/// of a pair frees the other leg too. A guess still held in review and a row
+/// the user excluded are not payments yet, so they never pair.
+Map<int, TransferMark> transferMarksOf(
+  Iterable<TxnRow> rows, {
+  required Map<int, Map<String, String>> decisions,
+  required Map<int, List<String?>> templateIds,
+  required Map<String, BankTemplate> templates,
+  required Map<int, Merchant?> merchantOf,
+  String? userName,
+}) => findTransfers([
+  for (final r in rows)
+    if (pairsAsTransfer(r, decisions[r.id]))
+      TransferTxn(
+        id: r.id,
+        amount: Paise(r.amountPaise),
+        direction: Direction.values.byName(r.direction),
+        at: r.occurredAt.toUtc(),
+        bank: r.bank,
+        account: r.accountLast4,
+        counterparty: r.counterparty,
+        upiId: r.upiId,
+        reference: r.reference,
+        kind: _isCardPayment(templateIds[r.id], templates)
+            ? TemplateKind.cardPayment
+            : TemplateKind.payment,
+        merchant: merchantOf[r.id],
+      ),
+], userName: userName);
+
+/// True when [r] takes part in transfer detection (see [transferMarksOf]).
+bool pairsAsTransfer(TxnRow r, Map<String, String>? decided) =>
+    decided?[decisionTransfer] == null &&
+    decided?[decisionExclude] == null &&
+    _ingestClassOf(r, decided) != LedgerClass.needsReview;
+
+/// What the classifier reads of [r], before scan and group marks.
+ClassInput classInputOf(
+  TxnRow r, {
+  required Map<String, String>? decisions,
+  required TransferMark? mark,
+  required Merchant? merchant,
+  required String? ruleCategory,
+}) => ClassInput(
+  id: r.id,
+  amount: Paise(r.amountPaise),
+  direction: Direction.values.byName(r.direction),
+  ingestClass: _ingestClassOf(r, decisions),
+  occurredAt: r.occurredAt.toUtc(),
+  counterparty: r.counterparty,
+  upiId: r.upiId,
+  userCategory: decisions?[decisionCategory],
+  userTransfer: switch (decisions?[decisionTransfer]) {
+    null => null,
+    final v => v == 'true',
+  },
+  excluded: decisions?[decisionExclude] != null,
+  mark: mark,
+  merchant: merchant,
+  ruleCategory: ruleCategory,
+);
+
+/// The stored verdict for [i]: [result] plus the unsure flag and group marks.
+ClassRow classRowOf(
+  ClassInput i,
+  ClassResult result, {
+  required Map<int, Map<String, String>> decisions,
+  required Map<int, List<String?>> templateIds,
+  required Set<int> ambiguous,
+}) {
+  final ids = templateIds[i.id] ?? const [];
+  final unsure =
+      (ambiguous.contains(i.id) ||
+          ids.isNotEmpty && ids.every((id) => id == genericTemplateId)) &&
+      decisions[i.id]?[decisionLooksRight] == null &&
+      !i.excluded;
+  return ClassRow(
+    txnId: i.id,
+    ledgerClass: result.ledgerClass.name,
+    category: result.category,
+    categorySource: result.source.name,
+    merchantId: result.merchantId,
+    patternId: result.patternId,
+    transferKind: result.transferKind?.name,
+    linkedTxnId: result.linkedTxnId,
+    unsure: unsure,
+    groupId: i.group?.id,
+    groupRole: i.group?.role?.name,
+    effectiveAmountPaise: i.group?.amount?.value,
+    effectiveDirection: i.group?.direction?.name,
+  );
+}
+
+/// The scan [s] as the matcher reads it.
+ScanIntent scanIntentOf(ScanRow s) => ScanIntent(
+  id: s.id,
+  payeeAddress: s.pa,
+  payeeName: s.pn,
+  amount: s.amountPaise == null ? null : Paise(s.amountPaise!),
+  scannedAt: s.scannedAt.toUtc(),
+);
+
+/// The category a scan's MCC gives the payment it matched.
+String? scanCategoryOf(ScanRow s) =>
+    s.mc == null ? null : categoryForMcc(s.mc!);
+
+/// The payments a scan may claim: a debit that counts as spend.
+List<ScanCandidate> scanCandidatesOf(Iterable<ClassInput> inputs) => [
+  for (final i in inputs)
+    if (i.direction == Direction.debit &&
+        effectiveClass(i) == LedgerClass.spend)
+      ScanCandidate(
+        id: i.id,
+        amount: i.amount,
+        at: i.occurredAt,
+        upiId: i.upiId,
+        counterparty: i.counterparty,
+      ),
+];
+
 /// Matches the stored scans to payments, records each match in
 /// `scan_intents.matchedTxnId`, and gives every matched payment the category
 /// of its scan's MCC. Also deletes unmatched scans past [scanRetention]; a
@@ -216,35 +296,14 @@ Future<List<ClassInput>> _withScans(
       if (!expired.contains(s.id)) s,
   ];
   if (rows.isEmpty) return inputs;
-  final matches = matchScans(
-    [
-      for (final s in rows)
-        ScanIntent(
-          id: s.id,
-          payeeAddress: s.pa,
-          payeeName: s.pn,
-          amount: s.amountPaise == null ? null : Paise(s.amountPaise!),
-          scannedAt: s.scannedAt.toUtc(),
-        ),
-    ],
-    [
-      for (final i in inputs)
-        if (i.direction == Direction.debit &&
-            effectiveClass(i) == LedgerClass.spend)
-          ScanCandidate(
-            id: i.id,
-            amount: i.amount,
-            at: i.occurredAt,
-            upiId: i.upiId,
-            counterparty: i.counterparty,
-          ),
-    ],
-  );
+  final matches = matchScans([
+    for (final s in rows) scanIntentOf(s),
+  ], scanCandidatesOf(inputs));
   final categoryOf = <int, String?>{};
   for (final s in rows) {
     final txnId = matches[s.id];
     if (txnId != null) {
-      categoryOf[txnId] = s.mc == null ? null : categoryForMcc(s.mc!);
+      categoryOf[txnId] = scanCategoryOf(s);
     }
     if (s.matchedTxnId != txnId) {
       await (db.update(db.scanIntents)..where((r) => r.id.equals(s.id))).write(
@@ -453,21 +512,32 @@ bool _isCardPayment(List<String?>? ids, Map<String, BankTemplate> templates) =>
     ids != null &&
     ids.any((id) => templates[id]?.kind == TemplateKind.cardPayment);
 
-Future<Map<int, Map<String, String>>> _decisionsByTxn(FincyDatabase db) async {
+/// The user's decisions per transaction, of [only] when given.
+Future<Map<int, Map<String, String>>> decisionsByTxn(
+  FincyDatabase db, [
+  Iterable<int>? only,
+]) async {
+  final query = db.select(db.userDecisions);
+  if (only != null) query.where((d) => d.txnId.isIn(only));
   final byTxn = <int, Map<String, String>>{};
-  for (final d in await db.select(db.userDecisions).get()) {
+  for (final d in await query.get()) {
     byTxn.putIfAbsent(d.txnId, () => {})[d.kind] = d.value;
   }
   return byTxn;
 }
 
-Future<Map<int, List<String?>>> _templateIdsByTxn(FincyDatabase db) async {
+/// The template ids of each transaction's events, of [only] when given.
+Future<Map<int, List<String?>>> templateIdsByTxn(
+  FincyDatabase db, [
+  Iterable<int>? only,
+]) async {
   final query = db.select(db.txnEvents).join([
     innerJoin(
       db.sourceEvents,
       db.sourceEvents.id.equalsExp(db.txnEvents.eventId),
     ),
   ]);
+  if (only != null) query.where(db.txnEvents.txnId.isIn(only));
   final byTxn = <int, List<String?>>{};
   for (final row in await query.get()) {
     byTxn
@@ -478,18 +548,20 @@ Future<Map<int, List<String?>>> _templateIdsByTxn(FincyDatabase db) async {
 }
 
 /// Transactions an email or notification could not be told apart from
-/// another payment for, so Fincy kept it separate and is unsure of it.
-Future<Set<int>> _ambiguousTxns(FincyDatabase db) async {
+/// another payment for, so Fincy kept it separate and is unsure of it. Of
+/// [only] when given.
+Future<Set<int>> ambiguousTxns(FincyDatabase db, [Iterable<int>? only]) async {
   final query = db.select(db.txnEvents).join([
     innerJoin(
       db.sourceEvents,
       db.sourceEvents.id.equalsExp(db.txnEvents.eventId),
     ),
   ])..where(db.sourceEvents.reason.equals(ambiguousReason));
+  if (only != null) query.where(db.txnEvents.txnId.isIn(only));
   return {for (final row in await query.get()) row.read(db.txnEvents.txnId)!};
 }
 
-Future<List<ConfirmedPattern>> _confirmedPatterns(FincyDatabase db) async {
+Future<List<ConfirmedPattern>> confirmedPatterns(FincyDatabase db) async {
   final rows = await (db.select(
     db.patternCandidates,
   )..where((p) => p.status.equals(PatternStatus.confirmed.name))).get();

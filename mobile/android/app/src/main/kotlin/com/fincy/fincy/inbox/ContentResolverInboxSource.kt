@@ -65,6 +65,27 @@ class ContentResolverInboxSource(private val resolver: ContentResolver) : InboxS
         }
     }
 
+    override fun top(): InboxTopRow? {
+        // Only id and date are projected: this check never touches message text.
+        val cursor = resolver.query(
+            Telephony.Sms.Inbox.CONTENT_URI,
+            arrayOf(BaseColumns._ID, Telephony.Sms.DATE),
+            null,
+            null,
+            sortOrder(false),
+        ) ?: throw IllegalStateException("inbox-unavailable") // not "empty": a failed query must not read as nothing new
+        return cursor.use {
+            if (it.moveToFirst()) {
+                InboxTopRow(
+                    it.getLong(it.getColumnIndexOrThrow(BaseColumns._ID)),
+                    it.getLong(it.getColumnIndexOrThrow(Telephony.Sms.DATE)),
+                )
+            } else {
+                null
+            }
+        }
+    }
+
     internal companion object {
         /**
          * Only column and direction: providers with strict SQL grammar reject

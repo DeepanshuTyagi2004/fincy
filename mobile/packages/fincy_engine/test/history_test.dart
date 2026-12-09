@@ -4,6 +4,9 @@ import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:test/test.dart';
 
+import 'package:fincy_engine/src/store/database.dart'
+    show smsCatchupHigh, smsCatchupHighAt;
+
 import 'history_archive.dart';
 import 'support.dart';
 
@@ -501,6 +504,96 @@ void main() {
     expect(state.lowestId, 1);
   });
 
+  group('no-change catch-up (#134)', () {
+    Future<void> tablesQuiet() =>
+        Future<void>.delayed(const Duration(milliseconds: 100));
+
+    test('an unchanged inbox top reads no page and writes nothing', () async {
+      final archive = _TopArchive(parsedInbox(3));
+      await engine.catchUp(archive).drain<void>();
+      final reads = archive.inner.afterCalls.length;
+      final runs = engine.classifyRuns;
+      var writes = 0;
+      final sub = engine.database.tableUpdates().listen((_) => writes++);
+
+      final last = await lastOf(engine.catchUp(archive));
+      await tablesQuiet();
+      await sub.cancel();
+
+      expect(last.done, isTrue);
+      expect(last.scanned, 0);
+      expect(archive.inner.afterCalls.length, reads);
+      expect(writes, 0);
+      expect(engine.classifyRuns, runs);
+    });
+
+    test('a reused id with a different date runs the full catch-up', () async {
+      final archive = _TopArchive(parsedInbox(3));
+      await engine.catchUp(archive).drain<void>();
+      final reads = archive.inner.afterCalls.length;
+      archive.topOverride = SmsTop(
+        id: 3,
+        receivedAtMillis: archive.top0.receivedAtMillis + 1000,
+      );
+
+      await engine.catchUp(archive).drain<void>();
+
+      expect(archive.inner.afterCalls.length, greaterThan(reads));
+    });
+
+    test('a new top runs the catch-up and stores the new top time', () async {
+      final archive = _TopArchive(parsedInbox(3));
+      await engine.catchUp(archive).drain<void>();
+      archive.inner.rows.add((
+        id: 4,
+        sms: syntheticParsed(base, 4, inboxId: 4),
+      ));
+
+      final last = await lastOf(engine.catchUp(archive));
+
+      expect(last.parsed, 1);
+      final at = await engine.database.cursor(smsCatchupHighAt);
+      expect(at, archive.top0.receivedAtMillis);
+      expect(archive.top0.id, 4);
+    });
+
+    test('an archive without SmsInboxTop behaves as before', () async {
+      final archive = parsedInbox(2);
+      await engine.catchUp(archive).drain<void>();
+      final reads = archive.afterCalls.length;
+      await engine.catchUp(archive).drain<void>();
+      expect(archive.afterCalls.length, greaterThan(reads));
+      expect(await engine.database.cursor(smsCatchupHighAt), isNull);
+    });
+
+    test('a top() that throws falls back to the normal catch-up', () async {
+      final archive = _TopArchive(parsedInbox(2))..failTop = true;
+      final last = await lastOf(engine.catchUp(archive));
+      expect(last.parsed, 2);
+      expect(await engine.database.cursor(smsCatchupHighAt), isNull);
+    });
+
+    test('an empty inbox top stores nothing', () async {
+      final archive = _TopArchive(FakeArchive([]));
+      await engine.catchUp(archive).drain<void>();
+      expect(await engine.database.cursor(smsCatchupHighAt), isNull);
+    });
+
+    test('an unfinished backfill is not skipped by a matching top', () async {
+      final archive = _TopArchive(parsedInbox(6));
+      await engine.backfill(archive.inner, pageLimit: 2).take(1).drain<void>();
+      await engine.database.setCursor(
+        smsCatchupHighAt,
+        archive.top0.receivedAtMillis,
+      );
+      await engine.database.setCursor(smsCatchupHigh, 6);
+
+      await engine.catchUp(archive, pageLimit: 2).drain<void>();
+
+      expect((await engine.importState()).backfillDone, isTrue);
+    });
+  });
+
   group('rescan after a bundle update', () {
     late Directory dir;
     late File file;
@@ -643,7 +736,7 @@ void main() {
         expect(upgraded.read<String>('outcome'), 'parsed');
         expect(upgraded.read<String?>('template_id'), isNotNull);
         expect(upgraded.read<int?>('amount_paise'), isNotNull);
-        expect(upgraded.read<int>('bundle_version'), 3);
+        expect(upgraded.read<int>('bundle_version'), 4);
         expect(upgraded.read<String?>('reason'), isNull);
         final linked = await column(
           e,
@@ -830,6 +923,38 @@ IncomingSms _otp(Map<String, Object?> fixture, int n, {int? inboxId}) =>
       receivedAt: DateTime.utc(2026, 2, 1).add(Duration(minutes: n)),
       inboxId: inboxId ?? n,
     );
+
+/// An inbox that also reports its newest row, like the Android reader.
+final class _TopArchive implements SmsArchive, SmsInboxTop {
+  _TopArchive(this.inner);
+
+  final FakeArchive inner;
+  SmsTop? topOverride;
+  bool failTop = false;
+
+  SmsTop get top0 {
+    final newest = inner.rows.reduce((a, b) => a.id > b.id ? a : b);
+    return SmsTop(
+      id: newest.id,
+      receivedAtMillis: newest.sms!.receivedAt.millisecondsSinceEpoch,
+    );
+  }
+
+  @override
+  Future<SmsTop?> top() async {
+    if (failTop) throw StateError('top failed');
+    if (topOverride != null) return topOverride;
+    return inner.rows.isEmpty ? null : top0;
+  }
+
+  @override
+  Future<SmsPage> pageBefore(int? beforeId, int limit) =>
+      inner.pageBefore(beforeId, limit);
+
+  @override
+  Future<SmsPage> pageAfter(int afterId, int limit) =>
+      inner.pageAfter(afterId, limit);
+}
 
 /// Answers every `pageBefore` with the newest page, whatever the cursor.
 final class _StuckArchive implements SmsArchive {

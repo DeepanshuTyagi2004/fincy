@@ -32,7 +32,12 @@ IncomingSms smsFromFixture(
 );
 
 /// Opens an engine on a fresh in-memory database with the shipped bundle.
-Future<FincyEngine> openTestEngine() => FincyEngine.open(
+/// A zero [fullClassifyDelay] (the default here) keeps every classify full;
+/// the two-tier tests pass a delay.
+Future<FincyEngine> openTestEngine({
+  Duration fullClassifyDelay = Duration.zero,
+}) => FincyEngine.open(
+  fullClassifyDelay: fullClassifyDelay,
   executor: NativeDatabase.memory(),
   parserBundleJson: bundleJson(),
   merchantsJson: merchantsJson(),

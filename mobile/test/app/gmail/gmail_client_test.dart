@@ -281,6 +281,18 @@ void main() {
       );
     });
 
+    test('profile() gives the address and the historyId, or nulls', () async {
+      final gmail = FakeGmail()..historyId = '4242';
+      final client = clientFor(gmail);
+      final p = await client.profile('tok');
+      expect((p.email, p.historyId), ('asha@example.com', '4242'));
+      gmail
+        ..profile = null
+        ..historyId = null;
+      final none = await client.profile('tok');
+      expect((none.email, none.historyId), (null, null));
+    });
+
     test('the profile names the mailbox the token opens', () async {
       final gmail = FakeGmail()..profile = 'Asha@Example.com';
       final client = clientFor(gmail);

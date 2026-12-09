@@ -5,6 +5,7 @@ import com.fincy.fincy.inbox.ContentResolverInboxSource
 import com.fincy.fincy.inbox.InboxReader
 import com.fincy.fincy.inbox.InboxRows
 import com.fincy.fincy.inbox.InboxSource
+import com.fincy.fincy.inbox.InboxTopRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -33,6 +34,8 @@ private class FakeSource(private val rows: List<Row>) : InboxSource {
             .take(limit)
         return rowsOf(matching)
     }
+
+    override fun top(): InboxTopRow? = rows.maxByOrNull { it.id }?.let { InboxTopRow(it.id, it.date) }
 
     private fun rowsOf(matching: List<Row>): InboxRows {
         return object : InboxRows {
@@ -173,6 +176,8 @@ class InboxReaderTest {
 
             override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
                 throw UnsupportedOperationException()
+
+            override fun top(): InboxTopRow? = source.top()
         }
         try {
             InboxReader(failing, gate()).pageBefore(null, 5)
@@ -190,6 +195,8 @@ class InboxReaderTest {
 
             override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
                 throw UnsupportedOperationException()
+
+            override fun top(): InboxTopRow? = null
         }
         assertEquals(2, InboxReader(greedy, gate()).pageBefore(null, 2).scanned)
     }
@@ -217,6 +224,8 @@ class InboxReaderTest {
 
             override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
                 query(null, null, true, limit)
+
+            override fun top(): InboxTopRow? = null
         }
         assertEquals(3, InboxReader(endless, gate()).pageBefore(null, 3).scanned)
         assertEquals(3, moves)
@@ -251,6 +260,8 @@ class InboxReaderTest {
 
             override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
                 throw UnsupportedOperationException()
+
+            override fun top(): InboxTopRow? = null
         }
         assertEquals(debit, InboxReader(sloppy, gate()).original(4, 4000)!!.body)
     }
@@ -353,6 +364,8 @@ class InboxReaderTest {
 
             override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int) =
                 FakeSource(findRows).query(null, null, true, 10)
+
+            override fun top(): InboxTopRow? = null
         }
         assertNull(InboxReader(sloppy, gate()).find("HDFCBK", 300_000, 1000, "1000"))
         assertEquals("AD-HDFCBK", InboxReader(sloppy, gate()).find("HDFCBK", 500_000, 1000, "1000")!!.sender)
@@ -371,6 +384,8 @@ class InboxReaderTest {
 
             override fun queryWindow(fromMillis: Long, toMillis: Long, aroundMillis: Long, limit: Int): InboxRows =
                 throw SecurityException("denied")
+
+            override fun top(): InboxTopRow? = throw SecurityException("denied")
         }
         try {
             InboxReader(denied, gate()).find("HDFCBK", 1, 1000, null)
@@ -385,5 +400,19 @@ class InboxReaderTest {
         val source = FakeSource(findRows)
         find("ICICIB", 100_000, 1000, null, source)
         assertEquals(setOf(12L), source.bodiesRead.toSet())
+    }
+
+    @Test
+    fun `top is the highest id with its date, no text read`() {
+        val source = FakeSource(listOf(Row(3, "AD-HDFCBK", "x", 3500), Row(9, "AD-HDFCBK", "y", 9500), Row(5, null, "z")))
+        val top = InboxReader(source, gate()).top()!!
+        assertEquals(9L, top.id)
+        assertEquals(9500L, top.receivedAtMillis)
+        assertTrue(source.bodiesRead.isEmpty())
+    }
+
+    @Test
+    fun `top is null for an empty inbox`() {
+        assertNull(InboxReader(FakeSource(emptyList()), gate()).top())
     }
 }

@@ -244,6 +244,26 @@ The transaction Source row showed "Bank SMS, read on this phone" for every non-m
 - **Cause:** `GmailSync._read` called `beginExternalRun()` for the 12-month backfill, which made `isSettled` false for the whole run even when it wrote nothing. On the phone the backfill never finished (`GmailQuotaStop` after the backoff, or one `GmailOffline` from a single message fetch), so `lastSync` was never saved and every open began the backfill again. Mail that parses to no payment is not stored, so each retry fetched the same ~180 messages.
 - **Fix:** an external run holds the ledger only from its first written row (`FincyEngine._holdExternal`), as history runs do since #125. The backfill itself now finishes (#132): at most 8 requests in flight, retries on dropped connections and rate limits (1, 2, 4, 8 s), and non-payment mail ids kept in `seen_emails` so a retry skips them. When a run "holds the ledger", check that it holds it only while it changes rows, and check what happens when the run fails every time.
 
+## Live inbox while open (2026-12-09, #134)
+
+- The `content://sms` observer fires for every change: sent messages, drafts, OTPs, reads, deletes, several times per message. Debounce it (400 ms) and let the no-change check (`inboxTop()` against the cursors) or the gate drop the rest. Never read message text to decide.
+- A Pigeon `FlutterApi` call must run on the platform (main) thread. The notification listener signals from its own thread, so every signal is posted to the main looper, and one posted just before `onPause` is dropped by a `live` flag.
+- A failed `inboxTop()` query (null cursor) is an error, not an empty inbox: "empty" would read as "nothing new" and skip real SMS.
+- A queued `requestRun()` must stop with `stop()` (epoch check): otherwise an account delete that stops the import can start a new read that inserts rows after the wipe.
+- The fast classify tier settles new rows at once; patterns and groups catch up 3 s later. Anything that must be complete before the ledger reads settled (the end of a Gmail backfill, #131) runs the full classify.
+
+
+## A new email template never reaches mail already read (2026-12-09)
+
+- **Symptom:** slice credit-card UPI mails ("₹146 spent on your slice credit card xx… via UPI … To NAME RRN …") never became rows, even after "Re-read messages". Other slice mails (debits from the slice account) did.
+- **Cause:** no email template matched the card wording, so each mail was stored as an `unknown` source event. `knownEmailIds` counted every email source event as read for good, and a catch-up only lists mail since the last sync, so a later template could not reach those mails.
+- **Fix:** `slice_email_card_upi_spent`, bundle v4. Only a `parsed` email event is known for good; `unknown`, `rejected` and no-payment mail are kept in `seen_emails` with the bundle version, so a newer bundle fetches them again and upgrades the stored event in place. `GmailSync` lists the whole 12-month window once per new bundle (`emailNeedsRescan`, cursor `emailBundleScanned`).
+
+## Self-transfers to your own name count as spend while the profile is missing (2026-12-09)
+
+- **Symptom:** a ₹10,000 UPI from HDFC to "DEEPANSHU TYAGI" (an account Fincy does not read) showed as spend, in a debug build with no backend.
+- **Cause:** the own-name rule (#86) needs the user's name, which came only from `GET /v1/me` and was kept in memory. With no profile (offline, backend down, or before `/v1/me` answers) every own-name payment without a matching credit counted as spend.
+- **Fix:** the last known name is saved in the key store (`user_name`) and used when the profile and sign-in names are empty; an explicit sign-out or account delete empties it.
 
 ## Question key: `payeeKeyOf`, never `spendGroupKey` (2026-12-10)
 

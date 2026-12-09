@@ -76,6 +76,21 @@ void main() {
     expect(page.admitted.map((m) => m.inboxId), [40, 50]);
   });
 
+  test('top is the newest row, null for an empty inbox', () async {
+    final top = await bridge.top();
+    expect(
+      [top!.id, top.receivedAtMillis],
+      [50, DateTime.utc(2026, 12, 9).millisecondsSinceEpoch],
+    );
+    host.inbox.clear();
+    expect(await bridge.top(), isNull);
+  });
+
+  test('top maps permission-denied and other failures like a page', () async {
+    host.permission = SmsPermissionStateMsg.denied;
+    await expectLater(bridge.top(), throwsA(isA<SmsPermissionRevoked>()));
+  });
+
   test('an empty page has no ids', () async {
     final page = await bridge.pageAfter(50, 10);
     expect([page.scanned, page.lowestId, page.highestId], [0, null, null]);

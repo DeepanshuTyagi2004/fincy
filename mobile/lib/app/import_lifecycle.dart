@@ -3,18 +3,28 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../platform/contract.g.dart';
 import 'auth/auth_state.dart';
 import 'catch_up.dart';
 import 'engine_user_name.dart';
+import 'gmail/gmail_live.dart';
 import 'format.dart';
+import 'import_controller.dart';
+import 'live_inbox.dart';
 import 'providers.dart';
 
-/// Starts the message reads ([CatchUp]) when the app opens and on resume, at
-/// most once every [catchUpMinGap] (#115): the SMS import or catch-up, the
-/// payment-app notification drain and a linked Gmail account's catch-up. A
-/// resume inside that gap only re-checks the SMS permission. The moment the
-/// user becomes ready (sign-in, end of setup) starts them at once; an unlock
-/// waits for the gap like a resume.
+/// Starts the message reads ([CatchUp]) when the app opens and on resume
+/// (#115): the SMS import or catch-up, the payment-app notification drain and,
+/// a Gmail poll for a linked account (#141). A
+/// resume within [catchUpDoubleStart] of a start only re-checks the SMS
+/// permission. The moment the user becomes ready (sign-in, end of setup)
+/// starts them at once.
+///
+/// While resumed and Ready it also polls Gmail every 15 s ([GmailLive]); the
+/// timer stops on pause, inactive, hidden, detached, sign-out and dispose.
+///
+/// On Android it also listens to the native live signals ([LiveInbox], #134)
+/// while mounted, so a new SMS shows within about a second.
 ///
 /// It also refreshes [nowProvider], which holds its value for the life of the
 /// process: on every resume and at each IST midnight, so the month, the week
@@ -31,14 +41,22 @@ class ImportLifecycle extends ConsumerStatefulWidget {
 class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     with WidgetsBindingObserver {
   Timer? _midnight;
+  bool _listening = false;
+  late final GmailLive _gmailLive;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _gmailLive = ref.read(gmailLiveProvider);
+    if (ref.read(platformProvider) == TargetPlatform.android) {
+      FincyEventsApi.setUp(ref.read(liveInboxProvider));
+      _listening = true;
+    }
     // After the first frame: a provider must not change while widgets build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scheduleMidnight();
+      _gmailLive.setResumed(true);
       _auto();
     });
   }
@@ -47,11 +65,14 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _midnight?.cancel();
+    _gmailLive.stop();
+    if (_listening) FincyEventsApi.setUp(null);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _gmailLive.setResumed(state == AppLifecycleState.resumed);
     if (state != AppLifecycleState.resumed) return;
     _refreshClock();
     _auto();

@@ -93,6 +93,7 @@ For each supported bank or provider template:
 - [ ] **Generic fallback:** reads a directed message as unsure; no direction gives `needsReview`; promos and declines never reach it; "Looks right" clears the unsure mark and survives a rescan; a read from an unlisted sender stays `needsReview` (out of totals) until "Looks right", and a bank SMS for the same payment counts only once; "Not a payment" leaves totals, review and unsure, and Undo restores it.
 - [ ] **Companion SMS:** `XXX773` and `XX2773` merge; different bank, amount, direction or more than 10 minutes do not; two real same-amount payments stay two rows.
 - [ ] **Rescan:** runs once after a bundle version rise; stored messages are skipped, skeletons that now parse are upgraded, transaction ids, decisions and budgets are unchanged.
+- [ ] **Email after a bundle rise:** Gmail lists the whole 12-month window once; mail read as unknown, rejected or no payment by the older bundle is fetched again and an unknown event that now parses is upgraded in place; parsed mail is not fetched again.
 - [ ] **Merchant entry:** every alias matches its sample (data-driven test); ambiguous names (a common first name as a UPI ID) are not read as brands.
 - [ ] **Detector (transfers, patterns):** a fixture with two synthetic users, one that must trigger it and one that must not; arrival order does not change the result; a user decision wins and survives a re-run.
 - [ ] **Own-name rule:** off for a one-word name; a middle name never stands in for the surname.
@@ -140,7 +141,10 @@ These behaviours depend on real OS and OEM behaviour that unit and integration t
 ### Android
 - [ ] SMS permission granted, denied, "don't ask again", and revoked from settings mid-use.
 - [ ] Notification access enabled and disabled.
-- [ ] Live SMS is processed while the app is in the foreground, in the background, swiped away, and after a device reboot.
+- [ ] Live SMS while the app is open (#134): a bank SMS appears as a row within about 1 s, with no pull. After the app is closed and reopened, missed SMS appear quickly; opening with nothing new does no read.
+- [ ] Open and short pull with a few new SMS finish in under 1 s; the pull spinner never waits for Gmail.
+- [ ] Gmail while open (#141): a bank mail (for example a slice payment under ₹500) shows within about 20 s with the app open; nothing is fetched while the app is in the background.
+- [ ] Background reading (later, with `RECEIVE_SMS`): live SMS processed in the background, swiped away, and after a device reboot.
 - [ ] Doze or battery saver enabled, plus OEM battery optimisation (Xiaomi, Oppo, Vivo, Samsung).
 - [ ] Historical scan: interrupted mid-way (kill app), then resumes from the cursor without duplicates. A failure in the middle of a page is retried, not skipped.
 - [ ] Revoking consent disables the receiver component (no broadcast arrives) and purges the queue.

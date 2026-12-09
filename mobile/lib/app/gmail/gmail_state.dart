@@ -65,8 +65,9 @@ final class Unreachable extends GmailAccount {
 
 const _emailKey = 'gmail_email';
 const _syncKey = 'gmail_last_sync';
+const _historyKey = 'gmail_history_id';
 
-/// The two values kept for the link, in secure storage. The key store cannot
+/// The values kept for the link, in secure storage. The key store cannot
 /// delete, so a cleared value is an empty one.
 class GmailStore {
   const GmailStore(this._keys);
@@ -90,6 +91,16 @@ class GmailStore {
         : DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true);
   }
 
+  /// The Gmail `historyId` read before the last complete run, or null.
+  Future<String?> historyId() async {
+    final bytes = await _keys.read(_historyKey);
+    if (bytes == null || bytes.isEmpty) return null;
+    return utf8.decode(bytes, allowMalformed: true);
+  }
+
+  Future<void> saveHistoryId(String id) =>
+      _keys.write(_historyKey, utf8.encode(id));
+
   Future<void> saveEmail(String email) =>
       _keys.write(_emailKey, utf8.encode(email));
 
@@ -99,11 +110,14 @@ class GmailStore {
   );
 
   /// Forgets the last run, so the next one reads the whole 12 months again.
-  Future<void> clearLastSync() => _keys.write(_syncKey, const []);
+  Future<void> clearLastSync() async {
+    await _keys.write(_syncKey, const []);
+    await _keys.write(_historyKey, const []);
+  }
 
   Future<void> clear() async {
     await _keys.write(_emailKey, const []);
-    await _keys.write(_syncKey, const []);
+    await clearLastSync();
   }
 }
 

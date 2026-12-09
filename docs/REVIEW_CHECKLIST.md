@@ -111,7 +111,7 @@ Check this in every final review, not only for the screens a change touches.
 - [ ] A tap opens what it shows. A row or tile that names a filter ("Blinkit · 2 payments", a category, a day) opens a list with exactly that filter and count.
 - [ ] One colour, one meaning. Words, badges and colours keep the same meaning on every screen. A count badge is never a bare number on one screen and a dot on another.
 
-## Category questions (Just paid cards, #135-#141)
+## Category questions (Just paid cards, #135-#140, #142)
 - [ ] A question is keyed with `payeeKeyOf` from the stored row's payee, never `spendGroupKey`; no payee means `txn:<id>` and "Just this payment" only.
 - [ ] A guess never sets a category or changes a total; only the user's answer does. Credits, transfers, card bills, `needsReview`, excluded rows, clubbed members and anything with a category source are never asked about.
 - [ ] Every answer shows the Fincy snackbar with Undo, and Undo restores the earlier state (`removeRule` or `clearCategory`).

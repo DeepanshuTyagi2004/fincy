@@ -1079,5 +1079,24 @@
       "counterparty": "Asha Devi",
       "ref": "123456789013"
     }
+  },
+  {
+    "name": "slice_email_card_upi_spent",
+    "confidence": "confirmed",
+    "note": "real mail from the owner's inbox (2026-12-09), masked; HTML table flattened to one line",
+    "from": "noreply@slice.bank.in",
+    "subject": "₹146 spent on your credit card",
+    "body": "Hi NAME, ₹146 spent on your slice credit card xx5678 via UPI. Transaction date 09-Dec-26 To Rajesh Kumar RRN 123456789014 Best, Team slice Digital safety tips To talk to us, drop an email to help@slice.bank.in © slice small finance bank. All rights reserved.",
+    "receivedAt": "2026-12-09T08:46:00Z",
+    "expect": {
+      "template": "slice_email_card_upi_spent",
+      "direction": "debit",
+      "method": "card",
+      "bank": "slice",
+      "amount": 14600,
+      "account": "5678",
+      "counterparty": "Rajesh Kumar",
+      "ref": "123456789014"
+    }
   }
 ]

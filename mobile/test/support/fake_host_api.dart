@@ -55,6 +55,9 @@ class FakeHostApi extends FincyHostApi {
   /// Page calls wait for this before answering, to pause a run mid-flight.
   Future<void>? hold;
 
+  /// Notification peeks wait for this, to pause a drain mid-flight.
+  Future<void>? notificationHold;
+
   /// Answer of [openUpiPayment]; the URIs it was given, in call order.
   OpenUpiResultMsg upiResult = OpenUpiResultMsg.opened;
   final upiUris = <String>[];
@@ -106,7 +109,13 @@ class FakeHostApi extends FincyHostApi {
   }
 
   @override
-  Future<SmsPermissionStateMsg> smsPermissionState() async => permission;
+  Future<SmsPermissionStateMsg> smsPermissionState() async {
+    permissionChecks++;
+    return permission;
+  }
+
+  /// Times the permission was read: one per import run.
+  int permissionChecks = 0;
 
   @override
   Future<SmsPermissionStateMsg> requestSmsPermission() async {
@@ -174,8 +183,15 @@ class FakeHostApi extends FincyHostApi {
     return upiResult;
   }
 
+  /// Makes [notificationAccessState] throw this (a non-platform failure).
+  Object? accessError;
+
   @override
-  Future<bool> notificationAccessState() async => notificationAccess;
+  Future<bool> notificationAccessState() async {
+    final error = accessError;
+    if (error != null) throw error;
+    return notificationAccess;
+  }
 
   @override
   Future<void> openNotificationAccessSettings() async =>
@@ -184,6 +200,7 @@ class FakeHostApi extends FincyHostApi {
   @override
   Future<List<NotificationMsg>> peekNotifications(int limit) async {
     drainLimits.add(limit);
+    await notificationHold;
     if (drainFails) throw PlatformException(code: 'drain-failed');
     return notificationQueue.take(limit).toList();
   }
@@ -222,6 +239,15 @@ class FakeHostApi extends FincyHostApi {
     final rows = inbox.where((m) => m.id > afterId).toList()
       ..sort((a, b) => a.id.compareTo(b.id));
     return _page(rows.take(limit).toList());
+  }
+
+  @override
+  Future<InboxTopMsg?> inboxTop() async {
+    await hold;
+    _check('top');
+    if (inbox.isEmpty) return null;
+    final top = inbox.reduce((a, b) => a.id >= b.id ? a : b);
+    return InboxTopMsg(id: top.id, receivedAtMillis: top.receivedAtMillis);
   }
 
   void _check(String call) {

@@ -219,7 +219,11 @@ void main() {
   });
 
   group('user name', () {
-    ProviderContainer open({String? profileName, String? signedIn}) {
+    ProviderContainer open({
+      String? profileName,
+      String? signedIn,
+      MemoryKeyStore? keys,
+    }) {
       final api = FakeApi()
         ..on(
           'GET',
@@ -227,7 +231,7 @@ void main() {
           (_) => FakeReply(200, userJson(name: profileName ?? '')),
         );
       final c = _container(
-        MemoryKeyStore(),
+        keys ?? MemoryKeyStore(),
         overrides: [
           apiClientProvider.overrideWithValue(
             ApiHarness(api, session: oldSession).client,
@@ -261,5 +265,25 @@ void main() {
       final c = open(signedIn: 'Rohan');
       expect(c.read(userNameProvider), 'Rohan');
     });
+
+    test('with no profile or sign-in name, the saved name is used', () async {
+      final keys = MemoryKeyStore();
+      await saveUserName(keys, 'Asha Rao');
+      final c = open(keys: keys);
+      c.listen(userNameProvider, (_, _) {});
+      await c.read(savedUserNameProvider.future);
+      expect(c.read(userNameProvider), 'Asha Rao');
+    });
+
+    test('a saved name that cannot be read counts as none', () async {
+      final c = open(keys: _ThrowingKeys());
+      expect(await c.read(savedUserNameProvider.future), '');
+    });
   });
+}
+
+class _ThrowingKeys extends MemoryKeyStore {
+  @override
+  Future<List<int>?> read(String name) async =>
+      name == savedUserNameKey ? throw StateError('locked') : super.read(name);
 }

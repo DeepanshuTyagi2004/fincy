@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/gmail/gmail_authorizer.dart';
 import 'package:fincy/app/gmail/gmail_client.dart';
 import 'package:fincy/app/gmail/gmail_link.dart';
@@ -22,6 +23,11 @@ import '../../support/shell_harness.dart';
 
 final _now = DateTime.utc(2026, 12, 8, 6);
 
+class _BrokenKeys extends MemoryKeyStore {
+  @override
+  Future<List<int>?> read(String name) => Future.error(StateError('x'));
+}
+
 void main() {
   late FincyEngine engine;
   late MemoryKeyStore keys;
@@ -29,6 +35,7 @@ void main() {
   late FakeGmailAuthorizer auth;
   late ProviderContainer container;
   late List<Duration> waits;
+  late DateTime clockNow;
 
   ProviderContainer open() {
     final c = ProviderContainer(
@@ -36,6 +43,7 @@ void main() {
         engineProvider.overrideWithValue(engine),
         keyStoreProvider.overrideWithValue(keys),
         nowProvider.overrideWithValue(_now),
+        clockSourceProvider.overrideWithValue(() => clockNow),
         gmailAuthorizerProvider.overrideWithValue(auth),
         gmailClientProvider.overrideWithValue(
           GmailClient(gmail.client, delay: (d) async => waits.add(d)),
@@ -52,7 +60,11 @@ void main() {
   Future<void> linkStore({DateTime? lastSync}) async {
     final store = container.read(gmailStoreProvider);
     await store.saveEmail('asha@example.com');
-    if (lastSync != null) await store.saveLastSync(lastSync);
+    if (lastSync != null) {
+      await store.saveLastSync(lastSync);
+      // That earlier run read the whole window with this bundle.
+      await engine.markEmailRescanned();
+    }
   }
 
   setUp(() async {
@@ -61,6 +73,7 @@ void main() {
     gmail = FakeGmail();
     auth = FakeGmailAuthorizer();
     waits = [];
+    clockNow = _now;
     container = open();
     // The store read that ends the loading state.
     container.read(gmailStateProvider);
@@ -161,6 +174,33 @@ void main() {
     expect(q, endsWith(' after:$after'));
     expect((state() as Linked).lastSync, _now);
     expect(await container.read(gmailStoreProvider).lastSync(), _now);
+  });
+
+  test('a newer bundle reads the whole window again, once', () async {
+    final store = container.read(gmailStoreProvider);
+    await store.saveEmail('asha@example.com');
+    await store.saveLastSync(DateTime.utc(2026, 12, 6, 12));
+    await sync().catchUp();
+    final whole = _now.subtract(gmailBackfillWindow).millisecondsSinceEpoch;
+    expect(gmail.lists.first.queryParameters['q'], endsWith(' after:${whole ~/ 1000}'));
+    expect(await engine.emailNeedsRescan(), isFalse);
+
+    final before = gmail.lists.length;
+    await sync().catchUp();
+    final after = _now.subtract(gmailOverlap).millisecondsSinceEpoch ~/ 1000;
+    expect(
+      gmail.lists.skip(before).first.queryParameters['q'],
+      endsWith(' after:$after'),
+    );
+  });
+
+  test('a full read that does not finish leaves the bundle unread', () async {
+    final store = container.read(gmailStoreProvider);
+    await store.saveEmail('asha@example.com');
+    await store.saveLastSync(DateTime.utc(2026, 12, 6, 12));
+    auth.token = null;
+    await sync().catchUp();
+    expect(await engine.emailNeedsRescan(), isTrue);
   });
 
   test('a catch-up classifies once at its end, not per page', () async {
@@ -327,24 +367,349 @@ void main() {
     expect(gmail.requests.first.path, '/gmail/v1/users/me/profile');
   });
 
-  group('in the background', () {
-    test('catches up while linked', () async {
-      await linkStore();
-      await sync().catchUpInBackground();
-      expect(auth.tokenRequests, 1);
+  group('poll', () {
+    GmailStore store() => container.read(gmailStoreProvider);
+
+    Future<void> linked({String? id}) async {
+      await linkStore(lastSync: DateTime.utc(2026, 12, 8));
+      if (id != null) await store().saveHistoryId(id);
+      container
+          .read(gmailStateProvider.notifier)
+          .set(Linked('asha@example.com', DateTime.utc(2026, 12, 8)));
+    }
+
+    test('no stored id: one catch-up, then the id is stored', () async {
+      await linked();
+      await sync().poll();
+      expect(gmail.profiles, hasLength(1), reason: 'one profile call');
+      expect(gmail.lists, hasLength(1));
+      expect(await store().historyId(), 'h1');
       expect(state(), isA<Linked>());
     });
 
-    test('does not ask Google again once a reconnect is needed', () async {
-      await linkStore();
+    test('the same id: no list call', () async {
+      await linked(id: 'h1');
+      await sync().poll();
+      expect(gmail.profiles, hasLength(1));
+      expect(gmail.lists, isEmpty);
+    });
+
+    test('a changed id: one catch-up and the new id stored', () async {
+      await linked(id: 'h1');
+      gmail.historyId = 'h2';
+      await sync().poll();
+      expect(gmail.profiles, hasLength(1), reason: 'the catch-up reuses it');
+      expect(gmail.lists, hasLength(1));
+      expect(await store().historyId(), 'h2');
+    });
+
+    test('mail that lands during the run is read by the next poll', () async {
+      await linked(id: 'h1');
+      gmail.historyId = 'h2';
+      gmail.hold = (u) async {
+        if (u.pathSegments.last == 'messages') gmail.historyId = 'h3';
+      };
+      await sync().poll();
+      expect(await store().historyId(), 'h2', reason: 'the pre-run id');
+      gmail.hold = null;
+      await sync().poll();
+      expect(gmail.lists, hasLength(2));
+      expect(await store().historyId(), 'h3');
+    });
+
+    test(
+      'a profile without an id catches up every time, stores none',
+      () async {
+        await linked();
+        gmail.historyId = null;
+        await sync().poll();
+        await sync().poll();
+        expect(gmail.lists, hasLength(2));
+        expect(await store().historyId(), isNull);
+      },
+    );
+
+    test('one missing token is a blip; two in a row show Reconnect', () async {
+      await linked();
       auth.token = null;
-      await sync().catchUpInBackground();
+      await sync().poll();
+      expect(gmail.requests, isEmpty);
+      expect(state(), isA<Linked>());
+      await sync().poll();
+      expect(auth.tokenRequests, 2, reason: 'the next tick asks again');
+      expect(
+        state(),
+        isA<NeedsReconnect>()
+            .having((s) => s.email, 'email', 'asha@example.com')
+            .having((s) => s.lastSync, 'lastSync', DateTime.utc(2026, 12, 8)),
+      );
+      await sync().poll();
+      expect(auth.tokenRequests, 2, reason: 'polling stopped');
+      expect(gmail.requests, isEmpty);
+    });
+
+    test('a token in between resets the missing-token count', () async {
+      await linked(id: 'h1');
+      auth.token = null;
+      await sync().poll();
+      auth.token = 'tok';
+      await sync().poll();
+      auth.token = null;
+      await sync().poll();
+      expect(state(), isA<Linked>());
+    });
+
+    test('no token after an unlink changes nothing', () async {
+      await linked();
+      auth.token = null;
+      await sync().poll();
+      final poll = sync().poll();
+      await sync().cancel();
+      await poll;
+      expect(state(), isA<Linked>());
+    });
+
+    test('a token error is swallowed', () async {
+      await linked();
+      auth.tokenError = StateError('google down');
+      await sync().poll();
+      expect(gmail.requests, isEmpty);
+      expect(state(), isA<Linked>());
+    });
+
+    test('a refused token is dropped; the next poll asks again', () async {
+      await linked();
+      auth.token = 'stale';
+      await sync().poll();
+      expect(auth.invalidated, ['stale']);
+      expect(gmail.lists, isEmpty);
+      expect(state(), isA<Linked>());
+    });
+
+    test('another mailbox: Reconnect, nothing is read', () async {
+      await linked();
+      gmail.profile = 'other@example.com';
+      await sync().poll();
+      expect(gmail.lists, isEmpty);
+      expect(await store().historyId(), isNull);
       expect(state(), isA<NeedsReconnect>());
-      await sync().catchUpInBackground();
-      expect(auth.tokenRequests, 1);
-      // A tap (Sync now, or a new sender) still tries again.
-      await sync().catchUp();
-      expect(auth.tokenRequests, 2);
+      await sync().poll();
+      expect(gmail.profiles, hasLength(1), reason: 'polling stopped');
+    });
+
+    test('a profile without an address: Reconnect too', () async {
+      await linked();
+      gmail.profile = null;
+      await sync().poll();
+      expect(gmail.lists, isEmpty);
+      expect(state(), isA<NeedsReconnect>());
+    });
+
+    test('another mailbox after an unlink changes nothing', () async {
+      await linked();
+      gmail.profile = 'other@example.com';
+      gmail.hold = (u) => u.pathSegments.last == 'profile'
+          ? Future.delayed(Duration.zero)
+          : Future.value();
+      final poll = sync().poll();
+      await sync().cancel();
+      await poll;
+      expect(state(), isA<Linked>());
+    });
+
+    for (final (name, make) in <(String, GmailState Function())>[
+      ('NeedsReconnect', () => const NeedsReconnect('asha@example.com', null)),
+      ('NotLinked', () => const NotLinked()),
+      ('Syncing', () => const Syncing('asha@example.com', null, 0)),
+    ]) {
+      test('$name: no call at all', () async {
+        await linked();
+        container.read(gmailStateProvider.notifier).set(make());
+        await sync().poll();
+        expect(gmail.requests, isEmpty);
+        expect(auth.tokenRequests, 0);
+      });
+    }
+
+    test('GmailLoading polls only when the store holds an address', () async {
+      container.read(gmailStateProvider.notifier).set(const GmailLoading());
+      await sync().poll();
+      expect(gmail.requests, isEmpty, reason: 'nothing linked');
+      await linked();
+      container.read(gmailStateProvider.notifier).set(const GmailLoading());
+      await sync().poll();
+      expect(gmail.lists, hasLength(1));
+    });
+
+    test('an unreadable store is swallowed', () async {
+      final c = ProviderContainer(
+        overrides: [
+          keyStoreProvider.overrideWithValue(_BrokenKeys()),
+          clockSourceProvider.overrideWithValue(() => clockNow),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.read(gmailStateProvider.notifier).set(const GmailLoading());
+      await c.read(gmailSyncProvider).poll();
+      expect(c.read(gmailStateProvider), isA<GmailLoading>());
+    });
+
+    test('Offline and Unreachable poll, which is how they recover', () async {
+      var n = 0;
+      for (final s in <GmailState>[
+        const Offline('asha@example.com', null),
+        const Unreachable('asha@example.com', null),
+      ]) {
+        gmail.requests.clear();
+        gmail.historyId = 'h${n++}';
+        await linked();
+        container.read(gmailStateProvider.notifier).set(s);
+        await sync().poll();
+        expect(gmail.profiles, hasLength(1));
+        expect(state(), isA<Linked>());
+      }
+    });
+
+    test('a poll while a catch-up runs does not start a second read', () async {
+      await linked(id: 'h0');
+      final gate = Completer<void>();
+      gmail.hold = (u) =>
+          u.pathSegments.last == 'messages' ? gate.future : Future.value();
+      final run = sync().catchUp();
+      await pumpEventQueue();
+      await sync().poll();
+      expect(gmail.profiles, hasLength(1), reason: 'the catch-up only');
+      gate.complete();
+      await run;
+      expect(gmail.lists, hasLength(1));
+    });
+
+    test('two polls at once are one', () async {
+      await linked();
+      await Future.wait([sync().poll(), sync().poll()]);
+      expect(gmail.profiles, hasLength(1));
+      expect(gmail.lists, hasLength(1));
+    });
+
+    test('a quota stop pauses polls for 2 minutes, then they resume', () async {
+      await linked(id: 'h0');
+      gmail.override = (u) =>
+          u.pathSegments.last == 'profile' ? http.Response('{}', 429) : null;
+      await sync().poll();
+      final tried = gmail.profiles.length;
+      expect(state(), isA<Linked>());
+
+      gmail.override = null;
+      clockNow = _now.add(gmailPollBackoff - const Duration(seconds: 1));
+      await sync().poll();
+      expect(gmail.profiles, hasLength(tried), reason: 'still paused');
+
+      clockNow = _now.add(gmailPollBackoff);
+      await sync().poll();
+      expect(gmail.profiles, hasLength(tried + 1));
+      expect(await store().historyId(), 'h1');
+    });
+
+    test(
+      'offline is swallowed: no state change, the next poll tries',
+      () async {
+        await linked();
+        gmail.override = (u) =>
+            u.pathSegments.last == 'profile' ? http.Response('{}', 500) : null;
+        await sync().poll();
+        expect(state(), isA<Linked>());
+        expect(gmail.lists, isEmpty);
+        gmail.override = null;
+        await sync().poll();
+        expect(gmail.lists, hasLength(1));
+      },
+    );
+
+    test('an unreachable network is swallowed', () async {
+      await linked();
+      final c = ProviderContainer(
+        overrides: [
+          engineProvider.overrideWithValue(engine),
+          keyStoreProvider.overrideWithValue(keys),
+          gmailAuthorizerProvider.overrideWithValue(auth),
+          clockSourceProvider.overrideWithValue(() => clockNow),
+          gmailClientProvider.overrideWithValue(
+            GmailClient(
+              MockClient((_) async => throw http.ClientException('down')),
+              delay: (d) async {},
+            ),
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      c
+          .read(gmailStateProvider.notifier)
+          .set(Linked('asha@example.com', DateTime.utc(2026, 12, 8)));
+      await c.read(gmailSyncProvider).poll();
+      expect(c.read(gmailStateProvider), isA<Linked>());
+    });
+
+    test('a failed catch-up stores no id', () async {
+      await linked();
+      gmail.add(gmailMessage('m1', plain: 'Newsletter'));
+      gmail.override = (u) =>
+          u.pathSegments.last == 'm1' ? http.Response('{}', 500) : null;
+      await sync().poll();
+      expect(state(), isA<Offline>());
+      expect(await store().historyId(), isNull);
+    });
+
+    test('a cancelled catch-up stores no id', () async {
+      await linked();
+      gmail.add(gmailMessage('m1', plain: 'Newsletter'));
+      final gate = Completer<void>();
+      gmail.hold = (u) =>
+          u.pathSegments.last == 'messages' ? gate.future : Future.value();
+      final poll = sync().poll();
+      await pumpEventQueue();
+      final cancel = sync().cancel();
+      gate.complete();
+      await Future.wait([poll, cancel]);
+      expect(await store().historyId(), isNull);
+    });
+
+    test('a poll that ends after an unlink stores no id', () async {
+      await linked();
+      final gate = Completer<void>();
+      gmail.hold = (u) =>
+          u.pathSegments.last == 'profile' ? gate.future : Future.value();
+      final poll = sync().poll();
+      await pumpEventQueue();
+      await sync().cancel();
+      gate.complete();
+      await poll;
+      expect(gmail.lists, isEmpty);
+      expect(await store().historyId(), isNull);
+    });
+  });
+
+  group('stored history id', () {
+    test('round-trips and is cleared by clearLastSync and clear', () async {
+      final store = container.read(gmailStoreProvider);
+      expect(await store.historyId(), isNull);
+      await store.saveHistoryId('77');
+      expect(await store.historyId(), '77');
+      await store.clearLastSync();
+      expect(await store.historyId(), isNull);
+      await store.saveHistoryId('78');
+      await store.clear();
+      expect(await store.historyId(), isNull);
+    });
+
+    test('a rescan clears it; unlink clears it', () async {
+      final store = container.read(gmailStoreProvider);
+      await linkStore(lastSync: DateTime.utc(2026, 12, 8));
+      await store.saveHistoryId('77');
+      await sync().rescan();
+      expect(await store.historyId(), isNull);
+      await store.saveHistoryId('78');
+      await container.read(gmailLinkProvider).unlink(removeEmailOnly: true);
+      expect(await store.historyId(), isNull);
     });
   });
 

@@ -7,6 +7,7 @@ import 'key_store.dart';
 import 'onboarding_flag.dart';
 import 'premium/entitlement_controller.dart';
 import 'providers.dart';
+import 'user_name.dart';
 
 /// Secure-storage name of the id of the user whose data is on this phone.
 const dataOwnerKeyName = 'data_owner';
@@ -37,6 +38,7 @@ Future<void> wipeLocalData(Ref ref) async {
   await ref.read(entitlementControllerProvider.notifier).clear();
   await clearOnboarded(keys);
   await _wipeLegacyPendingSettle(keys);
+  await _wipeSavedUserName(ref, keys);
   if (gmail != null) await _revokeGmail(ref, gmail);
 }
 
@@ -110,4 +112,15 @@ Future<void> writeDataOwner(Ref ref, String userId) async {
   } on Object {
     // A failed write only means the next sign-in sees no owner.
   }
+}
+
+/// The saved user name belongs to the account being wiped. Best effort: the
+/// store cannot delete a key, so it is emptied.
+Future<void> _wipeSavedUserName(Ref ref, KeyStore keys) async {
+  try {
+    await keys.write(savedUserNameKey, const []);
+  } on Object {
+    // A later sign-in's profile name replaces it.
+  }
+  ref.invalidate(savedUserNameProvider);
 }

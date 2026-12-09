@@ -82,7 +82,7 @@ Many payments end up with no category: small shops, unknown UPI IDs and people. 
 
 **The likely categories** (four chip keys): the guess first, then the user's most used spend categories by payment count over the last 90 days (sorted by the user or by a source, custom categories included), then `food`, `groceries`, `shopping`, `other` to fill. No repeats.
 
-**Order** (owner, #141). Questions not snoozed come first, in two bands: (1) payees with an uncategorised payment in the last 7 days (IST), newest payment first; (2) all other payees, biggest total of uncategorised payments first, then newest. Snoozed questions follow, oldest snooze first. A snooze ends when the payee gets a newer uncategorised payment than the snooze time, so a new payment brings its card back to the front.
+**Order** (owner, #142). Questions not snoozed come first, in two bands: (1) payees with an uncategorised payment in the last 7 days (IST), newest payment first; (2) all other payees, biggest total of uncategorised payments first, then newest. Snoozed questions follow, oldest snooze first. A snooze ends when the payee gets a newer uncategorised payment than the snooze time, so a new payment brings its card back to the front.
 
 **New API on `FincyEngine`**
 
@@ -203,5 +203,5 @@ Claude's calls (the owner can override):
 
 ## 8. Owner answers
 
-- The order above: the last 7 days first, then the biggest totals (#141).
-- The section keeps the title "Just paid", even though it also holds old payments from the import (#141).
+- The order above: the last 7 days first, then the biggest totals (#142).
+- The section keeps the title "Just paid", even though it also holds old payments from the import (#142).
