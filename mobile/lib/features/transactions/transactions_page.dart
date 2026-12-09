@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/async_keep.dart';
 import '../../app/catch_up.dart';
 import '../../app/refresh_actions.dart';
 import '../../app/auth/entitlement.dart';
@@ -103,7 +104,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
             SliverToBoxAdapter(
               child: FincyScreenHeader(title: l10n.transactionsTitle),
             ),
-            ...ledger.when(
+            ...ledger.whenKept(
               loading: () => [fill(LoadingState(message: l10n.homeLoading))],
               error: (_, _) => [
                 fill(

@@ -225,3 +225,9 @@ Total providers await `untilSettled(ref)`, which waits on `ref.listen(settledPro
 Home "N unsure" counted one rule in the engine (`monthSummary`) while the list it opened used another (`showsUnsure` over all history), so the number and the rows disagreed (held guesses, confirmed rows, last month). Both now call `isShownUnsure` / `isShownNeedsReview` in `engine.dart` (`LedgerEntry.showsUnsure`, `showsNeedsReview`), and the Home links carry the month (`Routes.transactionsFiltered(from:, to:, unsureOnly:|needsReviewOnly:)`). Same for the Transactions month card: it counts the rows its amount sums (spend, or income on Received).
 
 **Fix:** when adding a count that opens a list, put the rule in one function, call it from both sides, and test count == list length.
+
+## `when` swaps settled content for a spinner during a re-read (2026-12-09)
+
+A provider that awaits `untilSettled` (or watches `ledgerProvider`/`nowProvider`) rebuilds during a read and goes to `AsyncLoading` with the old value attached. Plain `.when(loading: ...)` shows the loading card then, so the Home month card became a "Loading your transactions" spinner for about 5 seconds after a pull, against #115. The settled-snapshot tests missed it because they only ingested rows (no rebuild).
+
+**Fix:** render settled-gated async values with `whenKept` (`app/async_keep.dart`): previous data stays, loading shows only with no value yet. A test must invalidate `ledgerProvider` while unsettled and assert no `LoadingState` (`reread_keeps_content_test.dart`).

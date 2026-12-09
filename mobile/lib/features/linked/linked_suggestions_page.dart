@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/async_keep.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_scaffold.dart';
@@ -23,7 +24,7 @@ class LinkedSuggestionsPage extends ConsumerWidget {
         children: [
           FincyScreenHeader(title: l10n.linkedGroupTitle),
           Expanded(
-            child: all.when(
+            child: all.whenKept(
               loading: () => LoadingState(message: l10n.homeLoading),
               error: (_, _) => ErrorState(
                 title: l10n.homeErrorTitle,

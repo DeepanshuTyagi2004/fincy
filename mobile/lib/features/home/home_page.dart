@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/async_keep.dart';
 import '../../app/catch_up.dart';
 import '../../app/refresh_actions.dart';
 import '../../app/clock.dart';
@@ -130,7 +131,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       ],
     );
 
-    return ledger.when(
+    return ledger.whenKept(
       loading: () => wait(LoadingState(message: l10n.homeLoading)),
       error: (_, _) => failed(
         ErrorState(
@@ -184,7 +185,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final month = istYearMonth(now);
     final spend = ref.watch(monthSpendProvider(month));
     if (reading) return const _CalendarWait(child: ReadingState());
-    return spend.when(
+    return spend.whenKept(
       data: (days) => MonthCalendarCard(
         year: month.year,
         month: month.month,
