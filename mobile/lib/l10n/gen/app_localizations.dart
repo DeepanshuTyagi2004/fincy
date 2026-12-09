@@ -331,19 +331,19 @@ abstract class AppLocalizations {
   /// Hero pill: spending fell against last month.
   ///
   /// In en, this message translates to:
-  /// **'{percent}% less than {month}'**
+  /// **'{percent}% less than the same days of {month}'**
   String heroLess(int percent, String month);
 
   /// Hero pill: spending rose against last month.
   ///
   /// In en, this message translates to:
-  /// **'{percent}% more than {month}'**
+  /// **'{percent}% more than the same days of {month}'**
   String heroMore(int percent, String month);
 
   /// Hero pill: spending equals last month.
   ///
   /// In en, this message translates to:
-  /// **'Same as {month}'**
+  /// **'Level with the same days of {month}'**
   String heroSame(String month);
 
   /// Spoken by screen readers for the Home hero when the month summary failed to load.
@@ -5055,6 +5055,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved. This payment is now {category}.'**
   String txnCategoryChangedOne(String category);
+
+  /// Small marker on a transaction row Fincy is not sure it read right.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsure'**
+  String get txnRowUnsure;
+
+  /// Chip on the transactions list when it shows only the payments waiting for review.
+  ///
+  /// In en, this message translates to:
+  /// **'To review'**
+  String get transactionsNeedsReviewChip;
 
   /// Filter pill: only payments Fincy is unsure about.
   ///

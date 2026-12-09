@@ -72,16 +72,19 @@ class MonthCalendarCard extends StatelessWidget {
           )
         : '';
 
+    // The month total reads like the Home hero's for the same number: rupees
+    // and paise (#121). The week rows below stay in whole rupees.
+    final totalText = formatRupees(total, paise: true);
     final label = masked
         ? l10n.calendarCardLabelMasked(name)
         : spent
         ? l10n.calendarCardLabelBusiest(
             name,
-            formatRupees(total),
+            totalText,
             busiestDate,
             formatRupees(peak),
           )
-        : l10n.calendarCardLabel(name, formatRupees(total));
+        : l10n.calendarCardLabel(name, totalText);
 
     final levels = heatLevelColors(context.fincyColors);
     final dayColors = {
@@ -120,6 +123,7 @@ class MonthCalendarCard extends StatelessWidget {
                   flex: 3,
                   child: AmountText(
                     total,
+                    paise: true,
                     size: AmountSize.medium,
                     alignment: AlignmentDirectional.centerEnd,
                   ),

@@ -111,17 +111,6 @@ extension EntryDisplay on LedgerEntry {
 
   bool get isTransfer => ledgerClass == LedgerClass.transfer;
 
-  /// Fincy guessed the read and the user has not confirmed it. A guess is
-  /// spend or income, or held in review (an unlisted sender) with a direction
-  /// it read. A transfer, a row with no direction and a row the user said is
-  /// not a payment have their own label.
-  bool get showsUnsure =>
-      unsure &&
-      !looksRightConfirmed &&
-      !excluded &&
-      direction != Direction.unknown &&
-      ledgerClass != LedgerClass.transfer;
-
   /// A guess from an unlisted sender, held in review with the direction it
   /// read. It is in no total until the user confirms it.
   bool get isHeldGuess => showsUnsure && ledgerClass == LedgerClass.needsReview;

@@ -42,6 +42,7 @@ void main() {
       year: 2026,
       month: 12,
       spent: true,
+      nowUtc: DateTime.utc(2026, 12, 15),
     );
     expect(slices.map((s) => s.key), [
       'food',
@@ -80,6 +81,7 @@ void main() {
       year: 2026,
       month: 12,
       spent: true,
+      nowUtc: DateTime.utc(2026, 12, 15),
     );
     expect(slices.first.key, 'food');
     expect(slices.first.previous, const Paise(700));
@@ -99,6 +101,7 @@ void main() {
       year: 2027,
       month: 1,
       spent: true,
+      nowUtc: DateTime.utc(2027, 1, 20),
     );
     expect(slices.single.previous, const Paise(300));
   });
@@ -110,8 +113,25 @@ void main() {
         year: 2026,
         month: 12,
         spent: true,
+        nowUtc: DateTime.utc(2026, 12, 15),
       ),
       isEmpty,
     );
+  });
+
+  test('last month counts only the same days, as Compare does', () {
+    final slices = breakdown(
+      [
+        _spend(1, 400, 'food', at: DateTime.utc(2026, 12, 5)),
+        _spend(2, 100, 'food', at: DateTime.utc(2026, 11, 10)),
+        // After day 15 of November: not "the same days".
+        _spend(3, 900, 'food', at: DateTime.utc(2026, 11, 20)),
+      ],
+      year: 2026,
+      month: 12,
+      spent: true,
+      nowUtc: DateTime.utc(2026, 12, 15),
+    );
+    expect(slices.single.previous, const Paise(100));
   });
 }

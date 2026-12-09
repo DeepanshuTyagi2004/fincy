@@ -31,7 +31,9 @@ class Slice {
 }
 
 /// The IST month's [spent] (else received) entries grouped and sorted largest
-/// first, each with its amount in the month before. At most
+/// first, each with its amount on the same days of the month before
+/// ([sameDaysLastMonth] from [nowUtc], as Compare does), so a month so far is
+/// never set against a whole month (#121). At most
 /// [InsightsTokens.maxSlices] slices: the smaller ones, and any uncategorised
 /// spending, are summed into one "other" slice at the end.
 List<Slice> breakdown(
@@ -39,11 +41,18 @@ List<Slice> breakdown(
   required int year,
   required int month,
   required bool spent,
+  required DateTime nowUtc,
 }) {
-  final sums = _sums(entries, year, month, spent);
-  // DateTime rolls month 0 back to December of the year before.
-  final before = DateTime.utc(year, month - 1);
-  final last = _sums(entries, before.year, before.month, spent);
+  final sums = _sums(entries, spent, (at) {
+    final ist = istNow(at);
+    return ist.year == year && ist.month == month;
+  });
+  final range = sameDaysLastMonth(nowUtc);
+  final last = _sums(
+    entries,
+    spent,
+    (at) => !at.isBefore(range.fromUtc) && at.isBefore(range.toUtc),
+  );
   var other = sums.remove('') ?? 0;
   var otherBefore = last[''] ?? 0;
   final sorted = sums.entries.toList()
@@ -80,21 +89,17 @@ List<Slice> breakdown(
   ];
 }
 
-/// Paise per category (or payer) in one IST month; uncategorised spending and
-/// income with no payer sit under ''.
+/// Paise per category (or payer) over the entries whose time passes [within];
+/// uncategorised spending and income with no payer sit under ''.
 Map<String, int> _sums(
   List<LedgerEntry> entries,
-  int year,
-  int month,
   bool spent,
+  bool Function(DateTime at) within,
 ) {
   final wanted = spent ? LedgerClass.spend : LedgerClass.income;
   final sums = <String, int>{};
   for (final e in entries) {
-    final at = istNow(e.occurredAt);
-    if (e.ledgerClass != wanted || at.year != year || at.month != month) {
-      continue;
-    }
+    if (e.ledgerClass != wanted || !within(e.occurredAt)) continue;
     final key = spent ? e.category : (e.payee ?? '');
     sums.update(
       spent && key == defaultCategory ? '' : key,

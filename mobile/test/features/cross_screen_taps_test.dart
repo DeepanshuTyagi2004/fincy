@@ -242,7 +242,13 @@ void main() {
   group('the spending pie opens what it sums', () {
     test('every slice, Other included, lists exactly its amount', () {
       final entries = _december();
-      final slices = breakdown(entries, year: 2026, month: 12, spent: true);
+      final slices = breakdown(
+        entries,
+        year: 2026,
+        month: 12,
+        spent: true,
+        nowUtc: _now,
+      );
       final other = slices.last;
       expect(other.isOther, isTrue);
       expect(other.categories, containsAll(['other', 'bills', 'fuel']));
@@ -275,6 +281,7 @@ void main() {
           year: 2026,
           month: 12,
           spent: false,
+          nowUtc: _now,
         ).single.categories,
         isEmpty,
       );

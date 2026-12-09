@@ -48,7 +48,7 @@ void main() {
   ) async {
     await pumpFincy(tester, _card());
     expect(find.text('December'), findsOneWidget);
-    expect(find.text('₹2,520', findRichText: true), findsOneWidget);
+    expect(find.text('₹2,520.00', findRichText: true), findsOneWidget);
     expect(find.byKey(const ValueKey('cal-dot-1')), findsOneWidget);
     expect(find.byKey(const ValueKey('cal-dot-31')), findsOneWidget);
     expect(find.byKey(const ValueKey('cal-dot-32')), findsNothing);
@@ -158,7 +158,7 @@ void main() {
     await pumpFincy(tester, _card());
     expect(
       find.bySemanticsLabel(
-        'December, ₹2,520 spent. Busiest day Fri 4 Dec, ₹1,240. '
+        'December, ₹2,520.00 spent. Busiest day Fri 4 Dec, ₹1,240. '
         'Opens the calendar',
       ),
       findsOneWidget,
@@ -170,7 +170,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpFincy(tester, _card(spend: {}));
     expect(
-      find.bySemanticsLabel('December, ₹0 spent. Opens the calendar'),
+      find.bySemanticsLabel('December, ₹0.00 spent. Opens the calendar'),
       findsOneWidget,
     );
     handle.dispose();
@@ -201,7 +201,9 @@ void main() {
     ) async {
       await pumpFincy(tester, _card(), size: size);
       final card = tester.getRect(find.byType(FincyCard).first);
-      final total = tester.getTopRight(find.text('₹2,520', findRichText: true));
+      final total = tester.getTopRight(
+        find.text('₹2,520.00', findRichText: true),
+      );
       expect(total.dx, closeTo(card.right - FincyCard.inset.right, 1));
     });
   }
