@@ -404,7 +404,10 @@ final class FincyEngine {
     try {
       for (final step in steps) {
         final result = await step();
-        if (ingestWroteRows(result)) _dirty = true;
+        if (ingestWroteRows(result)) {
+          _dirty = true;
+          _holdExternal();
+        }
         counts.update(result, (n) => n + 1, ifAbsent: () => 1);
       }
     } finally {
@@ -601,11 +604,23 @@ final class FincyEngine {
   /// History reads the app drives itself (the Gmail backfill) now going.
   int _externalRuns = 0;
 
+  /// An external run has written a row: the ledger is not settled until the
+  /// last external run ends.
+  bool _externalHeld = false;
+
   /// Marks a history read the app drives itself (the Gmail backfill) as
-  /// going: [isSettled] is false until the matching [endExternalRun]. Pair
-  /// every call, in a `finally`.
+  /// going. Like a history run it holds the ledger unsettled only once it
+  /// writes a row, so a run that finds nothing new (a backfill retried after
+  /// a failure re-reads mail it already has) leaves the totals as they are.
+  /// Pair every call with [endExternalRun], in a `finally`.
   void beginExternalRun() {
     _externalRuns++;
+    _ping();
+  }
+
+  void _holdExternal() {
+    if (_externalRuns == 0 || _externalHeld) return;
+    _externalHeld = true;
     _ping();
   }
 
@@ -620,14 +635,16 @@ final class FincyEngine {
       rethrow;
     } finally {
       _externalRuns--;
+      if (_externalRuns == 0) _externalHeld = false;
       _ping();
     }
   }
 
-  /// True when no history run is in progress and every transaction has a
-  /// classification row, so totals read now are the real ones.
+  /// True when no history run that has written rows is in progress and every
+  /// transaction has a classification row, so totals read now are the real
+  /// ones.
   Future<bool> isSettled() async =>
-      !_historyHeld && _externalRuns == 0 && !await _db.hasUnclassified();
+      !_historyHeld && !_externalHeld && !await _db.hasUnclassified();
 
   /// [isSettled] now, and again on every run start or end and ledger change.
   /// Distinct values only.

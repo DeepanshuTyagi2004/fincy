@@ -356,17 +356,20 @@ void main() {
             .read<int>('n');
 
     test(
-      'is unsettled from begin to end, and classifies once at the end',
+      'is unsettled from its first written row to its end, and classifies '
+      'once at the end',
       () async {
         final seen = <bool>[];
         final sub = engine.watchSettled().listen(seen.add);
         await Future<void>.delayed(const Duration(milliseconds: 50));
         engine.beginExternalRun();
-        expect(await engine.isSettled(), isFalse);
+        // Nothing written yet: the totals on screen are still the real ones.
+        expect(await engine.isSettled(), isTrue);
         await engine.ingestEmails([
           emailFromFixture(loadEmailFixtures().first),
         ], classify: false);
         expect(await unclassified(), 1);
+        expect(await engine.isSettled(), isFalse);
         expect((await engine.monthSummary(2026, 12)).settled, isFalse);
         await engine.endExternalRun();
         expect(await unclassified(), 0);
@@ -379,9 +382,37 @@ void main() {
       },
     );
 
+    test('a run that writes nothing new never unsettles the ledger', () async {
+      final mail = emailFromFixture(loadEmailFixtures().first, id: 'm1');
+      await engine.ingestEmails([mail]);
+      final seen = <bool>[];
+      final sub = engine.watchSettled().listen(seen.add);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      engine.beginExternalRun();
+      // The same mail again (an earlier run read it) and a non-bank one.
+      await engine.ingestEmails([
+        mail,
+        IncomingEmail(
+          messageId: 'm2',
+          from: 'news@example.com',
+          subject: RawText('Weekly digest'),
+          body: RawText('Nothing about money here.'),
+          receivedAt: DateTime.utc(2026, 12, 8, 4),
+        ),
+      ], classify: false);
+      expect(await engine.isSettled(), isTrue);
+      await engine.endExternalRun();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await sub.cancel();
+      expect(seen, isNot(contains(false)));
+    });
+
     test('stays unsettled while any run is going', () async {
       engine.beginExternalRun();
       engine.beginExternalRun();
+      await engine.ingestEmails([
+        emailFromFixture(loadEmailFixtures().first),
+      ], classify: false);
       await engine.endExternalRun();
       expect(await engine.isSettled(), isFalse);
       await engine.endExternalRun();

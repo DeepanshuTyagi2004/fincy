@@ -174,8 +174,8 @@ class GmailSync {
   }
 
   /// Reads every page of every sender query. The first run (no [last]) is a
-  /// history read: the totals stay unsettled until it ends (#95) and it
-  /// classifies once at the end. A catch-up ingests every page unclassified
+  /// history read: from its first new row the totals stay unsettled until it
+  /// ends (#95, #131) and it classifies once at the end. A catch-up ingests every page unclassified
   /// and classifies once at its end, only if it added rows (#125).
   /// False when it was cancelled or unlinked part-way.
   Future<bool> _read(
