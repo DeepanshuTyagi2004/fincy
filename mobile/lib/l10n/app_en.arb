@@ -1930,6 +1930,14 @@
   "@stateReadingTitle": {
     "description": "Title shown instead of a total while Fincy is still reading the user's messages."
   },
+  "refreshPullMore": "Pull more to re-read everything",
+  "@refreshPullMore": {
+    "description": "Hint above the page while it is pulled down far enough for a quick check for new messages. Pulling further re-reads every message."
+  },
+  "refreshReleaseHard": "Release to re-read everything",
+  "@refreshReleaseHard": {
+    "description": "Hint above the page once it is pulled far enough that letting go re-reads every message."
+  },
   "readGlowUpdating": "Updating",
   "@readGlowUpdating": {
     "description": "Said once by the screen reader when the thin progress line at the top of the app appears while Fincy reads new messages."

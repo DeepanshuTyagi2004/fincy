@@ -3070,6 +3070,18 @@ abstract class AppLocalizations {
   /// **'Reading your messages'**
   String get stateReadingTitle;
 
+  /// Hint above the page while it is pulled down far enough for a quick check for new messages. Pulling further re-reads every message.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull more to re-read everything'**
+  String get refreshPullMore;
+
+  /// Hint above the page once it is pulled far enough that letting go re-reads every message.
+  ///
+  /// In en, this message translates to:
+  /// **'Release to re-read everything'**
+  String get refreshReleaseHard;
+
   /// Said once by the screen reader when the thin progress line at the top of the app appears while Fincy reads new messages.
   ///
   /// In en, this message translates to:

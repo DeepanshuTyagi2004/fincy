@@ -1793,6 +1793,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stateReadingTitle => 'Reading your messages';
 
   @override
+  String get refreshPullMore => 'Pull more to re-read everything';
+
+  @override
+  String get refreshReleaseHard => 'Release to re-read everything';
+
+  @override
   String get readGlowUpdating => 'Updating';
 
   @override
