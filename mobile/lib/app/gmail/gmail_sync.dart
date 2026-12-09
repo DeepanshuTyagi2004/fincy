@@ -97,7 +97,7 @@ class GmailSync {
   /// (#141): one `users/me/profile` call. Only a changed `historyId` (or none
   /// stored) runs [catchUp]; the id read before that run is stored after it,
   /// so mail that lands during the run is caught by the next poll. Never
-  /// throws, shows no error and never asks for sign-in. Does nothing unless
+  /// throws and never asks for sign-in; a missing token shows Reconnect. Does nothing unless
   /// the account is linked and idle ([Linked], [Offline], [Unreachable]), and
   /// pauses [gmailPollBackoff] after a quota stop.
   Future<void> poll() =>
@@ -130,7 +130,18 @@ class GmailSync {
     String? token;
     try {
       token = await auth.silentToken();
-      if (token == null || generation != _generation) return;
+      if (generation != _generation) return;
+      if (token == null) {
+        // As catchUp(): Google no longer gives a token, so the user must
+        // reconnect. Polling stops until then.
+        final last = await store.lastSync();
+        if (generation == _generation) {
+          _ref
+              .read(gmailStateProvider.notifier)
+              .set(NeedsReconnect(email, last));
+        }
+        return;
+      }
       final profile = await client.profile(token);
       final address = profile.email;
       if (generation != _generation ||

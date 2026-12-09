@@ -398,11 +398,28 @@ void main() {
       },
     );
 
-    test('no token: nothing is called and the state stays', () async {
+    test('no token: Reconnect, and the next poll calls nothing', () async {
       await linked();
       auth.token = null;
       await sync().poll();
       expect(gmail.requests, isEmpty);
+      expect(
+        state(),
+        isA<NeedsReconnect>()
+            .having((s) => s.email, 'email', 'asha@example.com')
+            .having((s) => s.lastSync, 'lastSync', DateTime.utc(2026, 12, 8)),
+      );
+      await sync().poll();
+      expect(auth.tokenRequests, 1);
+      expect(gmail.requests, isEmpty);
+    });
+
+    test('no token after an unlink changes nothing', () async {
+      await linked();
+      auth.token = null;
+      final poll = sync().poll();
+      await sync().cancel();
+      await poll;
       expect(state(), isA<Linked>());
     });
 
