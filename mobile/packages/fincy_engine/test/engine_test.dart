@@ -223,6 +223,11 @@ void main() {
           e,
     ];
     expect(summary.unsure, december.where((e) => e.showsUnsure).length);
+    // Same for the "to review" count and the needs-review list.
+    expect(
+      summary.needsReview,
+      december.where((e) => e.showsNeedsReview).length,
+    );
   });
 
   test(
