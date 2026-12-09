@@ -8,10 +8,13 @@ abstract final class Routes {
   /// Save more: the monthly savings tips (#97, #99).
   static const saveMore = '/insights/save';
 
-  /// The payments behind one Save more tip; `ids` is a comma list.
+  /// The payments behind one Save more tip, habit or pattern; `ids` is a
+  /// comma list and the optional `title` is the screen's heading.
   static const savePayments = '/insights/save/payments';
-  static String savePaymentsOf(List<int> ids) =>
-      '$savePayments?ids=${ids.join(',')}';
+  static String savePaymentsOf(List<int> ids, {String? title}) => Uri(
+    path: savePayments,
+    queryParameters: {'ids': ids.join(','), 'title': ?title},
+  ).toString();
   static const insightsHabits = '/insights/habits';
 
   /// Insights sub-screens (the money coach, #98).

@@ -1,10 +1,12 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/categories.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
+import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
@@ -77,6 +79,51 @@ class PatternCardStack extends StatelessWidget {
         cards[i],
       ],
     ],
+  );
+}
+
+/// Makes a whole pattern or habit card open the payments behind it (#130): a
+/// tap anywhere on [child] pushes [route]. Buttons inside [child] keep their
+/// own taps. Read it with [PaymentsLabel], which names the card for a screen
+/// reader.
+class OpensPayments extends StatelessWidget {
+  const OpensPayments({super.key, required this.route, required this.child});
+
+  final String route;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: InkWell(
+      onTap: () => context.push(route),
+      excludeFromSemantics: true,
+      child: child,
+    ),
+  );
+}
+
+/// A screen reader's "Show payments for [name]" button over [child] (the
+/// card's text, not its own buttons).
+class PaymentsLabel extends StatelessWidget {
+  const PaymentsLabel({
+    super.key,
+    required this.name,
+    required this.route,
+    required this.child,
+  });
+
+  final String name;
+  final String route;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: AppLocalizations.of(context).habitShowPayments(name),
+    excludeSemantics: true,
+    onTap: () => context.push(route),
+    child: child,
   );
 }
 
@@ -202,88 +249,105 @@ class _PatternAskCardState extends ConsumerState<PatternAskCard>
         ? l10n.patternTagKind(patternKindLabel(l10n, c.kind))
         : l10n.patternTagGoesTo(name);
     final readouts = patternReadouts(l10n, c);
+    final title = patternTitle(l10n, c);
+    final route = Routes.savePaymentsOf(c.txnIds, title: title);
     return PatternSurface(
       radius: PatternTokens.radius,
       glow: true,
-      child: Padding(
-        padding: const EdgeInsets.all(Space.s16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                PatternIconTile(
-                  icon: category == null
-                      ? Icons.auto_awesome_outlined
-                      : categoryIcon(category),
+      child: OpensPayments(
+        route: route,
+        child: Padding(
+          padding: const EdgeInsets.all(Space.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PaymentsLabel(
+                name: title,
+                route: route,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        PatternIconTile(
+                          icon: category == null
+                              ? Icons.auto_awesome_outlined
+                              : categoryIcon(category),
+                        ),
+                        const SizedBox(width: Space.s12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                tag.toUpperCase(),
+                                style: patternTagStyle(context),
+                              ),
+                              Text(
+                                title,
+                                style: text.titleMedium!.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (readouts.isNotEmpty) ...[
+                      const SizedBox(height: Space.s12),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: Border(top: BorderSide(color: colors.line)),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: Space.s12),
+                          child: _Readouts(readouts),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-                const SizedBox(width: Space.s12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+              const SizedBox(height: Space.s12),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Space.s8,
+                runSpacing: Space.s8,
+                children: [
+                  _WeekDots(c.rule?.weekdays ?? const {}),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(tag.toUpperCase(), style: patternTagStyle(context)),
-                      Text(
-                        patternTitle(l10n, c),
-                        style: text.titleMedium!.copyWith(
-                          fontWeight: FontWeight.w600,
+                      PatternTapTarget(
+                        key: const ValueKey('pattern-not-this'),
+                        label: l10n.patternNotThis,
+                        onTap: busy
+                            ? null
+                            : () => run((e) => e.dismissPattern(c.id)),
+                        child: const _NotThisCircle(),
+                      ),
+                      Flexible(
+                        child: PatternTapTarget(
+                          key: const ValueKey('pattern-yes'),
+                          label: name == null
+                              ? l10n.patternPickCategory
+                              : l10n.patternYesCategory(name),
+                          onTap: busy ? null : _yes,
+                          child: _YesPill(
+                            label: name == null
+                                ? l10n.patternPickCategory
+                                : l10n.patternYes,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
-            if (readouts.isNotEmpty) ...[
-              const SizedBox(height: Space.s12),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: colors.line)),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.only(top: Space.s12),
-                  child: _Readouts(readouts),
-                ),
+                ],
               ),
             ],
-            const SizedBox(height: Space.s12),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: Space.s8,
-              runSpacing: Space.s8,
-              children: [
-                _WeekDots(c.rule?.weekdays ?? const {}),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    PatternTapTarget(
-                      key: const ValueKey('pattern-not-this'),
-                      label: l10n.patternNotThis,
-                      onTap: busy
-                          ? null
-                          : () => run((e) => e.dismissPattern(c.id)),
-                      child: const _NotThisCircle(),
-                    ),
-                    Flexible(
-                      child: PatternTapTarget(
-                        key: const ValueKey('pattern-yes'),
-                        label: name == null
-                            ? l10n.patternPickCategory
-                            : l10n.patternYesCategory(name),
-                        onTap: busy ? null : _yes,
-                        child: _YesPill(
-                          label: name == null
-                              ? l10n.patternPickCategory
-                              : l10n.patternYes,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -581,6 +645,7 @@ class _PatternAutoRowState extends ConsumerState<PatternAutoRow>
     final on = c.status == PatternStatus.confirmed;
     final category = c.category;
     final title = patternTitle(l10n, c);
+    final route = Routes.savePaymentsOf(c.txnIds, title: title);
     final body = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: Space.s16,
@@ -589,33 +654,37 @@ class _PatternAutoRowState extends ConsumerState<PatternAutoRow>
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: text.titleMedium),
-                Text(
-                  patternFacts(l10n, c),
-                  style: text.bodySmall!.copyWith(color: colors.text2),
-                ),
-                if (!on)
-                  Padding(
-                    padding: const EdgeInsets.only(top: Space.s8),
-                    child: _Pill(
-                      label: l10n.patternStatusOff,
-                      background: colors.surface3,
-                      foreground: colors.text2,
-                    ),
-                  )
-                else if (category != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: Space.s8),
-                    child: _Pill(
-                      label: categoryLabel(l10n, category),
-                      foreground: colors.accent,
-                      outline: colors.accent,
-                    ),
+            child: PaymentsLabel(
+              name: title,
+              route: route,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: text.titleMedium),
+                  Text(
+                    patternFacts(l10n, c),
+                    style: text.bodySmall!.copyWith(color: colors.text2),
                   ),
-              ],
+                  if (!on)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.s8),
+                      child: _Pill(
+                        label: l10n.patternStatusOff,
+                        background: colors.surface3,
+                        foreground: colors.text2,
+                      ),
+                    )
+                  else if (category != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.s8),
+                      child: _Pill(
+                        label: categoryLabel(l10n, category),
+                        foreground: colors.accent,
+                        outline: colors.accent,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           const SizedBox(width: Space.s12),
@@ -631,18 +700,13 @@ class _PatternAutoRowState extends ConsumerState<PatternAutoRow>
     );
     return PatternSurface(
       radius: PatternTokens.autoRadius,
-      child: on
-          ? Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                onTap: busy ? null : _offer,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: Space.minTarget),
-                  child: body,
-                ),
-              ),
-            )
-          : body,
+      child: OpensPayments(
+        route: route,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.minTarget),
+          child: body,
+        ),
+      ),
     );
   }
 }
@@ -656,36 +720,57 @@ class HabitTile extends StatelessWidget {
         AppLocalizations.of(context),
         Localizations.localeOf(context).toString(),
       ),
-      isAmount = card.isAmount;
+      isAmount = card.isAmount,
+      name = (card.name ?? card.facts)(
+        AppLocalizations.of(context),
+        Localizations.localeOf(context).toString(),
+      ),
+      route = card.route(AppLocalizations.of(context));
 
   final String figure;
   final String facts;
   final bool isAmount;
+
+  /// What a screen reader calls the card.
+  final String name;
+
+  /// The payments the card opens (#130).
+  final String route;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     return PatternSurface(
-      child: Padding(
-        padding: const EdgeInsets.all(Space.s16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: Sizes.habitDigitsMax,
+      child: OpensPayments(
+        route: route,
+        child: PaymentsLabel(
+          name: name,
+          route: route,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: Sizes.habitDigitsMax,
+                    ),
+                    child: isAmount && AmountMask.of(context)
+                        ? Text(maskedAmount, style: text.titleLarge)
+                        : DotDigits(figure, on: colors.accent),
+                  ),
                 ),
-                child: isAmount && AmountMask.of(context)
-                    ? Text(maskedAmount, style: text.titleLarge)
-                    : DotDigits(figure, on: colors.accent),
-              ),
+                const SizedBox(height: Space.s12),
+                Text(
+                  facts,
+                  style: text.bodyMedium!.copyWith(color: colors.text2),
+                ),
+              ],
             ),
-            const SizedBox(height: Space.s12),
-            Text(facts, style: text.bodyMedium!.copyWith(color: colors.text2)),
-          ],
+          ),
         ),
       ),
     );

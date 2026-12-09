@@ -529,7 +529,9 @@ Future<void> _savePatterns(
         ? null
         : _driftedRow(stored.values, detectedIds, c);
     final old = stored[c.id] ?? carried;
-    final facts = jsonEncode(c.facts);
+    // ponytail: the ids ride in facts_json (no schema change); a candidate
+    // with thousands of payments (day parts) stores them all.
+    final facts = jsonEncode({...c.facts, patternTxnIdsKey: c.txnIds});
     final fresh = PatternCandidatesCompanion.insert(
       id: c.id,
       kind: c.kind.name,

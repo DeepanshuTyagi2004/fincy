@@ -16,6 +16,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import '../support/pump_fincy.dart';
 import '../support/shell_harness.dart';
 
+final _now = DateTime.utc(2026, 12, 9, 6);
+
 PatternCandidate _insight(String id, {int tenths = 40}) => PatternCandidate(
   id: id,
   kind: PatternKind.foodDelivery,
@@ -173,6 +175,7 @@ void main() {
       final median = habitCardsOf(
         const [],
         _data(),
+        _now,
       ).firstWhere((c) => c.key == 'habit-median');
       Widget tile(bool masked) => AmountMask(
         masked: masked,
@@ -191,7 +194,7 @@ void main() {
 
     shellTest('a percent figure is not masked', (tester) async {
       final engine = await openEngine(tester);
-      final people = habitCardsOf(const [], _data()).last;
+      final people = habitCardsOf(const [], _data(), _now).last;
       await _pump(
         tester,
         engine,
@@ -249,7 +252,7 @@ void main() {
       tester,
     ) async {
       final engine = await openEngine(tester);
-      final cards = habitCardsOf(patterns, _data());
+      final cards = habitCardsOf(patterns, _data(), _now);
       await _pump(
         tester,
         engine,

@@ -485,7 +485,7 @@ void main() {
       expect(_yes, findsNothing);
       expect(_turnOff, findsNothing);
 
-      await tester.tap(find.byType(PatternAutoRow));
+      await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
       expect(_turnOff, findsOneWidget);
       await tester.tap(_turnOff);
@@ -660,11 +660,9 @@ void main() {
       );
       expect(find.text('Turned off'), findsOneWidget);
       expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
-      await tester.tap(
-        find.byKey(const ValueKey('pattern-b')),
-        warnIfMissed: false,
-      );
-      await tester.pumpAndSettle();
+      // Its switch is dimmed and cannot turn it back on; the card itself
+      // opens its payments (#130, covered in payments_behind_cards_test).
+      expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
       expect(_turnOff, findsNothing);
     });
 

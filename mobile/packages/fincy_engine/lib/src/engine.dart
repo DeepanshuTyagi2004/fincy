@@ -1525,15 +1525,23 @@ LedgerEntry _entryOf(
   );
 }
 
-PatternCandidate _candidateOf(PatternRow row) => PatternCandidate(
-  id: row.id,
-  kind: PatternKind.values.byName(row.kind),
-  rule: row.ruleJson == null
-      ? null
-      : PatternRule.fromJson(jsonDecode(row.ruleJson!) as Map<String, Object?>),
-  category: row.category,
-  status: PatternStatus.values.byName(row.status),
-  evidence: row.evidence,
-  facts: (jsonDecode(row.factsJson) as Map<String, Object?>)
-      .cast<String, int>(),
-);
+PatternCandidate _candidateOf(PatternRow row) {
+  final stored = jsonDecode(row.factsJson) as Map<String, Object?>;
+  return PatternCandidate(
+    id: row.id,
+    kind: PatternKind.values.byName(row.kind),
+    rule: row.ruleJson == null
+        ? null
+        : PatternRule.fromJson(
+            jsonDecode(row.ruleJson!) as Map<String, Object?>,
+          ),
+    category: row.category,
+    status: PatternStatus.values.byName(row.status),
+    evidence: row.evidence,
+    facts: {
+      for (final e in stored.entries)
+        if (e.value is int) e.key: e.value! as int,
+    },
+    txnIds: [...?(stored[patternTxnIdsKey] as List<Object?>?)?.cast<int>()],
+  );
+}
