@@ -7,6 +7,7 @@ import 'package:fincy/features/sorting/just_paid_section.dart';
 import 'package:fincy/features/sorting/question_card.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
+import 'package:fincy/widgets/swipe_deck.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -27,12 +28,15 @@ Future<void> _settle(WidgetTester t) async {
 
 Future<void> _mount(
   WidgetTester t,
-  FincyEngine engine, {
+  FincyEngine? engine, {
   bool firstRead = false,
   List<Override> overrides = const [],
+  bool disableAnimations = false,
+  Size size = const Size(390, 1600),
+  double textScale = 1,
 }) async {
   t.view
-    ..physicalSize = const Size(390, 1600)
+    ..physicalSize = size
     ..devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final router = GoRouter(
@@ -52,7 +56,9 @@ Future<void> _mount(
   await t.pumpWidget(
     ProviderScope(
       overrides: [
-        engineProvider.overrideWithValue(engine),
+        engineProvider.overrideWith(
+          (ref) => engine ?? (throw StateError('no engine')),
+        ),
         settledProvider.overrideWithValue(const AsyncData(true)),
         firstReadProvider.overrideWithValue(firstRead),
         ...overrides,
@@ -67,6 +73,13 @@ Future<void> _mount(
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, app) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            disableAnimations: disableAnimations,
+            textScaler: TextScaler.linear(textScale),
+          ),
+          child: app!,
+        ),
       ),
     ),
   );
@@ -220,5 +233,89 @@ void main() {
     await done;
     expect(find.byType(QuestionCard), findsOneWidget);
     expect(find.text('1 left'), findsOneWidget);
+  });
+
+  shellTest('the deck hugs the front and grows for the back', (t) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    final deck = find.byType(SwipeDeck<CategoryQuestion>);
+    final front = t.getSize(deck).height;
+    await t.tap(_inTop(find.text('Change')));
+    await _settle(t);
+    final back = t.getSize(deck).height;
+    expect(front, lessThan(back - 40));
+    await t.tap(_inTop(find.byKey(const ValueKey('back-button'))));
+    await _settle(t);
+    expect(t.getSize(deck).height, front);
+  });
+
+  shellTest('reduced motion resizes at once', (t) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine, disableAnimations: true);
+    final deck = find.byType(SwipeDeck<CategoryQuestion>);
+    final front = t.getSize(deck).height;
+    await t.tap(_inTop(find.text('Change')));
+    await t.pump();
+    await t.pump();
+    expect(t.getSize(deck).height, greaterThan(front));
+  });
+
+  shellTest('a failed Later does not remount the card later', (t) async {
+    final ctrl = StreamController<List<CategoryQuestion>>();
+    addTearDown(ctrl.close);
+    await _mount(
+      t,
+      null,
+      overrides: [categoryQuestionsProvider.overrideWith((ref) => ctrl.stream)],
+    );
+    final a = question(key: 'a', rulePattern: 'a', id: 1);
+    final b = question(key: 'b', rulePattern: 'b', id: 2);
+    ctrl.add([a, b]);
+    await t.pumpAndSettle();
+    await _swipe(t, -300);
+    expect(t.takeException(), isNotNull);
+    // The order changes later (a new question arrives): a is still on top.
+    ctrl.add([a, b, question(key: 'c', rulePattern: 'c', id: 3)]);
+    await t.pumpAndSettle();
+    expect(t.widget<QuestionCard>(_top).question.key, 'a');
+  });
+
+  shellTest('a guess that vanishes while the card flies answers nothing', (
+    t,
+  ) async {
+    final engine = await openEngine(t);
+    final ctrl = StreamController<List<CategoryQuestion>>();
+    addTearDown(ctrl.close);
+    await _mount(
+      t,
+      engine,
+      overrides: [categoryQuestionsProvider.overrideWith((ref) => ctrl.stream)],
+    );
+    ctrl.add([question(), question(key: 'b', rulePattern: 'b', id: 2)]);
+    await t.pumpAndSettle();
+    final g = await t.startGesture(t.getCenter(_top));
+    await g.moveBy(const Offset(250, 0));
+    await t.pump();
+    await g.up();
+    await t.pump(const Duration(milliseconds: 100));
+    ctrl.add([
+      question(guess: null),
+      question(key: 'b', rulePattern: 'b', id: 2),
+    ]);
+    await _settle(t);
+    expect((await t.runAsync(engine.rules))!, isEmpty);
+  });
+
+  shellTest('fits 320 dp at 200% text, both faces', (t) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine, size: const Size(320, 1600), textScale: 2);
+    final ex = t.takeException();
+    debugPrint(
+      'XX ${ex is FlutterError ? ex.diagnostics.map((d) => d.toString()).join("\n") : ex}',
+    );
+    expect(ex, isNull);
+    await t.tap(_inTop(find.text('Change')));
+    await _settle(t);
+    expect(t.takeException(), isNull);
   });
 }

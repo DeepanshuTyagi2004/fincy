@@ -13,6 +13,7 @@ import '../categories/category_editor.dart';
 import '../categories/category_search.dart';
 import '../transaction/category_sheet.dart';
 import '../transaction/entry_display.dart';
+import 'question_when.dart';
 
 /// The back of a Home question card: a back button, search, the four likely
 /// categories as chips (the guess selected), "New category" and "More", and
@@ -22,6 +23,7 @@ class CompactCategoryBack extends StatefulWidget {
   const CompactCategoryBack({
     super.key,
     required this.question,
+    required this.now,
     required this.always,
     required this.onScope,
     required this.onBack,
@@ -29,6 +31,9 @@ class CompactCategoryBack extends StatefulWidget {
   });
 
   final CategoryQuestion question;
+
+  /// For "Today" and "Yesterday" in the payment line.
+  final DateTime now;
 
   /// The switch: every payment of the payee, not just this one.
   final bool always;
@@ -123,7 +128,7 @@ class _CompactCategoryBackState extends State<CompactCategoryBack> {
                   ),
                   Text(
                     '${formatRupees(q.shown.amount, sign: q.shown.sign)} · '
-                    '${l10n.txnWhenValue(formatIstDate(q.shown.occurredAt), formatIstTime(q.shown.occurredAt))}',
+                    '${questionWhen(l10n, q.shown.occurredAt, widget.now)}',
                     style: text.bodySmall!.copyWith(color: colors.text2),
                   ),
                 ],

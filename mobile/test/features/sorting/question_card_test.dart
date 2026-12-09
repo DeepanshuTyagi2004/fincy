@@ -107,8 +107,7 @@ void main() {
       expect(find.byType(TxnTile), findsOneWidget);
       expect(t.getSize(find.byType(TxnTile)).height, 54);
       expect(_t('Swiggy'), findsOneWidget);
-      expect(_t('HDFC · UPI · 8 Dec 2026'), findsNothing);
-      expect(_t('HDFC · UPI · 9:42 pm'), findsOneWidget);
+      expect(_t('HDFC · UPI · Today, 9:42 pm'), findsOneWidget);
       expect(_t('−₹486'), findsOneWidget);
       expect(_t("FINCY'S GUESS · NAME HAS “CAFE”"), findsOneWidget);
       expect(_t('Food?'), findsOneWidget);
@@ -120,11 +119,24 @@ void main() {
       t,
     ) async {
       await _mount(t, question(count: 3), now: DateTime.utc(2026, 12, 20));
-      expect(_t('HDFC · UPI · 8 Dec 2026 · 3 payments'), findsOneWidget);
+      expect(
+        _t('HDFC · UPI · 8 Dec 2026, 9:42 pm · 3 payments'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Yes answers with the guess and the scope', (t) async {
       final log = await _mount(t, question(), always: false);
+      await t.tap(_t('Yes'));
+      expect(log.answers, [('food', false)]);
+    });
+
+    testWidgets('no payee: Yes answers just this payment', (t) async {
+      final log = await _mount(
+        t,
+        question(rulePattern: null, counterparty: null),
+        always: true,
+      );
       await t.tap(_t('Yes'));
       expect(log.answers, [('food', false)]);
     });
@@ -176,7 +188,7 @@ void main() {
     testWidgets('shows the question, search, chips and switch', (t) async {
       await _mount(t, question(), flipped: true);
       expect(_t('What was Swiggy?'), findsOneWidget);
-      expect(find.textContaining('−₹486 · 8 Dec 2026'), findsOneWidget);
+      expect(find.textContaining('−₹486 · Today, 9:42 pm'), findsOneWidget);
       expect(_t('Search or create a category'), findsOneWidget);
       for (final c in ['food', 'groceries', 'shopping', 'transport']) {
         expect(find.byKey(ValueKey('back-chip-$c')), findsOneWidget);
@@ -216,6 +228,21 @@ void main() {
       expect(find.byType(Switch), findsNothing);
       await t.tap(find.byKey(const ValueKey('back-chip-groceries')));
       expect(log.answers, [('groceries', false)]);
+    });
+
+    testWidgets('no payee: More offers only Just this payment', (t) async {
+      final log = await _mount(
+        t,
+        question(rulePattern: null, counterparty: null),
+        flipped: true,
+      );
+      await t.tap(find.byKey(const ValueKey('back-more')));
+      await t.pumpAndSettle();
+      expect(_t('Just this payment'), findsNothing);
+      expect(find.byKey(const ValueKey('cat-scope-0')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('cat-shopping')));
+      await t.pumpAndSettle();
+      expect(log.answers, [('shopping', false)]);
     });
 
     testWidgets('the switch row toggles the scope', (t) async {

@@ -6218,5 +6218,9 @@
       "when": {"type": "String"},
       "count": {"type": "int"}
     }
+  },
+  "justPaidYesterday": "Yesterday",
+  "@justPaidYesterday": {
+    "description": "Just paid card: the day word for a payment made yesterday, before the time."
   }
 }

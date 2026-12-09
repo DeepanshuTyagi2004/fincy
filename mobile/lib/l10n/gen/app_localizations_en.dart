@@ -4782,4 +4782,7 @@ class AppLocalizationsEn extends AppLocalizations {
   ) {
     return '$bank · $method · $when · $count payments';
   }
+
+  @override
+  String get justPaidYesterday => 'Yesterday';
 }

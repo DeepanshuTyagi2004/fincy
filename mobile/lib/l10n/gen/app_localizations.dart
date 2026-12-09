@@ -7763,6 +7763,12 @@ abstract class AppLocalizations {
     String when,
     int count,
   );
+
+  /// Just paid card: the day word for a payment made yesterday, before the time.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get justPaidYesterday;
 }
 
 class _AppLocalizationsDelegate

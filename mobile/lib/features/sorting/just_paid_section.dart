@@ -8,9 +8,11 @@ import 'package:go_router/go_router.dart';
 import '../../app/categories.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/sorting_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_card.dart';
 import '../../widgets/swipe_deck.dart';
 import '../transaction/entry_display.dart';
 import 'answer_question.dart';
@@ -47,6 +49,15 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
   final _snoozing = <String>{};
   String _order = '';
 
+  /// Natural height of each face of each card, as it reports it.
+  final _front = <String, double>{};
+  final _back = <String, double>{};
+
+  void _measured(String key, bool back, double height) {
+    if (!mounted) return;
+    setState(() => (back ? _back : _front)[key] = height);
+  }
+
   Object _keyOf(CategoryQuestion q) => '${q.key}#${_generation[q.key] ?? 0}';
 
   bool _scopeOf(CategoryQuestion q) => _scope[q.key] ?? q.rulePattern != null;
@@ -64,7 +75,14 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
     if (now == null) return;
     if (dir == SwipeDirection.left) {
       _snoozing.add(q.key);
-      await snoozeQuestion(ref, now);
+      try {
+        await snoozeQuestion(ref, now);
+      } catch (_) {
+        // A failed snooze changes no order: forget it, so the card is not
+        // given a new key later, then let the deck spring back.
+        _snoozing.remove(q.key);
+        rethrow;
+      }
       final alone = ref.read(categoryQuestionsProvider).value?.length == 1;
       // The deck marks the card done after this returns; a new key once it
       // has, so the only card comes straight back.
@@ -76,7 +94,8 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
       return;
     }
     final picked = _pending.remove(q.key);
-    final category = picked?.category ?? now.guess!;
+    final category = picked?.category ?? now.guess;
+    if (category == null) return;
     await answerQuestion(
       ref,
       ScaffoldMessenger.of(context),
@@ -106,6 +125,8 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
     final keys = {for (final q in questions) q.key};
     _flipped.removeWhere((k, _) => !keys.contains(k));
     _scope.removeWhere((k, _) => !keys.contains(k));
+    _front.removeWhere((k, _) => !keys.contains(k));
+    _back.removeWhere((k, _) => !keys.contains(k));
     final order = [for (final q in questions) q.key].join('|');
     if (order != _order) {
       _order = order;
@@ -120,6 +141,15 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
       MediaQuery.textScalerOf(context).scale(1),
       SortingTokens.homeDeckMaxScale,
     );
+    // The deck is as tall as the card on show: its measured face, the card's
+    // padding and the hint slot under it; the card scrolls past the cap.
+    final topKey = questions.first.key;
+    final onBack = _flipped[topKey] ?? false;
+    final face = (onBack ? _back : _front)[topKey];
+    final cap = SortingTokens.homeDeckHeight * scale;
+    final height = face == null
+        ? cap
+        : math.min(cap, face + FincyCard.inset.vertical + Space.minTarget);
     return Padding(
       padding: widget.padding,
       child: SizedBox(
@@ -154,8 +184,12 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
               ],
             ),
             const SizedBox(height: SortingTokens.sectionGap),
-            SizedBox(
-              height: SortingTokens.homeDeckHeight * scale,
+            AnimatedContainer(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : FincyDurations.m,
+              curve: FincyCurves.emphasized,
+              height: height,
               child: SwipeDeck<CategoryQuestion>(
                 controller: _controller,
                 items: questions,
@@ -186,6 +220,7 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
                   onFlip: (v) => setState(() => _flipped[q.key] = v),
                   always: _scopeOf(q),
                   onScope: (v) => setState(() => _scope[q.key] = v),
+                  onMeasured: (back, h) => _measured(q.key, back, h),
                   onAnswer: (category, always) => _answer(q, category, always),
                 ),
               ),
@@ -233,11 +268,13 @@ class _FullView extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                l10n.justPaidFullView,
-                style: Theme.of(
-                  context,
-                ).textTheme.labelLarge!.copyWith(color: colors.accent),
+              Flexible(
+                child: Text(
+                  l10n.justPaidFullView,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge!.copyWith(color: colors.accent),
+                ),
               ),
               const SizedBox(width: Space.s4),
               Icon(
