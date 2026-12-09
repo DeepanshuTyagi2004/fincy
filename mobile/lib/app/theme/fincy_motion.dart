@@ -52,6 +52,9 @@ abstract final class FincyDurations {
   /// How long an element stays lit once the ripple reaches it.
   static const Duration rippleHold = Duration(milliseconds: 900);
 
+  /// One half of a card flip: the turn to the edge, then the turn out.
+  static const Duration flipHalf = Duration(milliseconds: 150);
+
   /// Nav indicator slide.
   static const Duration indicator = Duration(milliseconds: 520);
 }
@@ -114,6 +117,9 @@ abstract final class FincyMotion {
   /// The detail content starts fading in this far into the container
   /// transform, once the box has mostly grown.
   static const double containerFadeStart = .35;
+
+  /// Perspective of the card flip (the matrix entry that gives depth).
+  static const double flipPerspective = .001;
 
   /// An eighth of a turn (45 degrees): the + becomes a close mark.
   static const double plusCloseTurns = .125;
