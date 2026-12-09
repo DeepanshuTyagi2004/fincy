@@ -244,11 +244,10 @@ class _TopBar extends StatelessWidget {
     final colors = context.fincyColors;
     final share = total == 0 ? 1.0 : answered / total;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Space.screen,
-        Space.s8,
-        Space.screen,
-        0,
+      padding: const EdgeInsets.only(
+        top: Space.s8,
+        left: Space.screen,
+        right: Space.screen,
       ),
       child: Row(
         children: [
