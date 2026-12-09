@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fincy · Pull to refresh, bubble edge and orbit</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#08080A; --surface:#151517; --surface2:#1E1E21; --surface3:#2A2A2E;
+    --line:rgba(255,255,255,.07); --edge:rgba(255,255,255,.09);
+    --text:#F4F4F5; --text2:#A1A1AA; --text3:#86868F;
+    --accent:#5CC8B2;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#000; color:var(--text); font-family:Geist,system-ui,sans-serif; padding:32px 24px 80px; user-select:none; }
+  h1 { font-size:22px; font-weight:600; }
+  .lede { color:var(--text2); font-size:14px; margin:6px 0 18px; max-width:920px; line-height:1.5; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  .opt { width:340px; }
+  .tag { font-size:12px; color:var(--text3); text-transform:uppercase; letter-spacing:1.4px; margin-bottom:6px; }
+  .name { font-size:16px; font-weight:600; margin-bottom:4px; }
+  .why { font-size:13px; color:var(--text2); line-height:1.45; margin-bottom:12px; min-height:56px; }
+  .hint2 { color:var(--text3); font-size:11px; text-align:center; margin-top:8px; }
+  .rm { display:flex; gap:10px; align-items:center; color:var(--text2); font-size:13px; margin-bottom:18px; }
+
+  .phone { position:relative; height:640px; background:var(--bg); border-radius:32px; border:1px solid #1b1b1e; overflow:hidden; cursor:grab; touch-action:none; }
+  .status { position:absolute; top:0; left:0; right:0; height:30px; display:flex; justify-content:space-between; padding:8px 22px 0; font-size:12px; color:var(--text2); z-index:6; background:var(--bg); }
+  .content { position:absolute; top:30px; left:0; right:0; bottom:0; padding:14px 14px; will-change:transform; z-index:1; }
+  svg.edge { position:absolute; top:30px; left:0; width:100%; height:260px; z-index:3; pointer-events:none; overflow:visible; }
+  .orbit { position:absolute; top:30px; left:50%; z-index:4; pointer-events:none; transform:translateX(-50%); width:120px; height:120px; }
+  .label { position:absolute; left:0; right:0; z-index:4; text-align:center; font-size:11px; letter-spacing:1.6px; text-transform:uppercase; color:var(--text3); pointer-events:none; transition:color .15s; }
+  .label.hard { color:var(--accent); }
+  .readglow { position:absolute; top:30px; left:0; right:0; height:2px; z-index:5; opacity:0; transition:opacity .3s;
+    background:linear-gradient(90deg,transparent,var(--accent),transparent); background-size:45% 100%; background-repeat:no-repeat; animation:sweep 1.5s linear infinite; box-shadow:0 0 12px rgba(92,200,178,.6); }
+  .readglow.on { opacity:1; }
+  @keyframes sweep { from { background-position:-45% 0 } to { background-position:145% 0 } }
+  .snack { position:absolute; left:14px; right:14px; bottom:18px; z-index:7; background:var(--surface3); font-size:12.5px; line-height:1.4; border-radius:14px; padding:11px 14px; transform:translateY(120%); opacity:0; transition:all .3s; }
+  .snack.on { transform:none; opacity:1; }
+
+  .hdr { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .orb { width:36px; height:36px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#c9b6ff,#6b4bd6 60%,#2a1f55); }
+  .hdr small { display:block; font-size:11px; color:var(--text3); } .hdr b { font-size:15px; }
+  .hero { border-radius:22px; padding:20px; text-align:center; background:linear-gradient(180deg,#16201e,#0c0e0e); border:1px solid rgba(92,200,178,.25); }
+  .hero small { font-size:12px; color:var(--text2); }
+  .hero .amt { font-size:34px; font-weight:600; margin:6px 0; letter-spacing:-.5px; font-family:'Geist Mono',monospace; }
+  .hero .pill { display:inline-block; font-size:11.5px; padding:6px 12px; border-radius:999px; background:#0b0b0d; border:1px solid var(--line); color:var(--text2); }
+  .card { margin-top:12px; border-radius:20px; padding:14px; background:linear-gradient(180deg,#121215,#0C0C0E); border:1px solid var(--edge); }
+  .card b { font-size:14px; } .card .ln { height:10px; border-radius:5px; background:var(--surface2); margin-top:10px; } .card .ln.s { width:60%; }
+  .legend { margin-top:26px; color:var(--text2); font-size:13px; line-height:1.6; max-width:920px; }
+  .legend b { color:var(--text); }
+</style>
+</head>
+<body>
+<h1>Pull to refresh: bubble edge and orbit</h1>
+<p class="lede">Drag a phone down and let go. The top edge of the screen stretches like a bubble with a glowing rim. In the pocket it opens, a small orb with an orbit: one ring and one dot for "new messages"; past the second point a second ring and dot light up for "re-read all". One tiny word of text, nothing else. While a full re-read runs, the glowing line stays on the top border, as today.</p>
+<label class="rm"><input type="checkbox" id="rm"> Reduced motion (no orbiting, no bounce; the rings just light up)</label>
+
+<div class="row">
+  <div class="opt">
+    <div class="tag">Option O1</div>
+    <div class="name">Bubble</div>
+    <div class="why">The middle of the top edge bulges into a round bubble and the orbit sits inside it. Pull further and the bubble grows rounder and brighter. Lets go with a soft bounce.</div>
+    <div class="phone" data-opt="bubble"></div>
+    <div class="hint2">Drag down, release.</div>
+  </div>
+  <div class="opt">
+    <div class="tag">Option O2</div>
+    <div class="name">Wave</div>
+    <div class="why">The whole top edge sags gently like a sheet, deepest in the middle, with the glowing rim across the full width. Calmer than the bubble; the orbit floats above the curve.</div>
+    <div class="phone" data-opt="wave"></div>
+    <div class="hint2">Drag down, release.</div>
+  </div>
+  <div class="opt">
+    <div class="tag">Option O3</div>
+    <div class="name">Droplet</div>
+    <div class="why">Starts as a bubble; past the second point it necks into a droplet hanging from the edge, the orb inside it, as if the screen is about to let go of everything and pour it back in.</div>
+    <div class="phone" data-opt="drop"></div>
+    <div class="hint2">Drag down, release.</div>
+  </div>
+</div>
+
+<p class="legend"><b>Same in all three:</b> stage 1 at about 80 dp, stage 2 at about 170 dp, with stronger resistance past stage 2 and one light haptic tick when you cross it. The only text is one small word under the orbit: <b>New messages</b>, then <b>Re-read all</b>. A short refresh ends with no note. A full re-read shows one short note ("Re-reading all your messages. Numbers update when it's done.") and the glowing top border until it's done. If one ran in the last 10 minutes, a deep pull checks new messages only and says "Everything was re-read a few minutes ago. Checked for new messages." Screen readers hear the stage changes; Settings › Re-read messages does the same full re-read without the gesture.</p>
+
+<template id="phoneTpl">
+  <div class="status"><span>9:41</span><span>●●● 100</span></div>
+  <div class="readglow"></div>
+  <div class="content">
+    <div class="hdr"><div class="orb"></div><div><small>Good evening</small><b>Deepanshu</b></div></div>
+    <div class="hero"><small>Spent in December</small><div class="amt">₹10,153.42</div><span class="pill">57% less than the same days of Nov</span></div>
+    <div class="card"><b>December</b><div class="ln"></div><div class="ln s"></div><div class="ln"></div></div>
+    <div class="card"><b>Linked payments?</b><div class="ln s"></div></div>
+  </div>
+  <svg class="edge" viewBox="0 0 340 260" preserveAspectRatio="none">
+    <defs>
+      <filter id="g" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+    </defs>
+    <path class="fill" fill="#08080A"/>
+    <path class="rimGlow" fill="none" stroke="#5CC8B2" stroke-width="5" stroke-opacity=".45" filter="url(#g)"/>
+    <path class="rim" fill="none" stroke="#5CC8B2" stroke-width="1.4"/>
+  </svg>
+  <svg class="orbit" viewBox="-60 -60 120 120">
+    <defs>
+      <radialGradient id="core" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#d9fff6"/><stop offset=".45" stop-color="#5CC8B2"/><stop offset="1" stop-color="#0d3a32"/></radialGradient>
+    </defs>
+    <g class="og">
+      <ellipse class="ring1" rx="26" ry="9" fill="none" stroke="#5CC8B2" stroke-opacity=".55" stroke-width="1" transform="rotate(-18)"/>
+      <ellipse class="ring2" rx="38" ry="13" fill="none" stroke="#5CC8B2" stroke-opacity=".0" stroke-width="1" transform="rotate(14)"/>
+      <circle class="core" r="7" fill="url(#core)"/>
+      <circle class="d1" r="2.6" fill="#d9fff6"/>
+      <circle class="d2" r="2.6" fill="#d9fff6" opacity="0"/>
+    </g>
+  </svg>
+  <div class="label"></div>
+  <div class="snack"></div>
+</template>
+
+<script>
+const S1 = 80, S2 = 170, MAX = 230, W = 340;
+let reduced = false;
+document.getElementById('rm').addEventListener('change', e => reduced = e.target.checked);
+const lastFull = {};
+
+function edgePath(kind, d, st) {
+  // d: visible pull in px. Returns the curve of the content's top edge.
+  const base = d * 0.42;               // edges of the screen move a little
+  const mid = d;                         // the middle moves the most
+  if (kind === 'wave') {
+    return `M0 ${base} C ${W*0.3} ${base}, ${W*0.3} ${mid}, ${W/2} ${mid} S ${W*0.7} ${base}, ${W} ${base}`;
+  }
+  // bubble: a round bump of half-width r centered
+  let r = Math.min(70, 34 + d * 0.22);
+  if (kind === 'drop' && st === 2) {
+    // necked droplet: narrow neck, round bottom
+    const neck = 14, b = mid, top = base;
+    return `M0 ${top} L ${W/2 - neck - 30} ${top} C ${W/2 - neck} ${top}, ${W/2 - neck} ${top + 18}, ${W/2 - neck + 2} ${top + 30}
+            C ${W/2 - r} ${b - r * 0.9}, ${W/2 - r} ${b}, ${W/2} ${b}
+            C ${W/2 + r} ${b}, ${W/2 + r} ${b - r * 0.9}, ${W/2 + neck - 2} ${top + 30}
+            C ${W/2 + neck} ${top + 18}, ${W/2 + neck} ${top}, ${W/2 + neck + 30} ${top} L ${W} ${top}`;
+  }
+  return `M0 ${base} L ${W/2 - r - 26} ${base} C ${W/2 - r} ${base}, ${W/2 - r} ${mid}, ${W/2} ${mid} C ${W/2 + r} ${mid}, ${W/2 + r} ${base}, ${W/2 + r + 26} ${base} L ${W} ${base}`;
+}
+
+document.querySelectorAll('.phone').forEach(ph => {
+  ph.innerHTML = document.getElementById('phoneTpl').innerHTML.replace(/id="g"/,'id="g-'+ph.dataset.opt+'"').replace(/url\(#g\)/,'url(#g-'+ph.dataset.opt+')').replace(/id="core"/,'id="core-'+ph.dataset.opt+'"').replace(/url\(#core\)/,'url(#core-'+ph.dataset.opt+')');
+  const kind = ph.dataset.opt;
+  const content = ph.querySelector('.content'), fill = ph.querySelector('.fill'), rim = ph.querySelector('.rim'), rimG = ph.querySelector('.rimGlow');
+  const orbit = ph.querySelector('.orbit'), label = ph.querySelector('.label'), glow = ph.querySelector('.readglow'), snackEl = ph.querySelector('.snack');
+  const r1 = ph.querySelector('.ring1'), r2 = ph.querySelector('.ring2'), d1 = ph.querySelector('.d1'), d2 = ph.querySelector('.d2'), core = ph.querySelector('.core');
+  let y0 = null, d = 0, shown = 0, busy = false, mode = null, ticked = false, t0 = performance.now();
+
+  function stage(v) { return v >= S2 ? 2 : v >= S1 ? 1 : 0; }
+
+  function draw(now) {
+    // ease the drawn value toward the target for a soft, bubbly feel
+    const target = busy ? 64 : d;
+    const k = (y0 !== null) ? 0.6 : (reduced ? 1 : 0.18);
+    shown += (target - shown) * k;
+    if (!reduced && y0 === null && !busy && Math.abs(shown) < 0.3) shown = 0;
+    const st = busy ? (mode === 'hard' ? 2 : 1) : stage(d);
+    const p = edgePath(kind, shown, st);
+    fill.setAttribute('d', p + ` L ${W} 0 L 0 0 Z`);
+    rim.setAttribute('d', p); rimG.setAttribute('d', p);
+    const vis = Math.min(1, shown / 30);
+    rim.style.opacity = rimG.style.opacity = vis * (st === 2 ? 1 : 0.75);
+    rimG.setAttribute('stroke-width', st === 2 ? 7 : 4);
+    content.style.transform = `translateY(${shown * 0.42 + (kind === 'wave' ? shown * 0.2 : 0)}px)`;
+    // orbit sits in the pocket
+    const pocket = kind === 'wave' ? shown * 0.55 : shown * 0.62;
+    orbit.style.top = (30 + pocket - 60) + 'px';
+    orbit.style.opacity = Math.min(1, shown / 45);
+    const sc = 0.6 + Math.min(1, shown / S2) * 0.4;
+    orbit.style.transform = `translateX(-50%) scale(${sc})`;
+    // rings and dots
+    const p1 = busy ? 1 : Math.min(1, d / S1), p2 = busy ? (mode === 'hard' ? 1 : 0) : Math.max(0, Math.min(1, (d - S1) / (S2 - S1)));
+    r1.setAttribute('stroke-opacity', 0.2 + 0.5 * p1);
+    r2.setAttribute('stroke-opacity', 0.6 * p2);
+    d2.setAttribute('opacity', p2);
+    core.setAttribute('r', 6 + 2 * p2);
+    const spinning = busy && !reduced;
+    const ang = spinning ? (now - t0) / (mode === 'hard' ? 260 : 420) : (reduced ? -0.6 : (p1 * 2.4 + p2 * 3.2));
+    const a1 = ang, a2 = -ang * 0.8 + 2;
+    const rot = e => [Math.cos(e), Math.sin(e)];
+    const tilt = (x, y, deg) => { const t = deg * Math.PI / 180; return [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)]; };
+    let [x1, y1] = rot(a1); [x1, y1] = tilt(26 * x1, 9 * y1, -18);
+    let [x2, y2] = rot(a2); [x2, y2] = tilt(38 * x2, 13 * y2, 14);
+    d1.setAttribute('cx', x1); d1.setAttribute('cy', y1);
+    d2.setAttribute('cx', x2); d2.setAttribute('cy', y2);
+    core.style.filter = st === 2 ? 'drop-shadow(0 0 6px rgba(92,200,178,.9))' : 'drop-shadow(0 0 3px rgba(92,200,178,.5))';
+    // label
+    label.style.top = (30 + pocket + 20 * sc) + 'px';
+    label.style.opacity = busy ? 0 : Math.min(1, Math.max(0, (shown - 40) / 30));
+    label.textContent = st === 2 ? 'Re-read all' : 'New messages';
+    label.classList.toggle('hard', st === 2);
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  function snack(t) { snackEl.textContent = t; snackEl.classList.add('on'); setTimeout(() => snackEl.classList.remove('on'), 3200); }
+
+  ph.addEventListener('pointerdown', e => { if (busy) return; y0 = e.clientY; ph.setPointerCapture(e.pointerId); });
+  ph.addEventListener('pointermove', e => {
+    if (y0 === null) return;
+    const raw = Math.max(0, e.clientY - y0);
+    d = raw < S2 ? raw : S2 + (raw - S2) * 0.35;
+    d = Math.min(d, MAX);
+    if (d >= S2 && !ticked) { ticked = true; ph.animate([{ transform:'translateY(0)' },{ transform:'translateY(1.5px)' },{ transform:'translateY(0)' }], { duration: 70 }); }
+    if (d < S2) ticked = false;
+  });
+  const end = () => {
+    if (y0 === null) return; y0 = null;
+    const st = stage(d); d = 0; ticked = false;
+    if (st === 0) return;
+    mode = st === 2 ? 'hard' : 'quick';
+    let tooSoon = false;
+    if (mode === 'hard' && lastFull[kind] && Date.now() - lastFull[kind] < 600000) { mode = 'quick'; tooSoon = true; }
+    if (mode === 'hard') lastFull[kind] = Date.now();
+    busy = true; t0 = performance.now();
+    if (mode === 'hard') { glow.classList.add('on'); snack('Re-reading all your messages. Numbers update when it\'s done.'); }
+    if (tooSoon) snack('Everything was re-read a few minutes ago. Checked for new messages.');
+    setTimeout(() => { busy = false; mode = null; if (glow.classList.contains('on')) setTimeout(() => glow.classList.remove('on'), 2500); }, mode === 'hard' ? 1900 : 1100);
+  };
+  ph.addEventListener('pointerup', end); ph.addEventListener('pointercancel', end);
+});
+</script>
+</body>
+</html>
