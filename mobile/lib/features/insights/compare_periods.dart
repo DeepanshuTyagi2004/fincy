@@ -2,18 +2,23 @@ import 'package:fincy_engine/fincy_engine.dart';
 
 import '../../app/format.dart';
 import '../../app/routes.dart';
+import '../transactions/insight_query.dart';
 
 /// UTC bounds of a period; [toUtc] is exclusive.
 typedef PeriodRange = ({DateTime fromUtc, DateTime toUtc});
 
 /// The transactions list for [range] (#106): its IST days, spend only,
-/// optionally one [category] or one top-spends group. [PeriodRange.toUtc] is exclusive, so the last
-/// day shown is the one a minute before it.
+/// optionally one [category] or one top-spends group, and the [insight]
+/// filters (Compare's payee kind, bank, method, day and time, or a set of
+/// categories) the figure was computed with, so the list sums to it.
+/// [PeriodRange.toUtc] is exclusive, so the last day shown is the one a
+/// minute before it.
 String periodListRoute(
   PeriodRange range, {
   String? category,
   String? merchantId,
   String? payee,
+  InsightFilters? insight,
 }) {
   final from = istNow(range.fromUtc);
   final to = istNow(range.toUtc.subtract(const Duration(minutes: 1)));
@@ -24,6 +29,7 @@ String periodListRoute(
     spentOnly: true,
     merchantId: merchantId,
     payee: payee,
+    filters: insight == null ? const {} : insightQuery(insight),
   );
 }
 

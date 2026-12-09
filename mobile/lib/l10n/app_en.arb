@@ -955,7 +955,7 @@
   "profilePersonalityOver": "Overspending",
   "planPremium": "Premium",
   "planFree": "Free",
-  "profileStatSavings": "Savings rate",
+  "profileStatSavings": "Savings rate, last month",
   "profileStatPayments": "Payments tracked",
   "profileStatMonths": "Months tracked",
   "profileGroupYou": "You",
@@ -1961,6 +1961,10 @@
   "paywallDone": "Done",
   "@paywallDone": {
     "description": "Button that closes the paywall after a successful purchase."
+  },
+  "insightsSeePayments": "See payments",
+  "@insightsSeePayments": {
+    "description": "Spending pies: button under the selected slice that opens the payments it sums."
   },
   "insightsViewAll": "View all",
   "@insightsViewAll": {

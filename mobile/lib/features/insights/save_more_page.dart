@@ -93,7 +93,11 @@ class SaveMorePage extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: Space.screen),
         sliver: SliverList.list(
           children: [
-            _Hero(report: report),
+            _Hero(
+              report: report,
+              // Only payments behind tips the user can open (#99).
+              evidenceIds: {for (final t in open) ...t.evidenceTxnIds}.toList(),
+            ),
             for (final tip in open) ...[
               const SizedBox(height: Space.s16),
               SaveTipCard(
@@ -126,9 +130,12 @@ class SaveMorePage extends ConsumerWidget {
 /// The headline: the monthly amount in dot digits and, when last month had
 /// income, the savings gauge.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.report});
+  const _Hero({required this.report, required this.evidenceIds});
 
   final SavingsReport report;
+
+  /// The payments behind the tips the user can open, for the gauge tap.
+  final List<int> evidenceIds;
 
   @override
   Widget build(BuildContext context) {
@@ -188,9 +195,7 @@ class _Hero extends StatelessWidget {
               now: now,
               reach: reach,
               tipCount: report.tips.length,
-              evidenceIds: {
-                for (final t in report.tips) ...t.evidenceTxnIds,
-              }.toList(),
+              evidenceIds: evidenceIds,
             ),
           ],
         ],
@@ -208,7 +213,7 @@ class _Gauge extends StatelessWidget {
     required this.evidenceIds,
   });
 
-  /// Every payment behind the tips, for the tap (#106).
+  /// Every payment behind the tips the user can open, for the tap (#106).
   final List<int> evidenceIds;
 
   final int now;

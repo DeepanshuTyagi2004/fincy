@@ -22,6 +22,7 @@ import '../../widgets/states.dart';
 import 'breakdown.dart';
 import '../linked/link_suggestion_card.dart';
 import 'category_breakdown.dart';
+import 'compare_periods.dart';
 import 'entry_tiles.dart';
 import 'patterns_section.dart';
 import 'top_spends.dart';
@@ -171,6 +172,20 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     month: month,
                     lastMonth: monthName(lastMonth, locale),
                     lastMonthShort: monthShort(lastMonth, locale),
+                    // The month the pies sum, spend only (#106).
+                    onSeePayments: received
+                        ? null
+                        : (slice) => context.push(
+                            periodListRoute(
+                              (
+                                fromUtc: istMonthStartUtc(now),
+                                toUtc: istMonthStartUtc(now, monthsBack: -1),
+                              ),
+                              insight: InsightFilters(
+                                categories: slice.categories,
+                              ),
+                            ),
+                          ),
                   );
                 },
               ),

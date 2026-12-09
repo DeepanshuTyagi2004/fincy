@@ -738,7 +738,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get planFree => 'Free';
 
   @override
-  String get profileStatSavings => 'Savings rate';
+  String get profileStatSavings => 'Savings rate, last month';
 
   @override
   String get profileStatPayments => 'Payments tracked';
@@ -1818,6 +1818,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paywallDone => 'Done';
+
+  @override
+  String get insightsSeePayments => 'See payments';
 
   @override
   String get insightsViewAll => 'View all';

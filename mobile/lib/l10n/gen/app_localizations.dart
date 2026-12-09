@@ -1303,7 +1303,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileStatSavings.
   ///
   /// In en, this message translates to:
-  /// **'Savings rate'**
+  /// **'Savings rate, last month'**
   String get profileStatSavings;
 
   /// No description provided for @profileStatPayments.
@@ -3117,6 +3117,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get paywallDone;
+
+  /// Spending pies: button under the selected slice that opens the payments it sums.
+  ///
+  /// In en, this message translates to:
+  /// **'See payments'**
+  String get insightsSeePayments;
 
   /// Text action on Insights that opens Trends (Premium).
   ///

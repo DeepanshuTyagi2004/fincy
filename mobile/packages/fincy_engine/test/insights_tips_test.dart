@@ -177,7 +177,7 @@ void main() {
 
   group('subscriptions', () {
     test(
-      'a paid-up monthly subscription fires with its last payments',
+      'a paid-up monthly subscription fires with every payment as evidence',
       () async {
         for (final d in [5, 35, 65, 95]) {
           await add(engine, d, 499, 'Netflix');
@@ -185,7 +185,7 @@ void main() {
         final tip = (await tipsOf(TipKind.subscription)).single;
         expect(tip.id, 'subscription:netflix');
         expect(tip.monthlySaving.value, 49900);
-        expect(tip.evidenceTxnIds, hasLength(3));
+        expect(tip.evidenceTxnIds, hasLength(4));
         expect(tip.facts['months'], 4);
       },
     );
@@ -519,10 +519,10 @@ void main() {
       expect(savings, [...savings]..sort((a, b) => b.compareTo(a)));
       expect(report.totalMonthly.value, savings.reduce((a, b) => a + b));
       // Income 100000, spend 60000 + 499 (Netflix on 3 Nov) in November.
-      expect(report.savingsRate, 39);
+      expect(report.savingsRate, 40);
       expect(
         report.couldReach,
-        (3950100 + report.totalMonthly.value) * 100 ~/ 10000000,
+        ((3950100 + report.totalMonthly.value) * 100 / 10000000).round(),
       );
     });
 

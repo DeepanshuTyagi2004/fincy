@@ -84,7 +84,8 @@ abstract final class Routes {
   /// [to] are IST days (both included; only the date counts), [weekday] is 1
   /// (Monday) to 7, [band] 0 to 11 (two hours each from 06:00 IST), and
   /// [spentOnly] hides money received. [merchantId], else [payee] (as Top
-  /// spends names it), keeps one group's payments.
+  /// spends names it), keeps one group's payments. [filters] are extra query
+  /// parameters (the Compare filters, see `insightQuery`).
   static String transactionsFiltered({
     DateTime? from,
     DateTime? to,
@@ -94,6 +95,7 @@ abstract final class Routes {
     bool spentOnly = false,
     String? merchantId,
     String? payee,
+    Map<String, String> filters = const {},
   }) {
     String day(DateTime d) =>
         '${d.year}-${d.month.toString().padLeft(2, '0')}-'
@@ -106,6 +108,7 @@ abstract final class Routes {
       if (band != null) 'band': '$band',
       if (spentOnly) 'dir': 'spent',
       if (merchantId != null) 'merchant': merchantId else 'payee': ?payee,
+      ...filters,
     };
     return Uri(
       path: transactions,

@@ -44,6 +44,7 @@ export 'src/patterns/patterns.dart'
         detectPatterns,
         matchesRule,
         patternId;
+export 'src/insights/entry_filter.dart' show entryMatchesInsightFilters;
 export 'src/insights/period.dart'
     show
         Comparison,
@@ -58,6 +59,8 @@ export 'src/insights/period.dart'
 export 'src/pipeline/history.dart'
     show ImportProgress, ImportState, catchUpOverlap;
 export 'src/insights/salary.dart' show SalaryCycle;
+export 'src/insights/savings_rate.dart'
+    show lastCompleteIstMonth, savingsPercentOf;
 export 'src/insights/tips.dart' show SavingsReport, SavingsTip, TipKind;
 export 'src/ports.dart' show SmsArchive, SmsPage;
 export 'src/recurring/recurring.dart' show RecurringPayment;
