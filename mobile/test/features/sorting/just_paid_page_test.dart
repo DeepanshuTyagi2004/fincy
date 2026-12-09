@@ -30,7 +30,7 @@ CategoryQuestion _q(int n, {String? guess = 'food', String? rulePattern}) =>
     );
 
 /// Opens `/just-paid` on a real engine, with the questions fed by [stream].
-Future<void> _open(
+Future<FincyEngine> _open(
   WidgetTester tester,
   StreamController<List<CategoryQuestion>> stream, {
   double textScale = 1,
@@ -51,6 +51,7 @@ Future<void> _open(
     overrides: [categoryQuestionsProvider.overrideWith((ref) => stream.stream)],
   );
   if (settle) await settleReal(tester);
+  return engine;
 }
 
 StreamController<List<CategoryQuestion>> _feed(List<CategoryQuestion> qs) {
@@ -362,6 +363,77 @@ void main() {
     await _open(tester, _feed(const []));
     expect(_text('All caught up'), findsOneWidget);
     expect(_labelled('0 of 0 sorted'), findsOneWidget);
+  });
+
+  shellTest('a card whose payee got sorted meanwhile leaves the deck', (
+    tester,
+  ) async {
+    final feed = _feed([_q(1), _q(2), _q(3)]);
+    await _open(tester, feed);
+    feed.add([_q(1), _q(3)]);
+    await settleReal(tester);
+    expect(_text('2 left'), findsOneWidget);
+    expect(_labelled('0 of 2 sorted'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pill-yes')));
+    await settleReal(tester);
+    expect(find.byKey(const ValueKey('card-payee3')), findsOneWidget);
+    expect(find.byKey(const ValueKey('card-payee2')), findsNothing);
+  });
+
+  shellTest('an answered card gone from the list still counts', (tester) async {
+    final feed = _feed([_q(1), _q(2)]);
+    await _open(tester, feed);
+    await tester.tap(find.byKey(const ValueKey('pill-yes')));
+    await settleReal(tester);
+    feed.add([_q(2)]);
+    await settleReal(tester);
+    expect(_labelled('1 of 2 sorted'), findsOneWidget);
+    expect(_text('1 left'), findsOneWidget);
+  });
+
+  shellTest('a failed answer forgets the pick from the back', (tester) async {
+    final engine = await _open(tester, _feed([_q(1)]));
+    await tester.runAsync(engine.close);
+    await tester.tap(find.byKey(const ValueKey('pill-change')));
+    await tester.pumpAndSettle();
+    final row = find.byKey(const ValueKey('cat-groceries'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await _after(tester, () => tester.tap(row));
+    expect(tester.takeException(), isNotNull);
+    final back = find.byKey(const ValueKey('full-back-button'));
+    await tester.ensureVisible(back);
+    await tester.pumpAndSettle();
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    final deck = find.byKey(const ValueKey('just-paid-deck'));
+    final g = await tester.startGesture(tester.getCenter(deck));
+    await g.moveBy(const Offset(120, 0));
+    await tester.pump();
+    expect(_text('Food'), findsWidgets);
+    expect(_text('Groceries'), findsNothing);
+    await g.up();
+    await tester.pumpAndSettle();
+  });
+
+  shellTest('All caught up counts payments, not cards', (tester) async {
+    final big = question(key: 'big', rulePattern: 'big', count: 4, id: 1);
+    await _open(
+      tester,
+      _feed([big, question(key: 'p', rulePattern: null, id: 2)]),
+    );
+    await _after(
+      tester,
+      () => tester.tap(find.byKey(const ValueKey('pill-yes'))),
+    );
+    // The first snack covers the pills: swipe the second card.
+    await _swipe(tester, 700);
+    expect(
+      _text(
+        '5 payments sorted. Fincy will sort new payments to these payees the same way.',
+      ),
+      findsOneWidget,
+    );
   });
 
   for (final dark in [true, false]) {

@@ -50,8 +50,12 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
   final _scope = <String, bool>{};
   final _chosen = <String, _Choice>{};
   final _answered = <String>{};
+  // Keys whose answer is being written: the list may drop them meanwhile.
+  final _answering = <String>{};
   List<_Slot> _deck = const [];
   int _total = 0;
+  // Payments sorted so far: a whole payee for "Always", else one.
+  int _sorted = 0;
   bool _seeded = false;
 
   @override
@@ -65,6 +69,31 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
     _seeded = true;
     _deck = [for (final q in current) _Slot(q, 0)];
     _total = current.length;
+  }
+
+  /// Drops cards whose payee got sorted meanwhile (a rule can sort another
+  /// payee's payments too): they are not questions any more. Answered cards
+  /// stay, for the counts.
+  void _reconcile(List<CategoryQuestion> current) {
+    final keys = {for (final q in current) q.key};
+    final gone = {
+      for (final s in _deck)
+        if (!keys.contains(s.question.key) &&
+            !_answered.contains(s.question.key) &&
+            !_answering.contains(s.question.key))
+          s.question.key,
+    };
+    if (gone.isEmpty) return;
+    _deck = [
+      for (final s in _deck)
+        if (!gone.contains(s.question.key)) s,
+    ];
+    _total -= gone.length;
+    for (final k in gone) {
+      _flipped.remove(k);
+      _scope.remove(k);
+      _chosen.remove(k);
+    }
   }
 
   bool _always(CategoryQuestion q) => _scope[q.key] ?? q.rulePattern != null;
@@ -107,15 +136,28 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
       return;
     }
     final choice = _choiceOf(q)!;
-    await answerQuestion(
-      ref,
-      ScaffoldMessenger.of(context),
-      q,
-      choice.category,
-      always: choice.always,
-    );
+    _answering.add(q.key);
+    try {
+      await answerQuestion(
+        ref,
+        ScaffoldMessenger.of(context),
+        q,
+        choice.category,
+        always: choice.always,
+      );
+    } catch (_) {
+      // The deck springs the card back; a pick on the back is forgotten, so
+      // the next swipe uses the guess or the pills again.
+      _chosen.remove(q.key);
+      rethrow;
+    } finally {
+      _answering.remove(q.key);
+    }
     if (!mounted) return;
-    setState(() => _answered.add(q.key));
+    setState(() {
+      _answered.add(q.key);
+      _sorted += choice.always && q.rulePattern != null ? q.count : 1;
+    });
   }
 
   @override
@@ -134,6 +176,7 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
         ),
         data: (current) {
           _seed(current);
+          _reconcile(current);
           return _body(context, l10n);
         },
       ),
@@ -195,7 +238,7 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
               onEmpty: (context) => EmptyState(
                 icon: Icons.check_circle_outline,
                 title: l10n.justPaidAllCaughtUp,
-                message: l10n.justPaidAllCaughtUpBody(_answered.length),
+                message: l10n.justPaidAllCaughtUpBody(_sorted),
                 actionLabel: l10n.justPaidBackHome,
                 onAction: () =>
                     context.canPop() ? context.pop() : context.go(Routes.home),
