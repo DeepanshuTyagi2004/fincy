@@ -4741,17 +4741,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get justPaidBackHome => 'Back to Home';
 
   @override
-  String justPaidPayeeMonth(String payee, String amount, int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count payments',
-      one: '1 payment',
-    );
-    return '$payee this month · $amount · $_temp0';
-  }
-
-  @override
   String get justPaidCloseLabel => 'Close Just paid';
 
   @override

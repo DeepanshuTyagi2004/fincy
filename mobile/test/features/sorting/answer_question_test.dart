@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/sorting/answer_question.dart';
 import 'package:fincy/features/transaction/entry_display.dart';
@@ -27,6 +29,7 @@ Future<List<CategoryQuestion> Function()> _mount(
   WidgetTester tester,
   FincyEngine engine, {
   bool firstRead = false,
+  Stream<bool>? settled,
 }) async {
   List<CategoryQuestion> questions = const [];
   await pumpFincy(
@@ -34,7 +37,10 @@ Future<List<CategoryQuestion> Function()> _mount(
     ProviderScope(
       overrides: [
         engineProvider.overrideWithValue(engine),
-        settledProvider.overrideWithValue(const AsyncData(true)),
+        if (settled == null)
+          settledProvider.overrideWithValue(const AsyncData(true))
+        else
+          settledProvider.overrideWith((ref) => settled),
         firstReadProvider.overrideWithValue(firstRead),
       ],
       child: Scaffold(
@@ -103,6 +109,7 @@ void main() {
   shellTest('no rulePattern forces just this', (tester) async {
     final engine = await openEngine(tester, messages: unbrandedMessages);
     final questions = await _mount(tester, engine);
+    final before = questions().length;
     final q = questions().first;
     final noPattern = CategoryQuestion(
       key: q.key,
@@ -123,6 +130,8 @@ void main() {
       () => answerQuestion(_ref, _messenger, noPattern, 'food', always: true),
     );
     expect(_text('This $payee payment is Food.'), findsOneWidget);
+    expect(await tester.runAsync(engine.rules), isEmpty);
+    expect(questions(), hasLength(before - 1));
   });
 
   shellTest('Undo of always restores the question in its ordered place', (
@@ -163,6 +172,25 @@ void main() {
     final engine = await openEngine(tester, messages: unbrandedMessages);
     final questions = await _mount(tester, engine, firstRead: true);
     expect(questions(), isEmpty);
+  });
+
+  shellTest('a change during a read shows at the settle', (tester) async {
+    final engine = await openEngine(tester, messages: unbrandedMessages);
+    final settled = StreamController<bool>()..add(true);
+    addTearDown(() => unawaited(settled.close()));
+    final questions = await _mount(tester, engine, settled: settled.stream);
+    final keys = [for (final q in questions()) q.key];
+    expect(keys.length, greaterThan(1));
+    settled.add(false);
+    await _settle(tester);
+    await _run(tester, () => snoozeQuestion(_ref, questions().first));
+    expect([for (final q in questions()) q.key], keys);
+    settled.add(true);
+    await _settle(tester);
+    expect(questions().last.key, keys.first);
+    // Still live after the rebuild: the next snooze shows too.
+    await _run(tester, () => snoozeQuestion(_ref, questions().first));
+    expect(questions().last.key, keys[1]);
   });
 
   shellTest('snooze moves to the back', (tester) async {

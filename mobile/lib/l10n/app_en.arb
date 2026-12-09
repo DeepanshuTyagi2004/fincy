@@ -6157,21 +6157,6 @@
   "@justPaidBackHome": {
     "description": "Full view: button that leaves the finished page."
   },
-  "justPaidPayeeMonth": "{payee} this month · {amount} · {count, plural, =1{1 payment} other{{count} payments}}",
-  "@justPaidPayeeMonth": {
-    "description": "Full view card: what the payee cost this month.",
-    "placeholders": {
-      "payee": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "justPaidCloseLabel": "Close Just paid",
   "@justPaidCloseLabel": {
     "description": "Screen-reader label of the Full view close button."

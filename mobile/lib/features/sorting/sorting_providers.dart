@@ -6,14 +6,15 @@ import '../../app/providers.dart';
 /// The payments Fincy asks about, in the order to show them (engine order:
 /// recent first, snoozed last). Empty during the first read, and it never
 /// shows rows from a read that is still going (#115).
-final categoryQuestionsProvider = StreamProvider<List<CategoryQuestion>>((
-  ref,
-) async* {
+///
+/// It rebuilds when the ledger settles, so the read at the end of a read
+/// shows what changed meanwhile ([whileSettled] drops what the engine emits
+/// during it). It does not watch [ledgerProvider] for this: with that watch a
+/// snooze (a write the ledger does not see) stopped refreshing the list.
+final categoryQuestionsProvider = StreamProvider<List<CategoryQuestion>>((ref) {
   if (ref.watch(firstReadProvider)) {
-    yield const <CategoryQuestion>[];
-    return;
+    return Stream.value(const <CategoryQuestion>[]);
   }
-  final engine = ref.watch(engineProvider);
-  await untilSettled(ref);
-  yield* whileSettled(ref, engine.watchCategoryQuestions());
+  ref.watch(settledProvider.select((settled) => settled.value));
+  return whileSettled(ref, ref.watch(engineProvider).watchCategoryQuestions());
 }, retry: (_, _) => null);

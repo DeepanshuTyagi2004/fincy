@@ -7711,12 +7711,6 @@ abstract class AppLocalizations {
   /// **'Back to Home'**
   String get justPaidBackHome;
 
-  /// Full view card: what the payee cost this month.
-  ///
-  /// In en, this message translates to:
-  /// **'{payee} this month · {amount} · {count, plural, =1{1 payment} other{{count} payments}}'**
-  String justPaidPayeeMonth(String payee, String amount, int count);
-
   /// Screen-reader label of the Full view close button.
   ///
   /// In en, this message translates to:
