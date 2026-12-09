@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "gate": {
     "currency": "(?:rs\\.?|inr|₹)\\s?\\d"
   },
@@ -2040,6 +2040,22 @@
       ],
       "verified": false,
       "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) credited to your slice account [x*]*(?<account>\\d+) via UPI\\b.*?\\bFrom\\s+(?<counterparty>.+?)\\s+RRN\\s*:?\\s*(?<ref>\\d+)"
+    },
+    {
+      "id": "slice_email_card_upi_spent",
+      "rev": 1,
+      "bank": "slice",
+      "senders": [
+        "SLCBNK",
+        "SLCEIT"
+      ],
+      "direction": "debit",
+      "method": "card",
+      "channels": [
+        "email"
+      ],
+      "verified": true,
+      "pattern": "(?:rs\\.?|inr|₹)\\s*(?<amount>[\\d,]+(?:\\.\\d+)?) spent on your slice credit card [x*]*(?<account>\\d+) via UPI\\b.*?\\bTo\\s+(?<counterparty>.+?)\\s+RRN\\s*:?\\s*(?<ref>\\d+)"
     },
     {
       "id": "gpay_notif_received",

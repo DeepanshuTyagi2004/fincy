@@ -52,7 +52,11 @@ void main() {
   Future<void> linkStore({DateTime? lastSync}) async {
     final store = container.read(gmailStoreProvider);
     await store.saveEmail('asha@example.com');
-    if (lastSync != null) await store.saveLastSync(lastSync);
+    if (lastSync != null) {
+      await store.saveLastSync(lastSync);
+      // That earlier run read the whole window with this bundle.
+      await engine.markEmailRescanned();
+    }
   }
 
   setUp(() async {
@@ -161,6 +165,33 @@ void main() {
     expect(q, endsWith(' after:$after'));
     expect((state() as Linked).lastSync, _now);
     expect(await container.read(gmailStoreProvider).lastSync(), _now);
+  });
+
+  test('a newer bundle reads the whole window again, once', () async {
+    final store = container.read(gmailStoreProvider);
+    await store.saveEmail('asha@example.com');
+    await store.saveLastSync(DateTime.utc(2026, 12, 6, 12));
+    await sync().catchUp();
+    final whole = _now.subtract(gmailBackfillWindow).millisecondsSinceEpoch;
+    expect(gmail.lists.first.queryParameters['q'], endsWith(' after:${whole ~/ 1000}'));
+    expect(await engine.emailNeedsRescan(), isFalse);
+
+    final before = gmail.lists.length;
+    await sync().catchUp();
+    final after = _now.subtract(gmailOverlap).millisecondsSinceEpoch ~/ 1000;
+    expect(
+      gmail.lists.skip(before).first.queryParameters['q'],
+      endsWith(' after:$after'),
+    );
+  });
+
+  test('a full read that does not finish leaves the bundle unread', () async {
+    final store = container.read(gmailStoreProvider);
+    await store.saveEmail('asha@example.com');
+    await store.saveLastSync(DateTime.utc(2026, 12, 6, 12));
+    auth.token = null;
+    await sync().catchUp();
+    expect(await engine.emailNeedsRescan(), isTrue);
   });
 
   test('a catch-up classifies once at its end, not per page', () async {

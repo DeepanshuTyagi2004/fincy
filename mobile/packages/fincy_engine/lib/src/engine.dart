@@ -478,9 +478,19 @@ final class FincyEngine {
     _db.emailSenders,
   )..where((s) => s.address.equals(address.trim().toLowerCase()))).go();
 
-  /// Which of the Gmail message [messageIds] were already read (kept, recorded
-  /// as unknown or rejected, or read as no payment by this bundle version: only its id is kept), so a
-  /// rerun does not fetch them again.
+  /// True when this bundle has not yet read the whole linked mailbox window,
+  /// so mail an older bundle could not read is listed again.
+  Future<bool> emailNeedsRescan() async =>
+      (await _db.cursor(emailBundleScanned) ?? 0) < _bundleVersion;
+
+  /// Records that this bundle read the whole mailbox window.
+  Future<void> markEmailRescanned() =>
+      _db.setCursor(emailBundleScanned, _bundleVersion);
+
+  /// Which of the Gmail message [messageIds] were already read, so a rerun
+  /// does not fetch them again: kept as a payment, or read by this bundle
+  /// version as no payment, unknown or rejected (only its id is kept). A
+  /// newer bundle reads the others again.
   Future<Set<String>> knownEmailIds(Iterable<String> messageIds) async {
     final ids = messageIds.toList();
     if (ids.isEmpty) return {};
@@ -489,7 +499,8 @@ final class FincyEngine {
               ..addColumns([_db.sourceEvents.externalId])
               ..where(
                 _db.sourceEvents.channel.equals(Channel.email.name) &
-                    _db.sourceEvents.externalId.isIn(ids),
+                    _db.sourceEvents.externalId.isIn(ids) &
+                    _db.sourceEvents.outcome.equals('parsed'),
               ))
             .get();
     final seen =

@@ -337,6 +337,8 @@ void main() {
         'session',
         'app_lock',
         'scan_to_pay',
+        // The saved name for the own-name transfer rule (#86).
+        'user_name',
         'theme_choice',
         // The progress glow watches the Gmail state, which reads the
         // linked address (#115).
