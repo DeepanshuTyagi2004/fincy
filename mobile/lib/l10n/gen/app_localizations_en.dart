@@ -232,6 +232,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txnSourceValue => 'Bank SMS, read on this phone';
 
   @override
+  String get txnSourceShort => 'Bank SMS';
+
+  @override
+  String txnBankAccountMethod(String bank, String last4, String method) {
+    return '$bank ••$last4 · $method';
+  }
+
+  @override
+  String txnBankMethod(String bank, String method) {
+    return '$bank · $method';
+  }
+
+  @override
   String get txnSourceEmail => 'Bank email (Gmail)';
 
   @override

@@ -174,6 +174,13 @@ extension EntryDisplay on LedgerEntry {
       _ => l10n.txnSourceValue,
     };
   }
+
+  /// [sourceLabel] for a tight row: a plain bank SMS drops "read on this
+  /// phone".
+  String shortSourceLabel(AppLocalizations l10n) {
+    final label = sourceLabel(l10n);
+    return label == l10n.txnSourceValue ? l10n.txnSourceShort : label;
+  }
 }
 
 /// Lower-cases the first letter only, so a payee's name keeps its capitals.

@@ -472,6 +472,24 @@ abstract class AppLocalizations {
   /// **'Bank SMS, read on this phone'**
   String get txnSourceValue;
 
+  /// Short source label on the compact payment card: the data came from a bank SMS.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank SMS'**
+  String get txnSourceShort;
+
+  /// Compact payment card: bank, last four digits and payment method in one value.
+  ///
+  /// In en, this message translates to:
+  /// **'{bank} ••{last4} · {method}'**
+  String txnBankAccountMethod(String bank, String last4, String method);
+
+  /// Compact payment card: bank and payment method when the account digits are unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{bank} · {method}'**
+  String txnBankMethod(String bank, String method);
+
   /// Detail row value: the payment was read from a bank email.
   ///
   /// In en, this message translates to:

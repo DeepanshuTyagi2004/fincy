@@ -327,6 +327,27 @@
   "@txnSourceValue": {
     "description": "Detail row value: the data source."
   },
+  "txnSourceShort": "Bank SMS",
+  "@txnSourceShort": {
+    "description": "Short source label on the compact payment card: the data came from a bank SMS."
+  },
+  "txnBankAccountMethod": "{bank} ••{last4} · {method}",
+  "@txnBankAccountMethod": {
+    "description": "Compact payment card: bank, last four digits and payment method in one value.",
+    "placeholders": {
+      "bank": {"type": "String"},
+      "last4": {"type": "String"},
+      "method": {"type": "String"}
+    }
+  },
+  "txnBankMethod": "{bank} · {method}",
+  "@txnBankMethod": {
+    "description": "Compact payment card: bank and payment method when the account digits are unknown.",
+    "placeholders": {
+      "bank": {"type": "String"},
+      "method": {"type": "String"}
+    }
+  },
   "txnSourceEmail": "Bank email (Gmail)",
   "@txnSourceEmail": {
     "description": "Detail row value: the payment was read from a bank email."
