@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fincy · Swipe review for linked payments</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#08080A; --surface:#151517; --surface2:#1E1E21; --surface3:#2A2A2E;
+    --line:rgba(255,255,255,.07); --edge:rgba(255,255,255,.09);
+    --text:#F4F4F5; --text2:#A1A1AA; --text3:#86868F; --accent:#5CC8B2;
+    --club:#C9C9CF; --clubSoft:rgba(201,201,207,.10); --clubLine:rgba(201,201,207,.30);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#000; color:var(--text); font-family:Geist,system-ui,sans-serif; padding:32px 24px 80px; user-select:none; }
+  h1 { font-size:22px; font-weight:600; }
+  .lede { color:var(--text2); font-size:14px; margin:6px 0 22px; max-width:980px; line-height:1.5; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  .opt { width:360px; }
+  .tag { font-size:12px; color:var(--text3); text-transform:uppercase; letter-spacing:1.4px; margin-bottom:6px; }
+  .name { font-size:16px; font-weight:600; margin-bottom:4px; }
+  .why { font-size:13px; color:var(--text2); line-height:1.45; margin-bottom:12px; min-height:40px; }
+  .mono { font-family:'Geist Mono',monospace; font-variant-numeric:tabular-nums; }
+  .in { color:var(--accent); }
+  .phone { position:relative; height:720px; background:var(--bg); border-radius:34px; border:1px solid #1b1b1e; overflow:hidden; }
+  .status { height:30px; display:flex; justify-content:space-between; padding:8px 22px 0; font-size:12px; color:var(--text2); }
+  .pad { padding:12px 14px; }
+  .eyebrow { font-size:10.5px; letter-spacing:1.6px; text-transform:uppercase; color:var(--text3); }
+  .cardS { background:linear-gradient(180deg,#121215,#0C0C0E); border:1px solid var(--edge); border-radius:20px; }
+
+  /* Home snippet */
+  .sec { display:flex; align-items:center; gap:10px; margin:16px 2px 10px; }
+  .sec .t { flex:1; font-size:14px; color:var(--text2); }
+  .review { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:#0a1f1b; background:var(--accent); border-radius:999px; padding:6px 12px 6px 10px; cursor:pointer; box-shadow:0 0 14px rgba(92,200,178,.35); }
+  .review svg { width:15px; height:15px; }
+  .review b { background:rgba(4,33,28,.25); border-radius:999px; padding:0 6px; font-size:11px; }
+  .see { font-size:13px; color:var(--accent); }
+  .mini { display:flex; gap:10px; overflow:hidden; }
+  .mdeck { flex:none; width:170px; }
+  .mdeck .cardS { padding:12px; }
+  .edge1 { height:7px; margin:0 8px; background:var(--surface); border:1px solid rgba(255,255,255,.1); border-top:0; border-radius:0 0 12px 12px; }
+  .edge2 { height:7px; margin:0 16px; background:var(--surface); border:1px solid rgba(255,255,255,.1); border-top:0; border-radius:0 0 12px 12px; }
+  .who { font-size:14.5px; font-weight:600; margin-top:2px; }
+  .net { color:var(--club); font-weight:600; font-size:16px; margin-top:8px; }
+  .hero { border-radius:22px; padding:18px; text-align:center; background:linear-gradient(180deg,#16201e,#0c0e0e); border:1px solid rgba(92,200,178,.25); }
+  .hero .amt { font-size:30px; font-weight:600; font-family:'Geist Mono',monospace; margin-top:4px; }
+  .hero small { color:var(--text2); font-size:12px; }
+
+  /* list page header */
+  .top { display:flex; align-items:center; gap:10px; padding:10px 14px; }
+  .back { width:36px; height:36px; border-radius:50%; background:var(--surface); display:grid; place-items:center; color:var(--text2); }
+  .top .ti { flex:1; font-size:16px; font-weight:600; }
+  .banner { margin:4px 14px 12px; border-radius:18px; padding:12px 14px; display:flex; align-items:center; gap:12px; background:linear-gradient(90deg,rgba(92,200,178,.12),rgba(92,200,178,.03)); border:1px solid rgba(92,200,178,.3); cursor:pointer; }
+  .banner .ic { width:36px; height:36px; border-radius:12px; display:grid; place-items:center; background:rgba(92,200,178,.15); color:var(--accent); }
+  .banner .ic svg { width:18px; height:18px; }
+  .banner b { display:block; font-size:14px; } .banner span { font-size:12px; color:var(--text2); }
+  .banner .go { margin-left:auto; color:var(--accent); font-size:13px; font-weight:600; }
+  .deckRow { margin:0 14px 10px; }
+  .deckRow .cardS { padding:12px 14px; display:flex; align-items:center; gap:12px; }
+  .lic { width:36px; height:36px; border-radius:12px; background:var(--clubSoft); border:1px solid var(--clubLine); color:var(--club); display:grid; place-items:center; flex:none; }
+  .lic svg { width:17px; height:17px; }
+  .deckRow .m { flex:1; } .deckRow .r { text-align:right; }
+  .deckRow .r b { color:var(--club); font-size:15px; } .deckRow .r span { display:block; font-size:11px; color:var(--text3); }
+
+  /* review screen */
+  .rv { display:flex; flex-direction:column; height:690px; }
+  .rv .top .count { font-size:12px; color:var(--text2); font-family:'Geist Mono',monospace; }
+  .prog { display:flex; gap:4px; padding:0 14px; }
+  .prog i { flex:1; height:3px; border-radius:2px; background:var(--surface2); }
+  .prog i.d { background:var(--accent); }
+  .stage { position:relative; flex:1; margin:14px 14px 0; }
+  .sc { position:absolute; inset:0 0 6px 0; border-radius:24px; background:linear-gradient(180deg,#141416,#0C0C0E); border:1px solid var(--edge); box-shadow:0 16px 40px rgba(0,0,0,.6); overflow:hidden; touch-action:none; cursor:grab; transform-origin:50% 120%; }
+  .sc.back { transform:scale(.95) translateY(14px); opacity:.85; cursor:default; }
+  .sc .tint { position:absolute; inset:0; pointer-events:none; opacity:0; }
+  .sc .stamp { position:absolute; top:22px; padding:6px 12px; border-radius:10px; font-weight:700; font-size:16px; letter-spacing:1px; text-transform:uppercase; border:2px solid; opacity:0; pointer-events:none; background:rgba(8,8,10,.6); }
+  .stamp.club { left:18px; transform:rotate(-12deg); color:var(--club); border-color:var(--club); box-shadow:0 0 18px rgba(201,201,207,.35); }
+  .stamp.keep { right:18px; transform:rotate(12deg); color:#E7A9A1; border-color:#E7A9A1; }
+  .scin { height:100%; overflow:auto; padding:18px 16px 16px; }
+  .scin::-webkit-scrollbar { display:none; }
+  .h { text-align:center; }
+  .av { width:52px; height:52px; border-radius:50%; margin:0 auto 8px; box-shadow:0 0 0 1.5px var(--club); display:grid; place-items:center; font-weight:600; color:var(--club); background:var(--clubSoft); }
+  .h .nm { font-size:17px; font-weight:600; } .h .nt { font-size:30px; font-weight:600; color:var(--club); margin-top:6px; font-family:'Geist Mono',monospace; }
+  .h .cap { font-size:12px; color:var(--text3); margin-top:2px; }
+  .split { display:grid; grid-template-columns:1fr 1fr; background:var(--surface); border:1px solid var(--line); border-radius:14px; margin:14px 0 12px; }
+  .split div { padding:9px 12px; } .split div + div { border-left:1px solid var(--line); }
+  .split small { display:block; font-size:10px; letter-spacing:1.2px; text-transform:uppercase; color:var(--text3); }
+  .split b { font-size:14px; }
+  .lh { display:flex; justify-content:space-between; font-size:12px; color:var(--text3); margin:0 2px 8px; }
+  .lh a { color:var(--accent); cursor:pointer; }
+  .pay { display:flex; gap:10px; align-items:center; padding:10px; border-radius:14px; background:var(--surface); border:1px solid var(--line); cursor:pointer; }
+  .pay + .pay { margin-top:7px; }
+  .pay .ck { width:20px; height:20px; border-radius:6px; background:var(--club); display:grid; place-items:center; color:#121214; flex:none; }
+  .pay .ck svg { width:13px; height:13px; }
+  .pay .m { flex:1; } .pay .m b { font-size:13px; font-weight:500; display:block; } .pay .m span { font-size:11px; color:var(--text3); }
+  .pay .src { font-size:9.5px; border:1px solid var(--line); border-radius:5px; padding:0 4px; margin-left:4px; letter-spacing:.6px; }
+  .pay.off { opacity:.45; } .pay.off .ck { background:transparent; border:1.5px solid var(--text3); color:transparent; } .pay.off .amt { text-decoration:line-through; }
+  .hint { position:absolute; left:0; right:0; bottom:-2px; text-align:center; font-size:12px; color:#E7A9A1; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .acts { display:flex; gap:12px; padding:14px 14px 18px; }
+  .acts button { flex:1; height:52px; border-radius:999px; font:inherit; font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .acts .k { background:rgba(255,255,255,.03); color:var(--text2); border:1px solid rgba(255,255,255,.12); flex:2; }
+  .acts .c { background:linear-gradient(180deg,#d6d6db,#b9b9c0); color:#121214; border:0; flex:3; box-shadow:0 0 18px rgba(92,200,178,.25); }
+  .acts .c:disabled { opacity:.4; cursor:default; }
+  .done { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:10px; padding:30px; }
+  .done .ok { width:64px; height:64px; border-radius:50%; display:grid; place-items:center; background:rgba(92,200,178,.12); border:1px solid rgba(92,200,178,.4); color:var(--accent); box-shadow:0 0 24px rgba(92,200,178,.3); }
+  .done b { font-size:18px; } .done span { font-size:13px; color:var(--text2); }
+  .done button { margin-top:10px; height:48px; width:100%; border-radius:999px; background:var(--accent); color:#04211C; border:0; font:inherit; font-weight:600; cursor:pointer; }
+  .hint2 { color:var(--text3); font-size:11px; text-align:center; margin-top:8px; }
+
+  /* side previews revealed behind the card, and edge glows */
+  .side { position:absolute; top:0; bottom:46px; width:46%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; pointer-events:none; opacity:0; }
+  .side.l { left:0; } .side.r { right:0; }
+  .side .ring { width:58px; height:58px; border-radius:50%; display:grid; place-items:center; transition:transform .15s; }
+  .side.l .ring { color:var(--club); background:var(--clubSoft); border:1.5px solid var(--clubLine); box-shadow:0 0 22px rgba(92,200,178,.25); }
+  .side.r .ring { color:var(--text2); background:rgba(255,255,255,.04); border:1.5px solid rgba(255,255,255,.14); }
+  .side .ring svg { width:24px; height:24px; }
+  .side b { font-size:14px; font-weight:600; letter-spacing:.2px; }
+  .side.l b { color:var(--club); } .side.r b { color:var(--text2); }
+  .side span { font-size:11.5px; color:var(--text3); }
+  .side.lock .ring { transform:scale(1.12); }
+  .side.l.lock .ring { box-shadow:0 0 30px rgba(92,200,178,.55); border-color:var(--club); }
+  .side.r.lock .ring { border-color:var(--text2); }
+  .eglow { position:absolute; top:30px; bottom:0; width:70px; pointer-events:none; opacity:0; z-index:5; }
+  .eglow.l { left:0; background:linear-gradient(90deg,rgba(92,200,178,.45),rgba(201,201,207,.12) 35%,transparent); }
+  .eglow.r { right:0; background:linear-gradient(270deg,rgba(161,161,170,.35),rgba(161,161,170,.08) 35%,transparent); }
+</style>
+</head>
+<body>
+<h1>Swipe review for linked payments</h1>
+<p class="lede">Left: the "Review" button on Home (next to "See all") and on the Linked payments list. Right: the review screen. Drag the card with the mouse: right to <b>Club</b>, left to <b>Keep separate</b>. A stamp and tint show which way it will go; past about a third of the width it commits (on the phone: a small tick), short of that it springs back. Tap payments on the card to leave them out. With fewer than 2 ticked, a right swipe springs back with "Pick 2 or more". The buttons below do the same as the swipes.</p>
+
+<div class="row">
+  <div class="opt">
+    <div class="tag">Entry 1 · Home</div>
+    <div class="name">"Review" button on the linked row</div>
+    <div class="why">A small teal pill with the count, next to "See all 9". The same on Insights.</div>
+    <div class="phone">
+      <div class="status"><span>12:43</span><span>●●● 100</span></div>
+      <div class="pad">
+        <div class="hero"><small>Spent in December</small><div class="amt">₹9,778.42</div></div>
+        <div class="cardS" style="margin-top:12px;height:150px;padding:14px"><b style="font-size:14px">December</b></div>
+        <div class="sec"><span class="t">Linked payments?</span>
+          <span class="review" onclick="go()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="7" y="4" width="12" height="16" rx="3"/><path d="M4 7v10"/></svg>Review <b>9</b></span>
+          <span class="see">See all</span></div>
+        <div class="mini">
+          <div class="mdeck"><div class="cardS"><div class="eyebrow">3–7 Dec · 4</div><div class="who">Aditya Sharma</div><div class="net mono">+₹2,500</div></div><div class="edge1"></div><div class="edge2"></div></div>
+          <div class="mdeck"><div class="cardS"><div class="eyebrow">11 Nov · 2</div><div class="who">Akansha Tyagi</div><div class="net mono">+₹586</div></div><div class="edge1"></div><div class="edge2"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="hint2">Click "Review" to jump to the review screen.</div>
+  </div>
+
+  <div class="opt">
+    <div class="tag">Entry 2 · Linked payments list</div>
+    <div class="name">Quick review banner</div>
+    <div class="why">At the top of the list: "9 to review · swipe through them", one tap to start.</div>
+    <div class="phone">
+      <div class="status"><span>12:43</span><span>●●● 100</span></div>
+      <div class="top"><span class="back">←</span><span class="ti">Linked payments</span></div>
+      <div class="banner" onclick="go()"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="7" y="4" width="12" height="16" rx="3"/><path d="M4 7v10"/></svg></div><div><b>9 to review</b><span>Swipe through them one by one</span></div><span class="go">Start ›</span></div>
+      <div class="deckRow"><div class="cardS"><div class="lic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></div><div class="m"><div class="eyebrow">Linked? · 3–7 Dec</div><div class="who">Aditya Sharma</div></div><div class="r"><b class="mono">+₹2,500</b><span>net of 4</span></div></div><div class="edge1"></div><div class="edge2"></div></div>
+      <div class="deckRow"><div class="cardS"><div class="lic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></div><div class="m"><div class="eyebrow">Linked? · 11 Nov</div><div class="who">Akansha Tyagi</div></div><div class="r"><b class="mono">+₹586</b><span>net of 2</span></div></div><div class="edge1"></div><div class="edge2"></div></div>
+    </div>
+  </div>
+
+  <div class="opt" id="rvOpt">
+    <div class="tag">Review screen</div>
+    <div class="name">Swipe right to club, left to keep separate</div>
+    <div class="why">One group per card with every payment. The next one waits behind.</div>
+    <div class="phone">
+      <div class="status"><span>12:43</span><span>●●● 100</span></div>
+      <div class="rv">
+        <div class="top"><span class="back">←</span><span class="ti">Review linked payments</span><span class="count" id="count">1 of 4</span></div>
+        <div class="prog" id="prog"></div>
+        <div class="stage" id="stage"><div class="side l" id="sl"><div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></div><b>Club</b><span id="slN">4 payments</span></div><div class="side r" id="sr"><div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></div><b>Keep separate</b><span>Count on their own</span></div><div class="hint" id="hint">Pick 2 or more to club</div></div>
+        <div class="acts"><button class="k" id="bk">✕ Keep separate</button><button class="c" id="bc"></button></div>
+      </div>
+      <div class="eglow l" id="gl"></div><div class="eglow r" id="gr"></div>
+      <div class="done" id="done"><div class="ok"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m5 12 5 5L20 7"/></svg></div><b>All linked payments reviewed</b><span id="sum"></span><button onclick="reset()">Done</button></div>
+    </div>
+    <div class="hint2">Drag the card. Tap a payment to leave it out.</div>
+  </div>
+</div>
+
+<script>
+const DATA = [
+  { who:'Aditya Sharma', ini:'AS', dates:'3–7 Dec', pays:[['Received from Aditya','Thu 3 Dec · 2:10 pm','UPI',500],['Received from Aditya','Sat 5 Dec · 10:35 am','UPI',2000],['Paid to Aditya','Sat 5 Dec · 8:00 pm','SMS',-600],['Received from Aditya','Mon 7 Dec · 12:43 pm','UPI',600]] },
+  { who:'Akansha Tyagi', ini:'AT', dates:'11 Nov', pays:[['Received from Akansha','Wed 11 Nov · 10:42 am','UPI',1086],['Paid to Akansha','Wed 11 Nov · 6:05 pm','SMS',-500]] },
+  { who:'Diya Gupta', ini:'DG', dates:'1–2 Nov', pays:[['Paid to Diya','Sun 1 Nov · 9:10 pm','UPI',-17000],['Paid to Diya','Mon 2 Nov · 11:20 am','Email',-1000],['Received from Diya','Mon 2 Nov · 7:45 pm','UPI',5361]] },
+  { who:'Nishant Singh', ini:'NS', dates:'29 Aug – 1 Sep', pays:[['Paid to Nishant','Fri 29 Aug · 1:00 pm','UPI',-22000],['Received from Nishant','Sun 31 Aug · 4:30 pm','UPI',22000],['Received from Nishant','Mon 1 Sep · 9:15 am','UPI',15000]] },
+];
+const W = 332, TH = 0.35 * W;
+let queue, idx, ticks, clubbed, kept;
+const fmt = n => '₹' + Math.abs(n).toLocaleString('en-IN');
+const stage = document.getElementById('stage');
+function reset() {
+  queue = DATA.map((d, i) => ({ ...d, id:i })); idx = 0; clubbed = 0; kept = 0;
+  ticks = queue.map(d => d.pays.map(() => true));
+  document.getElementById('done').style.display = 'none';
+  draw();
+}
+function cardHTML(d) {
+  const t = ticks[d.id], on = d.pays.filter((_, i) => t[i]);
+  const inn = on.filter(p => p[3] > 0).reduce((a, p) => a + p[3], 0), out = on.filter(p => p[3] < 0).reduce((a, p) => a - p[3], 0), net = inn - out;
+  return `
+  <div class="scin"><div class="h"><div class="av">${d.ini}</div><div class="nm">${d.who}</div><div class="nt">${net >= 0 ? '+' : '−'}${fmt(net)}</div><div class="cap">net ${net >= 0 ? 'received' : 'paid'} · ${on.length} of ${d.pays.length} payments · ${d.dates}</div></div>
+  <div class="split"><div><small>Received</small><b class="mono in">${fmt(inn)}</b></div><div><small>Paid</small><b class="mono">${fmt(out)}</b></div></div>
+  <div class="lh"><span>Payments in this group</span><a data-all>${on.length === d.pays.length ? 'Deselect all' : 'Select all'}</a></div>
+  ${d.pays.map((p, i) => `<div class="pay ${t[i] ? '' : 'off'}" data-i="${i}"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7"/></svg></span><div class="m"><b>${p[0]}</b><span>${p[1]}<span class="src">${p[2]}</span></span></div><span class="mono amt ${p[3] > 0 ? 'in' : ''}">${p[3] > 0 ? '+' : '−'}${fmt(p[3])}</span></div>`).join('')}</div>`;
+}
+function draw() {
+  ['sl','sr','gl','gr'].forEach(id => { const e = document.getElementById(id); if (e) { e.style.opacity = 0; e.classList.remove('lock'); } });
+  stage.querySelectorAll('.sc').forEach(e => e.remove());
+  document.getElementById('count').textContent = idx < queue.length ? `${idx + 1} of ${queue.length}` : `${queue.length} of ${queue.length}`;
+  document.getElementById('prog').innerHTML = queue.map((_, i) => `<i class="${i < idx ? 'd' : ''}"></i>`).join('');
+  if (idx >= queue.length) { document.getElementById('sum').textContent = `${clubbed} clubbed · ${kept} kept separate`; document.getElementById('done').style.display = 'flex'; return; }
+  if (queue[idx + 1]) { const b = document.createElement('div'); b.className = 'sc back'; b.innerHTML = cardHTML(queue[idx + 1]); stage.prepend(b); }
+  const c = document.createElement('div'); c.className = 'sc'; c.innerHTML = cardHTML(queue[idx]); stage.appendChild(c); wire(c);
+  const n = ticks[queue[idx].id].filter(Boolean).length;
+  document.getElementById('slN').textContent = `${n} payments`;
+  const bc = document.getElementById('bc'); bc.textContent = n < 2 ? 'Pick 2 or more' : `🔗 Club ${n}`; bc.disabled = n < 2;
+}
+function wire(c) {
+  const d = queue[idx];
+  c.querySelectorAll('.pay').forEach(p => p.onclick = e => { if (moved) return; const i = +p.dataset.i; ticks[d.id][i] = !ticks[d.id][i]; draw(); });
+  c.querySelector('[data-all]').onclick = () => { const all = ticks[d.id].every(Boolean); ticks[d.id] = ticks[d.id].map(() => !all); draw(); };
+  let x0 = null, y0 = 0, dx = 0, dy = 0, moved = false, crossed = 0, horiz = null;
+  const back = stage.querySelector('.sc.back');
+  const set = () => {
+    const rot = Math.max(-12, Math.min(12, dx / W * 18));
+    c.style.transform = `translate(${dx}px, ${dy * 0.2}px) rotate(${rot}deg)`;
+    const p = Math.min(1, Math.abs(dx) / TH);
+    const blocked = dx > 0 && ticks[d.id].filter(Boolean).length < 2;
+    const sl = document.getElementById('sl'), sr = document.getElementById('sr');
+    sl.style.opacity = dx > 0 ? p * (blocked ? .35 : 1) : 0;
+    sr.style.opacity = dx < 0 ? p : 0;
+    sl.classList.toggle('lock', dx >= TH && !blocked); sr.classList.toggle('lock', dx <= -TH);
+    document.getElementById('gl').style.opacity = dx > 0 ? p * (blocked ? .3 : 1) : 0;
+    document.getElementById('gr').style.opacity = dx < 0 ? p : 0;
+    if (back) back.style.transform = `scale(${.95 + .05 * p}) translateY(${14 - 14 * p}px)`;
+    const now = Math.abs(dx) >= TH ? Math.sign(dx) : 0;
+    if (now && now !== crossed) c.animate([{ filter:'brightness(1)' },{ filter:'brightness(1.25)' },{ filter:'brightness(1)' }], { duration:120 });
+    crossed = now;
+  };
+  c.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; moved = false; horiz = null; c.style.transition = 'none'; c.setPointerCapture(e.pointerId); });
+  c.addEventListener('pointermove', e => {
+    if (x0 === null) return;
+    const ddx = e.clientX - x0, ddy = e.clientY - y0;
+    if (horiz === null && (Math.abs(ddx) > 6 || Math.abs(ddy) > 6)) horiz = Math.abs(ddx) > Math.abs(ddy);
+    if (!horiz) return;
+    moved = true; dx = ddx; dy = ddy; set();
+  });
+  const end = () => {
+    if (x0 === null) return; x0 = null;
+    if (!horiz) { setTimeout(() => moved = false, 0); return; }
+    const dir = Math.abs(dx) >= TH ? Math.sign(dx) : 0;
+    if (dir > 0 && ticks[d.id].filter(Boolean).length < 2) {
+      const h = document.getElementById('hint'); h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 1400);
+    }
+    if (dir === 0 || (dir > 0 && ticks[d.id].filter(Boolean).length < 2)) {
+      c.style.transition = 'transform .35s cubic-bezier(.2,.9,.3,1.2)'; dx = 0; dy = 0; set(); c.style.transform = ''; setTimeout(() => moved = false, 0); return;
+    }
+    fly(c, dir);
+  };
+  c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+}
+function fly(c, dir) {
+  c.style.transition = 'transform .32s ease-in';
+  c.style.transform = `translate(${dir * 520}px, 40px) rotate(${dir * 24}deg)`;
+  if (dir > 0) clubbed++; else kept++;
+  setTimeout(() => { idx++; draw(); }, 300);
+}
+document.getElementById('bk').onclick = () => { const c = stage.querySelector('.sc:not(.back)'); if (!c) return; document.getElementById('sr').style.opacity = 1; document.getElementById('gr').style.opacity = 1; fly(c, -1); };
+document.getElementById('bc').onclick = () => { const c = stage.querySelector('.sc:not(.back)'); if (!c) return; document.getElementById('sl').style.opacity = 1; document.getElementById('gl').style.opacity = 1; fly(c, 1); };
+function go() { document.getElementById('rvOpt').scrollIntoView({ behavior:'smooth' }); document.getElementById('rvOpt').animate([{ outline:'2px solid #5CC8B2' },{ outline:'2px solid transparent' }], { duration:900 }); }
+reset();
+</script>
+</body>
+</html>
