@@ -79,6 +79,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       weekday: _filter.weekday,
       band: _filter.band,
       spendKey: _filter.spendKey,
+      needsReviewOnly: _filter.needsReviewOnly,
     ),
   );
 
@@ -223,6 +224,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           ];
     final locked = visible.length != matched.length;
     final subject = spendSubject(entries, _filter);
+    // The card's amount is spend, or income on the Received chip; its payment
+    // count is exactly the rows that amount sums (#121).
+    final shown = _filter.direction ?? Direction.debit;
     final inset = FincyContentInset.of(context);
 
     final Widget results;
@@ -293,7 +297,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                   now: now,
                   summary: _sliceSummary(visible),
                   reading: ref.watch(firstReadProvider),
-                  count: visible.length,
+                  count: visible
+                      .where((e) => matchesDirection(e, shown))
+                      .length,
                   label: _sliceLabel(l10n, subject),
                   direction: _filter.direction,
                 )
@@ -306,7 +312,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                   count: [
                     for (final e in entries)
                       if (!e.occurredAt.isBefore(istMonthStartUtc(now)) &&
-                          matchesDirection(e, _filter.direction) &&
+                          matchesDirection(e, shown) &&
                           (premium || !e.occurredAt.isBefore(cutoff)))
                         e,
                   ].length,
@@ -482,6 +488,7 @@ class _LinkedChip extends StatelessWidget {
     final start =
         HabitsTokens.firstBandHour + (band ?? 0) * HabitsTokens.bandHours;
     final parts = <String>[
+      if (filter.needsReviewOnly) l10n.transactionsNeedsReviewChip,
       ?subject,
       [
         if (weekday != null) weekdayName(weekday, locale, full: true),

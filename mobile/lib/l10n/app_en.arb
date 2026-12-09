@@ -189,7 +189,7 @@
   "@heroSwapToSpent": {
     "description": "Spoken label of the swap button while received is shown."
   },
-  "heroLess": "{percent}% less than {month}",
+  "heroLess": "{percent}% less than the same days of {month}",
   "@heroLess": {
     "description": "Hero pill: spending fell against last month.",
     "placeholders": {
@@ -201,7 +201,7 @@
       }
     }
   },
-  "heroMore": "{percent}% more than {month}",
+  "heroMore": "{percent}% more than the same days of {month}",
   "@heroMore": {
     "description": "Hero pill: spending rose against last month.",
     "placeholders": {
@@ -213,7 +213,7 @@
       }
     }
   },
-  "heroSame": "Same as {month}",
+  "heroSame": "Level with the same days of {month}",
   "@heroSame": {
     "description": "Hero pill: spending equals last month.",
     "placeholders": {
@@ -3490,6 +3490,14 @@
         "type": "String"
       }
     }
+  },
+  "txnRowUnsure": "Unsure",
+  "@txnRowUnsure": {
+    "description": "Small marker on a transaction row Fincy is not sure it read right."
+  },
+  "transactionsNeedsReviewChip": "To review",
+  "@transactionsNeedsReviewChip": {
+    "description": "Chip on the transactions list when it shows only the payments waiting for review."
   },
   "transactionsUnsureOnly": "Unsure",
   "@transactionsUnsureOnly": {

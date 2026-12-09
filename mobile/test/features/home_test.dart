@@ -9,6 +9,7 @@ import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
 import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
 import 'package:fincy/features/home/home_header.dart';
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/features/insights/insights_providers.dart';
 import 'package:fincy/features/calendar/calendar_page.dart';
 import 'package:fincy/features/home/hero_card.dart';
 import 'package:fincy/features/calendar/calendar_providers.dart';
@@ -36,8 +37,11 @@ const _tall = Size(390, 2400);
 
 final _swap = find.byKey(const ValueKey('hero-swap'));
 
-Finder _money(Paise p, {bool paise = true}) =>
-    find.text(formatRupees(p, paise: paise), findRichText: true);
+/// An amount on the hero (the calendar card shows the month total too).
+Finder _money(Paise p, {bool paise = true}) => find.descendant(
+  of: find.byType(HeroCard),
+  matching: find.text(formatRupees(p, paise: paise), findRichText: true),
+);
 
 MonthSummary _month({
   int spend = 0,
@@ -54,6 +58,33 @@ MonthSummary _month({
 /// Month summaries by month number, for the pill comparisons.
 Override _months(Map<int, MonthSummary> byMonth) =>
     monthSummaryProvider.overrideWith((ref, m) => byMonth[m.month] ?? _month());
+
+/// The same-days comparison the Insights Compare tile reads (#121).
+Override _sameDays({required int spend, required int last}) {
+  PeriodSummary summary(int paise) => PeriodSummary(
+    spend: Paise(paise),
+    income: const Paise(0),
+    count: 1,
+    byCategory: const {},
+    byDay: const [],
+    settled: true,
+  );
+  final range = (
+    fromUtc: DateTime.utc(2026, 11, 30, 18, 30),
+    toUtc: DateTime.utc(2026, 12, 1, 18, 30),
+  );
+  return compareProvider.overrideWith(
+    (ref, query) async => CompareResult(
+      comparison: Comparison(
+        a: summary(spend),
+        b: summary(last),
+        categoryDeltas: const {},
+      ),
+      a: range,
+      b: [range],
+    ),
+  );
+}
 
 /// The hero's month-over-month pill (the week card has its own pill).
 final _heroPill = find.descendant(
@@ -301,9 +332,21 @@ void main() {
       tester,
     ) async {
       final cases = {
-        'less': (spend: 30000, last: 40000, text: '25% less than November'),
-        'more': (spend: 50000, last: 40000, text: '25% more than November'),
-        'same': (spend: 40000, last: 40000, text: 'Same as November'),
+        'less': (
+          spend: 30000,
+          last: 40000,
+          text: '25% less than the same days of Nov',
+        ),
+        'more': (
+          spend: 50000,
+          last: 40000,
+          text: '25% more than the same days of Nov',
+        ),
+        'same': (
+          spend: 40000,
+          last: 40000,
+          text: 'Level with the same days of Nov',
+        ),
       };
       for (final c in cases.values) {
         final engine = await openEngine(tester);
@@ -312,13 +355,32 @@ void main() {
           engine,
           overrides: [
             ledgerOf([entry()]),
-            _months({12: _month(spend: c.spend), 11: _month(spend: c.last)}),
+            _months({12: _month(spend: c.spend)}),
+            _sameDays(spend: c.spend, last: c.last),
           ],
         );
         expect(find.text(c.text), findsOneWidget, reason: c.text);
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 1));
       }
+    });
+
+    shellTest('the pill uses the Compare figure, not the whole last month', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        overrides: [
+          ledgerOf([entry()]),
+          // Whole November is 100000, so a whole-month pill would say 70%.
+          _months({12: _month(spend: 30000), 11: _month(spend: 100000)}),
+          _sameDays(spend: 30000, last: 40000),
+        ],
+      );
+      expect(find.text('25% less than the same days of Nov'), findsOneWidget);
+      expect(find.textContaining('70%'), findsNothing);
     });
 
     shellTest('no pill without spending last month', (tester) async {
@@ -335,11 +397,12 @@ void main() {
         now: DateTime.utc(2027, 1, 5, 6),
         overrides: [
           ledgerOf([entry()]),
-          _months({1: _month(spend: 20000), 12: _month(spend: 40000)}),
+          _months({1: _month(spend: 20000)}),
+          _sameDays(spend: 20000, last: 40000),
         ],
       );
       expect(find.text('Spent in January'), findsOneWidget);
-      expect(find.text('50% less than December'), findsOneWidget);
+      expect(find.text('50% less than the same days of Dec'), findsOneWidget);
     });
 
     shellTest('received view shows how many transactions need review', (
@@ -419,10 +482,34 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(MonthCalendarCard),
-          matching: find.text(formatRupees(month.spend), findRichText: true),
+          matching: find.text(
+            formatRupees(month.spend, paise: true),
+            findRichText: true,
+          ),
         ),
         findsOneWidget,
       );
+    });
+
+    shellTest('the hero and the calendar card format the month alike', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine);
+      final month = (await tester.runAsync(
+        () => engine.monthSummary(2026, 12),
+      ))!;
+      final text = formatRupees(month.spend, paise: true);
+      for (final where in [HeroCard, MonthCalendarCard]) {
+        expect(
+          find.descendant(
+            of: find.byType(where),
+            matching: find.text(text, findRichText: true),
+          ),
+          findsOneWidget,
+          reason: '$where',
+        );
+      }
     });
 
     shellTest('an added expense shows in Recent as added by you', (
@@ -510,7 +597,7 @@ void main() {
       expect(
         find.bySemanticsLabel(
           RegExp(
-            'December, ${RegExp.escape(formatRupees(month.spend))} spent'
+            'December, ${RegExp.escape(formatRupees(month.spend, paise: true))} spent'
             r'\. Busiest day .*Opens the calendar',
           ),
         ),
@@ -1097,26 +1184,47 @@ void main() {
       expect(find.byKey(const ValueKey('txn-row-3')), findsNothing);
     });
 
-    shellTest('a held guess shows under review only, not as unsure', (
+    // A held guess this month, and another from last month, on the real engine.
+    Future<FincyEngine> heldGuesses(WidgetTester tester) => openEngine(
       tester,
-    ) async {
-      final engine = await openEngine(
-        tester,
-        messages: [
+      messages: [
+        for (final at in [
+          DateTime.utc(2026, 12, 5, 6),
+          DateTime.utc(2026, 11, 5),
+        ])
           IncomingSms(
             sender: 'AD-ZZBANK',
             body: RawText('Rs 75.00 debited from A/c XX1111 to TEA STALL'),
-            receivedAt: DateTime.utc(2026, 12, 5, 6),
+            receivedAt: at,
           ),
-        ],
-      );
+      ],
+    );
+
+    shellTest(
+      '"1 unsure" opens this month\'s one unsure row, not last month\'s',
+      (tester) async {
+        final engine = await heldGuesses(tester);
+        await pumpApp(tester, engine, size: _tall, reducedMotion: true);
+        expect(find.text('1 unsure'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('hero-note')));
+        await tester.pumpAndSettle();
+        expect(find.byType(TransactionRow), findsOneWidget);
+        // The row says it is unsure.
+        expect(find.textContaining('Unsure'), findsWidgets);
+      },
+    );
+
+    shellTest('"1 transaction to review" opens this month\'s one row', (
+      tester,
+    ) async {
+      final engine = await heldGuesses(tester);
       await pumpApp(tester, engine, size: _tall, reducedMotion: true);
-      expect(find.byKey(const ValueKey('hero-note')), findsNothing);
       await tester.tap(_swap);
       await tester.pumpAndSettle();
       expect(find.text('1 transaction to review'), findsOneWidget);
-      expect(find.byKey(const ValueKey('hero-note')), findsNothing);
-      expect(find.textContaining('unsure'), findsNothing);
+      await tester.tap(_heroPill);
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionRow), findsOneWidget);
     });
 
     shellTest('no unsure payments shows no note', (tester) async {

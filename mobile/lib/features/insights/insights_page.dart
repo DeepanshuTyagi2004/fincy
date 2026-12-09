@@ -149,6 +149,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     year: ist.year,
                     month: ist.month,
                     spent: !received,
+                    nowUtc: now,
                   );
                   if (slices.isEmpty) {
                     return FincyCard(

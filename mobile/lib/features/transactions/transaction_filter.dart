@@ -2,7 +2,6 @@ import 'package:fincy_engine/fincy_engine.dart';
 
 import '../../app/format.dart';
 import '../../app/theme/habits_tokens.dart';
-import '../transaction/entry_display.dart';
 
 /// The date presets of the filter.
 enum DatePreset { any, week, thisMonth, lastMonth }
@@ -23,6 +22,7 @@ class TransactionFilter {
     this.weekday,
     this.band,
     this.spendKey,
+    this.needsReviewOnly = false,
   });
 
   /// The filter a link such as [Routes.transactionsFiltered] asks for: `from`
@@ -47,6 +47,7 @@ class TransactionFilter {
       category: q['category'],
       direction: q['dir'] == 'spent' ? Direction.debit : null,
       unsureOnly: q['unsure'] == '1',
+      needsReviewOnly: q['review'] == '1',
       from: day(q['from']),
       to: day(q['to']),
       weekday: inRange('weekday', DateTime.monday, DateTime.sunday),
@@ -85,8 +86,13 @@ class TransactionFilter {
   /// Only the payments of one top-spends group, by [spendGroupKey].
   final String? spendKey;
 
+  /// Only payments waiting for review (`review=1`): the rows the Home "to
+  /// review" pill counts (#121). Set by a link; the linked chip clears it.
+  final bool needsReviewOnly;
+
   /// The part a chart link set, which the filter pills cannot show or change.
   bool get hasLinkedPart =>
+      needsReviewOnly ||
       from != null ||
       to != null ||
       weekday != null ||
@@ -124,6 +130,8 @@ bool _matchesQuery(LedgerEntry e, String query) {
   if (q.isEmpty) return true;
   if ((e.counterparty ?? '').toLowerCase().contains(q)) return true;
   if ((e.upiId ?? '').toLowerCase().contains(q)) return true;
+  // The name the row and Top spends show for a known merchant (#121).
+  if ((e.merchantName ?? '').toLowerCase().contains(q)) return true;
   final amount = _plainAmount(q);
   return amount.isNotEmpty &&
       _plainAmount(formatRupees(e.amount, paise: true)).contains(amount);
@@ -196,6 +204,7 @@ List<LedgerEntry> filterEntries(
     if ((filter.category == null || e.category == filter.category) &&
         matchesDirection(e, filter.direction) &&
         (!filter.unsureOnly || e.showsUnsure) &&
+        (!filter.needsReviewOnly || e.showsNeedsReview) &&
         _inDate(e, filter.date, nowUtc) &&
         _inLinked(e, filter) &&
         _matchesQuery(e, filter.query))

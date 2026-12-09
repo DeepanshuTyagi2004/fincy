@@ -110,7 +110,11 @@ class TransactionRow extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      label: l10n.txnRowSemantics(payee, type, when),
+      label: l10n.txnRowSemantics(
+        payee,
+        entry.showsUnsure ? '$type, ${l10n.txnRowUnsure}' : type,
+        when,
+      ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
@@ -166,6 +170,16 @@ class TransactionRow extends StatelessWidget {
                                   ),
                                   if (!compactDate)
                                     TextSpan(text: ' ${l10n.txnRowWhen(when)}'),
+                                  // The same rows the Home "unsure" count
+                                  // opens (#121).
+                                  if (entry.showsUnsure)
+                                    TextSpan(
+                                      text: ' · ${l10n.txnRowUnsure}',
+                                      style: TextStyle(
+                                        color: colors.needsReview,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
                                 ],
                               ),
                               maxLines: 1,

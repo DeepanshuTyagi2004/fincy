@@ -1,3 +1,4 @@
+import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/transactions/transaction_filter.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,6 +103,64 @@ void main() {
     const filter = TransactionFilter(unsureOnly: true);
     expect(filter.isActive, isTrue);
     expect([for (final e in filterEntries(list, filter, _now)) e.id], [1]);
+  });
+
+  test('the needs-review filter keeps the rows the Home pill counts', () {
+    final list = [
+      entry(id: 1, direction: Direction.unknown),
+      entry(id: 2),
+      entry(id: 3, direction: Direction.unknown, excluded: true),
+      entry(id: 4, unsure: true, ledgerClass: LedgerClass.needsReview),
+    ];
+    final filter = TransactionFilter.fromQuery({'review': '1'});
+    expect(filter.needsReviewOnly, isTrue);
+    expect(
+      filter.hasLinkedPart && filter.isActive && filter.narrowsMonth,
+      true,
+    );
+    expect([for (final e in filterEntries(list, filter, _now)) e.id], [1, 4]);
+    // A link's part is cleared with the chip.
+    expect(filter.withoutLinkedPart().needsReviewOnly, isFalse);
+    expect(filter.withoutLinkedPart().isActive, isFalse);
+  });
+
+  test('the Home links carry the month and the filter', () {
+    final from = DateTime.utc(2026, 12);
+    final to = DateTime.utc(2026, 12, 31);
+    final unsure = Routes.transactionsFiltered(
+      from: from,
+      to: to,
+      unsureOnly: true,
+    );
+    final review = Routes.transactionsFiltered(
+      from: from,
+      to: to,
+      needsReviewOnly: true,
+    );
+    expect(unsure, '/transactions?from=2026-12-01&to=2026-12-31&unsure=1');
+    expect(review, '/transactions?from=2026-12-01&to=2026-12-31&review=1');
+    final f = TransactionFilter.fromQuery(Uri.parse(unsure).queryParameters);
+    expect((f.unsureOnly, f.from, f.to), (true, from, to));
+  });
+
+  test('search finds a payment by its merchant name too', () {
+    final list = [
+      entry(
+        id: 1,
+        counterparty: 'BLINKIT COMMERCE PVT',
+        merchantName: 'Blinkit',
+        merchantId: 'blinkit',
+      ),
+      entry(id: 2, counterparty: 'Ramesh'),
+    ];
+    List<int> hits(String q) => [
+      for (final e in filterEntries(list, TransactionFilter(query: q), _now))
+        e.id,
+    ];
+    expect(hits('blinkit'), [1]);
+    expect(hits('BLINKIT'), [1]);
+    expect(hits('commerce'), [1]);
+    expect(hits('zzz'), isEmpty);
   });
 
   test('date presets use IST months and a rolling week', () {

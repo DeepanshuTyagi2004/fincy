@@ -162,6 +162,30 @@ final class LedgerEntry {
   final bool unsure;
   final bool looksRightConfirmed;
 
+  /// Fincy guessed the read and the user has not confirmed it. A guess is
+  /// spend or income, or held in review (an unlisted sender) with a direction
+  /// it read. A transfer, a row with no direction and a row the user said is
+  /// not a payment have their own label; a payment folded into a clubbed
+  /// group shows only on the group page. This is the one rule: the Home
+  /// "unsure" count ([MonthSummary.unsure]) and the unsure list both use it.
+  bool get showsUnsure => isShownUnsure(
+    unsure: unsure,
+    looksRightConfirmed: looksRightConfirmed,
+    excluded: excluded,
+    direction: direction,
+    ledgerClass: ledgerClass,
+    clubbedMember:
+        groupStatus == GroupStatus.clubbed && groupRole == GroupRole.member,
+  );
+
+  /// Waiting for the user's review: in the Home "to review" count
+  /// ([MonthSummary.needsReview]) and the needs-review list. A row the user
+  /// said is not a payment is out of both.
+  bool get showsNeedsReview => isShownNeedsReview(
+    ledgerClass: ledgerClass,
+    excluded: excluded,
+  );
+
   /// The user said this is not a payment. It is in review and out of every
   /// total, and it is not unsure.
   final bool excluded;
@@ -177,6 +201,29 @@ final class LedgerEntry {
   /// Anchor or member, once the group is clubbed.
   final GroupRole? groupRole;
 }
+
+/// The rule behind [LedgerEntry.showsUnsure], on the raw fields so the month
+/// count can use it without building entries.
+bool isShownUnsure({
+  required bool unsure,
+  required bool looksRightConfirmed,
+  required bool excluded,
+  required Direction direction,
+  required LedgerClass ledgerClass,
+  required bool clubbedMember,
+}) =>
+    unsure &&
+    !looksRightConfirmed &&
+    !excluded &&
+    !clubbedMember &&
+    direction != Direction.unknown &&
+    ledgerClass != LedgerClass.transfer;
+
+/// The rule behind [LedgerEntry.showsNeedsReview], on the raw fields.
+bool isShownNeedsReview({
+  required LedgerClass ledgerClass,
+  required bool excluded,
+}) => ledgerClass == LedgerClass.needsReview && !excluded;
 
 /// Where a payment's group stands; a separate group is not shown, so it has
 /// no value here.
@@ -215,8 +262,9 @@ final class MonthSummary {
   final Paise income;
   final int needsReview;
 
-  /// Spend and income rows this month that Fincy guessed and the user has not
-  /// confirmed. A guess still held in review is in [needsReview] only.
+  /// Payments this month that [LedgerEntry.showsUnsure] (a guess the user has
+  /// not confirmed), including a guess held in review, which is also in
+  /// [needsReview]. It is exactly the rows the unsure list opens for the month.
   final int unsure;
 
   /// False while a history run is in progress or a transaction has no
@@ -1035,19 +1083,36 @@ final class FincyEngine {
     var income = const Paise(0);
     var needsReview = 0;
     var unsure = 0;
-    final excluded = await _excludedIds();
+    final decisions = await _db.select(_db.userDecisions).get();
+    final excluded = {
+      for (final d in decisions)
+        if (d.kind == decisionExclude) d.txnId,
+    };
+    final confirmed = {
+      for (final d in decisions)
+        if (d.kind == decisionLooksRight) d.txnId,
+    };
     for (final (txn, cls) in rows) {
       final amount = Paise(effectiveAmountOf(txn, cls));
       final ledgerClass = effectiveClassOf(txn, cls);
       final isExcluded = excluded.contains(txn.id);
       if (ledgerClass == LedgerClass.spend) spend += amount;
       if (ledgerClass == LedgerClass.income) income += amount;
-      if (ledgerClass == LedgerClass.needsReview && !isExcluded) needsReview++;
-      // Only a guess already counted as spend or income is "unsure"; a guess
-      // held in review shows under needsReview alone.
-      final counted =
-          ledgerClass == LedgerClass.spend || ledgerClass == LedgerClass.income;
-      if (counted && (cls?.unsure ?? false)) unsure++;
+      if (isShownNeedsReview(ledgerClass: ledgerClass, excluded: isExcluded)) {
+        needsReview++;
+      }
+      if (isShownUnsure(
+        unsure: cls?.unsure ?? false,
+        looksRightConfirmed: confirmed.contains(txn.id),
+        excluded: isExcluded,
+        direction: Direction.values.byName(
+          cls?.effectiveDirection ?? txn.direction,
+        ),
+        ledgerClass: ledgerClass,
+        clubbedMember: cls?.groupRole == GroupRole.member.name,
+      )) {
+        unsure++;
+      }
     }
     return MonthSummary(
       spend: spend,

@@ -213,3 +213,9 @@ A widget test that calls `tester.runAsync(() => engine.ingest(...))` after `pump
 Total providers await `untilSettled(ref)`, which waits on `ref.listen(settledProvider)` (#115). Riverpod 3 pauses a provider that no widget or container listens to, and a paused provider's `ref.listen` callbacks do not fire. So `container.read(budgetUsageProvider.future)` in a plain test (or any code that reads a total's `.future` without listening) hangs when the settled signal is not yet `true` at the first read. Screens are unaffected: they watch the provider.
 
 **Fix:** listen first, like a screen: `container.listen(budgetUsageProvider, (_, _) {})`, then read `.future` (`budget_usage_month_test.dart`). App code reads totals with `ref.watch`, never a bare `.future` read.
+
+## A count and the list it opens must share one predicate (2026-12-09)
+
+Home "N unsure" counted one rule in the engine (`monthSummary`) while the list it opened used another (`showsUnsure` over all history), so the number and the rows disagreed (held guesses, confirmed rows, last month). Both now call `isShownUnsure` / `isShownNeedsReview` in `engine.dart` (`LedgerEntry.showsUnsure`, `showsNeedsReview`), and the Home links carry the month (`Routes.transactionsFiltered(from:, to:, unsureOnly:|needsReviewOnly:)`). Same for the Transactions month card: it counts the rows its amount sums (spend, or income on Received).
+
+**Fix:** when adding a count that opens a list, put the rule in one function, call it from both sides, and test count == list length.

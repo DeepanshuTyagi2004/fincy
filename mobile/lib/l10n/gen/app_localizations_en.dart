@@ -143,17 +143,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String heroLess(int percent, String month) {
-    return '$percent% less than $month';
+    return '$percent% less than the same days of $month';
   }
 
   @override
   String heroMore(int percent, String month) {
-    return '$percent% more than $month';
+    return '$percent% more than the same days of $month';
   }
 
   @override
   String heroSame(String month) {
-    return 'Same as $month';
+    return 'Level with the same days of $month';
   }
 
   @override
@@ -2962,6 +2962,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String txnCategoryChangedOne(String category) {
     return 'Saved. This payment is now $category.';
   }
+
+  @override
+  String get txnRowUnsure => 'Unsure';
+
+  @override
+  String get transactionsNeedsReviewChip => 'To review';
 
   @override
   String get transactionsUnsureOnly => 'Unsure';

@@ -110,7 +110,12 @@ void main() {
       expect(row.unsure, isTrue);
       var month = await summary();
       expect((month.spend, month.income), (const Paise(0), const Paise(0)));
-      expect((month.needsReview, month.unsure), (1, 0));
+      expect((month.needsReview, month.unsure), (1, 1));
+      // The count is the unsure list's rows: a held guess is unsure too.
+      expect(
+        (await ledger()).where((e) => e.showsUnsure),
+        hasLength(month.unsure),
+      );
 
       await engine.confirmLooksRight(row.id);
       row = (await ledger()).single;
