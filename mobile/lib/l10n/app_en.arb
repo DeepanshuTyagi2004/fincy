@@ -6184,5 +6184,28 @@
   "justPaidActionChange": "Change the category",
   "@justPaidActionChange": {
     "description": "Screen-reader action on a card: flips it to pick a category."
+  },
+  "justPaidSubLine": "{bank} · {method} · {when}",
+  "@justPaidSubLine": {
+    "description": "Just paid card, second line under the payee: bank, payment method and the time (today) or date.",
+    "placeholders": {
+      "bank": {"type": "String"},
+      "method": {"type": "String"},
+      "when": {"type": "String"}
+    }
+  },
+  "justPaidSubLineMany": "{bank} · {method} · {when} · {count} payments",
+  "@justPaidSubLineMany": {
+    "description": "Just paid card, second line when the payee has several payments to sort.",
+    "placeholders": {
+      "bank": {"type": "String"},
+      "method": {"type": "String"},
+      "when": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "justPaidYesterday": "Yesterday",
+  "@justPaidYesterday": {
+    "description": "Just paid card: the day word for a payment made yesterday, before the time."
   }
 }

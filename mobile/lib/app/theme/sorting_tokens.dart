@@ -46,4 +46,14 @@ abstract final class SortingTokens {
 
   /// Text scale from which the Full view front scrolls as one piece.
   static const double bigText = 1.5;
+
+  /// Home deck: height at normal text (the tall compact back, plus the hint
+  /// line under the card), and the text scale it stops growing at; the card
+  /// scrolls past that.
+  static const double homeDeckHeight = 430;
+  static const double homeDeckMaxScale = 1.3;
+
+  /// Home section: gap under the header, and the icon of "Full view".
+  static const double sectionGap = 4;
+  static const double fullViewIcon = 16;
 }
