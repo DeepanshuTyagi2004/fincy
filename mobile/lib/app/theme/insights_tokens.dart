@@ -22,11 +22,4 @@ abstract final class InsightsTokens {
   /// Dot radius as a share of the dot pitch; the pitch itself comes from
   /// the picture size (shared by Compare and the heatmap).
   static const double dotRadiusRatio = 2.5 / 7;
-
-  /// Heatmap cell strengths by level, 1 (lightest) to 3, as opacities of the
-  /// accent; a cell with no spend stays off.
-  static const double heatLow = .35;
-  static const double heatMid = .65;
-  static const double heatHigh = 1;
-  static const int heatLevels = 3;
 }

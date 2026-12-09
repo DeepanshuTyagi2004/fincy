@@ -5,6 +5,8 @@ import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/insights/entry_tiles.dart';
 import 'package:fincy/widgets/amount_text.dart';
 import 'package:fincy/features/insights/compare_page.dart';
+import 'package:fincy/features/insights/habits_page.dart'
+    show heatLevel, heatLevelColors;
 import 'package:fincy/features/insights/insights_providers.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
@@ -152,6 +154,7 @@ Future<void> _see(WidgetTester tester, Finder f) => tester.scrollUntilVisible(
 );
 
 const _dot = ValueKey('entry-badge');
+final _levels = heatLevelColors(FincyColors.dark);
 
 /// What a painter draws into [size]: the dot count, radius and the far edge
 /// of the dot centres.
@@ -171,11 +174,13 @@ const _dot = ValueKey('entry-badge');
 
 class _Recorder implements Canvas {
   final centres = <Offset>[];
+  final colors = <Color>[];
   double radius = 0;
 
   @override
   void drawCircle(Offset c, double r, Paint paint) {
     centres.add(c);
+    colors.add(paint.color);
     radius = r;
   }
 
@@ -483,8 +488,7 @@ void main() {
           for (var r = 0; r < 7; r++) [for (var c = 0; c < 12; c++) 1],
         ],
         peak: 1,
-        on: Colors.red,
-        off: Colors.grey,
+        levels: _levels,
       ),
       size,
     );
@@ -492,7 +496,7 @@ void main() {
     expect(heat.radius, closeTo(100 / 7 * InsightsTokens.dotRadiusRatio, .001));
     expect(heat.maxY + 100 / 7 / 2, closeTo(size.height, .001));
     final empty = _record(
-      const HeatPainter(values: [], peak: 0, on: Colors.red, off: Colors.grey),
+      HeatPainter(values: [], peak: 0, levels: _levels),
       size,
     );
     expect(empty.count, 0);
@@ -507,24 +511,51 @@ void main() {
       ),
       isTrue,
     );
-    const h = HeatPainter(
-      values: [],
-      peak: 0,
-      on: Colors.red,
-      off: Colors.grey,
-    );
+    final h = HeatPainter(values: [], peak: 0, levels: _levels);
     expect(h.shouldRepaint(h), isFalse);
     expect(
+      h.shouldRepaint(HeatPainter(values: [], peak: 1, levels: _levels)),
+      isTrue,
+    );
+    expect(
       h.shouldRepaint(
-        const HeatPainter(
-          values: [],
-          peak: 1,
-          on: Colors.red,
-          off: Colors.grey,
-        ),
+        const HeatPainter(values: [], peak: 0, levels: [Colors.red]),
       ),
       isTrue,
     );
+  });
+
+  test('a heat cell has the same colour on the tile and on the page', () {
+    const peak = 4000;
+    final values = [
+      [0, 1, 1000, 1001, 2000, 3000, 3001, 4000],
+    ];
+    final recorder = _Recorder();
+    HeatPainter(
+      values: values,
+      peak: peak,
+      levels: _levels,
+    ).paint(recorder, const Size(80, 10));
+    expect(recorder.colors.map((c) => c.toARGB32()), [
+      for (final v in values.first)
+        _levels[heatLevel(Paise(v), const Paise(peak))].toARGB32(),
+    ]);
+    // Four levels, not the tile's old three.
+    expect(recorder.colors.map((c) => c.toARGB32()).toSet().length, 5);
+  });
+
+  shellTest('entry tiles: waiting patterns on an empty heatmap', (
+    tester,
+  ) async {
+    await _open(tester, heat: _heat(spent: false), patterns: [_ask('a')]);
+    await _see(tester, find.byKey(const ValueKey('entry-habits')));
+    expect(find.text('No payments to chart yet'), findsOneWidget);
+    final semantics = tester.widget<Semantics>(
+      find
+          .ancestor(of: find.byKey(_dot), matching: find.byType(Semantics))
+          .first,
+    );
+    expect(semantics.properties.label, 'When you spend · 1 to confirm');
   });
 
   shellTest('entry tiles: no tips, no heat, no questions', (tester) async {
