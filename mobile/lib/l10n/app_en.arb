@@ -1070,13 +1070,13 @@
   "notifyPayments": "Payments",
   "notifyPaymentsSub": "Money in and out, as Fincy reads it",
   "importSectionIntro": "Fincy re-reads all your messages: SMS on this phone, your linked email and payment notifications. It adds the payments it finds.",
-  "refreshHardStarted": "Re-reading all your messages. Numbers update when it's done.",
+  "refreshHardStarted": "Re-reading all messages",
   "@refreshHardStarted": {
-    "description": "Note after the user asks for a full re-read of every message source."
+    "description": "Pill text while a full re-read of every message source runs."
   },
-  "refreshHardTooSoon": "Everything was re-read a few minutes ago. Checked for new messages.",
+  "refreshHardTooSoon": "Up to date · checked for new messages",
   "@refreshHardTooSoon": {
-    "description": "Note when a full re-read was asked for again too soon, so only new messages were checked."
+    "description": "Pill text when a full re-read was asked for again too soon, so only new messages were checked."
   },
   "importSectionIos": "An iPhone has no SMS inbox to read. Add payments by hand or with Shortcuts.",
   "importSectionIdle": "No import has run in this session.",

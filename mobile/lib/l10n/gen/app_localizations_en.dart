@@ -1078,12 +1078,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Fincy re-reads all your messages: SMS on this phone, your linked email and payment notifications. It adds the payments it finds.';
 
   @override
-  String get refreshHardStarted =>
-      'Re-reading all your messages. Numbers update when it\'s done.';
+  String get refreshHardStarted => 'Re-reading all messages';
 
   @override
-  String get refreshHardTooSoon =>
-      'Everything was re-read a few minutes ago. Checked for new messages.';
+  String get refreshHardTooSoon => 'Up to date · checked for new messages';
 
   @override
   String get importSectionIos =>

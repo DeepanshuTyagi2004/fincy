@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:fincy/widgets/refresh_pill.dart';
 import 'package:fincy/app/app.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/catch_up.dart';
@@ -558,7 +559,8 @@ void main() {
         await _real(tester);
         await _pull(tester, dy: 600);
         await _real(tester);
-        expect(find.byType(SnackBar), findsOneWidget);
+        expect(find.byType(RefreshPill), findsOneWidget);
+        expect(find.byType(SnackBar), findsNothing);
         expect(tester.takeException(), isNull);
         await tester.pump(pullRefreshCap);
       });
