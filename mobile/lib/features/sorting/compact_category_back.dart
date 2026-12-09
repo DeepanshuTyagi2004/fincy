@@ -127,8 +127,10 @@ class _CompactCategoryBackState extends State<CompactCategoryBack> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    '${formatRupees(q.shown.amount, sign: q.shown.sign)} · '
-                    '${questionWhen(l10n, q.shown.occurredAt, widget.now)}',
+                    l10n.justPaidBackSubtitle(
+                      formatRupees(q.shown.amount, sign: q.shown.sign),
+                      questionWhen(l10n, q.shown.occurredAt, widget.now),
+                    ),
                     style: text.bodySmall!.copyWith(color: colors.text2),
                   ),
                 ],

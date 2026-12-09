@@ -4690,6 +4690,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String justPaidBackSubtitle(String amount, String when) {
+    return '$amount · $when';
+  }
+
+  @override
   String justPaidWhatWas(String payee) {
     return 'What was $payee?';
   }

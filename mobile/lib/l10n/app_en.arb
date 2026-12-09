@@ -6082,6 +6082,18 @@
       }
     }
   },
+  "justPaidBackSubtitle": "{amount} · {when}",
+  "@justPaidBackSubtitle": {
+    "description": "Just paid card back, under the title: the amount, then when it was paid (for example '₹486.00 · Today, 1:12 pm').",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "justPaidWhatWas": "What was {payee}?",
   "@justPaidWhatWas": {
     "description": "Just paid card back: title.",

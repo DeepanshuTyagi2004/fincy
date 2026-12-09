@@ -7645,6 +7645,12 @@ abstract class AppLocalizations {
   /// **'Use for every {payee} payment'**
   String justPaidUseForEvery(String payee);
 
+  /// Just paid card back, under the title: the amount, then when it was paid (for example '₹486.00 · Today, 1:12 pm').
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · {when}'**
+  String justPaidBackSubtitle(String amount, String when);
+
   /// Just paid card back: title.
   ///
   /// In en, this message translates to:
