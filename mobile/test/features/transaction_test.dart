@@ -162,11 +162,11 @@ void main() {
       await tester.tap(find.text('Change category'));
       await tester.pumpAndSettle();
       expect(find.text('Choose a category'), findsOneWidget);
-      // The sheet shows the exact amount, paise too, like the detail.
+      // The payment line shows the amount in rupees.
       expect(
         find.descendant(
           of: find.byType(BottomSheet),
-          matching: find.text('−₹1,499.00', findRichText: true),
+          matching: find.textContaining('−₹1,499 · '),
         ),
         findsOneWidget,
       );
@@ -229,8 +229,10 @@ void main() {
       await pumpApp(tester, engine, initialLocation: '/txn/3');
       await tester.tap(find.text('Change category'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Payment on '), findsOneWidget);
-      expect(find.textContaining(RegExp(r'^to ')), findsOneWidget);
+      expect(
+        find.text('For LOCAL SHOP · −₹1,499 · 8 Dec 2026'),
+        findsOneWidget,
+      );
       expect(find.textContaining('Every payment to'), findsOneWidget);
       // Only the current category (Other) is marked.
       expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);

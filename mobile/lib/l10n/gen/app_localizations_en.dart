@@ -2757,16 +2757,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String txnCategorySheetWhen(String date) {
-    return 'Payment on $date';
-  }
-
-  @override
-  String txnCategorySheetTo(String payee) {
-    return 'to $payee';
-  }
-
-  @override
   String addWhen(String date) {
     return 'Dated today, $date';
   }
@@ -4521,6 +4511,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkedPickTwoMore => 'Pick 2 or more';
+
+  @override
+  String get categorySearchHint => 'Search or create a category';
+
+  @override
+  String categoryCreateFromSearch(String name) {
+    return 'Create “$name”';
+  }
+
+  @override
+  String get categoryFincysGuess => 'Fincy\'s guess';
+
+  @override
+  String categorySheetFor(String payee, String amount, String date) {
+    return 'For $payee · $amount · $date';
+  }
 
   @override
   String get categoryNew => 'New category';
