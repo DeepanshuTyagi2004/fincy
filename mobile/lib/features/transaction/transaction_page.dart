@@ -524,9 +524,7 @@ class _Detail extends StatelessWidget {
                         _DetailRow(
                           icon: Icons.chat_bubble_outline_rounded,
                           label: l10n.txnSource,
-                          value: manual
-                              ? l10n.txnSourceManual
-                              : l10n.txnSourceValue,
+                          value: entry.sourceLabel(l10n),
                           last: true,
                         ),
                       ],

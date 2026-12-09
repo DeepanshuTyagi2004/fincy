@@ -11,7 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 
 /// Where the SMS behind a transaction sits in the inbox (id and time only),
-/// or null for a manual entry or a message that did not come from the inbox.
+/// or null when no SMS event backs the payment (manual, email, notification).
 final sourceSmsProvider = FutureProvider.family<SourceSmsRef?, int>(
   (ref, txnId) => ref.watch(engineProvider).sourceSmsOf(txnId),
 );
@@ -40,12 +40,13 @@ class _OriginalSmsState extends ConsumerState<_OriginalSms> {
   late final Future<({String sender, RawText body})?> _read = _load();
 
   Future<({String sender, RawText body})?> _load() async {
+    final id = widget.source.inboxId;
+    // fallback: findSmsBody(sender, receivedAt, amount) when the id is null or
+    // the id lookup finds nothing (to be wired with the platform fallback).
+    if (id == null) return null;
     final msg = await ref
         .read(hostApiProvider)
-        .readSmsBody(
-          widget.source.inboxId,
-          widget.source.receivedAt.millisecondsSinceEpoch,
-        );
+        .readSmsBody(id, widget.source.receivedAt.millisecondsSinceEpoch);
     final body = msg.body;
     if (!msg.found || body == null) return null;
     return (sender: msg.sender ?? '', body: RawText(body));

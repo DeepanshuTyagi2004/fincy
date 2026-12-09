@@ -266,12 +266,21 @@ Future<SourceEvent?> _duplicateOf(
     final same = await db.eventByExternalId(source.channel.name, external);
     if (same != null) return same;
   }
-  return db.duplicateOf(
+  final found = await db.duplicateOf(
     inboxId: source.inboxId,
     fingerprint: fingerprint,
     receivedAt: source.at,
     window: _duplicateWindow,
   );
+  // Heal: the SMS now sits in this inbox row, whatever the stored event kept.
+  final id = source.inboxId;
+  if (found != null &&
+      id != null &&
+      found.channel == Channel.sms.name &&
+      found.inboxId != id) {
+    await db.healInboxId(found.id, id);
+  }
+  return found;
 }
 
 /// Inserts the event row, or returns null if the message is a duplicate.

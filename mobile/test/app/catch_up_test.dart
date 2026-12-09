@@ -51,11 +51,7 @@ void _resume(WidgetTester tester) {
 
 /// Pulls the screen's list down far enough to refresh.
 Future<void> _pull(WidgetTester tester, {double dy = 400}) async {
-  await tester.fling(
-    find.byType(FincyRefresh).first,
-    Offset(0, dy),
-    1000,
-  );
+  await tester.fling(find.byType(FincyRefresh).first, Offset(0, dy), 1000);
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
 }
