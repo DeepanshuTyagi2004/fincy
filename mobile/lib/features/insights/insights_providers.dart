@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../app/theme/habits_tokens.dart';
 import '../../app/theme/insights_tokens.dart';
 import 'compare_periods.dart';
+import 'habit_card.dart';
 
 /// The filters of the Compare screen; a null field matches everything.
 typedef CompareFilters = ({
@@ -209,6 +210,16 @@ final habitsProvider = FutureProvider<HabitsData?>((ref) async {
   await untilSettled(ref);
   return readHabits(engine, entries, now);
 }, retry: (_, _) => null);
+
+/// Every habit card (#120): the habit patterns, then the facts of Your
+/// habits. One list for Insights, View all and Your habits, so the counts
+/// match. Still reading or failed sources add nothing yet.
+final habitCardsProvider = Provider<List<HabitCard>>(
+  (ref) => habitCardsOf(
+    ref.watch(patternsProvider).value ?? const [],
+    ref.watch(habitsProvider).value,
+  ),
+);
 
 /// Reads the habits for this IST month and the two before it, up to [now].
 Future<HabitsData> readHabits(

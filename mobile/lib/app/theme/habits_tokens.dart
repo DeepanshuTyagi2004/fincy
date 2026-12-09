@@ -1,5 +1,4 @@
-/// Your habits screen (#98): the heatmap grid, the after-salary dots and the
-/// habit tiles.
+/// Your habits screen (#98): the heatmap grid and the after-salary dots.
 abstract final class HabitsTokens {
   /// Heatmap: weekday rows, two-hour columns, and the strength levels above
   /// "none" (the engine's 7 x 12 grid from 06:00 IST).
@@ -31,11 +30,6 @@ abstract final class HabitsTokens {
   static const int weekCols = 2;
   static const double weekStep = 8;
   static const double weekRadius = 3;
-
-  /// Habit tile: dots in the bar, their pitch and radius.
-  static const int tileDots = 10;
-  static const double tileStep = 8;
-  static const double tileRadius = 3;
 
   /// Patterns block: the cards shown before View all.
   static const int patternCap = 5;

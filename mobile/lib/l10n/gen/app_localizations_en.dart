@@ -3892,25 +3892,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get habitsPatternsNone => 'Nothing needs your OK right now.';
 
   @override
-  String habitsPerWeek(String orders) {
-    return '$orders× a week';
+  String habitFactsBiggestDay(String weekday) {
+    return 'of your spending lands on ${weekday}s';
   }
 
   @override
-  String habitsBiggestDayNote(int percent) {
-    return 'Your biggest day: $percent% of your spend';
-  }
+  String get habitFactsMedian => 'your typical payment, in ₹';
 
   @override
-  String get habitsMedianNote => 'Half your payments are under this';
-
-  @override
-  String habitsPeopleValue(int percent) {
-    return '$percent%';
-  }
-
-  @override
-  String get habitsPeopleNote => 'Of your spend goes to people, not shops';
+  String get habitFactsPeople => 'goes to people, not shops';
 
   @override
   String get txnTypeReceived => 'Received';

@@ -4850,40 +4850,22 @@
   "@habitsPatternsNone": {
     "description": "Your habits: no pattern waits for an answer."
   },
-  "habitsPerWeek": "{orders}× a week",
-  "@habitsPerWeek": {
-    "description": "Habit tile value: how often, e.g. 4× a week.",
+  "habitFactsBiggestDay": "of your spending lands on {weekday}s",
+  "@habitFactsBiggestDay": {
+    "description": "Habit card sentence under the share of spend on the busiest weekday, e.g. of your spending lands on Fridays.",
     "placeholders": {
-      "orders": {
+      "weekday": {
         "type": "String"
       }
     }
   },
-  "habitsBiggestDayNote": "Your biggest day: {percent}% of your spend",
-  "@habitsBiggestDayNote": {
-    "description": "Habit tile note under the weekday with the most spend.",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
+  "habitFactsMedian": "your typical payment, in ₹",
+  "@habitFactsMedian": {
+    "description": "Habit card sentence under the typical (median) payment amount."
   },
-  "habitsMedianNote": "Half your payments are under this",
-  "@habitsMedianNote": {
-    "description": "Habit tile note under the typical payment."
-  },
-  "habitsPeopleValue": "{percent}%",
-  "@habitsPeopleValue": {
-    "description": "Habit tile value: share of spend that goes to people.",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "habitsPeopleNote": "Of your spend goes to people, not shops",
-  "@habitsPeopleNote": {
-    "description": "Habit tile note under the share to people."
+  "habitFactsPeople": "goes to people, not shops",
+  "@habitFactsPeople": {
+    "description": "Habit card sentence under the share of spend that goes to people."
   },
   "txnTypeReceived": "Received",
   "@txnTypeReceived": {

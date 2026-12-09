@@ -8,10 +8,11 @@ import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/fincy_button.dart' show stackButtons;
 import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import 'habit_card.dart';
+import 'insights_providers.dart';
 import 'pattern_rows.dart';
 
 /// "Your patterns" on Insights (design A, #96): the habits Fincy noticed on
@@ -46,6 +47,7 @@ class PatternsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final patterns = ref.watch(patternsProvider);
+    final habits = ref.watch(habitCardsProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -79,7 +81,7 @@ class PatternsSection extends ConsumerWidget {
             ),
           ),
           data: (list) {
-            if (list.isEmpty) {
+            if (list.isEmpty && habits.isEmpty) {
               return FincyCard(
                 child: SizedBox(
                   height: Sizes.emptyCardHeight,
@@ -91,7 +93,7 @@ class PatternsSection extends ConsumerWidget {
                 ),
               );
             }
-            return _Groups(list: list, limit: limit);
+            return _Groups(list: list, habits: habits, limit: limit);
           },
         ),
       ],
@@ -100,9 +102,14 @@ class PatternsSection extends ConsumerWidget {
 }
 
 class _Groups extends StatelessWidget {
-  const _Groups({required this.list, required this.limit});
+  const _Groups({
+    required this.list,
+    required this.habits,
+    required this.limit,
+  });
 
   final List<PatternCandidate> list;
+  final List<HabitCard> habits;
   final int? limit;
 
   @override
@@ -116,7 +123,6 @@ class _Groups extends StatelessWidget {
     // Applied ones first, switched-off ones after.
     final auto = pick({PatternStatus.confirmed, PatternStatus.off})
       ..sort((a, b) => a.status.index.compareTo(b.status.index));
-    final habits = pick({PatternStatus.insight});
     final cap = limit;
     // Questions and automatic rows share the cap; habits have their own.
     final shownAsks = cap == null ? asks : asks.take(cap).toList();
@@ -149,7 +155,7 @@ class _Groups extends StatelessWidget {
           ),
         ),
       if (shownHabits.isNotEmpty)
-        _Group(label: l10n.patternsGroupHabits, child: _HabitGrid(shownHabits)),
+        _Group(label: l10n.patternsGroupHabits, child: HabitGrid(shownHabits)),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -178,43 +184,4 @@ class _Group extends StatelessWidget {
       child,
     ],
   );
-}
-
-/// Habit tiles two to a row; one to a row at large text, where a tile would
-/// be too narrow for its sentence.
-class _HabitGrid extends StatelessWidget {
-  const _HabitGrid(this.habits);
-
-  final List<PatternCandidate> habits;
-
-  @override
-  Widget build(BuildContext context) {
-    final columns = stackButtons(context) ? 1 : 2;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < habits.length; i += columns) ...[
-          if (i > 0) const SizedBox(height: Space.s12),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var j = i; j < i + columns; j++) ...[
-                  if (j > i) const SizedBox(width: Space.s12),
-                  Expanded(
-                    child: j < habits.length
-                        ? HabitTile(
-                            key: ValueKey('pattern-${habits[j].id}'),
-                            candidate: habits[j],
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
 }

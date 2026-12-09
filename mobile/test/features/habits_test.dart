@@ -138,7 +138,9 @@ void main() {
       200,
       scrollable: scroll,
     );
-    expect(find.byType(DotDigits), findsOneWidget);
+    // The after-salary figure, plus the same five habit cards View all has.
+    expect(find.byType(DotDigits), findsNWidgets(6));
+    expect(find.byType(HabitTile), findsNWidgets(5));
     expect(find.text('W1'), findsOneWidget);
     expect(find.text('W4'), findsOneWidget);
 
@@ -152,15 +154,14 @@ void main() {
     expect(find.byKey(const ValueKey('pattern-yes')), findsNWidgets(5));
 
     await tester.scrollUntilVisible(
-      find.text('Saturday'),
+      find.text('of your spending lands on Saturdays'),
       200,
       scrollable: scroll,
     );
-    expect(find.text('4× a week'), findsOneWidget);
-    expect(find.text('2.5× a week'), findsOneWidget);
-    expect(find.text('Your biggest day: 31% of your spend'), findsOneWidget);
-    expect(find.text('₹180'), findsOneWidget);
-    expect(find.text('32%'), findsOneWidget);
+    expect(find.textContaining('Food delivery: 4 orders'), findsOneWidget);
+    expect(find.textContaining('Quick delivery: 2.5 orders'), findsOneWidget);
+    expect(find.text('your typical payment, in ₹'), findsOneWidget);
+    expect(find.text('goes to people, not shops'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.scrollUntilVisible(

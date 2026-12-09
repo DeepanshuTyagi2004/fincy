@@ -19,7 +19,6 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
-import '../transaction/pattern_label.dart';
 import 'insights_providers.dart';
 import 'pattern_rows.dart';
 
@@ -78,7 +77,7 @@ class _HabitsBody extends StatelessWidget {
           _SalaryCard(afterSalary: data.afterSalary),
           const SizedBox(height: Space.s16),
           const _PatternsBlock(),
-          _Tiles(data: data),
+          const _Habits(),
         ],
       ),
     );
@@ -500,109 +499,11 @@ class _PatternsBlock extends ConsumerWidget {
   }
 }
 
-/// A habit tile: a bar of dots, the figure and a plain note.
-class _Tile {
-  const _Tile(this.lit, this.value, this.note);
-
-  final int lit;
-  final String value;
-  final String note;
-}
-
-class _Tiles extends ConsumerWidget {
-  const _Tiles({required this.data});
-
-  final HabitsData data;
+/// The habit cards: the same list and card as View all (#120).
+class _Habits extends ConsumerWidget {
+  const _Habits();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toString();
-    final tiles = <_Tile>[
-      for (final c in ref.watch(patternsProvider).value ?? <PatternCandidate>[])
-        if (c.status == PatternStatus.insight &&
-            (c.kind == PatternKind.foodDelivery ||
-                c.kind == PatternKind.quickCommerce))
-          _foodTile(l10n, c),
-      if (data.biggestDay case final day?)
-        _Tile(
-          day.percent ~/ (HabitsTokens.percent ~/ HabitsTokens.tileDots),
-          weekdayName(day.weekday, locale, full: true),
-          l10n.habitsBiggestDayNote(day.percent),
-        ),
-      if (data.medianPayment case final median?)
-        _Tile(
-          HabitsTokens.tileDots ~/ 2,
-          formatRupees(median),
-          l10n.habitsMedianNote,
-        ),
-      if (data.peoplePercent case final people?)
-        _Tile(
-          people ~/ (HabitsTokens.percent ~/ HabitsTokens.tileDots),
-          l10n.habitsPeopleValue(people),
-          l10n.habitsPeopleNote,
-        ),
-    ];
-    return Wrap(
-      spacing: Space.s12,
-      runSpacing: Space.s12,
-      children: [
-        for (final t in tiles)
-          LayoutBuilder(
-            builder: (context, box) => SizedBox(
-              width: (box.maxWidth - Space.s12) / 2,
-              child: _TileCard(tile: t),
-            ),
-          ),
-      ],
-    );
-  }
-
-  _Tile _foodTile(AppLocalizations l10n, PatternCandidate c) {
-    final tenths = c.facts['perWeekX10'] ?? 0;
-    final perWeek = tenths % HabitsTokens.tileDots == 0
-        ? '${tenths ~/ HabitsTokens.tileDots}'
-        : (tenths / HabitsTokens.tileDots).toStringAsFixed(1);
-    return _Tile(
-      tenths ~/ HabitsTokens.tileDots * 2,
-      l10n.habitsPerWeek(perWeek),
-      patternTitle(l10n, c),
-    );
-  }
-}
-
-class _TileCard extends StatelessWidget {
-  const _TileCard({required this.tile});
-
-  final _Tile tile;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    return FincyCard(
-      padding: const EdgeInsets.all(Space.s16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ExcludeSemantics(
-            child: DotMatrix.bars(
-              [
-                for (var k = 0; k < HabitsTokens.tileDots; k++)
-                  if (k < tile.lit.clamp(0, HabitsTokens.tileDots)) 1 else 0,
-              ],
-              semanticsLabel: '',
-              rows: 1,
-              step: HabitsTokens.tileStep,
-              radius: HabitsTokens.tileRadius,
-            ),
-          ),
-          const SizedBox(height: Space.s12),
-          Text(tile.value, style: text.titleLarge),
-          const SizedBox(height: Space.s8),
-          Text(tile.note, style: text.bodySmall!.copyWith(color: colors.text2)),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) =>
+      HabitGrid(ref.watch(habitCardsProvider));
 }
