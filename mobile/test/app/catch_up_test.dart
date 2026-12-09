@@ -13,6 +13,7 @@ import 'package:fincy/app/notification_ingest.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/read_glow_tokens.dart';
 import 'package:fincy/platform/contract.g.dart';
+import 'package:fincy/widgets/fincy_refresh.dart';
 import 'package:fincy/widgets/read_glow.dart';
 import 'package:fincy_engine/fincy_engine.dart' show FincyEngine;
 import 'package:flutter/material.dart';
@@ -50,7 +51,7 @@ void _resume(WidgetTester tester) {
 /// Pulls the screen's list down far enough to refresh.
 Future<void> _pull(WidgetTester tester) async {
   await tester.fling(
-    find.byType(RefreshIndicator).first,
+    find.byType(FincyRefresh).first,
     const Offset(0, 400),
     1000,
   );
@@ -448,7 +449,7 @@ void main() {
         );
         await _real(tester);
         await _real(tester);
-        expect(find.byType(RefreshIndicator), findsWidgets);
+        expect(find.byType(FincyRefresh), findsWidgets);
         expect(tester.takeException(), isNull);
         await _pull(tester);
         await _real(tester);
@@ -465,7 +466,7 @@ void main() {
       size: const Size(320, 568),
       textScale: 2,
     );
-    expect(find.byType(RefreshIndicator), findsWidgets);
+    expect(find.byType(FincyRefresh), findsWidgets);
     expect(tester.takeException(), isNull);
     await _pull(tester);
     await _real(tester);
