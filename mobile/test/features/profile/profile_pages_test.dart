@@ -103,7 +103,16 @@ void main() {
     shellTest('rows open their pages and edit opens the form', (tester) async {
       final rig = await _rig();
       final engine = await openEngine(tester);
-      await rig.pump(tester, engine, overrides: [ledgerOf(const [])]);
+      await rig.pump(
+        tester,
+        engine,
+        overrides: [
+          ledgerOf(const []),
+          entitlementProvider.overrideWithValue(
+            const Entitlement(premium: true),
+          ),
+        ],
+      );
       await tester.tap(find.byTooltip('Edit profile'));
       await tester.pumpAndSettle();
       expect(find.text('Orb colour'), findsOneWidget);

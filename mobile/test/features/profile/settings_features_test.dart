@@ -7,6 +7,7 @@ import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/premium/purchase_controller.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/inbox/inbox_store.dart';
+import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/premium/terms_page.dart';
 import 'package:fincy/features/inbox/notice_prefs.dart';
 import 'package:fincy/features/profile/ledger_csv.dart';
@@ -60,6 +61,10 @@ class _Import extends ImportController {
     if (onStart != null) state = onStart!;
   }
 }
+
+final _premium = entitlementProvider.overrideWithValue(
+  const Entitlement(premium: true),
+);
 
 Future<void> _open(
   WidgetTester tester,
@@ -360,31 +365,31 @@ void main() {
     shellTest('switches are saved and filter the inbox', (tester) async {
       final keys = MemoryKeyStore();
       await _open(tester, '/settings/notifications', keys: keys);
-      expect(find.byType(Switch), findsNWidgets(InboxKind.values.length));
+      expect(find.byType(Switch), findsNWidgets(2));
       await tester.tap(
         find.descendant(
-          of: find.widgetWithText(SwitchRow, 'Budget alerts'),
+          of: find.widgetWithText(SwitchRow, 'Payments'),
           matching: find.byType(Switch),
         ),
       );
       await settleReal(tester);
-      expect(String.fromCharCodes(keys.values['notice_kinds_off']!), 'budget');
+      expect(String.fromCharCodes(keys.values['notice_kinds_off']!), 'payment');
       final c = containerOf(tester);
       final inbox = c.read(inboxProvider.notifier);
       final at = DateTime.utc(2026, 12, 9);
-      inbox.add(kind: InboxKind.budget, at: at, title: 'b', body: 'b');
+      inbox.add(kind: InboxKind.payment, at: at, title: 'b', body: 'b');
       inbox.add(kind: InboxKind.split, at: at, title: 's', body: 's');
       expect(c.read(inboxProvider).map((i) => i.kind), [InboxKind.split]);
       // Turning it back on lets it in again.
       await tester.tap(
         find.descendant(
-          of: find.widgetWithText(SwitchRow, 'Budget alerts'),
+          of: find.widgetWithText(SwitchRow, 'Payments'),
           matching: find.byType(Switch),
         ),
       );
       await settleReal(tester);
       expect(String.fromCharCodes(keys.values['notice_kinds_off']!), '');
-      inbox.add(kind: InboxKind.budget, at: at, title: 'b', body: 'b');
+      inbox.add(kind: InboxKind.payment, at: at, title: 'b', body: 'b');
       expect(c.read(inboxProvider), hasLength(2));
     });
 
@@ -419,7 +424,7 @@ void main() {
           textScale: 2,
           dark: dark,
         );
-        await see(tester, find.text('Security'));
+        await see(tester, find.text('Your patterns'));
       }
     });
   });
@@ -527,6 +532,26 @@ void main() {
   });
 
   group('export', () {
+    for (final plan in [Entitlement.free, Entitlement.unconfirmedFree]) {
+      shellTest('is locked on ${plan.unconfirmed ? 'unconfirmed' : 'Free'}', (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          '/settings/export',
+          overrides: [
+            entitlementProvider.overrideWithValue(plan),
+            ledgerOf([entry()]),
+          ],
+        );
+        expect(find.text('Export is on Premium'), findsOneWidget);
+        expect(find.text('Export as CSV'), findsNothing);
+        await tester.tap(find.text('Unlock with Premium'));
+        await tester.pumpAndSettle();
+        expect(find.byType(PaywallPage), findsOneWidget);
+      });
+    }
+
     shellTest('shares the CSV and shows busy feedback', (tester) async {
       final shared = <String>[];
       final hold = Completer<void>();
@@ -534,6 +559,7 @@ void main() {
         tester,
         '/settings/export',
         overrides: [
+          _premium,
           ledgerOf([entry(), entry(id: 2, paise: 100)]),
           csvSharerProvider.overrideWithValue((csv) async {
             shared.add(csv);
@@ -561,6 +587,7 @@ void main() {
         tester,
         '/settings/export',
         overrides: [
+          _premium,
           ledgerOf([entry()]),
           csvSharerProvider.overrideWithValue((csv) async {
             if (fail) throw StateError('no share sheet');
@@ -578,7 +605,11 @@ void main() {
     });
 
     shellTest('an empty ledger cannot be exported', (tester) async {
-      await _open(tester, '/settings/export', overrides: [ledgerOf([])]);
+      await _open(
+        tester,
+        '/settings/export',
+        overrides: [_premium, ledgerOf([])],
+      );
       expect(find.text('No transactions to export'), findsOneWidget);
       expect(
         tester.widget<FincyButton>(find.byType(FincyButton)).onPressed,
@@ -592,6 +623,7 @@ void main() {
           tester,
           '/settings/export',
           overrides: [
+            _premium,
             ledgerOf([entry()]),
           ],
           size: const Size(320, 568),

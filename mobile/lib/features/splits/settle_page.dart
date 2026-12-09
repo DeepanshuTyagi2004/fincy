@@ -32,7 +32,8 @@ class SettlePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final person = ref.watch(personViewProvider(id));
+    final key = (id: id, groupId: groupId);
+    final person = ref.watch(personViewProvider(key));
     // A refresh shows loading, not the old net: a stale amount must not be
     // shown or prefilled into the settle form.
     final Widget body = person.when(
@@ -44,7 +45,8 @@ class SettlePage extends ConsumerWidget {
           ref
             ..invalidate(balancesProvider)
             ..invalidate(pendingPeopleProvider)
-            ..invalidate(personViewProvider(id));
+            ..invalidate(groupDetailProvider)
+            ..invalidate(personViewProvider(key));
         },
         fallbackTitle: l10n.splitsErrorTitle,
         fallbackMessage: l10n.splitsErrorMessage,
@@ -127,7 +129,9 @@ class _FormState extends ConsumerState<_Form> {
             );
       }
       refreshSplits(ref);
-      ref.invalidate(personViewProvider(person.id));
+      ref.invalidate(
+        personViewProvider((id: person.id, groupId: widget.groupId)),
+      );
       if (mounted) leave(context);
     } on Object catch (e) {
       if (mounted) {

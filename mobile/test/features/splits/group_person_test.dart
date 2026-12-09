@@ -200,7 +200,38 @@ void main() {
       );
       expect(find.text('You are settled up with Kabir Shah.'), findsOneWidget);
       expect(find.text('History'), findsNothing);
-      expect(find.text('Settled'), findsOneWidget);
+      expect(find.text('Settled up'), findsOneWidget);
+    });
+
+    shellTest('from a group the person shows that group balance', (
+      tester,
+    ) async {
+      // Global net with Rohan is +1,240; in this group it is -500.
+      final detail = groupDetail();
+      (detail['balances']! as List)
+        ..clear()
+        ..add(balance(rohanId, 'Rohan Mehta', -50000));
+      await openSplits(
+        tester,
+        splitsApi(detail: detail),
+        location: '/person/$rohanId?group=$flatId',
+      );
+      expect(find.text('You owe Rohan Mehta ₹500'), findsOneWidget);
+      await tester.tap(find.text('Settle up'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, '500'), findsOneWidget);
+    });
+
+    shellTest('a group balance with zero global net is not "not found"', (
+      tester,
+    ) async {
+      await openSplits(
+        tester,
+        splitsApi(balances: []),
+        location: '/person/$rohanId?group=$flatId',
+      );
+      expect(find.text('Not found'), findsNothing);
+      expect(find.text('Rohan Mehta owes you ₹1,240'), findsOneWidget);
     });
 
     shellTest('an unknown pending person is not found', (tester) async {

@@ -1,6 +1,9 @@
 import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/inbox/inbox_page.dart';
 import 'package:fincy/features/inbox/inbox_store.dart';
+import 'package:fincy/features/transaction/transaction_page.dart';
+import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -86,8 +89,42 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       final items = c.read(inboxProvider);
       expect(items.map((i) => i.kind), everyElement(InboxKind.payment));
-      expect(items.map((i) => i.label!.name), ['a@b', 'Swiggy']);
+      expect(items.map((i) => i.entry!.payeeLabel.name), ['a@b', 'Swiggy']);
       expect(items.map((i) => i.received), [false, true]);
+    });
+
+    test('only spend and income are announced', () async {
+      final at = DateTime.utc(2026, 12, 8, 16, 15);
+      LedgerEntry e(int id, LedgerClass c) => entry(
+        id: id,
+        ledgerClass: c,
+        at: at.add(Duration(seconds: id)),
+      );
+      final ledger = Stream.fromIterable([
+        <LedgerEntry>[],
+        [
+          e(1, LedgerClass.spend),
+          e(2, LedgerClass.transfer),
+          e(3, LedgerClass.needsReview),
+          e(4, LedgerClass.grouped),
+          e(5, LedgerClass.income),
+        ],
+      ]);
+      final c = ProviderContainer(
+        overrides: [
+          _ledger(ledger),
+          clockSourceProvider.overrideWithValue(() => _now),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(inboxProvider, (_, _) {});
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      final items = c.read(inboxProvider);
+      expect(
+        {for (final i in items) i.entry!.id: i.received},
+        {1: false, 5: true},
+      );
     });
   });
 
@@ -211,6 +248,56 @@ void main() {
       // The inbox listens as soon as it is read, so the page alone starts it.
       expect(find.text('Received ₹5,000 from Swiggy'), findsOneWidget);
       expect(find.text('Spent ₹486 at UPI payment · HDFC'), findsOneWidget);
+    });
+
+    shellTest('a payment uses the transaction tile and opens the payment', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/inbox',
+        now: _now,
+        overrides: [
+          _ledger(
+            Stream.fromIterable([
+              [_e(id: 1)],
+              [_e(id: 2), _e(id: 1)],
+            ]),
+          ),
+        ],
+      );
+      expect(find.byType(TxnTile), findsOneWidget);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(TxnTile)),
+      );
+      await tester.tap(find.text('Spent ₹486 at Swiggy'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionPage), findsOneWidget);
+      expect(container.read(inboxUnreadProvider), 0);
+    });
+
+    shellTest('a budget notice only gets read', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: '/inbox',
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.text('All caught up')),
+      );
+      container
+          .read(inboxProvider.notifier)
+          .add(kind: InboxKind.budget, at: _at, title: 'Food 90%', body: 'x');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Food 90%'));
+      await tester.pumpAndSettle();
+      expect(find.byType(InboxPage), findsOneWidget);
+      expect(container.read(inboxUnreadProvider), 0);
     });
 
     for (final dark in [true, false]) {

@@ -1043,7 +1043,7 @@
   "settingsNotifications": "Notifications",
   "settingsPrivacy": "Data and privacy",
   "settingsCategories": "Categories",
-  "settingsImport": "Import a statement",
+  "settingsImport": "Re-read messages",
   "settingsExport": "Export data",
   "settingsPlan": "Plan",
   "settingsAccount": "Account",
@@ -1069,12 +1069,6 @@
   "notifyIntro": "Choose which notices Fincy puts in your inbox. Alerts on your lock screen follow your phone settings.",
   "notifyPayments": "Payments",
   "notifyPaymentsSub": "Money in and out, as Fincy reads it",
-  "notifyBudgets": "Budget alerts",
-  "notifyBudgetsSub": "When a budget is close or over",
-  "notifySplits": "Splits",
-  "notifySplitsSub": "Requests, reminders and settle-ups",
-  "notifySecurity": "Security",
-  "notifySecuritySub": "Sign-ins and changes to your account",
   "importSectionIntro": "Fincy reads your bank messages on this phone and adds the payments it finds.",
   "importSectionIos": "An iPhone has no SMS inbox to read. Add payments by hand or with Shortcuts.",
   "importSectionIdle": "No import has run in this session.",
@@ -2000,6 +1994,22 @@
   "@trendsLockedBenefit": {
     "description": "Locked card benefit on Trends."
   },
+  "yearLockedTitle": "Your year is on Premium",
+  "@yearLockedTitle": {
+    "description": "Locked card title on the Year view and Profile."
+  },
+  "yearLockedBenefit": "See every day of the year under or over budget.",
+  "@yearLockedBenefit": {
+    "description": "Locked card benefit on the Year view and Profile."
+  },
+  "exportLockedTitle": "Export is on Premium",
+  "@exportLockedTitle": {
+    "description": "Locked card title on Export data."
+  },
+  "exportLockedBenefit": "Save your whole ledger as a CSV file for a spreadsheet.",
+  "@exportLockedBenefit": {
+    "description": "Locked card benefit on Export data."
+  },
   "trendsSpentInYear": "Last 12 months",
   "@trendsSpentInYear": {
     "description": "Caption in the middle of the Trends rings."
@@ -2171,10 +2181,6 @@
         "type": "int"
       }
     }
-  },
-  "splitsSettled": "Settled",
-  "@splitsSettled": {
-    "description": "Splits: Settled"
   },
   "splitsOwesYou": "Owes you",
   "@splitsOwesYou": {
@@ -5103,9 +5109,18 @@
   "@notifAccessReadsHead": {
     "description": "Notification-access disclosure: heading of what is read."
   },
-  "notifAccessReads": "Fincy reads notifications from payment and bank apps, such as Google Pay, PhonePe and Paytm, to catch payments with no SMS.",
+  "notifAccessApps": "UPI, payment and bank apps, such as Google Pay, PhonePe and Paytm",
+  "@notifAccessApps": {
+    "description": "Which apps' notifications are read, as in NotificationAllowlist.kt; used in the onboarding disclosure and in Settings so both say the same."
+  },
+  "notifAccessReads": "Fincy reads notifications from {apps}, to catch payments with no SMS.",
   "@notifAccessReads": {
-    "description": "Notification-access disclosure: what is read."
+    "description": "Notification-access disclosure: what is read.",
+    "placeholders": {
+      "apps": {
+        "type": "String"
+      }
+    }
   },
   "notifAccessNeverHead": "Never reads",
   "@notifAccessNeverHead": {
@@ -5151,9 +5166,14 @@
   "@settingsPaymentNotificationsOff": {
     "description": "Settings row: notification access is off."
   },
-  "settingsPaymentNotificationsIntro": "Fincy can read notifications from payment and bank apps on this phone, such as Google Pay, PhonePe and your bank, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.",
+  "settingsPaymentNotificationsIntro": "Fincy can read notifications from {apps} on this phone, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.",
   "@settingsPaymentNotificationsIntro": {
-    "description": "Settings screen: what notification access does."
+    "description": "Settings screen: what notification access does.",
+    "placeholders": {
+      "apps": {
+        "type": "String"
+      }
+    }
   },
   "settingsPaymentNotificationsStatusOn": "Notification access is on",
   "@settingsPaymentNotificationsStatusOn": {
@@ -5210,6 +5230,18 @@
   "settingsEmail": "Email",
   "@settingsEmail": {
     "description": "Settings row and page title for the Gmail link."
+  },
+  "settingsEmailLinked": "Linked",
+  "@settingsEmailLinked": {
+    "description": "Settings Email row: a Gmail account is linked."
+  },
+  "settingsEmailNotLinked": "Not linked",
+  "@settingsEmailNotLinked": {
+    "description": "Settings Email row: no Gmail account is linked."
+  },
+  "emailLoading": "Checking your Gmail link",
+  "@emailLoading": {
+    "description": "Settings Email page while the link state is being read."
   },
   "emailLinkedAs": "Linked: {email}",
   "@emailLinkedAs": {

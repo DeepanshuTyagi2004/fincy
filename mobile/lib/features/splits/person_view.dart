@@ -29,11 +29,16 @@ class PersonView {
   bool get pending => phone != null;
 }
 
-/// The person with [id], or null when there is no balance with them.
-final personViewProvider = FutureProvider.family<PersonView?, String>((
+/// Which person to show, and in which group: [groupId] set means the net is
+/// that group's, as on the group page, not the global net.
+typedef PersonKey = ({String id, String? groupId});
+
+/// The person with [PersonKey.id], or null when there is no balance with them.
+final personViewProvider = FutureProvider.family<PersonView?, PersonKey>((
   ref,
-  id,
+  key,
 ) async {
+  final id = key.id;
   if (id.startsWith(pendingIdPrefix)) {
     final state = await ref.watch(pendingPeopleProvider.future);
     final member = state.member(id);
@@ -50,7 +55,11 @@ final personViewProvider = FutureProvider.family<PersonView?, String>((
       ],
     );
   }
-  for (final b in await ref.watch(balancesProvider.future)) {
+  final groupId = key.groupId;
+  final balances = groupId == null
+      ? await ref.watch(balancesProvider.future)
+      : (await ref.watch(groupDetailProvider(groupId).future)).balances;
+  for (final b in balances) {
     if (b.userId == id) {
       return PersonView(id: id, name: b.name, hue: b.orbHue, net: b.netPaise);
     }

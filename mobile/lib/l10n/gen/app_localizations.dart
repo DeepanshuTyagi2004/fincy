@@ -1789,7 +1789,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsImport.
   ///
   /// In en, this message translates to:
-  /// **'Import a statement'**
+  /// **'Re-read messages'**
   String get settingsImport;
 
   /// No description provided for @settingsExport.
@@ -1941,42 +1941,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Money in and out, as Fincy reads it'**
   String get notifyPaymentsSub;
-
-  /// No description provided for @notifyBudgets.
-  ///
-  /// In en, this message translates to:
-  /// **'Budget alerts'**
-  String get notifyBudgets;
-
-  /// No description provided for @notifyBudgetsSub.
-  ///
-  /// In en, this message translates to:
-  /// **'When a budget is close or over'**
-  String get notifyBudgetsSub;
-
-  /// No description provided for @notifySplits.
-  ///
-  /// In en, this message translates to:
-  /// **'Splits'**
-  String get notifySplits;
-
-  /// No description provided for @notifySplitsSub.
-  ///
-  /// In en, this message translates to:
-  /// **'Requests, reminders and settle-ups'**
-  String get notifySplitsSub;
-
-  /// No description provided for @notifySecurity.
-  ///
-  /// In en, this message translates to:
-  /// **'Security'**
-  String get notifySecurity;
-
-  /// No description provided for @notifySecuritySub.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign-ins and changes to your account'**
-  String get notifySecuritySub;
 
   /// No description provided for @importSectionIntro.
   ///
@@ -3202,6 +3166,30 @@ abstract class AppLocalizations {
   /// **'See a year of spending and your cash flow month by month.'**
   String get trendsLockedBenefit;
 
+  /// Locked card title on the Year view and Profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Your year is on Premium'**
+  String get yearLockedTitle;
+
+  /// Locked card benefit on the Year view and Profile.
+  ///
+  /// In en, this message translates to:
+  /// **'See every day of the year under or over budget.'**
+  String get yearLockedBenefit;
+
+  /// Locked card title on Export data.
+  ///
+  /// In en, this message translates to:
+  /// **'Export is on Premium'**
+  String get exportLockedTitle;
+
+  /// Locked card benefit on Export data.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your whole ledger as a CSV file for a spreadsheet.'**
+  String get exportLockedBenefit;
+
   /// Caption in the middle of the Trends rings.
   ///
   /// In en, this message translates to:
@@ -3429,12 +3417,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 person} other{{count} people}}'**
   String splitsMembersCount(int count);
-
-  /// Splits: Settled
-  ///
-  /// In en, this message translates to:
-  /// **'Settled'**
-  String get splitsSettled;
 
   /// Splits: Owes you
   ///
@@ -6619,11 +6601,17 @@ abstract class AppLocalizations {
   /// **'Reads'**
   String get notifAccessReadsHead;
 
+  /// Which apps' notifications are read, as in NotificationAllowlist.kt; used in the onboarding disclosure and in Settings so both say the same.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI, payment and bank apps, such as Google Pay, PhonePe and Paytm'**
+  String get notifAccessApps;
+
   /// Notification-access disclosure: what is read.
   ///
   /// In en, this message translates to:
-  /// **'Fincy reads notifications from payment and bank apps, such as Google Pay, PhonePe and Paytm, to catch payments with no SMS.'**
-  String get notifAccessReads;
+  /// **'Fincy reads notifications from {apps}, to catch payments with no SMS.'**
+  String notifAccessReads(String apps);
 
   /// Notification-access disclosure: heading of what is not read.
   ///
@@ -6694,8 +6682,8 @@ abstract class AppLocalizations {
   /// Settings screen: what notification access does.
   ///
   /// In en, this message translates to:
-  /// **'Fincy can read notifications from payment and bank apps on this phone, such as Google Pay, PhonePe and your bank, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.'**
-  String get settingsPaymentNotificationsIntro;
+  /// **'Fincy can read notifications from {apps} on this phone, to add payments that have no SMS. It ignores every other app, chats and OTPs, and the text never leaves your phone.'**
+  String settingsPaymentNotificationsIntro(String apps);
 
   /// Settings screen: status row when access is on.
   ///
@@ -6780,6 +6768,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Email'**
   String get settingsEmail;
+
+  /// Settings Email row: a Gmail account is linked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked'**
+  String get settingsEmailLinked;
+
+  /// Settings Email row: no Gmail account is linked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not linked'**
+  String get settingsEmailNotLinked;
+
+  /// Settings Email page while the link state is being read.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your Gmail link'**
+  String get emailLoading;
 
   /// Settings: the linked Gmail address.
   ///

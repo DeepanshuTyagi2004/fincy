@@ -1,3 +1,6 @@
+import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/features/premium/paywall_page.dart';
+import 'package:fincy/widgets/locked_card.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +10,10 @@ import '../../support/entries.dart';
 import '../../support/fake_api.dart';
 import '../../support/profile_harness.dart';
 import '../../support/shell_harness.dart';
+
+final _premium = entitlementProvider.overrideWithValue(
+  const Entitlement(premium: true),
+);
 
 void main() {
   group('rules', () {
@@ -71,10 +78,32 @@ void main() {
   });
 
   group('year', () {
+    for (final plan in [Entitlement.free, Entitlement.unconfirmedFree]) {
+      shellTest('is locked on ${plan.unconfirmed ? 'unconfirmed' : 'Free'}', (
+        tester,
+      ) async {
+        final rig = ProfileRig(FakeApi());
+        final engine = await openEngine(tester);
+        await tester.runAsync(() => engine.setBudget(monthlyPaise: 31000));
+        await rig.pump(
+          tester,
+          engine,
+          location: '/year',
+          overrides: [entitlementProvider.overrideWithValue(plan)],
+        );
+        expect(find.byType(LockedCard), findsOneWidget);
+        expect(find.text('Your year is on Premium'), findsOneWidget);
+        expect(find.text('Best month'), findsNothing);
+        await tester.tap(find.text('Unlock with Premium'));
+        await tester.pumpAndSettle();
+        expect(find.byType(PaywallPage), findsOneWidget);
+      });
+    }
+
     shellTest('without an overall budget it asks for one', (tester) async {
       final rig = ProfileRig(FakeApi());
       final engine = await openEngine(tester);
-      await rig.pump(tester, engine, location: '/year');
+      await rig.pump(tester, engine, location: '/year', overrides: [_premium]);
       expect(find.text('Set a budget first'), findsOneWidget);
       await tester.tap(find.text('Open Budgets'));
       await tester.pumpAndSettle();
@@ -93,6 +122,7 @@ void main() {
         engine,
         location: '/year',
         overrides: [
+          _premium,
           ledgerOf([
             entry(id: 1, paise: 500, at: DateTime.utc(2026, 12, 2, 6)),
             entry(id: 2, paise: 5000, at: DateTime.utc(2026, 12, 3, 6)),
@@ -118,6 +148,7 @@ void main() {
         textScale: 2,
         dark: false,
         overrides: [
+          _premium,
           ledgerOf([entry(id: 1, at: DateTime.utc(2026, 12, 2))]),
         ],
       );

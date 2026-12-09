@@ -14,6 +14,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/states.dart';
 import 'profile_frame.dart';
 
 /// The sender addresses the user added, as they change.
@@ -89,6 +90,12 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
     final colors = context.fincyColors;
     final state = ref.watch(gmailStateProvider);
     final muted = text.bodyMedium!.copyWith(color: colors.text2);
+    if (state is GmailLoading) {
+      return ProfileFrame.state(
+        title: l10n.settingsEmail,
+        state: LoadingState(message: l10n.emailLoading),
+      );
+    }
     if (state is! GmailAccount) {
       return ProfileFrame(
         title: l10n.settingsEmail,

@@ -1,5 +1,6 @@
 // Pins the fixes from the dark real-device tour (2026-12-07) of the profile
 // and settings screens.
+import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/theme/tokens.dart';
@@ -43,7 +44,10 @@ Future<ProfileRig> _open(
     engine,
     location: location,
     size: _size,
-    overrides: overrides,
+    overrides: [
+      entitlementProvider.overrideWithValue(const Entitlement(premium: true)),
+      ...overrides,
+    ],
   );
   return rig;
 }
@@ -78,11 +82,12 @@ void main() {
       expect(find.text('+91 98765 43210'), findsOneWidget);
 
       final right = _size.width - Space.screen - Space.s8;
-      await see(tester, find.byType(YearStrip));
+      await see(tester, find.text('Spend vs budget'));
       expect(
         tester.getRect(find.text('Spend vs budget')).right,
         moreOrLessEquals(right, epsilon: 1),
       );
+      await see(tester, find.byType(YearStrip));
       final strip = tester.getRect(find.byType(YearStrip));
       final dots = tester.getRect(find.byType(DotMatrix));
       expect(dots.width, greaterThan(strip.width * 0.8));

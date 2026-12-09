@@ -4,6 +4,7 @@ import 'package:fincy/features/onboarding/notif_access_page.dart';
 import 'package:fincy/features/onboarding/notifications_page.dart';
 import 'package:fincy/features/onboarding/sms_disclosure_page.dart';
 import 'package:fincy/features/banks/supported_banks_page.dart';
+import 'package:fincy/l10n/gen/app_localizations_en.dart';
 import 'package:fincy/platform/contract.g.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:flutter/material.dart';
@@ -32,6 +33,17 @@ void main() {
     expect(find.byType(NotifAccessPage), findsOneWidget);
     expect(
       find.textContaining('Android opens a settings screen'),
+      findsOneWidget,
+    );
+  });
+
+  shellTest('the disclosure names the same apps as Settings', (tester) async {
+    await pumpFlow(
+      tester,
+      initial: const Onboarding(OnboardingStep.notifAccess),
+    );
+    expect(
+      find.textContaining(AppLocalizationsEn().notifAccessApps),
       findsOneWidget,
     );
   });
