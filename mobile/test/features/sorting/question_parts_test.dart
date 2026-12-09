@@ -1,0 +1,118 @@
+import 'package:fincy/features/sorting/question_parts.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/pump_fincy.dart';
+import '../../support/questions.dart';
+
+void main() {
+  group('GuessBlock', () {
+    testWidgets('shows the tag with the reason and the question', (t) async {
+      await pumpFincy(t, Scaffold(body: GuessBlock(question: question())));
+      expect(find.text("FINCY'S GUESS · NAME HAS “CAFE”"), findsOneWidget);
+      expect(find.text('Food?'), findsOneWidget);
+    });
+
+    testWidgets('no guess says so', (t) async {
+      await pumpFincy(
+        t,
+        Scaffold(body: GuessBlock(question: question(guess: null))),
+      );
+      expect(find.text('NO GUESS YET'), findsOneWidget);
+      expect(find.text('What was it?'), findsOneWidget);
+    });
+
+    testWidgets('large uses the Full view circle', (t) async {
+      await pumpFincy(
+        t,
+        Scaffold(body: GuessBlock(question: question(), large: true)),
+      );
+      final circle = t.getSize(
+        find.ancestor(of: find.byType(Icon), matching: find.byType(Container)),
+      );
+      expect(circle.width, 46);
+    });
+  });
+
+  group('AnswerPills', () {
+    testWidgets('Change and Yes call back; 36 dp visual in a 48 dp target', (
+      t,
+    ) async {
+      var changed = 0, yes = 0;
+      await pumpFincy(
+        t,
+        Scaffold(
+          body: AnswerPills(
+            hasGuess: true,
+            onChange: () => changed++,
+            onYes: () => yes++,
+          ),
+        ),
+      );
+      expect(t.getSize(find.byKey(const ValueKey('pill-yes'))).height, 48);
+      expect(
+        t
+            .getSize(
+              find
+                  .descendant(
+                    of: find.byKey(const ValueKey('pill-yes')),
+                    matching: find.byType(DecoratedBox),
+                  )
+                  .first,
+            )
+            .height,
+        36,
+      );
+      await t.tap(find.text('Change'));
+      await t.tap(find.text('Yes'));
+      expect([changed, yes], [1, 1]);
+    });
+
+    testWidgets('no guess: one Pick a category pill calls onChange', (t) async {
+      var changed = 0;
+      await pumpFincy(
+        t,
+        Scaffold(
+          body: AnswerPills(
+            hasGuess: false,
+            onChange: () => changed++,
+            onYes: () => fail('no yes'),
+          ),
+        ),
+      );
+      expect(find.text('Yes'), findsNothing);
+      await t.tap(find.text('Pick a category'));
+      expect(changed, 1);
+    });
+
+    testWidgets('large: two equal 48 dp pills', (t) async {
+      await pumpFincy(
+        t,
+        Scaffold(
+          body: AnswerPills(
+            hasGuess: true,
+            onChange: () {},
+            onYes: () {},
+            large: true,
+          ),
+        ),
+      );
+      final a = t.getSize(find.byKey(const ValueKey('pill-change')));
+      final b = t.getSize(find.byKey(const ValueKey('pill-yes')));
+      expect(a, b);
+      expect(a.height, 48);
+    });
+
+    testWidgets('fits 320 dp at 200% text', (t) async {
+      await pumpFincy(
+        t,
+        Scaffold(
+          body: AnswerPills(hasGuess: true, onChange: () {}, onYes: () {}),
+        ),
+        size: smallPhone,
+        textScale: 2,
+      );
+      expect(t.takeException(), isNull);
+    });
+  });
+}
