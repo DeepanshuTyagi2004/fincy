@@ -34,6 +34,16 @@ Object? _extractReplyValueOrThrow(
   return replyList.firstOrNull;
 }
 
+
+List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty = false}) {
+  if (empty) {
+    return <Object?>[];
+  }
+  if (error == null) {
+    return <Object?>[result];
+  }
+  return <Object?>[error.code, error.message, error.details];
+}
 bool _deepEquals(Object? a, Object? b) {
   if (identical(a, b)) {
     return true;
@@ -475,6 +485,57 @@ class NotificationMsg {
   }
 }
 
+/// The newest inbox row (#134): id and received time only, no text.
+class InboxTopMsg {
+  InboxTopMsg({
+    required this.id,
+    required this.receivedAtMillis,
+  });
+
+  int id;
+
+  int receivedAtMillis;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      id,
+      receivedAtMillis,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static InboxTopMsg decode(Object result) {
+    result as List<Object?>;
+    return InboxTopMsg(
+      id: result[0]! as int,
+      receivedAtMillis: result[1]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! InboxTopMsg || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) && _deepEquals(receivedAtMillis, other.receivedAtMillis);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'InboxTopMsg(id: $id, receivedAtMillis: $receivedAtMillis)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -507,6 +568,9 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is NotificationMsg) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
+    }    else if (value is InboxTopMsg) {
+      buffer.putUint8(137);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -533,6 +597,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return UpiAppMsg.decode(readValue(buffer)!);
       case 136:
         return NotificationMsg.decode(readValue(buffer)!);
+      case 137:
+        return InboxTopMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -683,6 +749,27 @@ class FincyHostApi {
     )
     ;
     return pigeonVar_replyValue! as InboxPageMsg;
+  }
+
+  /// Android: the newest inbox row (highest `_id`) with its date, or null for
+  /// an empty inbox. Reads no message text. iOS: null.
+  Future<InboxTopMsg?> inboxTop() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.inboxTop$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as InboxTopMsg?;
   }
 
   /// Android: the inbox message with `_id` [inboxId], only if its date is
@@ -897,5 +984,59 @@ class FincyHostApi {
         isNullValid: true,
     )
     ;
+  }
+}
+
+/// Signals from the platform to Dart while the app is open (#134). They carry
+/// no message data; Dart reads what changed through [FincyHostApi].
+abstract class FincyEventsApi {
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  /// Android: the SMS inbox changed while the app is in the foreground.
+  void inboxChanged();
+
+  /// Android: a payment-app notification was queued while the app is open.
+  void notificationQueued();
+
+  static void setUp(FincyEventsApi? api, {BinaryMessenger? binaryMessenger, String messageChannelSuffix = '',}) {
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.fincy.FincyEventsApi.inboxChanged$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          try {
+            api.inboxChanged();
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.fincy.FincyEventsApi.notificationQueued$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          try {
+            api.notificationQueued();
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
   }
 }

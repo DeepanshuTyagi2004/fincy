@@ -224,6 +224,15 @@ class FakeHostApi extends FincyHostApi {
     return _page(rows.take(limit).toList());
   }
 
+  @override
+  Future<InboxTopMsg?> inboxTop() async {
+    await hold;
+    _check('top');
+    if (inbox.isEmpty) return null;
+    final top = inbox.reduce((a, b) => a.id >= b.id ? a : b);
+    return InboxTopMsg(id: top.id, receivedAtMillis: top.receivedAtMillis);
+  }
+
   void _check(String call) {
     calls.add(call);
     if (permission != SmsPermissionStateMsg.granted) {

@@ -15,6 +15,9 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 private object PlatformContractPigeonUtils {
 
+  fun createConnectionError(channelName: String): FlutterError {
+    return FlutterError("channel-error",  "Unable to establish connection on channel: '$channelName'.", "")  }
+
   fun wrapResult(result: Any?): List<Any?> {
     return listOf(result)
   }
@@ -535,6 +538,51 @@ data class NotificationMsg (
     return "NotificationMsg(key=$key, packageName=$packageName, title=$title, text=$text, postedAtMillis=$postedAtMillis)"
   }
 }
+
+/**
+ * The newest inbox row (#134): id and received time only, no text.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class InboxTopMsg (
+  val id: Long,
+  val receivedAtMillis: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): InboxTopMsg {
+      val id = pigeonVar_list[0] as Long
+      val receivedAtMillis = pigeonVar_list[1] as Long
+      return InboxTopMsg(id, receivedAtMillis)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      receivedAtMillis,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as InboxTopMsg
+    return PlatformContractPigeonUtils.deepEquals(this.id, other.id) && PlatformContractPigeonUtils.deepEquals(this.receivedAtMillis, other.receivedAtMillis)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.id)
+    result = 31 * result + PlatformContractPigeonUtils.deepHash(this.receivedAtMillis)
+    return result
+  }
+  override fun toString(): String {
+    return "InboxTopMsg(id=$id, receivedAtMillis=$receivedAtMillis)"
+  }
+}
 private open class PlatformContractPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -578,6 +626,11 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
           NotificationMsg.fromList(it)
         }
       }
+      137.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          InboxTopMsg.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -615,6 +668,10 @@ private open class PlatformContractPigeonCodec : StandardMessageCodec() {
         stream.write(136)
         writeValue(stream, value.toList())
       }
+      is InboxTopMsg -> {
+        stream.write(137)
+        writeValue(stream, value.toList())
+      }
       else -> super.writeValue(stream, value)
     }
   }
@@ -635,6 +692,11 @@ interface FincyHostApi {
   fun excludeFromBackup(path: String)
   fun inboxPageBefore(beforeId: Long?, limit: Long): InboxPageMsg
   fun inboxPageAfter(afterId: Long, limit: Long): InboxPageMsg
+  /**
+   * Android: the newest inbox row (highest `_id`) with its date, or null for
+   * an empty inbox. Reads no message text. iOS: null.
+   */
+  fun inboxTop(): InboxTopMsg?
   /**
    * Android: the inbox message with `_id` [inboxId], only if its date is
    * within 1 s of [receivedAtMillis] (Android reuses ids, #59). Display only.
@@ -823,6 +885,21 @@ interface FincyHostApi {
         }
       }
       run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.inboxTop$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.inboxTop())
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.readSmsBody$separatedMessageChannelSuffix", codec, taskQueue)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
@@ -990,6 +1067,56 @@ interface FincyHostApi {
           channel.setMessageHandler(null)
         }
       }
+    }
+  }
+}
+/**
+ * Signals from the platform to Dart while the app is open (#134). They carry
+ * no message data; Dart reads what changed through [FincyHostApi].
+ *
+ * Generated class from Pigeon that represents Flutter messages that can be called from Kotlin.
+ */
+class FincyEventsApi(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
+  companion object {
+    /** The codec used by FincyEventsApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      PlatformContractPigeonCodec()
+    }
+  }
+  /** Android: the SMS inbox changed while the app is in the foreground. */
+  fun inboxChanged(callback: (Result<Unit>) -> Unit)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    val channelName = "dev.flutter.pigeon.fincy.FincyEventsApi.inboxChanged$separatedMessageChannelSuffix"
+    val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+    channel.send(null) {
+      if (it is List<*>) {
+        if (it.size > 1) {
+          callback(Result.failure(FlutterError(it[0] as String, it[1] as String, it[2] as String?)))
+        } else {
+          callback(Result.success(Unit))
+        }
+      } else {
+        callback(Result.failure(PlatformContractPigeonUtils.createConnectionError(channelName)))
+      } 
+    }
+  }
+  /** Android: a payment-app notification was queued while the app is open. */
+  fun notificationQueued(callback: (Result<Unit>) -> Unit)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    val channelName = "dev.flutter.pigeon.fincy.FincyEventsApi.notificationQueued$separatedMessageChannelSuffix"
+    val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+    channel.send(null) {
+      if (it is List<*>) {
+        if (it.size > 1) {
+          callback(Result.failure(FlutterError(it[0] as String, it[1] as String, it[2] as String?)))
+        } else {
+          callback(Result.success(Unit))
+        }
+      } else {
+        callback(Result.failure(PlatformContractPigeonUtils.createConnectionError(channelName)))
+      } 
     }
   }
 }

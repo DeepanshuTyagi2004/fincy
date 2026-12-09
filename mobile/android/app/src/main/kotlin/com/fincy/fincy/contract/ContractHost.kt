@@ -82,6 +82,9 @@ class ContractHost(
     override fun inboxPageAfter(afterId: Long, limit: Long): InboxPageMsg =
         read { reader.pageAfter(afterId, InboxReader.clampLimit(limit)) }
 
+    // Placeholder until the native task of plan 2026-12-09 lands.
+    override fun inboxTop(): InboxTopMsg? = null
+
     override fun readSmsBody(inboxId: Long, receivedAtMillis: Long): SmsBodyMsg {
         val sms = try {
             reader.original(inboxId, receivedAtMillis)
