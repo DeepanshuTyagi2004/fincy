@@ -676,7 +676,9 @@ final class FincyEngine {
   /// run no longer holds the ledger unsettled, even when the classify fails.
   Future<void> endExternalRun() async {
     try {
-      await classifyIfDirty();
+      // The full classify, not the fast tier: the run's rows must carry
+      // patterns and groups before the ledger reads settled (#131, #134).
+      await (_dirty ? reclassify() : classifyIfDirty());
     } on Object {
       // The rows stay unclassified: the next read or write classifies them.
       _classifiedChecked = false;
@@ -1494,6 +1496,8 @@ final class FincyEngine {
     return _classifyFast();
   }
 
+  bool _closed = false;
+
   /// Runs the full classify that is waiting for its delay now, and waits for
   /// every classify going.
   Future<void> flushClassify() {
@@ -1545,6 +1549,8 @@ final class FincyEngine {
       ),
     ).then((done) {
       if (!done) return reclassify();
+      // Closed while the fast tier ran: arm no timer on a closed database.
+      if (_closed) return null;
       _fullTimer?.cancel();
       _fullTimer = Timer(_fullClassifyDelay, () {
         _fullTimer = null;
@@ -1582,6 +1588,7 @@ final class FincyEngine {
   });
 
   Future<void> close() async {
+    _closed = true;
     _fullTimer?.cancel();
     _fullTimer = null;
     await _runChanges.close();
