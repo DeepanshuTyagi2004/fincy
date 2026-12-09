@@ -186,7 +186,7 @@ void main() {
     await tester.pumpAndSettle();
     await _after(
       tester,
-      () => tester.tap(find.byKey(const ValueKey('full-cat-groceries'))),
+      () => tester.tap(find.byKey(const ValueKey('cat-groceries'))),
     );
     expect(_text('This Payee1 payment is Groceries.'), findsOneWidget);
     expect(find.byKey(const ValueKey('card-payee2')), findsOneWidget);
@@ -200,13 +200,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('pill-change')));
     await tester.pumpAndSettle();
     await _swipe(tester, 700);
-    expect(find.byKey(const ValueKey('full-search')), findsOneWidget);
+    expect(find.byKey(const ValueKey('cat-search')), findsOneWidget);
     expect(_text('2 left'), findsOneWidget);
     await _swipe(tester, -700);
     expect(_text('2 left'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('full-back-button')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('full-search')), findsNothing);
+    expect(find.byKey(const ValueKey('cat-search')), findsNothing);
   });
 
   shellTest('a card with no guess does not swipe right', (tester) async {
@@ -217,7 +217,7 @@ void main() {
     // Picking from the back answers it.
     await tester.tap(find.byKey(const ValueKey('pill-change')));
     await tester.pumpAndSettle();
-    final row = find.byKey(const ValueKey('full-cat-shopping'));
+    final row = find.byKey(const ValueKey('cat-shopping'));
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
     await _after(tester, () => tester.tap(row));
@@ -278,9 +278,9 @@ void main() {
     await _open(tester, _feed([_q(1), _q(2)]));
     await tester.tap(find.byKey(const ValueKey('pill-change')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('full-search')), 'gym');
+    await tester.enterText(find.byKey(const ValueKey('cat-search')), 'gym');
     await tester.pumpAndSettle();
-    final create = find.byKey(const ValueKey('full-cat-create'));
+    final create = find.byKey(const ValueKey('cat-create'));
     await tester.ensureVisible(create);
     await tester.pumpAndSettle();
     await tester.tap(create);
@@ -311,7 +311,7 @@ void main() {
     await _open(tester, _feed([_q(1)]));
     await tester.tap(find.byKey(const ValueKey('pill-change')));
     await tester.pumpAndSettle();
-    final add = find.byKey(const ValueKey('full-cat-new'));
+    final add = find.byKey(const ValueKey('cat-new'));
     await tester.ensureVisible(add);
     await tester.pumpAndSettle();
     await tester.tap(add);
@@ -319,7 +319,7 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(_text('1 left'), findsOneWidget);
-    expect(find.byKey(const ValueKey('full-search')), findsOneWidget);
+    expect(find.byKey(const ValueKey('cat-search')), findsOneWidget);
   });
 
   shellTest('done state: All caught up and Back to Home goes Home', (

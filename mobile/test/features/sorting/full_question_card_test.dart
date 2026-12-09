@@ -93,7 +93,7 @@ void main() {
       await t.tap(find.text('Pick a category'));
       await t.pumpAndSettle();
       expect(flips, [true]);
-      expect(find.byKey(const ValueKey('full-search')), findsOneWidget);
+      expect(find.byKey(const ValueKey('cat-search')), findsOneWidget);
     });
   });
 
@@ -107,11 +107,11 @@ void main() {
       expect(find.text('Search or create a category'), findsOneWidget);
       expect(find.text('Always for Swiggy'), findsOneWidget);
       expect(find.text('Just this payment'), findsOneWidget);
-      expect(find.byKey(const ValueKey('full-cat-food')), findsOneWidget);
-      expect(find.byKey(const ValueKey('full-cat-new')), findsOneWidget);
+      expect(find.byKey(const ValueKey('cat-food')), findsOneWidget);
+      expect(find.byKey(const ValueKey('cat-new')), findsOneWidget);
       expect(
         find.descendant(
-          of: find.byKey(const ValueKey('full-cat-food')),
+          of: find.byKey(const ValueKey('cat-food')),
           matching: find.text("Fincy's guess"),
         ),
         findsOneWidget,
@@ -119,7 +119,7 @@ void main() {
       await t.tap(find.byKey(const ValueKey('full-back-button')));
       await t.pumpAndSettle();
       expect(flips, [true, false]);
-      expect(find.byKey(const ValueKey('full-search')), findsNothing);
+      expect(find.byKey(const ValueKey('cat-search')), findsNothing);
     });
 
     testWidgets('a row answers with the scope; the scope switch reports', (
@@ -141,7 +141,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      await t.tap(find.byKey(const ValueKey('full-cat-groceries')));
+      await t.tap(find.byKey(const ValueKey('cat-groceries')));
       expect(answers, [('groceries', false)]);
     });
 
@@ -156,21 +156,21 @@ void main() {
         find.text('This payment has no payee, so only this payment changes.'),
         findsOneWidget,
       );
-      await t.tap(find.byKey(const ValueKey('full-cat-food')));
+      await t.tap(find.byKey(const ValueKey('cat-food')));
       expect(answers, [('food', false)]);
     });
 
     testWidgets('search filters and offers Create', (t) async {
       await _mount(t, question(), flipped: true);
-      await t.enterText(find.byKey(const ValueKey('full-search')), 'groc');
+      await t.enterText(find.byKey(const ValueKey('cat-search')), 'groc');
       await t.pumpAndSettle();
-      expect(find.byKey(const ValueKey('full-cat-groceries')), findsOneWidget);
-      expect(find.byKey(const ValueKey('full-cat-food')), findsNothing);
-      expect(find.byKey(const ValueKey('full-cat-new')), findsNothing);
+      expect(find.byKey(const ValueKey('cat-groceries')), findsOneWidget);
+      expect(find.byKey(const ValueKey('cat-food')), findsNothing);
+      expect(find.byKey(const ValueKey('cat-new')), findsNothing);
       expect(find.text('Create “groc”'), findsOneWidget);
-      await t.enterText(find.byKey(const ValueKey('full-search')), 'FOOD');
+      await t.enterText(find.byKey(const ValueKey('cat-search')), 'FOOD');
       await t.pumpAndSettle();
-      expect(find.byKey(const ValueKey('full-cat-create')), findsNothing);
+      expect(find.byKey(const ValueKey('cat-create')), findsNothing);
     });
   });
 
