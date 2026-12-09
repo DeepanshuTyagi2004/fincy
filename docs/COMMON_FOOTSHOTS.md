@@ -244,3 +244,9 @@ The transaction Source row showed "Bank SMS, read on this phone" for every non-m
 - **Cause:** `GmailSync._read` called `beginExternalRun()` for the 12-month backfill, which made `isSettled` false for the whole run even when it wrote nothing. On the phone the backfill never finished (`GmailQuotaStop` after the backoff, or one `GmailOffline` from a single message fetch), so `lastSync` was never saved and every open began the backfill again. Mail that parses to no payment is not stored, so each retry fetched the same ~180 messages.
 - **Fix:** an external run holds the ledger only from its first written row (`FincyEngine._holdExternal`), as history runs do since #125. The backfill itself now finishes (#132): at most 8 requests in flight, retries on dropped connections and rate limits (1, 2, 4, 8 s), and non-payment mail ids kept in `seen_emails` so a retry skips them. When a run "holds the ledger", check that it holds it only while it changes rows, and check what happens when the run fails every time.
 
+
+## Question key: `payeeKeyOf`, never `spendGroupKey` (2026-12-10)
+
+A Just paid question groups payments by payee, and its "Always" answer is a rule. A rule matches the normalised UPI ID first, then the normalised payee name. `spendGroupKey` (Top spends) prefers the merchant and the name and does not collapse spaces, so a question keyed with it can name a group the rule does not match, and answering would not clear the card.
+
+**Fix:** key the question with `payeeKeyOf`, from the stored row's own payee fields (what `RuleResolver` sees), never from a scan-supplied payee. A payment with no payee gets `txn:<id>` and no `rulePattern`; it can only be answered "Just this payment". The display label may still use the scan payee.

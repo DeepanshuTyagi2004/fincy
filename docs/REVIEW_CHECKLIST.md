@@ -93,7 +93,7 @@ Scan to pay is switched off (#92, #94). Check the items below only if you turn i
 - [ ] Each table keeps one writer (ARCHITECTURE §9). The UI mutates only through `engine.apply`.
 - [ ] No unnecessary abstraction, and no premature microservices or layers.
 - [ ] Merchant and category logic lives in one place, not duplicated across files.
-- [ ] DB schema changes include a Drift or backend migration, a new schema dump and migration test (`drift_dev make-migrations`), and regenerated `database.steps.dart`.
+- [ ] DB schema changes include a Drift or backend migration, a schema dump and migration test (`drift_dev make-migrations`); `database.steps.dart` is not kept.
 - [ ] Names, types and API contracts are explicit, with no `dynamic` where a type is known.
 
 ## UI
@@ -110,6 +110,14 @@ Check this in every final review, not only for the screens a change touches.
 - [ ] Totals agree. Spend, income and counts for the same period match across Home, the calendar, Insights, the category and merchant views, and exports. Linked, clubbed, transfer and excluded rows are treated the same way everywhere.
 - [ ] A tap opens what it shows. A row or tile that names a filter ("Blinkit · 2 payments", a category, a day) opens a list with exactly that filter and count.
 - [ ] One colour, one meaning. Words, badges and colours keep the same meaning on every screen. A count badge is never a bare number on one screen and a dot on another.
+
+## Category questions (Just paid cards, #135-#141)
+- [ ] A question is keyed with `payeeKeyOf` from the stored row's payee, never `spendGroupKey`; no payee means `txn:<id>` and "Just this payment" only.
+- [ ] A guess never sets a category or changes a total; only the user's answer does. Credits, transfers, card bills, `needsReview`, excluded rows, clubbed members and anything with a category source are never asked about.
+- [ ] Every answer shows the Fincy snackbar with Undo, and Undo restores the earlier state (`removeRule` or `clearCategory`).
+- [ ] The scope (Always or Just this payment) lives outside `QuestionCard`; a swipe, Yes and the sheet all use the same scope.
+- [ ] Home and Full view read the same list; Full view works on a snapshot.
+- [ ] No `SnackBar(` outside `fincy_snack.dart`.
 
 ## Tests
 - [ ] Tests are feature-level unit or integration tests, not bloated, and need no emulator or device (`CODING_RULES.md` §4). Coverage stays at 100%.

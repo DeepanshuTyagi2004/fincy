@@ -109,6 +109,15 @@ Scan to pay is switched off (#92, #94). Run these only if you turn it on again. 
 - [ ] **Gallery:** the Android photo picker flag is set, and the cached copy (and its folder when empty) is deleted after the read, on success and on failure.
 - [ ] **Permission states:** camera granted, denied, permanently denied and no camera hardware each show the right screen; the gallery route works without any permission.
 
+## Category questions (unit and widget tests)
+- [ ] **Which payments:** only effective spend with no category source, not excluded, not in a clubbed group; credits, transfers, card bills, `needsReview` and sorted payments never appear; old (history) payments do.
+- [ ] **Grouping and key:** one question per payee (UPI ID first, then name, normalised like a rule); the key comes from the stored row's payee; no payee gives `txn:<id>`, a null `rulePattern` and an answer of "Just this payment" only.
+- [ ] **Guess:** shop words, a person name and a 10-digit UPI ID give the right guess and `GuessReason`; no match gives `none`; the four `likely` chips have no repeats.
+- [ ] **Order and snooze:** last-7-days band, then biggest total, then snoozed; a newer uncategorised payment ends a snooze; `wipe()` clears `question_snoozes`; v10 to v11 migration.
+- [ ] **Answering:** Always writes a rule and clears every payment of the payee; Just this payment clears one; Undo restores both (`removeRule`, `clearCategory`); a created category is kept.
+- [ ] **Cards:** Yes, Change flip, search, Create replaces New category while typing, More sheet, swipe right and left, no-guess spring-back, reduced motion, Full view snapshot, progress and the done state.
+- [ ] **Snackbar:** action, duration, hide before action; a test fails on `SnackBar(` outside `fincy_snack.dart`.
+
 ## UI (widget tests)
 - [ ] Each screen and shared component: safe-area padding, text scale 2.0, 320 × 568 dp, dark theme, keyboard open, every data state, long text and a very large amount — no overflow (`UI_RULES.md` §6).
 - [ ] Token test (`test/app/no_raw_style_test.dart`): no raw colours, font sizes, durations or numbers other than 0, 1 and infinity outside `lib/app/theme/`.
