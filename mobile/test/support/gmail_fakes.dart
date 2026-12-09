@@ -150,6 +150,7 @@ class FakeGmailAuthorizer implements GmailAuthorizer {
   Object? linkError;
   Object? tokenError;
   Object? revokeError;
+  Object? invalidateError;
 
   /// When set, [revoke] waits on it (never completes if nothing completes it).
   Completer<bool>? revokeHold;
@@ -180,7 +181,10 @@ class FakeGmailAuthorizer implements GmailAuthorizer {
   }
 
   @override
-  Future<void> invalidate(String token) async => invalidated.add(token);
+  Future<void> invalidate(String token) async {
+    if (invalidateError != null) throw invalidateError!;
+    invalidated.add(token);
+  }
 
   @override
   Future<bool> revoke(String email) async {

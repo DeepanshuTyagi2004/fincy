@@ -398,11 +398,14 @@ void main() {
       },
     );
 
-    test('no token: Reconnect, and the next poll calls nothing', () async {
+    test('one missing token is a blip; two in a row show Reconnect', () async {
       await linked();
       auth.token = null;
       await sync().poll();
       expect(gmail.requests, isEmpty);
+      expect(state(), isA<Linked>());
+      await sync().poll();
+      expect(auth.tokenRequests, 2, reason: 'the next tick asks again');
       expect(
         state(),
         isA<NeedsReconnect>()
@@ -410,13 +413,25 @@ void main() {
             .having((s) => s.lastSync, 'lastSync', DateTime.utc(2026, 12, 8)),
       );
       await sync().poll();
-      expect(auth.tokenRequests, 1);
+      expect(auth.tokenRequests, 2, reason: 'polling stopped');
       expect(gmail.requests, isEmpty);
+    });
+
+    test('a token in between resets the missing-token count', () async {
+      await linked(id: 'h1');
+      auth.token = null;
+      await sync().poll();
+      auth.token = 'tok';
+      await sync().poll();
+      auth.token = null;
+      await sync().poll();
+      expect(state(), isA<Linked>());
     });
 
     test('no token after an unlink changes nothing', () async {
       await linked();
       auth.token = null;
+      await sync().poll();
       final poll = sync().poll();
       await sync().cancel();
       await poll;
@@ -440,20 +455,35 @@ void main() {
       expect(state(), isA<Linked>());
     });
 
-    test('another mailbox never runs a catch-up', () async {
+    test('another mailbox: Reconnect, nothing is read', () async {
       await linked();
       gmail.profile = 'other@example.com';
       await sync().poll();
       expect(gmail.lists, isEmpty);
       expect(await store().historyId(), isNull);
-      expect(state(), isA<Linked>());
+      expect(state(), isA<NeedsReconnect>());
+      await sync().poll();
+      expect(gmail.profiles, hasLength(1), reason: 'polling stopped');
     });
 
-    test('a profile without an address never runs a catch-up', () async {
+    test('a profile without an address: Reconnect too', () async {
       await linked();
       gmail.profile = null;
       await sync().poll();
       expect(gmail.lists, isEmpty);
+      expect(state(), isA<NeedsReconnect>());
+    });
+
+    test('another mailbox after an unlink changes nothing', () async {
+      await linked();
+      gmail.profile = 'other@example.com';
+      gmail.hold = (u) => u.pathSegments.last == 'profile'
+          ? Future.delayed(Duration.zero)
+          : Future.value();
+      final poll = sync().poll();
+      await sync().cancel();
+      await poll;
+      expect(state(), isA<Linked>());
     });
 
     for (final (name, make) in <(String, GmailState Function())>[

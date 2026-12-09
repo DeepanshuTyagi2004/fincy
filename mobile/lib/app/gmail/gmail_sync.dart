@@ -85,6 +85,10 @@ class GmailSync {
   /// No poll starts before this time (after a quota stop).
   DateTime? _pausedUntil;
 
+  /// Polls in a row that found no token; the second shows Reconnect, so one
+  /// transient Google failure does not.
+  int _noToken = 0;
+
   /// Whether the run just ended finished its read and saved its sync time.
   bool _completed = false;
 
@@ -133,24 +137,30 @@ class GmailSync {
       if (generation != _generation) return;
       if (token == null) {
         // As catchUp(): Google no longer gives a token, so the user must
-        // reconnect. Polling stops until then.
-        final last = await store.lastSync();
-        if (generation == _generation) {
-          _ref
-              .read(gmailStateProvider.notifier)
-              .set(NeedsReconnect(email, last));
-        }
+        // reconnect. Only the second poll in a row says so: a null can be a
+        // transient Google failure, and polls come often.
+        if (++_noToken >= 2) await _reconnect(email, generation);
         return;
       }
+      _noToken = 0;
       final profile = await client.profile(token);
       final address = profile.email;
-      if (generation != _generation ||
-          address == null ||
-          address.toLowerCase() != email.toLowerCase()) {
+      if (generation != _generation) return;
+      if (address == null || address.toLowerCase() != email.toLowerCase()) {
+        // The token opens another mailbox: nothing is read, as catchUp().
+        await _reconnect(email, generation);
         return;
       }
       final id = profile.historyId;
-      if (id != null && id == await store.historyId()) return;
+      final stuck = _ref.read(gmailStateProvider);
+      // An unchanged id still runs a catch-up for Offline and Unreachable, so
+      // a failed "Sync now" can recover.
+      if (id != null &&
+          id == await store.historyId() &&
+          stuck is! Offline &&
+          stuck is! Unreachable) {
+        return;
+      }
       if (generation != _generation || !_pollable || _running != null) return;
       _verified = email;
       await catchUp();
@@ -161,10 +171,23 @@ class GmailSync {
       _pausedUntil = _ref.read(clockSourceProvider)().add(gmailPollBackoff);
     } on GmailAuthError {
       // An expired cached token: drop it; the next tick asks again.
-      await auth.invalidate(token!);
+      _verified = null;
+      try {
+        await auth.invalidate(token!);
+      } on Object {
+        // Nothing to drop; a poll never throws.
+      }
     } on Object {
       // Offline or any other failure: the next tick tries again.
     }
+  }
+
+  /// Shows Reconnect unless the link was cancelled meanwhile.
+  Future<void> _reconnect(String email, int generation) async {
+    _noToken = 0;
+    final last = await _ref.read(gmailStoreProvider).lastSync();
+    if (generation != _generation) return;
+    _ref.read(gmailStateProvider.notifier).set(NeedsReconnect(email, last));
   }
 
   /// A new sender needs its own history: forget the last run and read the
@@ -182,6 +205,7 @@ class GmailSync {
     _generation++;
     _rerun = false;
     _verified = null;
+    _noToken = 0;
     final running = _running;
     if (running != null) await running;
   }
@@ -249,6 +273,8 @@ class GmailSync {
       }
       set(NeedsReconnect(email, last));
     } on GmailQuotaStop {
+      // Polls rest too, or the next tick would start the same run again.
+      _pausedUntil = _ref.read(clockSourceProvider)().add(gmailPollBackoff);
       set(Linked(email, last));
     } on GmailConfigError {
       set(Unreachable(email, last));

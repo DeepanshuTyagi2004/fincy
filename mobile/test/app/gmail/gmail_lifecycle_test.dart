@@ -65,7 +65,7 @@ void main() {
     expect(gmail.lists, hasLength(2));
   });
 
-  shellTest('a poll with no Google token shows Reconnect, no screen', (
+  shellTest('one poll without a Google token shows no error and no screen', (
     tester,
   ) async {
     final auth = FakeGmailAuthorizer()..token = null;
@@ -87,7 +87,7 @@ void main() {
     final c = ProviderScope.containerOf(
       tester.element(find.byType(Scaffold).first),
     );
-    expect(c.read(gmailStateProvider), isA<NeedsReconnect>());
+    expect(c.read(gmailStateProvider), isA<Linked>());
   });
 
   shellTest('nothing is read while signed out', (tester) async {
