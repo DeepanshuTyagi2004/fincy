@@ -3,6 +3,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/pipeline/classify_all.dart'
     show decisionLooksRight;
 import 'package:fincy_engine/src/classify/category_questions.dart';
+import 'package:fincy_engine/src/classify/classifier.dart' show payeeKeyOf;
 import 'package:fincy_engine/src/classify/merchants.dart' show categoryKeys;
 import 'package:fincy_engine/src/store/database.dart';
 import 'package:test/test.dart';
@@ -112,8 +113,15 @@ void main() {
       List<LedgerEntry> entries, {
       Map<String, DateTime> snoozes = const {},
       Set<String>? keys,
+      Map<int, String>? payeeKeys,
     }) => buildCategoryQuestions(
       entries: entries,
+      payeeKeys:
+          payeeKeys ??
+          {
+            for (final e in entries)
+              e.id: ?payeeKeyOf(upiId: e.upiId, counterparty: e.counterparty),
+          },
       snoozes: snoozes,
       categoryKeys: keys ?? categoryKeys,
       now: now,
@@ -146,6 +154,15 @@ void main() {
         ),
       ]);
       expect(qs.map((q) => q.key), unorderedEquals(['asha rao', 'anchor']));
+    });
+
+    test('a payment with no payee of its own has no rule key', () {
+      final qs = build([
+        e(1, upi: 'scan@upi', payee: 'Scan Shop'),
+      ], payeeKeys: const {});
+      expect(qs.single.key, 'txn:1');
+      expect(qs.single.rulePattern, isNull);
+      expect(qs.single.shown.upiId, 'scan@upi');
     });
 
     test('groups by payeeKeyOf with counts, totals and newest first', () {
@@ -328,6 +345,31 @@ void main() {
       expect((await questions()).single.count, 2);
       expect({a, b}, q.txnIds.toSet());
     });
+
+    test(
+      'a scan UPI id is shown but the rule key is the row own payee',
+      () async {
+        final id = await addSpend('Scan Shop');
+        await db
+            .into(db.scanIntents)
+            .insert(
+              ScanIntentsCompanion.insert(
+                pa: 'shop@upi',
+                pn: const Value('Scan Shop'),
+                amountPaise: const Value(30000),
+                scannedAt: DateTime.utc(2026, 12, 5, 5, 50),
+              ),
+            );
+        await engine.reclassify();
+        final q = (await questions()).single;
+        expect(q.shown.upiId, 'shop@upi');
+        expect(q.key, 'scan shop');
+        expect(q.rulePattern, 'scan shop');
+        await engine.upsertRule(q.rulePattern!, 'food');
+        expect(await questions(), isEmpty);
+        expect(id, q.txnIds.single);
+      },
+    );
 
     test('a snooze and a custom category show up', () async {
       await addSpend('Kiran Store');

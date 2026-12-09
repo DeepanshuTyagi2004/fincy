@@ -814,6 +814,14 @@ final class FincyEngine {
           final snoozes = await _db.select(_db.questionSnoozes).get();
           return buildCategoryQuestions(
             entries: await _entriesOf(rows),
+            // Rules match the stored row's own payee, not a scan's.
+            payeeKeys: {
+              for (final (txn, _) in rows)
+                txn.id: ?payeeKeyOf(
+                  upiId: txn.upiId,
+                  counterparty: txn.counterparty,
+                ),
+            },
             snoozes: {for (final s in snoozes) s.key: s.snoozedAt},
             categoryKeys: {...categoryKeys, for (final c in custom) c.id},
             now: DateTime.now(),

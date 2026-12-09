@@ -2,7 +2,7 @@ import '../domain/transaction.dart';
 import '../engine.dart' show GroupStatus, LedgerEntry;
 import '../insights/salary.dart' show istDaysFrom;
 import '../rules/rules.dart' show normalizeRulePattern;
-import 'classifier.dart' show CategorySource, GroupRole, payeeKeyOf;
+import 'classifier.dart' show CategorySource, GroupRole;
 import 'guess.dart';
 
 /// A payee the user has not sorted yet: one card on Home.
@@ -70,11 +70,15 @@ int _newestFirst(LedgerEntry a, LedgerEntry b) {
 
 /// One question per payee for every uncategorised spend payment in
 /// [entries], ordered for the stack. Pure: [now] and [snoozes] (question key
-/// to snooze time) are given. [categoryKeys] are the keys that exist now
+/// to snooze time) are given. [payeeKeys] maps a payment id to the payee key
+/// of the stored row itself (`payeeKeyOf` on its own UPI id and name), which
+/// is what rules match on; a payment missing from it has no rule key even if
+/// a scan gave it a payee to show. [categoryKeys] are the keys that exist now
 /// (built-in and live custom ones); nothing else is ever suggested.
 List<CategoryQuestion> buildCategoryQuestions({
   required List<LedgerEntry> entries,
   required Map<String, DateTime> snoozes,
+  required Map<int, String> payeeKeys,
   required Set<String> categoryKeys,
   required DateTime now,
 }) {
@@ -82,7 +86,7 @@ List<CategoryQuestion> buildCategoryQuestions({
   final usage = <String, int>{};
   for (final e in entries) {
     if (_isUncategorised(e)) {
-      final payee = payeeKeyOf(upiId: e.upiId, counterparty: e.counterparty);
+      final payee = payeeKeys[e.id];
       final key = payee == null ? 'txn:${e.id}' : normalizeRulePattern(payee);
       groups.putIfAbsent(key, () => []).add(e);
     } else if (e.ledgerClass == LedgerClass.spend &&
