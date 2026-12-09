@@ -43,4 +43,14 @@ abstract final class SortingTokens {
 
   /// Gap between the Home cards' text lines.
   static const double lineGap = 4;
+
+  /// Home deck: height at normal text (the tall compact back, plus the hint
+  /// line under the card), and the text scale it stops growing at; the card
+  /// scrolls past that.
+  static const double homeDeckHeight = 430;
+  static const double homeDeckMaxScale = 1.3;
+
+  /// Home section: gap under the header, and the icon of "Full view".
+  static const double sectionGap = 4;
+  static const double fullViewIcon = 16;
 }
