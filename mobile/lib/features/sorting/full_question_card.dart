@@ -1,6 +1,7 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 
+import '../../app/theme/sorting_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/flip_card.dart';
@@ -37,39 +38,11 @@ class FullQuestionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final q = question;
-    final guess = q.guess;
     return FlipCard(
       showBack: flipped,
       front: FincyCard(
         padding: const EdgeInsets.all(Space.s16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    PaymentHero(entry: q.shown, showPills: false),
-                    const SizedBox(height: Space.s16),
-                    PaymentDetailRows(entry: q.shown, compact: true),
-                    ViewOriginalSms(entry: q.shown),
-                    const SizedBox(height: Space.s12),
-                    PayeeMonth(entry: q.shown),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: Space.s16),
-            GuessBlock(question: q, large: true),
-            const SizedBox(height: Space.s12),
-            AnswerPills(
-              large: true,
-              hasGuess: guess != null,
-              onChange: () => onFlip(true),
-              onYes: () => onAnswer(guess!, _every),
-            ),
-          ],
-        ),
+        child: _front(context),
       ),
       back: FullCategoryBack(
         question: q,
@@ -79,5 +52,48 @@ class FullQuestionCard extends StatelessWidget {
         onPick: (category) => onAnswer(category, _every),
       ),
     );
+  }
+
+  /// The payment, then the guess and pills pinned under it. With very big
+  /// text the pinned part alone could fill the card, so the whole front
+  /// scrolls instead.
+  Widget _front(BuildContext context) {
+    final q = question;
+    final guess = q.guess;
+    final detail = Column(
+      children: [
+        PaymentHero(entry: q.shown, showPills: false),
+        const SizedBox(height: Space.s16),
+        PaymentDetailRows(entry: q.shown, compact: true),
+        ViewOriginalSms(entry: q.shown),
+        const SizedBox(height: Space.s12),
+        PayeeMonth(entry: q.shown),
+      ],
+    );
+    final pinned = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: Space.s16),
+        GuessBlock(question: q, large: true),
+        const SizedBox(height: Space.s12),
+        AnswerPills(
+          large: true,
+          hasGuess: guess != null,
+          onChange: () => onFlip(true),
+          onYes: () => onAnswer(guess!, _every),
+        ),
+      ],
+    );
+    final big =
+        MediaQuery.textScalerOf(context).scale(1) >= SortingTokens.bigText;
+    return big
+        ? SingleChildScrollView(child: Column(children: [detail, pinned]))
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: SingleChildScrollView(child: detail)),
+              pinned,
+            ],
+          );
   }
 }

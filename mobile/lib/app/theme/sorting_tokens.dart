@@ -43,4 +43,7 @@ abstract final class SortingTokens {
 
   /// Gap between the Home cards' text lines.
   static const double lineGap = 4;
+
+  /// Text scale from which the Full view front scrolls as one piece.
+  static const double bigText = 1.5;
 }
