@@ -9,8 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/pump_fincy.dart';
 
-const _stampRight = ValueKey('swipeDeckStampRight');
-const _stampLeft = ValueKey('swipeDeckStampLeft');
+const _previewRight = ValueKey('swipeDeckPreviewRight'); // shown on the left
+const _previewLeft = ValueKey('swipeDeckPreviewLeft'); // shown on the right
+const _glowLeft = ValueKey('swipeDeckGlowLeft');
+const _glowRight = ValueKey('swipeDeckGlowRight');
 const _tilt = ValueKey('swipeDeckTilt');
 
 class _Harness {
@@ -33,6 +35,9 @@ Widget _deck(
   String right = 'Club',
   Widget Function(BuildContext)? onEmpty,
   Widget Function(BuildContext, String)? card,
+  String Function(String)? rightSub,
+  String Function(String)? leftSub,
+  IconData? rightIcon,
 }) {
   return Scaffold(
     body: SwipeDeck<String>(
@@ -49,9 +54,19 @@ Widget _deck(
       blockedHint: blockedHint,
       onEmpty: onEmpty,
       controller: controller,
+      rightSubLabel: rightSub,
+      leftSubLabel: leftSub,
+      rightIcon: rightIcon,
     ),
   );
 }
+
+double _scale(WidgetTester tester, Key preview) => tester
+    .widget<Transform>(
+      find.byKey(ValueKey('${(preview as ValueKey).value}Ring')),
+    )
+    .transform
+    .storage[0];
 
 double _opacity(WidgetTester tester, Key key) =>
     tester.widget<Opacity>(find.byKey(key).last).opacity;
@@ -123,27 +138,148 @@ void main() {
     expect(h.swiped, isEmpty);
   });
 
-  testWidgets('stamps: hidden at rest, only the dragged side shows', (
+  testWidgets('nothing about the action is drawn on the card', (tester) async {
+    final h = _Harness();
+    await pumpFincy(tester, _deck(h));
+    final g = await tester.startGesture(tester.getCenter(find.text('A')));
+    await g.moveBy(const Offset(100, 0));
+    await tester.pump();
+    final card = find.ancestor(
+      of: find.text('A'),
+      matching: find.byType(Transform),
+    );
+    expect(
+      find.descendant(of: card.last, matching: find.byType(Opacity)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: card.last, matching: find.text('Club')),
+      findsNothing,
+    );
+    await g.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('previews and glow: only the revealed side shows', (
     tester,
   ) async {
     final h = _Harness();
     await pumpFincy(tester, _deck(h));
-    expect(_opacity(tester, _stampRight), 0);
-    expect(_opacity(tester, _stampLeft), 0);
-
+    for (final k in [_previewRight, _previewLeft, _glowLeft, _glowRight]) {
+      expect(_opacity(tester, k), 0);
+    }
     final g = await tester.startGesture(tester.getCenter(find.text('A')));
     await g.moveBy(const Offset(100, 0));
     await tester.pump();
-    expect(_opacity(tester, _stampRight), greaterThan(0));
-    expect(_opacity(tester, _stampLeft), 0);
-    expect(find.text('Club'), findsWidgets);
+    expect(_opacity(tester, _previewRight), greaterThan(0));
+    expect(_opacity(tester, _previewLeft), 0);
+    expect(_opacity(tester, _glowLeft), greaterThan(0));
+    expect(_opacity(tester, _glowRight), 0);
+    // The right-swipe preview sits on the left, the left-swipe one on the right.
+    expect(
+      tester.getCenter(find.byKey(_previewRight)).dx,
+      lessThan(tester.getCenter(find.byKey(_previewLeft)).dx),
+    );
 
     await g.moveBy(const Offset(-200, 0));
     await tester.pump();
-    expect(_opacity(tester, _stampLeft), greaterThan(0));
-    expect(_opacity(tester, _stampRight), 0);
+    expect(_opacity(tester, _previewLeft), greaterThan(0));
+    expect(_opacity(tester, _previewRight), 0);
+    expect(_opacity(tester, _glowRight), greaterThan(0));
+    expect(_opacity(tester, _glowLeft), 0);
     await g.up();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the ring grows past the threshold', (tester) async {
+    final h = _Harness();
+    await pumpFincy(tester, _deck(h));
+    final g = await tester.startGesture(tester.getCenter(find.text('A')));
+    await g.moveBy(const Offset(60, 0));
+    await tester.pump();
+    expect(_scale(tester, _previewRight), 1);
+    await g.moveBy(const Offset(120, 0));
+    await tester.pump();
+    expect(_scale(tester, _previewRight), SwipeTokens.lockScale);
+    expect(_opacity(tester, _previewRight), 1);
+    await g.moveBy(const Offset(-400, 0));
+    await tester.pump();
+    expect(_scale(tester, _previewLeft), SwipeTokens.lockScale);
+    await g.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('previews and glow reset after spring-back and next card', (
+    tester,
+  ) async {
+    final h = _Harness();
+    await pumpFincy(tester, _deck(h));
+    var g = await tester.startGesture(tester.getCenter(find.text('A')));
+    await g.moveBy(const Offset(60, 0));
+    await tester.pump();
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(_opacity(tester, _previewRight), 0);
+    expect(_opacity(tester, _glowLeft), 0);
+
+    g = await tester.startGesture(tester.getCenter(find.text('A')));
+    await g.moveBy(const Offset(250, 0));
+    await tester.pump();
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(find.text('B'), findsOneWidget);
+    for (final k in [_previewRight, _previewLeft, _glowLeft, _glowRight]) {
+      expect(_opacity(tester, k), 0);
+    }
+    expect(_scale(tester, _previewRight), 1);
+  });
+
+  testWidgets('controller.swipe shows the full-strength preview and glow', (
+    tester,
+  ) async {
+    final controller = SwipeDeckController();
+    final h = _Harness();
+    final done = Completer<void>();
+    h.override = (i, d) => done.future;
+    await pumpFincy(tester, _deck(h, controller: controller));
+    unawaited(controller.swipe(SwipeDirection.right));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(_opacity(tester, _previewRight), 1);
+    expect(_opacity(tester, _glowLeft), 1);
+    expect(_opacity(tester, _previewLeft), 0);
+    expect(_scale(tester, _previewRight), SwipeTokens.lockScale);
+    done.complete();
+    await tester.pumpAndSettle();
+    expect(_opacity(tester, _previewRight), 0);
+    expect(_opacity(tester, _glowLeft), 0);
+
+    unawaited(controller.swipe(SwipeDirection.left));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(_opacity(tester, _previewLeft), 1);
+    expect(_opacity(tester, _glowRight), 1);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('sub-labels and icons come from the builders', (tester) async {
+    final h = _Harness();
+    await pumpFincy(
+      tester,
+      _deck(
+        h,
+        rightSub: (i) => 'sub-r $i',
+        leftSub: (i) => 'sub-l $i',
+        rightIcon: Icons.star,
+      ),
+    );
+    expect(find.text('sub-r A'), findsOneWidget);
+    expect(find.text('sub-l A'), findsOneWidget);
+    expect(find.byIcon(Icons.star), findsOneWidget);
+    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    await pumpFincy(tester, _deck(h));
+    expect(find.byIcon(Icons.link_rounded), findsOneWidget);
+    expect(find.textContaining('sub-'), findsNothing);
   });
 
   testWidgets('rotation follows the drag direction', (tester) async {
@@ -227,9 +363,14 @@ void main() {
     final g = await tester.startGesture(tester.getCenter(find.text('A')));
     await g.moveBy(const Offset(250, 0));
     await tester.pump();
-    final dim = _opacity(tester, _stampRight);
+    final dim = _opacity(tester, _previewRight);
     expect(dim, greaterThan(0));
-    expect(dim, lessThanOrEqualTo(SwipeTokens.stampBlocked));
+    expect(dim, lessThanOrEqualTo(SwipeTokens.blockedPreview));
+    expect(
+      _opacity(tester, _glowLeft),
+      lessThanOrEqualTo(SwipeTokens.blockedGlow),
+    );
+    expect(_scale(tester, _previewRight), 1); // blocked never locks
     await g.up();
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
     expect(h.swiped, isEmpty);
@@ -302,7 +443,7 @@ void main() {
     expect(h.swiped, isEmpty);
   });
 
-  testWidgets('reduced motion: no tilt, instant swipe, stamps still show', (
+  testWidgets('reduced motion: no tilt, instant swipe, previews still show', (
     tester,
   ) async {
     final h = _Harness();
@@ -311,7 +452,8 @@ void main() {
     await g.moveBy(const Offset(100, 0));
     await tester.pump();
     expect(_tiltSin(tester), 0);
-    expect(_opacity(tester, _stampRight), greaterThan(0));
+    expect(_opacity(tester, _previewRight), greaterThan(0));
+    expect(_opacity(tester, _glowLeft), greaterThan(0));
     await g.up();
     await tester.pump();
     expect(h.swiped, isEmpty);
@@ -414,7 +556,7 @@ void main() {
     expect(find.text('A'), findsOneWidget);
   });
 
-  testWidgets('320 dp at text scale 2.0 shows long stamps without overflow', (
+  testWidgets('320 dp at text scale 2.0 shows long previews without overflow', (
     tester,
   ) async {
     final h = _Harness();
@@ -435,6 +577,7 @@ void main() {
     await tester.pump();
     await g.moveBy(const Offset(-240, 0));
     await tester.pump();
+    expect(tester.takeException(), isNull);
     await g.up();
     await tester.pumpAndSettle();
     expect(find.text('Pick two or more payments first'), findsOneWidget);
