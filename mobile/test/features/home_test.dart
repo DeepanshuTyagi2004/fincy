@@ -171,6 +171,31 @@ void main() {
       expect(tester.getTopLeft(art).dy, lessThan(rest));
     });
 
+    shellTest('a pull slides the whole page, art included; the scrim stays', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, size: smallPhone);
+      final art = find.byType(FlutedHero);
+      final scrim = find.byKey(const ValueKey('home-status-scrim'));
+      final card = find.byType(HomeHeader);
+      final artRest = tester.getTopLeft(art).dy;
+      final cardRest = tester.getTopLeft(card).dy;
+      final scrimRest = tester.getTopLeft(scrim).dy;
+      final g = await tester.startGesture(const Offset(100, 300));
+      for (var i = 0; i < 12; i++) {
+        await g.moveBy(const Offset(0, 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final moved = tester.getTopLeft(card).dy - cardRest;
+      expect(moved, greaterThan(40));
+      expect(tester.getTopLeft(art).dy - artRest, closeTo(moved, .01));
+      expect(tester.getTopLeft(scrim).dy, scrimRest);
+      await g.up();
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(art).dy, artRest);
+    });
+
     shellTest('the hero art stays under the status bar at rest', (
       tester,
     ) async {

@@ -176,6 +176,14 @@ class _FincyRefreshState extends State<FincyRefresh>
         onNotification: _onScroll,
         child: Stack(
           children: [
+            ValueListenableBuilder<double>(
+              valueListenable: _offset,
+              child: widget.child,
+              builder: (context, d, child) =>
+                  Transform.translate(offset: Offset(0, d), child: child),
+            ),
+            // On top of the page so art that runs above the page's own top
+            // edge (Home's hero under the status bar) never shows in the gap.
             Positioned(
               left: 0,
               right: 0,
@@ -185,20 +193,15 @@ class _FincyRefreshState extends State<FincyRefresh>
                 builder: (context, _) => _space(context, _offset.value),
               ),
             ),
-            ValueListenableBuilder<double>(
-              valueListenable: _offset,
-              child: widget.child,
-              builder: (context, d, child) =>
-                  Transform.translate(offset: Offset(0, d), child: child),
-            ),
           ],
         ),
       ),
     );
   }
 
-  /// The space the pull opens above the page: text, and the wave along its
-  /// bottom edge.
+  /// The space the pull opens above the page: an opaque band in the page
+  /// background, the text just above the wave, and the wave along its bottom
+  /// edge.
   Widget _space(BuildContext context, double d) {
     if (d <= 0) return const SizedBox.shrink();
     final colors = context.fincyColors;
@@ -216,57 +219,65 @@ class _FincyRefreshState extends State<FincyRefresh>
           0.0,
           1.0,
         );
+    final text = Theme.of(context).textTheme.bodyMedium;
     return SizedBox(
       height: d,
       child: ClipRect(
-        child: Stack(
-          children: [
-            if (_hasHard)
-              Positioned.fill(
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                    bottom: RefreshTokens.waveBaseline,
-                    left: Space.s16,
-                    right: Space.s16,
-                  ),
-                  child: Center(
-                    child: ExcludeSemantics(
-                      child: Opacity(
-                        opacity: textFade,
-                        child: Text(
-                          hard ? l10n.refreshReleaseHard : l10n.refreshPullMore,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: hard ? colors.accent : colors.text3,
-                              ),
+        child: ColoredBox(
+          color: colors.bg,
+          child: Stack(
+            children: [
+              if (_hasHard)
+                Positioned.fill(
+                  child: Padding(
+                    padding: const EdgeInsets.only(
+                      bottom:
+                          RefreshTokens.waveBaseline + RefreshTokens.textGap,
+                      left: Space.s16,
+                      right: Space.s16,
+                    ),
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: ExcludeSemantics(
+                        child: Opacity(
+                          opacity: textFade,
+                          child: Text(
+                            hard
+                                ? l10n.refreshReleaseHard
+                                : l10n.refreshPullMore,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: text?.copyWith(
+                              color: hard ? colors.accent : colors.text2,
+                              fontWeight: hard ? FontWeight.w600 : null,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: RefreshTokens.waveBox,
-              child: CustomPaint(
-                painter: RefreshWavePainter(
-                  color: colors.accent,
-                  amplitude: amp,
-                  waves: hard
-                      ? RefreshTokens.wavesHard
-                      : RefreshTokens.wavesQuick,
-                  phase: _flow.value * math.pi * 2,
-                  visibility: math.min(1.0, d / RefreshTokens.lineFadeIn),
-                  hard: hard,
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: RefreshTokens.waveBox,
+                child: CustomPaint(
+                  painter: RefreshWavePainter(
+                    color: colors.accent,
+                    amplitude: amp,
+                    waves: hard
+                        ? RefreshTokens.wavesHard
+                        : RefreshTokens.wavesQuick,
+                    phase: _flow.value * math.pi * 2,
+                    visibility: math.min(1.0, d / RefreshTokens.lineFadeIn),
+                    hard: hard,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
