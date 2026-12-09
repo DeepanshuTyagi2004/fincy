@@ -19,7 +19,7 @@ Google Play "may provide a temporary exception to apps that aren't Default SMS, 
 
 Every exception is "Subject to Google Play review and approval".
 
-**Fincy applies under "SMS-based money management"** and requests only `READ_SMS` (historical inbox scan) and `RECEIVE_SMS` (live alerts). It does not request `RECEIVE_MMS`, `RECEIVE_WAP_PUSH`, `SEND_SMS` or `WRITE_SMS`. Requesting a permission the core feature does not need weakens the declaration.
+**Fincy applies under "SMS-based money management"** and today requests only `READ_SMS` (inbox scan, and live reading while the app is open through a `ContentObserver`, #134). `RECEIVE_SMS` (live alerts in the background) is added only when background reading is built. It does not request `RECEIVE_MMS`, `RECEIVE_WAP_PUSH`, `SEND_SMS` or `WRITE_SMS`. Requesting a permission the core feature does not need weakens the declaration.
 
 Fincy does not qualify under "SMS-based financial transactions": it does not make payments (`DECISIONS.md` #18, #22).
 

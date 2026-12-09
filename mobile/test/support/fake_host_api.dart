@@ -109,7 +109,13 @@ class FakeHostApi extends FincyHostApi {
   }
 
   @override
-  Future<SmsPermissionStateMsg> smsPermissionState() async => permission;
+  Future<SmsPermissionStateMsg> smsPermissionState() async {
+    permissionChecks++;
+    return permission;
+  }
+
+  /// Times the permission was read: one per import run.
+  int permissionChecks = 0;
 
   @override
   Future<SmsPermissionStateMsg> requestSmsPermission() async {

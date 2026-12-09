@@ -43,6 +43,7 @@ void main() {
       parserBundleJson: File('assets/parser/bundle.json').readAsStringSync(),
       merchantsJson: File('assets/parser/merchants.json').readAsStringSync(),
       fingerprintKey: List<int>.filled(32, 7),
+      fullClassifyDelay: Duration.zero,
     );
     addTearDown(engine.close);
     final report = await engine.ingest(sampleSms(_now));

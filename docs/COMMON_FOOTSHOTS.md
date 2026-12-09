@@ -244,3 +244,10 @@ The transaction Source row showed "Bank SMS, read on this phone" for every non-m
 - **Cause:** `GmailSync._read` called `beginExternalRun()` for the 12-month backfill, which made `isSettled` false for the whole run even when it wrote nothing. On the phone the backfill never finished (`GmailQuotaStop` after the backoff, or one `GmailOffline` from a single message fetch), so `lastSync` was never saved and every open began the backfill again. Mail that parses to no payment is not stored, so each retry fetched the same ~180 messages.
 - **Fix:** an external run holds the ledger only from its first written row (`FincyEngine._holdExternal`), as history runs do since #125. The backfill itself now finishes (#132): at most 8 requests in flight, retries on dropped connections and rate limits (1, 2, 4, 8 s), and non-payment mail ids kept in `seen_emails` so a retry skips them. When a run "holds the ledger", check that it holds it only while it changes rows, and check what happens when the run fails every time.
 
+## Live inbox while open (2026-12-09, #134)
+
+- The `content://sms` observer fires for every change: sent messages, drafts, OTPs, reads, deletes, several times per message. Debounce it (400 ms) and let the no-change check (`inboxTop()` against the cursors) or the gate drop the rest. Never read message text to decide.
+- A Pigeon `FlutterApi` call must run on the platform (main) thread. The notification listener signals from its own thread, so every signal is posted to the main looper, and one posted just before `onPause` is dropped by a `live` flag.
+- A failed `inboxTop()` query (null cursor) is an error, not an empty inbox: "empty" would read as "nothing new" and skip real SMS.
+- A queued `requestRun()` must stop with `stop()` (epoch check): otherwise an account delete that stops the import can start a new read that inserts rows after the wipe.
+- The fast classify tier settles new rows at once; patterns and groups catch up 3 s later. Anything that must be complete before the ledger reads settled (the end of a Gmail backfill, #131) runs the full classify.

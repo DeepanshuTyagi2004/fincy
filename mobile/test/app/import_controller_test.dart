@@ -131,7 +131,11 @@ void main() {
       seen.map((s) => (s as ImportDone).progress.scanned),
       everyElement(greaterThanOrEqualTo(5)),
     );
-    expect(host.calls.where((c) => c != 'policy'), everyElement('page-after'));
+    // Only forward reads: the cheap top check and pages after the cursor.
+    expect(
+      host.calls.where((c) => c != 'policy' && c != 'top'),
+      everyElement('page-after'),
+    );
     expect(await ledger(), hasLength(6));
   });
 
@@ -358,7 +362,9 @@ void main() {
   });
 
   group('requestRun', () {
-    int runs() => host.calls.where((c) => c == 'policy').length;
+    // One permission read per run; a run with nothing new reads no page
+    // (the inbox top is unchanged, #134), so pages cannot count runs.
+    int runs() => host.permissionChecks;
 
     test('idle: it starts a run', () async {
       await controller().requestRun();
