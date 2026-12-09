@@ -12,7 +12,8 @@ The owner wants a quick refresh that only checks new messages, and a hard refres
 
 ## Design
 
-1. **Gesture.** `FincyRefresh` becomes a two-stage pull, keeping the accent spinner and surface:
+1. **Gesture (look decided in #124; supersedes the spinner look below).** The whole page slides down as one piece; a glowing accent wave line sits along the bottom of the opened space, right on the page top, with one line of text above it ("Pull more to re-read everything" / "Release to re-read everything"). On release the page slides back at once and only the read glow on the top border shows progress. Mockup: `docs/design/refresh/two-stage-refresh-wave.html` (glowing-line style).
+   Earlier text, kept for the thresholds and callbacks: `FincyRefresh` becomes a two-stage pull, keeping the accent spinner and surface:
    - Stage 1 (Flutter's normal trigger distance) shows a hint under the indicator: "Pull further to re-read all messages".
    - Pulling past stage 2 (a token, roughly twice the stage-1 distance) changes the hint to "Release to re-read all messages" and fires one light haptic.
    - Releasing between 1 and 2 calls `onRefresh`; releasing past 2 calls `onHardRefresh`.

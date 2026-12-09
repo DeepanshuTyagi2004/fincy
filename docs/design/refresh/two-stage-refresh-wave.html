@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fincy · Pull to refresh, wavy edge</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#08080A; --surface:#151517; --surface2:#1E1E21; --surface3:#2A2A2E;
+    --line:rgba(255,255,255,.07); --edge:rgba(255,255,255,.09);
+    --text:#F4F4F5; --text2:#A1A1AA; --text3:#86868F; --accent:#5CC8B2;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#000; color:var(--text); font-family:Geist,system-ui,sans-serif; padding:32px 24px 80px; user-select:none; }
+  h1 { font-size:22px; font-weight:600; }
+  .lede { color:var(--text2); font-size:14px; margin:6px 0 18px; max-width:860px; line-height:1.5; }
+  .wrap { display:flex; gap:40px; flex-wrap:wrap; align-items:flex-start; }
+  .controls { display:flex; flex-direction:column; gap:14px; width:300px; color:var(--text2); font-size:13px; }
+  .seg { display:flex; gap:8px; }
+  .seg button { flex:1; background:var(--surface); color:var(--text2); border:1px solid var(--line); border-radius:12px; padding:9px; font:inherit; cursor:pointer; }
+  .seg button.on { color:var(--text); border-color:var(--text2); }
+  .controls p { line-height:1.5; }
+  .controls b { color:var(--text); }
+
+  .phone { position:relative; width:360px; height:700px; background:var(--bg); border-radius:34px; border:1px solid #1b1b1e; overflow:hidden; cursor:grab; touch-action:none; }
+  .status { position:absolute; top:0; left:0; right:0; height:32px; display:flex; justify-content:space-between; padding:9px 24px 0; font-size:12px; color:var(--text2); z-index:3; background:var(--bg); }
+  .gap { position:absolute; top:32px; left:0; right:0; height:0; z-index:1; overflow:hidden; }
+  .gap svg { position:absolute; left:0; bottom:0; width:100%; height:40px; overflow:visible; }
+  .gapText { position:absolute; left:0; right:0; top:50%; transform:translateY(-70%); text-align:center; font-size:12px; color:var(--text3); letter-spacing:.2px; transition:color .15s; white-space:nowrap; }
+  .gapText.hard { color:var(--accent); }
+  .page { position:absolute; top:32px; left:0; right:0; bottom:0; padding:14px; z-index:2; background:var(--bg); will-change:transform; }
+  .readglow { position:absolute; top:32px; left:0; right:0; height:2px; z-index:4; opacity:0; transition:opacity .3s;
+    background:linear-gradient(90deg,transparent,var(--accent),transparent); background-size:45% 100%; background-repeat:no-repeat; animation:sweep 1.5s linear infinite; }
+  .readglow.on { opacity:1; }
+  @keyframes sweep { from { background-position:-45% 0 } to { background-position:145% 0 } }
+  .snack { position:absolute; left:14px; right:14px; bottom:18px; z-index:5; background:var(--surface3); font-size:12.5px; line-height:1.4; border-radius:14px; padding:11px 14px; transform:translateY(130%); opacity:0; transition:all .3s; }
+  .snack.on { transform:none; opacity:1; }
+
+  .hdr { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .orb { width:38px; height:38px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#c9b6ff,#6b4bd6 60%,#2a1f55); }
+  .hdr small { display:block; font-size:11px; color:var(--text3); } .hdr b { font-size:15px; }
+  .hero { border-radius:22px; padding:22px; text-align:center; background:linear-gradient(180deg,#16201e,#0c0e0e); border:1px solid rgba(92,200,178,.25); }
+  .hero small { font-size:12px; color:var(--text2); }
+  .hero .amt { font-size:36px; font-weight:600; margin:6px 0; letter-spacing:-.5px; font-family:'Geist Mono',monospace; }
+  .hero .pill { display:inline-block; font-size:11.5px; padding:6px 12px; border-radius:999px; background:#0b0b0d; border:1px solid var(--line); color:var(--text2); }
+  .card { margin-top:12px; border-radius:20px; padding:14px; background:linear-gradient(180deg,#121215,#0C0C0E); border:1px solid var(--edge); }
+  .card b { font-size:14px; } .card .ln { height:10px; border-radius:5px; background:var(--surface2); margin-top:10px; } .card .ln.s { width:60%; }
+</style>
+</head>
+<body>
+<h1>Pull to refresh: wavy top edge</h1>
+<p class="lede">The whole page slides down as one piece; nothing is drawn over it. The space that opens above it has a wavy line along its bottom edge, right above the page, and one short line of text. Drag the phone down and let go.</p>
+
+<div class="wrap">
+  <div class="phone" id="ph">
+    <div class="status"><span>9:41</span><span>●●● 100</span></div>
+    <div class="readglow"></div>
+    <div class="gap">
+      <div class="gapText"></div>
+      <svg viewBox="0 0 360 40" preserveAspectRatio="none">
+        <defs><filter id="blur" x="-10%" y="-100%" width="120%" height="300%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>
+        <path class="waveFill" fill="rgba(92,200,178,.08)"/>
+        <path class="waveGlow" fill="none" stroke="#5CC8B2" stroke-width="4" stroke-opacity=".45" filter="url(#blur)"/>
+        <path class="wave" fill="none" stroke="#5CC8B2" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="page">
+      <div class="hdr"><div class="orb"></div><div><small>Good evening</small><b>Deepanshu</b></div></div>
+      <div class="hero"><small>Spent in December</small><div class="amt">₹10,153.42</div><span class="pill">57% less than the same days of Nov</span></div>
+      <div class="card"><b>December</b><div class="ln"></div><div class="ln s"></div><div class="ln"></div></div>
+      <div class="card"><b>Linked payments?</b><div class="ln s"></div></div>
+      <div class="card"><b>Recent</b><div class="ln"></div><div class="ln s"></div></div>
+    </div>
+    <div class="snack"></div>
+  </div>
+
+  <div class="controls">
+    <div>Wave style</div>
+    <div class="seg" id="style"><button data-v="line" class="on">Glowing line</button><button data-v="fill">Line + soft fill</button></div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rm"> Reduced motion</label>
+    <p><b>Short pull</b> (past about 80 dp): the page drops, a gentle wave appears with "Pull more to re-read everything". Let go and it checks new messages only.</p>
+    <p><b>Long pull</b> (past about 170 dp): the wave gets taller and brighter, the text turns teal, "Release to re-read everything", and the phone ticks once. Let go and it re-reads all messages.</p>
+    <p><b>While it works</b> the page rests a little lower with the wave flowing slowly, then slides back up. A full re-read also keeps the glowing line on the top border until it's done, and shows one short note.</p>
+    <p>Screen readers hear the two text changes. Settings › Re-read messages does the full re-read without the gesture.</p>
+  </div>
+</div>
+
+<script>
+const S1 = 80, S2 = 170, MAX = 230, W = 360, REST = 56;
+const ph = document.getElementById('ph'), page = ph.querySelector('.page'), gap = ph.querySelector('.gap'), text = ph.querySelector('.gapText');
+const wave = ph.querySelector('.wave'), waveGlow = ph.querySelector('.waveGlow'), waveFill = ph.querySelector('.waveFill');
+const glow = ph.querySelector('.readglow'), snackEl = ph.querySelector('.snack');
+let style = 'line', reduced = false;
+document.querySelectorAll('#style button').forEach(b => b.onclick = () => { document.querySelectorAll('#style button').forEach(x => x.classList.remove('on')); b.classList.add('on'); style = b.dataset.v; });
+document.getElementById('rm').onchange = e => reduced = e.target.checked;
+
+let y0 = null, d = 0, shown = 0, busy = false, mode = null, ticked = false, lastFull = 0, phase = 0;
+const stage = v => v >= S2 ? 2 : v >= S1 ? 1 : 0;
+
+function wavePath(amp, waves, ph0) {
+  // A sine line across the width, sitting 20px from the bottom of its 40px box.
+  let p = '';
+  for (let x = 0; x <= W; x += 6) {
+    const y = 20 + amp * Math.sin((x / W) * Math.PI * 2 * waves + ph0);
+    p += (x ? ' L ' : 'M ') + x + ' ' + y.toFixed(2);
+  }
+  return p;
+}
+
+function frame(t) {
+  const target = busy ? REST : d;
+  shown += (target - shown) * (y0 !== null ? 0.7 : (reduced ? 1 : 0.2));
+  if (Math.abs(target - shown) < 0.2) shown = target;
+  page.style.transform = `translateY(${shown}px)`;
+  gap.style.height = shown + 'px';
+  const st = busy ? (mode === 'hard' ? 2 : 1) : stage(d);
+  // wave grows with the pull; flows while busy
+  const pull = Math.min(1, shown / S2);
+  let amp = busy ? (mode === 'hard' ? 5 : 3.5) : 1.5 + pull * (st === 2 ? 6 : 4);
+  const waves = st === 2 ? 3 : 2;
+  if (!reduced) phase += busy ? 0.06 : 0.015;
+  if (reduced && busy) amp = 3;
+  const p = wavePath(Math.min(amp, Math.max(0, (shown - 14) / 2)), waves, phase);
+  wave.setAttribute('d', p); waveGlow.setAttribute('d', p);
+  waveFill.setAttribute('d', style === 'fill' ? p + ` L ${W} -400 L 0 -400 Z` : '');
+  const vis = Math.min(1, shown / 40);
+  wave.style.opacity = vis; waveGlow.style.opacity = vis * (st === 2 ? 1 : 0.6);
+  waveGlow.setAttribute('stroke-width', st === 2 ? 6 : 4);
+  text.style.opacity = busy ? 0 : Math.min(1, Math.max(0, (shown - 48) / 24));
+  text.textContent = st === 2 ? 'Release to re-read everything' : 'Pull more to re-read everything';
+  text.classList.toggle('hard', st === 2);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function snack(s) { snackEl.textContent = s; snackEl.classList.add('on'); setTimeout(() => snackEl.classList.remove('on'), 3200); }
+
+ph.addEventListener('pointerdown', e => { if (busy) return; y0 = e.clientY; ph.setPointerCapture(e.pointerId); });
+ph.addEventListener('pointermove', e => {
+  if (y0 === null) return;
+  const raw = Math.max(0, e.clientY - y0);
+  d = Math.min(MAX, raw < S2 ? raw : S2 + (raw - S2) * 0.35);
+  if (d >= S2 && !ticked) { ticked = true; ph.animate([{ transform:'translateY(0)' },{ transform:'translateY(1.5px)' },{ transform:'translateY(0)' }], { duration: 70 }); }
+  if (d < S2) ticked = false;
+});
+function end() {
+  if (y0 === null) return; y0 = null;
+  const st = stage(d); d = 0; ticked = false;
+  if (st === 0) return;
+  mode = st === 2 ? 'hard' : 'quick';
+  let tooSoon = false;
+  if (mode === 'hard' && lastFull && Date.now() - lastFull < 600000) { mode = 'quick'; tooSoon = true; }
+  if (mode === 'hard') { lastFull = Date.now(); glow.classList.add('on'); snack("Re-reading all your messages. Numbers update when it's done."); }
+  if (tooSoon) snack('Everything was re-read a few minutes ago. Checked for new messages.');
+  busy = true;
+  setTimeout(() => { busy = false; const m = mode; mode = null; if (m === 'hard') setTimeout(() => glow.classList.remove('on'), 2500); }, mode === 'hard' ? 1900 : 1100);
+}
+ph.addEventListener('pointerup', end); ph.addEventListener('pointercancel', end);
+</script>
+</body>
+</html>
