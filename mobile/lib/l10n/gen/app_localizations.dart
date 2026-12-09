@@ -7039,6 +7039,18 @@ abstract class AppLocalizations {
   /// **'Keep separate'**
   String get linkedKeepSeparate;
 
+  /// Small line under Club while swiping a suggested group right: how many ticked payments it clubs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} payment} other{{count} payments}}'**
+  String linkedReviewPayments(int count);
+
+  /// Small line under Keep separate while swiping a suggested group left.
+  ///
+  /// In en, this message translates to:
+  /// **'Count on their own'**
+  String get linkedKeepSeparateSub;
+
   /// Button that undoes a club so each payment counts on its own again.
   ///
   /// In en, this message translates to:

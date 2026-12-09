@@ -155,9 +155,20 @@ void main() {
       expect(_text('Received from ASHA NAIR'), findsOneWidget);
       expect(_text('Paid to ASHA NAIR'), findsOneWidget);
       expect(_text('Club 2'), findsOneWidget);
-      expect(_text('Keep separate'), findsOneWidget);
+      expect(
+        find.descendant(of: _keep, matching: _text('Keep separate')),
+        findsOneWidget,
+      );
       expect(tester.getSize(_club).height, greaterThanOrEqualTo(48));
       expect(tester.getSize(_keep).height, greaterThanOrEqualTo(48));
+    });
+
+    shellTest('the side previews say what each swipe does', (tester) async {
+      await _open(tester, messages: [..._ravi(), ..._other('ASHA NAIR', '99')]);
+      expect(_text('Count on their own'), findsOneWidget);
+      expect(_text('2 payments'), findsOneWidget);
+      await _tap(tester, find.byKey(const ValueKey('review-select-all')));
+      expect(_text('0 payments'), findsOneWidget);
     });
 
     shellTest('club sends only the ticked payments and the counter moves', (

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -31,6 +33,10 @@ class LinkedReviewPage extends ConsumerStatefulWidget {
   @override
   ConsumerState<LinkedReviewPage> createState() => _LinkedReviewPageState();
 }
+
+/// The least height the counter, the deck and the buttons get; under it the
+/// body scrolls.
+const _minBodyHeight = 480.0;
 
 class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
   final _controller = SwipeDeckController();
@@ -135,11 +141,28 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
   }
 
   Widget _body(BuildContext context, AppLocalizations l10n) {
-    final colors = context.fincyColors;
     final open = [
       for (final s in _deck)
         if (!_answered.contains(s.id)) s,
     ];
+    // Big text can leave the deck less than its hint row: below a usable body
+    // height the page scrolls rather than squeeze the deck until it overflows.
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: SizedBox(
+          height: math.max(box.maxHeight, _minBodyHeight),
+          child: _column(context, l10n, open),
+        ),
+      ),
+    );
+  }
+
+  Widget _column(
+    BuildContext context,
+    AppLocalizations l10n,
+    List<LinkSuggestion> open,
+  ) {
+    final colors = context.fincyColors;
     return Column(
       children: [
         if (open.isNotEmpty)
@@ -163,30 +186,42 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
               Space.screen,
               Space.s12,
             ),
-            child: SwipeDeck<LinkSuggestion>(
-              controller: _controller,
-              items: _deck,
-              itemKey: (s) => s.id,
-              leftLabel: l10n.linkedKeepSeparate,
-              rightLabel: l10n.linkedClub,
-              canSwipe: (s, dir) =>
-                  dir == SwipeDirection.left ||
-                  _tickedOf(s).length >= linkMinChosen,
-              blockedHint: (_, _) => l10n.linkedPickTwoMore,
-              onSwiped: _onSwiped,
-              cardBuilder: (context, s) => _ReviewCard(
-                suggestion: s,
-                ticks: _ticks,
-                onToggle: (id) => _toggle(s, id),
-                onSelectAll: (all) => _selectAll(s, all),
-              ),
-              onEmpty: (context) => EmptyState(
-                icon: Icons.check_circle_outline,
-                title: l10n.linkedReviewDoneTitle,
-                message: l10n.linkedReviewDoneCounts(_clubbed, _kept),
-                actionLabel: l10n.linkedReviewDone,
-                onAction: () =>
-                    context.canPop() ? context.pop() : context.go(Routes.home),
+            // Rebuilt on a tick so the Club preview counts the ticked payments.
+            child: ValueListenableBuilder(
+              valueListenable: _ticks,
+              builder: (context, _, _) => SwipeDeck<LinkSuggestion>(
+                controller: _controller,
+                items: _deck,
+                itemKey: (s) => s.id,
+                leftLabel: l10n.linkedKeepSeparate,
+                rightLabel: l10n.linkedClub,
+                leftSubLabel: (_) => l10n.linkedKeepSeparateSub,
+                rightSubLabel: (s) =>
+                    l10n.linkedReviewPayments(_tickedOf(s).length),
+                canSwipe: (s, dir) =>
+                    dir == SwipeDirection.left ||
+                    _tickedOf(s).length >= linkMinChosen,
+                blockedHint: (_, _) => l10n.linkedPickTwoMore,
+                onSwiped: _onSwiped,
+                // Only the top card is built in full: the card behind it is an
+                // empty surface until it moves up.
+                cardBuilder: (context, s) => s.id == open.first.id
+                    ? _ReviewCard(
+                        suggestion: s,
+                        ticks: _ticks,
+                        onToggle: (id) => _toggle(s, id),
+                        onSelectAll: (all) => _selectAll(s, all),
+                      )
+                    : const PatternSurface(child: SizedBox.expand()),
+                onEmpty: (context) => EmptyState(
+                  icon: Icons.check_circle_outline,
+                  title: l10n.linkedReviewDoneTitle,
+                  message: l10n.linkedReviewDoneCounts(_clubbed, _kept),
+                  actionLabel: l10n.linkedReviewDone,
+                  onAction: () => context.canPop()
+                      ? context.pop()
+                      : context.go(Routes.home),
+                ),
               ),
             ),
           ),

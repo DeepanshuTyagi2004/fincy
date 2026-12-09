@@ -4266,6 +4266,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkedKeepSeparate => 'Keep separate';
 
   @override
+  String linkedReviewPayments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '$count payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get linkedKeepSeparateSub => 'Count on their own';
+
+  @override
   String get linkedUnclub => 'Unclub';
 
   @override

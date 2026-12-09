@@ -5441,6 +5441,19 @@
   "@linkedKeepSeparate": {
     "description": "Button that counts every payment of a suggested group on its own."
   },
+  "linkedReviewPayments": "{count, plural, one{{count} payment} other{{count} payments}}",
+  "@linkedReviewPayments": {
+    "description": "Small line under Club while swiping a suggested group right: how many ticked payments it clubs.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedKeepSeparateSub": "Count on their own",
+  "@linkedKeepSeparateSub": {
+    "description": "Small line under Keep separate while swiping a suggested group left."
+  },
   "linkedUnclub": "Unclub",
   "@linkedUnclub": {
     "description": "Button that undoes a club so each payment counts on its own again."
