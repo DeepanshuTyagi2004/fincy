@@ -339,15 +339,24 @@ class FincyDatabase extends _$FincyDatabase {
         .get();
   }
 
-  /// The earliest event linked to [txnId] that came from an inbox row, or
-  /// null (a manual entry, or a message that arrived by Shortcuts).
-  Future<SourceEvent?> inboxEventOf(int txnId) {
+  /// Writes [inboxId] onto the SMS event [eventId] when it holds none or a
+  /// different one. A re-matched message carries the inbox row it is in now.
+  Future<void> healInboxId(int eventId, int inboxId) =>
+      (update(
+            sourceEvents,
+          )..where((e) => e.id.equals(eventId) & e.inboxId.isNotValue(inboxId)))
+          .write(SourceEventsCompanion(inboxId: Value(inboxId)));
+
+  /// The earliest SMS event linked to [txnId], with or without an inbox id, or
+  /// null (a manual entry, or a payment seen only by email or notification).
+  Future<SourceEvent?> smsEventOf(int txnId) {
     final query =
         select(sourceEvents).join([
             innerJoin(txnEvents, txnEvents.eventId.equalsExp(sourceEvents.id)),
           ])
           ..where(
-            txnEvents.txnId.equals(txnId) & sourceEvents.inboxId.isNotNull(),
+            txnEvents.txnId.equals(txnId) &
+                sourceEvents.channel.equals(Channel.sms.name),
           )
           ..orderBy([OrderingTerm.asc(sourceEvents.receivedAt)])
           ..limit(1);

@@ -18,6 +18,7 @@ void main() {
     PaymentMethod method = PaymentMethod.upi,
     TransferKind? transfer,
     TransferPeer? peer,
+    Set<Channel> channels = const {Channel.sms},
   }) => LedgerEntry(
     id: 1,
     amount: const Paise(600000),
@@ -30,6 +31,7 @@ void main() {
     method: method,
     transfer: transfer,
     transferPeer: peer,
+    channels: channels,
   );
 
   group('payee labels', () {
@@ -113,6 +115,53 @@ void main() {
     });
   });
 
+  group('source label follows the channels', () {
+    Future<void> show(WidgetTester tester, Set<Channel> channels) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/1',
+        overrides: [
+          ledgerOf([bare(channels: channels)]),
+        ],
+      );
+    }
+
+    const cases = <(String, Set<Channel>, String)>[
+      ('sms', {Channel.sms}, 'Bank SMS, read on this phone'),
+      ('email', {Channel.email}, 'Bank email (Gmail)'),
+      ('notification', {Channel.notification}, 'Payment app notification'),
+      ('sms+email', {Channel.sms, Channel.email}, 'Bank SMS and email'),
+      (
+        'sms+notification',
+        {Channel.sms, Channel.notification},
+        'Bank SMS and app notification',
+      ),
+      (
+        'email+notification',
+        {Channel.email, Channel.notification},
+        'Bank email and app notification',
+      ),
+      (
+        'all',
+        {Channel.sms, Channel.email, Channel.notification},
+        'Bank SMS, email and app notification',
+      ),
+    ];
+    for (final (name, channels, label) in cases) {
+      shellTest(name, (tester) async {
+        await show(tester, channels);
+        expect(find.text(label), findsOneWidget);
+      });
+    }
+
+    shellTest('the button is hidden for an email-only payment', (tester) async {
+      await show(tester, {Channel.email});
+      expect(viewSms, findsNothing);
+    });
+  });
+
   group('View original SMS', () {
     Future<FakeHostApi> open(
       WidgetTester tester, {
@@ -178,10 +227,7 @@ void main() {
       await tester.ensureVisible(viewSms);
       await tester.tap(viewSms);
       await tester.pumpAndSettle();
-      expect(
-        find.text('This message is no longer in your inbox'),
-        findsOneWidget,
-      );
+      expect(find.text('This SMS is no longer on your phone'), findsOneWidget);
     });
 
     shellTest('is hidden on iPhone', (tester) async {
@@ -189,11 +235,15 @@ void main() {
       expect(viewSms, findsNothing);
     });
 
-    shellTest('is hidden when the payment has no inbox message', (
+    shellTest('is shown without an inbox id, and says it is gone', (
       tester,
     ) async {
-      await open(tester, inboxId: null);
-      expect(viewSms, findsNothing);
+      final host = await open(tester, inboxId: null);
+      await tester.ensureVisible(viewSms);
+      await tester.tap(viewSms);
+      await tester.pumpAndSettle();
+      expect(host.calls, isNot(contains('read-body')));
+      expect(find.text('This SMS is no longer on your phone'), findsOneWidget);
     });
   });
 

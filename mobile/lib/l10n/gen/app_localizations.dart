@@ -472,6 +472,42 @@ abstract class AppLocalizations {
   /// **'Bank SMS, read on this phone'**
   String get txnSourceValue;
 
+  /// Detail row value: the payment was read from a bank email.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank email (Gmail)'**
+  String get txnSourceEmail;
+
+  /// Detail row value: the payment was read from a payment app notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment app notification'**
+  String get txnSourceNotification;
+
+  /// Detail row value: the payment was seen in an SMS and an email.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank SMS and email'**
+  String get txnSourceSmsEmail;
+
+  /// Detail row value: the payment was seen in an SMS and a payment app notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank SMS and app notification'**
+  String get txnSourceSmsNotification;
+
+  /// Detail row value: the payment was seen in an email and a payment app notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank email and app notification'**
+  String get txnSourceEmailNotification;
+
+  /// Detail row value: the payment was seen in an SMS, an email and a payment app notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank SMS, email and app notification'**
+  String get txnSourceAll;
+
   /// Payee label of a credit that came from the user's own other account.
   ///
   /// In en, this message translates to:
@@ -547,7 +583,7 @@ abstract class AppLocalizations {
   /// Shown when the message was deleted or cannot be read.
   ///
   /// In en, this message translates to:
-  /// **'This message is no longer in your inbox'**
+  /// **'This SMS is no longer on your phone'**
   String get smsGone;
 
   /// Privacy note under the original message.

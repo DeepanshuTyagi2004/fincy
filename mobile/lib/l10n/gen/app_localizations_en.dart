@@ -232,6 +232,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txnSourceValue => 'Bank SMS, read on this phone';
 
   @override
+  String get txnSourceEmail => 'Bank email (Gmail)';
+
+  @override
+  String get txnSourceNotification => 'Payment app notification';
+
+  @override
+  String get txnSourceSmsEmail => 'Bank SMS and email';
+
+  @override
+  String get txnSourceSmsNotification => 'Bank SMS and app notification';
+
+  @override
+  String get txnSourceEmailNotification => 'Bank email and app notification';
+
+  @override
+  String get txnSourceAll => 'Bank SMS, email and app notification';
+
+  @override
   String payeeFromAccount(String bank, String last4) {
     return 'From your $bank account ••$last4';
   }
@@ -284,7 +302,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smsReceived => 'Received';
 
   @override
-  String get smsGone => 'This message is no longer in your inbox';
+  String get smsGone => 'This SMS is no longer on your phone';
 
   @override
   String get smsNote =>

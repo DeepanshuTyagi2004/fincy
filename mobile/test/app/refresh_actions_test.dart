@@ -65,9 +65,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('started shows the pill before the reads settle', (
-    tester,
-  ) async {
+  testWidgets('started shows the pill before the reads settle', (tester) async {
     await open(tester);
     fake.decide!(HardRefreshResult.started);
     await tester.pump();
