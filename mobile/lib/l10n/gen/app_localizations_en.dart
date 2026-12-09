@@ -3957,6 +3957,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String calendarWeekSpan(String start, String end) {
+    return '$start–$end';
+  }
+
+  @override
+  String calendarBusiestDate(String weekday, String day, String month) {
+    return '$weekday $day $month';
+  }
+
+  @override
+  String calendarBusiestDay(String date, String amount) {
+    return 'Busiest day: $date · $amount';
+  }
+
+  @override
+  String calendarBusiestDayMasked(String date) {
+    return 'Busiest day: $date';
+  }
+
+  @override
+  String calendarCardLabelBusiest(
+    String month,
+    String amount,
+    String date,
+    String peak,
+  ) {
+    return '$month, $amount spent. Busiest day $date, $peak. Opens the calendar';
+  }
+
+  @override
   String get calendarPrevMonth => 'Previous month';
 
   @override

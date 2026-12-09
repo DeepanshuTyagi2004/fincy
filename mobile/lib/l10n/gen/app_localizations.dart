@@ -6530,6 +6530,41 @@ abstract class AppLocalizations {
   /// **'{month}. Opens the calendar'**
   String calendarCardLabelMasked(String month);
 
+  /// Date span of a week row on the Home month card, such as 7–13 (en dash).
+  ///
+  /// In en, this message translates to:
+  /// **'{start}–{end}'**
+  String calendarWeekSpan(String start, String end);
+
+  /// Short date of the busiest day, such as Fri 4 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekday} {day} {month}'**
+  String calendarBusiestDate(String weekday, String day, String month);
+
+  /// Pill under the Home month card grid: the day with the most spending and what was spent.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest day: {date} · {amount}'**
+  String calendarBusiestDay(String date, String amount);
+
+  /// Busiest-day pill while amounts are hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest day: {date}'**
+  String calendarBusiestDayMasked(String date);
+
+  /// Screen reader label of the Home month card: the month, what was spent, the busiest day and its amount, and what a tap does.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}, {amount} spent. Busiest day {date}, {peak}. Opens the calendar'**
+  String calendarCardLabelBusiest(
+    String month,
+    String amount,
+    String date,
+    String peak,
+  );
+
   /// Tooltip of the button that shows the previous month.
   ///
   /// In en, this message translates to:

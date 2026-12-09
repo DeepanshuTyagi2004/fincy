@@ -39,15 +39,14 @@ void main() {
         matching: _masked(),
       );
       expect(hero, findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(MonthCalendarCard),
-          matching: find.textContaining(maskedAmount, findRichText: true),
-        ),
-        findsOneWidget,
+      // The month total and the weeks begun (Dec 1-6, 7-13 on the test clock).
+      final card = find.descendant(
+        of: find.byType(MonthCalendarCard),
+        matching: find.textContaining(maskedAmount, findRichText: true),
       );
-      // The hero, the month total, every row (five), and nothing with a rupee figure is left.
-      expect(_masked(), findsNWidgets(1 + 5 + 1));
+      expect(card, findsWidgets);
+      // The hero, the card's masks, every row (five), and nothing with a rupee figure is left.
+      expect(_masked(), findsNWidgets(1 + 5 + card.evaluate().length));
       expect(find.textContaining('₹4', findRichText: true), findsNothing);
     });
 

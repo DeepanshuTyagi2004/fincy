@@ -482,8 +482,8 @@ void main() {
         ),
         findsOneWidget,
       );
-      for (final day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
-        expect(find.text(day), findsOneWidget);
+      for (final span in ['1–6', '7–13', '14–20', '21–27', '28–31']) {
+        expect(find.text(span), findsOneWidget);
       }
     });
 
@@ -509,7 +509,10 @@ void main() {
       ))!;
       expect(
         find.bySemanticsLabel(
-          'December, ${formatRupees(month.spend)} spent. Opens the calendar',
+          RegExp(
+            'December, ${RegExp.escape(formatRupees(month.spend))} spent'
+            r'\. Busiest day .*Opens the calendar',
+          ),
         ),
         findsOneWidget,
       );

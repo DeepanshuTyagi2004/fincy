@@ -17,6 +17,10 @@ abstract final class CalendarTokens {
   static const double pageDotShare = .5;
   static const double selectedRingWidth = 1.5;
 
+  /// Home card week rows: the date-span label's and the week total's width.
+  static const double weekLabelWidth = 44;
+  static const double weekTotalWidth = 56;
+
   /// How many months back the page can swipe.
   static const int monthsBack = 120;
 }
