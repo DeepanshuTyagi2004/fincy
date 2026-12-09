@@ -103,14 +103,14 @@ mixin LinkedGroupAnswer<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 }
 
 /// "Received from Ravi" or "Paid to Ravi".
-String _title(AppLocalizations l10n, LedgerEntry m, String name) =>
+String linkedPaymentTitle(AppLocalizations l10n, LedgerEntry m, String name) =>
     m.direction == Direction.credit
     ? l10n.linkedReceivedFrom(name)
     : l10n.linkedPaidTo(name);
 
 /// The hero and the totals of [included], the payments that count.
-class _Summary extends StatelessWidget {
-  const _Summary({required this.group, required this.included});
+class LinkedSummary extends StatelessWidget {
+  const LinkedSummary({super.key, required this.group, required this.included});
 
   final LinkSuggestion group;
   final List<LedgerEntry> included;
@@ -239,7 +239,7 @@ class _SuggestedBodyState extends ConsumerState<_SuggestedBody>
     final canClub = ticked.length >= linkMinChosen;
     return _Layout(
       content: [
-        _Summary(group: group, included: ticked),
+        LinkedSummary(group: group, included: ticked),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -274,7 +274,7 @@ class _SuggestedBodyState extends ConsumerState<_SuggestedBody>
             LinkedPaymentRow(
               key: ValueKey('link-member-${m.id}'),
               entry: m,
-              title: _title(l10n, m, group.counterparty),
+              title: linkedPaymentTitle(l10n, m, group.counterparty),
               ticked: _chosen.contains(m.id),
               onToggle: () => _toggle(m.id),
             ),
@@ -319,13 +319,13 @@ class _SeparateBody extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return _Layout(
       content: [
-        _Summary(group: group, included: group.members),
+        LinkedSummary(group: group, included: group.members),
         for (final m in group.members)
           _gap(
             LinkedPaymentRow(
               key: ValueKey('linked-member-${m.id}'),
               entry: m,
-              title: _title(l10n, m, group.counterparty),
+              title: linkedPaymentTitle(l10n, m, group.counterparty),
             ),
           ),
       ],
@@ -355,13 +355,13 @@ class _ClubbedBodyState extends ConsumerState<_ClubbedBody>
     final l10n = AppLocalizations.of(context);
     return _Layout(
       content: [
-        _Summary(group: group, included: group.members),
+        LinkedSummary(group: group, included: group.members),
         for (final m in group.members)
           _gap(
             LinkedPaymentRow(
               key: ValueKey('linked-member-${m.id}'),
               entry: m,
-              title: _title(l10n, m, group.counterparty),
+              title: linkedPaymentTitle(l10n, m, group.counterparty),
               trailing: IconButton(
                 key: ValueKey('link-remove-${m.id}'),
                 tooltip: l10n.linkedRemovePayment,

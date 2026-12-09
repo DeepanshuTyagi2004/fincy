@@ -25,6 +25,7 @@ abstract final class Routes {
   /// Payments Fincy thinks belong together (#105): the suggestions, and one
   /// group with its payments.
   static const linked = '/linked';
+  static const linkedReview = '/linked/review';
   static const linkedGroup = '/linked/:id';
   static String linkedGroupOf(int id) => '/linked/$id';
 

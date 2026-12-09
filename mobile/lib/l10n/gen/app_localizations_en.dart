@@ -4582,4 +4582,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String categoryDeleteTooltip(String name) {
     return 'Delete $name';
   }
+
+  @override
+  String get linkedReviewTitle => 'Review linked payments';
+
+  @override
+  String get linkedReviewButton => 'Review';
+
+  @override
+  String get linkedReviewButtonSemantics => 'Review linked payments one by one';
+
+  @override
+  String linkedReviewCounter(int current, int total) {
+    return '$current of $total';
+  }
+
+  @override
+  String get linkedReviewDoneTitle => 'All linked payments reviewed';
+
+  @override
+  String linkedReviewDoneCounts(int clubbed, int kept) {
+    return '$clubbed clubbed · $kept kept separate';
+  }
+
+  @override
+  String get linkedReviewDone => 'Done';
 }

@@ -1,3 +1,4 @@
+import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -38,20 +39,19 @@ class LinkedSuggestionsPage extends ConsumerWidget {
                       title: l10n.linkedGroupTitle,
                       message: l10n.linkedNoSuggestions,
                     )
-                  : ListView.separated(
-                      padding: EdgeInsets.fromLTRB(
-                        Space.screen,
-                        Space.s16,
-                        Space.screen,
-                        FincyContentInset.of(context) + Space.s16,
-                      ),
-                      itemCount: groups.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: Space.s12),
-                      itemBuilder: (context, i) {
-                        final s = groups[i];
-                        return LinkDeckCard(key: ValueKey(s.id), suggestion: s);
-                      },
+                  : Column(
+                      children: [
+                        const Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: Space.screen,
+                            ),
+                            child: LinkedReviewButton(),
+                          ),
+                        ),
+                        Expanded(child: _list(context, groups)),
+                      ],
                     ),
             ),
           ),
@@ -59,4 +59,20 @@ class LinkedSuggestionsPage extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _list(BuildContext context, List<LinkSuggestion> groups) =>
+      ListView.separated(
+        padding: EdgeInsets.fromLTRB(
+          Space.screen,
+          Space.s16,
+          Space.screen,
+          FincyContentInset.of(context) + Space.s16,
+        ),
+        itemCount: groups.length,
+        separatorBuilder: (_, _) => const SizedBox(height: Space.s12),
+        itemBuilder: (context, i) {
+          final s = groups[i];
+          return LinkDeckCard(key: ValueKey(s.id), suggestion: s);
+        },
+      );
 }
