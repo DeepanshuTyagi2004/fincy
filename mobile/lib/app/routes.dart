@@ -1,4 +1,3 @@
-import '../features/sorting/sorting_providers.dart' show QuestionPeriod;
 import 'format.dart';
 
 /// Every route path of the app, so screens and tests never spell one twice.
@@ -23,23 +22,37 @@ abstract final class Routes {
       Uri(path: justPaid, queryParameters: {'q': questionKey}).toString();
 
   /// The Full view of one period's questions: `?from=YYYY-MM-DD&to=YYYY-MM-DD`,
-  /// IST days, `to` exclusive (the month warning, #156).
-  static String justPaidIn(QuestionPeriod p) => Uri(
+  /// IST days, `to` exclusive (the month warning, #156). A `toUtc` that is not
+  /// an IST day start (an end like "now") is rounded up to the next IST day
+  /// start, so the route's period still covers every payment of [p].
+  static String justPaidIn(({DateTime fromUtc, DateTime toUtc}) p) => Uri(
     path: justPaid,
-    queryParameters: {'from': _istDay(p.fromUtc), 'to': _istDay(p.toUtc)},
+    queryParameters: {
+      'from': _istDay(p.fromUtc),
+      'to': _istDay(p.toUtc, roundUp: true),
+    },
   ).toString();
 
   /// The period in [uri]'s `from` and `to`, or null (the normal Home window)
   /// when either is missing, not a real date, or the span is empty.
-  static QuestionPeriod? periodOf(Uri uri) {
+  static ({DateTime fromUtc, DateTime toUtc})? periodOf(Uri uri) {
     final from = _parseIstDay(uri.queryParameters['from']);
     final to = _parseIstDay(uri.queryParameters['to']);
     if (from == null || to == null || !to.isAfter(from)) return null;
     return (fromUtc: from, toUtc: to);
   }
 
-  static String _istDay(DateTime utc) {
-    final ist = istNow(utc);
+  static String _istDay(DateTime utc, {bool roundUp = false}) {
+    var ist = istNow(utc);
+    final partDay =
+        ist.hour != 0 ||
+        ist.minute != 0 ||
+        ist.second != 0 ||
+        ist.millisecond != 0 ||
+        ist.microsecond != 0;
+    if (roundUp && partDay) {
+      ist = DateTime.utc(ist.year, ist.month, ist.day + 1);
+    }
     final month = ist.month.toString().padLeft(2, '0');
     final day = ist.day.toString().padLeft(2, '0');
     return '${ist.year.toString().padLeft(4, '0')}-$month-$day';

@@ -28,6 +28,11 @@ String periodLabel(AppLocalizations l10n, QuestionPeriod p) {
   // `to` is exclusive: the last day is the one before it.
   final last = istNow(p.toUtc.subtract(const Duration(milliseconds: 1)));
   String dayYear(DateTime d) => l10n.periodDayMonth(d.day, month(d));
+  if (last.year == from.year &&
+      last.month == from.month &&
+      last.day == from.day) {
+    return dayYear(last);
+  }
   if (last.year == from.year && last.month == from.month) {
     return l10n.periodRange('${from.day}', dayYear(last));
   }

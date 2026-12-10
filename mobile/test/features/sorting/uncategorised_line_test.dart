@@ -99,6 +99,11 @@ void main() {
       );
     });
 
+    test('a single day is one date, not a span', () {
+      expect(periodLabel(l10n, _days(2026, 11, 3, 2026, 11, 4)), '3 Nov 2026');
+      expect(periodLabel(l10n, _days(2026, 11, 1, 2026, 11, 2)), '1 Nov 2026');
+    });
+
     test('days over two months of a year', () {
       expect(
         periodLabel(l10n, _days(2026, 10, 28, 2026, 11, 4)),
@@ -137,6 +142,22 @@ void main() {
       ]) {
         expect(Routes.periodOf(Uri.parse(Routes.justPaidIn(p))), p);
       }
+    });
+
+    test('a part-day end rounds up to the next IST day', () {
+      final p = (
+        fromUtc: istDayStartUtc(2026, 11, 1),
+        toUtc: istDayStartUtc(2026, 11, 20).add(const Duration(hours: 3)),
+      );
+      expect(Routes.justPaidIn(p), '/just-paid?from=2026-11-01&to=2026-11-21');
+      final late = (
+        fromUtc: istDayStartUtc(2026, 12, 1),
+        toUtc: istDayStartUtc(2027, 1, 1).add(const Duration(milliseconds: 1)),
+      );
+      expect(
+        Routes.justPaidIn(late),
+        '/just-paid?from=2026-12-01&to=2027-01-02',
+      );
     });
 
     test('a bad or missing param means no period', () {
