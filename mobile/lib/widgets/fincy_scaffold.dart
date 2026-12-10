@@ -41,6 +41,22 @@ class FincyContentInset extends InheritedWidget {
       bottom != old.bottom || top != old.top;
 }
 
+/// How far a snackbar lifts above the floating nav bar of the enclosing
+/// [FincyScaffold]: the nav's height (the Scaffold itself adds the home
+/// indicator); 0 without a nav. The snack reads it, not the body, so the
+/// Scaffold needs no bottom-bar stand-in (whose layout animates).
+class FincySnackLift extends InheritedWidget {
+  const FincySnackLift({super.key, required this.height, required super.child});
+
+  final double height;
+
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<FincySnackLift>()?.height ?? 0;
+
+  @override
+  bool updateShouldNotify(FincySnackLift old) => height != old.height;
+}
+
 /// The screen frame: edge-to-edge background, system bar icons that follow the
 /// theme, content centred up to 600 dp, and the notch and home indicator
 /// insets. It is the only place that reads `MediaQuery.padding`; screens do
@@ -50,6 +66,9 @@ class FincyContentInset extends InheritedWidget {
 /// [FincyContentInset] to pad the end of a scrolling [body]. [body] should
 /// scroll when it can outgrow the screen; the frame shrinks it above the
 /// keyboard. Tapping outside a text field dismisses the keyboard.
+///
+/// A snackbar lifts above [bottomNav] through [FincySnackLift]; the body's
+/// `MediaQuery.padding` is untouched by it.
 class FincyScaffold extends StatefulWidget {
   const FincyScaffold({
     super.key,
@@ -159,17 +178,13 @@ class _FincyScaffoldState extends State<FincyScaffold> {
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-        child: Scaffold(
-          backgroundColor: colors.bg,
-          resizeToAvoidBottomInset: true,
-          // The nav floats in the body, so the Scaffold cannot see it: this
-          // empty stand-in of its size and inset lets the Scaffold lift a
-          // snackbar above the nav. The body still runs full height.
-          extendBody: true,
-          bottomNavigationBar: nav == null
-              ? null
-              : SizedBox(height: bottomInset + _navHeight),
-          body: overlay,
+        child: FincySnackLift(
+          height: nav == null ? 0 : _navHeight,
+          child: Scaffold(
+            backgroundColor: colors.bg,
+            resizeToAvoidBottomInset: true,
+            body: overlay,
+          ),
         ),
       ),
     );

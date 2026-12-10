@@ -1,6 +1,8 @@
 import 'package:fincy/features/add/add_expense_page.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/shell/fincy_nav_bar.dart';
+import 'package:fincy/features/shell/fincy_snack.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +27,26 @@ Future<List<LedgerEntry>> _ledger(WidgetTester t, FincyEngine e) async =>
 
 void main() {
   group('Add expense', () {
+    shellTest('a snack leaves the Save button uncovered', (tester) async {
+      final engine = await openEngine(tester);
+      await pumpApp(tester, engine, initialLocation: '/add');
+      final before = tester.getRect(_save);
+      showFincySnack(
+        ScaffoldMessenger.of(tester.element(find.byType(AddExpensePage))),
+        'Saved somewhere else',
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1)); // the bar's rise
+      final snack = tester.getRect(find.byType(FincyCard).last);
+      final save = tester.getRect(_save);
+      expect(save.overlaps(snack), isFalse);
+      expect(save.bottom, lessThan(before.bottom));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_save), before);
+    });
+
     shellTest('types, picks a category, saves through the engine', (
       tester,
     ) async {

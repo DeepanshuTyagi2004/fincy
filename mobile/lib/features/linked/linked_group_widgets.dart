@@ -5,6 +5,7 @@ import '../../app/format.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../shell/fincy_snack.dart';
 import '../../widgets/amount_text.dart';
 import 'link_suggestion_card.dart';
 import 'open_payment_body.dart';
@@ -640,35 +641,38 @@ class LinkedBottomBar extends StatelessWidget {
         color: colors.surface,
         border: Border(top: BorderSide(color: colors.line)),
       ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          Space.screen,
-          Space.s12,
-          Space.screen,
-          Space.s12 + MediaQuery.paddingOf(context).bottom,
-        ),
-        child:
-            stackOnLargeText &&
-                MediaQuery.textScalerOf(context).scale(1) >
-                    _GroupTokens.stackTextScale
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  primary,
-                  const SizedBox(height: Space.s8),
-                  ghost,
-                ],
-              )
-            : IntrinsicHeight(
-                child: Row(
+      // The surface runs on under a showing snack; only the buttons rise.
+      child: FincyBottomBar(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            Space.screen,
+            Space.s12,
+            Space.screen,
+            Space.s12 + MediaQuery.paddingOf(context).bottom,
+          ),
+          child:
+              stackOnLargeText &&
+                  MediaQuery.textScalerOf(context).scale(1) >
+                      _GroupTokens.stackTextScale
+              ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(flex: _GroupTokens.ghostFlex, child: ghost),
-                    const SizedBox(width: Space.s12),
-                    Expanded(flex: _GroupTokens.primaryFlex, child: primary),
+                    primary,
+                    const SizedBox(height: Space.s8),
+                    ghost,
                   ],
+                )
+              : IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(flex: _GroupTokens.ghostFlex, child: ghost),
+                      const SizedBox(width: Space.s12),
+                      Expanded(flex: _GroupTokens.primaryFlex, child: primary),
+                    ],
+                  ),
                 ),
-              ),
+        ),
       ),
     );
   }

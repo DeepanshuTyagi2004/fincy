@@ -38,9 +38,11 @@ class TransactionPage extends ConsumerWidget {
     final found = ledger.value?.where((e) => e.id == id).firstOrNull;
     // A full-screen state keeps its button at the bottom, above the home
     // indicator, like the detail's own buttons.
-    Widget pinned(Widget state) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-      child: state,
+    Widget pinned(Widget state) => FincyBottomBar(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        child: state,
+      ),
     );
 
     final Widget content = ledger.whenKept(
@@ -388,28 +390,30 @@ class _Detail extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            Space.screen,
-            Space.s8,
-            Space.screen,
-            Space.s16 + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _ButtonPair(
-                first: FincyButton(
-                  label: l10n.txnChangeCategory,
-                  kind: FincyButtonKind.secondary,
-                  onPressed: onChangeCategory,
+        FincyBottomBar(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              Space.screen,
+              Space.s8,
+              Space.screen,
+              Space.s16 + MediaQuery.paddingOf(context).bottom,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _ButtonPair(
+                  first: FincyButton(
+                    label: l10n.txnChangeCategory,
+                    kind: FincyButtonKind.secondary,
+                    onPressed: onChangeCategory,
+                  ),
+                  second: FincyButton(
+                    label: l10n.txnSplitThis,
+                    onPressed: () => _startSplit(context, entry),
+                  ),
                 ),
-                second: FincyButton(
-                  label: l10n.txnSplitThis,
-                  onPressed: () => _startSplit(context, entry),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],

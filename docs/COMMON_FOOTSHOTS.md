@@ -289,3 +289,20 @@ A Just paid question groups payments by payee, and its "Always" answer is a rule
 ## `AnimationBehavior.preserve` under reduced motion (2026-12-10)
 
 A normal `AnimationController` runs about 20 times faster under reduced motion, so a fade or flight that is the only feedback is swallowed. `SwipeDeck` uses `preserve` on purpose; it must only run when something was answered. A second tap during that run must be ignored (the busy card takes no touches), or it overwrites the pending pick.
+
+## A replacing snack mounts before the old one disposes (2026-12-10)
+
+- **Symptom:** after two snacks in a row of equal height (Full view, answer after answer), `fincySnackClearance` stayed 0 and the next snack covered the pinned pills.
+- **Cause:** `showFincySnack` replaces the showing snack, and the new snack mounts (and publishes its height) before the old one's `dispose` releases. The release compared by value, so an equal height looked like "mine" and zeroed it.
+- **Fix:** release by ownership: the last publisher is the owner (`_clearanceOwner`) and only it may clear. The snack also re-publishes whenever its height changes (`MeasureHeight`), not once in `initState`.
+- **Rule:** any shared "current one" slot that a replacement can write before the old one disposes is released by identity, never by value.
+
+## A Scaffold bottom-bar stand-in animates under reduced motion (2026-12-10)
+
+- **Trap:** giving the inner `Scaffold` of `FincyScaffold` `extendBody` plus an empty `bottomNavigationBar` (to lift snacks above the floating nav) left one ticker running a frame after a tab tap, and made a tab body's `MediaQuery.padding.bottom` include the nav (double padding for a padding-less `ListView` or `SafeArea`).
+- **Fix:** no stand-in. `FincyScaffold` publishes the nav height in `FincySnackLift`; `showFincySnack` pads its card by it. The body's `MediaQuery.padding` stays untouched.
+
+## Pinned bottom bars sit in `FincyBottomBar` (2026-12-10)
+
+- **Trap:** a snack floats `snackGap` above the bottom, so it covers any pinned bottom button (Change category, Save, Club) unless the bar makes room.
+- **Fix:** wrap the pinned bar in `FincyBottomBar` (`fincy_snack.dart`); it rises by `fincySnackClearance` (animated, instant under reduced motion). Never pad by the clearance in a screen. A bar with its own surface wraps the content inside the surface.
