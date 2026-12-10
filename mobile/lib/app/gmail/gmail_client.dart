@@ -31,6 +31,12 @@ class GmailQuotaStop implements Exception {
   const GmailQuotaStop();
 }
 
+/// A background run used up its time budget; the call (or the wait before a
+/// retry) did not start.
+class GmailBudgetSpent implements Exception {
+  const GmailBudgetSpent();
+}
+
 /// Any other failure; [status] is the HTTP status. Never carries mail text.
 class GmailFailure implements Exception {
   const GmailFailure(this.status);
@@ -59,6 +65,11 @@ const gmailBackoff = [
   Duration(seconds: 8),
 ];
 
+/// The longest one Gmail request may take. A hung connection then counts as
+/// a dropped one: it is retried after the back-off, within a background run's
+/// budget.
+const gmailRequestTimeout = Duration(seconds: 15);
+
 /// The most Gmail requests in flight at once, across the whole client.
 /// Gmail allows 250 quota units per second per user and `messages.get` and
 /// `messages.list` cost 5 units each: about 50 calls a second. 8 at once
@@ -73,18 +84,28 @@ const _revoke = 'https://oauth2.googleapis.com/revoke';
 /// revoke. Mail text lives in memory only: it is returned to the caller and
 /// never logged or stored.
 class GmailClient {
-  GmailClient(this._http, {GmailDelay delay = Future.delayed}) : _delay = delay;
+  GmailClient(
+    this._http, {
+    GmailDelay delay = Future.delayed,
+    Duration requestTimeout = gmailRequestTimeout,
+  }) : _delay = delay,
+       _timeout = requestTimeout;
 
   final http.Client _http;
+  final Duration _timeout;
   final GmailDelay _delay;
   final _gate = _Gate(gmailMaxInFlight);
 
   /// One page of ids matching [q], newest first (Gmail's order).
+  ///
+  /// With [expired], a retry wait that would start after it answers true
+  /// throws [GmailBudgetSpent] instead (a background run's time budget).
   Future<GmailPage> list(
     String token,
     String q, {
     String? pageToken,
     int pageSize = 100,
+    bool Function()? expired,
   }) async {
     final uri = Uri.parse(_base).replace(
       queryParameters: {
@@ -93,7 +114,7 @@ class GmailClient {
         'pageToken': ?pageToken,
       },
     );
-    final json = (await _getJson(uri, token))!;
+    final json = (await _getJson(uri, token, expired: expired))!;
     final messages = json['messages'] as List<Object?>? ?? const [];
     return GmailPage([
       for (final m in messages) (m! as Map<String, Object?>)['id']! as String,
@@ -102,26 +123,41 @@ class GmailClient {
 
   /// The message [id] as an [IncomingEmail]; null when it has no readable
   /// sender, date or body.
-  Future<IncomingEmail?> get(String token, String id) async {
+  Future<IncomingEmail?> get(
+    String token,
+    String id, {
+    bool Function()? expired,
+  }) async {
     final uri = Uri.parse(
       '$_base/${Uri.encodeComponent(id)}',
     ).replace(queryParameters: {'format': 'full'});
-    final json = await _getJson(uri, token, missingOk: true);
+    final json = await _getJson(uri, token, missingOk: true, expired: expired);
     return json == null ? null : parseGmailMessage(json);
   }
 
   /// Whether [token] opens the mailbox [email] (any case). The background
   /// token comes from Google's account-less client, which may answer for
   /// another account on the phone, so it is checked before any mail is read.
-  Future<bool> opensMailbox(String token, String email) async {
-    final address = (await profile(token)).email;
+  Future<bool> opensMailbox(
+    String token,
+    String email, {
+    bool Function()? expired,
+  }) async {
+    final address = (await profile(token, expired: expired)).email;
     return address != null && address.toLowerCase() == email.toLowerCase();
   }
 
   /// The mailbox [token] opens: its address and its current `historyId`
   /// (Gmail's change counter, one cheap call). Each is null when absent.
-  Future<({String? email, String? historyId})> profile(String token) async {
-    final json = (await _getJson(Uri.parse(_profile), token))!;
+  Future<({String? email, String? historyId})> profile(
+    String token, {
+    bool Function()? expired,
+  }) async {
+    final json = (await _getJson(
+      Uri.parse(_profile),
+      token,
+      expired: expired,
+    ))!;
     return (
       email: json['emailAddress'] as String?,
       historyId: json['historyId'] as String?,
@@ -140,12 +176,15 @@ class GmailClient {
     Uri uri,
     String token, {
     bool missingOk = false,
+    bool Function()? expired,
   }) async {
     for (var attempt = 0; ; attempt++) {
       final http.Response res;
       try {
         res = await _gate.run(
-          () => _http.get(uri, headers: {'Authorization': 'Bearer $token'}),
+          () => _http
+              .get(uri, headers: {'Authorization': 'Bearer $token'})
+              .timeout(_timeout),
         );
       } on Object catch (e) {
         if (e is! SocketException &&
@@ -155,6 +194,7 @@ class GmailClient {
         }
         // A dropped connection: wait and try again before giving up.
         if (attempt >= gmailBackoff.length) throw const GmailOffline();
+        if (expired?.call() ?? false) throw const GmailBudgetSpent();
         await _delay(gmailBackoff[attempt]);
         continue;
       }
@@ -163,6 +203,7 @@ class GmailClient {
       }
       if (_rateLimited(res)) {
         if (attempt >= gmailBackoff.length) throw const GmailQuotaStop();
+        if (expired?.call() ?? false) throw const GmailBudgetSpent();
         await _delay(gmailBackoff[attempt]);
         continue;
       }

@@ -47,6 +47,9 @@ class _Gmail extends GmailSync {
   Future<void> poll() async => log.add('gmail');
 
   @override
+  Future<void> pollBackground() async => log.add('gmail');
+
+  @override
   Future<void> rescan() async => log.add('gmail');
 }
 
@@ -104,8 +107,8 @@ void main() {
     },
   );
 
-  test('background read runs the local catch-up and alerts sync, not Gmail, '
-      'under the lease', () async {
+  test('background read runs the local and Gmail catch-up, then the alerts '
+      'sync, under the lease', () async {
     final rig = _Rig(const Ready());
     addTearDown(rig.container.dispose);
     await runBackgroundRead(rig.container);
@@ -115,9 +118,9 @@ void main() {
       'ledgerChanged',
       'bgDone',
     ]);
-    expect(rig.log, containsAll(['sms', 'notifications']));
+    expect(rig.log, containsAll(['sms', 'notifications', 'gmail']));
+    expect(rig.log.indexOf('gmail'), greaterThan(rig.log.indexOf('sms')));
     expect(rig.log.last, 'alerts');
-    expect(rig.log, isNot(contains('gmail')));
   });
 
   test(

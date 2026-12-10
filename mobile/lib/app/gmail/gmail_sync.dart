@@ -22,6 +22,24 @@ const gmailPollEvery = Duration(seconds: 15);
 /// How long polls pause after Gmail's quota stop (#141).
 const gmailPollBackoff = Duration(minutes: 2);
 
+/// The longest one background Gmail run works (#159): the background worker
+/// gives the whole read 60 s. A run that spends it stops between requests and
+/// saves no sync time; the next run skips what it already read.
+const gmailBackgroundBudget = Duration(seconds: 30);
+
+/// The longest a background run waits for Google's silent token.
+const gmailTokenTimeout = Duration(seconds: 10);
+
+/// The token wait [GmailSync.pollBackground] uses; tests shorten it.
+final gmailTokenTimeoutProvider = Provider<Duration>(
+  (ref) => gmailTokenTimeout,
+);
+
+/// The budget [GmailSync.pollBackground] uses; tests shorten it.
+final gmailBackgroundBudgetProvider = Provider<Duration>(
+  (ref) => gmailBackgroundBudget,
+);
+
 /// Sender-query groups read at once.
 const _queryConcurrency = 3;
 
@@ -92,10 +110,27 @@ class GmailSync {
   /// Whether the run just ended finished its read and saved its sync time.
   bool _completed = false;
 
+  /// The run that is going is a background one: it shows nothing, so a
+  /// foreground [catchUp] waits for it and then runs its own.
+  bool _runningBackground = false;
+
+  /// When the background run that is going must stop; null for a foreground
+  /// run, which has no budget.
+  DateTime? _budgetEnds;
+
+  /// The background poll that is going.
+  Future<void>? _backgroundPolling;
+
   /// The first run (12 months, newest first) or a catch-up from the last
   /// run minus [gmailOverlap]. Never throws: the outcome is the [GmailState].
-  Future<void> catchUp() =>
-      _running ??= _loop().whenComplete(() => _running = null);
+  Future<void> catchUp() {
+    final going = _running;
+    if (going != null && _runningBackground) {
+      // A silent run must not stand in for one the user can see.
+      return going.then((_) => catchUp());
+    }
+    return _running ??= _loop(false).whenComplete(() => _running = null);
+  }
 
   /// The cheap check behind the 15 s timer, an open, a resume and a pull
   /// (#141): one `users/me/profile` call. Only a changed `historyId` (or none
@@ -106,6 +141,93 @@ class GmailSync {
   /// pauses [gmailPollBackoff] after a quota stop.
   Future<void> poll() =>
       _polling ??= _pollOnce().whenComplete(() => _polling = null);
+
+  /// The poll of the headless read (the Android background worker, or the
+  /// open app asked by it, #159): the same check and the same incremental
+  /// catch-up as [poll], but it never changes what the user sees. A missing
+  /// token, another mailbox, a quota stop or any error skips quietly: no
+  /// Reconnect, no count toward one, no Syncing, no state change at all; only
+  /// a foreground [poll] decides that Gmail needs the user. It never starts the
+  /// first backfill, the 12-month re-read or a rescan: with no finished first
+  /// run (or a newer bundle that wants a rescan) it skips. Its quota pause and
+  /// miss counters live in memory, so a fresh headless engine starts without
+  /// them. It has a time budget ([gmailBackgroundBudget], counting the waits
+  /// before retries): when it is spent the run stops between requests, saves
+  /// no sync time or history id, and keeps the rows already ingested; the next
+  /// run lists again but skips the ids already read, so the work shrinks.
+  /// Never throws.
+  Future<void> pollBackground() => _backgroundPolling ??= _backgroundOnce()
+      .whenComplete(() => _backgroundPolling = null);
+
+  Future<void> _backgroundOnce() async {
+    if (!_pollable || _running != null) return;
+    final paused = _pausedUntil;
+    if (paused != null && _ref.read(clockSourceProvider)().isBefore(paused)) {
+      return;
+    }
+    final generation = _generation;
+    final store = _ref.read(gmailStoreProvider);
+    final client = _ref.read(gmailClientProvider);
+    final auth = _ref.read(gmailAuthorizerProvider);
+    final clock = _ref.read(clockSourceProvider);
+    final ends = clock().add(_ref.read(gmailBackgroundBudgetProvider));
+    String? token;
+    try {
+      final email = await store.email();
+      if (email == null || generation != _generation) return;
+      // A hung Google call skips the run like a missing token.
+      token = await auth.silentToken().timeout(
+        _ref.read(gmailTokenTimeoutProvider),
+        onTimeout: () => null,
+      );
+      if (token == null || generation != _generation) return;
+      final profile = await client.profile(
+        token,
+        expired: () => !clock().isBefore(ends),
+      );
+      final id = profile.historyId;
+      if (generation != _generation ||
+          profile.email?.toLowerCase() != email.toLowerCase() ||
+          (id != null && id == await store.historyId()) ||
+          !_pollable ||
+          _running != null) {
+        return;
+      }
+      _verified = email;
+      _runningBackground = true;
+      _budgetEnds = ends;
+      _running = _loop(true).whenComplete(() {
+        _running = null;
+        _runningBackground = false;
+        _budgetEnds = null;
+      });
+      await _running;
+      if (_completed && id != null && generation == _generation) {
+        await store.saveHistoryId(id);
+      }
+    } on GmailQuotaStop {
+      _pausedUntil = _ref.read(clockSourceProvider)().add(gmailPollBackoff);
+    } on GmailAuthError {
+      _verified = null;
+      try {
+        await auth.invalidate(token!);
+      } on Object {
+        // Nothing to drop; a background poll never throws.
+      }
+    } on Object {
+      // Offline or any other failure: the next round tries again.
+    }
+  }
+
+  /// The background run's budget is spent.
+  bool get _overBudget {
+    final ends = _budgetEnds;
+    return ends != null && !_ref.read(clockSourceProvider)().isBefore(ends);
+  }
+
+  /// What a request asks before it waits to retry: null for a foreground run.
+  bool Function()? get _expired =>
+      _budgetEnds == null ? null : () => _overBudget;
 
   bool get _pollable {
     final s = _ref.read(gmailStateProvider);
@@ -210,27 +332,30 @@ class GmailSync {
     if (running != null) await running;
   }
 
-  Future<void> _loop() async {
+  Future<void> _loop(bool background) async {
     final generation = _generation;
     do {
       _rerun = false;
       _completed = false;
-      await _guarded(generation);
+      await _guarded(generation, background);
     } while (_rerun && generation == _generation);
   }
 
-  Future<void> _guarded(int generation) async {
+  Future<void> _guarded(int generation, bool background) async {
     try {
-      await _run(generation);
+      await _run(generation, background);
     } on Object {
       // A store or engine failure: leave the state as it is, try next open.
     }
   }
 
-  Future<void> _run(int generation) async {
+  Future<void> _run(int generation, bool background) async {
     bool cancelled() => generation != _generation;
     void set(GmailState s) {
-      if (!cancelled()) _ref.read(gmailStateProvider.notifier).set(s);
+      // A background run shows nothing.
+      if (!cancelled() && !background) {
+        _ref.read(gmailStateProvider.notifier).set(s);
+      }
     }
 
     final store = _ref.read(gmailStoreProvider);
@@ -242,6 +367,9 @@ class GmailSync {
     // could not read is read now.
     final whole =
         last == null || await _ref.read(engineProvider).emailNeedsRescan();
+    // A background run never backfills or rescans: only an incremental
+    // catch-up after a finished first run.
+    if (background && whole) return;
     final since = whole
         ? started.subtract(gmailBackfillWindow)
         : last.subtract(gmailOverlap);
@@ -257,7 +385,11 @@ class GmailSync {
           // The token may be for another Google account on the phone, which
           // would read another mailbox.
           if (_verified != email) {
-            final mine = await client.opensMailbox(token, email);
+            final mine = await client.opensMailbox(
+              token,
+              email,
+              expired: _expired,
+            );
             if (cancelled()) return;
             if (!mine) return set(NeedsReconnect(email, last));
             _verified = email;
@@ -384,7 +516,13 @@ class GmailSync {
     final engine = _ref.read(engineProvider);
     String? page;
     do {
-      final ids = await client.list(token, q, pageToken: page);
+      if (_overBudget) return false;
+      final GmailPage ids;
+      try {
+        ids = await client.list(token, q, pageToken: page, expired: _expired);
+      } on GmailBudgetSpent {
+        return false;
+      }
       page = ids.nextPageToken;
       final listed = [
         for (final id in ids.ids)
@@ -397,17 +535,23 @@ class GmailSync {
           if (!known.contains(id)) id,
       ];
       final mails = <IncomingEmail>[];
-      for (var i = 0; i < fresh.length; i += _fetchBatch) {
-        final batch = fresh.skip(i).take(_fetchBatch);
-        final got = await Future.wait([
-          for (final id in batch) client.get(token, id),
-        ]);
-        // Unlinked mid-run: ingest nothing more.
-        if (cancelled() || _ref.read(gmailStateProvider) is NotLinked) {
-          return false;
+      var spent = false;
+      try {
+        for (var i = 0; i < fresh.length && !spent; i += _fetchBatch) {
+          final batch = fresh.skip(i).take(_fetchBatch);
+          final got = await Future.wait([
+            for (final id in batch) client.get(token, id, expired: _expired),
+          ]);
+          // Unlinked mid-run: ingest nothing more.
+          if (cancelled() || _ref.read(gmailStateProvider) is NotLinked) {
+            return false;
+          }
+          mails.addAll(got.nonNulls);
+          fetchedMore(got.length);
+          spent = _overBudget;
         }
-        mails.addAll(got.nonNulls);
-        fetchedMore(got.length);
+      } on GmailBudgetSpent {
+        spent = true;
       }
       // One ingest per page, never classifying: the first run classifies at
       // the end of its external run, a catch-up once at its end.
@@ -415,6 +559,8 @@ class GmailSync {
         final report = await engine.ingestEmails(mails, classify: false);
         added.rows += report.parsed;
       }
+      // Out of time: what was read is in; the next run skips it.
+      if (spent) return false;
     } while (page != null);
     return true;
   }
