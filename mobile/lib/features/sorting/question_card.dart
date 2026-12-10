@@ -34,6 +34,7 @@ class QuestionCard extends ConsumerWidget {
     required this.onScope,
     required this.onAnswer,
     this.onMeasured,
+    this.onOpen,
   });
 
   final CategoryQuestion question;
@@ -46,6 +47,9 @@ class QuestionCard extends ConsumerWidget {
   /// Reports the natural height of the face on show (`back` says which), so
   /// the parent can size the card to it.
   final void Function(bool back, double height)? onMeasured;
+
+  /// A tap on the front (not the pills) opens this question in Full view.
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -154,7 +158,15 @@ class QuestionCard extends ConsumerWidget {
       },
       child: FlipCard(
         showBack: flipped,
-        front: SizedBox.expand(child: FincyCard(child: front)),
+        front: SizedBox.expand(
+          child: Semantics(
+            onTapHint: l10n.justPaidOpenHint,
+            child: GestureDetector(
+              onTap: onOpen,
+              child: FincyCard(child: front),
+            ),
+          ),
+        ),
         back: SizedBox.expand(child: FincyCard(child: back)),
       ),
     );

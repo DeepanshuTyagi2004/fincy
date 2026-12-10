@@ -277,6 +277,7 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
                   always: _scopeOf(q),
                   onScope: (v) => setState(() => _scope[q.key] = v),
                   onMeasured: (back, h) => _measured(q.key, back, h),
+                  onOpen: () => context.push(Routes.justPaidOf(q.key)),
                   onAnswer: (category, always) => _answer(q, category, always),
                 ),
               ),

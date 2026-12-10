@@ -27,7 +27,11 @@ import 'sorting_providers.dart';
 /// reshuffles it; a question that arrives meanwhile waits for the next visit.
 /// "Later" moves the card to the end of that list.
 class JustPaidPage extends ConsumerStatefulWidget {
-  const JustPaidPage({super.key});
+  const JustPaidPage({super.key, this.questionKey});
+
+  /// Opens the page with this question (`?q=`) first; the rest follow in
+  /// their usual order. A key that is not in the list changes nothing.
+  final String? questionKey;
 
   @override
   ConsumerState<JustPaidPage> createState() => _JustPaidPageState();
@@ -72,8 +76,11 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
   void _seed(List<CategoryQuestion> current) {
     if (_seeded) return;
     _seeded = true;
-    _deck = [for (final q in current) _Slot(q, 0)];
-    _total = current.length;
+    final only = widget.questionKey;
+    final first = current.where((q) => q.key == only);
+    final shown = [...first, ...current.where((q) => q.key != only)];
+    _deck = [for (final q in shown) _Slot(q, 0)];
+    _total = shown.length;
   }
 
   /// Drops cards whose payee got sorted meanwhile (a rule can sort another

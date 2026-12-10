@@ -7741,6 +7741,12 @@ abstract class AppLocalizations {
   /// **'Later, move to the back of the stack'**
   String get justPaidActionLater;
 
+  /// Screen-reader hint on a Just paid card: tapping it opens that question in Full view.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens in Full view'**
+  String get justPaidOpenHint;
+
   /// Screen-reader action on a card: flips it to pick a category.
   ///
   /// In en, this message translates to:

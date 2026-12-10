@@ -16,6 +16,8 @@ abstract final class Routes {
 
   /// The Just paid questions, full size.
   static const justPaid = '/just-paid';
+  static String justPaidOf(String questionKey) =>
+      Uri(path: justPaid, queryParameters: {'q': questionKey}).toString();
   static String txn(int id) => '/txn/$id';
 
   /// Payments Fincy thinks belong together (#105): the suggestions, and one
@@ -24,7 +26,6 @@ abstract final class Routes {
   static const linkedReview = '/linked/review';
   static const linkedGroup = '/linked/:id';
   static String linkedGroupOf(int id) => '/linked/$id';
-
 
   /// The full-screen month calendar (#106): `?m=YYYY-MM` is the month shown
   /// and `&d=DD` the day chosen in it. Both are optional.

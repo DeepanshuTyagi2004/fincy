@@ -6,6 +6,7 @@ import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/theme/fincy_theme.dart';
 import 'package:fincy/features/sorting/just_paid_section.dart';
 import 'package:fincy/features/sorting/question_card.dart';
+import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:fincy/widgets/swipe_deck.dart';
@@ -56,7 +57,8 @@ Future<void> _mount(
       ),
       GoRoute(
         path: Routes.justPaid,
-        builder: (_, _) => const Scaffold(body: Text('full view page')),
+        builder: (_, state) =>
+            Scaffold(body: Text('full view page ${state.uri}')),
       ),
     ],
   );
@@ -139,7 +141,7 @@ void main() {
     expect(find.text('Swipe right for yes, left for later'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('just-paid-full-view')));
     await t.pumpAndSettle();
-    expect(find.text('full view page'), findsOneWidget);
+    expect(find.text('full view page /just-paid'), findsOneWidget);
   });
 
   shellTest('right swipe answers with the guess and the scope', (t) async {
@@ -472,7 +474,8 @@ void main() {
     ctrl.add([question(), question(key: 'b', rulePattern: 'b', id: 2)]);
     await t.pumpAndSettle();
     final g = await t.startGesture(t.getCenter(_top));
-    await g.moveBy(const Offset(250, 0));
+    await g.moveBy(const Offset(40, 0));
+    await g.moveBy(const Offset(210, 0));
     await t.pump();
     await g.up();
     await t.pump(const Duration(milliseconds: 100));
@@ -538,7 +541,8 @@ void main() {
       ctrl.add([seen(seenId), seen(ids[2])]);
       await t.pumpAndSettle();
       final g = await t.startGesture(t.getCenter(_top));
-      await g.moveBy(const Offset(250, 0));
+      await g.moveBy(const Offset(40, 0));
+      await g.moveBy(const Offset(210, 0));
       await t.pump();
       // The newer payment becomes the card's shown one while the finger is
       // down; the seen one is still waiting under it.
@@ -563,7 +567,8 @@ void main() {
       ]);
       await t.pumpAndSettle();
       final g = await t.startGesture(t.getCenter(_top));
-      await g.moveBy(const Offset(250, 0));
+      await g.moveBy(const Offset(40, 0));
+      await g.moveBy(const Offset(210, 0));
       await t.pump();
       // A name rule sorted the seen payment; an older one of the same key
       // is the question's shown payment now.
@@ -651,6 +656,67 @@ void main() {
       expect(rupees, findsOneWidget);
     });
   }
+
+  shellTest('a tap on the card front opens Full view for that question', (
+    t,
+  ) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    final key = t.widget<QuestionCard>(_top).question.key;
+    await t.tap(_inTop(find.byType(TxnTile)));
+    await t.pumpAndSettle();
+    expect(
+      find.text('full view page ${Routes.justPaidOf(key)}'),
+      findsOneWidget,
+    );
+  });
+
+  shellTest('a pill tap does not open Full view', (t) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    await t.tap(_inTop(find.text('Change')));
+    await _settle(t);
+    expect(find.textContaining('full view page'), findsNothing);
+    expect(t.widget<QuestionCard>(_top).flipped, isTrue);
+  });
+
+  shellTest('a tap on the flipped back does not open Full view', (t) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    await t.tap(_inTop(find.text('Change')));
+    await _settle(t);
+    await t.tapAt(t.getCenter(_top) + const Offset(0, -150));
+    await t.pumpAndSettle();
+    expect(find.textContaining('full view page'), findsNothing);
+  });
+
+  shellTest('a drag on the card front swipes and does not open Full view', (
+    t,
+  ) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    await _swipe(t, -300);
+    expect(find.textContaining('full view page'), findsNothing);
+    expect(find.text('4 left'), findsOneWidget);
+  });
+
+  shellTest('the card front tells a screen reader it opens Full view', (
+    t,
+  ) async {
+    final handle = t.ensureSemantics();
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    expect(
+      find.semantics.byPredicate(
+        (n) => (n.getSemanticsData().customSemanticsActionIds ?? <int>[]).any(
+          (i) =>
+              CustomSemanticsAction.getAction(i)!.hint == 'Opens in Full view',
+        ),
+      ),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
 
   shellTest('fits 320 dp at 200% text, both faces', (t) async {
     final engine = await openEngine(t, messages: unbrandedMessages);
