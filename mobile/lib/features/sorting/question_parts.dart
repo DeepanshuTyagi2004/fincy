@@ -187,25 +187,13 @@ class AnswerPills extends StatelessWidget {
         ],
       );
     }
-    final big =
-        MediaQuery.textScalerOf(context).scale(1) >= SortingTokens.bigText;
-    if (big) {
-      return Wrap(
-        alignment: WrapAlignment.end,
-        spacing: SortingTokens.pillGap,
-        children: [change, ?yes, ?split],
-      );
-    }
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        change,
-        if (yes != null) ...[const SizedBox(width: SortingTokens.pillGap), yes],
-        if (split != null) ...[
-          const SizedBox(width: SortingTokens.pillGap),
-          split,
-        ],
-      ],
+    // One row where there is room (beside the guess, the card gives the pills
+    // their natural width); a narrower spot wraps them instead of overflowing.
+    return Wrap(
+      alignment: WrapAlignment.end,
+      spacing: SortingTokens.pillGap,
+      runSpacing: SortingTokens.pillGap,
+      children: [change, ?yes, ?split],
     );
   }
 }
