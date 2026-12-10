@@ -1,4 +1,7 @@
-import 'package:drift/drift.dart' show Value;
+import 'dart:io';
+
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
+import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/classify/classifier.dart' show payeeKeyOf;
 import 'package:fincy_engine/src/classify/merchants.dart' show categoryKeys;
@@ -289,5 +292,88 @@ void main() {
       await db.deleteTransactions([a]);
       expect(await db.select(db.paymentPrompts).get(), isEmpty);
     });
+
+    group('category writes', () {
+      Future<PaymentPromptRow?> prompt(int id) => (db.select(
+        db.paymentPrompts,
+      )..where((p) => p.txnId.equals(id))).getSingleOrNull();
+
+      test('setCategory marks handled', () async {
+        final id = await addSpend('Shop');
+        await engine.setCategory(id, 'food');
+        expect((await prompt(id))!.handledHow, HandledHow.sorted.name);
+        expect(await today(), isEmpty);
+      });
+
+      test('clearCategory clears handled', () async {
+        final id = await addSpend('Shop');
+        await engine.setCategory(id, 'food');
+        await engine.clearCategory(id);
+        expect((await prompt(id))!.handledAt, isNull);
+        expect(await today(), [id]);
+      });
+
+      test('upsertRule with handledTxnId marks only that payment', () async {
+        final a = await addSpend('Raju Kirana');
+        final b = await addSpend('Raju Kirana');
+        await engine.upsertRule('raju kirana', 'food', handledTxnId: a);
+        expect((await prompt(a))!.handledHow, HandledHow.sorted.name);
+        expect(await prompt(b), isNull);
+        expect(await today(), [b]);
+        // Without a handled id nothing is marked.
+        await engine.upsertRule('raju kirana', 'groceries');
+        expect(await prompt(b), isNull);
+      });
+
+      test('removeRule with handledTxnId clears it', () async {
+        final a = await addSpend('Raju Kirana');
+        await engine.upsertRule('raju kirana', 'food', handledTxnId: a);
+        await engine.removeRule('raju kirana', handledTxnId: a);
+        expect((await prompt(a))!.handledAt, isNull);
+        expect(await today(), [a]);
+        await engine.removeRule('raju kirana');
+      });
+    });
+  });
+
+  test('notifyExternalWrite re-emits watchTodayPayments', () async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final dir = Directory.systemTemp.createTempSync('fincy_ext');
+    final file = File('${dir.path}/db.sqlite');
+    Future<FincyEngine> open() => FincyEngine.open(
+      executor: NativeDatabase(file),
+      parserBundleJson: bundleJson(),
+      merchantsJson: merchantsJson(),
+      fingerprintKey: List<int>.generate(32, (i) => i),
+    );
+    final first = await open();
+    final second = await open();
+    addTearDown(() async {
+      await first.close();
+      await second.close();
+      dir.deleteSync(recursive: true);
+    });
+    final id = await first.database
+        .into(first.database.transactions)
+        .insert(
+          TransactionsCompanion.insert(
+            amountPaise: 30000,
+            direction: Direction.debit.name,
+            ledgerClass: LedgerClass.spend.name,
+            occurredAt: ist(10, 0),
+            bank: 'HDFC',
+            method: PaymentMethod.upi.name,
+          ),
+        );
+    final emissions = <List<TodayPayment>>[];
+    final sub = first.watchTodayPayments(now: clock).listen(emissions.add);
+    addTearDown(sub.cancel);
+    await pumpEventQueue();
+    expect(emissions.last, hasLength(1));
+
+    await second.markHandled(id, HandledHow.yes);
+    first.notifyExternalWrite();
+    await pumpEventQueue();
+    expect(emissions.last, isEmpty);
   });
 }

@@ -1016,6 +1016,11 @@ final class FincyEngine {
         ),
       );
 
+  /// Tells drift every table changed, so every `watch*` stream reads again.
+  /// Call it after another engine on the same database file wrote (the
+  /// notification popup): drift cannot see a write made on another connection.
+  void notifyExternalWrite() => _db.markTablesUpdated(_db.allTables);
+
   /// "Later" on a today payment: it goes behind the rest until the day ends.
   Future<void> snoozeToday(int txnId) => _db.savePrompt(
     txnId,
@@ -1373,14 +1378,29 @@ final class FincyEngine {
 
   Future<List<rules_.CategoryRule>> rules() => rules_.listRules(_db);
 
-  /// Always map [pattern] (payee name or UPI id) to [category].
-  Future<void> upsertRule(String pattern, String category) async {
-    await rules_.upsertRule(_db, pattern, category);
+  /// Always map [pattern] (payee name or UPI id) to [category]. With
+  /// [handledTxnId], that payment is marked handled in the same transaction.
+  Future<void> upsertRule(
+    String pattern,
+    String category, {
+    int? handledTxnId,
+  }) async {
+    await _db.transaction(() async {
+      await rules_.upsertRule(_db, pattern, category);
+      if (handledTxnId != null) {
+        await markHandled(handledTxnId, HandledHow.sorted);
+      }
+    });
     await reclassify();
   }
 
-  Future<void> removeRule(String pattern) async {
-    await rules_.removeRule(_db, pattern);
+  /// Removes the rule for [pattern]. With [handledTxnId], that payment's
+  /// handled mark is cleared in the same transaction (Undo).
+  Future<void> removeRule(String pattern, {int? handledTxnId}) async {
+    await _db.transaction(() async {
+      await rules_.removeRule(_db, pattern);
+      if (handledTxnId != null) await clearHandled(handledTxnId);
+    });
     await reclassify();
   }
 
@@ -1584,21 +1604,29 @@ final class FincyEngine {
   Future<void> setTransfer(int txnId, {required bool isTransfer}) =>
       _decide(txnId, decisionTransfer, isTransfer.toString());
 
-  /// The user's category for one payment; it beats every rule.
-  Future<void> setCategory(int txnId, String category) {
+  /// The user's category for one payment; it beats every rule. A today
+  /// payment is also marked handled, in the same transaction.
+  Future<void> setCategory(int txnId, String category) async {
     final value = category.trim().toLowerCase();
     if (value.isEmpty) throw ArgumentError.value(category, 'category', 'empty');
-    return _decide(txnId, decisionCategory, value);
+    await _db.transaction(() async {
+      await _storeDecision(txnId, decisionCategory, value);
+      await markHandled(txnId, HandledHow.sorted);
+    });
+    await reclassify();
   }
 
   /// Undoes [setCategory]: removes the user's category for this payment (other
-  /// decisions stay) and reclassifies, so the payment is sorted by its source
-  /// again or by none.
+  /// decisions stay) and its handled mark, and reclassifies, so the payment is
+  /// sorted by its source again or by none.
   Future<void> clearCategory(int txnId) async {
-    await (_db.delete(_db.userDecisions)..where(
-          (d) => d.txnId.equals(txnId) & d.kind.equals(decisionCategory),
-        ))
-        .go();
+    await _db.transaction(() async {
+      await (_db.delete(_db.userDecisions)..where(
+            (d) => d.txnId.equals(txnId) & d.kind.equals(decisionCategory),
+          ))
+          .go();
+      await clearHandled(txnId);
+    });
     await reclassify();
   }
 
@@ -1621,19 +1649,21 @@ final class FincyEngine {
   }
 
   Future<void> _decide(int txnId, String kind, String value) async {
-    await _db
-        .into(_db.userDecisions)
-        .insert(
-          UserDecisionsCompanion.insert(
-            txnId: txnId,
-            kind: kind,
-            value: value,
-            decidedAt: DateTime.now().toUtc(),
-          ),
-          mode: InsertMode.insertOrReplace,
-        );
+    await _storeDecision(txnId, kind, value);
     await reclassify();
   }
+
+  Future<void> _storeDecision(int txnId, String kind, String value) => _db
+      .into(_db.userDecisions)
+      .insert(
+        UserDecisionsCompanion.insert(
+          txnId: txnId,
+          kind: kind,
+          value: value,
+          decidedAt: DateTime.now().toUtc(),
+        ),
+        mode: InsertMode.insertOrReplace,
+      );
 
   /// Suggested, confirmed, turned-off and insight patterns, never dismissed
   /// ones. Emits again whenever a pattern changes.

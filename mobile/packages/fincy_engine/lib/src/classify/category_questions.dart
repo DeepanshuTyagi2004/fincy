@@ -54,11 +54,14 @@ const _historyDays = 90;
 const _likelyCount = 4;
 const _fillers = ['food', 'groceries', 'shopping', 'other'];
 
-bool _isUncategorised(LedgerEntry e) =>
+// Today's payments are asked about by the payment alerts, not here (#146);
+// they join Just paid the next IST day.
+bool _isUncategorised(LedgerEntry e, DateTime now) =>
     e.ledgerClass == LedgerClass.spend &&
     e.categorySource == CategorySource.none &&
     !e.excluded &&
-    !isClubbedMember(e);
+    !isClubbedMember(e) &&
+    istDaysFrom(e.occurredAt, now) != 0;
 
 bool isClubbedMember(LedgerEntry e) =>
     e.groupStatus == GroupStatus.clubbed && e.groupRole == GroupRole.member;
@@ -114,7 +117,7 @@ List<CategoryQuestion> buildCategoryQuestions({
 }) {
   final groups = <String, List<LedgerEntry>>{};
   for (final e in entries) {
-    if (_isUncategorised(e)) {
+    if (_isUncategorised(e, now)) {
       final payee = payeeKeys[e.id];
       final key = payee == null ? 'txn:${e.id}' : normalizeRulePattern(payee);
       groups.putIfAbsent(key, () => []).add(e);
