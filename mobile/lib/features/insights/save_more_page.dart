@@ -23,6 +23,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
+import '../sorting/uncategorised_line.dart';
 import 'insights_providers.dart';
 import 'save_tip_card.dart';
 import 'tip_copy.dart';
@@ -40,10 +41,21 @@ class SaveMorePage extends ConsumerWidget {
     final report = ref.watch(savingsReportProvider);
     Widget fill(Widget state) =>
         SliverFillRemaining(hasScrollBody: true, child: state);
+    final now = ref.watch(nowProvider);
     return FincyScaffold(
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: FincyScreenHeader(title: l10n.saveTitle)),
+          // Pinned under the header, for the last complete IST month: it stays
+          // put while the tips scroll (#156).
+          PinnedHeaderSliver(
+            child: UncategorisedLine(
+              period: (
+                fromUtc: istMonthStartUtc(now, monthsBack: 1),
+                toUtc: istMonthStartUtc(now),
+              ),
+            ),
+          ),
           ...report.whenKept(
             loading: () => [fill(LoadingState(message: l10n.saveLoading))],
             error: (_, _) => [

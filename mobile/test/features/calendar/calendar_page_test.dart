@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/app/format.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/calendar/calendar_page.dart';
 import 'package:fincy/features/calendar/calendar_providers.dart';
+import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/features/transaction/transaction_row.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -275,5 +277,77 @@ void main() {
     await tester.tap(_date(3));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  group('uncategorised line', () {
+    final line = find.byKey(const ValueKey('uncategorised-line'));
+    QuestionPeriod month(int m) => (
+      fromUtc: istDayStartUtc(2026, m, 1),
+      toUtc: istDayStartUtc(2026, m + 1, 1),
+    );
+    // Records every period the line asked about; answers [count].
+    List<Override> counted(List<QuestionPeriod> seen, {int count = 3}) => [
+      ..._overrides(),
+      uncategorisedCountProvider.overrideWith((ref, p) {
+        seen.add(p);
+        return AsyncData(count);
+      }),
+    ];
+
+    testWidgets('shows for the month on show', (tester) async {
+      final seen = <QuestionPeriod>[];
+      await _pump(tester, overrides: counted(seen));
+      expect(line, findsOneWidget);
+      expect(find.textContaining('3 payments in Dec 2026'), findsOneWidget);
+      expect(seen.last, month(12));
+    });
+
+    testWidgets('hides at 0', (tester) async {
+      await _pump(tester, overrides: counted([], count: 0));
+      expect(line, findsNothing);
+    });
+
+    testWidgets('follows a swipe and the arrows', (tester) async {
+      final seen = <QuestionPeriod>[];
+      await _pump(tester, overrides: counted(seen));
+      await tester.drag(find.byType(PageView), const Offset(300, 0));
+      await tester.pumpAndSettle();
+      expect(seen.last, month(11));
+      expect(find.textContaining('payments in Nov 2026'), findsOneWidget);
+      await tester.tap(find.byTooltip('Next month'));
+      await tester.pumpAndSettle();
+      expect(seen.last, month(12));
+    });
+
+    testWidgets('none on a month locked for Free, shown for Premium', (
+      tester,
+    ) async {
+      final seen = <QuestionPeriod>[];
+      Future<void> open(Entitlement e) => _pump(
+        tester,
+        page: const CalendarPage(year: 2026, month: 9),
+        overrides: [...counted(seen), entitlementProvider.overrideWithValue(e)],
+        still: true,
+      );
+      await open(Entitlement.free);
+      expect(find.text('Older transactions'), findsOneWidget);
+      expect(line, findsNothing);
+      expect(seen, isEmpty);
+      await open(const Entitlement(premium: true));
+      expect(line, findsOneWidget);
+      expect(seen.last, month(9));
+    });
+
+    testWidgets('Free keeps the line on the oldest free month', (tester) async {
+      final seen = <QuestionPeriod>[];
+      await _pump(
+        tester,
+        page: const CalendarPage(year: 2026, month: 10),
+        overrides: counted(seen),
+        still: true,
+      );
+      expect(line, findsOneWidget);
+      expect(seen.last, month(10));
+    });
   });
 }

@@ -1,6 +1,8 @@
 import 'package:fincy/features/transactions/insight_query.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
+import 'package:fincy/app/format.dart';
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
@@ -8,6 +10,8 @@ import 'package:fincy/widgets/locked_card.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData;
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/entries.dart';
@@ -993,6 +997,194 @@ void main() {
         overrides: [ledgerOf(seed())],
       );
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('uncategorised line', () {
+    final line = find.byKey(const ValueKey('uncategorised-line'));
+    // The test clock is 9 Dec 2026: this month starts 1 Dec, the Free window
+    // 1 Oct.
+    final premium = entitlementProvider.overrideWithValue(
+      const Entitlement(premium: true),
+    );
+    final free = entitlementProvider.overrideWithValue(Entitlement.free);
+
+    // Opens at [location]; returns every period the line was built with.
+    Future<List<QuestionPeriod>> open(
+      WidgetTester tester, {
+      String location = '/transactions',
+      Override? plan,
+      int count = 5,
+      Size size = _tall,
+      List<LedgerEntry>? ledger,
+    }) async {
+      final seen = <QuestionPeriod>[];
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        reducedMotion: true,
+        initialLocation: location,
+        size: size,
+        overrides: [
+          ledgerOf(ledger ?? _entries),
+          plan ?? premium,
+          uncategorisedCountProvider.overrideWith((ref, p) {
+            seen.add(p);
+            return AsyncData(count);
+          }),
+        ],
+      );
+      return seen;
+    }
+
+    String range({DateTime? from, DateTime? to}) =>
+        Routes.transactionsFiltered(from: from, to: to);
+
+    shellTest('Last month shows the line, this month and week do not', (
+      tester,
+    ) async {
+      final seen = await open(tester);
+      expect(line, findsNothing);
+      await tester.ensureVisible(find.text('Last month'));
+      await tester.tap(find.text('Last month'));
+      await tester.pumpAndSettle();
+      expect(line, findsOneWidget);
+      expect(seen.last, (
+        fromUtc: istDayStartUtc(2026, 11, 1),
+        toUtc: istDayStartUtc(2026, 12, 1),
+      ));
+      await tester.ensureVisible(find.text('This month'));
+      await tester.tap(find.text('This month'));
+      await tester.pumpAndSettle();
+      expect(line, findsNothing);
+      await tester.ensureVisible(find.text('Last 7 days'));
+      await tester.tap(find.text('Last 7 days'));
+      await tester.pumpAndSettle();
+      expect(line, findsNothing);
+    });
+
+    shellTest('stays pinned at the top of the list while it scrolls', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        location: range(from: DateTime.utc(2026, 11, 1)),
+        size: const Size(390, 600),
+        ledger: [
+          for (var i = 1; i <= 40; i++)
+            entry(
+              id: i,
+              counterparty: 'Shop $i',
+              at: DateTime.utc(2026, 11, 1 + i % 25, 6),
+            ),
+        ],
+      );
+      final viewportTop = tester.getTopLeft(find.byType(CustomScrollView)).dy;
+      // Under the header at first, not yet at the top.
+      expect(tester.getTopLeft(line).dy, greaterThan(viewportTop));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -1500));
+      await tester.pump();
+      expect(line, findsOneWidget);
+      expect(tester.getTopLeft(line).dy, viewportTop);
+    });
+
+    shellTest('hides at 0', (tester) async {
+      await open(
+        tester,
+        location: range(from: DateTime.utc(2026, 11, 1)),
+        count: 0,
+      );
+      expect(line, findsNothing);
+    });
+
+    shellTest('a range from before this month shows, end day included', (
+      tester,
+    ) async {
+      final seen = await open(
+        tester,
+        location: range(
+          from: DateTime.utc(2026, 11, 28),
+          to: DateTime.utc(2026, 12, 4),
+        ),
+      );
+      expect(line, findsOneWidget);
+      expect(seen.last, (
+        fromUtc: istDayStartUtc(2026, 11, 28),
+        toUtc: istDayStartUtc(2026, 12, 5),
+      ));
+    });
+
+    shellTest('an open end runs to the end of today', (tester) async {
+      final seen = await open(
+        tester,
+        location: range(from: DateTime.utc(2026, 11, 20)),
+      );
+      expect(seen.last, (
+        fromUtc: istDayStartUtc(2026, 11, 20),
+        toUtc: istDayStartUtc(2026, 12, 10),
+      ));
+    });
+
+    shellTest('a range inside this month, or with no start, has no line', (
+      tester,
+    ) async {
+      await open(tester, location: range(from: DateTime.utc(2026, 12, 2)));
+      expect(line, findsNothing);
+      await open(tester, location: range(to: DateTime.utc(2026, 11, 20)));
+      expect(line, findsNothing);
+    });
+
+    shellTest('a range that ends before it starts has no line', (tester) async {
+      await open(
+        tester,
+        location: range(
+          from: DateTime.utc(2026, 11, 20),
+          to: DateTime.utc(2026, 11, 10),
+        ),
+      );
+      expect(line, findsNothing);
+    });
+
+    shellTest('Premium keeps the whole range', (tester) async {
+      final seen = await open(
+        tester,
+        location: range(
+          from: DateTime.utc(2026, 8, 15),
+          to: DateTime.utc(2026, 11, 10),
+        ),
+      );
+      expect(seen.last.fromUtc, istDayStartUtc(2026, 8, 15));
+    });
+
+    shellTest('Free clips the start to the Free window', (tester) async {
+      final seen = await open(
+        tester,
+        plan: free,
+        location: range(
+          from: DateTime.utc(2026, 8, 15),
+          to: DateTime.utc(2026, 11, 10),
+        ),
+      );
+      expect(line, findsOneWidget);
+      expect(seen.last, (
+        fromUtc: istDayStartUtc(2026, 10, 1),
+        toUtc: istDayStartUtc(2026, 11, 11),
+      ));
+    });
+
+    shellTest('Free with a range wholly before the window has no line', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        plan: free,
+        location: range(
+          from: DateTime.utc(2026, 8, 1),
+          to: DateTime.utc(2026, 9, 30),
+        ),
+      );
+      expect(line, findsNothing);
     });
   });
 }
