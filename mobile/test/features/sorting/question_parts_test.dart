@@ -114,5 +114,107 @@ void main() {
       );
       expect(t.takeException(), isNull);
     });
+    testWidgets('compact Split: icon pill labelled "Split this"', (t) async {
+      var split = 0;
+      await pumpFincy(
+        t,
+        Scaffold(
+          body: AnswerPills(
+            hasGuess: true,
+            onChange: () {},
+            onYes: () {},
+            onSplit: () => split++,
+          ),
+        ),
+      );
+      final pill = find.byKey(const ValueKey('pill-split'));
+      expect(
+        find.descendant(
+          of: pill,
+          matching: find.byIcon(Icons.call_split_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Split'), findsNothing);
+      expect(t.getSize(pill).height, 48);
+      expect(find.bySemanticsLabel('Split this'), findsOneWidget);
+      await t.tap(pill);
+      expect(split, 1);
+    });
+
+    testWidgets('no onSplit: no Split pill', (t) async {
+      await pumpFincy(
+        t,
+        Scaffold(
+          body: AnswerPills(hasGuess: true, onChange: () {}, onYes: () {}),
+        ),
+      );
+      expect(find.byKey(const ValueKey('pill-split')), findsNothing);
+    });
+
+    testWidgets('large: three equal 48 dp pills with a Split label', (t) async {
+      var split = 0;
+      await pumpFincy(
+        t,
+        Scaffold(
+          body: AnswerPills(
+            hasGuess: true,
+            onChange: () {},
+            onYes: () {},
+            onSplit: () => split++,
+            large: true,
+          ),
+        ),
+      );
+      final a = t.getSize(find.byKey(const ValueKey('pill-change')));
+      final b = t.getSize(find.byKey(const ValueKey('pill-yes')));
+      final c = t.getSize(find.byKey(const ValueKey('pill-split')));
+      expect(a, b);
+      expect(b, c);
+      expect(c.height, 48);
+      await t.tap(find.text('Split'));
+      expect(split, 1);
+    });
+
+    testWidgets('large at 320 dp and 200% text: pills stack, no overflow', (
+      t,
+    ) async {
+      await pumpFincy(
+        t,
+        Scaffold(
+          body: AnswerPills(
+            hasGuess: true,
+            onChange: () {},
+            onYes: () {},
+            onSplit: () {},
+            large: true,
+          ),
+        ),
+        size: smallPhone,
+        textScale: 2,
+      );
+      expect(t.takeException(), isNull);
+      expect(
+        t.getTopLeft(find.byKey(const ValueKey('pill-yes'))).dy,
+        greaterThan(t.getTopLeft(find.byKey(const ValueKey('pill-change'))).dy),
+      );
+    });
+
+    testWidgets('compact with Split fits 320 dp at 200% text', (t) async {
+      await pumpFincy(
+        t,
+        Scaffold(
+          body: AnswerPills(
+            hasGuess: true,
+            onChange: () {},
+            onYes: () {},
+            onSplit: () {},
+          ),
+        ),
+        size: smallPhone,
+        textScale: 2,
+      );
+      expect(t.takeException(), isNull);
+    });
   });
 }

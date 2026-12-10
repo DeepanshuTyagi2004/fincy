@@ -11,7 +11,7 @@ import 'full_category_back.dart';
 import 'question_parts.dart';
 
 /// A Just paid question at Full view size. The front is the payment in full
-/// (hero, details, original SMS, the payee's month) with the guess and two
+/// (hero, details, original SMS, the payee's month) with the guess and three
 /// equal pills pinned under it; **Change** flips it to the full category
 /// picker. [always] is the scope ("every payment to the payee") the page
 /// keeps for this question; [onScope] changes it; [onAnswer] gets the picked
@@ -25,6 +25,7 @@ class FullQuestionCard extends StatelessWidget {
     required this.always,
     required this.onScope,
     required this.onAnswer,
+    this.onSplit,
   });
 
   final CategoryQuestion question;
@@ -33,6 +34,9 @@ class FullQuestionCard extends StatelessWidget {
   final bool always;
   final ValueChanged<bool> onScope;
   final void Function(String category, bool always) onAnswer;
+
+  /// Taps **Split**: starts a split of the payment shown.
+  final VoidCallback? onSplit;
 
   bool get _every => always && question.rulePattern != null;
 
@@ -84,6 +88,7 @@ class FullQuestionCard extends StatelessWidget {
           hasGuess: guess != null,
           onChange: () => onFlip(true),
           onYes: () => onAnswer(guess!, _every),
+          onSplit: onSplit,
         ),
       ],
     );

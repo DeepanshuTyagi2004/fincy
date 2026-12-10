@@ -361,6 +361,7 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
     always: _always(q),
     onScope: (always) => setState(() => _scope[q.key] = always),
     onAnswer: (category, always) => _answer(q, category, always),
+    onSplit: () => splitFromQuestion(context, q),
   );
 }
 

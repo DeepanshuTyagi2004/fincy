@@ -4668,6 +4668,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get justPaidChange => 'Change';
 
   @override
+  String get justPaidSplit => 'Split';
+
+  @override
+  String get justPaidSplitThis => 'Split this';
+
+  @override
   String get justPaidPick => 'Pick a category';
 
   @override
