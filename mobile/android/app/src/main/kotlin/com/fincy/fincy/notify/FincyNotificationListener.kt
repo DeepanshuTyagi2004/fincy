@@ -3,6 +3,8 @@ package com.fincy.fincy.notify
 import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.fincy.fincy.background.AlertsSwitch
+import com.fincy.fincy.background.Schedules
 import com.fincy.fincy.gate.IngestGate
 
 /**
@@ -33,12 +35,14 @@ class FincyNotificationListener : NotificationListenerService() {
         val extras = n.extras
         val text = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
             ?: extras.getCharSequence(Notification.EXTRA_TEXT)
-        current.accept(
+        val queued = current.accept(
             sbn.key,
             sbn.packageName,
             extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
             text?.toString(),
             sbn.postTime,
         )
+        // A payment notification arrived while the app may be closed: read it in the background.
+        if (queued && AlertsSwitch.isOn(this)) Schedules.kickRead(this)
     }
 }

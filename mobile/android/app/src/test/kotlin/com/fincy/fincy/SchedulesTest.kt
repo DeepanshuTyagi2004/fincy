@@ -1,0 +1,104 @@
+package com.fincy.fincy
+
+import com.fincy.fincy.background.ReadAgain
+import com.fincy.fincy.background.ReadLoop
+import com.fincy.fincy.background.ReadQueue
+import com.fincy.fincy.background.ReadSignal
+import com.fincy.fincy.background.Schedules
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SchedulesTest {
+    private class FakeQueue : ReadQueue {
+        var enqueued = 0
+        override fun enqueue() { enqueued++ }
+    }
+
+    @After
+    fun reset() { ReadAgain.consume() }
+
+    private fun rounds(round: () -> Boolean = { true }): Int = runBlocking {
+        var n = 0
+        ReadLoop.run { n++; round() }
+        n
+    }
+
+    @Test
+    fun kickAlwaysFlagsAndEnqueues() {
+        val q = FakeQueue()
+        Schedules.kick(q)
+        assertTrue(ReadAgain.consume())
+        assertEquals(1, q.enqueued)
+    }
+
+    @Test
+    fun kickAfterTheLastConsumeCausesOneMoreRead() {
+        Schedules.kick(FakeQueue())
+        assertEquals(1, rounds())
+        Schedules.kick(FakeQueue())
+        assertEquals(1, rounds())
+    }
+
+    @Test
+    fun chainedRunWithFlagAlreadyTakenExitsAtOnce() {
+        Schedules.kick(FakeQueue())
+        assertEquals(1, rounds())
+        assertEquals(0, rounds())
+    }
+
+    @Test
+    fun severalKicksDuringOneReadCauseAtMostOneExtra() {
+        Schedules.kick(FakeQueue())
+        var n = 0
+        runBlocking {
+            ReadLoop.run {
+                n++
+                if (n == 1) repeat(3) { Schedules.kick(FakeQueue()) }
+                true
+            }
+        }
+        assertEquals(2, n)
+    }
+
+    @Test
+    fun timeoutIsRetriedOnceThenGivenUp() {
+        Schedules.kick(FakeQueue())
+        assertEquals(2, rounds { false })
+        Schedules.kick(FakeQueue())
+        var n = 0
+        assertEquals(2, rounds { n++ > 0 })
+    }
+
+    @Test
+    fun consumeClears() {
+        ReadAgain.set()
+        assertTrue(ReadAgain.consume())
+        assertFalse(ReadAgain.consume())
+    }
+
+    @Test
+    fun doneWithNoArmedWaiterIsIgnored() {
+        val s = ReadSignal()
+        s.done()
+        val w = s.arm()
+        assertFalse(w.isCompleted)
+        s.done()
+        assertTrue(w.isCompleted)
+    }
+
+    @Test
+    fun doneAfterDisarmDoesNotCompleteAStaleWaiter() {
+        val s = ReadSignal()
+        val w = s.arm()
+        s.disarm()
+        s.done()
+        assertFalse(w.isCompleted)
+    }
+
+    @Test
+    fun uniqueNameIsFixed() = assertEquals("fincy-read", Schedules.UNIQUE_NAME)
+}

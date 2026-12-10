@@ -22,10 +22,20 @@ object ScanLaunch {
 class LaunchRouteStore : LaunchRoutePort {
     private var route: String? = null
 
-    /** Latest launch wins; a non-scan intent leaves a pending route alone. */
-    fun capture(dataString: String?, extraFlag: Boolean) {
-        ScanLaunch.routeFor(dataString, extraFlag)?.let { route = it }
+    /**
+     * Latest launch wins; a non-scan intent leaves a pending route alone. [routeExtra] is a
+     * route an own notification asks for: only a payment detail path is accepted, since an
+     * exported activity can receive any extra.
+     */
+    fun capture(dataString: String?, extraFlag: Boolean, routeExtra: String? = null) {
+        val fromExtra = routeExtra?.takeIf { TXN_ROUTE.matches(it) }
+        (fromExtra ?: ScanLaunch.routeFor(dataString, extraFlag))?.let { route = it }
     }
 
     override fun consume(): String? = route.also { route = null }
+
+    companion object {
+        const val ROUTE_EXTRA = "com.fincy.fincy.LAUNCH_ROUTE"
+        private val TXN_ROUTE = Regex("^/txn/\\d{1,18}$")
+    }
 }
