@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import '../domain/transaction.dart';
 import '../engine.dart' show GroupStatus, LedgerEntry;
 import '../insights/salary.dart' show istDaysFrom;
 import '../rules/rules.dart' show normalizeRulePattern;
 import 'classifier.dart' show CategorySource, GroupRole;
 import 'guess.dart';
+import 'merchants.dart' show cleanPayee;
 
 /// A payee the user has not sorted yet: one card on Home.
 final class CategoryQuestion {
@@ -42,7 +45,9 @@ final class CategoryQuestion {
   /// The shop word behind a [GuessReason.shopWord] guess.
   final String? guessWord;
 
-  /// Four unique category keys for the chips, the guess first.
+  /// Four unique category keys for the chips, the guess first, then ranked
+  /// for this payment by what the user chose for similar ones (see
+  /// [_Profile]).
   final List<String> likely;
 
   /// "Later" put this at the back of the stack.
@@ -83,7 +88,7 @@ List<CategoryQuestion> buildCategoryQuestions({
   required DateTime now,
 }) {
   final groups = <String, List<LedgerEntry>>{};
-  final usage = <String, int>{};
+  final profile = _Profile(now, categoryKeys);
   for (final e in entries) {
     if (_isUncategorised(e)) {
       final payee = payeeKeys[e.id];
@@ -92,23 +97,14 @@ List<CategoryQuestion> buildCategoryQuestions({
     } else if (e.ledgerClass == LedgerClass.spend &&
         e.categorySource != CategorySource.none &&
         !e.excluded &&
-        !_isClubbedMember(e) &&
-        istDaysFrom(e.occurredAt, now) < _historyDays) {
-      usage[e.category] = (usage[e.category] ?? 0) + 1;
+        !_isClubbedMember(e)) {
+      profile.learn(e);
     }
   }
-  final popular =
-      [
-        for (final k in usage.keys)
-          if (categoryKeys.contains(k)) k,
-      ]..sort(
-        (a, b) =>
-            usage[b]! != usage[a]! ? usage[b]! - usage[a]! : a.compareTo(b),
-      );
 
   final questions = <CategoryQuestion>[
     for (final MapEntry(:key, value: rows) in groups.entries)
-      _questionOf(key, rows, snoozes[key], popular, categoryKeys),
+      _questionOf(key, rows, snoozes[key], profile),
   ];
   final recent = <CategoryQuestion>[];
   final rest = <CategoryQuestion>[];
@@ -138,8 +134,7 @@ CategoryQuestion _questionOf(
   String key,
   List<LedgerEntry> rows,
   DateTime? snoozedAt,
-  List<String> popular,
-  Set<String> categoryKeys,
+  _Profile profile,
 ) {
   rows.sort(_newestFirst);
   final shown = rows.first;
@@ -148,7 +143,7 @@ CategoryQuestion _questionOf(
     upiId: shown.upiId,
   );
   final guessKey = guess.category;
-  final likely = <String>[?guessKey, ...popular, ..._fillers];
+  final likely = <String>[?guessKey, ...profile.rank(shown), ..._fillers];
   return CategoryQuestion(
     key: key,
     rulePattern: key.startsWith('txn:') ? null : key,
@@ -162,4 +157,161 @@ CategoryQuestion _questionOf(
     likely: likely.toSet().take(_likelyCount).toList(),
     snoozed: snoozedAt != null && snoozedAt.isAfter(shown.occurredAt),
   );
+}
+
+// How the chips are ranked. Per category, for one payment:
+//   score = _wPayee * payee + _wPattern * pattern + _wUsage * usage
+// - payee: what the user themselves chose (user decision or rule) for
+//   payments sharing a payee/UPI-handle word, each choice decayed by age
+//   (half-life [_halfLifeDays]), plus a bonus when that choice was in the same
+//   amount band, time-of-day band or weekday/weekend. The best word wins.
+// - pattern: the share of the user's categorised spend in the same amount
+//   band and time-of-day band (their own choices count double), damped when
+//   that bucket is thin.
+// - usage: overall use in [_historyDays], scaled below 1, only a tie-break.
+// Ties break on the category key, so the order is deterministic.
+const _wPayee = 4.0;
+const _wPattern = 2.0;
+const _wUsage = 0.1;
+const _halfLifeDays = 30;
+const _learnDays = 180;
+const _ampBonus = 0.5;
+const _timeBonus = 0.5;
+const _dayBonus = 0.25;
+const _userChoiceFactor = 2.0;
+const _thinBucket = 3;
+const _istShift = Duration(hours: 5, minutes: 30);
+final _wordOnly = RegExp(r'^[a-z]{3,}$');
+final _letterRuns = RegExp(r'[a-z]{3,}');
+
+/// Amount band on a log scale: each band is three times the one before.
+int _amountBand(int paise) =>
+    (math.log(math.max(paise / 100, 1)) / math.log(3)).floor();
+
+/// IST time of day: 0 night, 1 morning, 2 afternoon, 3 evening, 4 late.
+int _timeBand(int hour) => switch (hour) {
+  < 5 => 0,
+  < 11 => 1,
+  < 16 => 2,
+  < 21 => 3,
+  _ => 4,
+};
+
+/// Payee and UPI-handle words worth matching on, lower case, deduplicated.
+Set<String> _wordsOf(LedgerEntry e) {
+  final name = e.counterparty;
+  final handle = e.upiId?.split('@').first.toLowerCase();
+  return {
+    if (name != null)
+      for (final w in cleanPayee(name).toLowerCase().split(' '))
+        if (_wordOnly.hasMatch(w)) w,
+    if (handle != null)
+      for (final m in _letterRuns.allMatches(handle)) m.group(0)!,
+  };
+}
+
+/// A two-level tally: key, then category, to a summed weight.
+final class _Tally {
+  final _m = <String, Map<String, double>>{};
+
+  void add(String key, String category, double w) {
+    final inner = _m.putIfAbsent(key, () => {});
+    inner[category] = (inner[category] ?? 0) + w;
+  }
+
+  Map<String, double>? of(String key) => _m[key];
+}
+
+/// The user's categorised spend, folded once per build and read per question.
+final class _Profile {
+  _Profile(this._now, this._valid);
+
+  final DateTime _now;
+  final Set<String> _valid;
+  final _word = _Tally();
+  final _wordAmp = _Tally();
+  final _wordTime = _Tally();
+  final _wordDay = _Tally();
+  final _bucket = _Tally();
+  final _bucketTotal = <String, double>{};
+  final _usage = <String, int>{};
+
+  void learn(LedgerEntry e) {
+    final category = e.category;
+    if (!_valid.contains(category)) return;
+    final age = math.max(istDaysFrom(e.occurredAt, _now), 0);
+    final ist = e.occurredAt.toUtc().add(_istShift);
+    final amp = _amountBand(e.amount.value);
+    final time = _timeBand(ist.hour);
+    final weekend = ist.weekday >= DateTime.saturday;
+    final mine =
+        e.categorySource == CategorySource.userTxn ||
+        e.categorySource == CategorySource.userRule;
+    if (age < _historyDays) {
+      _usage[category] = (_usage[category] ?? 0) + 1;
+      final bucket = '$amp|$time';
+      final w = mine ? _userChoiceFactor : 1.0;
+      _bucket.add(bucket, category, w);
+      _bucketTotal[bucket] = (_bucketTotal[bucket] ?? 0) + w;
+    }
+    if (mine && age < _learnDays) {
+      final w = math.pow(0.5, age / _halfLifeDays).toDouble();
+      for (final word in _wordsOf(e)) {
+        _word.add(word, category, w);
+        _wordAmp.add('$word|$amp', category, w);
+        _wordTime.add('$word|$time', category, w);
+        _wordDay.add('$word|$weekend', category, w);
+      }
+    }
+  }
+
+  /// Valid categories with a score above zero for [e], best first.
+  List<String> rank(LedgerEntry e) {
+    final ist = e.occurredAt.toUtc().add(_istShift);
+    final amp = _amountBand(e.amount.value);
+    final time = _timeBand(ist.hour);
+    final weekend = ist.weekday >= DateTime.saturday;
+    final score = <String, double>{};
+    void bump(String category, double v) =>
+        score[category] = (score[category] ?? 0) + v;
+
+    final payee = <String, double>{};
+    for (final word in _wordsOf(e)) {
+      final base = _word.of(word);
+      if (base == null) continue;
+      final amps = _wordAmp.of('$word|$amp');
+      final times = _wordTime.of('$word|$time');
+      final days = _wordDay.of('$word|$weekend');
+      for (final MapEntry(key: c, value: w) in base.entries) {
+        final v =
+            w +
+            _ampBonus * (amps?[c] ?? 0) +
+            _timeBonus * (times?[c] ?? 0) +
+            _dayBonus * (days?[c] ?? 0);
+        if (v > (payee[c] ?? 0)) payee[c] = v;
+      }
+    }
+    for (final MapEntry(key: c, value: v) in payee.entries) {
+      bump(c, _wPayee * v);
+    }
+
+    final bucketKey = '$amp|$time';
+    final bucket = _bucket.of(bucketKey);
+    if (bucket != null) {
+      final total = _bucketTotal[bucketKey]!;
+      final damp = math.min(1.0, total / _thinBucket);
+      for (final MapEntry(key: c, value: w) in bucket.entries) {
+        bump(c, _wPattern * damp * w / total);
+      }
+    }
+
+    final top = _usage.values.fold(0, math.max);
+    for (final MapEntry(key: c, value: n) in _usage.entries) {
+      bump(c, _wUsage * n / top);
+    }
+    return score.keys.toList()..sort((a, b) {
+      final byScore = score[b]!.compareTo(score[a]!);
+      return byScore != 0 ? byScore : a.compareTo(b);
+    });
+  }
 }
