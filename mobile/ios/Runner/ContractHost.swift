@@ -50,11 +50,13 @@ final class ContractHost: FincyHostApi {
   func ackNotifications(keys: [String]) throws {}
   func clearNotifications() throws {}
 
-  // Payment alerts, the ingest lease and the popup are Android features.
-  func postPaymentAlerts(batch: AlertBatchMsg) throws {}
-  func cancelPaymentAlerts(txnIds: [Int64]) throws {}
-  func cancelAllPaymentAlerts() throws {}
-  func setPaymentAlerts(enabled: Bool) throws {}
+  // Payment alerts post local notifications. iOS has no SMS inbox, popup or
+  // ingest lease: those calls are no-ops. summaryTitle, summaryLines,
+  // channelName and clearAtMillis are Android concepts and are ignored.
+  func postPaymentAlerts(batch: AlertBatchMsg) throws { PaymentAlerts.post(batch) }
+  func cancelPaymentAlerts(txnIds: [Int64]) throws { PaymentAlerts.cancel(txnIds: txnIds) }
+  func cancelAllPaymentAlerts() throws { PaymentAlerts.cancelAll() }
+  func setPaymentAlerts(enabled: Bool) throws { if !enabled { PaymentAlerts.cancelAll() } }
   func receiveSmsGranted() throws -> Bool { false }
   func acquireIngestLease(timeoutMs: Int64, completion: @escaping (Result<Bool, Error>) -> Void) {
     completion(.success(true))
@@ -64,7 +66,7 @@ final class ContractHost: FincyHostApi {
   func ledgerChangedElsewhere() throws {}
   func closePopup() throws {}
 
-  func consumeLaunchRoute() throws -> String? { ScanLaunchFlag.consume() }
+  func consumeLaunchRoute() throws -> String? { ScanLaunchFlag.consume() ?? PaymentAlerts.consumeRoute() }
 
   /// There is no inbox to read on iOS.
   func readSmsBody(inboxId: Int64, receivedAtMillis: Int64) throws -> SmsBodyMsg {
