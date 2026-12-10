@@ -17,6 +17,9 @@ class NotificationAccessCopy extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
+    final style = Theme.of(
+      context,
+    ).textTheme.bodySmall!.copyWith(color: colors.text2);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -35,11 +38,13 @@ class NotificationAccessCopy extends StatelessWidget {
         FincyCard(
           radius: Radii.tile,
           padding: FincyCard.inset,
-          child: Text(
-            l10n.notifAccessStays,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall!.copyWith(color: colors.text2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.notifAccessStays, style: style),
+              const SizedBox(height: Space.s8),
+              Text(l10n.notifAccessGmail, style: style),
+            ],
           ),
         ),
       ],

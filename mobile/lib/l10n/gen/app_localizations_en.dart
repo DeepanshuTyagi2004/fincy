@@ -4084,6 +4084,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The text of notifications never leaves your phone. You can switch this off any time in Android settings.';
 
   @override
+  String get notifAccessGmail =>
+      'When the Gmail app shows a new email, Fincy checks your linked Gmail for bank emails. It does not read the Gmail notification itself.';
+
+  @override
   String get notifAccessAllow => 'Allow notification access';
 
   @override
@@ -4889,15 +4893,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsPaymentAlertsContinue => 'Continue';
 
   @override
-  String get settingsPaymentAlertsNeedsSms =>
-      'Needs SMS permission. Turn on to allow.';
+  String get settingsPaymentAlertsNeedsSms => 'Bank SMS need SMS permission';
 
   @override
-  String get settingsPaymentAlertsNeedsSmsSnack =>
-      'Alerts cannot read new SMS without the permission';
-
-  @override
-  String get settingsPaymentAlertsTurnOff => 'Turn off';
+  String get settingsPaymentAlertsAllow => 'Allow';
 
   @override
   String get popupUnlockReason => 'Unlock to continue';

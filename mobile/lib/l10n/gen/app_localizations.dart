@@ -6727,6 +6727,12 @@ abstract class AppLocalizations {
   /// **'The text of notifications never leaves your phone. You can switch this off any time in Android settings.'**
   String get notifAccessStays;
 
+  /// Notification-access disclosure: Gmail's notification only wakes a check of the linked mailbox; the notification text is never read. Shown wherever the disclosure is shown.
+  ///
+  /// In en, this message translates to:
+  /// **'When the Gmail app shows a new email, Fincy checks your linked Gmail for bank emails. It does not read the Gmail notification itself.'**
+  String get notifAccessGmail;
+
   /// Notification-access disclosure: the button that opens Android Notification access.
   ///
   /// In en, this message translates to:
@@ -7932,23 +7938,17 @@ abstract class AppLocalizations {
   /// **'Continue'**
   String get settingsPaymentAlertsContinue;
 
-  /// Subtitle of the Payment alerts switch while the alerts are on but the SMS receiver permission is missing, so the switch shows off.
+  /// Subtitle of the Payment alerts switch while alerts are on but the SMS receiver permission is missing, so bank SMS cannot raise an alert with the app closed.
   ///
   /// In en, this message translates to:
-  /// **'Needs SMS permission. Turn on to allow.'**
+  /// **'Bank SMS need SMS permission'**
   String get settingsPaymentAlertsNeedsSms;
 
-  /// Snackbar after the user declined the SMS receiver permission from the Payment alerts switch.
+  /// Action under the Payment alerts subtitle that asks for the SMS receiver permission (a short disclosure first, then the system prompt).
   ///
   /// In en, this message translates to:
-  /// **'Alerts cannot read new SMS without the permission'**
-  String get settingsPaymentAlertsNeedsSmsSnack;
-
-  /// Snackbar action that turns the Payment alerts off.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn off'**
-  String get settingsPaymentAlertsTurnOff;
+  /// **'Allow'**
+  String get settingsPaymentAlertsAllow;
 
   /// Payment popup: the reason the phone's unlock prompt shows before the popup works on a payment (app lock is on).
   ///

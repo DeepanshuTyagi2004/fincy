@@ -306,6 +306,8 @@ class SwitchRow extends StatelessWidget {
     required this.icon,
     required this.title,
     this.subtitle,
+    this.action,
+    this.onAction,
     required this.value,
     required this.onChanged,
   });
@@ -313,6 +315,10 @@ class SwitchRow extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? subtitle;
+
+  /// An optional text action under the subtitle (not part of the switch).
+  final String? action;
+  final VoidCallback? onAction;
   final bool value;
 
   /// Null while the value is still loading: the switch shows disabled.
@@ -357,6 +363,19 @@ class SwitchRow extends StatelessWidget {
                             subtitle!,
                             style: text.bodySmall!.copyWith(
                               color: colors.text3,
+                            ),
+                          ),
+                        if (action != null)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              key: const ValueKey('switch-row-action'),
+                              onPressed: onAction,
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, Space.minTarget),
+                                padding: EdgeInsets.zero,
+                              ),
+                              child: Text(action!),
                             ),
                           ),
                       ],
