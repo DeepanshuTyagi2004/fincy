@@ -135,9 +135,12 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
       _chosen.isNotEmpty && !_chosen.containsKey(slot.question.key);
 
   /// "Pick a category first", for a yes with nothing to say yes to. None for
-  /// a Later, or while another card's pick waits (picking is not the fix).
+  /// a Later, a card with a guess (it is only turned over), or while another
+  /// card's pick waits (picking is not the fix).
   String? _blockedHint(_Slot slot, SwipeDirection dir, AppLocalizations l10n) =>
-      dir == SwipeDirection.right && !_waitsForOther(slot)
+      dir == SwipeDirection.right &&
+          slot.question.guess == null &&
+          !_waitsForOther(slot)
       ? l10n.justPaidPickFirst
       : null;
 

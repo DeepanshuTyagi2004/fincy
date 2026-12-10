@@ -260,9 +260,12 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
                         !(_flipped[q.key] ?? false) &&
                         (dir == SwipeDirection.left || q.guess != null)),
                 // "Pick a category first" for a yes with nothing to say yes
-                // to; none for a Later, or while another card's pick waits.
+                // to; none for a Later, a card with a guess (it is only
+                // turned over), or while another card's pick waits.
                 blockedHint: (q, dir) =>
-                    dir == SwipeDirection.right && !_waitsForOther(q)
+                    dir == SwipeDirection.right &&
+                        q.guess == null &&
+                        !_waitsForOther(q)
                     ? l10n.justPaidPickFirst
                     : null,
                 onBlockedAction: _readerBlocked,

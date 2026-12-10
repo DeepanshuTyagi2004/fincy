@@ -324,19 +324,24 @@ void main() {
     });
   });
 
-  shellTest('a blocked Later drag shows no pick-first hint', (tester) async {
-    await _open(tester, _feed([_q(1), _q(2)]));
-    await tester.tap(find.byKey(const ValueKey('pill-change')));
-    await tester.pumpAndSettle();
-    await tester.fling(
-      find.byKey(const ValueKey('just-paid-deck')),
-      const Offset(-700, 0),
-      2000,
-    );
-    await tester.pump();
-    expect(_text('Pick a category first'), findsNothing);
-    await tester.pumpAndSettle();
-  });
+  for (final dx in [-700.0, 700.0]) {
+    shellTest('a blocked drag ($dx) on a turned guessed card shows no hint', (
+      tester,
+    ) async {
+      await _open(tester, _feed([_q(1), _q(2)]));
+      await tester.tap(find.byKey(const ValueKey('pill-change')));
+      await tester.pumpAndSettle();
+      await tester.fling(
+        find.byKey(const ValueKey('just-paid-deck')),
+        Offset(dx, 0),
+        2000,
+      );
+      await tester.pump();
+      expect(_text('Pick a category first'), findsNothing);
+      await tester.pumpAndSettle();
+      expect(_text('2 left'), findsOneWidget);
+    });
+  }
 
   shellTest('a payee-less question answers just this payment', (tester) async {
     final q = question(key: 'p', rulePattern: null, counterparty: 'Payee1');
