@@ -54,6 +54,20 @@ class NotificationAccess extends Notifier<bool?> {
   Future<void> openSettings() =>
       ref.read(hostApiProvider).openNotificationAccessSettings();
 
+  /// Re-reads only whether access is on, with no drain: the cheap check on
+  /// resume, so Home and Settings follow a switch made in Android's screen
+  /// even when the full read was skipped (#160). A platform failure leaves the
+  /// state as it was.
+  Future<void> recheck() async {
+    if (!_android) return;
+    try {
+      final access = await ref.read(hostApiProvider).notificationAccessState();
+      if (ref.mounted) state = access;
+    } on Object {
+      // The next resume or read checks again.
+    }
+  }
+
   /// Does nothing on iPhone, while signed out, or while a run is going. A
   /// locked app drains too: the background alerts need it, and the drain needs
   /// no key the lock withholds. A platform failure leaves the state and the

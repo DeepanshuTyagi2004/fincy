@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +28,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../auth/sign_in_controller.dart' show dataClearedNoticeProvider;
+import '../alerts/notification_nudge.dart';
 import '../calendar/calendar_providers.dart';
 import '../calendar/month_calendar_card.dart';
 import '../insights/compare_periods.dart' show percentChange;
@@ -363,6 +366,24 @@ class _HomePageState extends ConsumerState<HomePage> {
                         ref.read(importControllerProvider.notifier).start(),
                   ),
                 ],
+                // Alerts are on but Notification access is off (#160). Gone
+                // for 7 days once dismissed.
+                if (ref.watch(notificationNudgeProvider)) ...[
+                  const SizedBox(height: Space.s16),
+                  _NoticeBanner(
+                    icon: Icons.notifications_active_outlined,
+                    message: l10n.homeNotifNudgeMessage,
+                    actionLabel: l10n.homeNotifNudgeAction,
+                    actionKey: const ValueKey('notif-nudge-action'),
+                    onAction: () =>
+                        unawaited(openNotificationAccess(context, ref)),
+                    dismissLabel: l10n.homeNotifNudgeDismiss,
+                    dismissKey: const ValueKey('notif-nudge-dismiss'),
+                    onDismiss: () => unawaited(
+                      ref.read(notifNudgeDismissedProvider.notifier).dismiss(),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: Space.s24),
                 Entrance(
                   index: 1,
@@ -684,6 +705,9 @@ class _NoticeBanner extends StatelessWidget {
     required this.actionLabel,
     required this.actionKey,
     required this.onAction,
+    this.dismissLabel,
+    this.dismissKey,
+    this.onDismiss,
   });
 
   final IconData icon;
@@ -691,6 +715,11 @@ class _NoticeBanner extends StatelessWidget {
   final String actionLabel;
   final Key actionKey;
   final VoidCallback onAction;
+
+  /// A close button after the message, when the notice can be hidden.
+  final String? dismissLabel;
+  final Key? dismissKey;
+  final VoidCallback? onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -711,6 +740,18 @@ class _NoticeBanner extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ),
+              if (onDismiss != null)
+                IconButton(
+                  key: dismissKey,
+                  tooltip: dismissLabel,
+                  icon: const Icon(Icons.close),
+                  color: colors.text3,
+                  constraints: const BoxConstraints(
+                    minWidth: Space.minTarget,
+                    minHeight: Space.minTarget,
+                  ),
+                  onPressed: onDismiss,
+                ),
             ],
           ),
           const SizedBox(height: Space.s12),

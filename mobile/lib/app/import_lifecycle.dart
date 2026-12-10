@@ -14,6 +14,7 @@ import '../features/alerts/payment_alerts.dart';
 import '../features/today/today_providers.dart';
 import 'import_controller.dart';
 import 'live_inbox.dart';
+import 'notification_ingest.dart';
 import 'providers.dart';
 
 /// How long the alerts wait after the Today list changes before they sync.
@@ -86,6 +87,9 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     _refreshClock();
     _auto();
     _applyAlerts();
+    // Back from Android's Notification access screen (#160): the guard below
+    // may skip the full read, so check access alone.
+    unawaited(ref.read(notificationAccessProvider.notifier).recheck());
     // The double-start guard may skip the catch-up, and a payment handled
     // elsewhere (the notification's own buttons) must clear at once.
     if (ref.read(authStateProvider) is Ready) {

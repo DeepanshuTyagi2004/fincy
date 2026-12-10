@@ -6375,6 +6375,30 @@
   "@settingsPaymentAlertsAllow": {
     "description": "Action under the Payment alerts subtitle that asks for the SMS receiver permission (a short disclosure first, then the system prompt)."
   },
+  "settingsPaymentAlertsNeedsAccess": "Notification access is needed for instant alerts",
+  "@settingsPaymentAlertsNeedsAccess": {
+    "description": "Subtitle of the Payment alerts switch (Android) while alerts are on but Notification access is off, so alerts from app notifications and bank emails wait for the next background check."
+  },
+  "settingsPaymentAlertsAllowAccess": "Allow",
+  "@settingsPaymentAlertsAllowAccess": {
+    "description": "Action under the Notification access subtitle of the Payment alerts switch: opens the Notification access disclosure, then Android's Notification access screen."
+  },
+  "settingsNotificationAccessOpen": "Open Notification access",
+  "@settingsNotificationAccessOpen": {
+    "description": "Button on the Settings Notification access row that opens Android's Notification access screen (the disclosure first while access is off), so access can be switched on or off in one tap."
+  },
+  "homeNotifNudgeMessage": "Get instant payment alerts · Turn on Notification access",
+  "@homeNotifNudgeMessage": {
+    "description": "Notice on Home (Android) while payment alerts are on but Notification access is off."
+  },
+  "homeNotifNudgeAction": "Allow",
+  "@homeNotifNudgeAction": {
+    "description": "Button of the Notification access notice on Home: opens the Notification access disclosure, then Android's Notification access screen."
+  },
+  "homeNotifNudgeDismiss": "Hide for 7 days",
+  "@homeNotifNudgeDismiss": {
+    "description": "Tooltip and spoken label of the close button on the Notification access notice on Home. It hides the notice for 7 days."
+  },
   "popupUnlockReason": "Unlock to continue",
   "@popupUnlockReason": {
     "description": "Payment popup: the reason the phone's unlock prompt shows before the popup works on a payment (app lock is on)."

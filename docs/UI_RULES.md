@@ -146,6 +146,10 @@ A user can make categories (`features/categories/category_editor.dart`): a name 
 - **Month warning line** (`UncategorisedLine`, `features/sorting/`): one slim full-width line, "{n} payments in {period} not categorised" with a **Categorise** action that opens `/just-paid?from&to` for that period. It is pinned under the screen header (outside the scroll view or a `PinnedHeaderSliver`), so it never scrolls away. It shows only at a count above 0, the same rule as Just paid (the count is the Just paid query for the period), and hides while loading, on error and at 0. At large text the action drops under the message. Screens: Calendar, Transactions (past ranges), Compare, Save more, Habits, Trends. Not on Insights or Budgets.
 - **Full view for a period:** the normal Just paid deck, limited to the period, title names it, close returns to the opening screen.
 
+## 4h. Home notices (#160)
+
+Slim notices sit under the Home header, above the month total card, each a `_NoticeBanner` (icon, message, one secondary action button, optional close). In order: SMS permission off (Android, with data), the last catch-up failed, and **Notification access off** (Android, Ready user, payment alerts on, access known to be off; null access shows nothing). The last has a close button (tooltip "Hide for 7 days", 48 dp target) that hides it for 7 days from the time stored under `notif_nudge_dismissed_at` (`nowProvider`, never `DateTime.now()`); it then returns while access is still off. "Allow" goes through the same Notification access disclosure as onboarding (a dialog; copy pinned scroll, buttons pinned), then the system screen. The same need shows in Settings, with no close: the Payment alerts subtitle says "Notification access is needed for instant alerts" with Allow (with the SMS need too: SMS line first, access line second, each with its own Allow), and the Notification access row has an "Open Notification access" button in both states. State refreshes on resume (`NotificationAccess.recheck`).
+
 ## 5. Edge cases every screen handles
 
 ### Safe areas and system bars

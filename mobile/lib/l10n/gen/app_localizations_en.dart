@@ -4899,6 +4899,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsPaymentAlertsAllow => 'Allow';
 
   @override
+  String get settingsPaymentAlertsNeedsAccess =>
+      'Notification access is needed for instant alerts';
+
+  @override
+  String get settingsPaymentAlertsAllowAccess => 'Allow';
+
+  @override
+  String get settingsNotificationAccessOpen => 'Open Notification access';
+
+  @override
+  String get homeNotifNudgeMessage =>
+      'Get instant payment alerts · Turn on Notification access';
+
+  @override
+  String get homeNotifNudgeAction => 'Allow';
+
+  @override
+  String get homeNotifNudgeDismiss => 'Hide for 7 days';
+
+  @override
   String get popupUnlockReason => 'Unlock to continue';
 
   @override

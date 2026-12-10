@@ -7950,6 +7950,42 @@ abstract class AppLocalizations {
   /// **'Allow'**
   String get settingsPaymentAlertsAllow;
 
+  /// Subtitle of the Payment alerts switch (Android) while alerts are on but Notification access is off, so alerts from app notifications and bank emails wait for the next background check.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification access is needed for instant alerts'**
+  String get settingsPaymentAlertsNeedsAccess;
+
+  /// Action under the Notification access subtitle of the Payment alerts switch: opens the Notification access disclosure, then Android's Notification access screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get settingsPaymentAlertsAllowAccess;
+
+  /// Button on the Settings Notification access row that opens Android's Notification access screen (the disclosure first while access is off), so access can be switched on or off in one tap.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Notification access'**
+  String get settingsNotificationAccessOpen;
+
+  /// Notice on Home (Android) while payment alerts are on but Notification access is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Get instant payment alerts · Turn on Notification access'**
+  String get homeNotifNudgeMessage;
+
+  /// Button of the Notification access notice on Home: opens the Notification access disclosure, then Android's Notification access screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get homeNotifNudgeAction;
+
+  /// Tooltip and spoken label of the close button on the Notification access notice on Home. It hides the notice for 7 days.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide for 7 days'**
+  String get homeNotifNudgeDismiss;
+
   /// Payment popup: the reason the phone's unlock prompt shows before the popup works on a payment (app lock is on).
   ///
   /// In en, this message translates to:
