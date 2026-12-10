@@ -139,9 +139,9 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
       // At app open the stored address stands in for a Loading state, so the
       // value sent then is "an account exists"; send again when the real state
       // says otherwise (NeedsReconnect).
-      final sent = prev is GmailLoading
+      final sent = prev == null || prev is GmailLoading
           ? next is GmailAccount
-          : gmailLinkedForBackground(prev!);
+          : gmailLinkedForBackground(prev);
       if (sent != gmailLinkedForBackground(next)) {
         _applyAlerts();
       }
