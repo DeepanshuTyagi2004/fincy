@@ -57,7 +57,11 @@ void main() {
     dir = Directory.systemTemp.createTempSync('app');
     keys = MemoryKeyStore();
   });
-  tearDown(() => dir.deleteSync(recursive: true));
+  // Start fresh removes and recreates the data folder; a slow run can reach
+  // the tear-down between the two.
+  tearDown(() {
+    if (dir.existsSync()) dir.deleteSync(recursive: true);
+  });
 
   Future<void> run(
     WidgetTester tester, {
