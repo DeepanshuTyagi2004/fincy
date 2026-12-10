@@ -22,6 +22,8 @@ import '../../widgets/locked_card.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import '../linked/linked_providers.dart';
+import '../sorting/sorting_providers.dart' show QuestionPeriod;
+import '../sorting/uncategorised_line.dart';
 import '../transaction/transaction_row.dart';
 import '../transactions/transaction_filter.dart' show freeHistoryStartUtc;
 import 'calendar_providers.dart';
@@ -43,6 +45,19 @@ class CalendarPage extends ConsumerStatefulWidget {
   @override
   ConsumerState<CalendarPage> createState() => _CalendarPageState();
 }
+
+/// Whether Free cannot see [month]: it starts before the Free cutoff (#66).
+bool _monthLocked(YearMonth month, DateTime now) => istDayStartUtc(
+  month.year,
+  month.month,
+  1,
+).isBefore(freeHistoryStartUtc(now));
+
+/// The IST month [month] as a half-open period.
+QuestionPeriod _monthPeriod(YearMonth month) => (
+  fromUtc: istDayStartUtc(month.year, month.month, 1),
+  toUtc: istDayStartUtc(month.year, month.month + 1, 1),
+);
 
 /// Months as one number, so a page index is a plain offset.
 int _monthIndex(int year, int month) =>
@@ -107,10 +122,15 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final locale = Localizations.localeOf(context).toString();
     final shown = _monthAt(_page);
     final lastPage = _last - _first;
+    // The warning for the month on show; none where Free cannot see the month.
+    final showLine =
+        ref.watch(entitlementProvider).premium ||
+        !_monthLocked(shown, ref.watch(nowProvider));
     return FincyScaffold(
       body: Column(
         children: [
           FincyScreenHeader(title: l10n.calendarTitle),
+          if (showLine) UncategorisedLine(period: _monthPeriod(shown)),
           Row(
             children: [
               IconButton(
@@ -184,12 +204,7 @@ class _MonthPage extends ConsumerWidget {
     final now = ref.watch(nowProvider);
     // Free sees 3 months (#66, #121): older months show the same lock card as
     // the Transactions list and none of their amounts.
-    final beforeCutoff = istDayStartUtc(
-      month.year,
-      month.month,
-      1,
-    ).isBefore(freeHistoryStartUtc(now));
-    if (beforeCutoff && !ref.watch(entitlementProvider).premium) {
+    if (_monthLocked(month, now) && !ref.watch(entitlementProvider).premium) {
       return Padding(
         padding: const EdgeInsets.all(Space.s12),
         child: LockedCard(
