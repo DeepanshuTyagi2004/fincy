@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../platform/contract.g.dart';
+import '../features/splits/pending_people.dart';
+import '../features/splits/person_view.dart';
+import '../features/splits/splits_repository.dart';
 import 'catch_up.dart';
 import 'import_controller.dart' show hostApiProvider;
 import 'providers.dart' show engineProvider;
@@ -54,7 +57,16 @@ class LiveInbox implements FincyEventsApi {
     }
   }
 
-  /// Another engine wrote the ledger: the open streams re-read.
+  /// Another engine wrote the ledger (or the pending people, or a split): the
+  /// open streams and the splits screens read again.
   @override
-  void ledgerChanged() => _ref.read(engineProvider).notifyExternalWrite();
+  void ledgerChanged() {
+    _ref.read(engineProvider).notifyExternalWrite();
+    _ref
+      ..invalidate(pendingPeopleProvider)
+      ..invalidate(balancesProvider)
+      ..invalidate(groupsProvider)
+      ..invalidate(groupDetailProvider)
+      ..invalidate(personViewProvider);
+  }
 }

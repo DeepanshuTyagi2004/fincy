@@ -2,11 +2,13 @@ import 'dart:convert';
 
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/local_data.dart';
+import 'package:fincy_engine/fincy_engine.dart' show HandledHow;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fincy/features/onboarding/notification_permission.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../features/alerts/alerts_harness.dart' show alertsNow, todaySms;
 import '../support/fake_host_api.dart';
 import '../support/flow_harness.dart';
 import '../support/memory_key_store.dart';
@@ -213,5 +215,47 @@ void main() {
     ]);
     expect(await keys.read('payment_alerts'), isEmpty);
     expect(await keys.read('receive_sms_asked'), isEmpty);
+  });
+
+  shellTest('a payment handled in the app updates the alerts after a pause, '
+      'once for a burst', (tester) async {
+    final host = _Host()..receiveSms = true;
+    final engine = await openEngine(tester, messages: todaySms([5, 6]));
+    final keys = MemoryKeyStore();
+    await keys.write('payment_alerts', utf8.encode('on'));
+    await keys.write('receive_sms_asked', utf8.encode('yes'));
+    await pumpApp(
+      tester,
+      engine,
+      host: host,
+      keys: keys,
+      clock: () => alertsNow,
+      importOnOpen: true,
+      settle: false,
+      overrides: [
+        notificationPermissionProvider.overrideWithValue(FakeNotifications()),
+      ],
+    );
+    await _real(tester);
+    // The open sync posted both payments.
+    final plan = await tester.runAsync(
+      () => engine.alertPlan(now: () => alertsNow),
+    );
+    expect(plan!.newIds, isEmpty);
+    host.alertCalls.clear();
+
+    final ids = plan.show.map((p) => p.entry.id).toList();
+    await tester.runAsync(() => engine.markHandled(ids[0], HandledHow.yes));
+    await _real(tester);
+    await tester.runAsync(() => engine.markHandled(ids[1], HandledHow.yes));
+    await _real(tester);
+    expect(host.alertCalls.where((c) => c.startsWith('cancel')), isEmpty);
+    await tester.pump(const Duration(milliseconds: 600));
+    await _real(tester);
+    final cancels = host.alertCalls
+        .where((c) => c.startsWith('cancel:'))
+        .toList();
+    expect(cancels, hasLength(1));
+    expect(cancels.single, contains(',')); // both ids in the one sync
   });
 }
