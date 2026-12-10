@@ -2567,6 +2567,10 @@
   "@splitsLimitWait": {
     "description": "Splits: 2 after a wait"
   },
+  "splitsSeePremium": "See Premium",
+  "@splitsSeePremium": {
+    "description": "Splits: Button in the split popup when the free splits are used up; opens Premium in the app"
+  },
   "splitsNotNow": "Not now",
   "@splitsNotNow": {
     "description": "Splits: Not now"

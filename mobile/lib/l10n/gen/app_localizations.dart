@@ -3886,6 +3886,12 @@ abstract class AppLocalizations {
   /// **'2 after a wait'**
   String get splitsLimitWait;
 
+  /// Splits: Button in the split popup when the free splits are used up; opens Premium in the app
+  ///
+  /// In en, this message translates to:
+  /// **'See Premium'**
+  String get splitsSeePremium;
+
   /// Splits: Not now
   ///
   /// In en, this message translates to:

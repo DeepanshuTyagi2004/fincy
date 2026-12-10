@@ -261,6 +261,7 @@ void _startSplit(BuildContext context, LedgerEntry entry) => context.push(
   extra: SplitNewArgs(
     paise: entry.amount.value,
     note: entry.payeeLabelText(AppLocalizations.of(context)),
+    txnId: entry.id,
   ),
 );
 
