@@ -72,31 +72,6 @@ bool _isUncategorised(LedgerEntry e, DateTime now) =>
 bool isClubbedMember(LedgerEntry e) =>
     e.groupStatus == GroupStatus.clubbed && e.groupRole == GroupRole.member;
 
-/// The categories the user sorted spend into in the last 90 days, most used
-/// first; only keys in [categoryKeys] (the ones that exist now).
-List<String> popularCategories(
-  List<LedgerEntry> entries,
-  Set<String> categoryKeys,
-  DateTime now,
-) {
-  final usage = <String, int>{};
-  for (final e in entries) {
-    if (e.ledgerClass == LedgerClass.spend &&
-        e.categorySource != CategorySource.none &&
-        !e.excluded &&
-        !isClubbedMember(e) &&
-        istDaysFrom(e.occurredAt, now) < _historyDays) {
-      usage[e.category] = (usage[e.category] ?? 0) + 1;
-    }
-  }
-  return [
-    for (final k in usage.keys)
-      if (categoryKeys.contains(k)) k,
-  ]..sort(
-    (a, b) => usage[b]! != usage[a]! ? usage[b]! - usage[a]! : a.compareTo(b),
-  );
-}
-
 /// Four unique category keys for the chips: [first] (a guess, or a payment's
 /// current category), then the [popular] ones, then the fillers.
 List<String> likelyCategories(String? first, List<String> popular) =>

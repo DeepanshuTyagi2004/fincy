@@ -3,6 +3,7 @@ import '../engine.dart' show LedgerEntry;
 import '../insights/salary.dart' show istDaysFrom;
 import '../rules/rules.dart' show normalizeRulePattern;
 import 'category_questions.dart';
+import 'category_rank.dart';
 import 'classifier.dart' show CategorySource;
 import 'guess.dart';
 
@@ -60,7 +61,12 @@ List<TodayPayment> buildTodayPayments({
   required Set<String> categoryKeys,
   required DateTime now,
 }) {
-  final popular = popularCategories(entries, categoryKeys, now);
+  // The same ranking every picker and the Just paid chips use (#152).
+  final popular = rankCategoriesByUse(
+    entries: entries,
+    categoryKeys: categoryKeys,
+    now: now,
+  );
   final payments = [
     for (final e in entries)
       if (isTodayPayment(e, now) && !handled.contains(e.id))
@@ -97,7 +103,7 @@ TodayPayment? buildPaymentById({
   return _paymentOf(
     entry,
     payeeKeys[id],
-    popularCategories(entries, categoryKeys, now),
+    rankCategoriesByUse(entries: entries, categoryKeys: categoryKeys, now: now),
     false,
     null,
   );
