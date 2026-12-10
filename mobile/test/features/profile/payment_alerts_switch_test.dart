@@ -209,6 +209,30 @@ void main() {
     expect(tester.widget<Switch>(_alertsSwitch).value, isFalse);
   });
 
+  shellTest(
+    'declining the re-ask keeps the stored choice and offers Turn off',
+    (tester) async {
+      final rig = await _open(tester, perm: _Perm(granted: true), stored: 'on');
+      await see(tester, find.text('Not now'));
+      await tester.tap(find.text('Not now'));
+      await settleReal(tester);
+      await see(tester, find.text('Payment alerts'));
+      expect(
+        find.text('Needs SMS permission. Turn on to allow.'),
+        findsOneWidget,
+      );
+      await _tapSwitch(tester);
+      await tester.tap(find.text('Not now'));
+      await settleReal(tester);
+      expect(utf8.decode((await rig.keys.read('payment_alerts'))!), 'on');
+      expect(tester.widget<Switch>(_alertsSwitch).value, isFalse);
+      await tester.tap(find.text('Turn off'));
+      await settleReal(tester);
+      expect(utf8.decode((await rig.keys.read('payment_alerts'))!), 'off');
+      expect(rig.host.alertCalls, contains('enabled:false'));
+    },
+  );
+
   shellTest('a stored on switch shows off while RECEIVE_SMS is missing, and '
       'turning it on asks again', (tester) async {
     final rig = await _open(tester, perm: _Perm(granted: true), stored: 'on');

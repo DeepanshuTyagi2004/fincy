@@ -4889,6 +4889,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsPaymentAlertsContinue => 'Continue';
 
   @override
+  String get settingsPaymentAlertsNeedsSms =>
+      'Needs SMS permission. Turn on to allow.';
+
+  @override
+  String get settingsPaymentAlertsNeedsSmsSnack =>
+      'Alerts cannot read new SMS without the permission';
+
+  @override
+  String get settingsPaymentAlertsTurnOff => 'Turn off';
+
+  @override
   String get popupUnlockReason => 'Unlock to continue';
 
   @override

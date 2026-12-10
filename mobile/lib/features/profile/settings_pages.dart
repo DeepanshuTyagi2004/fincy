@@ -330,6 +330,25 @@ class _PaymentAlertsRowState extends ConsumerState<_PaymentAlertsRow>
         await flag.set(false);
         return;
       }
+      // Alerts stay stored on while RECEIVE_SMS is missing (the switch shows
+      // off): turning on only asks again, and a decline leaves the choice.
+      if (ref.read(paymentAlertsEnabledProvider) &&
+          await ref.read(notificationPermissionProvider).isGranted() &&
+          await ref.read(receiveSmsPromptProvider).needed()) {
+        if (!mounted) return;
+        await ref.read(receiveSmsPromptProvider).discloseAndRequest(context);
+        ref.invalidate(receiveSmsMissingProvider);
+        if (!mounted) return;
+        if (await ref.read(receiveSmsPromptProvider).needed()) {
+          showFincySnack(
+            messenger,
+            l10n.settingsPaymentAlertsNeedsSmsSnack,
+            actionLabel: l10n.settingsPaymentAlertsTurnOff,
+            onAction: () => unawaited(flag.set(false)),
+          );
+        }
+        return;
+      }
       final permission = ref.read(notificationPermissionProvider);
       final allowed =
           await permission.isGranted() || await permission.request();
@@ -370,13 +389,17 @@ class _PaymentAlertsRowState extends ConsumerState<_PaymentAlertsRow>
     final l10n = AppLocalizations.of(context);
     final granted = ref.watch(osNotificationsGrantedProvider).value ?? false;
     // Off while RECEIVE_SMS is missing, so the switch can be turned on again
-    // and asks for it (the app-open prompt is asked only once).
-    final smsMissing = ref.watch(receiveSmsMissingProvider).value ?? false;
+    // and asks for it (the app-open prompt is asked only once). Off too until
+    // the check has answered, so it never flashes on.
+    final smsMissing = ref.watch(receiveSmsMissingProvider).value;
+    final stored = ref.watch(paymentAlertsEnabledProvider);
     return SwitchRow(
       icon: Icons.notifications_none,
       title: l10n.settingsPaymentAlerts,
-      subtitle: l10n.settingsPaymentAlertsSub,
-      value: ref.watch(paymentAlertsEnabledProvider) && granted && !smsMissing,
+      subtitle: stored && granted && smsMissing == true
+          ? l10n.settingsPaymentAlertsNeedsSms
+          : l10n.settingsPaymentAlertsSub,
+      value: stored && granted && smsMissing == false,
       onChanged: (v) => unawaited(_change(v)),
     );
   }

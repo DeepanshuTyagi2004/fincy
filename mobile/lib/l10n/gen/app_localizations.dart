@@ -7932,6 +7932,24 @@ abstract class AppLocalizations {
   /// **'Continue'**
   String get settingsPaymentAlertsContinue;
 
+  /// Subtitle of the Payment alerts switch while the alerts are on but the SMS receiver permission is missing, so the switch shows off.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs SMS permission. Turn on to allow.'**
+  String get settingsPaymentAlertsNeedsSms;
+
+  /// Snackbar after the user declined the SMS receiver permission from the Payment alerts switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts cannot read new SMS without the permission'**
+  String get settingsPaymentAlertsNeedsSmsSnack;
+
+  /// Snackbar action that turns the Payment alerts off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get settingsPaymentAlertsTurnOff;
+
   /// Payment popup: the reason the phone's unlock prompt shows before the popup works on a payment (app lock is on).
   ///
   /// In en, this message translates to:
