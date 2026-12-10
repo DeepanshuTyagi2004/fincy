@@ -269,7 +269,11 @@ GoRouter createRouter({
       builder: (_, state) =>
           GroupInvitePage(groupId: state.pathParameters['id']!),
     ),
-    GoRoute(path: Routes.justPaid, builder: (_, _) => const JustPaidPage()),
+    GoRoute(
+      path: Routes.justPaid,
+      builder: (_, state) =>
+          JustPaidPage(questionKey: state.uri.queryParameters['q']),
+    ),
     GoRoute(path: Routes.splitWait, builder: (_, _) => const CountdownPage()),
     GoRoute(path: Routes.splitLimit, builder: (_, _) => const LimitPage()),
     GoRoute(

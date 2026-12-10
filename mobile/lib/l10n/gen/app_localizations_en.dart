@@ -4760,6 +4760,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get justPaidActionLater => 'Later, move to the back of the stack';
 
   @override
+  String get justPaidOpenHint => 'Opens in Full view';
+
+  @override
   String get justPaidActionChange => 'Change the category';
 
   @override

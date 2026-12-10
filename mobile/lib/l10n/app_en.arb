@@ -6193,6 +6193,10 @@
   "@justPaidActionLater": {
     "description": "Screen-reader action on a card: snoozes it."
   },
+  "justPaidOpenHint": "Opens in Full view",
+  "@justPaidOpenHint": {
+    "description": "Screen-reader hint on a Just paid card: tapping it opens that question in Full view."
+  },
   "justPaidActionChange": "Change the category",
   "@justPaidActionChange": {
     "description": "Screen-reader action on a card: flips it to pick a category."

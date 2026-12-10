@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/sorting/full_question_card.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
@@ -472,6 +473,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(HomePage), findsOneWidget);
     expect(_text('All caught up'), findsNothing);
+  });
+
+  group('opened on a question (q)', () {
+    String loc(CategoryQuestion q) => Routes.justPaidOf(q.key);
+    String topKey(WidgetTester t) =>
+        t.widget<FullQuestionCard>(find.byType(FullQuestionCard)).question.key;
+
+    shellTest('that card is first, all are counted', (tester) async {
+      await _open(tester, _feed([_q(1), _q(2), _q(3)]), location: loc(_q(2)));
+      expect(topKey(tester), 'payee2');
+      expect(_text('3 left'), findsOneWidget);
+      expect(_labelled('0 of 3 sorted'), findsOneWidget);
+    });
+
+    shellTest('after it is answered the next card in order shows', (
+      tester,
+    ) async {
+      await _open(tester, _feed([_q(1), _q(2)]), location: loc(_q(2)));
+      await _after(
+        tester,
+        () => tester.tap(find.byKey(const ValueKey('pill-yes'))),
+      );
+      expect(find.byType(HomePage), findsNothing);
+      expect(topKey(tester), 'payee1');
+      expect(_text('1 left'), findsOneWidget);
+    });
+
+    shellTest('a key that is not in the list opens the normal deck', (
+      tester,
+    ) async {
+      await _open(tester, _feed([_q(1), _q(2)]), location: loc(_q(9)));
+      expect(topKey(tester), 'payee1');
+      expect(_text('2 left'), findsOneWidget);
+    });
   });
 
   shellTest('no questions at open shows All caught up', (tester) async {

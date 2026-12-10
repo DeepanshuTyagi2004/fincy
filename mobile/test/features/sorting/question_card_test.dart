@@ -168,7 +168,13 @@ void main() {
       final handle = t.ensureSemantics();
       final log = await _mount(t, question());
       final node = t.getSemantics(find.byType(QuestionCard));
-      final action = node.getSemanticsData().customSemanticsActionIds!.single;
+      // The tap hint rides on a label-less override action: skip it.
+      final action = node
+          .getSemanticsData()
+          .customSemanticsActionIds!
+          .singleWhere(
+            (i) => CustomSemanticsAction.getAction(i)!.label != null,
+          );
       // ignore: invalid_use_of_protected_member
       SemanticsBinding.instance.performSemanticsAction(
         SemanticsActionEvent(
