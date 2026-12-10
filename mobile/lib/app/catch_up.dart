@@ -136,8 +136,12 @@ class CatchUp {
   /// closed. The Gmail part is [GmailSync.pollBackground]: a silent token
   /// only, never a screen, never a change to the Gmail state the user sees,
   /// never a backfill or rescan, and it never throws; no link, no token, a
-  /// quota stop or a mailbox without a finished first run skips it quietly. Does nothing unless the user is
-  /// Ready or Locked (a locked app still owes the user the alerts; the read
+  /// quota stop or a mailbox without a finished first run skips it quietly.
+  /// It runs inside the ingest lease on purpose: two engines importing the
+  /// same mailbox at once could ingest a mail twice. The price is a lease held
+  /// for the Gmail run; [gmailBackgroundBudget] (30 s) bounds it, and a run
+  /// that spends it still ends with the classify and the alerts sync. Does
+  /// nothing unless the user is Ready or Locked (a locked app still owes the user the alerts; the read
   /// needs no key the lock withholds). True when the read ran (the lease was
   /// granted).
   Future<bool> background() {

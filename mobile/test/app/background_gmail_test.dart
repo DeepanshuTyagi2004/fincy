@@ -57,6 +57,9 @@ void main() {
   late _Import import;
   late _Access access;
   late List<String> log;
+  late DateTime clockNow;
+  late List<Duration> waits;
+  var delayAdvances = false;
 
   ProviderContainer open({AuthState state = const Ready()}) {
     import = _Import();
@@ -68,13 +71,21 @@ void main() {
         keyStoreProvider.overrideWithValue(keys),
         hostApiProvider.overrideWithValue(host),
         nowProvider.overrideWithValue(_now),
-        clockSourceProvider.overrideWithValue(() => _now),
+        clockSourceProvider.overrideWithValue(() => clockNow),
         importControllerProvider.overrideWith(() => import),
         notificationAccessProvider.overrideWith(() => access),
         paymentAlertsProvider.overrideWith((ref) => _Alerts(ref, log)),
         gmailAuthorizerProvider.overrideWithValue(auth),
         gmailClientProvider.overrideWithValue(
-          GmailClient(gmail.client, delay: (_) async {}),
+          GmailClient(
+            gmail.client,
+            delay: (d) async {
+              waits.add(d);
+              if (delayAdvances) {
+                clockNow = clockNow.add(const Duration(seconds: 31));
+              }
+            },
+          ),
         ),
       ],
     );
@@ -103,6 +114,9 @@ void main() {
     auth = FakeGmailAuthorizer();
     host = FakeHostApi();
     log = [];
+    clockNow = _now;
+    waits = [];
+    delayAdvances = false;
   });
   tearDown(() => engine.close());
 
@@ -269,5 +283,80 @@ void main() {
     await fg;
     expect(c.read(gmailStateProvider), isA<Linked>());
     expect((c.read(gmailStateProvider) as Linked).lastSync, _now);
+  });
+
+  String debitOf(int i) =>
+      debitBody.replaceFirst('634512345678', '63451234567$i');
+
+  test('a run that spends the budget stops, saves no sync time or history id, '
+      'keeps its rows and still syncs the alerts; the next run reads only '
+      'the rest', () async {
+    final c = open();
+    await link(c);
+    for (var i = 0; i < 10; i++) {
+      gmail.add(gmailMessage('m$i', plain: debitOf(i)));
+    }
+    gmail.hold = (u) async {
+      // The first message fetch takes the whole budget.
+      if (u.queryParameters['format'] == 'full') {
+        clockNow = clockNow.add(gmailBackgroundBudget);
+      }
+    };
+    expect(await c.read(catchUpProvider).background(), isTrue);
+    final gets = gmail.requests
+        .where((u) => u.queryParameters['format'] == 'full')
+        .length;
+    expect(gets, 8, reason: 'stopped between batches');
+    final first = await engine.watchLedger().first;
+    expect(first, isNotEmpty);
+    expect(await c.read(gmailStoreProvider).historyId(), isNull);
+    expect(await c.read(gmailStoreProvider).lastSync(), _now);
+    expect(log, ['sync'], reason: 'the alerts sync still runs');
+    expect(import.runs, 1);
+
+    clockNow = _now;
+    gmail.hold = null;
+    gmail.requests.clear();
+    await c.read(catchUpProvider).background();
+    final again = gmail.requests
+        .where((u) => u.queryParameters['format'] == 'full')
+        .length;
+    expect(again, 2, reason: 'the 8 read ids are skipped');
+    expect(
+      await engine.watchLedger().first,
+      hasLength(greaterThan(first.length)),
+    );
+    expect(await c.read(gmailStoreProvider).historyId(), 'h1');
+  });
+
+  test(
+    'a retry wait past the budget stops the run instead of waiting',
+    () async {
+      final c = open();
+      await link(c);
+      gmail.add(gmailMessage('m1', plain: debitBody));
+      delayAdvances = true;
+      gmail.override = (u) =>
+          u.pathSegments.last == 'messages' ? http.Response('', 429) : null;
+      expect(await c.read(catchUpProvider).background(), isTrue);
+      expect(waits, hasLength(1), reason: 'the second wait was refused');
+      expect(await c.read(gmailStoreProvider).historyId(), isNull);
+      expect(log, ['sync']);
+    },
+  );
+
+  test('a budget spent between pages stops before the next list', () async {
+    final c = open();
+    await link(c);
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    gmail.hold = (u) async {
+      if (u.pathSegments.last == 'messages' &&
+          u.queryParameters['format'] == null) {
+        clockNow = clockNow.add(gmailBackgroundBudget);
+      }
+    };
+    await c.read(catchUpProvider).background();
+    // The list ran (it advanced the clock); the fetch loop then stopped.
+    expect(await c.read(gmailStoreProvider).historyId(), isNull);
   });
 }
