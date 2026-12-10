@@ -180,6 +180,21 @@ void main() {
     expect(_text('1 left'), findsOneWidget);
   });
 
+  shellTest('the next card shows its payee from the first frame of the flight '
+      'on, before the answer is written', (tester) async {
+    await _open(tester, _feed([_q(1), _q(2)]));
+    expect(_text('Payee2'), findsNothing); // an empty surface behind
+    await tester.tap(find.byKey(const ValueKey('pill-yes')));
+    await tester.pump(); // the flight starts
+    expect(_text('Payee2'), findsWidgets);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(_text('Payee2'), findsWidgets);
+    }
+    expect(_text('Payee1'), findsWidgets); // still flying
+    await settleReal(tester);
+  });
+
   shellTest('progress counts answered of the snapshot', (tester) async {
     await _open(tester, _feed([_q(1), _q(2), _q(3)]));
     await tester.tap(find.byKey(const ValueKey('pill-yes')));
@@ -292,7 +307,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('cat-groceries')));
       await tester.pump(const Duration(milliseconds: 16));
       await tester.tap(
-        find.byKey(const ValueKey('cat-transport')),
+        find.byKey(const ValueKey('cat-transport')).last,
         warnIfMissed: false,
       );
       await settleReal(tester);
@@ -309,8 +324,9 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('pill-yes')));
       await tester.pump(const Duration(milliseconds: 16));
+      // The next card is built too; the card in flight is the top one.
       await tester.tap(
-        find.byKey(const ValueKey('pill-yes')),
+        find.byKey(const ValueKey('pill-yes')).last,
         warnIfMissed: false,
       );
       await settleReal(tester);

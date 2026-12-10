@@ -1103,6 +1103,93 @@ void main() {
       expect(x(tester), 195);
     });
 
+    /// Drags A by [steps] (dp per frame), lets go, and returns the card's
+    /// offset from rest after the release and on each frame until it stops.
+    Future<List<double>> springOffsets(
+      WidgetTester tester,
+      List<double> steps, {
+      bool Function(String, SwipeDirection)? canSwipe,
+    }) async {
+      await pumpFincy(tester, _deck(_Harness(), canSwipe: canSwipe));
+      final g = await tester.startGesture(tester.getCenter(find.text('A')));
+      var at = Duration.zero;
+      for (final step in steps) {
+        at += frame;
+        await g.moveBy(Offset(step, 0), timeStamp: at);
+        await tester.pump(frame);
+      }
+      await g.up();
+      await tester.pump();
+      final offsets = [x(tester) - 195];
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(frame);
+        offsets.add(x(tester) - 195);
+      }
+      await tester.pumpAndSettle();
+      return offsets;
+    }
+
+    for (final speed in [24.0, 40.0]) {
+      testWidgets('a fast release toward rest ($speed dp per frame) never '
+          'crosses rest', (tester) async {
+        // Out to 80 dp, then back to about 30 dp at the speed (1500 dp/s and
+        // more): an uncapped spring would swing about 20 dp past rest.
+        final offsets = await springOffsets(tester, [
+          ...List.filled(4, 20),
+          -speed,
+          -speed * .9,
+        ]);
+        expect(offsets.first, greaterThan(0));
+        for (final dx in offsets) {
+          expect(dx, greaterThanOrEqualTo(-.01)); // never the other side
+        }
+        expect(offsets.last, closeTo(0, .01));
+      });
+    }
+
+    testWidgets('a blocked swipe springs back carrying the release speed', (
+      tester,
+    ) async {
+      // Past the threshold, then back at about 375 dp/s, the right side
+      // blocked: it must not start from a standstill.
+      final offsets = await springOffsets(tester, [
+        ...List.filled(5, 50),
+        ...List.filled(3, -6),
+      ], canSwipe: (_, dir) => dir == SwipeDirection.left);
+      expect(offsets[1] - offsets[0], lessThan(-8)); // a standstill moves ~5
+      expect(offsets.last, closeTo(0, .01));
+    });
+
+    testWidgets('a drag rebuilds no preview content, only its opacity', (
+      tester,
+    ) async {
+      var rebuilds = 0;
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      await pumpFincy(tester, _deck(_Harness()));
+      final g = await tester.startGesture(tester.getCenter(find.text('A')));
+      await g.moveBy(const Offset(10, 0)); // past the touch slop
+      await tester.pump(frame);
+      debugOnRebuildDirtyWidget = (e, _) {
+        final w = e.widget;
+        // The preview labels are only in the previews.
+        if (w is Text && (w.data == 'Club' || w.data == 'Keep separate')) {
+          rebuilds++;
+        }
+      };
+      for (var i = 0; i < 10; i++) {
+        await g.moveBy(const Offset(12, 0));
+        await tester.pump(frame);
+      }
+      debugOnRebuildDirtyWidget = null;
+      expect(rebuilds, 0);
+      expect(_scale(tester, _previewRight), 1);
+      await g.moveBy(const Offset(100, 0)); // past the threshold: locks
+      await tester.pump(frame);
+      expect(_scale(tester, _previewRight), SwipeTokens.lockScale);
+      await g.up();
+      await tester.pumpAndSettle();
+    });
+
     /// The card's x after each of the first frames of a flight that follows
     /// a release at [velocity] past the threshold; element 0 is the release.
     Future<List<double>> flightXs(WidgetTester tester, double velocity) async {

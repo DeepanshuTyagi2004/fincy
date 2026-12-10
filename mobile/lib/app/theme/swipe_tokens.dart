@@ -33,9 +33,9 @@ abstract final class SwipeTokens {
   static const Duration restFlight = FincyDurations.l;
   static const Curve restFlightCurve = FincyCurves.standard;
 
-  /// A release past the threshold without a fling: the finger had nearly
-  /// stopped, so the card eases up from there (no fast-out start, which reads
-  /// as a jump).
+  /// A release past the threshold while the finger was moving back toward
+  /// rest: the card eases up from a stop (no fast-out start, which reads as a
+  /// jump). A release moving the way the card goes is a `FlightCurve`.
   static const Duration dragFlight = FincyDurations.m;
 
   /// A fling carries on at the finger's speed; the flight is that distance at
@@ -54,7 +54,8 @@ abstract final class SwipeTokens {
 
   /// A card let go short of the threshold springs back from where it is,
   /// carrying the release velocity: critically damped, so it never swings
-  /// past the rest place, and settling in about 300 ms.
+  /// past the rest place (the speed toward rest is capped at sqrt(stiffness)
+  /// times the distance), and settling to within 1% in about 490 ms.
   static const double springStiffness = 180;
   static const double springDamping = 1;
 

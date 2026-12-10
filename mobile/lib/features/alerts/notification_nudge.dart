@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/auth/auth_state.dart';
+import '../../app/clock.dart';
 import '../../app/import_controller.dart' show platformProvider;
 import '../../app/notification_ingest.dart';
 import '../../app/providers.dart';
@@ -64,9 +65,11 @@ class NotifNudgeDismissed extends AsyncNotifier<DateTime?> {
     }
   }
 
-  /// Hides the nudge for [NudgeTokens.snooze] from now.
+  /// Hides the nudge for [NudgeTokens.snooze] from now. [nowProvider] holds
+  /// its value for the life of the process, so the time is read from the live
+  /// clock: a dismissal late in a long session must not count from the start.
   Future<void> dismiss() async {
-    final now = ref.read(nowProvider);
+    final now = ref.read(clockSourceProvider)();
     state = AsyncData(now);
     await _write(utf8.encode(now.toIso8601String()));
   }

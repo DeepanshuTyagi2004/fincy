@@ -336,89 +336,107 @@ class SwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    return MergeSemantics(
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onChanged == null ? null : () => onChanged!(!value),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Space.minTarget),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.s12),
-              child: Row(
-                children: [
-                  ExcludeSemantics(
-                    child: FincyCard(
-                      radius: Radii.pill,
-                      child: SizedBox.square(
-                        dimension: Sizes.tile,
-                        child: Icon(
-                          icon,
-                          color: colors.text,
-                          size: Sizes.tileIcon,
+    final hasMore = action != null || extraSubtitle != null;
+    // The actions sit outside the merged switch node: a screen reader reaches
+    // each one as its own button and the switch's label never says "Allow".
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MergeSemantics(
+            child: InkWell(
+              onTap: onChanged == null ? null : () => onChanged!(!value),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Space.minTarget),
+                child: Padding(
+                  padding: hasMore
+                      ? const EdgeInsets.only(top: Space.s12)
+                      : const EdgeInsets.symmetric(vertical: Space.s12),
+                  child: Row(
+                    children: [
+                      ExcludeSemantics(
+                        child: FincyCard(
+                          radius: Radii.pill,
+                          child: SizedBox.square(
+                            dimension: Sizes.tile,
+                            child: Icon(
+                              icon,
+                              color: colors.text,
+                              size: Sizes.tileIcon,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: Space.s12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title, style: text.titleMedium),
-                        if (subtitle != null)
-                          Text(
-                            subtitle!,
-                            style: text.bodySmall!.copyWith(
-                              color: colors.text3,
-                            ),
-                          ),
-                        if (action != null)
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton(
-                              key: const ValueKey('switch-row-action'),
-                              onPressed: onAction,
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(0, Space.minTarget),
-                                padding: EdgeInsets.zero,
+                      const SizedBox(width: Space.s12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title, style: text.titleMedium),
+                            if (subtitle != null)
+                              Text(
+                                subtitle!,
+                                style: text.bodySmall!.copyWith(
+                                  color: colors.text3,
+                                ),
                               ),
-                              child: Text(action!),
-                            ),
-                          ),
-                        if (extraSubtitle != null)
-                          Text(
-                            extraSubtitle!,
-                            style: text.bodySmall!.copyWith(
-                              color: colors.text3,
-                            ),
-                          ),
-                        if (extraAction != null)
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton(
-                              key: const ValueKey('switch-row-extra-action'),
-                              onPressed: onExtraAction,
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(0, Space.minTarget),
-                                padding: EdgeInsets.zero,
-                              ),
-                              child: Text(extraAction!),
-                            ),
-                          ),
-                      ],
-                    ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: Space.s12),
+                      Switch(value: value, onChanged: onChanged),
+                    ],
                   ),
-                  const SizedBox(width: Space.s12),
-                  Switch(value: value, onChanged: onChanged),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+          if (hasMore)
+            Padding(
+              // Under the text, past the icon tile.
+              padding: const EdgeInsetsDirectional.only(
+                start: Sizes.tile + Space.s12,
+                bottom: Space.s12,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (action != null)
+                    _action(
+                      const ValueKey('switch-row-action'),
+                      action!,
+                      onAction,
+                    ),
+                  if (extraSubtitle != null)
+                    Text(
+                      extraSubtitle!,
+                      style: text.bodySmall!.copyWith(color: colors.text3),
+                    ),
+                  if (extraAction != null)
+                    _action(
+                      const ValueKey('switch-row-extra-action'),
+                      extraAction!,
+                      onExtraAction,
+                    ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
+
+  Widget _action(Key key, String label, VoidCallback? onPressed) => TextButton(
+    key: key,
+    onPressed: onPressed,
+    style: TextButton.styleFrom(
+      minimumSize: const Size(0, Space.minTarget),
+      padding: EdgeInsets.zero,
+    ),
+    child: Text(label),
+  );
 }
 
 /// A phone number as people write it: `+91 98765 43210` for an Indian

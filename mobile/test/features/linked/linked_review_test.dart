@@ -163,6 +163,21 @@ void main() {
       expect(tester.getSize(_keep).height, greaterThanOrEqualTo(48));
     });
 
+    shellTest('the next card shows its person from the first frame of the '
+        'flight on, before the answer is written', (tester) async {
+      await _open(tester, messages: [..._ravi(), ..._other('ASHA NAIR', '99')]);
+      expect(_text('RAVI KUMAR'), findsNothing); // an empty surface behind
+      await tester.tap(_club);
+      await tester.pump(); // the flight starts
+      expect(_text('RAVI KUMAR'), findsWidgets);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(_text('RAVI KUMAR'), findsWidgets);
+      }
+      expect(_text('ASHA NAIR'), findsWidgets); // still flying
+      await _settle(tester);
+    });
+
     shellTest('the side previews say what each swipe does', (tester) async {
       await _open(tester, messages: [..._ravi(), ..._other('ASHA NAIR', '99')]);
       expect(_text('Count on their own'), findsOneWidget);
