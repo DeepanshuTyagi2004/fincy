@@ -134,11 +134,17 @@ class FakeAuthenticator implements Authenticator {
 class FakeNotifications implements NotificationPermission {
   int asked = 0;
 
+  /// What [isGranted] answers.
+  bool granted = true;
+
   @override
   Future<bool> request() async {
     asked++;
     return true;
   }
+
+  @override
+  Future<bool> isGranted() async => granted;
 }
 
 /// A body the fake backend answers sign-in with.

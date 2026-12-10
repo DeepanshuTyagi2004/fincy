@@ -4785,4 +4785,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get justPaidYesterday => 'Yesterday';
+
+  @override
+  String get alertChannelName => 'Payment alerts';
+
+  @override
+  String alertSummaryTitle(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments today · $amount',
+      one: '1 payment today · $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get alertPublicText => 'New payment';
+
+  @override
+  String get alertNotSorted => 'Not sorted yet';
+
+  @override
+  String get alertSplit => 'Split';
+
+  @override
+  String get alertChangeCategory => 'Change category';
 }

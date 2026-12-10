@@ -400,6 +400,7 @@ void main() {
   group('platform stand-ins', () {
     test('the stand-in notification permission says no', () async {
       expect(await const UnavailableNotificationPermission().request(), false);
+      expect(await const UnavailableNotificationPermission().isGranted(), false);
       final c = ProviderContainer();
       addTearDown(c.dispose);
       expect(await c.read(notificationPermissionProvider).request(), false);

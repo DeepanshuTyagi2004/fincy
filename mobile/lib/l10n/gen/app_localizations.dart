@@ -7781,6 +7781,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Yesterday'**
   String get justPaidYesterday;
+
+  /// Payment alerts: the name of the notification channel the system settings list.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment alerts'**
+  String get alertChannelName;
+
+  /// Payment alerts: the group summary notification title. The amount is the day's total, or the hidden-amount mask.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payment today · {amount}} other{{count} payments today · {amount}}}'**
+  String alertSummaryTitle(int count, String amount);
+
+  /// Payment alerts: what a notification shows on the lock screen, with no amount or payee.
+  ///
+  /// In en, this message translates to:
+  /// **'New payment'**
+  String get alertPublicText;
+
+  /// Payment alerts: the notification body start when the payment has no category yet. A time follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sorted yet'**
+  String get alertNotSorted;
+
+  /// Payment alerts: notification action that splits the payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get alertSplit;
+
+  /// Payment alerts: notification action that changes the payment's category.
+  ///
+  /// In en, this message translates to:
+  /// **'Change category'**
+  String get alertChangeCategory;
 }
 
 class _AppLocalizationsDelegate

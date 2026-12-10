@@ -6227,5 +6227,33 @@
   "justPaidYesterday": "Yesterday",
   "@justPaidYesterday": {
     "description": "Just paid card: the day word for a payment made yesterday, before the time."
+  },
+  "alertChannelName": "Payment alerts",
+  "@alertChannelName": {
+    "description": "Payment alerts: the name of the notification channel the system settings list."
+  },
+  "alertSummaryTitle": "{count, plural, =1{1 payment today · {amount}} other{{count} payments today · {amount}}}",
+  "@alertSummaryTitle": {
+    "description": "Payment alerts: the group summary notification title. The amount is the day's total, or the hidden-amount mask.",
+    "placeholders": {
+      "count": {"type": "int"},
+      "amount": {"type": "String"}
+    }
+  },
+  "alertPublicText": "New payment",
+  "@alertPublicText": {
+    "description": "Payment alerts: what a notification shows on the lock screen, with no amount or payee."
+  },
+  "alertNotSorted": "Not sorted yet",
+  "@alertNotSorted": {
+    "description": "Payment alerts: the notification body start when the payment has no category yet. A time follows."
+  },
+  "alertSplit": "Split",
+  "@alertSplit": {
+    "description": "Payment alerts: notification action that splits the payment."
+  },
+  "alertChangeCategory": "Change category",
+  "@alertChangeCategory": {
+    "description": "Payment alerts: notification action that changes the payment's category."
   }
 }
