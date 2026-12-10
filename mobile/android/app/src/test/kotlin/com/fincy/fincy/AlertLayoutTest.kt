@@ -70,4 +70,20 @@ class AlertLayoutTest {
             assertEquals("payments", c.group)
         }
     }
+
+    @Test
+    fun aBatchWithNoNewChildStillPostsItsSummary() {
+        val none = batch().let {
+            AlertBatchMsg(emptyList(), it.groupKey, "1 payment today", listOf("Asha Rs 250"), it.publicText, it.channelName, it.clearAtMillis)
+        }
+        val layout = AlertLayout.layout(none, 1_000L)
+        assertTrue(layout.children.isEmpty())
+        assertTrue(AlertLayout.shouldPost(layout))
+        assertEquals("1 payment today", layout.summary.title)
+    }
+
+    @Test
+    fun aBatchPastItsClearTimeIsNotPosted() {
+        assertFalse(AlertLayout.shouldPost(AlertLayout.layout(batch(500L), 1_000L)))
+    }
 }

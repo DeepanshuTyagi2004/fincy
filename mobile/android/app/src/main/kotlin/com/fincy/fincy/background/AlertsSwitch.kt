@@ -3,6 +3,7 @@ package com.fincy.fincy.background
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.core.app.NotificationManagerCompat
 import androidx.work.WorkManager
 
 interface ComponentToggler { fun setReceiverEnabled(on: Boolean) }
@@ -61,5 +62,9 @@ class AlertsSwitch(
         fun set(context: Context, on: Boolean) = of(context).set(on)
 
         fun isOn(context: Context): Boolean = of(context).isOn
+
+        /** The gate for kicking a background read: [isOn] and notifications still allowed. */
+        fun mayRead(context: Context): Boolean =
+            mayReadInBackground(isOn(context), NotificationManagerCompat.from(context).areNotificationsEnabled())
     }
 }

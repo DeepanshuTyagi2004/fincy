@@ -56,12 +56,16 @@ class ReadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val nm = applicationContext.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Background reading", NotificationManager.IMPORTANCE_MIN),
+                NotificationChannel(
+                    CHANNEL_ID,
+                    applicationContext.getString(R.string.background_read_channel),
+                    NotificationManager.IMPORTANCE_MIN,
+                ),
             )
         }
         val n = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Checking new payments")
+            .setContentTitle(applicationContext.getString(R.string.background_read_title))
             .setOngoing(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)
@@ -79,16 +83,20 @@ class ReadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 /** The worker's round logic, apart from engines so the JVM can test it. */
 object ReadLoop {
     /**
-     * Runs [round] once per owed read ([ReadAgain]); [round] returns false on a timeout. A
+     * Runs [round] at least once, then once more per kick that arrived meanwhile ([ReadAgain]); [round] returns false on a timeout. A
      * timeout is retried once, then given up (the next kick or app open reads again).
      */
     suspend fun run(round: suspend () -> Boolean) {
+        // The flag is memory only, so a worker in a fresh process finds it unset: the first
+        // round always runs (a read is idempotent under the lease), and takes the kick that
+        // started this run.
+        ReadAgain.consume()
         var retried = false
-        while (ReadAgain.consume()) {
+        do {
             if (!round() && !retried) {
                 retried = true
                 ReadAgain.set()
             }
-        }
+        } while (ReadAgain.consume())
     }
 }

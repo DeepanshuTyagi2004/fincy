@@ -11,6 +11,13 @@ import com.fincy.fincy.notify.GatePolicyStore
 fun shouldKick(sender: String?, body: String, gate: IngestGate): Boolean = gate.admits(sender, body)
 
 /**
+ * Whether background reading may start: the switch is on and the system still lets Fincy
+ * post notifications (a revoked permission would make the read pointless).
+ */
+fun mayReadInBackground(switchOn: Boolean, notificationsEnabled: Boolean): Boolean =
+    switchOn && notificationsEnabled
+
+/**
  * Wakes the background read when a bank SMS arrives (RECEIVE_SMS). The text is checked in
  * memory by the gate and dropped: it is never stored, logged or passed on. The read itself
  * goes through the inbox, like any other.
@@ -18,7 +25,7 @@ fun shouldKick(sender: String?, body: String, gate: IngestGate): Boolean = gate.
 class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
-        if (!AlertsSwitch.isOn(context)) return
+        if (!AlertsSwitch.mayRead(context)) return
         val gate = IngestGate()
         if (!GatePolicyStore(context.noBackupFilesDir).loadInto(gate)) return
         val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return

@@ -43,6 +43,6 @@ class FincyNotificationListener : NotificationListenerService() {
             sbn.postTime,
         )
         // A payment notification arrived while the app may be closed: read it in the background.
-        if (queued && AlertsSwitch.isOn(this)) Schedules.kickRead(this)
+        if (queued && AlertsSwitch.mayRead(this)) Schedules.kickRead(this)
     }
 }

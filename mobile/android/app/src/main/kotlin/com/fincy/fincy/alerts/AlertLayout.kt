@@ -34,6 +34,12 @@ class AlertLayout(val children: List<AlertSpec>, val summary: AlertSpec) {
         const val ACTION_SPLIT = "split"
         const val ACTION_CHANGE = "change"
 
+        /**
+         * Whether the batch is worth posting: one already past its clear time would never
+         * time out. The children share the summary's timeout, so this covers both.
+         */
+        fun shouldPost(layout: AlertLayout): Boolean = layout.summary.timeoutAfterMs > 0
+
         /** Pure: maps the batch onto notification specs; the poster only draws them. */
         fun layout(batch: AlertBatchMsg, nowMillis: Long): AlertLayout {
             val timeout = (batch.clearAtMillis - nowMillis).coerceAtLeast(0L)

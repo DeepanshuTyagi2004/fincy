@@ -27,21 +27,21 @@ class AndroidAlertPort(
         val layout = AlertLayout.layout(batch, System.currentTimeMillis())
         ensureChannel(batch.channelName)
         // Already past its clear time: it would never time out, so it is not posted.
-        val live = layout.children.filter { it.timeoutAfterMs > 0 }
-        if (live.isEmpty()) return
-        for (child in live) manager.notify(child.id, build(child))
-        manager.notify(layout.summary.id, build(layout.summary))
+        if (!AlertLayout.shouldPost(layout)) return
+        for (child in layout.children) manager.notify(TAG, child.id, build(child))
+        // Always rebuilt, even with no new child: the count and lines follow the batch.
+        manager.notify(TAG, layout.summary.id, build(layout.summary))
     }
 
     override fun cancel(txnIds: List<Long>) {
-        for (id in txnIds) manager.cancel(id.toInt())
+        for (id in txnIds) manager.cancel(TAG, id.toInt())
         // Last child gone: the summary goes with it.
-        val left = manager.activeNotifications.any { it.id != AlertLayout.SUMMARY_ID && it.notification.channelId == CHANNEL_ID }
-        if (!left) manager.cancel(AlertLayout.SUMMARY_ID)
+        val left = manager.activeNotifications.any { it.tag == TAG && it.id != AlertLayout.SUMMARY_ID }
+        if (!left) manager.cancel(TAG, AlertLayout.SUMMARY_ID)
     }
 
     override fun cancelAll() {
-        for (n in manager.activeNotifications) if (n.notification.channelId == CHANNEL_ID) manager.cancel(n.id)
+        for (n in manager.activeNotifications) if (n.tag == TAG) manager.cancel(TAG, n.id)
     }
 
     override fun setEnabled(enabled: Boolean) = onEnabled(enabled)
@@ -91,5 +91,8 @@ class AndroidAlertPort(
 
     companion object {
         const val CHANNEL_ID = "payment_alerts"
+
+        /** Keeps a payment's id (its ledger id) apart from other notifications' ids, such as the worker's. */
+        const val TAG = "pay"
     }
 }

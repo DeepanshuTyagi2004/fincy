@@ -1,5 +1,6 @@
 package com.fincy.fincy
 
+import com.fincy.fincy.background.mayReadInBackground
 import com.fincy.fincy.background.shouldKick
 import com.fincy.fincy.gate.IngestGate
 import org.junit.Assert.assertFalse
@@ -32,5 +33,12 @@ class SmsReceiverGateTest {
     @Test
     fun nullSenderDoesNot() {
         assertFalse(shouldKick(null, "Rs. 250 debited", open()))
+    }
+
+    @Test
+    fun backgroundReadNeedsTheSwitchAndSystemNotifications() {
+        assertTrue(mayReadInBackground(switchOn = true, notificationsEnabled = true))
+        assertFalse(mayReadInBackground(switchOn = true, notificationsEnabled = false))
+        assertFalse(mayReadInBackground(switchOn = false, notificationsEnabled = true))
     }
 }

@@ -44,10 +44,16 @@ class SchedulesTest {
     }
 
     @Test
-    fun chainedRunWithFlagAlreadyTakenExitsAtOnce() {
+    fun aColdProcessWithNoFlagStillReadsOnce() {
+        // The flag is memory only: a worker started after the process died finds it unset.
+        assertEquals(1, rounds())
+    }
+
+    @Test
+    fun chainedRunWithFlagAlreadyTakenReadsOnceMore() {
         Schedules.kick(FakeQueue())
         assertEquals(1, rounds())
-        assertEquals(0, rounds())
+        assertEquals(1, rounds())
     }
 
     @Test

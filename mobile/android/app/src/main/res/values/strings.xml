@@ -7,4 +7,6 @@
     <string name="scan_widget_description">One tap to scan a UPI QR with Fincy</string>
     <string name="scan_widget_wordmark">fincy</string>
     <string name="notification_listener_label">Fincy payment notifications</string>
+    <string name="background_read_channel">Background reading</string>
+    <string name="background_read_title">Checking new payments</string>
 </resources>
