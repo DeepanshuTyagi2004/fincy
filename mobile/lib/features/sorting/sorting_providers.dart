@@ -27,13 +27,7 @@ final categoryQuestionsProvider = StreamProvider<List<CategoryQuestion>>((ref) {
   });
   final clock = ref.watch(clockSourceProvider);
   final now = clock();
-  // The window is this IST month and the 2 before it, so it moves at the
-  // IST month change: re-read at the next midnight, like the Today deck.
-  final timer = Timer(
-    nextIstMidnightUtc(now).difference(now),
-    ref.invalidateSelf,
-  );
-  ref.onDispose(timer.cancel);
+  _refreshAtIstMidnight(ref, now);
   return whileSettled(
     ref,
     ref
@@ -41,6 +35,22 @@ final categoryQuestionsProvider = StreamProvider<List<CategoryQuestion>>((ref) {
         .watchCategoryQuestions(now: clock, period: justPaidPeriod(now)),
   );
 }, retry: (_, _) => null);
+
+/// Re-reads [ref]'s provider at the next IST midnight: the questions leave out
+/// today's payments and the window ends at the IST month change, so both move
+/// then. The timer is cancelled when the provider goes.
+///
+/// This timer is the source of truth for the question lists. The other
+/// midnight timer is `todayRolloverProvider` (today_providers.dart), for the
+/// Today list; it also invalidates [categoryQuestionsProvider], and both fire
+/// at the same instant.
+void _refreshAtIstMidnight(Ref ref, DateTime now) {
+  final timer = Timer(
+    nextIstMidnightUtc(now).difference(now),
+    ref.invalidateSelf,
+  );
+  ref.onDispose(timer.cancel);
+}
 
 /// A span of time, `fromUtc` inclusive and `toUtc` exclusive (the same shape
 /// as the insights `PeriodRange`).
@@ -64,17 +74,22 @@ final periodQuestionsProvider = StreamProvider.autoDispose
       ref.listen(settledProvider, (prev, next) {
         if (prev?.value != true && next.value == true) ref.invalidateSelf();
       });
+      final clock = ref.watch(clockSourceProvider);
+      _refreshAtIstMidnight(ref, clock());
       return whileSettled(
         ref,
-        ref.watch(engineProvider).watchCategoryQuestions(period: period),
+        ref
+            .watch(engineProvider)
+            .watchCategoryQuestions(now: clock, period: period),
       );
     }, retry: (_, _) => null);
 
-/// How many uncategorised payments [period] holds: the payments behind the
-/// cards its Full view shows, so the warning and the deck always agree.
+/// How many cards (questions) [period]'s Full view shows, so the warning and
+/// the deck's "N left" always agree. It counts cards, not the payments behind
+/// them (one payee with 3 payments is 1 card).
 final uncategorisedCountProvider = Provider.autoDispose
     .family<AsyncValue<int>, QuestionPeriod>(
       (ref, period) => ref
           .watch(periodQuestionsProvider(period))
-          .whenData((qs) => qs.fold(0, (n, q) => n + q.count)),
+          .whenData((qs) => qs.length),
     );

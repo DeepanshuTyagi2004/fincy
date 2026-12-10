@@ -16,6 +16,7 @@ import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -31,14 +32,19 @@ Finder _labelled(String label) => find.byWidgetPredicate(
 
 Finder _text(String t) => find.text(t, findRichText: true);
 
-CategoryQuestion _q(int n, {String? guess = 'food', String? rulePattern}) =>
-    question(
-      key: 'payee$n',
-      rulePattern: rulePattern ?? 'payee$n',
-      guess: guess,
-      counterparty: 'Payee$n',
-      id: n,
-    );
+CategoryQuestion _q(
+  int n, {
+  String? guess = 'food',
+  String? rulePattern,
+  int count = 1,
+}) => question(
+  count: count,
+  key: 'payee$n',
+  rulePattern: rulePattern ?? 'payee$n',
+  guess: guess,
+  counterparty: 'Payee$n',
+  id: n,
+);
 
 /// Opens `/just-paid` on a real engine, with the questions fed by [stream].
 Future<FincyEngine> _open(
@@ -965,11 +971,18 @@ void main() {
       await openPeriod(
         tester,
         home: [_q(1)],
-        inPeriod: [_q(7), _q(8)],
+        inPeriod: [_q(7, count: 3), _q(8, count: 2)],
         location: Routes.justPaidIn(nov2026()),
       );
       expect(_text('Categorise Nov 2026'), findsOneWidget);
+      // 2 cards (3 + 2 payments): the same N the uncategorised line shows.
       expect(_text('2 left'), findsOneWidget);
+      expect(
+        ProviderScope.containerOf(
+          tester.element(find.byType(Scaffold).first),
+        ).read(uncategorisedCountProvider(nov2026())).value,
+        2,
+      );
       expect(find.byKey(const ValueKey('card-payee7')), findsOneWidget);
       expect(find.byKey(const ValueKey('card-payee1')), findsNothing);
     });

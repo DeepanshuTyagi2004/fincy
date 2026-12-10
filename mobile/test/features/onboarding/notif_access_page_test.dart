@@ -48,6 +48,19 @@ void main() {
     );
   });
 
+  shellTest('the disclosure says Gmail only wakes a check of the mailbox', (
+    tester,
+  ) async {
+    await pumpFlow(
+      tester,
+      initial: const Onboarding(OnboardingStep.notifAccess),
+    );
+    expect(
+      find.text(AppLocalizationsEn().notifAccessGmail, findRichText: true),
+      findsOneWidget,
+    );
+  });
+
   shellTest('not now advances', (tester) async {
     final f = await pumpFlow(
       tester,

@@ -72,16 +72,13 @@ void main() {
       return c;
     }
 
-    test('is the sum of the counts, not the number of cards', () async {
+    test('is the number of cards, not the payments behind them', () async {
+      // One payee with 3 payments and another with 2: 2 cards.
       final c = make(
-        () => Stream.value([
-          question(count: 3),
-          question(count: 1),
-          question(count: 2),
-        ]),
+        () => Stream.value([question(count: 3), question(count: 2)]),
       );
       await _wait();
-      expect(c.read(uncategorisedCountProvider(period)).value, 6);
+      expect(c.read(uncategorisedCountProvider(period)).value, 2);
     });
 
     test('is 0 for no questions', () async {
@@ -120,6 +117,7 @@ void main() {
     late FincyEngine engine;
     late ProviderContainer container;
     late DateTime clock;
+    var clockReads = 0;
 
     Future<void> open(
       List<IncomingSms> messages,
@@ -128,6 +126,7 @@ void main() {
       Stream<bool>? settledStream,
     }) async {
       clock = now;
+      clockReads = 0;
       engine = await openMemoryEngine();
       await engine.ingest(messages);
       container = ProviderContainer(
@@ -137,7 +136,10 @@ void main() {
             (ref) => settledStream ?? Stream.value(true),
           ),
           firstReadProvider.overrideWithValue(firstRead),
-          clockSourceProvider.overrideWithValue(() => clock),
+          clockSourceProvider.overrideWithValue(() {
+            clockReads++;
+            return clock;
+          }),
         ],
       );
       container
@@ -214,10 +216,12 @@ void main() {
         _shop(DateTime.utc(2026, 9, 10, 10), 'SEPT SHOP'),
       ], DateTime.utc(2026, 10, 31, 18, 29, 59, 900));
       await _wait(50);
+      final reads = clockReads;
       container.dispose();
-      // The timer would have fired at 100 ms: a call on a disposed provider
-      // would throw here.
+      // The timer would have fired at 100 ms and rebuilt the provider, which
+      // reads the clock again.
       await _wait(400);
+      expect(clockReads, reads);
     });
 
     group('periodQuestionsProvider', () {
@@ -241,6 +245,45 @@ void main() {
           ['sept shop'],
         );
         expect(container.read(uncategorisedCountProvider(sepToOct)).value, 1);
+      });
+
+      test("leaves out today's payments by the injected clock", () async {
+        // 10 Dec 2026 11:30 IST; the payment came 5 minutes before.
+        await open([
+          _shop(DateTime.utc(2026, 12, 10, 5, 55), 'TODAY SHOP'),
+        ], DateTime.utc(2026, 12, 10, 6));
+        final all = (
+          fromUtc: DateTime.utc(2026, 9, 30, 18, 30),
+          toUtc: DateTime.utc(2026, 12, 31, 18, 30),
+        );
+        container.listen(periodQuestionsProvider(all), (_, _) {});
+        await _wait();
+        expect(container.read(periodQuestionsProvider(all)).value, isEmpty);
+      });
+
+      test('moves at the next IST midnight', () async {
+        await open([
+          _shop(DateTime.utc(2026, 12, 10, 5, 55), 'TODAY SHOP'),
+        ], DateTime.utc(2026, 12, 10, 18, 29, 59, 900));
+        final all = (
+          fromUtc: DateTime.utc(2026, 9, 30, 18, 30),
+          toUtc: DateTime.utc(2026, 12, 31, 18, 30),
+        );
+        container.listen(periodQuestionsProvider(all), (_, _) {});
+        await _wait(50);
+        expect(container.read(periodQuestionsProvider(all)).value, isEmpty);
+        // Midnight turns: the payment is no longer today's.
+        clock = DateTime.utc(2026, 12, 10, 18, 30, 1);
+        for (var i = 0; i < 100; i++) {
+          if (container.read(periodQuestionsProvider(all)).value!.isNotEmpty) {
+            break;
+          }
+          await _wait(50);
+        }
+        expect(
+          container.read(periodQuestionsProvider(all)).value!.map((q) => q.key),
+          ['today shop'],
+        );
       });
 
       test('is empty during the first read', () async {

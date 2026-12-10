@@ -269,6 +269,23 @@ void main() {
     });
 
     test(
+      'a background read does not join a queued pull and skips Gmail',
+      () async {
+        final c = open();
+        import.startHold = Completer<void>();
+        final catchUp = c.read(catchUpProvider);
+        final first = catchUp.live(LiveSource.sms);
+        await Future<void>.delayed(Duration.zero);
+        final pulled = catchUp.pull();
+        final background = catchUp.background();
+        import.startHold!.complete();
+        await Future.wait([first, pulled, background]);
+        final gmail = c.read(gmailSyncProvider) as _FakeGmail;
+        expect(gmail.calls, contains('background'));
+      },
+    );
+
+    test(
       'background() reads for a Locked app, not for a signed-out one',
       () async {
         final locked = open(auth: const Locked());

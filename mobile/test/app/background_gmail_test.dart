@@ -44,6 +44,16 @@ class _HungAuth extends FakeGmailAuthorizer {
   Future<String?> silentToken() => Completer<String?>().future;
 }
 
+/// A first token, then Google hangs: a second token and every invalidate.
+class _HangsAfterFirstAuth extends FakeGmailAuthorizer {
+  @override
+  Future<String?> silentToken() =>
+      tokenRequests++ == 0 ? Future.value(token) : Completer<String?>().future;
+
+  @override
+  Future<void> invalidate(String token) => Completer<void>().future;
+}
+
 class _Alerts extends PaymentAlerts {
   _Alerts(super.ref, this.log);
 
@@ -392,6 +402,42 @@ void main() {
     expect(gmail.requests, isEmpty);
     expect(c.read(gmailStateProvider), same(before));
     expect(log, ['sync']);
+  });
+
+  test('a hung second token call ends the run, the lease is released and '
+      'the alerts sync', () async {
+    auth = _HangsAfterFirstAuth();
+    final c = open();
+    await link(c);
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    // The profile answers; the first read is refused, so the run asks again.
+    gmail.override = (u) =>
+        u.pathSegments.last == 'messages' ? http.Response('{}', 401) : null;
+    expect(
+      await c
+          .read(catchUpProvider)
+          .background()
+          .timeout(const Duration(seconds: 5)),
+      isTrue,
+    );
+    expect(log, ['sync']);
+    expect(host.alertCalls.last, 'release');
+  });
+
+  test('a hung invalidate after the profile call is given up on', () async {
+    auth = _HangsAfterFirstAuth();
+    final c = open();
+    await link(c);
+    gmail.override = (_) => http.Response('{}', 401);
+    expect(
+      await c
+          .read(catchUpProvider)
+          .background()
+          .timeout(const Duration(seconds: 5)),
+      isTrue,
+    );
+    expect(log, ['sync']);
+    expect(host.alertCalls.last, 'release');
   });
 
   test('the token wait defaults to its constant', () {
