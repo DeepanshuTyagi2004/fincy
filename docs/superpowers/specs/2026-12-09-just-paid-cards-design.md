@@ -80,7 +80,7 @@ Many payments end up with no category: small shops, unknown UPI IDs and people. 
 2. *Looks like a person.* The payee name is two or three alphabetic words with no shop word, or the UPI ID's local part is a 10-digit phone number. Guess `personal_transfer`, reason `person`, "Looks like a person".
 3. Otherwise no guess (`none`). The card asks "What was it?" without Yes.
 
-**The likely categories** (four chip keys): the guess first, then the user's most used spend categories by payment count over the last 90 days (sorted by the user or by a source, custom categories included), then `food`, `groceries`, `shopping`, `other` to fill. No repeats.
+**The likely categories** (four chip keys): the guess first, then (since 2026-12-10, ranked per payment, see ARCHITECTURE.md "Category questions") categories scored from the user's similar past choices and spend pattern, custom categories included, then `food`, `groceries`, `shopping`, `other` to fill. No repeats.
 
 **Order** (owner, #142). Questions not snoozed come first, in two bands: (1) payees with an uncategorised payment in the last 7 days (IST), newest payment first; (2) all other payees, biggest total of uncategorised payments first, then newest. Snoozed questions follow, oldest snooze first. A snooze ends when the payee gets a newer uncategorised payment than the snooze time, so a new payment brings its card back to the front.
 
