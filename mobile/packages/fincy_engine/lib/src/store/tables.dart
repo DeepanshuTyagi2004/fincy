@@ -207,6 +207,23 @@ class QuestionSnoozes extends Table {
   Set<Column<Object>> get primaryKey => {key};
 }
 
+/// What the payment alerts know about one payment. [notifiedAt] is when its
+/// notification was posted, [clearedAt] when it was cancelled; [handledAt] and
+/// [handledHow] (`HandledHow.name`) say the user dealt with it; [snoozedAt] is
+/// "Later". Keyed by the payment id; it holds no payment text.
+@DataClassName('PaymentPromptRow')
+class PaymentPrompts extends Table {
+  IntColumn get txnId => integer()();
+  DateTimeColumn get notifiedAt => dateTime().nullable()();
+  DateTimeColumn get clearedAt => dateTime().nullable()();
+  DateTimeColumn get handledAt => dateTime().nullable()();
+  TextColumn get handledHow => text().nullable()();
+  DateTimeColumn get snoozedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {txnId};
+}
+
 /// A bank sender address the user added for email. [bankId] is the bundled
 /// bank it belongs to, or null when it is just a sender.
 @DataClassName('EmailSenderRow')
