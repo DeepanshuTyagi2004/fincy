@@ -132,10 +132,10 @@ class CatchUp {
   /// the SMS and notification reads, a classify of what they added and the
   /// alerts sync. Never Gmail. Does nothing unless the user is Ready or
   /// Locked (a locked app still owes the user the alerts; the read needs no
-  /// key the lock withholds).
-  Future<void> background() {
+  /// key the lock withholds). True when the read ran (the lease was granted).
+  Future<bool> background() {
     final auth = _ref.read(authStateProvider);
-    if (auth is! Ready && auth is! Locked) return Future.value();
+    if (auth is! Ready && auth is! Locked) return Future.value(false);
     return _leased(
       () =>
           _readLocal().then((_) => _ref.read(engineProvider).classifyIfDirty()),

@@ -326,22 +326,55 @@ void main() {
         expect(await today(), [id]);
       });
 
-      test('upsertRule with handledTxnId marks only that payment', () async {
+      test('clearCategory keeps a split or confirmed mark', () async {
+        final id = await addSpend('Shop');
+        await engine.setCategory(id, 'food');
+        // The user then splits it: the handled mark is no longer `sorted`.
+        await engine.markHandled(id, HandledHow.split);
+        await engine.clearCategory(id);
+        expect((await prompt(id))!.handledHow, HandledHow.split.name);
+        expect(await today(), isEmpty);
+      });
+
+      test('upsertRule with handledTxnId marks that payment and every other '
+          'today payment of the payee', () async {
         final a = await addSpend('Raju Kirana');
         final b = await addSpend('Raju Kirana');
-        await engine.upsertRule('raju kirana', 'food', handledTxnId: a);
+        final c = await addSpend('Mohan Stall');
+        final yesterday = await addSpend('Raju Kirana', at: ist(22, 0, 0, 9));
+        await engine.upsertRule(
+          'raju kirana',
+          'food',
+          handledTxnId: a,
+          now: clock,
+        );
         expect((await prompt(a))!.handledHow, HandledHow.sorted.name);
-        expect(await prompt(b), isNull);
-        expect(await today(), [b]);
+        expect((await prompt(b))!.handledHow, HandledHow.sorted.name);
+        expect(await prompt(c), isNull);
+        expect(await prompt(yesterday), isNull);
+        expect(await today(), [c]);
         // Without a handled id nothing is marked.
-        await engine.upsertRule('raju kirana', 'groceries');
-        expect(await prompt(b), isNull);
+        await engine.upsertRule('mohan stall', 'groceries', now: clock);
+        expect(await prompt(c), isNull);
+      });
+
+      test('upsertRule leaves a payment the user split alone', () async {
+        final a = await addSpend('Raju Kirana');
+        final b = await addSpend('Raju Kirana');
+        await engine.markHandled(b, HandledHow.split);
+        await engine.upsertRule(
+          'raju kirana',
+          'food',
+          handledTxnId: a,
+          now: clock,
+        );
+        expect((await prompt(b))!.handledHow, HandledHow.split.name);
       });
 
       test('removeRule with handledTxnId clears it', () async {
         final a = await addSpend('Raju Kirana');
         await engine.upsertRule('raju kirana', 'food', handledTxnId: a);
-        await engine.removeRule('raju kirana', handledTxnId: a);
+        await engine.removeRule('raju kirana', handledTxnId: a, now: clock);
         expect((await prompt(a))!.handledAt, isNull);
         expect(await today(), [a]);
         await engine.removeRule('raju kirana');

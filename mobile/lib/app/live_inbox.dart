@@ -30,19 +30,27 @@ class LiveInbox implements FincyEventsApi {
   @override
   void readInBackground() => unawaited(readBackground());
 
-  /// [CatchUp.background], then `backgroundReadDone`. Never throws: the worker
-  /// must always hear back, and an error text may carry message data.
+  /// [CatchUp.background], then (when it read) tells the other engines the
+  /// ledger changed here, so an open app refreshes, then `backgroundReadDone`.
+  /// Never throws: the worker must always hear back, and an error text may
+  /// carry message data.
   Future<void> readBackground() async {
+    // A read that failed midway may still have written some rows.
+    var wrote = false;
     try {
-      await _ref.read(catchUpProvider).background();
+      wrote = await _ref.read(catchUpProvider).background();
     } on Object {
-      // The next round reads again.
-    } finally {
-      try {
-        await _ref.read(hostApiProvider).backgroundReadDone();
-      } on Object {
-        // The worker times out by itself.
-      }
+      wrote = true;
+    }
+    try {
+      if (wrote) await _ref.read(hostApiProvider).ledgerChangedElsewhere();
+    } on Object {
+      // The open app refreshes at its next read.
+    }
+    try {
+      await _ref.read(hostApiProvider).backgroundReadDone();
+    } on Object {
+      // The worker times out by itself.
     }
   }
 

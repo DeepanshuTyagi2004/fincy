@@ -109,7 +109,12 @@ void main() {
     final rig = _Rig(const Ready());
     addTearDown(rig.container.dispose);
     await runBackgroundRead(rig.container);
-    expect(rig.host.alertCalls, ['acquire:15000', 'release', 'bgDone']);
+    expect(rig.host.alertCalls, [
+      'acquire:15000',
+      'release',
+      'ledgerChanged',
+      'bgDone',
+    ]);
     expect(rig.log, containsAll(['sms', 'notifications']));
     expect(rig.log.last, 'alerts');
     expect(rig.log, isNot(contains('gmail')));
@@ -143,7 +148,12 @@ void main() {
     );
     addTearDown(failing.dispose);
     await runBackgroundRead(failing);
-    expect(rig.host.alertCalls, ['acquire:15000', 'release', 'bgDone']);
+    expect(rig.host.alertCalls, [
+      'acquire:15000',
+      'release',
+      'ledgerChanged',
+      'bgDone',
+    ]);
   });
 
   test('readInBackground runs a background read and reports done', () async {
@@ -151,7 +161,12 @@ void main() {
     addTearDown(rig.container.dispose);
     rig.container.read(liveInboxProvider).readInBackground();
     await pumpEventQueue();
-    expect(rig.host.alertCalls, ['acquire:15000', 'release', 'bgDone']);
+    expect(rig.host.alertCalls, [
+      'acquire:15000',
+      'release',
+      'ledgerChanged',
+      'bgDone',
+    ]);
     expect(rig.log.last, 'alerts');
   });
 

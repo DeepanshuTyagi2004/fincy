@@ -1031,6 +1031,44 @@ final class FincyEngine {
     ),
   );
 
+  Future<bool> _isHandled(int txnId) async =>
+      await (_db.select(_db.paymentPrompts)
+            ..where((p) => p.txnId.equals(txnId) & p.handledAt.isNotNull()))
+          .getSingleOrNull() !=
+      null;
+
+  /// The ids of today's payments whose payee is [pattern]'s.
+  Future<List<int>> _todayIdsOfPayee(String pattern, DateTime now) async {
+    final want = rules_.normalizeRulePattern(pattern);
+    final rows = await _db.classifiedTransactions();
+    final entries = await _entriesOf(rows);
+    final keys = {
+      for (final (txn, _) in rows)
+        txn.id: ?payeeKeyOf(upiId: txn.upiId, counterparty: txn.counterparty),
+    };
+    return [
+      for (final e in entries)
+        if (isTodayPayment(e, now) &&
+            keys[e.id] != null &&
+            rules_.normalizeRulePattern(keys[e.id]!) == want)
+          e.id,
+    ];
+  }
+
+  /// Clears the handled mark only when the user's own sorting made it.
+  Future<void> _clearHandledSorted(int txnId) =>
+      (_db.update(_db.paymentPrompts)..where(
+            (p) =>
+                p.txnId.equals(txnId) &
+                p.handledHow.equals(HandledHow.sorted.name),
+          ))
+          .write(
+            const PaymentPromptsCompanion(
+              handledAt: Value(null),
+              handledHow: Value(null),
+            ),
+          );
+
   /// Undo of [markHandled]: the payment is a today payment again.
   Future<void> clearHandled(int txnId) =>
       (_db.update(
@@ -1405,27 +1443,48 @@ final class FincyEngine {
   Future<List<rules_.CategoryRule>> rules() => rules_.listRules(_db);
 
   /// Always map [pattern] (payee name or UPI id) to [category]. With
-  /// [handledTxnId], that payment is marked handled in the same transaction.
+  /// [handledTxnId] (the today payment the user answered), that payment and
+  /// every other today payment of the same payee the rule now sorts are marked
+  /// handled in the same transaction, so none stays on the list or in the
+  /// alerts. [now] is for tests.
   Future<void> upsertRule(
     String pattern,
     String category, {
     int? handledTxnId,
+    DateTime Function()? now,
   }) async {
     await _db.transaction(() async {
       await rules_.upsertRule(_db, pattern, category);
-      if (handledTxnId != null) {
-        await markHandled(handledTxnId, HandledHow.sorted);
+      if (handledTxnId == null) return;
+      final others = await _todayIdsOfPayee(pattern, (now ?? DateTime.now)());
+      for (final id in {handledTxnId, ...others}) {
+        // A payment the user dealt with another way keeps that mark.
+        if (id == handledTxnId || !await _isHandled(id)) {
+          await markHandled(id, HandledHow.sorted);
+        }
       }
     });
     await reclassify();
   }
 
   /// Removes the rule for [pattern]. With [handledTxnId], that payment's
-  /// handled mark is cleared in the same transaction (Undo).
-  Future<void> removeRule(String pattern, {int? handledTxnId}) async {
+  /// handled mark, and the `sorted` mark of every today payment of the same
+  /// payee, is cleared in the same transaction (Undo of [upsertRule]).
+  Future<void> removeRule(
+    String pattern, {
+    int? handledTxnId,
+    DateTime Function()? now,
+  }) async {
     await _db.transaction(() async {
       await rules_.removeRule(_db, pattern);
-      if (handledTxnId != null) await clearHandled(handledTxnId);
+      if (handledTxnId == null) return;
+      await clearHandled(handledTxnId);
+      for (final id in await _todayIdsOfPayee(
+        pattern,
+        (now ?? DateTime.now)(),
+      )) {
+        await _clearHandledSorted(id);
+      }
     });
     await reclassify();
   }
@@ -1651,7 +1710,9 @@ final class FincyEngine {
             (d) => d.txnId.equals(txnId) & d.kind.equals(decisionCategory),
           ))
           .go();
-      await clearHandled(txnId);
+      // Only a mark that sorting made: Undo must not bring back a payment the
+      // user split or confirmed.
+      await _clearHandledSorted(txnId);
     });
     await reclassify();
   }
