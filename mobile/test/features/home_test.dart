@@ -30,8 +30,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/entries.dart';
 import '../support/fake_host_api.dart';
 import '../support/pump_fincy.dart' show smallPhone;
-import 'today/today_harness.dart' show guessed, noGuess;
 import '../support/shell_harness.dart';
+import 'today/today_harness.dart' show guessed, noGuess;
 
 /// Tall enough that the rows clear the floating nav bar.
 const _tall = Size(390, 2400);

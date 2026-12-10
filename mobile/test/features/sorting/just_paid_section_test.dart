@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/clock.dart';
+import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/theme/fincy_motion.dart';

@@ -18,6 +18,9 @@ IncomingSms _shop(DateTime at, String shop) => shop.startsWith('SEPT')
     ? fixtureSms('sbi_upi_debit', receivedAt: at, rename: {'CHAI POINT': shop})
     : fixtureSms('hdfc_upi_sent', receivedAt: at, rename: {'SWIGGY': shop});
 
+bool _same(Iterable<String> a, List<String> b) =>
+    a.length == b.length && a.toSet().containsAll(b);
+
 void main() {
   group('justPaidPeriod', () {
     test('is this IST month and the 2 before it', () {
@@ -42,6 +45,18 @@ void main() {
         justPaidPeriod(DateTime.utc(2026, 11, 30, 18, 30)).fromUtc,
         DateTime.utc(2026, 9, 30, 18, 30),
       );
+      expect(
+        justPaidPeriod(DateTime.utc(2026, 11, 30, 18, 30)).toUtc,
+        DateTime.utc(2026, 12, 31, 18, 30),
+      );
+    });
+
+    test('the last second of an IST month is still that month', () {
+      // 18:29:59 UTC on 30 Nov 2026 is 23:59:59 IST, still November.
+      expect(justPaidPeriod(DateTime.utc(2026, 11, 30, 18, 29, 59)), (
+        fromUtc: DateTime.utc(2026, 8, 31, 18, 30),
+        toUtc: DateTime.utc(2026, 11, 30, 18, 30),
+      ));
     });
   });
 
@@ -147,19 +162,62 @@ void main() {
       expect(keys(), ['oct shop']);
     });
 
+    // Polls until the Just paid keys are [want], up to a few seconds.
+    Future<void> untilKeys(List<String> want) async {
+      for (var i = 0; i < 100 && !_same(keys(), want); i++) {
+        await _wait(50);
+      }
+      expect(keys(), want);
+    }
+
     test('the window moves at the next IST midnight', () async {
-      // One second before 1 Nov 2026 IST: the window is Aug to Oct.
+      // 0.1 s before 1 Nov 2026 IST: the window is Aug to Oct.
       await open([
         _shop(DateTime.utc(2026, 8, 10, 10), 'AUG SHOP'),
         _shop(DateTime.utc(2026, 9, 10, 10), 'SEPT SHOP'),
-      ], DateTime.utc(2026, 10, 31, 18, 29, 59));
+      ], DateTime.utc(2026, 10, 31, 18, 29, 59, 900));
       await _wait();
       expect(keys(), unorderedEquals(['aug shop', 'sept shop']));
 
       // The month turns: August leaves with no new write.
       clock = DateTime.utc(2026, 10, 31, 18, 30, 1);
-      await _wait(1200);
-      expect(keys(), ['sept shop']);
+      await untilKeys(['sept shop']);
+    });
+
+    test('the timer is armed again after a settled rebuild', () async {
+      final settled = StreamController<bool>();
+      addTearDown(settled.close);
+      await open(
+        [
+          _shop(DateTime.utc(2026, 8, 10, 10), 'AUG SHOP'),
+          _shop(DateTime.utc(2026, 9, 10, 10), 'SEPT SHOP'),
+        ],
+        DateTime.utc(2026, 10, 31, 12),
+        settledStream: settled.stream,
+      );
+      settled.add(true);
+      await _wait();
+      expect(keys(), unorderedEquals(['aug shop', 'sept shop']));
+
+      // A read ends: the provider rebuilds, now 0.5 s from midnight.
+      settled.add(false);
+      await _wait();
+      clock = DateTime.utc(2026, 10, 31, 18, 29, 59, 500);
+      settled.add(true);
+      await _wait(100);
+      clock = DateTime.utc(2026, 10, 31, 18, 30, 1);
+      await untilKeys(['sept shop']);
+    });
+
+    test('a timer that comes due after dispose does nothing', () async {
+      await open([
+        _shop(DateTime.utc(2026, 9, 10, 10), 'SEPT SHOP'),
+      ], DateTime.utc(2026, 10, 31, 18, 29, 59, 900));
+      await _wait(50);
+      container.dispose();
+      // The timer would have fired at 100 ms: a call on a disposed provider
+      // would throw here.
+      await _wait(400);
     });
 
     group('periodQuestionsProvider', () {
