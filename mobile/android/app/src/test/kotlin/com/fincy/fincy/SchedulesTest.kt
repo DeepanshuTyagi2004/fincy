@@ -100,6 +100,31 @@ class SchedulesTest {
     }
 
     @Test
+    fun aRoundThatThrowsLeavesTheKickOwed() {
+        Schedules.kick(FakeQueue())
+        try {
+            runBlocking { ReadLoop.run { throw IllegalStateException("boom") } }
+            org.junit.Assert.fail("expected the throw")
+        } catch (e: IllegalStateException) {
+            // rethrown
+        }
+        assertEquals(1, rounds())
+        assertEquals(0, rounds())
+    }
+
+    @Test
+    fun aCancelledRoundLeavesTheKickOwed() {
+        Schedules.kick(FakeQueue())
+        try {
+            runBlocking { ReadLoop.run { throw kotlinx.coroutines.CancellationException("stop") } }
+            org.junit.Assert.fail("expected the cancellation")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // rethrown
+        }
+        assertEquals(1, rounds())
+    }
+
+    @Test
     fun aColdProcessRunsOneRoundEvenWithNoFlag() {
         assertEquals(1, rounds())
         assertEquals(0, rounds())

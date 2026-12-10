@@ -112,11 +112,17 @@ object ReadLoop {
         if (!owed && started) return
         started = true
         var retried = false
-        do {
-            if (!round() && !retried) {
-                retried = true
-                ReadAgain.set()
-            }
-        } while (ReadAgain.consume())
+        try {
+            do {
+                if (!round() && !retried) {
+                    retried = true
+                    ReadAgain.set()
+                }
+            } while (ReadAgain.consume())
+        } catch (e: Throwable) {
+            // Also a cancellation: the kick taken above is still owed, so the next worker reads.
+            ReadAgain.set()
+            throw e
+        }
     }
 }

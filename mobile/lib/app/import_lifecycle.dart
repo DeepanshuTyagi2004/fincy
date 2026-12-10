@@ -136,8 +136,13 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     });
     // A link or unlink changes whether Gmail may wake the background read.
     ref.listen(gmailStateProvider, (prev, next) {
-      if (prev != null &&
-          gmailLinkedForBackground(prev) != gmailLinkedForBackground(next)) {
+      // At app open the stored address stands in for a Loading state, so the
+      // value sent then is "an account exists"; send again when the real state
+      // says otherwise (NeedsReconnect).
+      final sent = prev is GmailLoading
+          ? next is GmailAccount
+          : gmailLinkedForBackground(prev!);
+      if (sent != gmailLinkedForBackground(next)) {
         _applyAlerts();
       }
     });

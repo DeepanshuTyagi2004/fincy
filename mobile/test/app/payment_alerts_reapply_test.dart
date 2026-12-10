@@ -253,6 +253,17 @@ void main() {
   });
 
   group('Gmail background flag by link state', () {
+    shellTest('a state that leaves Loading as NeedsReconnect sends false', (
+      tester,
+    ) async {
+      final keys = MemoryKeyStore();
+      await keys.write('gmail_email', utf8.encode('other@example.com'));
+      final host = _Host();
+      await _open(tester, host, FakeNotifications(), withKeys: keys);
+      final gmail = host.alertCalls.where((c) => c.startsWith('gmail:'));
+      expect(gmail.last, 'gmail:false');
+    });
+
     test(
       'while the link state is loading the stored address decides',
       () async {
