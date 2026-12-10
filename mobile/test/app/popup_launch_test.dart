@@ -57,9 +57,14 @@ void main() {
       host.launchRoute = 'fincy://popup/change/$id';
       await _resume(tester);
       expect(find.byType(PaymentPopup), findsOneWidget);
-      expect(find.byKey(const ValueKey('back-chip-groceries')), findsWidgets);
+      // The Today deck on Home has the same chip: take the popup's.
+      final chip = find.descendant(
+        of: find.byType(PaymentPopup),
+        matching: find.byKey(const ValueKey('back-chip-groceries')),
+      );
+      expect(chip, findsOneWidget);
       // The popup is a layer: Home is still under it.
-      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await tester.tap(chip);
       await tester.pumpAndSettle();
       expect(find.byType(PaymentPopup), findsNothing);
       final left = (await tester.runAsync(

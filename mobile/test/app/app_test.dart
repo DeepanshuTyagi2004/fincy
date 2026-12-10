@@ -58,9 +58,13 @@ void main() {
     keys = MemoryKeyStore();
   });
   // Start fresh removes and recreates the data folder; a slow run can reach
-  // the tear-down between the two.
+  // the tear-down between the two, or while it removes the folder.
   tearDown(() {
-    if (dir.existsSync()) dir.deleteSync(recursive: true);
+    try {
+      dir.deleteSync(recursive: true);
+    } on FileSystemException {
+      // Already gone (or being recreated): a temp folder, nothing to keep.
+    }
   });
 
   Future<void> run(
