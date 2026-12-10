@@ -145,6 +145,13 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Trap:** the current first-run step was stored as its enum index (one byte). Inserting `banks` after `sms` would resume a user mid-onboarding at the wrong screen after an update.
 - **Fix:** the step is stored as its name in UTF-8 (`onboarding_flow.dart`). A one-byte value is a legacy index and is read through the old order (name, swipes, sms, shortcuts, notif, import). Never reorder or reuse a step name; the test `a legacy one-byte index still resumes` pins it.
 
+## Deck sizing and period routes (2026-12-10)
+
+- **Trap:** a host sized a `SwipeDeck` by the first card of the deck's own older list or a stale state, so the deck resized after the write instead of with the flight, or the next card drew at the fly-away offset.
+- **Fix:** size by `controller.shownOf(items, itemKey)` on the list the host passes in, never by deck state, and rebuild on `onShownChanged`. At flight end the deck hides the answered card and rests the stack in the same frame.
+- **Trap:** a period whose `toUtc` is "now" (not an IST midnight) turned into a route `to` that dropped part of the last day.
+- **Fix:** `Routes.justPaidIn` rounds a part-day `to` up to the next IST day start; `periodOf` rejects missing, unreal and empty spans.
+
 ## A locked app still owes the payment alerts (2026-12-10)
 
 The background read (`CatchUp.background()`) accepts Ready or Locked, but the live app engine reads through `ImportController` and `NotificationAccess.sync`, which used to accept Ready or Onboarding only. A locked app then read nothing and posted no alert (the headless engine hid it by mapping Locked to Ready). Both now accept Locked too; foreground callers stay gated by `CatchUp` and the unlocked screens, and nothing reads while signed out. A gate in one layer must match the gate of the layer above it. Likewise the Payment alerts switch shows off while RECEIVE_SMS is missing, because the app-open prompt asks only once.

@@ -157,6 +157,8 @@ These behaviours depend on real OS and OEM behaviour that unit and integration t
 - [ ] Open and short pull with a few new SMS finish in under 1 s; the pull spinner never waits for Gmail.
 - [ ] Gmail while open (#141): a bank mail (for example a slice payment under ₹500) shows within about 20 s with the app open; nothing is fetched while the app is in the background.
 - [ ] Background reading (later, with `RECEIVE_SMS`): live SMS processed in the background, swiped away, and after a device reboot.
+- [ ] Home order and month warning (#154-#158): Home reads calendar, Today, Just paid. With uncategorised payments in an older month, the line shows under the header on Calendar (that month), Transactions (a past range), Compare, Save more, Habits and Trends, stays pinned while the body scrolls, and shows nothing at 0. Categorise opens Just paid Full view for that period only, with the same count as the line. Categorising the last payment makes the line disappear. Just paid on Home covers this month and the 2 before.
+- [ ] Yes flight (Just paid, Today, Full view): the deck resizes smoothly with the card flying away, the next card never draws at the fly-away offset, and a failed save brings the card back at its size.
 - [ ] Doze or battery saver enabled, plus OEM battery optimisation (Xiaomi, Oppo, Vivo, Samsung).
 - [ ] Historical scan: interrupted mid-way (kill app), then resumes from the cursor without duplicates. A failure in the middle of a page is retried, not skipped.
 - [ ] Revoking consent disables the receiver component (no broadcast arrives) and purges the queue.
