@@ -26,6 +26,8 @@ class FullQuestionCard extends StatelessWidget {
     required this.onScope,
     required this.onAnswer,
     this.onSplit,
+    this.sortedCategory,
+    this.sortedByYou = false,
   });
 
   final CategoryQuestion question;
@@ -37,6 +39,11 @@ class FullQuestionCard extends StatelessWidget {
 
   /// Taps **Split**: starts a split of the payment shown.
   final VoidCallback? onSplit;
+
+  /// A payment that is already sorted (Today's transactions): see
+  /// [QuestionCard.sortedCategory].
+  final String? sortedCategory;
+  final bool sortedByYou;
 
   bool get _every => always && question.rulePattern != null;
 
@@ -64,7 +71,7 @@ class FullQuestionCard extends StatelessWidget {
   /// scrolls instead.
   Widget _front(BuildContext context) {
     final q = question;
-    final guess = q.guess;
+    final guess = sortedCategory ?? q.guess;
     final detail = Column(
       children: [
         PaymentHero(entry: q.shown, showPills: false),
@@ -81,11 +88,17 @@ class FullQuestionCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: Space.s16),
-        GuessBlock(question: q, large: true),
+        GuessBlock(
+          question: q,
+          large: true,
+          sortedCategory: sortedCategory,
+          sortedByYou: sortedByYou,
+        ),
         const SizedBox(height: Space.s12),
         AnswerPills(
           large: true,
           hasGuess: guess != null,
+          sorted: sortedCategory != null,
           onChange: () => onFlip(true),
           onYes: () => onAnswer(guess!, _every),
           onSplit: onSplit,

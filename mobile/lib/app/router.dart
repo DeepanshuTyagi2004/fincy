@@ -25,6 +25,7 @@ import '../features/insights/save_more_page.dart';
 import '../features/linked/linked_group_page.dart';
 import '../features/linked/linked_review_page.dart';
 import '../features/sorting/just_paid_page.dart';
+import '../features/today/today_page.dart';
 import '../features/linked/linked_suggestions_page.dart';
 import '../features/lock/lock_page.dart';
 import '../features/onboarding/email_page.dart';
@@ -270,6 +271,11 @@ GoRouter createRouter({
           GroupInvitePage(groupId: state.pathParameters['id']!),
     ),
     GoRoute(path: Routes.justPaid, builder: (_, _) => const JustPaidPage()),
+    GoRoute(
+      path: Routes.today,
+      builder: (_, state) =>
+          TodayPage(startId: state.extra is int ? state.extra! as int : null),
+    ),
     GoRoute(path: Routes.splitWait, builder: (_, _) => const CountdownPage()),
     GoRoute(path: Routes.splitLimit, builder: (_, _) => const LimitPage()),
     GoRoute(

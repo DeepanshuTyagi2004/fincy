@@ -17,6 +17,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/swipe_deck.dart';
 import '../transaction/entry_display.dart';
 import 'answer_question.dart';
+import 'full_view_link.dart';
 import 'question_card.dart';
 import 'sorting_providers.dart';
 
@@ -222,7 +223,10 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
                         l10n.justPaidLeft(questions.length),
                         style: text.bodySmall!.copyWith(color: colors.text3),
                       ),
-                      _FullView(onTap: () => context.push(Routes.justPaid)),
+                      FullViewLink(
+                        keyPrefix: 'just-paid',
+                        onTap: () => context.push(Routes.justPaid),
+                      ),
                     ],
                   ),
                 ),
@@ -292,55 +296,6 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
                 ),
               ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// "Full view" with the expand icon: an accent text action, 48 dp tall.
-class _FullView extends StatelessWidget {
-  const _FullView({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    return Semantics(
-      button: true,
-      label: l10n.justPaidFullView,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: InkWell(
-        key: const ValueKey('just-paid-full-view'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(Radii.small),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: Space.minTarget,
-            minWidth: Space.minTarget,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  l10n.justPaidFullView,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelLarge!.copyWith(color: colors.accent),
-                ),
-              ),
-              const SizedBox(width: Space.s4),
-              Icon(
-                Icons.open_in_full_rounded,
-                size: SortingTokens.fullViewIcon,
-                color: colors.accent,
-              ),
-            ],
-          ),
         ),
       ),
     );

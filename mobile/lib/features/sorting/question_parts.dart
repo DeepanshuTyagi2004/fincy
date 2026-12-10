@@ -12,22 +12,39 @@ import 'answer_question.dart';
 /// The guess on a Just paid card: a lit accent circle with the category icon,
 /// a small tag ("Fincy's guess · {why}", or "No guess yet") and the question
 /// ("{Category}?", or "What was it?"). [large] is the Full view size.
+///
+/// A payment that is already sorted (Today's transactions) passes its
+/// [sortedCategory]: the block then says "{Category} · sorted by Fincy" (or
+/// "by you" with [sortedByYou]) and has no guess tag.
 class GuessBlock extends StatelessWidget {
-  const GuessBlock({super.key, required this.question, this.large = false});
+  const GuessBlock({
+    super.key,
+    required this.question,
+    this.large = false,
+    this.sortedCategory,
+    this.sortedByYou = false,
+  });
 
   final CategoryQuestion question;
   final bool large;
+  final String? sortedCategory;
+  final bool sortedByYou;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    final guess = question.guess;
+    final sorted = sortedCategory;
+    final guess = sorted ?? question.guess;
     final tag = guess == null
         ? l10n.justPaidNoGuess
         : l10n.justPaidGuessTag(guessWhy(l10n, question));
-    final title = guess == null
+    final title = sorted != null
+        ? (sortedByYou ? l10n.todaySortedByYou : l10n.todaySortedByFincy)(
+            categoryLabel(l10n, sorted),
+          )
+        : guess == null
         ? l10n.justPaidWhatWasIt
         : l10n.justPaidCategoryQuestion(categoryLabel(l10n, guess));
     final circle = large
@@ -35,7 +52,7 @@ class GuessBlock extends StatelessWidget {
         : SortingTokens.guessCircle;
     return Semantics(
       container: true,
-      label: '$tag. $title',
+      label: sorted != null ? title : '$tag. $title',
       child: ExcludeSemantics(
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -69,13 +86,14 @@ class GuessBlock extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    tag.toUpperCase(),
-                    style: text.labelSmall!.copyWith(
-                      color: colors.text3,
-                      letterSpacing: SortingTokens.tagSpacing,
+                  if (sorted == null)
+                    Text(
+                      tag.toUpperCase(),
+                      style: text.labelSmall!.copyWith(
+                        color: colors.text3,
+                        letterSpacing: SortingTokens.tagSpacing,
+                      ),
                     ),
-                  ),
                   Text(
                     title,
                     style: large ? text.headlineMedium : text.headlineSmall,
@@ -102,6 +120,7 @@ class AnswerPills extends StatelessWidget {
     required this.onYes,
     this.onSplit,
     this.large = false,
+    this.sorted = false,
   });
 
   final bool hasGuess;
@@ -112,6 +131,9 @@ class AnswerPills extends StatelessWidget {
   /// at [large]. Null hides it.
   final VoidCallback? onSplit;
   final bool large;
+
+  /// The payment is already sorted: **Yes** reads "Looks right".
+  final bool sorted;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +148,7 @@ class AnswerPills extends StatelessWidget {
     final yes = hasGuess
         ? _Pill(
             key: const ValueKey('pill-yes'),
-            label: l10n.justPaidYes,
+            label: sorted ? l10n.todayLooksRight : l10n.justPaidYes,
             icon: Icons.check_rounded,
             color: colors.accent,
             onTap: onYes,
@@ -225,6 +247,8 @@ class _Pill extends StatelessWidget {
         ),
         child: Center(
           heightFactor: 1,
+          // Compact pills sit side by side, so each hugs its content; large
+          // ones fill an equal share of the row or stack full width.
           widthFactor: large ? null : 1,
           child: FincyCard(
             radius: Radii.pill,

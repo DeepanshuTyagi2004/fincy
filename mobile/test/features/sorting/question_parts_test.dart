@@ -34,7 +34,70 @@ void main() {
     });
   });
 
+  group('GuessBlock sorted', () {
+    testWidgets('says the category and who sorted it, with no guess tag', (
+      t,
+    ) async {
+      await pumpFincy(
+        t,
+        Scaffold(
+          body: Column(
+            children: [
+              GuessBlock(question: question(), sortedCategory: 'food'),
+              GuessBlock(
+                question: question(),
+                sortedCategory: 'shopping',
+                sortedByYou: true,
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(find.text('Food · sorted by Fincy'), findsOneWidget);
+      expect(find.text('Shopping · sorted by you'), findsOneWidget);
+      expect(find.textContaining("FINCY'S GUESS"), findsNothing);
+    });
+  });
+
   group('AnswerPills', () {
+    testWidgets('sorted: the Yes pill reads Looks right', (t) async {
+      await pumpFincy(
+        t,
+        Scaffold(
+          body: AnswerPills(
+            hasGuess: true,
+            sorted: true,
+            onChange: () {},
+            onYes: () {},
+          ),
+        ),
+      );
+      expect(find.text('Looks right'), findsOneWidget);
+      expect(find.text('Yes'), findsNothing);
+    });
+
+    testWidgets('compact Change, Yes and Split share one row at 390 dp', (
+      t,
+    ) async {
+      await pumpFincy(
+        t,
+        Scaffold(
+          body: AnswerPills(
+            hasGuess: true,
+            onChange: () {},
+            onYes: () {},
+            onSplit: () {},
+          ),
+        ),
+        size: const Size(390, 844),
+      );
+      final dy = [
+        for (final k in ['pill-change', 'pill-yes', 'pill-split'])
+          t.getTopLeft(find.byKey(ValueKey(k))).dy,
+      ];
+      expect(dy.toSet(), hasLength(1));
+    });
+
     testWidgets('Change and Yes call back; 36 dp visual in a 48 dp target', (
       t,
     ) async {
