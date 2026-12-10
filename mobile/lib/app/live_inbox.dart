@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../platform/contract.g.dart';
 import 'catch_up.dart';
+import 'import_controller.dart' show hostApiProvider;
+import 'providers.dart' show engineProvider;
 
 /// Turns the native live signals into reads while the app is open (#134). The
 /// signals carry no message data; each asks [CatchUp.live] for one read of its
@@ -23,10 +25,28 @@ class LiveInbox implements FincyEventsApi {
   void notificationQueued() =>
       unawaited(_ref.read(catchUpProvider).live(LiveSource.notifications));
 
-  // Wired by a later task; the signals are ignored until then.
+  /// The worker asks the open app for a read: one background catch-up, then
+  /// it is told the read is done (also when it failed or was skipped).
   @override
-  void readInBackground() {}
+  void readInBackground() => unawaited(readBackground());
 
+  /// [CatchUp.background], then `backgroundReadDone`. Never throws: the worker
+  /// must always hear back, and an error text may carry message data.
+  Future<void> readBackground() async {
+    try {
+      await _ref.read(catchUpProvider).background();
+    } on Object {
+      // The next round reads again.
+    } finally {
+      try {
+        await _ref.read(hostApiProvider).backgroundReadDone();
+      } on Object {
+        // The worker times out by itself.
+      }
+    }
+  }
+
+  /// Another engine wrote the ledger: the open streams re-read.
   @override
-  void ledgerChanged() {}
+  void ledgerChanged() => _ref.read(engineProvider).notifyExternalWrite();
 }

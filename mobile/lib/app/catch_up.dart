@@ -7,6 +7,7 @@ import 'auth/auth_state.dart';
 import 'clock.dart';
 import 'gmail/gmail_state.dart';
 import 'gmail/gmail_sync.dart';
+import '../features/alerts/payment_alerts.dart';
 import 'import_controller.dart';
 import 'notification_ingest.dart';
 import 'providers.dart';
@@ -25,6 +26,10 @@ const pullRefreshCap = Duration(seconds: 10);
 
 /// When the last full re-read began (same format as [_lastRunKey]).
 const _lastFullKey = 'catch_up_last_full';
+
+/// How long a catch-up waits for the native ingest lease before it skips: the
+/// other engine (app or background worker) may be mid-read.
+const ingestLeaseWait = 15000;
 
 /// Which read a live signal asks for (#134).
 enum LiveSource { sms, notifications }
@@ -92,12 +97,45 @@ class CatchUp {
   /// is missed.
   Future<void> live(LiveSource source) {
     if (_ref.read(authStateProvider) is! Ready) return Future.value();
-    return switch (source) {
-      LiveSource.sms =>
-        _ref.read(importControllerProvider.notifier).requestRun(),
-      LiveSource.notifications =>
-        _ref.read(notificationAccessProvider.notifier).requestSync(),
-    };
+    return _leased(
+      () => switch (source) {
+        LiveSource.sms =>
+          _ref.read(importControllerProvider.notifier).requestRun(),
+        LiveSource.notifications =>
+          _ref.read(notificationAccessProvider.notifier).requestSync(),
+      },
+    );
+  }
+
+  /// The headless read (the background worker, or the open app asked by it):
+  /// the SMS and notification reads, a classify of what they added and the
+  /// alerts sync. Never Gmail. Does nothing unless the user is Ready.
+  Future<void> background() {
+    if (_ref.read(authStateProvider) is! Ready) return Future.value();
+    return _leased(
+      () =>
+          _readLocal().then((_) => _ref.read(engineProvider).classifyIfDirty()),
+    );
+  }
+
+  /// Runs [body] under the native ingest lease, then syncs the payment
+  /// alerts, so two engines never read the inbox at once and every catch-up
+  /// ends with the alerts equal to the ledger. A lease that is not granted
+  /// skips the whole catch-up. The lease is always released; a failing alert
+  /// sync never fails the read (the next catch-up syncs again).
+  Future<void> _leased(Future<void> Function() body) async {
+    final host = _ref.read(hostApiProvider);
+    if (!await host.acquireIngestLease(ingestLeaseWait)) return;
+    try {
+      await body();
+      try {
+        await _ref.read(paymentAlertsProvider).sync();
+      } on Object {
+        // Never logged: the text may carry amounts or merchants.
+      }
+    } finally {
+      await host.releaseIngestLease();
+    }
   }
 
   /// Pull to refresh: reads new SMS and queued notifications at once
@@ -112,9 +150,11 @@ class CatchUp {
     _lastBegan = now;
     _pollGmail();
     try {
-      await _readLocal()
-          .then((_) => _ref.read(engineProvider).classifyIfDirty())
-          .timeout(pullRefreshCap);
+      await _leased(
+        () => _readLocal().then(
+          (_) => _ref.read(engineProvider).classifyIfDirty(),
+        ),
+      ).timeout(pullRefreshCap);
     } on TimeoutException {
       // The read goes on under the progress glow; only the spinner ends.
     }
@@ -166,12 +206,14 @@ class CatchUp {
       return HardRefreshResult.tooSoon;
     }
     unawaited(_saveTime(_lastFullKey, now));
-    final runs = Future.wait([
-      _ref.read(importControllerProvider.notifier).rereadAll(),
-      _ref.read(notificationAccessProvider.notifier).sync(),
-      if (_ref.read(authStateProvider) is Ready)
-        _ref.read(gmailSyncProvider).rescan(),
-    ]);
+    final runs = _leased(
+      () => Future.wait([
+        _ref.read(importControllerProvider.notifier).rereadAll(),
+        _ref.read(notificationAccessProvider.notifier).sync(),
+        if (_ref.read(authStateProvider) is Ready)
+          _ref.read(gmailSyncProvider).rescan(),
+      ]),
+    );
     decision.complete(HardRefreshResult.started);
     try {
       await runs.then((_) => _settled()).timeout(pullRefreshCap);
@@ -190,7 +232,7 @@ class CatchUp {
 
   void _begin(DateTime now) {
     _lastBegan = now;
-    unawaited(_readLocal());
+    unawaited(_leased(_readLocal));
     _pollGmail();
   }
 

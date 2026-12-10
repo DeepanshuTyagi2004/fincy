@@ -17,18 +17,14 @@ import '../features/shell/fincy_snack.dart';
 import '../features/profile/profile_providers.dart' show themeModeProvider;
 import '../features/premium/premium_lifecycle.dart';
 import 'auth/auth_redirect.dart';
-import 'auth/auth_state.dart';
-import 'auth/initial_auth.dart';
-import 'bootstrap.dart';
+import 'bootstrap.dart' show KeyStoreUnavailable;
+import 'engine_container.dart';
 import 'catch_up.dart';
-import 'import_controller.dart';
 import 'import_lifecycle.dart';
 import 'key_store.dart';
-import 'onboarding_flag.dart';
 import 'providers.dart';
 import 'routes.dart';
 import 'scan_to_pay.dart';
-import '../features/splits/pending_people.dart';
 import 'router.dart';
 import 'startup_error_app.dart';
 import 'theme/fincy_theme.dart';
@@ -92,35 +88,19 @@ Future<Widget> _open({
   required NotificationPermission notifications,
   required List<Override> overrides,
 }) async {
-  final start = await bootstrap(
+  final opened = await openContainer(
     keys: keys,
     dataDir: dataDir,
     bundleJson: bundleJson,
     merchantsJson: merchantsJson,
     host: host,
     startOver: startOver,
+    signIn: signIn,
+    authenticator: authenticator,
+    notifications: notifications,
+    overrides: overrides,
   );
-  final onboarded = await readOnboarded(keys);
-  // The Keychain survives a reinstall: a first run starts without anyone's
-  // leftover pending people.
-  if (!onboarded) await wipePendingPeople(keys);
-  // Made by hand (not a ProviderScope) so the router's AuthRouting can listen
-  // to it. It lives for the whole process on purpose: nothing outlives the
-  // app, and the OS ends the process, so it is never disposed.
-  final container = ProviderContainer(
-    overrides: [
-      engineProvider.overrideWithValue(start.engine),
-      keyStoreProvider.overrideWithValue(keys),
-      hostApiProvider.overrideWithValue(host),
-      signInServiceProvider.overrideWithValue(signIn),
-      authenticatorProvider.overrideWithValue(authenticator),
-      notificationPermissionProvider.overrideWithValue(notifications),
-      initialAuthStateProvider.overrideWithValue(await initialAuthState(keys)),
-      initialAppLockProvider.overrideWithValue(await readAppLock(keys)),
-      initialScanToPayProvider.overrideWithValue(await readScanToPay(keys)),
-      ...overrides,
-    ],
-  );
+  final container = opened.container;
   // Opened from a scan entry point: start on the scanner, never on
   // Home first. Flutter's own deep linking is off (manifest and Info.plist),
   // so this is the only way a launch reaches the scan route.
@@ -133,7 +113,7 @@ Future<Widget> _open({
     child: ImportLifecycle(
       child: LockLifecycle(
         child: FincyApp(
-          startedFresh: start.startedFresh,
+          startedFresh: opened.startedFresh,
           router: createRouter(
             initialLocation: (scanAvailable ? launch : null) ?? Routes.home,
             auth: AuthRouting(container),

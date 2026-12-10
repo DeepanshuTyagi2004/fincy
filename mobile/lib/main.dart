@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
+import 'app/background_main.dart';
 import 'app/key_store.dart';
 import 'app/platform_services.dart';
 import 'features/lock/device_authenticator.dart';
@@ -23,5 +24,23 @@ Future<void> main() async {
       merchantsJson: () =>
           rootBundle.loadString('assets/parser/merchants.json'),
     ),
+  );
+}
+
+/// The headless entrypoint the background worker starts (Dart name
+/// `fincyBackgroundMain`, no arguments): one read, then it stays up for the
+/// worker's later rounds. Platform glue only; [runBackgroundEntry] is tested.
+@pragma('vm:entry-point')
+Future<void> fincyBackgroundMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await runBackgroundEntry(
+    keys: const SecureKeyStore(),
+    host: FincyHostApi(),
+    signIn: PlatformSignInService(),
+    authenticator: DeviceAuthenticator(),
+    notifications: const PlatformNotificationPermission(),
+    dataDir: getApplicationSupportDirectory,
+    bundleJson: () => rootBundle.loadString('assets/parser/bundle.json'),
+    merchantsJson: () => rootBundle.loadString('assets/parser/merchants.json'),
   );
 }
