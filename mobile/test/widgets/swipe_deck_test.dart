@@ -523,30 +523,36 @@ void main() {
     expect(h.swiped, isEmpty);
   });
 
-  testWidgets('reduced motion: no tilt, instant swipe, previews still show', (
-    tester,
-  ) async {
-    final h = _Harness();
-    await pumpFincy(tester, _deck(h), disableAnimations: true);
-    var g = await tester.startGesture(tester.getCenter(find.text('A')));
-    await g.moveBy(const Offset(100, 0));
-    await tester.pump();
-    expect(_tiltSin(tester), 0);
-    expect(_opacity(tester, _previewRight), greaterThan(0));
-    expect(_opacity(tester, _glowLeft), greaterThan(0));
-    await g.up();
-    await tester.pump();
-    expect(h.swiped, isEmpty);
-    expect(tester.getCenter(find.text('A')).dx, 195);
+  testWidgets(
+    'reduced motion: no tilt or travel, a fade, previews still show',
+    (tester) async {
+      final h = _Harness();
+      await pumpFincy(tester, _deck(h), disableAnimations: true);
+      var g = await tester.startGesture(tester.getCenter(find.text('A')));
+      await g.moveBy(const Offset(100, 0));
+      await tester.pump();
+      expect(_tiltSin(tester), 0);
+      expect(_opacity(tester, _previewRight), greaterThan(0));
+      expect(_opacity(tester, _glowLeft), greaterThan(0));
+      await g.up();
+      await tester.pump();
+      expect(h.swiped, isEmpty);
+      expect(tester.getCenter(find.text('A')).dx, 195);
 
-    g = await tester.startGesture(tester.getCenter(find.text('A')));
-    await g.moveBy(const Offset(300, 0));
-    await g.up();
-    await tester.pump();
-    await tester.pump();
-    expect(h.swiped, [('A', SwipeDirection.right)]);
-    expect(tester.getCenter(find.text('B')).dx, 195);
-  });
+      g = await tester.startGesture(tester.getCenter(find.text('A')));
+      await g.moveBy(const Offset(300, 0));
+      await g.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      // No travel, but the answer is seen: the card fades where it is.
+      expect(h.swiped, isEmpty);
+      expect(_opacity(tester, _previewRight), 1);
+      expect(tester.getCenter(find.text('A')).dx, 495);
+      await tester.pumpAndSettle();
+      expect(h.swiped, [('A', SwipeDirection.right)]);
+      expect(tester.getCenter(find.text('B')).dx, 195);
+    },
+  );
 
   testWidgets('semantics actions swipe without dragging', (tester) async {
     final handle = tester.ensureSemantics();
