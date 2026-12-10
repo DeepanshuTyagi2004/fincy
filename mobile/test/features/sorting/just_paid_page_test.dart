@@ -79,6 +79,22 @@ Future<void> _swipe(WidgetTester tester, double dx) => _after(
   ),
 );
 
+/// Runs the screen-reader action [label] on the node that offers it.
+void _readerAct(WidgetTester t, String label) {
+  int? id;
+  final node = find.semantics.byPredicate((n) {
+    for (final i in n.getSemanticsData().customSemanticsActionIds ?? <int>[]) {
+      if (CustomSemanticsAction.getAction(i)!.label == label) {
+        id = i;
+        return true;
+      }
+    }
+    return false;
+  });
+  expect(node, findsOneWidget);
+  t.semantics.performAction(node, SemanticsAction.customAction, args: id);
+}
+
 void main() {
   shellTest('top bar has close, progress and the count left only', (
     tester,
@@ -257,6 +273,69 @@ void main() {
     expect(find.byKey(const ValueKey('cat-search')), findsOneWidget);
     expect(_text('2 left'), findsOneWidget);
     handle.dispose();
+  });
+
+  group('screen-reader actions on a flipped card', () {
+    shellTest('Later sends it to the back', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester, _feed([_q(1), _q(2)]));
+      await tester.tap(find.byKey(const ValueKey('pill-change')));
+      await tester.pumpAndSettle();
+      _readerAct(tester, 'Later');
+      await settleReal(tester);
+      expect(
+        tester
+            .widget<FullQuestionCard>(find.byType(FullQuestionCard))
+            .question
+            .key,
+        'payee2',
+      );
+      expect(_text('2 left'), findsOneWidget);
+      handle.dispose();
+    });
+
+    shellTest('yes takes the guess', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester, _feed([_q(1), _q(2)]));
+      await tester.tap(find.byKey(const ValueKey('pill-change')));
+      await tester.pumpAndSettle();
+      _readerAct(tester, 'Food');
+      await settleReal(tester);
+      expect(
+        _text('Payee1 is Food. Every Payee1 payment from now on.'),
+        findsOneWidget,
+      );
+      expect(_text('1 left'), findsOneWidget);
+      handle.dispose();
+    });
+
+    shellTest('yes with no guess says to pick first', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester, _feed([_q(1, guess: null), _q(2)]));
+      await tester.tap(find.byKey(const ValueKey('pill-change')));
+      await tester.pumpAndSettle();
+      _readerAct(tester, 'Pick a category');
+      await tester.pump();
+      expect(_text('Pick a category first'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('cat-search')), findsOneWidget);
+      expect(_text('2 left'), findsOneWidget);
+      handle.dispose();
+    });
+  });
+
+  shellTest('a blocked Later drag shows no pick-first hint', (tester) async {
+    await _open(tester, _feed([_q(1), _q(2)]));
+    await tester.tap(find.byKey(const ValueKey('pill-change')));
+    await tester.pumpAndSettle();
+    await tester.fling(
+      find.byKey(const ValueKey('just-paid-deck')),
+      const Offset(-700, 0),
+      2000,
+    );
+    await tester.pump();
+    expect(_text('Pick a category first'), findsNothing);
+    await tester.pumpAndSettle();
   });
 
   shellTest('a payee-less question answers just this payment', (tester) async {
@@ -570,6 +649,9 @@ void main() {
       ]);
       await settleReal(tester);
       stale('shopping', false);
+      await tester.pump();
+      // The top card did nothing wrong: no "pick first" for it.
+      expect(_text('Pick a category first'), findsNothing);
       await settleReal(tester);
       expect(_text('1 left'), findsOneWidget);
       // The card on top still answers with its own guess.

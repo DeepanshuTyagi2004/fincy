@@ -83,7 +83,9 @@ class SwipeDeck<T> extends StatefulWidget {
 
   /// False springs the card back and shows [blockedHint].
   final bool Function(T item, SwipeDirection dir)? canSwipe;
-  final String Function(T item, SwipeDirection dir)? blockedHint;
+
+  /// The hint for a blocked swipe; null shows none.
+  final String? Function(T item, SwipeDirection dir)? blockedHint;
 
   /// What a screen-reader action does instead of the blocked hint when the
   /// swipe it names is blocked (a card with no guess flips to its choices).

@@ -102,6 +102,22 @@ Future<void> _swipe(WidgetTester t, double dx) async {
   await _settle(t);
 }
 
+/// Runs the screen-reader action [label] on the node that offers it.
+void _readerAct(WidgetTester t, String label) {
+  int? id;
+  final node = find.semantics.byPredicate((n) {
+    for (final i in n.getSemanticsData().customSemanticsActionIds ?? <int>[]) {
+      if (CustomSemanticsAction.getAction(i)!.label == label) {
+        id = i;
+        return true;
+      }
+    }
+    return false;
+  });
+  expect(node, findsOneWidget);
+  t.semantics.performAction(node, SemanticsAction.customAction, args: id);
+}
+
 void main() {
   shellTest('hidden with no questions', (t) async {
     final engine = await openEngine(t);
@@ -220,6 +236,55 @@ void main() {
     });
     expect(actions, findsOneWidget);
     t.semantics.performAction(actions, SemanticsAction.customAction, args: id);
+    await t.pumpAndSettle();
+    expect(t.widget<QuestionCard>(_top).flipped, isTrue);
+    handle.dispose();
+  });
+
+  shellTest('on a flipped card the screen-reader Later sends it back', (
+    t,
+  ) async {
+    final handle = t.ensureSemantics();
+    final engine = await openEngine(t);
+    final ctrl = StreamController<List<CategoryQuestion>>();
+    addTearDown(ctrl.close);
+    await _mount(
+      t,
+      engine,
+      overrides: [categoryQuestionsProvider.overrideWith((ref) => ctrl.stream)],
+    );
+    ctrl.add([
+      question(key: 'a', rulePattern: 'a', id: 1),
+      question(key: 'b', rulePattern: 'b', id: 2),
+    ]);
+    await t.pumpAndSettle();
+    await t.tap(_inTop(find.byKey(const ValueKey('pill-change'))));
+    await t.pumpAndSettle();
+    _readerAct(t, 'Later');
+    await _settle(t);
+    expect(t.widget<QuestionCard>(_top).question.key, 'b');
+    handle.dispose();
+  });
+
+  shellTest('on a flipped card with no guess the reader yes says pick first', (
+    t,
+  ) async {
+    final handle = t.ensureSemantics();
+    final engine = await openEngine(t);
+    final ctrl = StreamController<List<CategoryQuestion>>();
+    addTearDown(ctrl.close);
+    await _mount(
+      t,
+      engine,
+      overrides: [categoryQuestionsProvider.overrideWith((ref) => ctrl.stream)],
+    );
+    ctrl.add([question(guess: null)]);
+    await t.pumpAndSettle();
+    await t.tap(_inTop(find.byKey(const ValueKey('pill-change'))));
+    await t.pumpAndSettle();
+    _readerAct(t, 'Pick a category');
+    await t.pump();
+    expect(find.text('Pick a category first'), findsOneWidget);
     await t.pumpAndSettle();
     expect(t.widget<QuestionCard>(_top).flipped, isTrue);
     handle.dispose();
@@ -443,6 +508,22 @@ void main() {
       expect(find.text('1 left'), findsOneWidget);
     });
 
+    shellTest('on a flipped card the screen-reader yes takes the guess', (
+      t,
+    ) async {
+      final handle = t.ensureSemantics();
+      final (engine, ctrl, ids) = await open(t);
+      ctrl.add([seen(ids[0]), seen(ids[1])]);
+      await t.pumpAndSettle();
+      await t.tap(_inTop(find.byKey(const ValueKey('pill-change'))));
+      await t.pumpAndSettle();
+      _readerAct(t, 'Food');
+      await _settle(t);
+      final all = await ledger(t, engine);
+      expect(all[ids[0]]!.category, 'food');
+      handle.dispose();
+    });
+
     shellTest('a stale pick after a reorder commits no other card', (t) async {
       final (engine, ctrl, ids) = await open(t);
       final a = seen(ids[0]);
@@ -454,6 +535,9 @@ void main() {
       ctrl.add([b, a]);
       await t.pumpAndSettle();
       pick('shopping', false);
+      await t.pump();
+      // The top card did nothing wrong: no "pick first" for it.
+      expect(find.text('Pick a category first'), findsNothing);
       await _settle(t);
       final all = await ledger(t, engine);
       expect(all[ids[0]]!.categorySource, CategorySource.none);

@@ -107,6 +107,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
       context: context,
       firstDate: DateTime(today.year - CompareTokens.pickerYears),
       lastDate: DateTime(today.year, today.month, today.day),
+      currentDate: DateTime(today.year, today.month, today.day),
       helpText: l10n.compareCustomHelp,
     );
     if (range == null || !mounted) return;
