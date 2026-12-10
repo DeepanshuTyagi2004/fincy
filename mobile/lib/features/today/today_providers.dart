@@ -30,7 +30,7 @@ final todayPaymentsProvider = StreamProvider<List<TodayPayment>>((ref) {
 /// so an unsorted one leaves the Today deck and joins Just paid. This
 /// re-reads both lists then. It lives while Home watches it; the timer is
 /// cancelled when it goes.
-final todayRolloverProvider = Provider<void>((ref) {
+final todayRolloverProvider = Provider.autoDispose<void>((ref) {
   final now = ref.watch(clockSourceProvider)();
   final timer = Timer(nextIstMidnightUtc(now).difference(now), () {
     ref.invalidate(categoryQuestionsProvider);

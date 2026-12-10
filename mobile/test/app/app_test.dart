@@ -85,10 +85,14 @@ void main() {
 
   /// Unmounts the app and closes its engine.
   Future<void> finish(WidgetTester tester) async {
-    final engine = ProviderScope.containerOf(
+    final container = ProviderScope.containerOf(
       tester.element(find.byType(FincyApp)),
-    ).read(engineProvider);
+    );
+    final engine = container.read(engineProvider);
     await tester.pumpWidget(const SizedBox());
+    // The app owns this container and never disposes it; dispose it here so
+    // Home's midnight timer does not outlive the test.
+    container.dispose();
     await tester.pump(const Duration(seconds: 1));
     // Drift's close waits for any query the disposed screens left on the
     // test's fake clock, which can no longer advance here; cap the wait so a
