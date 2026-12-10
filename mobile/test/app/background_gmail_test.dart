@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/catch_up.dart';
 import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/gmail/gmail_client.dart';
 import 'package:fincy/app/gmail/gmail_providers.dart';
 import 'package:fincy/app/gmail/gmail_state.dart';
+import 'package:fincy/app/gmail/gmail_sync.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/notification_ingest.dart';
 import 'package:fincy/app/providers.dart';
@@ -79,10 +82,18 @@ void main() {
     return c;
   }
 
-  Future<void> link(ProviderContainer c) async {
+  Future<void> link(
+    ProviderContainer c, {
+    bool firstRunDone = true,
+    bool rescanned = true,
+  }) async {
     await c.read(gmailStoreProvider).saveEmail('asha@example.com');
-    await c.read(gmailStoreProvider).saveLastSync(_now);
-    await engine.markEmailRescanned();
+    if (firstRunDone) await c.read(gmailStoreProvider).saveLastSync(_now);
+    if (rescanned) await engine.markEmailRescanned();
+    // The store read that ends the loading state.
+    c.read(gmailStateProvider);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
   }
 
   setUp(() async {
@@ -123,11 +134,15 @@ void main() {
     final c = open();
     await link(c);
     auth.token = null;
+    final before = c.read(gmailStateProvider);
+    expect(before, isA<Linked>());
     expect(await c.read(catchUpProvider).background(), isTrue);
-    expect(auth.tokenRequests, 1);
+    expect(await c.read(catchUpProvider).background(), isTrue);
+    expect(c.read(gmailStateProvider), same(before), reason: 'no Reconnect');
+    expect(auth.tokenRequests, 2);
     expect(gmail.requests, isEmpty);
-    expect(import.runs, 1);
-    expect(log, ['sync']);
+    expect(import.runs, 2);
+    expect(log, ['sync', 'sync']);
   });
 
   test(
@@ -168,5 +183,91 @@ void main() {
     gmail.override = (_) => throw http.ClientException('offline');
     expect(await c.read(catchUpProvider).background(), isTrue);
     expect(log, ['sync', 'sync']);
+  });
+
+  test('another mailbox, or no change in the history: nothing is read, the '
+      'state stays', () async {
+    final c = open();
+    await link(c);
+    final before = c.read(gmailStateProvider);
+    gmail.profile = 'other@example.com';
+    await c.read(catchUpProvider).background();
+    expect(gmail.lists, isEmpty);
+    expect(c.read(gmailStateProvider), same(before));
+    gmail.profile = 'asha@example.com';
+    await c.read(gmailStoreProvider).saveHistoryId('h1');
+    await c.read(catchUpProvider).background();
+    expect(gmail.lists, isEmpty);
+  });
+
+  test('a successful background catch-up shows no state and saves the '
+      'history id', () async {
+    final c = open();
+    await link(c);
+    final states = <GmailState>[];
+    c.listen(gmailStateProvider, (_, n) => states.add(n));
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    await c.read(catchUpProvider).background();
+    expect(await engine.watchLedger().first, hasLength(1));
+    expect(states, isEmpty);
+    expect(await c.read(gmailStoreProvider).historyId(), 'h1');
+  });
+
+  test('a token Gmail refuses is dropped, the state stays', () async {
+    final c = open();
+    await link(c);
+    final before = c.read(gmailStateProvider);
+    gmail.override = (_) => http.Response('{}', 401);
+    await c.read(catchUpProvider).background();
+    expect(auth.invalidated, ['tok']);
+    expect(c.read(gmailStateProvider), same(before));
+  });
+
+  test('a failing invalidate does not throw', () async {
+    final c = open();
+    await link(c);
+    gmail.override = (_) => http.Response('{}', 401);
+    auth.invalidateError = StateError('x');
+    expect(await c.read(catchUpProvider).background(), isTrue);
+  });
+
+  test('no finished first run: no backfill, nothing is read', () async {
+    final c = open();
+    await link(c, firstRunDone: false);
+    gmail.add(gmailMessage('m1', plain: debitBody));
+    await c.read(catchUpProvider).background();
+    expect(gmail.lists, isEmpty);
+    expect(await engine.watchLedger().first, isEmpty);
+    expect(await c.read(gmailStoreProvider).lastSync(), isNull);
+  });
+
+  test(
+    'a newer bundle that wants a rescan: no rescan in the background',
+    () async {
+      final c = open();
+      await link(c, rescanned: false);
+      gmail.add(gmailMessage('m1', plain: debitBody));
+      await c.read(catchUpProvider).background();
+      expect(gmail.lists, isEmpty);
+      expect(await engine.emailNeedsRescan(), isTrue);
+    },
+  );
+
+  test('a foreground catch-up waits for a background one and then runs its '
+      'own, showing its state', () async {
+    final c = open();
+    await link(c);
+    final gate = Completer<void>();
+    gmail.hold = (u) =>
+        u.pathSegments.last == 'messages' ? gate.future : Future.value();
+    final bg = c.read(catchUpProvider).background();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(gmail.lists, isNotEmpty, reason: 'the background run is going');
+    final fg = c.read(gmailSyncProvider).catchUp();
+    gate.complete();
+    await bg;
+    await fg;
+    expect(c.read(gmailStateProvider), isA<Linked>());
+    expect((c.read(gmailStateProvider) as Linked).lastSync, _now);
   });
 }

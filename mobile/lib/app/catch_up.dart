@@ -133,9 +133,10 @@ class CatchUp {
   /// the SMS and notification reads, then a Gmail catch-up for a linked
   /// mailbox (#159), a classify of what they added and the alerts sync. Banks
   /// send no SMS under 500 rupees, only mail, so mail must alert with the app
-  /// closed. The Gmail part is the foreground poll ([GmailSync.poll]): a
-  /// silent token only, never a screen, and it never throws; no link, no
-  /// token or a quota stop skips it quietly. Does nothing unless the user is
+  /// closed. The Gmail part is [GmailSync.pollBackground]: a silent token
+  /// only, never a screen, never a change to the Gmail state the user sees,
+  /// never a backfill or rescan, and it never throws; no link, no token, a
+  /// quota stop or a mailbox without a finished first run skips it quietly. Does nothing unless the user is
   /// Ready or Locked (a locked app still owes the user the alerts; the read
   /// needs no key the lock withholds). True when the read ran (the lease was
   /// granted).
@@ -144,7 +145,7 @@ class CatchUp {
     if (auth is! Ready && auth is! Locked) return Future.value(false);
     return _leased(() async {
       await _readLocal();
-      await _ref.read(gmailSyncProvider).poll();
+      await _ref.read(gmailSyncProvider).pollBackground();
       await _ref.read(engineProvider).classifyIfDirty();
     }, kind: 'local');
   }

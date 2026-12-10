@@ -47,6 +47,9 @@ class _Gmail extends GmailSync {
   Future<void> poll() async => log.add('gmail');
 
   @override
+  Future<void> pollBackground() async => log.add('gmail');
+
+  @override
   Future<void> rescan() async => log.add('gmail');
 }
 

@@ -182,6 +182,9 @@ class _FakeGmail extends GmailSync {
     calls.add('poll');
     await hold?.future;
   }
+
+  @override
+  Future<void> pollBackground() async => calls.add('background');
 }
 
 class _FailingKeys implements KeyStore {

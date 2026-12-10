@@ -92,10 +92,23 @@ class GmailSync {
   /// Whether the run just ended finished its read and saved its sync time.
   bool _completed = false;
 
+  /// The run that is going is a background one: it shows nothing, so a
+  /// foreground [catchUp] waits for it and then runs its own.
+  bool _runningBackground = false;
+
+  /// The background poll that is going.
+  Future<void>? _backgroundPolling;
+
   /// The first run (12 months, newest first) or a catch-up from the last
   /// run minus [gmailOverlap]. Never throws: the outcome is the [GmailState].
-  Future<void> catchUp() =>
-      _running ??= _loop().whenComplete(() => _running = null);
+  Future<void> catchUp() {
+    final going = _running;
+    if (going != null && _runningBackground) {
+      // A silent run must not stand in for one the user can see.
+      return going.then((_) => catchUp());
+    }
+    return _running ??= _loop(false).whenComplete(() => _running = null);
+  }
 
   /// The cheap check behind the 15 s timer, an open, a resume and a pull
   /// (#141): one `users/me/profile` call. Only a changed `historyId` (or none
@@ -106,6 +119,68 @@ class GmailSync {
   /// pauses [gmailPollBackoff] after a quota stop.
   Future<void> poll() =>
       _polling ??= _pollOnce().whenComplete(() => _polling = null);
+
+  /// The poll of the headless read (the Android background worker, or the
+  /// open app asked by it, #159): the same check and the same incremental
+  /// catch-up as [poll], but it never changes what the user sees. A missing
+  /// token, another mailbox, a quota stop or any error skips quietly: no
+  /// Reconnect, no count toward one, no Syncing, no state change at all; only
+  /// a foreground [poll] decides that Gmail needs the user. It never starts the
+  /// first backfill, the 12-month re-read or a rescan: with no finished first
+  /// run (or a newer bundle that wants a rescan) it skips. Its quota pause and
+  /// miss counters live in memory, so a fresh headless engine starts without
+  /// them. Never throws.
+  Future<void> pollBackground() => _backgroundPolling ??= _backgroundOnce()
+      .whenComplete(() => _backgroundPolling = null);
+
+  Future<void> _backgroundOnce() async {
+    if (!_pollable || _running != null) return;
+    final paused = _pausedUntil;
+    if (paused != null && _ref.read(clockSourceProvider)().isBefore(paused)) {
+      return;
+    }
+    final generation = _generation;
+    final store = _ref.read(gmailStoreProvider);
+    final client = _ref.read(gmailClientProvider);
+    final auth = _ref.read(gmailAuthorizerProvider);
+    String? token;
+    try {
+      final email = await store.email();
+      if (email == null || generation != _generation) return;
+      token = await auth.silentToken();
+      if (token == null || generation != _generation) return;
+      final profile = await client.profile(token);
+      final id = profile.historyId;
+      if (generation != _generation ||
+          profile.email?.toLowerCase() != email.toLowerCase() ||
+          (id != null && id == await store.historyId()) ||
+          !_pollable ||
+          _running != null) {
+        return;
+      }
+      _verified = email;
+      _runningBackground = true;
+      _running = _loop(true).whenComplete(() {
+        _running = null;
+        _runningBackground = false;
+      });
+      await _running;
+      if (_completed && id != null && generation == _generation) {
+        await store.saveHistoryId(id);
+      }
+    } on GmailQuotaStop {
+      _pausedUntil = _ref.read(clockSourceProvider)().add(gmailPollBackoff);
+    } on GmailAuthError {
+      _verified = null;
+      try {
+        await auth.invalidate(token!);
+      } on Object {
+        // Nothing to drop; a background poll never throws.
+      }
+    } on Object {
+      // Offline or any other failure: the next round tries again.
+    }
+  }
 
   bool get _pollable {
     final s = _ref.read(gmailStateProvider);
@@ -210,27 +285,30 @@ class GmailSync {
     if (running != null) await running;
   }
 
-  Future<void> _loop() async {
+  Future<void> _loop(bool background) async {
     final generation = _generation;
     do {
       _rerun = false;
       _completed = false;
-      await _guarded(generation);
+      await _guarded(generation, background);
     } while (_rerun && generation == _generation);
   }
 
-  Future<void> _guarded(int generation) async {
+  Future<void> _guarded(int generation, bool background) async {
     try {
-      await _run(generation);
+      await _run(generation, background);
     } on Object {
       // A store or engine failure: leave the state as it is, try next open.
     }
   }
 
-  Future<void> _run(int generation) async {
+  Future<void> _run(int generation, bool background) async {
     bool cancelled() => generation != _generation;
     void set(GmailState s) {
-      if (!cancelled()) _ref.read(gmailStateProvider.notifier).set(s);
+      // A background run shows nothing.
+      if (!cancelled() && !background) {
+        _ref.read(gmailStateProvider.notifier).set(s);
+      }
     }
 
     final store = _ref.read(gmailStoreProvider);
@@ -242,6 +320,9 @@ class GmailSync {
     // could not read is read now.
     final whole =
         last == null || await _ref.read(engineProvider).emailNeedsRescan();
+    // A background run never backfills or rescans: only an incremental
+    // catch-up after a finished first run.
+    if (background && whole) return;
     final since = whole
         ? started.subtract(gmailBackfillWindow)
         : last.subtract(gmailOverlap);
