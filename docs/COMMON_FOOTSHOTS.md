@@ -340,3 +340,9 @@ A normal `AnimationController` runs about 20 times faster under reduced motion, 
 - **A launch route the old code dropped.** `consumeScanLaunch` ignored every route except `/scan`, so a notification body tap never navigated. `consumeLaunch` now accepts `/txn/<digits>` and `/paywall` too, and runs on the first frame and on every resume (iOS cold start races the first frame).
 - **`FlutterActivity` cannot host `local_auth`.** `PopupActivity` is a `FlutterFragmentActivity`. An engine you provide yourself is not destroyed for you: destroy it in `onDestroy`.
 - **The Settings switch shows the stored flag AND the OS permission.** If the user revokes notifications in system settings, the row must show off, and re-granting shows it on again, without a toggle. Refresh `osNotificationsGrantedProvider` on resume. `applyNative` sends the same pair (flag and OS permission), not `RECEIVE_SMS`.
+
+## Background Gmail kick traps (2026-12-10, #159)
+
+- **Unique work appended on every kick turns a burst into N reads.** Enqueueing a worker per kick with `APPEND` queues one read per mail. Coalesce with an owed flag (`ReadAgain`): a kick sets it, a worker with nothing owed runs 0 rounds (except the first worker in a cold process), so a burst is one read plus at most one follow-up.
+- **An owed flag consumed before a round must be restored if the round throws or is cancelled.** Otherwise the kick that arrived is lost and its mail waits for the next unrelated kick. Re-set the flag in the failure and cancellation paths.
+- **A background run must be bounded under `ReadWorker`'s 60 s timeout.** Use an overall budget (Gmail poll: 30 s, saves no progress on timeout) and a per-request timeout (`gmailRequestTimeout`, 15 s), or one hung request makes the worker time out and the run is killed with work half done. A silent token also needs its own timeout (10 s).
