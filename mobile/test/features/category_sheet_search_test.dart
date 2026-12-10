@@ -41,6 +41,7 @@ Future<void> _open(
     textScale: textScale,
     dark: dark,
     size: size,
+    rank: const [],
   );
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();

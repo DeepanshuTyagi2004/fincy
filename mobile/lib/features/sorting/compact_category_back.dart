@@ -1,7 +1,9 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/categories.dart';
+import '../../app/category_order.dart';
 import '../../app/format.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -20,7 +22,7 @@ import 'question_when.dart';
 /// categories as chips (the guess selected), "New category" and "More", and
 /// the "every {payee} payment" switch (hidden with no payee). Tapping a chip
 /// answers with the switch value; the back button changes nothing.
-class CompactCategoryBack extends StatefulWidget {
+class CompactCategoryBack extends ConsumerStatefulWidget {
   const CompactCategoryBack({
     super.key,
     required this.question,
@@ -43,10 +45,11 @@ class CompactCategoryBack extends StatefulWidget {
   final void Function(String category, bool always) onAnswer;
 
   @override
-  State<CompactCategoryBack> createState() => _CompactCategoryBackState();
+  ConsumerState<CompactCategoryBack> createState() =>
+      _CompactCategoryBackState();
 }
 
-class _CompactCategoryBackState extends State<CompactCategoryBack> {
+class _CompactCategoryBackState extends ConsumerState<CompactCategoryBack> {
   String _query = '';
 
   bool get _canRemember => widget.question.rulePattern != null;
@@ -82,7 +85,12 @@ class _CompactCategoryBackState extends State<CompactCategoryBack> {
     final name = _query.trim();
     final shown = name.isEmpty
         ? q.likely
-        : matchCategories(l10n, name, limit: _matchLimit);
+        : matchCategories(
+            l10n,
+            name,
+            limit: _matchLimit,
+            order: ref.watch(categoryOrderProvider),
+          );
     final creates = name.isNotEmpty && !hasExactCategory(l10n, name);
     final chips = <Widget>[
       for (final c in shown)

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../profile/profile_providers.dart' show overallBudgetProvider;
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
+import '../../app/category_order.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
@@ -174,7 +175,9 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
                         selected: _category == null,
                         onTap: () => _pick(null),
                       ),
-                      for (final c in allCategories())
+                      for (final c in customFirst(
+                        ref.watch(categoryOrderProvider),
+                      ))
                         _Choice(
                           label: categoryLabel(l10n, c),
                           selected: _category == c,

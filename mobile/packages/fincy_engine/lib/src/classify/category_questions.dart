@@ -4,6 +4,7 @@ import '../domain/transaction.dart';
 import '../engine.dart' show GroupStatus, LedgerEntry;
 import '../insights/salary.dart' show istDaysFrom;
 import '../rules/rules.dart' show normalizeRulePattern;
+import 'category_rank.dart';
 import 'classifier.dart' show CategorySource, GroupRole;
 import 'guess.dart';
 import 'merchants.dart' show cleanPayee;
@@ -88,7 +89,12 @@ List<CategoryQuestion> buildCategoryQuestions({
   required DateTime now,
 }) {
   final groups = <String, List<LedgerEntry>>{};
-  final profile = _Profile(now, categoryKeys);
+  final profile = _Profile(
+    now,
+    categoryKeys,
+    rankCategoriesByUse(entries: entries, categoryKeys: categoryKeys, now: now),
+    _commonWords(entries),
+  );
   for (final e in entries) {
     if (_isUncategorised(e)) {
       final payee = payeeKeys[e.id];
@@ -160,7 +166,7 @@ CategoryQuestion _questionOf(
 }
 
 // How the chips are ranked. Per category, for one payment:
-//   score = _wPayee * payee + _wPattern * pattern + _wUsage * usage
+//   score = _wPayee * payee + _wPattern * pattern + _wUsage * use
 // - payee: what the user themselves chose (user decision or rule) for
 //   payments sharing a payee/UPI-handle word, each choice decayed by age
 //   (half-life [_halfLifeDays]), plus a bonus when that choice was in the same
@@ -168,7 +174,8 @@ CategoryQuestion _questionOf(
 // - pattern: the share of the user's categorised spend in the same amount
 //   band and time-of-day band (their own choices count double), damped when
 //   that bucket is thin.
-// - usage: overall use in [_historyDays], scaled below 1, only a tie-break.
+// - use: the shared ranking by the user's own use (`rankCategoriesByUse`),
+//   best 1 down to near 0 for the last used category, only a tie-break.
 // Ties break on the category key, so the order is deterministic.
 const _wPayee = 4.0;
 const _wPattern = 2.0;
@@ -204,9 +211,98 @@ Set<String> _wordsOf(LedgerEntry e) {
   return {
     if (name != null)
       for (final w in cleanPayee(name).toLowerCase().split(' '))
-        if (_wordOnly.hasMatch(w)) w,
+        if (_wordOnly.hasMatch(w) && !_stopWords.contains(w)) w,
     if (handle != null)
-      for (final m in _letterRuns.allMatches(handle)) m.group(0)!,
+      for (final m in _letterRuns.allMatches(handle))
+        if (!_stopWords.contains(m.group(0))) m.group(0)!,
+  };
+}
+
+/// UPI aggregators, bank handles and words that name no one in particular:
+/// thousands of unrelated payees share them, so they say nothing about the
+/// payee.
+const _stopWords = {
+  'paytmqr',
+  'paytm',
+  'bharatpe',
+  'gpay',
+  'googlepay',
+  'phonepe',
+  'ybl',
+  'ibl',
+  'axl',
+  'okaxis',
+  'oksbi',
+  'okicici',
+  'okhdfcbank',
+  'mab',
+  'upi',
+  'bank',
+  'hdfc',
+  'icici',
+  'axis',
+  'sbi',
+  'kotak',
+  'razorpay',
+  'cashfree',
+  'kumar',
+  'singh',
+  'sharma',
+  'verma',
+  'gupta',
+  'yadav',
+  'patel',
+  'shah',
+  'khan',
+  'das',
+  'jain',
+  'mishra',
+  'devi',
+  'ram',
+  'store',
+  'stores',
+  'shop',
+  'traders',
+  'trader',
+  'enterprises',
+  'enterprise',
+  'mart',
+  'services',
+  'service',
+  'pvt',
+  'ltd',
+  'private',
+  'limited',
+  'india',
+  'online',
+  'general',
+  'mobile',
+  'payment',
+  'payments',
+  'merchant',
+  'retail',
+};
+
+/// A word seen across this many distinct payees is not a payee signal.
+const _commonPayees = 6;
+
+/// A word the user filed under this many categories is not a payee signal.
+const _manyCategories = 4;
+
+/// Words that appear in at least [_commonPayees] distinct payees of
+/// [entries], computed once per build.
+Set<String> _commonWords(List<LedgerEntry> entries) {
+  final payees = <String, Set<String>>{};
+  for (final e in entries) {
+    if (e.ledgerClass != LedgerClass.spend) continue;
+    final who = (e.upiId ?? e.counterparty ?? '#${e.id}').toLowerCase();
+    for (final w in _wordsOf(e)) {
+      payees.putIfAbsent(w, () => {}).add(who);
+    }
+  }
+  return {
+    for (final MapEntry(key: w, value: who) in payees.entries)
+      if (who.length >= _commonPayees) w,
   };
 }
 
@@ -224,17 +320,19 @@ final class _Tally {
 
 /// The user's categorised spend, folded once per build and read per question.
 final class _Profile {
-  _Profile(this._now, this._valid);
+  _Profile(this._now, this._valid, this._byUse, this._common);
 
   final DateTime _now;
   final Set<String> _valid;
+  final List<String> _byUse;
+  final Set<String> _common;
   final _word = _Tally();
   final _wordAmp = _Tally();
   final _wordTime = _Tally();
   final _wordDay = _Tally();
   final _bucket = _Tally();
   final _bucketTotal = <String, double>{};
-  final _usage = <String, int>{};
+  final _used = <String>{};
 
   void learn(LedgerEntry e) {
     final category = e.category;
@@ -248,7 +346,7 @@ final class _Profile {
         e.categorySource == CategorySource.userTxn ||
         e.categorySource == CategorySource.userRule;
     if (age < _historyDays) {
-      _usage[category] = (_usage[category] ?? 0) + 1;
+      _used.add(category);
       final bucket = '$amp|$time';
       final w = mine ? _userChoiceFactor : 1.0;
       _bucket.add(bucket, category, w);
@@ -256,7 +354,7 @@ final class _Profile {
     }
     if (mine && age < _learnDays) {
       final w = math.pow(0.5, age / _halfLifeDays).toDouble();
-      for (final word in _wordsOf(e)) {
+      for (final word in _wordsOf(e).difference(_common)) {
         _word.add(word, category, w);
         _wordAmp.add('$word|$amp', category, w);
         _wordTime.add('$word|$time', category, w);
@@ -276,9 +374,9 @@ final class _Profile {
         score[category] = (score[category] ?? 0) + v;
 
     final payee = <String, double>{};
-    for (final word in _wordsOf(e)) {
+    for (final word in _wordsOf(e).difference(_common)) {
       final base = _word.of(word);
-      if (base == null) continue;
+      if (base == null || base.length >= _manyCategories) continue;
       final amps = _wordAmp.of('$word|$amp');
       final times = _wordTime.of('$word|$time');
       final days = _wordDay.of('$word|$weekend');
@@ -305,9 +403,11 @@ final class _Profile {
       }
     }
 
-    final top = _usage.values.fold(0, math.max);
-    for (final MapEntry(key: c, value: n) in _usage.entries) {
-      bump(c, _wUsage * n / top);
+    for (var i = 0; i < _byUse.length; i++) {
+      final c = _byUse[i];
+      if (_used.contains(c)) {
+        bump(c, _wUsage * (_byUse.length - i) / _byUse.length);
+      }
     }
     return score.keys.toList()..sort((a, b) {
       final byScore = score[b]!.compareTo(score[a]!);
