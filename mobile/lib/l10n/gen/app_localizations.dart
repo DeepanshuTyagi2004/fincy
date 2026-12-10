@@ -7393,6 +7393,12 @@ abstract class AppLocalizations {
   /// **'For {payee} · {amount} · {date}'**
   String categorySheetFor(String payee, String amount, String date);
 
+  /// Small label above the row of the user's own categories in a category picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your categories'**
+  String get categoryYours;
+
   /// Row that opens the new-category sheet.
   ///
   /// In en, this message translates to:
@@ -7764,6 +7770,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Later, move to the back of the stack'**
   String get justPaidActionLater;
+
+  /// Screen-reader hint on a Just paid card: tapping it opens that question in Full view.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens in Full view'**
+  String get justPaidOpenHint;
 
   /// Screen-reader action on a card: flips it to pick a category.
   ///

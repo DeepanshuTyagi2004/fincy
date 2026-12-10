@@ -273,6 +273,262 @@ void main() {
       expect(q.likely.every(categoryKeys.contains), isTrue);
     });
 
+    group('likely is per payment', () {
+      LedgerEntry mine(
+        int id,
+        String payee,
+        String category, {
+        int paise = 10000,
+        DateTime? at,
+        CategorySource source = CategorySource.userTxn,
+      }) => e(
+        id,
+        payee: payee,
+        paise: paise,
+        at: at ?? daysAgo(1),
+        source: source,
+        category: category,
+      );
+
+      test('two questions get different chips by amount band', () {
+        final history = [
+          for (var i = 0; i < 4; i++)
+            mine(100 + i, 'p$i', 'rent', paise: 2000000, at: daysAgo(5)),
+          for (var i = 0; i < 4; i++)
+            mine(
+              110 + i,
+              'q$i',
+              'food',
+              paise: 5000,
+              at: daysAgo(5),
+              source: CategorySource.userRule,
+            ),
+        ];
+        final qs = build([
+          ...history,
+          e(1, payee: 'Zebra', paise: 2000000),
+          e(2, payee: 'Yak', paise: 5000),
+        ]);
+        final big = qs.firstWhere((q) => q.key == 'zebra');
+        final small = qs.firstWhere((q) => q.key == 'yak');
+        expect(big.likely.first, 'rent');
+        expect(small.likely.first, 'food');
+        expect(big.likely, isNot(small.likely));
+      });
+
+      test('time of day changes the chips', () {
+        final history = [
+          for (var i = 0; i < 3; i++)
+            mine(100 + i, 'm$i', 'transport', at: daysAgo(4, 2)),
+          for (var i = 0; i < 3; i++)
+            mine(110 + i, 'n$i', 'entertainment', at: daysAgo(4, 14)),
+        ];
+        final qs = build([
+          ...history,
+          e(1, payee: 'Zebra', at: daysAgo(1, 2)),
+          e(2, payee: 'Yak', at: daysAgo(1, 14)),
+        ]);
+        expect(
+          qs.firstWhere((q) => q.key == 'zebra').likely.first,
+          'transport',
+        );
+        expect(
+          qs.firstWhere((q) => q.key == 'yak').likely.first,
+          'entertainment',
+        );
+      });
+
+      test('weekend choices count for a weekend payment', () {
+        // Sat 5 Dec food, Mon 7 Dec groceries; the question is Sun 6 Dec.
+        final history = [
+          mine(100, 'Zebra', 'food', at: daysAgo(5)),
+          mine(101, 'Zebra', 'groceries', at: daysAgo(3)),
+        ];
+        final sunday = build([
+          ...history,
+          e(1, payee: 'Zebra', at: daysAgo(4)),
+        ]);
+        expect(sunday.single.likely.take(2), ['food', 'groceries']);
+        final tuesday = build([
+          ...history,
+          e(1, payee: 'Zebra', at: daysAgo(2)),
+        ]);
+        expect(tuesday.single.likely.take(2), ['groceries', 'food']);
+      });
+
+      test('a recent choice for a similar payee beats global popularity', () {
+        final popular = [
+          for (var i = 0; i < 8; i++)
+            mine(100 + i, 'g$i', 'groceries', source: CategorySource.merchant),
+        ];
+        final q = build([
+          ...popular,
+          mine(1, 'Bharat', 'fuel', at: daysAgo(2)),
+          e(2, payee: 'Bharat'),
+        ]).single;
+        expect(q.likely.first, 'fuel');
+        expect(q.likely, contains('groceries'));
+      });
+
+      test('a choice made by an automatic class is not a user choice', () {
+        final q = build([
+          mine(1, 'Bharat', 'fuel', source: CategorySource.keyword),
+          mine(3, 'Zebra', 'health'),
+          e(2, payee: 'Bharat'),
+        ]).single;
+        // Own choice in the same band (health) outranks the automatic fuel.
+        expect(q.likely.take(2), ['health', 'fuel']);
+      });
+
+      test('newer choices outweigh older ones', () {
+        final q = build([
+          mine(1, 'Zebra', 'health', at: daysAgo(100)),
+          mine(2, 'Zebra', 'health', at: daysAgo(101)),
+          mine(3, 'Zebra', 'fuel', at: daysAgo(2)),
+          e(4, payee: 'Zebra'),
+        ]).single;
+        expect(q.likely.take(2), ['fuel', 'health']);
+      });
+
+      test('the guess stays first', () {
+        final q = build([
+          mine(1, 'Sharma', 'rent'),
+          e(2, payee: 'Sharma Kirana'),
+        ]).single;
+        expect(q.likely.take(2), ['groceries', 'rent']);
+      });
+
+      test('a custom category the user uses ranks in', () {
+        final q = build(
+          [
+            mine(1, 'Zebra', 'custom:abc'),
+            mine(2, 'Zebra', 'custom:gone'),
+            e(3, payee: 'Zebra'),
+          ],
+          keys: {...categoryKeys, 'custom:abc'},
+        ).single;
+        expect(q.likely.first, 'custom:abc');
+        expect(q.likely, isNot(contains('custom:gone')));
+      });
+
+      test('an UPI handle word counts as a similar payee', () {
+        final q = build([
+          e(
+            1,
+            upi: 'bharatfuel99@ybl',
+            source: CategorySource.userRule,
+            category: 'fuel',
+          ),
+          e(2, upi: 'bharatfuel@okaxis', paise: 500000),
+        ]).single;
+        expect(q.likely.first, 'fuel');
+      });
+
+      bool rentBeforeFood(List<String> likely) =>
+          likely.indexOf('rent') < likely.indexOf('food');
+
+      List<LedgerEntry> rentHistory() => [
+        for (var i = 0; i < 3; i++)
+          e(
+            200 + i,
+            payee: 'Landlord $i',
+            source: CategorySource.userTxn,
+            category: 'rent',
+            paise: 2000000,
+          ),
+      ];
+
+      test('two different paytmqr merchants share no payee signal', () {
+        final q = build([
+          ...rentHistory(),
+          e(
+            1,
+            payee: 'Chai Stall',
+            upi: 'paytmqr1abc@paytm',
+            source: CategorySource.userTxn,
+            category: 'food',
+          ),
+          e(2, payee: 'Hardware Hub', upi: 'paytmqr9xyz@paytm', paise: 500000),
+        ]).single;
+        expect(rentBeforeFood(q.likely), isTrue);
+      });
+
+      test('generic words and common surnames are not payee signals', () {
+        final q = build([
+          ...rentHistory(),
+          mine(1, 'Kumar General Store', 'food'),
+          e(2, payee: 'Kumar Hardware Store', paise: 500000),
+        ]).single;
+        expect(rentBeforeFood(q.likely), isTrue);
+      });
+
+      test('a rare distinctive shared word still is a payee signal', () {
+        final q = build([
+          ...rentHistory(),
+          mine(1, 'Zyxwv Cafe', 'food'),
+          e(2, payee: 'Zyxwv Qwerty', paise: 500000),
+        ]).single;
+        expect(rentBeforeFood(q.likely), isFalse);
+      });
+
+      test('a word seen across many payees stops being a signal', () {
+        final q = build([
+          ...rentHistory(),
+          mine(1, 'Zyxwv Cafe', 'food'),
+          for (var i = 0; i < 6; i++) e(10 + i, payee: 'Zyxwv Shop$i'),
+          e(2, payee: 'Zyxwv Qwerty', paise: 500000),
+        ]);
+        expect(
+          rentBeforeFood(q.firstWhere((x) => x.shown.id == 2).likely),
+          isTrue,
+        );
+      });
+
+      test('a word filed under many categories stops being a signal', () {
+        final q = build([
+          ...rentHistory(),
+          mine(1, 'Zyxwv Cafe', 'food'),
+          mine(3, 'Zyxwv Gas', 'fuel'),
+          mine(4, 'Zyxwv Gym', 'health'),
+          mine(5, 'Zyxwv Tour', 'travel'),
+          e(2, payee: 'Zyxwv Qwerty', paise: 500000),
+        ]).single;
+        expect(rentBeforeFood(q.likely), isTrue);
+      });
+
+      test('always four distinct valid chips, also with no history', () {
+        final empty = build([e(1, payee: 'Zebra'), e(2, payee: 'Asha Rao')]);
+        for (final q in empty) {
+          expect(q.likely, hasLength(4));
+          expect(q.likely.toSet(), hasLength(4));
+          expect(q.likely.every(categoryKeys.contains), isTrue);
+        }
+        final one = build([mine(1, 'Zebra', 'fuel'), e(2, payee: 'Zebra')]);
+        expect(one.single.likely, ['fuel', 'food', 'groceries', 'shopping']);
+      });
+
+      test('ties break on the category key, whatever the input order', () {
+        final rows = [
+          mine(1, 'Zebra', 'health'),
+          mine(2, 'Zebra', 'fuel'),
+          e(3, payee: 'Zebra'),
+        ];
+        final a = build(rows).single.likely;
+        final b = build(rows.reversed.toList()).single.likely;
+        expect(a.take(2), ['fuel', 'health']);
+        expect(b, a);
+      });
+
+      test('a thin pattern bucket and a future-dated choice stay sane', () {
+        final q = build([
+          mine(1, 'p', 'fuel', paise: 1, at: daysAgo(-3)),
+          e(2, payee: 'Zebra', paise: 1),
+        ]).single;
+        expect(q.likely.first, 'fuel');
+        expect(q.likely.toSet(), hasLength(4));
+      });
+    });
+
     test('order: recent band, then biggest total, then snoozed', () {
       final qs = build(
         [

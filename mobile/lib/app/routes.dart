@@ -16,6 +16,8 @@ abstract final class Routes {
 
   /// The Just paid questions, full size.
   static const justPaid = '/just-paid';
+  static String justPaidOf(String questionKey) =>
+      Uri(path: justPaid, queryParameters: {'q': questionKey}).toString();
 
   /// Today's payments, full size; `extra` is the payment id to start at.
   static const today = '/today';

@@ -4536,6 +4536,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get categoryYours => 'Your categories';
+
+  @override
   String get categoryNew => 'New category';
 
   @override
@@ -4771,6 +4774,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get justPaidActionLater => 'Later, move to the back of the stack';
+
+  @override
+  String get justPaidOpenHint => 'Opens in Full view';
 
   @override
   String get justPaidActionChange => 'Change the category';

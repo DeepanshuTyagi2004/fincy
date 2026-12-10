@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_motion.dart';
@@ -13,6 +14,11 @@ Future<T?> showFincyBottomSheet<T>(
   String? title,
 }) {
   final reduced = MediaQuery.disableAnimationsOf(context);
+  // The sheet lives on the root navigator, above a provider scope nested
+  // around the page that opened it: it gets that same scope.
+  final scope = context
+      .findAncestorWidgetOfExactType<UncontrolledProviderScope>()
+      ?.container;
   return showModalBottomSheet<T>(
     context: context,
     // Above the shell and its floating nav bar, whichever tab opened it.
@@ -30,10 +36,23 @@ Future<T?> showFincyBottomSheet<T>(
             reverseDuration: FincyDurations.sheetClose,
             reverseCurve: FincyCurves.accelerate,
           ),
-    builder: (context) =>
-        FincyBottomSheet(title: title, child: builder(context)),
+    builder: (context) {
+      final sheet = FincyBottomSheet(title: title, child: builder(context));
+      return scope == null
+          ? sheet
+          : UncontrolledProviderScope(container: scope, child: sheet);
+    },
   );
 }
+
+/// Completes once the close animation of a sheet that has just been popped is
+/// over (at once when [reduced], the reduced-motion flag read before the sheet
+/// opened). A sheet's own future completes when it is popped, while it still
+/// slides down: anything that starts motion behind it (a card flying off)
+/// waits for this first.
+Future<void> sheetClosed({required bool reduced}) => reduced
+    ? Future<void>.value()
+    : Future<void>.delayed(FincyDurations.sheetClose);
 
 /// The sheet surface: rounded top, drag handle, optional title, scrollable
 /// content that stays clear of the keyboard and the home indicator.

@@ -187,9 +187,12 @@ class AnswerPills extends StatelessWidget {
         ],
       );
     }
+    // One row where there is room (beside the guess, the card gives the pills
+    // their natural width); a narrower spot wraps them instead of overflowing.
     return Wrap(
       alignment: WrapAlignment.end,
       spacing: SortingTokens.pillGap,
+      runSpacing: SortingTokens.pillGap,
       children: [change, ?yes, ?split],
     );
   }

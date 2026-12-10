@@ -24,6 +24,7 @@ export 'src/engine.dart'
         SourceSmsRef,
         manualBank;
 export 'src/classify/category_questions.dart' show CategoryQuestion;
+export 'src/classify/category_rank.dart' show rankCategoriesByUse;
 export 'src/classify/classifier.dart' show CategorySource, GroupRole;
 export 'src/classify/guess.dart' show GuessReason;
 export 'src/classify/today_payments.dart' show HandledHow, TodayPayment;

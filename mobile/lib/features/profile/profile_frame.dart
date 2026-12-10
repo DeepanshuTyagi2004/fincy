@@ -123,16 +123,18 @@ class ProfileFrame extends StatelessWidget {
                 ),
           ),
           if (bottom != null)
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s8,
-                Space.screen,
-                keyboard
-                    ? Space.s16
-                    : MediaQuery.paddingOf(context).bottom + Space.s16,
+            FincyBottomBar(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  Space.screen,
+                  Space.s8,
+                  Space.screen,
+                  keyboard
+                      ? Space.s16
+                      : MediaQuery.paddingOf(context).bottom + Space.s16,
+                ),
+                child: bottom,
               ),
-              child: bottom,
             ),
         ],
       ),

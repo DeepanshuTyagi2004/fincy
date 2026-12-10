@@ -1,9 +1,11 @@
 import 'package:fincy/app/categories.dart';
+import 'package:fincy/app/category_order.dart';
 import 'package:fincy/app/theme/fincy_theme.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/sorting/question_card.dart';
+import 'package:fincy/features/sorting/question_parts.dart';
 import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -32,6 +34,7 @@ Future<_Log> _mount(
   bool flipped = false,
   bool always = true,
   double textScale = 1,
+  bool reducedMotion = false,
   Size size = const Size(390, 844),
   bool dark = true,
   DateTime? now,
@@ -46,6 +49,8 @@ Future<_Log> _mount(
     ProviderScope(
       overrides: [
         nowProvider.overrideWithValue(now ?? DateTime.utc(2026, 12, 8, 17)),
+        // Default order: the ranking's engine stream is not what these test.
+        categoryRankProvider.overrideWith((ref) => Stream.value(const [])),
         ...overrides,
       ],
       child: MaterialApp(
@@ -60,9 +65,10 @@ Future<_Log> _mount(
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, app) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            disableAnimations: reducedMotion,
+          ),
           child: app!,
         ),
         home: Scaffold(
@@ -100,6 +106,85 @@ Finder _t(String s) => find.text(s);
 void main() {
   setUp(CustomCategories.clear);
   tearDown(CustomCategories.clear);
+
+  group('front one row', () {
+    for (final w in [384.0, 360.0]) {
+      for (final payee in [true, false]) {
+        testWidgets('guess and both pills share a row at $w dp, payee $payee', (
+          t,
+        ) async {
+          await _mount(
+            t,
+            payee
+                ? question()
+                : question(rulePattern: null, counterparty: null),
+            size: Size(w, 800),
+          );
+          expect(t.takeException(), isNull);
+          final guess = t.getRect(find.byType(GuessBlock));
+          final change = t.getRect(find.byKey(const ValueKey('pill-change')));
+          final yes = t.getRect(find.byKey(const ValueKey('pill-yes')));
+          expect(change.center.dy, closeTo(guess.center.dy, 1));
+          expect(yes.center.dy, closeTo(guess.center.dy, 1));
+          expect(change.left, greaterThanOrEqualTo(guess.right));
+          expect(yes.left, greaterThanOrEqualTo(change.right));
+        });
+      }
+    }
+
+    testWidgets('a long guess wraps in its column, no overflow', (t) async {
+      await _mount(
+        t,
+        question(guess: 'personal_transfer'),
+        size: const Size(360, 800),
+      );
+      expect(t.takeException(), isNull);
+      expect(
+        t.getRect(find.byKey(const ValueKey('pill-yes'))).center.dy,
+        closeTo(t.getRect(find.byType(GuessBlock)).center.dy, 1),
+      );
+    });
+
+    for (final c in <(double, double)>[(320, 1.4), (320, 1.0), (384, 1.3)]) {
+      testWidgets('${c.$1} dp at ${c.$2}x text stacks: the guess keeps room', (
+        t,
+      ) async {
+        await _mount(t, question(), size: Size(c.$1, 800), textScale: c.$2);
+        expect(t.takeException(), isNull);
+        final guess = t.getRect(find.byType(GuessBlock));
+        final yes = t.getRect(find.byKey(const ValueKey('pill-yes')));
+        expect(yes.top, greaterThanOrEqualTo(guess.bottom));
+        expect(yes.right, greaterThan(guess.right - 40));
+      });
+    }
+
+    testWidgets('384 dp at normal text keeps the one row', (t) async {
+      await _mount(t, question(), size: const Size(384, 800));
+      final guess = t.getRect(find.byType(GuessBlock));
+      final yes = t.getRect(find.byKey(const ValueKey('pill-yes')));
+      expect(yes.center.dy, closeTo(guess.center.dy, 1));
+      expect(guess.width, greaterThanOrEqualTo(96));
+    });
+
+    testWidgets('big text stacks: guess above, pills below on the right', (
+      t,
+    ) async {
+      await _mount(t, question(), size: const Size(320, 800), textScale: 2);
+      expect(t.takeException(), isNull);
+      final guess = t.getRect(find.byType(GuessBlock));
+      final yes = t.getRect(find.byKey(const ValueKey('pill-yes')));
+      expect(yes.top, greaterThanOrEqualTo(guess.bottom));
+      expect(yes.right, greaterThan(guess.right - 40));
+    });
+
+    testWidgets('320 dp at 200% text: both faces fit', (t) async {
+      await _mount(t, question(), size: const Size(320, 800), textScale: 2);
+      expect(t.takeException(), isNull);
+      await t.tap(_t('Change'));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    });
+  });
 
   group('front', () {
     testWidgets('shows the payment, the guess and the pills', (t) async {
@@ -168,7 +253,13 @@ void main() {
       final handle = t.ensureSemantics();
       final log = await _mount(t, question());
       final node = t.getSemantics(find.byType(QuestionCard));
-      final action = node.getSemanticsData().customSemanticsActionIds!.single;
+      // The tap hint rides on a label-less override action: skip it.
+      final action = node
+          .getSemanticsData()
+          .customSemanticsActionIds!
+          .singleWhere(
+            (i) => CustomSemanticsAction.getAction(i)!.label != null,
+          );
       // ignore: invalid_use_of_protected_member
       SemanticsBinding.instance.performSemanticsAction(
         SemanticsActionEvent(
@@ -296,6 +387,66 @@ void main() {
       await t.pumpAndSettle();
       expect(log.answers, [('shopping', true)]);
       expect(log.scopes, [true]);
+    });
+
+    testWidgets('the More pick answers only after the sheet has closed', (
+      t,
+    ) async {
+      final log = await _mount(t, question(), flipped: true);
+      await t.tap(find.byKey(const ValueKey('back-more')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('cat-shopping')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(log.answers, isEmpty);
+      await t.pumpAndSettle();
+      expect(log.answers, [('shopping', true)]);
+    });
+
+    testWidgets('reduced motion: the More pick answers at once', (t) async {
+      final log = await _mount(
+        t,
+        question(),
+        flipped: true,
+        reducedMotion: true,
+      );
+      await t.tap(find.byKey(const ValueKey('back-more')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('cat-shopping')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 1));
+      expect(log.answers, [('shopping', true)]);
+    });
+
+    shellTest('a made category answers only after its sheet has closed', (
+      t,
+    ) async {
+      final engine = await openEngine(t, messages: sampleMessages);
+      final log = await _mount(
+        t,
+        question(),
+        flipped: true,
+        overrides: [engineProvider.overrideWithValue(engine)],
+      );
+      await t.tap(find.byKey(const ValueKey('back-new')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const ValueKey('category-name')), 'Gym');
+      final save = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Save'),
+      );
+      await t.ensureVisible(save);
+      await t.pump();
+      await t.tap(save);
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(log.answers, isEmpty);
+      await settleReal(t);
+      expect(log.answers.single.$1, startsWith('custom:'));
     });
 
     testWidgets('More dismissed answers nothing', (t) async {

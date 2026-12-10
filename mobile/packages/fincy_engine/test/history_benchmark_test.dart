@@ -4,6 +4,9 @@ library;
 import 'package:drift/drift.dart' show TableUpdateQuery, Value;
 import 'package:drift/native.dart';
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy_engine/src/classify/category_questions.dart'
+    show buildCategoryQuestions;
+import 'package:fincy_engine/src/classify/merchants.dart' show categoryKeys;
 import 'package:test/test.dart';
 
 import 'package:fincy_engine/src/store/database.dart'
@@ -252,4 +255,38 @@ void main() {
       expect(watch.elapsedMilliseconds, lessThan(limitMs));
     }, timeout: const Timeout(Duration(minutes: 5)));
   }
+
+  test('building 3,000 questions over 10,000 rows takes under 0.5 s', () {
+    final now = DateTime.utc(2026, 12, 10, 6);
+    final entries = [
+      for (var i = 0; i < 10000; i++)
+        LedgerEntry(
+          id: i,
+          amount: Paise(1000 + (i % 400) * 100),
+          direction: Direction.debit,
+          ledgerClass: LedgerClass.spend,
+          occurredAt: now.subtract(Duration(hours: i % 2000)),
+          bank: 'HDFC',
+          method: PaymentMethod.upi,
+          counterparty: 'Shop ${String.fromCharCode(97 + i % 26)}${i % 3000}',
+          category: i % 3 == 0 ? 'food' : 'groceries',
+          categorySource: i % 10 < 7
+              ? CategorySource.userTxn
+              : CategorySource.none,
+        ),
+    ];
+    final watch = Stopwatch()..start();
+    final questions = buildCategoryQuestions(
+      entries: entries,
+      snoozes: const {},
+      payeeKeys: {for (final e in entries) e.id: 'shop ${e.id % 3000}'},
+      categoryKeys: categoryKeys,
+      now: now,
+    );
+    watch.stop();
+    // ignore: avoid_print
+    print('${questions.length} questions took ${watch.elapsedMilliseconds} ms');
+    expect(questions, isNotEmpty);
+    expect(watch.elapsedMilliseconds, lessThan(500));
+  });
 }

@@ -1,3 +1,7 @@
+import 'package:flutter/animation.dart';
+
+import 'fincy_motion.dart';
+
 /// The swipe card stack (#127, #129): when a drag counts as a swipe, how the
 /// cards tilt and stack, and the previews and edge glow the drag reveals. Left stays calm (neutral `text2`), right is the
 /// silver linked colour with an accent glow.
@@ -21,6 +25,12 @@ abstract final class SwipeTokens {
 
   /// How far off the side a flown card goes, as a share of the card width.
   static const double flyShare = 1.4;
+
+  /// A flight that starts from rest (a button, the controller, a short fling)
+  /// begins gently and takes longer, so the card is seen leaving. A fast-out
+  /// curve from rest would put it off screen in three frames.
+  static const Duration restFlight = FincyDurations.l;
+  static const Curve restFlightCurve = FincyCurves.standard;
 
   /// Side previews in the space the card uncovers (#129): width as a share of
   /// the deck, ring size and border, icon size.

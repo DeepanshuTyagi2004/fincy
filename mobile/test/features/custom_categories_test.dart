@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fincy/app/categories.dart';
+import 'package:fincy/app/theme/category_tokens.dart';
 import 'package:fincy/features/categories/category_editor.dart';
 import 'package:fincy/l10n/gen/app_localizations_en.dart';
 import 'package:fincy/widgets/fincy_button.dart';
@@ -270,6 +271,53 @@ void main() {
         findsOneWidget,
       );
     });
+
+    for (final width in [320.0, 360.0, 384.0, 430.0]) {
+      shellTest('choice grids fill the sheet width at ${width.toInt()} dp', (
+        tester,
+      ) async {
+        final engine = await openEngine(tester);
+        await _openSettings(
+          tester,
+          engine,
+          size: Size(width, 844),
+          textScale: 2,
+        );
+        await tapText(tester, 'New category');
+        expect(tester.takeException(), isNull);
+        final field = tester.getRect(
+          find.byKey(const ValueKey('category-name')),
+        );
+        const gap = 8.0;
+        Rect rect(String key) =>
+            tester.getRect(find.byKey(ValueKey(key), skipOffstage: false));
+        final iconRow = [
+          for (var i = 0; i < kCategoryIcons.length; i++)
+            rect('cat-icon-${kCategoryIcons.keys.elementAt(i)}'),
+        ];
+        final colours = [
+          for (var i = 0; i < CategoryPalette.length; i++)
+            rect('cat-colour-$i'),
+        ];
+        final firstIcons = iconRow.where((r) => r.top == iconRow.first.top);
+        final firstColours = colours.where((r) => r.top == colours.first.top);
+        expect(firstIcons.length, firstColours.length);
+        for (final row in [firstIcons, firstColours]) {
+          expect(row.first.left, closeTo(field.left, 0.5));
+          expect(field.right - row.last.right, lessThanOrEqualTo(gap));
+        }
+        for (var i = 0; i < firstColours.length; i++) {
+          expect(
+            firstColours.elementAt(i).left,
+            closeTo(firstIcons.elementAt(i).left, 0.5),
+          );
+        }
+        for (final r in [...iconRow, ...colours]) {
+          expect(r.width, greaterThanOrEqualTo(48));
+          expect(r.height, greaterThanOrEqualTo(48));
+        }
+      });
+    }
 
     shellTest('delete sheet fits 320 dp at 200% text in the light theme', (
       tester,

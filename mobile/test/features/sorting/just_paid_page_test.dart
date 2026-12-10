@@ -1,6 +1,12 @@
 import 'dart:async';
 
+import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/home/home_page.dart';
+import 'package:fincy/app/theme/home_tokens.dart';
+import 'package:fincy/features/shell/fincy_snack.dart';
+import 'package:fincy/features/sorting/just_paid_page.dart';
+import 'package:fincy/features/sorting/question_parts.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/features/sorting/full_question_card.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
@@ -42,11 +48,13 @@ Future<FincyEngine> _open(
   Size size = const Size(390, 844),
   String location = '/just-paid',
   bool settle = true,
+  bool reducedMotion = false,
 }) async {
   final engine = await openEngine(tester);
   await pumpApp(
     tester,
     engine,
+    reducedMotion: reducedMotion,
     initialLocation: location,
     settle: settle,
     textScale: textScale,
@@ -197,6 +205,136 @@ void main() {
       findsOneWidget,
     );
     expect(_text('1 left'), findsOneWidget);
+  });
+
+  /// How far the top card has moved right of where it rests.
+  double topDx(WidgetTester t) =>
+      t.getCenter(find.byKey(const ValueKey('card-payee1'))).dx - 195;
+
+  double previewOpacity(WidgetTester t) => t
+      .widget<Opacity>(find.byKey(const ValueKey('swipeDeckPreviewRight')))
+      .opacity;
+
+  /// The card stays in view for 4 frames (a button answer must be seen), the
+  /// preview ramps with it, then the card leaves to the right.
+  Future<void> flyingRight(WidgetTester t) async {
+    final width = t.getSize(find.byKey(const ValueKey('card-payee1'))).width;
+    expect(previewOpacity(t), lessThan(1));
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      expect(topDx(t), lessThan(width / 2));
+    }
+    expect(previewOpacity(t), greaterThan(0));
+    var left = false;
+    for (var i = 0; i < 60 && !left; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      left = topDx(t) > width / 2;
+    }
+    expect(left, isTrue);
+    await settleReal(t);
+  }
+
+  /// Reduced motion: no travel, the card fades where it is, preview shown.
+  Future<void> fadingOut(WidgetTester t) async {
+    await t.pump(const Duration(milliseconds: 20));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(topDx(t), 0);
+    expect(previewOpacity(t), 1);
+    expect(find.byKey(const ValueKey('card-payee1')), findsOneWidget);
+    await settleReal(t);
+  }
+
+  for (final reduced in [false, true]) {
+    final tag = reduced ? 'reduced motion' : 'motion';
+    final check = reduced ? fadingOut : flyingRight;
+
+    shellTest('Yes flies the card off ($tag)', (tester) async {
+      await _open(tester, _feed([_q(1), _q(2)]), reducedMotion: reduced);
+      await tester.tap(find.byKey(const ValueKey('pill-yes')));
+      await check(tester);
+      expect(find.byKey(const ValueKey('card-payee1')), findsNothing);
+      expect(_text('1 left'), findsOneWidget);
+    });
+
+    shellTest('a category row on the back flies the card off ($tag)', (
+      tester,
+    ) async {
+      await _open(tester, _feed([_q(1), _q(2)]), reducedMotion: reduced);
+      await tester.tap(find.byKey(const ValueKey('pill-change')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('cat-groceries')));
+      await check(tester);
+      expect(find.byKey(const ValueKey('card-payee1')), findsNothing);
+      expect(_text('1 left'), findsOneWidget);
+    });
+  }
+
+  for (final reduced in [false, true]) {
+    final tag = reduced ? 'reduced motion' : 'motion';
+
+    shellTest('a second row tapped mid-flight is ignored ($tag)', (
+      tester,
+    ) async {
+      final engine = await _open(
+        tester,
+        _feed([_q(1), _q(2)]),
+        reducedMotion: reduced,
+      );
+      await tester.tap(find.byKey(const ValueKey('pill-change')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('cat-groceries')));
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.tap(
+        find.byKey(const ValueKey('cat-transport')),
+        warnIfMissed: false,
+      );
+      await settleReal(tester);
+      final rules = (await tester.runAsync(engine.rules))!;
+      expect(rules.map((r) => r.category), ['groceries']);
+      expect(_text('1 left'), findsOneWidget);
+    });
+
+    shellTest('Yes tapped twice answers once ($tag)', (tester) async {
+      final engine = await _open(
+        tester,
+        _feed([_q(1), _q(2)]),
+        reducedMotion: reduced,
+      );
+      await tester.tap(find.byKey(const ValueKey('pill-yes')));
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.tap(
+        find.byKey(const ValueKey('pill-yes')),
+        warnIfMissed: false,
+      );
+      await settleReal(tester);
+      expect((await tester.runAsync(engine.rules))!, hasLength(1));
+      expect(_text('1 left'), findsOneWidget);
+    });
+  }
+
+  group('the deck eases when a snack comes and goes', () {
+    for (final reduced in [false, true]) {
+      shellTest(reduced ? 'reduced motion: at once' : 'in motion: eased', (
+        tester,
+      ) async {
+        await _open(tester, _feed([_q(1)]), reducedMotion: reduced);
+        addTearDown(() => fincySnackClearance.value = 0);
+        final deck = find.byKey(const ValueKey('just-paid-deck'));
+        final before = tester.getRect(deck).bottom;
+        fincySnackClearance.value = 100;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+        final mid = tester.getRect(deck).bottom;
+        if (reduced) {
+          expect(mid, before - 100);
+        } else {
+          expect(mid, lessThan(before));
+          expect(mid, greaterThan(before - 100));
+        }
+        await tester.pumpAndSettle();
+        expect(tester.getRect(deck).bottom, before - 100);
+      });
+    }
   });
 
   shellTest('flip to the full back and answer from the list', (tester) async {
@@ -415,7 +553,15 @@ void main() {
     );
     await tester.ensureVisible(save);
     await tester.pump();
-    await _after(tester, () => tester.tap(save));
+    await tester.tap(save);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // The card flies off only once the editor sheet has closed.
+    expect(topDx(tester), 0);
+    expect(find.byType(BottomSheet), findsOneWidget);
     await settleReal(tester);
     expect(
       _text('Payee1 is gym. Every Payee1 payment from now on.'),
@@ -473,6 +619,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(HomePage), findsOneWidget);
     expect(_text('All caught up'), findsNothing);
+  });
+
+  group('opened on a question (q)', () {
+    String loc(CategoryQuestion q) => Routes.justPaidOf(q.key);
+    String topKey(WidgetTester t) =>
+        t.widget<FullQuestionCard>(find.byType(FullQuestionCard)).question.key;
+
+    shellTest('that card is first, all are counted', (tester) async {
+      await _open(tester, _feed([_q(1), _q(2), _q(3)]), location: loc(_q(2)));
+      expect(topKey(tester), 'payee2');
+      expect(_text('3 left'), findsOneWidget);
+      expect(_labelled('0 of 3 sorted'), findsOneWidget);
+    });
+
+    shellTest('after it is answered the next card in order shows', (
+      tester,
+    ) async {
+      await _open(tester, _feed([_q(1), _q(2)]), location: loc(_q(2)));
+      await _after(
+        tester,
+        () => tester.tap(find.byKey(const ValueKey('pill-yes'))),
+      );
+      expect(find.byType(HomePage), findsNothing);
+      expect(topKey(tester), 'payee1');
+      expect(_text('1 left'), findsOneWidget);
+    });
+
+    shellTest('a key that is not in the list opens the normal deck', (
+      tester,
+    ) async {
+      await _open(tester, _feed([_q(1), _q(2)]), location: loc(_q(9)));
+      expect(topKey(tester), 'payee1');
+      expect(_text('2 left'), findsOneWidget);
+    });
   });
 
   shellTest('no questions at open shows All caught up', (tester) async {
@@ -705,4 +885,49 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('an Undo snack in Full view leaves the pills uncovered', () {
+    for (final c in <(String, Size, double)>[
+      ('390x844', const Size(390, 844), 1.0),
+      ('360x780', const Size(360, 780), 1.0),
+      ('360x780 at large text', const Size(360, 780), 2.0),
+    ]) {
+      shellTest(c.$1, (tester) async {
+        await _open(tester, _feed([_q(1), _q(2)]), size: c.$2, textScale: c.$3);
+        final pills = find.byType(AnswerPills);
+        final before = tester.getRect(pills);
+        showFincySnack(
+          ScaffoldMessenger.of(tester.element(find.byType(JustPaidPage))),
+          'Marked Payee1 as Food. This is the longer Undo line',
+          actionLabel: 'Undo',
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        final snack = tester.getRect(
+          find.descendant(
+            of: find.byType(SnackBar),
+            matching: find.byType(FincyCard),
+          ),
+        );
+        final after = tester.getRect(pills);
+        // The deck (it clips the card) ends above the snack. At large text
+        // the pills scroll with the card, so the deck is the bound.
+        final deck = tester.getRect(
+          find.byKey(const ValueKey('just-paid-deck')),
+        );
+        expect(deck.bottom, lessThanOrEqualTo(snack.top));
+        if (c.$3 == 1.0) {
+          expect(after.bottom, lessThanOrEqualTo(snack.top));
+          expect(after.bottom, lessThanOrEqualTo(before.bottom));
+        }
+        // It sits the token gap above the home indicator (34 dp).
+        expect(snack.bottom, c.$2.height - 34 - ShellTokens.snackGap);
+        // The pills come back when the snack goes.
+        await tester.pump(ShellTokens.snackActionDuration);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(pills), before);
+      });
+    }
+  });
 }

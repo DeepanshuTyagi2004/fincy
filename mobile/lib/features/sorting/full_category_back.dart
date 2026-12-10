@@ -13,7 +13,8 @@ import '../transaction/entry_display.dart';
 /// The back of the Full view card: the whole category picker inside the card.
 /// A back button and title, a search field, "Always for {payee}" / "Just this
 /// payment" with its note (no payee, no choice), every category as a row with
-/// a radio (Fincy's guess marked), "Create “…”" for a search with no exact
+/// a radio (Fincy's guess marked, in the order of the user's own use, their
+/// own categories in a pill row under the search), "Create “…”" for a search with no exact
 /// match, and "New category" last. A pick calls [onPick].
 class FullCategoryBack extends StatefulWidget {
   const FullCategoryBack({
@@ -96,6 +97,11 @@ class _FullCategoryBackState extends State<FullCategoryBack> {
               onChanged: (value) => setState(() => _query = value),
             ),
             const SizedBox(height: Space.s12),
+            CustomCategoryPills(
+              current: q.guess,
+              query: _query,
+              onPick: widget.onPick,
+            ),
             if (canRemember) ...[
               FincySegmented(
                 keyPrefix: 'full-scope',

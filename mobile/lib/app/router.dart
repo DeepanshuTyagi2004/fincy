@@ -270,7 +270,11 @@ GoRouter createRouter({
       builder: (_, state) =>
           GroupInvitePage(groupId: state.pathParameters['id']!),
     ),
-    GoRoute(path: Routes.justPaid, builder: (_, _) => const JustPaidPage()),
+    GoRoute(
+      path: Routes.justPaid,
+      builder: (_, state) =>
+          JustPaidPage(questionKey: state.uri.queryParameters['q']),
+    ),
     GoRoute(
       path: Routes.today,
       builder: (_, state) =>

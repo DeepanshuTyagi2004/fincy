@@ -35,6 +35,7 @@ class QuestionCard extends ConsumerWidget {
     required this.onAnswer,
     this.onSplit,
     this.onMeasured,
+    this.onOpen,
     this.sortedCategory,
     this.sortedByYou = false,
   });
@@ -58,6 +59,9 @@ class QuestionCard extends ConsumerWidget {
   /// the parent can size the card to it.
   final void Function(bool back, double height)? onMeasured;
 
+  /// A tap on the front (not the pills) opens this question in Full view.
+  final VoidCallback? onOpen;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -72,6 +76,19 @@ class QuestionCard extends ConsumerWidget {
         ? l10n.justPaidSubLineMany(e.bank, method, when, q.count)
         : l10n.justPaidSubLine(e.bank, method, when);
     final guess = sortedCategory ?? q.guess;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final pills = AnswerPills(
+      hasGuess: guess != null,
+      sorted: sortedCategory != null,
+      onChange: () => onFlip(true),
+      onYes: () => onAnswer(guess!, always && q.rulePattern != null),
+      onSplit: onSplit,
+    );
+    final guessBlock = GuessBlock(
+      question: q,
+      sortedCategory: sortedCategory,
+      sortedByYou: sortedByYou,
+    );
     final front = SingleChildScrollView(
       padding: FincyCard.inset,
       child: MeasureHeight(
@@ -121,25 +138,39 @@ class QuestionCard extends ConsumerWidget {
             const SizedBox(height: Space.s12),
             Divider(height: 1, thickness: 1, color: colors.line),
             const SizedBox(height: Space.s12),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              runSpacing: Space.s8,
-              children: [
-                GuessBlock(
-                  question: q,
-                  sortedCategory: sortedCategory,
-                  sortedByYou: sortedByYou,
-                ),
-                AnswerPills(
-                  hasGuess: guess != null,
-                  sorted: sortedCategory != null,
-                  onChange: () => onFlip(true),
-                  onYes: () =>
-                      onAnswer(guess!, always && q.rulePattern != null),
-                  onSplit: onSplit,
-                ),
-              ],
+            // One row while the guess keeps room beside the pills; else the
+            // pills drop under it (large text, or a narrow card).
+            LayoutBuilder(
+              builder: (context, box) {
+                // The pill tokens measure two pills; Split adds a third.
+                final pillsWidth =
+                    (SortingTokens.pillsFixed +
+                        SortingTokens.pillsPerScale * scale) *
+                    (onSplit == null ? 1 : SortingTokens.threePillShare);
+                final stacked =
+                    scale >= SortingTokens.bigText ||
+                    box.maxWidth - pillsWidth - Space.s8 <
+                        SortingTokens.guessMinWidth;
+                return stacked
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          guessBlock,
+                          const SizedBox(height: Space.s8),
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: pills,
+                          ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(child: guessBlock),
+                          const SizedBox(width: Space.s8),
+                          pills,
+                        ],
+                      );
+              },
             ),
           ],
         ),
@@ -166,7 +197,15 @@ class QuestionCard extends ConsumerWidget {
       },
       child: FlipCard(
         showBack: flipped,
-        front: SizedBox.expand(child: FincyCard(child: front)),
+        front: SizedBox.expand(
+          child: Semantics(
+            onTapHint: l10n.justPaidOpenHint,
+            child: GestureDetector(
+              onTap: onOpen,
+              child: FincyCard(child: front),
+            ),
+          ),
+        ),
         back: SizedBox.expand(child: FincyCard(child: back)),
       ),
     );

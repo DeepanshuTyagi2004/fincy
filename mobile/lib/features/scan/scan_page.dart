@@ -235,7 +235,10 @@ class _ScannerState extends ConsumerState<_Scanner> {
                 bottom: inset.bottom + Space.s24,
                 left: Space.s16,
                 right: Space.s16,
-                child: Center(child: _GalleryPill(onTap: _pickFromGallery)),
+                // Rises above a snack, so "Couldn't read" never covers it.
+                child: FincyBottomBar(
+                  child: Center(child: _GalleryPill(onTap: _pickFromGallery)),
+                ),
               ),
             ],
           ),

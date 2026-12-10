@@ -127,20 +127,35 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
   double _width = 0;
   int _crossed = 0;
   bool _busy = false;
+
+  /// Reduced motion: the card fades out where it is instead of flying off.
+  bool _fading = false;
   SwipeDirection? _flying;
+
+  /// The flight began near rest: the preview ramps with the card's travel
+  /// instead of showing at full strength at once.
+  bool _fromRest = false;
   String? _hint;
   Timer? _hintTimer;
 
   @override
   void initState() {
     super.initState();
-    _anim = AnimationController(vsync: this)
-      ..addListener(() {
-        setState(
-          () =>
-              _offset = Offset.lerp(_from, _to, _curve.transform(_anim.value))!,
-        );
-      });
+    // `preserve`: under reduced motion a normal controller runs 20 times
+    // faster, which would swallow the fade (and a flight) that answers show.
+    _anim =
+        AnimationController(
+          vsync: this,
+          animationBehavior: AnimationBehavior.preserve,
+        )..addListener(() {
+          setState(
+            () => _offset = Offset.lerp(
+              _from,
+              _to,
+              _curve.transform(_anim.value),
+            )!,
+          );
+        });
     widget.controller?._state = this;
   }
 
@@ -181,7 +196,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
   /// Drag progress toward [dir], 0 to 1; a swipe the controller or a fling
   /// commits counts as full while the card flies off.
   double _progress(SwipeDirection dir) {
-    if (_flying == dir) return 1;
+    if (_flying == dir && !_fromRest) return 1;
     if (_threshold <= 0) return 0;
     final side = dir == SwipeDirection.right ? _offset.dx : -_offset.dx;
     return (side / _threshold).clamp(0.0, 1.0);
@@ -230,6 +245,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
   void _springBack() {
     _crossed = 0;
     _flying = null;
+    _fading = false;
     if (_reduced()) {
       setState(() => _offset = Offset.zero);
       return;
@@ -280,13 +296,23 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     }
     _busy = true;
     _crossed = 0;
+    _fromRest = !_reduced() && _offset.dx.abs() < _threshold;
     setState(() => _flying = dir);
     final sign = dir == SwipeDirection.right ? 1.0 : -1.0;
     final away = _arc(sign * _width * SwipeTokens.flyShare);
     if (_reduced()) {
-      setState(() => _offset = away);
+      // No travel under reduced motion, but the answer is still seen: the
+      // preview shows and the card fades out, so a button answers like a drag.
+      _fading = true;
+      await _animateTo(_offset, Curves.linear, FincyDurations.s);
     } else {
-      await _animateTo(away, FincyCurves.emphasized, FincyDurations.m);
+      await (_fromRest
+          ? _animateTo(
+              away,
+              SwipeTokens.restFlightCurve,
+              SwipeTokens.restFlight,
+            )
+          : _animateTo(away, FincyCurves.emphasized, FincyDurations.m));
     }
     if (!mounted) return;
     try {
@@ -311,6 +337,7 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
       if (widget.items.any((i) => widget.itemKey(i) == key)) _done.add(key);
       _offset = Offset.zero;
       _flying = null;
+      _fading = false;
       _busy = false;
     });
     widget.controller?._changed();
@@ -622,20 +649,25 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
         child: ExcludeSemantics(
           excluding: !isTop,
           child: IgnorePointer(
-            ignoring: !isTop,
+            // The top card takes no touches while it flies: a second tap
+            // would otherwise queue a second answer.
+            ignoring: !isTop || _busy,
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
               onHorizontalDragStart: isTop ? _onStart : null,
               onHorizontalDragUpdate: isTop ? _onUpdate : null,
               onHorizontalDragEnd: isTop ? _onEnd : null,
-              child: Transform.translate(
-                offset: offset,
-                child: Transform.rotate(
-                  key: const ValueKey('swipeDeckTilt'),
-                  angle: tilt,
-                  child: Transform.scale(
-                    scale: scale,
-                    child: widget.cardBuilder(context, item),
+              child: Opacity(
+                opacity: isTop && _fading ? 1 - _anim.value : 1,
+                child: Transform.translate(
+                  offset: offset,
+                  child: Transform.rotate(
+                    key: const ValueKey('swipeDeckTilt'),
+                    angle: tilt,
+                    child: Transform.scale(
+                      scale: scale,
+                      child: widget.cardBuilder(context, item),
+                    ),
                   ),
                 ),
               ),

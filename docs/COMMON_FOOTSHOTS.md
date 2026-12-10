@@ -278,6 +278,35 @@ A Just paid question groups payments by payee, and its "Always" answer is a rule
 - **Cause:** drift keys a `customSelect(...).watch()` stream by its SQL and variables only. Every watch used `customSelect('SELECT 1')`, so whichever subscribed first (`watchSettled`, tables `transactions` and `txn_classification`) decided which tables trigger a refresh for all of them.
 - **Fix:** every `customSelect` watch has its own SQL text (`SELECT 1 AS settled`, `... AS ledger`, `... AS category_questions`, `... AS link_suggestions`). A new watch must too. Engine test: subscribe `watchSettled` first, then write a snooze.
 
+## A sheet's future completes before its close animation (2026-12-10)
+
+`showModalBottomSheet` (and `showFincyBottomSheet`) resolves when the route is popped, while the sheet still slides down for `FincyDurations.sheetClose`. Anything that starts motion behind it (a card flying off after a category pick) runs under the closing sheet. **Fix:** `await sheetClosed(reduced: ...)` after the sheet returns; read the reduced-motion flag before opening the sheet (no `BuildContext` after an await).
+
+## A fast-out curve from rest makes a flight invisible (2026-12-10)
+
+`FincyCurves.emphasized` over 320 ms to 1.4x width puts a card off screen in about 3 frames. After a drag that is fine (the card already travelled under the finger); from a button it looks like the card vanished. **Fix:** a flight from (near) rest uses `SwipeTokens.restFlightCurve` / `restFlight`, and the preview ramps with the travel. Test: the card stays on screen for 4 frames of 16 ms, then leaves.
+
+## `AnimationBehavior.preserve` under reduced motion (2026-12-10)
+
+A normal `AnimationController` runs about 20 times faster under reduced motion, so a fade or flight that is the only feedback is swallowed. `SwipeDeck` uses `preserve` on purpose; it must only run when something was answered. A second tap during that run must be ignored (the busy card takes no touches), or it overwrites the pending pick.
+
+## A replacing snack mounts before the old one disposes (2026-12-10)
+
+- **Symptom:** after two snacks in a row of equal height (Full view, answer after answer), `fincySnackClearance` stayed 0 and the next snack covered the pinned pills.
+- **Cause:** `showFincySnack` replaces the showing snack, and the new snack mounts (and publishes its height) before the old one's `dispose` releases. The release compared by value, so an equal height looked like "mine" and zeroed it.
+- **Fix:** release by ownership: the last publisher is the owner (`_clearanceOwner`) and only it may clear. The snack also re-publishes whenever its height changes (`MeasureHeight`), not once in `initState`.
+- **Rule:** any shared "current one" slot that a replacement can write before the old one disposes is released by identity, never by value.
+
+## A Scaffold bottom-bar stand-in animates under reduced motion (2026-12-10)
+
+- **Trap:** giving the inner `Scaffold` of `FincyScaffold` `extendBody` plus an empty `bottomNavigationBar` (to lift snacks above the floating nav) left one ticker running a frame after a tab tap, and made a tab body's `MediaQuery.padding.bottom` include the nav (double padding for a padding-less `ListView` or `SafeArea`).
+- **Fix:** no stand-in. `FincyScaffold` publishes the nav height in `FincySnackLift`; `showFincySnack` pads its card by it. The body's `MediaQuery.padding` stays untouched.
+
+## Pinned bottom bars sit in `FincyBottomBar` (2026-12-10)
+
+- **Trap:** a snack floats `snackGap` above the bottom, so it covers any pinned bottom button (Change category, Save, Club) unless the bar makes room.
+- **Fix:** wrap the pinned bar in `FincyBottomBar` (`fincy_snack.dart`); it rises by `fincySnackClearance` (animated, instant under reduced motion). Never pad by the clearance in a screen. A bar with its own surface wraps the content inside the surface.
+
 ## Payment alerts traps (2026-12-10, #143-#147)
 
 - **One ingesting engine at a time.** The app, the background `ReadWorker` and the popup can each open the ledger file. Ingest only while holding the ingest lease (`acquireIngestLease`, `releaseIngestLease`). The lease is keyed by owner (one per engine host, `LeaseOwnerSlot` for the app engine): a release by a non-holder, or a second release, is a no-op, so a crashed or destroyed engine cannot free another engine's lease. Release the app engine's owner on `cleanUpFlutterEngine`, and the worker releases the headless owner after it destroys that engine. WAL and `busy_timeout=5000` only let engines open the file; they do not make two ingesters safe.

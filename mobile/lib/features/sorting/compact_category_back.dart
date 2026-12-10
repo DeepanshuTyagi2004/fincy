@@ -1,7 +1,9 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/categories.dart';
+import '../../app/category_order.dart';
 import '../../app/format.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -9,6 +11,7 @@ import '../../app/theme/sorting_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txinbox_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_card.dart';
 import '../categories/category_editor.dart';
 import '../categories/category_search.dart';
@@ -20,7 +23,7 @@ import 'question_when.dart';
 /// categories as chips (the guess selected), "New category" and "More", and
 /// the "every {payee} payment" switch (hidden with no payee). Tapping a chip
 /// answers with the switch value; the back button changes nothing.
-class CompactCategoryBack extends StatefulWidget {
+class CompactCategoryBack extends ConsumerStatefulWidget {
   const CompactCategoryBack({
     super.key,
     required this.question,
@@ -43,10 +46,11 @@ class CompactCategoryBack extends StatefulWidget {
   final void Function(String category, bool always) onAnswer;
 
   @override
-  State<CompactCategoryBack> createState() => _CompactCategoryBackState();
+  ConsumerState<CompactCategoryBack> createState() =>
+      _CompactCategoryBackState();
 }
 
-class _CompactCategoryBackState extends State<CompactCategoryBack> {
+class _CompactCategoryBackState extends ConsumerState<CompactCategoryBack> {
   String _query = '';
 
   bool get _canRemember => widget.question.rulePattern != null;
@@ -55,12 +59,17 @@ class _CompactCategoryBackState extends State<CompactCategoryBack> {
       widget.onAnswer(category, widget.always && _canRemember);
 
   Future<void> _create(String? name) async {
+    final reduced = MediaQuery.disableAnimationsOf(context);
     final made = await showCategoryEditor(context, initialName: name);
-    if (made != null) _answer(made.id);
+    if (made == null) return;
+    // The card flies off behind the sheet only once the sheet is gone.
+    await sheetClosed(reduced: reduced);
+    _answer(made.id);
   }
 
   Future<void> _more() async {
     final q = widget.question;
+    final reduced = MediaQuery.disableAnimationsOf(context);
     final choice = await showCategorySheet(
       context,
       q.shown,
@@ -68,6 +77,7 @@ class _CompactCategoryBackState extends State<CompactCategoryBack> {
       always: widget.always,
     );
     if (choice == null) return;
+    await sheetClosed(reduced: reduced);
     widget.onScope(choice.always);
     widget.onAnswer(choice.category, choice.always);
   }
@@ -82,7 +92,12 @@ class _CompactCategoryBackState extends State<CompactCategoryBack> {
     final name = _query.trim();
     final shown = name.isEmpty
         ? q.likely
-        : matchCategories(l10n, name, limit: _matchLimit);
+        : matchCategories(
+            l10n,
+            name,
+            limit: _matchLimit,
+            order: ref.watch(categoryOrderProvider),
+          );
     final creates = name.isNotEmpty && !hasExactCategory(l10n, name);
     final chips = <Widget>[
       for (final c in shown)

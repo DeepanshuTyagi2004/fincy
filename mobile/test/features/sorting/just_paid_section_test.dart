@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
+import 'package:fincy/app/theme/fincy_motion.dart';
 import 'package:fincy/app/theme/fincy_theme.dart';
 import 'package:fincy/features/sorting/just_paid_section.dart';
 import 'package:fincy/features/sorting/question_card.dart';
+import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
@@ -58,7 +60,8 @@ Future<void> _mount(
       ),
       GoRoute(
         path: Routes.justPaid,
-        builder: (_, _) => const Scaffold(body: Text('full view page')),
+        builder: (_, state) =>
+            Scaffold(body: Text('full view page ${state.uri}')),
       ),
       GoRoute(
         path: Routes.splitNew,
@@ -148,7 +151,7 @@ void main() {
     expect(find.text('Swipe right for yes, left for later'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('just-paid-full-view')));
     await t.pumpAndSettle();
-    expect(find.text('full view page'), findsOneWidget);
+    expect(find.text('full view page /just-paid'), findsOneWidget);
   });
 
   shellTest('Split this pushes the split page with the payment', (t) async {
@@ -192,6 +195,141 @@ void main() {
     await _settle(t);
     expect(find.text('3 left'), findsOneWidget);
     expect((await t.runAsync(engine.rules))!, isEmpty);
+  });
+
+  /// The top card's horizontal offset (its Transform.translate in the deck).
+  double topDx(WidgetTester t) {
+    final tr = t.widget<Transform>(
+      find.ancestor(of: _top, matching: find.byType(Transform)).at(2),
+    );
+    return tr.transform.getTranslation().x;
+  }
+
+  /// The card stays in view for 4 frames (a button answer must be seen), the
+  /// preview ramps up with it, then the card leaves to the right.
+  Future<void> expectFliesRight(WidgetTester t) async {
+    final width = t.getSize(_top).width;
+    Finder preview() => find.byKey(const ValueKey('swipeDeckPreviewRight'));
+    expect(t.widget<Opacity>(preview()).opacity, lessThan(1));
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      expect(topDx(t), lessThan(width / 2));
+    }
+    expect(t.widget<Opacity>(preview()).opacity, greaterThan(0));
+    var left = false;
+    for (var i = 0; i < 60 && !left; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      left = topDx(t) > width / 2;
+    }
+    expect(left, isTrue);
+    await _settle(t);
+  }
+
+  shellTest('Yes flies the card off right like a swipe', (t) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    await t.tap(_inTop(find.text('Yes')));
+    await expectFliesRight(t);
+    expect((await t.runAsync(engine.rules))!, hasLength(1));
+  });
+
+  shellTest('a chip on the flipped back flies the card off right', (t) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    await t.tap(_inTop(find.text('Change')));
+    await _settle(t);
+    await t.tap(_inTop(find.byKey(const ValueKey('back-chip-shopping'))));
+    await expectFliesRight(t);
+    expect((await t.runAsync(engine.rules))!, hasLength(1));
+  });
+
+  for (final reduced in [false, true]) {
+    final mode = reduced ? 'reduced motion' : 'normal motion';
+
+    shellTest('$mode: a second chip tapped mid-flight is ignored', (t) async {
+      final engine = await openEngine(t, messages: unbrandedMessages);
+      await _mount(t, engine, disableAnimations: reduced);
+      expect(t.widget<QuestionCard>(_top).question.guess, isNot('shopping'));
+      await t.tap(_inTop(find.text('Change')));
+      await _settle(t);
+      await t.tap(_inTop(find.byKey(const ValueKey('back-chip-shopping'))));
+      await t.pump(const Duration(milliseconds: 16));
+      await t.tap(
+        _inTop(find.byKey(const ValueKey('back-chip-groceries'))),
+        warnIfMissed: false,
+      );
+      await _settle(t);
+      final rules = (await t.runAsync(engine.rules))!;
+      expect(rules.single.category, 'shopping');
+      expect(find.text('3 left'), findsOneWidget);
+    });
+
+    shellTest('$mode: Yes tapped twice answers once', (t) async {
+      final engine = await openEngine(t, messages: unbrandedMessages);
+      await _mount(t, engine, disableAnimations: reduced);
+      final first = t.widget<QuestionCard>(_top).question;
+      await t.tap(_inTop(find.text('Yes')));
+      await t.pump(const Duration(milliseconds: 16));
+      await t.tap(_inTop(find.text('Yes')), warnIfMissed: false);
+      await _settle(t);
+      final rules = (await t.runAsync(engine.rules))!;
+      expect(rules.single.category, first.guess);
+      expect(find.text('3 left'), findsOneWidget);
+    });
+  }
+
+  shellTest('the preview names the chip being answered, not the guess', (
+    t,
+  ) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    await t.tap(_inTop(find.text('Change')));
+    await _settle(t);
+    await t.tap(_inTop(find.byKey(const ValueKey('back-chip-shopping'))));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    final preview = find.byKey(const ValueKey('swipeDeckPreviewRight'));
+    expect(
+      find.descendant(of: preview, matching: find.text('Shopping')),
+      findsOneWidget,
+    );
+    await _settle(t);
+  });
+
+  shellTest('a row in the More drawer flies the card off right', (t) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    await t.tap(_inTop(find.text('Change')));
+    await _settle(t);
+    await t.tap(_inTop(find.byKey(const ValueKey('back-more'))));
+    await _settle(t);
+    await t.tap(find.byKey(const ValueKey('cat-shopping')));
+    // The card waits for the sheet to finish closing, then flies.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(topDx(t), 0);
+    await t.pump(FincyDurations.sheetClose);
+    await expectFliesRight(t);
+    expect((await t.runAsync(engine.rules))!, hasLength(1));
+  });
+
+  shellTest('reduced motion: Yes fades the card in place, once answered', (
+    t,
+  ) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine, disableAnimations: true);
+    await t.tap(_inTop(find.text('Yes')));
+    await t.pump(const Duration(milliseconds: 20));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(topDx(t), 0);
+    expect(find.text('4 left'), findsOneWidget);
+    final preview = t.widget<Opacity>(
+      find.byKey(const ValueKey('swipeDeckPreviewRight')),
+    );
+    expect(preview.opacity, 1);
+    await _settle(t);
+    expect(find.text('3 left'), findsOneWidget);
+    expect((await t.runAsync(engine.rules))!, hasLength(1));
   });
 
   shellTest('left swipe snoozes: the card goes to the back', (t) async {
@@ -369,7 +507,7 @@ void main() {
 
   shellTest('the deck hugs the front and grows for the back', (t) async {
     final engine = await openEngine(t, messages: unbrandedMessages);
-    await _mount(t, engine);
+    await _mount(t, engine, size: const Size(600, 1600));
     final deck = find.byType(SwipeDeck<CategoryQuestion>);
     final front = t.getSize(deck).height;
     await t.tap(_inTop(find.text('Change')));
@@ -383,7 +521,12 @@ void main() {
 
   shellTest('reduced motion resizes at once', (t) async {
     final engine = await openEngine(t, messages: unbrandedMessages);
-    await _mount(t, engine, disableAnimations: true);
+    await _mount(
+      t,
+      engine,
+      disableAnimations: true,
+      size: const Size(600, 1600),
+    );
     final deck = find.byType(SwipeDeck<CategoryQuestion>);
     final front = t.getSize(deck).height;
     await t.tap(_inTop(find.text('Change')));
@@ -426,7 +569,8 @@ void main() {
     ctrl.add([question(), question(key: 'b', rulePattern: 'b', id: 2)]);
     await t.pumpAndSettle();
     final g = await t.startGesture(t.getCenter(_top));
-    await g.moveBy(const Offset(250, 0));
+    await g.moveBy(const Offset(40, 0));
+    await g.moveBy(const Offset(210, 0));
     await t.pump();
     await g.up();
     await t.pump(const Duration(milliseconds: 100));
@@ -492,7 +636,8 @@ void main() {
       ctrl.add([seen(seenId), seen(ids[2])]);
       await t.pumpAndSettle();
       final g = await t.startGesture(t.getCenter(_top));
-      await g.moveBy(const Offset(250, 0));
+      await g.moveBy(const Offset(40, 0));
+      await g.moveBy(const Offset(210, 0));
       await t.pump();
       // The newer payment becomes the card's shown one while the finger is
       // down; the seen one is still waiting under it.
@@ -517,7 +662,8 @@ void main() {
       ]);
       await t.pumpAndSettle();
       final g = await t.startGesture(t.getCenter(_top));
-      await g.moveBy(const Offset(250, 0));
+      await g.moveBy(const Offset(40, 0));
+      await g.moveBy(const Offset(210, 0));
       await t.pump();
       // A name rule sorted the seen payment; an older one of the same key
       // is the question's shown payment now.
@@ -605,6 +751,67 @@ void main() {
       expect(rupees, findsOneWidget);
     });
   }
+
+  shellTest('a tap on the card front opens Full view for that question', (
+    t,
+  ) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    final key = t.widget<QuestionCard>(_top).question.key;
+    await t.tap(_inTop(find.byType(TxnTile)));
+    await t.pumpAndSettle();
+    expect(
+      find.text('full view page ${Routes.justPaidOf(key)}'),
+      findsOneWidget,
+    );
+  });
+
+  shellTest('a pill tap does not open Full view', (t) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    await t.tap(_inTop(find.text('Change')));
+    await _settle(t);
+    expect(find.textContaining('full view page'), findsNothing);
+    expect(t.widget<QuestionCard>(_top).flipped, isTrue);
+  });
+
+  shellTest('a tap on the flipped back does not open Full view', (t) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    await t.tap(_inTop(find.text('Change')));
+    await _settle(t);
+    await t.tapAt(t.getCenter(_top) + const Offset(0, -150));
+    await t.pumpAndSettle();
+    expect(find.textContaining('full view page'), findsNothing);
+  });
+
+  shellTest('a drag on the card front swipes and does not open Full view', (
+    t,
+  ) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    await _swipe(t, -300);
+    expect(find.textContaining('full view page'), findsNothing);
+    expect(find.text('4 left'), findsOneWidget);
+  });
+
+  shellTest('the card front tells a screen reader it opens Full view', (
+    t,
+  ) async {
+    final handle = t.ensureSemantics();
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    await _mount(t, engine);
+    expect(
+      find.semantics.byPredicate(
+        (n) => (n.getSemanticsData().customSemanticsActionIds ?? <int>[]).any(
+          (i) =>
+              CustomSemanticsAction.getAction(i)!.hint == 'Opens in Full view',
+        ),
+      ),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
 
   shellTest('fits 320 dp at 200% text, both faces', (t) async {
     final engine = await openEngine(t, messages: unbrandedMessages);
