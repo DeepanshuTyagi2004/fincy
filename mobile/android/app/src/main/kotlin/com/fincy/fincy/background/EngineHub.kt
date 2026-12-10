@@ -17,6 +17,7 @@ import kotlinx.coroutines.CompletableDeferred
  */
 object EngineHub {
     const val ENTRYPOINT = "fincyBackgroundMain"
+    const val POPUP_ENTRYPOINT = "fincyPopupMain"
 
     @Volatile
     var appEngine: FlutterEngine? = null
@@ -45,12 +46,7 @@ object EngineHub {
     /** Starts a headless engine on [ENTRYPOINT] with the host contract attached. Main thread. */
     fun spawnHeadless(context: Context): Headless {
         val app = context.applicationContext
-        val loader = FlutterInjector.instance().flutterLoader()
-        loader.startInitialization(app)
-        loader.ensureInitializationComplete(app, null)
-        val g = group ?: FlutterEngineGroup(app).also { group = it }
-        val entry = DartExecutor.DartEntrypoint(loader.findAppBundlePath(), ENTRYPOINT)
-        val engine = g.createAndRunEngine(app, entry)
+        val engine = spawn(app, ENTRYPOINT, null)
         val owner = Any()
         try {
             ContractWiring.attach(app, engine, leaseOwner = owner)
@@ -59,6 +55,24 @@ object EngineHub {
             throw e
         }
         return Headless(engine, owner)
+    }
+
+    /**
+     * Starts the popup's engine on [POPUP_ENTRYPOINT] with [args] (`[txnId, action]`). The caller
+     * attaches the host contract and destroys the engine. Main thread.
+     */
+    fun spawnPopup(context: Context, args: List<String>): FlutterEngine =
+        spawn(context.applicationContext, POPUP_ENTRYPOINT, args)
+
+    private fun spawn(app: Context, entrypoint: String, args: List<String>?): FlutterEngine {
+        val loader = FlutterInjector.instance().flutterLoader()
+        loader.startInitialization(app)
+        loader.ensureInitializationComplete(app, null)
+        val g = group ?: FlutterEngineGroup(app).also { group = it }
+        val entry = DartExecutor.DartEntrypoint(loader.findAppBundlePath(), entrypoint)
+        return g.createAndRunEngine(
+            FlutterEngineGroup.Options(app).setDartEntrypoint(entry).setDartEntrypointArgs(args),
+        )
     }
 
     /** Asks an engine to read new messages; completion arrives through [readDone]. Main thread. */
