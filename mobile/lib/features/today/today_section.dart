@@ -12,11 +12,11 @@ import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/sorting_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/deck_height.dart';
 import '../../widgets/swipe_deck.dart';
 import '../sorting/answer_question.dart' show splitFromQuestion;
 import '../sorting/full_view_link.dart';
@@ -60,8 +60,9 @@ class _TodaySectionState extends ConsumerState<TodaySection> {
   final _back = <String, double>{};
 
   void _measured(String key, bool back, double height) {
-    if (!mounted) return;
-    setState(() => (back ? _back : _front)[key] = height);
+    final heights = back ? _back : _front;
+    if (!mounted || heights[key] == height) return;
+    setState(() => heights[key] = height);
   }
 
   Object _keyOf(TodayPayment p) =>
@@ -229,11 +230,7 @@ class _TodaySectionState extends ConsumerState<TodaySection> {
               ],
             ),
             const SizedBox(height: SortingTokens.sectionGap),
-            AnimatedContainer(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : FincyDurations.m,
-              curve: FincyCurves.emphasized,
+            DeckHeight(
               height: height,
               child: SwipeDeck<TodayPayment>(
                 controller: _controller,

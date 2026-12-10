@@ -1,6 +1,7 @@
 import 'package:flutter/animation.dart';
 
 import 'fincy_motion.dart';
+import 'tokens.dart';
 
 /// The swipe card stack (#127, #129): when a drag counts as a swipe, how the
 /// cards tilt and stack, and the previews and edge glow the drag reveals. Left stays calm (neutral `text2`), right is the
@@ -31,6 +32,39 @@ abstract final class SwipeTokens {
   /// curve from rest would put it off screen in three frames.
   static const Duration restFlight = FincyDurations.l;
   static const Curve restFlightCurve = FincyCurves.standard;
+
+  /// A release past the threshold without a fling: the finger had nearly
+  /// stopped, so the card eases up from there (no fast-out start, which reads
+  /// as a jump).
+  static const Duration dragFlight = FincyDurations.m;
+
+  /// A fling carries on at the finger's speed; the flight is that distance at
+  /// that speed, kept between these bounds.
+  static const Duration minFlight = FincyDurations.xs;
+  static const Duration maxFlight = FincyDurations.l;
+
+  /// A flight that follows a release moving the same way is a `FlightCurve`
+  /// that starts at the release speed and eases to a stop off screen. It
+  /// would last [flightSpan] times distance / speed; the flight bounds clamp
+  /// that, and the curve absorbs the clamp. Its start slope (the release
+  /// speed in units of the average speed) stays within [flightMaxSlope], the
+  /// most a monotonic curve with a zero end slope allows.
+  static const double flightSpan = 2;
+  static const double flightMaxSlope = 3;
+
+  /// A card let go short of the threshold springs back from where it is,
+  /// carrying the release velocity: critically damped, so it never swings
+  /// past the rest place, and settling in about 300 ms.
+  static const double springStiffness = 180;
+  static const double springDamping = 1;
+
+  /// How far below a card its shadow reaches (the raised card's blur and
+  /// offset), so a deck's box at rest does not cut it.
+  static const double shadowReach = LitTokens.raisedBlur + 6;
+
+  /// How far, in deck widths, a flying card may paint beyond the deck's
+  /// sides and top while the deck's height animates (see `DeckHeight`).
+  static const double clipReach = 3;
 
   /// Side previews in the space the card uncovers (#129): width as a share of
   /// the deck, ring size and border, icon size.

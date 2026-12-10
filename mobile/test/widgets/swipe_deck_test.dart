@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/theme/swipe_tokens.dart';
@@ -69,6 +70,32 @@ Widget _deck(
     ),
   );
 }
+
+/// An item whose [label] can change while its [key] stays.
+class _Item {
+  const _Item(this.key, this.label);
+  final String key;
+  final String label;
+}
+
+Widget _dataDeck(
+  ValueNotifier<List<_Item>> items, {
+  SwipeDeckController? controller,
+}) => Scaffold(
+  body: ValueListenableBuilder<List<_Item>>(
+    valueListenable: items,
+    builder: (context, list, _) => SwipeDeck<_Item>(
+      items: list,
+      itemKey: (i) => i.key,
+      cardBuilder: (context, i) =>
+          Container(alignment: Alignment.center, child: Text(i.label)),
+      onSwiped: (i, d) async {},
+      leftLabel: 'Later',
+      rightLabel: 'Yes',
+      controller: controller,
+    ),
+  ),
+);
 
 double _scale(WidgetTester tester, Key preview) => tester
     .widget<Transform>(
@@ -897,7 +924,8 @@ void main() {
       await g.up();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(tester.getCenter(find.text('A')).dx, greaterThan(600));
+      // Let go at a stop: it eases up from the finger's speed, no jump.
+      expect(tester.getCenter(find.text('A')).dx, greaterThan(195 + 250 + 20));
       await tester.pumpAndSettle();
     });
 
@@ -930,6 +958,260 @@ void main() {
       await tester.tapAt(tester.getCenter(find.text('A')));
       expect(taps, 1);
       done.complete();
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('smooth motion', () {
+    const frame = Duration(milliseconds: 16);
+    double x(WidgetTester tester) => tester.getCenter(find.text('A')).dx;
+
+    /// A deck whose card builder counts its calls.
+    Future<List<String>> counted(
+      WidgetTester tester,
+      _Harness h,
+      SwipeDeckController controller,
+    ) async {
+      final builds = <String>[];
+      await pumpFincy(
+        tester,
+        _deck(
+          h,
+          controller: controller,
+          card: (context, i) {
+            builds.add(i);
+            return Container(alignment: Alignment.center, child: Text(i));
+          },
+        ),
+      );
+      return builds;
+    }
+
+    testWidgets('a drag builds no card while the finger moves', (tester) async {
+      final builds = await counted(tester, _Harness(), SwipeDeckController());
+      final before = builds.length;
+      final g = await tester.startGesture(tester.getCenter(find.text('A')));
+      for (var i = 0; i < 10; i++) {
+        await g.moveBy(const Offset(12, 0));
+        await tester.pump(frame);
+      }
+      expect(x(tester), greaterThan(195 + 100));
+      expect(builds.length, before);
+      await g.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a flight builds no card between its first and last frame', (
+      tester,
+    ) async {
+      final controller = SwipeDeckController();
+      final builds = await counted(tester, _Harness(), controller);
+      unawaited(controller.swipe(SwipeDirection.right));
+      await tester.pump(); // the flight starts: the cards build once
+      final started = builds.length;
+      for (var i = 0; i < 25; i++) {
+        await tester.pump(frame);
+      }
+      expect(x(tester), greaterThan(195 + 100)); // still flying
+      expect(builds.length, started);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a button flight moves forward in bounded steps', (
+      tester,
+    ) async {
+      final controller = SwipeDeckController();
+      await pumpFincy(tester, _deck(_Harness(), controller: controller));
+      unawaited(controller.swipe(SwipeDirection.right));
+      await tester.pump();
+      var last = x(tester);
+      var biggest = 0.0;
+      for (var i = 0; i < 40 && find.text('A').evaluate().isNotEmpty; i++) {
+        await tester.pump(frame);
+        if (find.text('A').evaluate().isEmpty) break;
+        final step = x(tester) - last;
+        expect(step, greaterThanOrEqualTo(0));
+        biggest = math.max(biggest, step);
+        last = x(tester);
+      }
+      expect(biggest, lessThan(100));
+      await tester.pumpAndSettle();
+    });
+
+    /// Drags A by [steps] (dp per frame), lets go, and returns how far A
+    /// moves in the first frame after the release, in dp, positive to the
+    /// right. The last steps are the release velocity.
+    Future<double> springFirstFrame(
+      WidgetTester tester,
+      List<double> steps,
+    ) async {
+      await pumpFincy(tester, _deck(_Harness()));
+      final g = await tester.startGesture(tester.getCenter(find.text('A')));
+      var at = Duration.zero; // a drag needs timestamps to have a velocity
+      for (final step in steps) {
+        at += frame;
+        await g.moveBy(Offset(step, 0), timeStamp: at);
+        await tester.pump(frame);
+      }
+      await g.up();
+      await tester.pump(); // the spring starts
+      final before = x(tester);
+      await tester.pump(frame);
+      return x(tester) - before;
+    }
+
+    testWidgets('a let-go card carries its speed toward rest, no pause', (
+      tester,
+    ) async {
+      // Out to about 72 dp, then back at about 500 dp/s.
+      final moved = await springFirstFrame(tester, [
+        ...List.filled(5, 24),
+        ...List.filled(6, -8),
+      ]);
+      expect(moved, lessThan(-4)); // at least half of 500 dp/s * 16 ms
+      await tester.pumpAndSettle();
+      expect(x(tester), 195); // settles exactly at rest
+    });
+
+    testWidgets('let go past the threshold moving back: eases up, then goes', (
+      tester,
+    ) async {
+      // Out to about 232 dp, then back at about 375 dp/s: a drag that still
+      // counts as a swipe, with no speed to carry on from.
+      final moved = await springFirstFrame(tester, [
+        ...List.filled(5, 50),
+        ...List.filled(3, -6),
+      ]);
+      expect(moved, inInclusiveRange(0, 12)); // from a stop: no jump
+      await tester.pumpAndSettle();
+      expect(find.text('A'), findsNothing);
+    });
+
+    testWidgets('a let-go card moving outward keeps going, then returns', (
+      tester,
+    ) async {
+      // Out to about 96 dp at about 500 dp/s, under the fling speed.
+      final moved = await springFirstFrame(tester, List.filled(12, 8));
+      expect(moved, greaterThan(0)); // no pause, no sudden turn
+      var farthest = x(tester);
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(frame);
+        farthest = math.max(farthest, x(tester));
+      }
+      expect(farthest, lessThan(195 + 96 + 30)); // a small excursion
+      await tester.pumpAndSettle();
+      expect(x(tester), 195);
+    });
+
+    /// The card's x after each of the first frames of a flight that follows
+    /// a release at [velocity] past the threshold; element 0 is the release.
+    Future<List<double>> flightXs(WidgetTester tester, double velocity) async {
+      await pumpFincy(tester, _deck(_Harness()));
+      await tester.fling(find.text('A'), const Offset(200, 0), velocity);
+      await tester.pump(); // the flight starts
+      final xs = [x(tester)];
+      for (var i = 0; i < 40 && find.text('A').evaluate().isNotEmpty; i++) {
+        await tester.pump(frame);
+        if (find.text('A').evaluate().isNotEmpty) xs.add(x(tester));
+      }
+      await tester.pumpAndSettle();
+      return xs;
+    }
+
+    for (final velocity in [200.0, 800.0, 3000.0, 6000.0]) {
+      testWidgets('a flight starts at the release speed ($velocity dp/s)', (
+        tester,
+      ) async {
+        final xs = await flightXs(tester, velocity);
+        final steps = [for (var i = 1; i < xs.length; i++) xs[i] - xs[i - 1]];
+        // The first frame covers about what the finger would: no stall, no
+        // jump. (A slow release speeds up over the frame, so it covers a
+        // little more.)
+        final finger = velocity * frame.inMicroseconds / 1e6;
+        expect(
+          steps.first,
+          closeTo(finger, finger * (velocity < 600 ? .4 : .15)),
+        );
+        // No speed-up above 1.5x from one frame to the next, at the start.
+        for (var i = 1; i < 3; i++) {
+          expect(steps[i], lessThanOrEqualTo(steps[i - 1] * 1.5));
+        }
+        // Forward all the way off screen.
+        for (final step in steps) {
+          expect(step, greaterThanOrEqualTo(0));
+        }
+      });
+    }
+
+    /// Frames until A has left, after a fling of [velocity] from a short drag.
+    Future<int> framesToLeave(WidgetTester tester, double velocity) async {
+      await pumpFincy(tester, _deck(_Harness()));
+      await tester.fling(find.text('A'), const Offset(100, 0), velocity);
+      var frames = 0;
+      while (find.text('A').evaluate().isNotEmpty && frames < 100) {
+        await tester.pump(frame);
+        frames++;
+      }
+      return frames;
+    }
+
+    // The flight lasts about 2 * distance / speed (the card slows down from
+    // the release speed), kept between 120 ms and 480 ms.
+    for (final (velocity, ms) in [
+      (3000.0, 300),
+      (6000.0, 150),
+      (40000.0, 120), // the least
+      (800.0, 480), // the most
+    ]) {
+      testWidgets('a $velocity dp/s fling flies for about $ms ms', (
+        tester,
+      ) async {
+        expect(await framesToLeave(tester, velocity) * 16, closeTo(ms, 45));
+        await tester.pumpAndSettle();
+      });
+    }
+
+    testWidgets('a card changed while it is dragged shows the change', (
+      tester,
+    ) async {
+      final items = ValueNotifier([
+        const _Item('a', 'A1'),
+        const _Item('b', 'B1'),
+      ]);
+      addTearDown(items.dispose);
+      await pumpFincy(tester, _dataDeck(items));
+      final g = await tester.startGesture(tester.getCenter(find.text('A1')));
+      await g.moveBy(const Offset(60, 0));
+      await tester.pump(frame);
+      items.value = [const _Item('a', 'A2'), const _Item('b', 'B2')];
+      await tester.pump(frame);
+      expect(find.text('A2'), findsOneWidget); // the top card
+      expect(find.text('B2'), findsOneWidget); // the card behind it
+      expect(find.text('A1'), findsNothing);
+      expect(find.text('B1'), findsNothing);
+      await g.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a card changed while it flies shows the change', (
+      tester,
+    ) async {
+      final controller = SwipeDeckController();
+      final items = ValueNotifier([
+        const _Item('a', 'A1'),
+        const _Item('b', 'B1'),
+      ]);
+      addTearDown(items.dispose);
+      await pumpFincy(tester, _dataDeck(items, controller: controller));
+      unawaited(controller.swipe(SwipeDirection.right));
+      await tester.pump();
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(frame);
+      }
+      items.value = [const _Item('a', 'A2'), const _Item('b', 'B2')];
+      await tester.pump(frame);
+      expect(find.text('A2'), findsOneWidget);
+      expect(find.text('B2'), findsOneWidget);
       await tester.pumpAndSettle();
     });
   });

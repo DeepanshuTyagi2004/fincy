@@ -297,6 +297,11 @@ A Just paid question groups payments by payee, and its "Always" answer is a rule
 
 `FincyCurves.emphasized` over 320 ms to 1.4x width puts a card off screen in about 3 frames. After a drag that is fine (the card already travelled under the finger); from a button it looks like the card vanished. **Fix:** a flight from (near) rest uses `SwipeTokens.restFlightCurve` / `restFlight`, and the preview ramps with the travel. Test: the card stays on screen for 4 frames of 16 ms, then leaves.
 
+## A deck that rebuilds its cards every frame is choppy (2026-12-11)
+
+- **Trap:** `SwipeDeck` called `setState` on every drag event and flight frame, so `cardBuilder` ran for the top and behind card each frame (66 `QuestionCard` builds and 62 content layouts in one 31-frame Yes flight). The host's `AnimatedContainer` height also re-ran the deck's `LayoutBuilder` (and so every card) each frame. A flight that ignored the release velocity restarted with a fast-out curve, and the spring-back bounce curve moved the card about 50 dp in its first frame.
+- **Fix:** the card position is a `ValueNotifier`; only the transforms and previews listen (`AnimatedBuilder`), and the card is the cached `child` inside a `RepaintBoundary`. The deck height animates in `DeckHeight` (`lib/widgets/deck_height.dart`): the deck is laid out at the final height and only a clipping box changes size. A fling continues at the release velocity (`SwipeTokens.minFlight`/`maxFlight`); a slow release eases in; the spring-back eases from rest. Tests: `test/features/sorting/deck_smooth_test.dart`, `test/widgets/swipe_deck_test.dart` ("smooth motion"), `test/widgets/deck_height_test.dart`. Never put per-frame state in a deck host's `setState`.
+
 ## `AnimationBehavior.preserve` under reduced motion (2026-12-10)
 
 A normal `AnimationController` runs about 20 times faster under reduced motion, so a fade or flight that is the only feedback is swallowed. `SwipeDeck` uses `preserve` on purpose; it must only run when something was answered. A second tap during that run must be ignored (the busy card takes no touches), or it overwrites the pending pick.
