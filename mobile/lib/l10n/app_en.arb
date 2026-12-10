@@ -647,6 +647,10 @@
   "@disclosureLeaves": {
     "description": "Fourth point of the SMS disclosure: what can leave the phone."
   },
+  "disclosureAlerts": "While payment alerts are on, Fincy reads new bank SMS in the background to notify you, and the messages never leave your phone.",
+  "@disclosureAlerts": {
+    "description": "Fifth point of the SMS disclosure: the background read for payment alerts."
+  },
   "disclosureAllow": "Allow SMS access",
   "@disclosureAllow": {
     "description": "The button that starts the system SMS permission prompt."
@@ -6326,5 +6330,29 @@
   "todayCloseLabel": "Close Today's transactions",
   "@todayCloseLabel": {
     "description": "Today's Full view: screen-reader label of the close button."
+  },
+  "settingsPaymentAlerts": "Payment alerts",
+  "@settingsPaymentAlerts": {
+    "description": "Settings switch title: a notification for each payment."
+  },
+  "settingsPaymentAlertsSub": "A notification for each payment, with Split and Change",
+  "@settingsPaymentAlertsSub": {
+    "description": "Settings: subtitle of the Payment alerts switch."
+  },
+  "settingsPaymentAlertsDenied": "Allow notifications in Settings",
+  "@settingsPaymentAlertsDenied": {
+    "description": "Snackbar when the system notification permission was refused while turning Payment alerts on."
+  },
+  "settingsPaymentAlertsOpen": "Open settings",
+  "@settingsPaymentAlertsOpen": {
+    "description": "Snackbar action that opens the app's system settings."
+  },
+  "settingsPaymentAlertsSmsTitle": "Read new bank SMS for alerts",
+  "@settingsPaymentAlertsSmsTitle": {
+    "description": "Title of the short disclosure shown before the SMS receiver permission prompt, when turning Payment alerts on."
+  },
+  "settingsPaymentAlertsContinue": "Continue",
+  "@settingsPaymentAlertsContinue": {
+    "description": "Button that continues to the system SMS permission prompt."
   }
 }

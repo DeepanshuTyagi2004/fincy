@@ -69,6 +69,13 @@ void main() {
     expect(find.textContaining('never leaves your phone'), findsOneWidget);
     expect(find.textContaining('one-time passwords'), findsOneWidget);
     expect(find.textContaining('UPI ID is shared only if'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'While payment alerts are on, Fincy reads new bank SMS in the '
+        'background to notify you, and the messages never leave your phone.',
+      ),
+      findsOneWidget,
+    );
     expect(host.requests, 0);
 
     await tester.tap(_notNow);

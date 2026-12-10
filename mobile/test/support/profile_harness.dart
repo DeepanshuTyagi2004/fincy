@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_api.dart';
+import 'fake_host_api.dart';
 import 'shell_harness.dart';
 
 Map<String, Object?> userJson({
@@ -84,6 +85,8 @@ class ProfileRig {
     bool settled = true,
     KeyStore? keys,
     ReauthService? reauth,
+    FakeHostApi? host,
+    bool? smsGranted = true,
     List<Override> overrides = const [],
   }) async {
     await pumpApp(
@@ -95,6 +98,8 @@ class ProfileRig {
       dark: dark,
       reducedMotion: true,
       keys: keys,
+      host: host,
+      smsGranted: smsGranted,
       overrides: [
         apiClientProvider.overrideWithValue(harness.client),
         initialAuthStateProvider.overrideWithValue(const Ready()),

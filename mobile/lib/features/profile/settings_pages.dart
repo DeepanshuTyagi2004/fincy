@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,10 @@ import '../../app/import_controller.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/notification_ingest.dart';
 import '../../app/premium/purchase_controller.dart';
+import '../alerts/alerts_providers.dart';
+import '../alerts/payment_alerts.dart';
+import '../onboarding/notification_permission.dart';
+import '../shell/fincy_snack.dart';
 import '../../app/routes.dart';
 import '../../app/scan_to_pay.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -222,6 +228,7 @@ class SettingsPage extends ConsumerWidget {
               },
               route: Routes.settingsOf(SettingsSections.email),
             ),
+            const _PaymentAlertsRow(),
             // Android only: iPhone has no notification listener.
             if (ref.watch(platformProvider) == TargetPlatform.android)
               navRow(
@@ -267,6 +274,154 @@ class SettingsPage extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// The "Payment alerts" switch. It shows on only while alerts can work: the
+/// stored flag is on and the system notification permission is granted (read
+/// again on resume, so allowing it in system settings brings alerts back).
+///
+/// Turning it on asks for the system notification permission and, on Android
+/// with SMS access, for the SMS receiver permission after a short disclosure;
+/// a refused notification permission keeps it off.
+class _PaymentAlertsRow extends ConsumerStatefulWidget {
+  const _PaymentAlertsRow();
+
+  @override
+  ConsumerState<_PaymentAlertsRow> createState() => _PaymentAlertsRowState();
+}
+
+class _PaymentAlertsRowState extends ConsumerState<_PaymentAlertsRow>
+    with WidgetsBindingObserver {
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.invalidate(osNotificationsGrantedProvider);
+    }
+  }
+
+  Future<void> _change(bool on) async {
+    if (_busy) return;
+    _busy = true;
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    final flag = ref.read(paymentAlertsEnabledProvider.notifier);
+    final host = ref.read(hostApiProvider);
+    try {
+      if (!on) {
+        await flag.set(false);
+        return;
+      }
+      final permission = ref.read(notificationPermissionProvider);
+      final allowed =
+          await permission.isGranted() || await permission.request();
+      if (!mounted) return;
+      ref.invalidate(osNotificationsGrantedProvider);
+      if (!allowed) {
+        showFincySnack(
+          messenger,
+          l10n.settingsPaymentAlertsDenied,
+          actionLabel: l10n.settingsPaymentAlertsOpen,
+          onAction: () => unawaited(host.openAppSettings()),
+        );
+        return;
+      }
+      final android = ref.read(platformProvider) == TargetPlatform.android;
+      if (android &&
+          ref.read(smsPermissionGrantedProvider) == true &&
+          !await host.receiveSmsGranted() &&
+          mounted &&
+          await _confirmSmsDisclosure()) {
+        await host.requestSmsPermission();
+      }
+      await flag.set(true);
+    } on Object {
+      showFincySnack(messenger, l10n.profileActionFailed);
+      return;
+    } finally {
+      _busy = false;
+    }
+    // The switch is on whatever the first sync does; a failed one is retried
+    // on the next resume.
+    try {
+      await ref.read(paymentAlertsProvider).sync();
+    } on Object {
+      // Nothing to tell the user.
+    }
+  }
+
+  /// The disclosure before the system prompt for the SMS receiver permission
+  /// (`GOOGLE_PLAY_COMPLIANCE.md` §2.3). True on Continue.
+  Future<bool> _confirmSmsDisclosure() async {
+    final l10n = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final text = Theme.of(context).textTheme;
+        return Dialog(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(Space.s24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l10n.settingsPaymentAlertsSmsTitle,
+                  style: text.titleLarge,
+                ),
+                const SizedBox(height: Space.s8),
+                Text(
+                  l10n.disclosureAlerts,
+                  style: text.bodyMedium!.copyWith(
+                    color: context.fincyColors.text2,
+                  ),
+                ),
+                const SizedBox(height: Space.s24),
+                ButtonPair(
+                  secondary: FincyButton(
+                    label: l10n.disclosureNotNow,
+                    kind: FincyButtonKind.secondary,
+                    onPressed: () => Navigator.pop(context, false),
+                  ),
+                  primary: FincyButton(
+                    label: l10n.settingsPaymentAlertsContinue,
+                    onPressed: () => Navigator.pop(context, true),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    return ok ?? false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final granted = ref.watch(osNotificationsGrantedProvider).value ?? false;
+    return SwitchRow(
+      icon: Icons.notifications_none,
+      title: l10n.settingsPaymentAlerts,
+      subtitle: l10n.settingsPaymentAlertsSub,
+      value: ref.watch(paymentAlertsEnabledProvider) && granted,
+      onChanged: (v) => unawaited(_change(v)),
     );
   }
 }

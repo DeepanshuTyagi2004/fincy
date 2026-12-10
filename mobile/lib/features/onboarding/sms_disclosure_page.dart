@@ -183,7 +183,8 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
           radius: Radii.tile,
           padding: FincyCard.inset,
           child: Text(
-            '${l10n.disclosureStays} ${l10n.disclosureLeaves}',
+            '${l10n.disclosureStays} ${l10n.disclosureLeaves} '
+            '${l10n.disclosureAlerts}',
             style: text.bodySmall!.copyWith(color: colors.text2),
           ),
         ),

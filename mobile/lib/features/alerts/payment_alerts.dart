@@ -27,6 +27,18 @@ class PaymentAlerts {
 
   final Ref _ref;
 
+  /// Tells the native side whether alerts may run: the switch is on and the
+  /// system notification permission is granted. A revoked permission turns
+  /// the background work off. Call it when the app opens and resumes.
+  ///
+  /// The SMS receiver permission is not part of it: without it the receiver
+  /// never fires, which does no harm.
+  Future<void> applyNative() async {
+    final on = await _ref.read(paymentAlertsEnabledProvider.notifier).enabled();
+    final granted = await _ref.read(notificationPermissionProvider).isGranted();
+    await _ref.read(hostApiProvider).setPaymentAlerts(on && granted);
+  }
+
   /// Cancels the alerts of handled or past payments, posts the ones never
   /// posted, and rebuilds the group summary. Does nothing while the switch is
   /// off or the system permission is not granted.
