@@ -6,6 +6,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.fincy.fincy.R
@@ -66,12 +67,13 @@ class AndroidAlertPort(
             .setVisibility(if (spec.visibilityPrivate) NotificationCompat.VISIBILITY_PRIVATE else NotificationCompat.VISIBILITY_PUBLIC)
             .setPublicVersion(public)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
+        // The summary expires with the children, never after them.
+        b.setTimeoutAfter(spec.timeoutAfterMs)
         if (spec.isGroupSummary) {
             val style = NotificationCompat.InboxStyle().setBigContentTitle(spec.title)
             for (line in spec.lines) style.addLine(line)
             b.setStyle(style)
         } else {
-            b.setTimeoutAfter(spec.timeoutAfterMs)
             b.setContentIntent(AlertActions.body(context, spec.txnId))
             for (a in spec.actions) b.addAction(0, a.label, AlertActions.popup(context, spec.txnId, a.action))
         }
@@ -79,6 +81,7 @@ class AndroidAlertPort(
     }
 
     private fun ensureChannel(name: String) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_DEFAULT))
     }

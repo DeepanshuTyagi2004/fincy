@@ -4,11 +4,10 @@ import android.content.Context
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
-import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Set when a kick lands while a read is already queued or running: it must read once more. */
+/** Set by every kick: a read is owed. The worker takes it before each round. */
 object ReadAgain {
     private val flag = AtomicBoolean(false)
 
@@ -20,10 +19,7 @@ object ReadAgain {
 
 /** What [Schedules] needs from the work queue. */
 interface ReadQueue {
-    /** A read is enqueued or running. */
-    fun isActive(): Boolean
-
-    /** Enqueues a read; a no-op while one is already enqueued (KEEP). */
+    /** Chains a read after any running one (APPEND_OR_REPLACE). */
     fun enqueue()
 }
 
@@ -32,25 +28,21 @@ object Schedules {
 
     fun kickRead(context: Context) = kick(workQueue(context.applicationContext))
 
+    /**
+     * Always flags first, so a worker finishing right now still sees it, then chains a run.
+     * A chained run whose flag a running worker already took exits at once.
+     */
     fun kick(queue: ReadQueue) {
-        // Order matters: flag first, so a worker finishing right now still sees it.
-        if (queue.isActive()) ReadAgain.set()
+        ReadAgain.set()
         queue.enqueue()
     }
 
     private fun workQueue(app: Context) = object : ReadQueue {
-        private val wm get() = WorkManager.getInstance(app)
-
-        override fun isActive(): Boolean =
-            wm.getWorkInfosForUniqueWork(UNIQUE_NAME).get().any {
-                it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.BLOCKED
-            }
-
         override fun enqueue() {
             val request = OneTimeWorkRequestBuilder<ReadWorker>()
                 .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                 .build()
-            wm.enqueueUniqueWork(UNIQUE_NAME, ExistingWorkPolicy.KEEP, request)
+            WorkManager.getInstance(app).enqueueUniqueWork(UNIQUE_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
     }
 }

@@ -24,8 +24,7 @@ object EngineHub {
 
     private var group: FlutterEngineGroup? = null
 
-    @Volatile
-    private var waiter: CompletableDeferred<Unit>? = null
+    private val signal = ReadSignal()
 
     fun registerApp(engine: FlutterEngine) {
         appEngine = engine
@@ -36,15 +35,15 @@ object EngineHub {
     }
 
     /** A fresh signal for the next `backgroundReadDone`. Create it before starting the read. */
-    fun newWaiter(): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { waiter = it }
+    fun newWaiter(): CompletableDeferred<Unit> = signal.arm()
+
+    fun clearWaiter() = signal.disarm()
 
     /** Called from the `backgroundReadDone` host call. */
-    fun readDone() {
-        waiter?.complete(Unit)
-    }
+    fun readDone() = signal.done()
 
     /** Starts a headless engine on [ENTRYPOINT] with the host contract attached. Main thread. */
-    fun spawnHeadless(context: Context): FlutterEngine {
+    fun spawnHeadless(context: Context): Headless {
         val app = context.applicationContext
         val loader = FlutterInjector.instance().flutterLoader()
         loader.startInitialization(app)
@@ -52,8 +51,14 @@ object EngineHub {
         val g = group ?: FlutterEngineGroup(app).also { group = it }
         val entry = DartExecutor.DartEntrypoint(loader.findAppBundlePath(), ENTRYPOINT)
         val engine = g.createAndRunEngine(app, entry)
-        ContractWiring.attach(app, engine)
-        return engine
+        val owner = Any()
+        try {
+            ContractWiring.attach(app, engine, leaseOwner = owner)
+        } catch (e: Throwable) {
+            engine.destroy()
+            throw e
+        }
+        return Headless(engine, owner)
     }
 
     /** Asks an engine to read new messages; completion arrives through [readDone]. Main thread. */
@@ -67,11 +72,14 @@ object EngineHub {
     }
 }
 
-/** The real [LeasePort]: the lease is process-wide, so the signals go through [EngineHub]. */
-class AndroidLeasePort : LeasePort {
-    override fun acquire(timeoutMs: Long) = IngestLease.tryAcquire(timeoutMs)
+/** A headless engine and the lease owner its host uses. */
+class Headless(val engine: FlutterEngine, val leaseOwner: Any)
 
-    override fun release() = IngestLease.release()
+/** The real [LeasePort] for one engine's host: the lease is process-wide, held by [owner]. */
+class AndroidLeasePort(private val owner: Any = Any()) : LeasePort {
+    override fun acquire(timeoutMs: Long) = IngestLease.tryAcquire(owner, timeoutMs)
+
+    override fun release() = IngestLease.release(owner)
 
     override fun backgroundReadDone() = EngineHub.readDone()
 

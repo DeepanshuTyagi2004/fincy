@@ -25,6 +25,7 @@ object ContractWiring {
         engine: FlutterEngine,
         permissions: SmsPermissionPort = HeadlessSmsPermissions(context),
         launchRoute: LaunchRoutePort = LaunchRoutePort { null },
+        leaseOwner: Any = Any(),
     ) {
         val gate = IngestGate()
         val reader = InboxReader(ContentResolverInboxSource(context.contentResolver), gate)
@@ -38,7 +39,7 @@ object ContractWiring {
                 launchRoute,
                 AndroidNotificationPort(context),
                 AndroidAlertPort(context, onEnabled = { AlertsSwitch.set(context, it) }),
-                AndroidLeasePort(),
+                AndroidLeasePort(leaseOwner),
             ),
         )
     }

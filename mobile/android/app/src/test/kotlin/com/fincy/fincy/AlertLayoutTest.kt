@@ -47,6 +47,7 @@ class AlertLayoutTest {
     fun timeoutIsClearAtMinusNowNeverNegative() {
         assertEquals(9_000L, AlertLayout.layout(batch(10_000L), 1_000L).children[0].timeoutAfterMs)
         assertEquals(0L, AlertLayout.layout(batch(500L), 1_000L).children[0].timeoutAfterMs)
+        assertEquals(9_000L, AlertLayout.layout(batch(10_000L), 1_000L).summary.timeoutAfterMs)
     }
 
     @Test
