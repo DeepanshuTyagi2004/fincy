@@ -102,6 +102,95 @@ void main() {
       expect(left, isEmpty);
     });
 
+    shellTest('a markHandled failure after the save is not a save failure', (
+      tester,
+    ) async {
+      final results = <SplitResult>[];
+      final api = _api();
+      await openSplits(tester, api);
+      await _openPopup(
+        tester,
+        results: results,
+        opened: [],
+        args: const SplitNewArgs(txnId: 987654),
+      );
+      // The engine is gone by the time the save finishes: marking throws.
+      await tester.runAsync(
+        ProviderScope.containerOf(_context(tester)).read(engineProvider).close,
+      );
+      await _saveWithRohan(tester);
+      expect(api.count('POST', _post), 1);
+      expect(find.text('Could not save the split. Try again.'), findsNothing);
+      expect(results, [SplitResult.saved]);
+    });
+
+    shellTest('a local-only split also marks the payment handled', (
+      tester,
+    ) async {
+      final api = _api();
+      final results = <SplitResult>[];
+      await openSplits(
+        tester,
+        api,
+        keys: await keysWithKabir(),
+        messages: [
+          fixtureSms('icici_upi_debit', receivedAt: DateTime.utc(2026, 12, 8)),
+        ],
+      );
+      final engine = ProviderScope.containerOf(
+        _context(tester),
+      ).read(engineProvider);
+      DateTime now() => DateTime.utc(2026, 12, 8, 12);
+      final id = (await tester.runAsync(
+        () => engine.watchTodayPayments(now: now).first,
+      ))!.single.entry.id;
+      await _openPopup(
+        tester,
+        results: results,
+        opened: [],
+        args: SplitNewArgs(txnId: id),
+      );
+      await _fill(tester, 'Amount (₹)', '100');
+      await _tap(tester, find.widgetWithText(FilterChip, 'Kabir Shah'));
+      await _tap(tester, find.text('Save split'));
+      expect(results, [SplitResult.savedLocal]);
+      expect(api.count('POST', _post), 0);
+      final left = (await tester.runAsync(
+        () => engine.watchTodayPayments(now: now).first,
+      ))!;
+      expect(left, isEmpty);
+    });
+
+    shellTest('popup countdown and limit fit 320 dp at 200% text', (
+      tester,
+    ) async {
+      final api = _api(
+        posts: const [
+          FakeReply(409, {'error': 'countdown_required'}),
+        ],
+      );
+      await openSplits(tester, api, size: const Size(320, 640), textScale: 2);
+      await _openPopup(tester, results: [], opened: []);
+      await _saveWithRohan(tester);
+      expect(find.text('One moment'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 10));
+      expect(tester.takeException(), isNull);
+    });
+
+    shellTest('popup limit fits 320 dp at 200% text', (tester) async {
+      final api = _api(
+        posts: const [
+          FakeReply(402, {'error': 'split_limit'}),
+        ],
+      );
+      await openSplits(tester, api, size: const Size(320, 640), textScale: 2);
+      await _openPopup(tester, results: [], opened: []);
+      await _saveWithRohan(tester);
+      expect(find.text('See Premium'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     shellTest('popup save reports saved', (tester) async {
       final results = <SplitResult>[];
       await openSplits(tester, _api());
@@ -139,7 +228,7 @@ void main() {
       await _saveWithRohan(tester);
 
       expect(api.count('POST', _ticket), 1);
-      expect(find.text('One moment'), findsNothing);
+      expect(find.text('One moment'), findsOneWidget);
       expect(find.text('seconds to go'), findsOneWidget);
       expect(_digits('10'), findsOneWidget);
       final save = find.widgetWithText(FincyButton, 'Save split');
