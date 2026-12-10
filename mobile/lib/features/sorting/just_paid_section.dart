@@ -9,11 +9,11 @@ import 'package:go_router/go_router.dart';
 import '../../app/categories.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/sorting_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/deck_height.dart';
 import '../../widgets/swipe_deck.dart';
 import '../transaction/entry_display.dart';
 import 'answer_question.dart';
@@ -58,8 +58,9 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
   final _back = <String, double>{};
 
   void _measured(String key, bool back, double height) {
-    if (!mounted) return;
-    setState(() => (back ? _back : _front)[key] = height);
+    final heights = back ? _back : _front;
+    if (!mounted || heights[key] == height) return;
+    setState(() => heights[key] = height);
   }
 
   Object _keyOf(CategoryQuestion q) => '${q.key}#${_generation[q.key] ?? 0}';
@@ -241,11 +242,7 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
               ],
             ),
             const SizedBox(height: SortingTokens.sectionGap),
-            AnimatedContainer(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : FincyDurations.m,
-              curve: FincyCurves.emphasized,
+            DeckHeight(
               height: height,
               child: SwipeDeck<CategoryQuestion>(
                 controller: _controller,

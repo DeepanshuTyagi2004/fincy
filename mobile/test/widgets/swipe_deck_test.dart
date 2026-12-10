@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/theme/swipe_tokens.dart';
@@ -930,6 +931,157 @@ void main() {
       await tester.tapAt(tester.getCenter(find.text('A')));
       expect(taps, 1);
       done.complete();
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('smooth motion', () {
+    const frame = Duration(milliseconds: 16);
+    double x(WidgetTester tester) => tester.getCenter(find.text('A')).dx;
+
+    /// A deck whose card builder counts its calls.
+    Future<List<String>> counted(
+      WidgetTester tester,
+      _Harness h,
+      SwipeDeckController controller,
+    ) async {
+      final builds = <String>[];
+      await pumpFincy(
+        tester,
+        _deck(
+          h,
+          controller: controller,
+          card: (context, i) {
+            builds.add(i);
+            return Container(alignment: Alignment.center, child: Text(i));
+          },
+        ),
+      );
+      return builds;
+    }
+
+    testWidgets('a drag builds no card while the finger moves', (tester) async {
+      final builds = await counted(tester, _Harness(), SwipeDeckController());
+      final before = builds.length;
+      final g = await tester.startGesture(tester.getCenter(find.text('A')));
+      for (var i = 0; i < 10; i++) {
+        await g.moveBy(const Offset(12, 0));
+        await tester.pump(frame);
+      }
+      expect(x(tester), greaterThan(195 + 100));
+      expect(builds.length, before);
+      await g.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a flight builds no card between its first and last frame', (
+      tester,
+    ) async {
+      final controller = SwipeDeckController();
+      final builds = await counted(tester, _Harness(), controller);
+      unawaited(controller.swipe(SwipeDirection.right));
+      await tester.pump(); // the flight starts: the cards build once
+      final started = builds.length;
+      for (var i = 0; i < 25; i++) {
+        await tester.pump(frame);
+      }
+      expect(x(tester), greaterThan(195 + 100)); // still flying
+      expect(builds.length, started);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a button flight moves forward in bounded steps', (
+      tester,
+    ) async {
+      final controller = SwipeDeckController();
+      await pumpFincy(tester, _deck(_Harness(), controller: controller));
+      unawaited(controller.swipe(SwipeDirection.right));
+      await tester.pump();
+      var last = x(tester);
+      var biggest = 0.0;
+      for (var i = 0; i < 40 && find.text('A').evaluate().isNotEmpty; i++) {
+        await tester.pump(frame);
+        if (find.text('A').evaluate().isEmpty) break;
+        final step = x(tester) - last;
+        expect(step, greaterThanOrEqualTo(0));
+        biggest = math.max(biggest, step);
+        last = x(tester);
+      }
+      expect(biggest, lessThan(100));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a let-go card eases back without a first-frame jump', (
+      tester,
+    ) async {
+      await pumpFincy(tester, _deck(_Harness()));
+      final g = await tester.startGesture(tester.getCenter(find.text('A')));
+      await g.moveBy(const Offset(120, 0));
+      await tester.pump();
+      await g.up(); // zero velocity: springs back
+      final far = x(tester) - 195;
+      var last = x(tester);
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(frame);
+        final step = last - x(tester);
+        expect(step, greaterThanOrEqualTo(-0.01)); // never forward again
+        expect(step, lessThan(far * .3));
+        last = x(tester);
+        expect(last, greaterThanOrEqualTo(195 - .01)); // no overshoot
+      }
+      await tester.pumpAndSettle();
+    });
+
+    /// Flings A right by [dx] at [velocity] and returns the card's speed in
+    /// dp per second over two frames in the middle of the flight.
+    Future<double> flingSpeed(
+      WidgetTester tester,
+      double dx,
+      double velocity,
+    ) async {
+      await pumpFincy(tester, _deck(_Harness()));
+      await tester.fling(find.text('A'), Offset(dx, 0), velocity);
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(frame);
+      }
+      final a = x(tester);
+      await tester.pump(frame);
+      await tester.pump(frame);
+      return (x(tester) - a) /
+          (frame * 2).inMicroseconds *
+          Duration.microsecondsPerSecond;
+    }
+
+    testWidgets('a fling carries on at the speed it was let go at', (
+      tester,
+    ) async {
+      final speed = await flingSpeed(tester, 100, 1500);
+      expect(speed, closeTo(1500, 1500 * .25));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a fling is never slower than the shortest flight', (
+      tester,
+    ) async {
+      await pumpFincy(tester, _deck(_Harness()));
+      await tester.fling(find.text('A'), const Offset(100, 0), 20000);
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(frame);
+      }
+      expect(find.text('A'), findsOneWidget); // 96 ms: 120 ms is the least
+      await tester.pumpAndSettle();
+      expect(find.text('A'), findsNothing);
+    });
+
+    testWidgets('a slow fling takes no longer than the longest flight', (
+      tester,
+    ) async {
+      await pumpFincy(tester, _deck(_Harness()));
+      await tester.fling(find.text('A'), const Offset(100, 0), 800);
+      for (var i = 0; i < 36; i++) {
+        await tester.pump(frame);
+      }
+      expect(find.text('A'), findsNothing); // 480 ms is the most
       await tester.pumpAndSettle();
     });
   });

@@ -32,6 +32,25 @@ abstract final class SwipeTokens {
   static const Duration restFlight = FincyDurations.l;
   static const Curve restFlightCurve = FincyCurves.standard;
 
+  /// A release past the threshold without a fling: the finger had nearly
+  /// stopped, so the card eases up from there (no fast-out start, which reads
+  /// as a jump).
+  static const Duration dragFlight = FincyDurations.m;
+
+  /// A fling carries on at the finger's speed; the flight is that distance at
+  /// that speed, kept between these bounds.
+  static const Duration minFlight = FincyDurations.xs;
+  static const Duration maxFlight = FincyDurations.l;
+
+  /// A card let go short of the threshold eases back from where it is. A
+  /// bounce curve starts at about five times the average speed, which jumps
+  /// the card in its first frame.
+  static const Curve springBackCurve = FincyCurves.standard;
+
+  /// How far, in deck widths, a flying card may paint beyond the deck's
+  /// sides and top while the deck's height animates (see `DeckHeight`).
+  static const double clipReach = 3;
+
   /// Side previews in the space the card uncovers (#129): width as a share of
   /// the deck, ring size and border, icon size.
   static const double sideWidthShare = .46;

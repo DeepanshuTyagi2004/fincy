@@ -12,7 +12,7 @@ import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
-import 'package:fincy/widgets/swipe_deck.dart';
+import 'package:fincy/widgets/deck_height.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -513,7 +513,12 @@ void main() {
   shellTest('the deck hugs the front and grows for the back', (t) async {
     final engine = await openEngine(t, messages: unbrandedMessages);
     await _mount(t, engine, size: const Size(600, 1600));
-    final deck = find.byType(SwipeDeck<CategoryQuestion>);
+    final deck = find
+        .descendant(
+          of: find.byType(DeckHeight),
+          matching: find.byType(SizedBox),
+        )
+        .first;
     final front = t.getSize(deck).height;
     await t.tap(_inTop(find.text('Change')));
     await _settle(t);
@@ -533,7 +538,12 @@ void main() {
       word: List.filled(30, 'wordy').join(' '),
     );
     final short = question(key: 'a', rulePattern: 'a', id: 1);
-    final deck = find.byType(SwipeDeck<CategoryQuestion>);
+    final deck = find
+        .descendant(
+          of: find.byType(DeckHeight),
+          matching: find.byType(SizedBox),
+        )
+        .first;
 
     Future<StreamController<List<CategoryQuestion>>> mountTwo(
       WidgetTester t,
@@ -590,11 +600,10 @@ void main() {
     ) async {
       final ctrl = await mountTwo(t, null);
       double target() => t
-          .widget<AnimatedContainer>(
-            find.ancestor(of: deck, matching: find.byType(AnimatedContainer)),
+          .widget<DeckHeight>(
+            find.ancestor(of: deck, matching: find.byType(DeckHeight)),
           )
-          .constraints!
-          .maxHeight;
+          .height;
       final targets = [target()];
       final g = await t.startGesture(t.getCenter(_top));
       await g.moveBy(const Offset(40, 0));
@@ -644,7 +653,12 @@ void main() {
       disableAnimations: true,
       size: const Size(600, 1600),
     );
-    final deck = find.byType(SwipeDeck<CategoryQuestion>);
+    final deck = find
+        .descendant(
+          of: find.byType(DeckHeight),
+          matching: find.byType(SizedBox),
+        )
+        .first;
     final front = t.getSize(deck).height;
     await t.tap(_inTop(find.text('Change')));
     await t.pump();
