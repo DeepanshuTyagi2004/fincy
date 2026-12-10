@@ -285,10 +285,10 @@ A Just paid question groups payments by payee, and its "Always" answer is a rule
 - **Fix:** release by ownership: the last publisher is the owner (`_clearanceOwner`) and only it may clear. The snack also re-publishes whenever its height changes (`MeasureHeight`), not once in `initState`.
 - **Rule:** any shared "current one" slot that a replacement can write before the old one disposes is released by identity, never by value.
 
-## A tab body's `MediaQuery.padding.bottom` includes the nav (2026-12-10)
+## A Scaffold bottom-bar stand-in animates under reduced motion (2026-12-10)
 
-- **Trap:** `FincyScaffold` sets `extendBody` plus an empty `bottomNavigationBar` of the nav's size so snacks sit above the floating nav. Inside the body of a tab, `MediaQuery.padding.bottom` therefore already includes the nav height. A padding-less `ListView`, a `SafeArea` or `MediaQuery.paddingOf(context).bottom` in a tab pads for the nav a second time (the `FincyContentInset` pad is the only one wanted there).
-- **Fix:** in a tab body pad with `FincyContentInset.of(context)` only. Pushed pages have no nav, so their `padding.bottom` is the home indicator alone.
+- **Trap:** giving the inner `Scaffold` of `FincyScaffold` `extendBody` plus an empty `bottomNavigationBar` (to lift snacks above the floating nav) left one ticker running a frame after a tab tap, and made a tab body's `MediaQuery.padding.bottom` include the nav (double padding for a padding-less `ListView` or `SafeArea`).
+- **Fix:** no stand-in. `FincyScaffold` publishes the nav height in `FincySnackLift`; `showFincySnack` pads its card by it. The body's `MediaQuery.padding` stays untouched.
 
 ## Pinned bottom bars sit in `FincyBottomBar` (2026-12-10)
 

@@ -5,6 +5,7 @@ import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/home_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/fincy_scaffold.dart';
 import '../sorting/measure_size.dart';
 
 /// The most lines a snack shows; longer text ends in an ellipsis so a small
@@ -88,14 +89,20 @@ void showFincySnack(
         right: ShellTokens.snackGap,
         bottom: ShellTokens.snackGap,
       ),
-      content: _SwipeAway(
-        messenger: messenger,
-        child: _SnackCard(
-          messenger: messenger,
-          message: message,
-          actionLabel: actionLabel,
-          onAction: onAction,
-          showClose: showClose,
+      // Clear padding lifts the card above a floating nav bar.
+      content: Builder(
+        builder: (context) => Padding(
+          padding: EdgeInsets.only(bottom: FincySnackLift.of(context)),
+          child: _SwipeAway(
+            messenger: messenger,
+            child: _SnackCard(
+              messenger: messenger,
+              message: message,
+              actionLabel: actionLabel,
+              onAction: onAction,
+              showClose: showClose,
+            ),
+          ),
         ),
       ),
     ),
