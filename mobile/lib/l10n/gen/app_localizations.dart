@@ -7847,6 +7847,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open settings'**
   String get settingsPaymentAlertsOpen;
+
+  /// Title of the short disclosure shown before the SMS receiver permission prompt, when turning Payment alerts on.
+  ///
+  /// In en, this message translates to:
+  /// **'Read new bank SMS for alerts'**
+  String get settingsPaymentAlertsSmsTitle;
+
+  /// Button that continues to the system SMS permission prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get settingsPaymentAlertsContinue;
 }
 
 class _AppLocalizationsDelegate

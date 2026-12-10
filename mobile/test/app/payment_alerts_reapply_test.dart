@@ -73,19 +73,18 @@ List<String> _enabled(FakeHostApi h) =>
     h.alertCalls.where((c) => c.startsWith('enabled:')).toList();
 
 void main() {
-  shellTest(
-    'at open the native state follows flag, permission and RECEIVE_SMS',
-    (tester) async {
-      final host = _Host()..receiveSms = true;
-      await _open(tester, host, FakeNotifications());
-      expect(_enabled(host), ['enabled:true']);
-    },
-  );
+  shellTest('at open the native state follows flag and permission', (
+    tester,
+  ) async {
+    final host = _Host()..receiveSms = true;
+    await _open(tester, host, FakeNotifications());
+    expect(_enabled(host), ['enabled:true']);
+  });
 
-  shellTest('Android without RECEIVE_SMS stays off', (tester) async {
+  shellTest('Android without RECEIVE_SMS is still on', (tester) async {
     final host = _Host();
     await _open(tester, host, FakeNotifications());
-    expect(_enabled(host), ['enabled:false']);
+    expect(_enabled(host), ['enabled:true']);
   });
 
   shellTest('iPhone ignores RECEIVE_SMS', (tester) async {

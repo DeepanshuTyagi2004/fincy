@@ -4828,4 +4828,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsPaymentAlertsOpen => 'Open settings';
+
+  @override
+  String get settingsPaymentAlertsSmsTitle => 'Read new bank SMS for alerts';
+
+  @override
+  String get settingsPaymentAlertsContinue => 'Continue';
 }

@@ -60,3 +60,9 @@ class PaymentAlertsEnabled extends Notifier<bool> {
 
 final paymentAlertsEnabledProvider =
     NotifierProvider<PaymentAlertsEnabled, bool>(PaymentAlertsEnabled.new);
+
+/// Whether the system notification permission is granted now. Read again
+/// (invalidate) on resume and after a prompt.
+final osNotificationsGrantedProvider = FutureProvider<bool>(
+  (ref) => ref.read(notificationPermissionProvider).isGranted(),
+);

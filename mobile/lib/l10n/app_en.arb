@@ -6275,5 +6275,13 @@
   "settingsPaymentAlertsOpen": "Open settings",
   "@settingsPaymentAlertsOpen": {
     "description": "Snackbar action that opens the app's system settings."
+  },
+  "settingsPaymentAlertsSmsTitle": "Read new bank SMS for alerts",
+  "@settingsPaymentAlertsSmsTitle": {
+    "description": "Title of the short disclosure shown before the SMS receiver permission prompt, when turning Payment alerts on."
+  },
+  "settingsPaymentAlertsContinue": "Continue",
+  "@settingsPaymentAlertsContinue": {
+    "description": "Button that continues to the system SMS permission prompt."
   }
 }

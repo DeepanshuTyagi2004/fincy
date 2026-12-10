@@ -96,6 +96,18 @@ Future<void> _tapSwitch(WidgetTester tester) async {
   await settleReal(tester);
 }
 
+Future<void> _resume(WidgetTester tester) async {
+  for (final s in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.paused,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(s);
+  }
+  await settleReal(tester);
+}
+
 void main() {
   shellTest('the switch shows its subtitle and follows the stored flag', (
     tester,
@@ -131,7 +143,12 @@ void main() {
     tester,
   ) async {
     final perm = _Perm(granted: false);
-    final rig = await _open(tester, perm: perm, stored: 'off');
+    final rig = await _open(
+      tester,
+      perm: perm,
+      smsGranted: false,
+      stored: 'off',
+    );
     await _tapSwitch(tester);
     expect(perm.asked, 1);
     expect(rig.host.alertCalls, contains('enabled:true'));
@@ -154,13 +171,48 @@ void main() {
     expect(rig.host.settingsOpened, 1);
   });
 
-  shellTest('Android asks for RECEIVE_SMS when SMS is allowed but it is not', (
+  shellTest('Android discloses, then asks for RECEIVE_SMS on Continue', (
     tester,
   ) async {
     final rig = await _open(tester, perm: _Perm(granted: true), stored: 'off');
     await _tapSwitch(tester);
+    expect(find.text('Read new bank SMS for alerts'), findsOneWidget);
+    expect(
+      find.textContaining('reads new bank SMS in the background'),
+      findsOneWidget,
+    );
+    expect(rig.host.smsPrompts, 0);
+    await tester.tap(find.text('Continue'));
+    await settleReal(tester);
     expect(rig.host.smsPrompts, 1);
     expect(rig.host.alertCalls, contains('enabled:true'));
+    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+  });
+
+  shellTest('Not now on the disclosure still turns alerts on, no prompt', (
+    tester,
+  ) async {
+    final rig = await _open(tester, perm: _Perm(granted: true), stored: 'off');
+    await _tapSwitch(tester);
+    await tester.tap(find.text('Not now'));
+    await settleReal(tester);
+    expect(rig.host.smsPrompts, 0);
+    expect(rig.host.alertCalls, contains('enabled:true'));
+    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+  });
+
+  shellTest('the switch shows off while the permission is revoked, on again '
+      'once it is allowed', (tester) async {
+    final perm = _Perm(granted: true);
+    await _open(tester, perm: perm, stored: 'on');
+    await see(tester, find.text('Payment alerts'));
+    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+    perm.granted = false;
+    await _resume(tester);
+    expect(tester.widget<Switch>(_alertsSwitch).value, isFalse);
+    perm.granted = true;
+    await _resume(tester);
+    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
   });
 
   shellTest('no RECEIVE_SMS prompt without SMS consent', (tester) async {
@@ -188,7 +240,12 @@ void main() {
   });
 
   shellTest('a native failure tells the user', (tester) async {
-    final rig = await _open(tester, perm: _Perm(granted: true), stored: 'off');
+    final rig = await _open(
+      tester,
+      perm: _Perm(granted: true),
+      smsGranted: false,
+      stored: 'off',
+    );
     rig.host.failNative = true;
     await _tapSwitch(tester);
     expect(find.text('That did not work. Try again.'), findsOneWidget);
