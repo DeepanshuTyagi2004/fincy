@@ -138,10 +138,21 @@ class AnswerPills extends StatelessWidget {
         ],
       );
     }
-    return Wrap(
-      alignment: WrapAlignment.end,
-      spacing: SortingTokens.pillGap,
-      children: [change, ?yes],
+    final big =
+        MediaQuery.textScalerOf(context).scale(1) >= SortingTokens.bigText;
+    if (big) {
+      return Wrap(
+        alignment: WrapAlignment.end,
+        spacing: SortingTokens.pillGap,
+        children: [change, ?yes],
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        change,
+        if (yes != null) ...[const SizedBox(width: SortingTokens.pillGap), yes],
+      ],
     );
   }
 }

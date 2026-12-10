@@ -342,7 +342,7 @@ void main() {
 
   shellTest('the deck hugs the front and grows for the back', (t) async {
     final engine = await openEngine(t, messages: unbrandedMessages);
-    await _mount(t, engine);
+    await _mount(t, engine, size: const Size(600, 1600));
     final deck = find.byType(SwipeDeck<CategoryQuestion>);
     final front = t.getSize(deck).height;
     await t.tap(_inTop(find.text('Change')));
@@ -356,7 +356,12 @@ void main() {
 
   shellTest('reduced motion resizes at once', (t) async {
     final engine = await openEngine(t, messages: unbrandedMessages);
-    await _mount(t, engine, disableAnimations: true);
+    await _mount(
+      t,
+      engine,
+      disableAnimations: true,
+      size: const Size(600, 1600),
+    );
     final deck = find.byType(SwipeDeck<CategoryQuestion>);
     final front = t.getSize(deck).height;
     await t.tap(_inTop(find.text('Change')));
