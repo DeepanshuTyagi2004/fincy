@@ -255,7 +255,8 @@ class FakeHostApi extends FincyHostApi {
   Future<void> backgroundReadDone() async => alertCalls.add('bgDone');
 
   @override
-  Future<void> ledgerChangedElsewhere() async => alertCalls.add('ledgerChanged');
+  Future<void> ledgerChangedElsewhere() async =>
+      alertCalls.add('ledgerChanged');
 
   @override
   Future<void> closePopup() async => alertCalls.add('closePopup');

@@ -212,9 +212,9 @@ class ImportController extends Notifier<ImportStatus> {
       _again = true;
       return _requests!;
     }
-    return _requests = _runRequested(_epoch).whenComplete(
-      () => _requests = null,
-    );
+    return _requests = _runRequested(
+      _epoch,
+    ).whenComplete(() => _requests = null);
   }
 
   /// Stops for good once [stop] has run since the request came in (a wipe or
