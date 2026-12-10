@@ -6402,5 +6402,40 @@
   "popupClose": "Close",
   "@popupClose": {
     "description": "Payment popup: screen-reader label of the area outside the popup, which closes it."
+  },
+  "periodRange": "{from}–{to}",
+  "@periodRange": {
+    "description": "A span of time written from one end to the other, for months (Sep–Nov 2026) and for days (3–20 Nov 2026). The en dash joins the two ends.",
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "periodDayMonth": "{day} {month}",
+  "@periodDayMonth": {
+    "description": "A day and a short month name, one end of a day span (3 Nov).",
+    "placeholders": {
+      "day": {"type": "int"},
+      "month": {"type": "String"}
+    }
+  },
+  "justPaidPeriodTitle": "Categorise {period}",
+  "@justPaidPeriodTitle": {
+    "description": "Full view of one period (opened from the uncategorised line): title naming the period, such as Nov 2026 or Sep–Nov 2026.",
+    "placeholders": {
+      "period": {"type": "String"}
+    }
+  },
+  "uncategorisedLineMessage": "{count, plural, =1{1 payment in {period} not categorised} other{{count} payments in {period} not categorised}}",
+  "@uncategorisedLineMessage": {
+    "description": "The slim warning line under a screen header: how many payments in the period shown have no category yet.",
+    "placeholders": {
+      "count": {"type": "int"},
+      "period": {"type": "String"}
+    }
+  },
+  "uncategorisedLineAction": "Categorise",
+  "@uncategorisedLineAction": {
+    "description": "The uncategorised line: action that opens the Full view of the period's questions."
   }
 }

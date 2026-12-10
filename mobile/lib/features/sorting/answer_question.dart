@@ -1,6 +1,7 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:go_router/go_router.dart';
 
 import '../../app/categories.dart';
@@ -12,12 +13,23 @@ import '../splits/new_split_page.dart' show SplitNewArgs;
 import '../transaction/entry_display.dart';
 import 'sorting_providers.dart';
 
+/// The questions a Full view works on: the Home window, or [period]'s
+/// payments. The one place that chooses, so a deck never mixes the two.
+ProviderListenable<AsyncValue<List<CategoryQuestion>>> questionsFor(
+  QuestionPeriod? period,
+) => period == null
+    ? categoryQuestionsProvider
+    : periodQuestionsProvider(period);
+
 /// Answers [q] with [category] and says so with an Undo snack.
 ///
 /// "Always" writes a rule for the payee, so every payment of it is sorted;
 /// without a [CategoryQuestion.rulePattern] (no payee) it is forced to "just
 /// this payment". Undo removes that rule, or clears that one payment's
 /// category, which brings the question back.
+///
+/// [period] is the Full view's period, if it has one: the live question is
+/// then read from that period's list.
 ///
 /// [q] is the question the user saw when they answered, not a fresh read: the
 /// answer applies only to it. "Just this payment" writes [q]'s shown payment,
@@ -31,9 +43,10 @@ Future<bool> answerQuestion(
   CategoryQuestion q,
   String category, {
   required bool always,
+  QuestionPeriod? period,
 }) async {
   final live = ref
-      .read(categoryQuestionsProvider)
+      .read(questionsFor(period))
       .value
       ?.where((c) => c.key == q.key)
       .firstOrNull;

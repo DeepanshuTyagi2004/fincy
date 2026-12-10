@@ -7991,6 +7991,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get popupClose;
+
+  /// A span of time written from one end to the other, for months (Sep–Nov 2026) and for days (3–20 Nov 2026). The en dash joins the two ends.
+  ///
+  /// In en, this message translates to:
+  /// **'{from}–{to}'**
+  String periodRange(String from, String to);
+
+  /// A day and a short month name, one end of a day span (3 Nov).
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month}'**
+  String periodDayMonth(int day, String month);
+
+  /// Full view of one period (opened from the uncategorised line): title naming the period, such as Nov 2026 or Sep–Nov 2026.
+  ///
+  /// In en, this message translates to:
+  /// **'Categorise {period}'**
+  String justPaidPeriodTitle(String period);
+
+  /// The slim warning line under a screen header: how many payments in the period shown have no category yet.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payment in {period} not categorised} other{{count} payments in {period} not categorised}}'**
+  String uncategorisedLineMessage(int count, String period);
+
+  /// The uncategorised line: action that opens the Full view of the period's questions.
+  ///
+  /// In en, this message translates to:
+  /// **'Categorise'**
+  String get uncategorisedLineAction;
 }
 
 class _AppLocalizationsDelegate

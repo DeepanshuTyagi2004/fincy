@@ -4919,4 +4919,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get popupClose => 'Close';
+
+  @override
+  String periodRange(String from, String to) {
+    return '$from–$to';
+  }
+
+  @override
+  String periodDayMonth(int day, String month) {
+    return '$day $month';
+  }
+
+  @override
+  String justPaidPeriodTitle(String period) {
+    return 'Categorise $period';
+  }
+
+  @override
+  String uncategorisedLineMessage(int count, String period) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments in $period not categorised',
+      one: '1 payment in $period not categorised',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get uncategorisedLineAction => 'Categorise';
 }

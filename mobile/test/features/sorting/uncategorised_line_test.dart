@@ -1,0 +1,261 @@
+import 'package:fincy/app/format.dart';
+import 'package:fincy/app/routes.dart';
+import 'package:fincy/app/theme/fincy_theme.dart';
+import 'package:fincy/features/sorting/period_label.dart';
+import 'package:fincy/features/sorting/sorting_providers.dart';
+import 'package:fincy/features/sorting/uncategorised_line.dart';
+import 'package:fincy/l10n/gen/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+QuestionPeriod _months(int fy, int fm, int ty, int tm) =>
+    (fromUtc: istDayStartUtc(fy, fm, 1), toUtc: istDayStartUtc(ty, tm, 1));
+
+QuestionPeriod _days(int fy, int fm, int fd, int ty, int tm, int td) =>
+    (fromUtc: istDayStartUtc(fy, fm, fd), toUtc: istDayStartUtc(ty, tm, td));
+
+final _nov = _months(2026, 11, 2026, 12);
+
+/// The line in a router app; a push to `/just-paid` shows `pushed`.
+Future<void> _pump(
+  WidgetTester tester,
+  AsyncValue<int> Function() count, {
+  double textScale = 1,
+  Size size = const Size(390, 844),
+}) async {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final router = GoRouter(
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, _) => Scaffold(body: UncategorisedLine(period: _nov)),
+      ),
+      GoRoute(
+        path: Routes.justPaid,
+        builder: (_, s) => Text('pushed ${s.uri}'),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        uncategorisedCountProvider(_nov).overrideWith((ref) => count()),
+      ],
+      child: MaterialApp.router(
+        routerConfig: router,
+        theme: FincyTheme.dark(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, app) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: app!,
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+const _line = ValueKey('uncategorised-line');
+
+void main() {
+  group('periodLabel', () {
+    late AppLocalizations l10n;
+    setUpAll(() => initializeDateFormatting('en'));
+    setUp(() => l10n = lookupAppLocalizations(const Locale('en')));
+
+    test('one whole month', () {
+      expect(periodLabel(l10n, _nov), 'Nov 2026');
+    });
+
+    test('whole months in one year', () {
+      expect(periodLabel(l10n, _months(2026, 9, 2026, 12)), 'Sep–Nov 2026');
+    });
+
+    test('whole months across a year end', () {
+      expect(
+        periodLabel(l10n, _months(2025, 11, 2026, 2)),
+        'Nov 2025–Jan 2026',
+      );
+    });
+
+    test('December alone ends at January 1', () {
+      expect(periodLabel(l10n, _months(2026, 12, 2027, 1)), 'Dec 2026');
+    });
+
+    test('days in one month', () {
+      expect(
+        periodLabel(l10n, _days(2026, 11, 3, 2026, 11, 21)),
+        '3–20 Nov 2026',
+      );
+    });
+
+    test('days over two months of a year', () {
+      expect(
+        periodLabel(l10n, _days(2026, 10, 28, 2026, 11, 4)),
+        '28 Oct–3 Nov 2026',
+      );
+    });
+
+    test('days across a year end', () {
+      expect(
+        periodLabel(l10n, _days(2026, 12, 28, 2027, 1, 4)),
+        '28 Dec 2026–3 Jan 2027',
+      );
+    });
+
+    test('a month start with a day end is a span, not months', () {
+      expect(
+        periodLabel(l10n, _days(2026, 11, 1, 2026, 11, 21)),
+        '1–20 Nov 2026',
+      );
+    });
+  });
+
+  group('Routes.justPaidIn', () {
+    test('writes IST dates', () {
+      expect(
+        Routes.justPaidIn(_months(2025, 11, 2026, 2)),
+        '/just-paid?from=2025-11-01&to=2026-02-01',
+      );
+    });
+
+    test('round trips, also across a year end', () {
+      for (final p in [
+        _nov,
+        _months(2025, 11, 2026, 2),
+        _days(2026, 12, 28, 2027, 1, 4),
+      ]) {
+        expect(Routes.periodOf(Uri.parse(Routes.justPaidIn(p))), p);
+      }
+    });
+
+    test('a bad or missing param means no period', () {
+      for (final q in [
+        '',
+        '?from=2026-11-01',
+        '?to=2026-12-01',
+        '?from=nope&to=2026-12-01',
+        '?from=2026-11-01&to=2026-13-01',
+        '?from=2026-02-31&to=2026-03-05',
+        '?from=2026-12-01&to=2026-11-01',
+        '?from=2026-11-01&to=2026-11-01',
+      ]) {
+        expect(Routes.periodOf(Uri.parse('/just-paid$q')), isNull, reason: q);
+      }
+    });
+  });
+
+  group('UncategorisedLine', () {
+    testWidgets('hidden at 0', (tester) async {
+      await _pump(tester, () => const AsyncData(0));
+      expect(find.byKey(_line), findsNothing);
+    });
+
+    testWidgets('hidden while loading', (tester) async {
+      await _pump(tester, () => const AsyncLoading());
+      expect(find.byKey(_line), findsNothing);
+    });
+
+    testWidgets('hidden on error', (tester) async {
+      await _pump(tester, () => AsyncError(StateError('x'), StackTrace.empty));
+      expect(find.byKey(_line), findsNothing);
+    });
+
+    testWidgets('singular copy at 1', (tester) async {
+      await _pump(tester, () => const AsyncData(1));
+      expect(
+        find.text('1 payment in Nov 2026 not categorised'),
+        findsOneWidget,
+      );
+      expect(find.text('Categorise'), findsOneWidget);
+    });
+
+    testWidgets('plural copy at 14', (tester) async {
+      await _pump(tester, () => const AsyncData(14));
+      expect(
+        find.text('14 payments in Nov 2026 not categorised'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Categorise pushes the period route', (tester) async {
+      await _pump(tester, () => const AsyncData(3));
+      await tester.tap(find.byKey(const ValueKey('uncategorised-line-action')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('pushed /just-paid?from=2026-11-01&to=2026-12-01'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('offers the action to a screen reader', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(tester, () => const AsyncData(3));
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              w.properties.label == 'Categorise' &&
+              w.properties.button == true,
+        ),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('wraps at 200% text on a small phone', (tester) async {
+      await _pump(
+        tester,
+        () => const AsyncData(14),
+        textScale: 2,
+        size: const Size(320, 568),
+      );
+      expect(tester.takeException(), isNull);
+      // The action drops under the message.
+      expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('uncategorised-line-action')))
+            .dy,
+        greaterThan(
+          tester.getTopLeft(find.byIcon(Icons.warning_amber_rounded)).dy,
+        ),
+      );
+    });
+
+    testWidgets('hides live when the count drops to 0', (tester) async {
+      var n = 2;
+      final container = ProviderContainer(
+        overrides: [
+          uncategorisedCountProvider(_nov).overrideWith((ref) => AsyncData(n)),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: FincyTheme.dark(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(body: UncategorisedLine(period: _nov)),
+          ),
+        ),
+      );
+      expect(find.byKey(_line), findsOneWidget);
+      n = 0;
+      container.invalidate(uncategorisedCountProvider(_nov));
+      await tester.pump();
+      expect(find.byKey(_line), findsNothing);
+    });
+  });
+}
