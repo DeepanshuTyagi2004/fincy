@@ -6,7 +6,8 @@ import '../../app/import_controller.dart' show hostApiProvider;
 import '../../app/providers.dart';
 import '../onboarding/notification_permission.dart';
 
-const _alertsKey = 'payment_alerts';
+/// Where the switch is kept. Empty means never chosen (a wipe empties it).
+const paymentAlertsKey = 'payment_alerts';
 
 /// The "Payment alerts" switch, kept in the key store. With nothing stored it
 /// is on when the system notification permission is granted, else off.
@@ -34,8 +35,8 @@ class PaymentAlertsEnabled extends Notifier<bool> {
   Future<bool> _load() async {
     var on = false;
     try {
-      final stored = await ref.read(keyStoreProvider).read(_alertsKey);
-      on = stored == null
+      final stored = await ref.read(keyStoreProvider).read(paymentAlertsKey);
+      on = stored == null || stored.isEmpty
           ? await ref.read(notificationPermissionProvider).isGranted()
           : utf8.decode(stored) == 'on';
     } on Object {
@@ -50,7 +51,7 @@ class PaymentAlertsEnabled extends Notifier<bool> {
     _chosen = true;
     await ref
         .read(keyStoreProvider)
-        .write(_alertsKey, utf8.encode(on ? 'on' : 'off'));
+        .write(paymentAlertsKey, utf8.encode(on ? 'on' : 'off'));
     state = on;
     final host = ref.read(hostApiProvider);
     await host.setPaymentAlerts(on);

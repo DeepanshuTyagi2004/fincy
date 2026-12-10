@@ -66,8 +66,10 @@ Future<OpenedContainer> openContainer({
   );
   final onboarded = await readOnboarded(keys);
   // The Keychain survives a reinstall: a first run starts without anyone's
-  // leftover pending people.
-  if (!onboarded) await wipePendingPeople(keys);
+  // leftover pending people. A background engine never does it: it may open
+  // between a sign-out and the next sign-in, and must not touch what the
+  // app owns.
+  if (!onboarded && allowFreshStart) await wipePendingPeople(keys);
   var auth = await initialAuthState(keys);
   if (headless && auth is Locked) auth = const Ready();
   final container = ProviderContainer(

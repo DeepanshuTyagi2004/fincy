@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fincy/app/auth/auth_state.dart';
+import 'package:fincy/app/local_data.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fincy/features/onboarding/notification_permission.dart';
 import 'package:flutter/material.dart';
@@ -165,9 +166,7 @@ void main() {
       expect(find.text('Read new bank SMS for alerts'), findsNothing);
     });
 
-    shellTest('not asked when alerts are off', (
-      tester,
-    ) async {
+    shellTest('not asked when alerts are off', (tester) async {
       final off = _Host();
       await _open(tester, off, FakeNotifications(), stored: 'off');
       expect(find.text('Read new bank SMS for alerts'), findsNothing);
@@ -189,5 +188,30 @@ void main() {
       );
       expect(find.text('Read new bank SMS for alerts'), findsNothing);
     });
+  });
+
+  shellTest('wiping local data stops the alerts, holds the lease across the '
+      'wipe and clears the flags', (tester) async {
+    final host = _Host()..receiveSms = true;
+    final engine = await openEngine(tester);
+    final keys = MemoryKeyStore();
+    await keys.write('payment_alerts', utf8.encode('on'));
+    await keys.write('receive_sms_asked', utf8.encode('yes'));
+    await pumpApp(tester, engine, host: host, keys: keys);
+    host.alertCalls.clear();
+    final wipe = FutureProvider<void>(wipeLocalData);
+    await tester.runAsync(
+      () => ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+      ).read(wipe.future),
+    );
+    expect(host.alertCalls, [
+      'enabled:false',
+      'cancelAll',
+      'acquire:5000',
+      'release',
+    ]);
+    expect(await keys.read('payment_alerts'), isEmpty);
+    expect(await keys.read('receive_sms_asked'), isEmpty);
   });
 }

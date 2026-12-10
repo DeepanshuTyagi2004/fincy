@@ -10,6 +10,7 @@ import 'package:fincy/app/live_inbox.dart';
 import 'package:fincy/app/notification_ingest.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/alerts/payment_alerts.dart';
+import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy_engine/fincy_engine.dart' show FincyEngine;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -236,6 +237,21 @@ void _entryTests() {
       expect(dir.listSync(), isEmpty);
     },
   );
+
+  test("a background engine never wipes the app's pending people", () async {
+    final keys = await seededKeys();
+    await PendingStore(keys, 'u1').write(
+      const PendingState(
+        members: [PendingMember(id: 'p1', name: 'Asha', phone: '')],
+      ),
+    );
+    final container = await run(FakeHostApi(), keys: keys);
+    addTearDown(() async {
+      await container!.read(engineProvider).close();
+      container.dispose();
+    });
+    expect((await PendingStore(keys, 'u1').read()).members, hasLength(1));
+  });
 }
 
 class _Boom extends ImportController {
