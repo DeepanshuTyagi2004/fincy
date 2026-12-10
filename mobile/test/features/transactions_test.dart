@@ -1015,6 +1015,8 @@ void main() {
       String location = '/transactions',
       Override? plan,
       int count = 5,
+      Size size = _tall,
+      List<LedgerEntry>? ledger,
     }) async {
       final seen = <QuestionPeriod>[];
       final engine = await openEngine(tester);
@@ -1023,9 +1025,9 @@ void main() {
         engine,
         reducedMotion: true,
         initialLocation: location,
-        size: _tall,
+        size: size,
         overrides: [
-          ledgerOf(_entries),
+          ledgerOf(ledger ?? _entries),
           plan ?? premium,
           uncategorisedCountProvider.overrideWith((ref, p) {
             seen.add(p);
@@ -1060,6 +1062,31 @@ void main() {
       await tester.tap(find.text('Last 7 days'));
       await tester.pumpAndSettle();
       expect(line, findsNothing);
+    });
+
+    shellTest('stays pinned at the top of the list while it scrolls', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        location: range(from: DateTime.utc(2026, 11, 1)),
+        size: const Size(390, 600),
+        ledger: [
+          for (var i = 1; i <= 40; i++)
+            entry(
+              id: i,
+              counterparty: 'Shop $i',
+              at: DateTime.utc(2026, 11, 1 + i % 25, 6),
+            ),
+        ],
+      );
+      final viewportTop = tester.getTopLeft(find.byType(CustomScrollView)).dy;
+      // Under the header at first, not yet at the top.
+      expect(tester.getTopLeft(line).dy, greaterThan(viewportTop));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -1500));
+      await tester.pump();
+      expect(line, findsOneWidget);
+      expect(tester.getTopLeft(line).dy, viewportTop);
     });
 
     shellTest('hides at 0', (tester) async {
