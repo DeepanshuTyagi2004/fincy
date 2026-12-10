@@ -11,6 +11,7 @@ import 'classify/category_questions.dart';
 import 'classify/classifier.dart';
 import 'classify/linked_groups.dart' show linkMaxSpan, linkMinMembers;
 import 'classify/merchants.dart';
+import 'classify/today_payments.dart';
 import 'classify/transfers.dart';
 import 'domain/money.dart';
 import 'domain/payee_label.dart';
@@ -75,6 +76,24 @@ final class SourceSmsRef {
   final DateTime receivedAt;
   final String? sender;
   final Paise? amount;
+}
+
+/// What the alert poster does next; see [FincyEngine.alertPlan].
+final class AlertPlan {
+  const AlertPlan({
+    required this.show,
+    required this.newIds,
+    required this.clear,
+  });
+
+  /// The unhandled today payments, in deck order.
+  final List<TodayPayment> show;
+
+  /// Ids in [show] with no notification posted yet.
+  final List<int> newIds;
+
+  /// Ids with a posted notification to cancel: handled, or not today any more.
+  final List<int> clear;
 }
 
 final class LedgerEntry {
@@ -878,6 +897,130 @@ final class FincyEngine {
           );
         });
   }
+
+  /// Today's payments the user has not handled, in the order the Home deck
+  /// shows them (see [buildTodayPayments]). Emits again whenever the ledger, a
+  /// prompt mark or a custom category changes. [now] defaults to the real time.
+  Stream<List<TodayPayment>> watchTodayPayments({DateTime Function()? now}) {
+    return _db
+        .customSelect(
+          'SELECT 1 AS today_payments',
+          readsFrom: {
+            _db.transactions,
+            _db.txnClassification,
+            _db.userDecisions,
+            _db.categoryRules,
+            _db.scanIntents,
+            _db.txnEvents,
+            _db.customCategories,
+            _db.paymentPrompts,
+          },
+        )
+        .watch()
+        .asyncMap(
+          (_) async => (await _todayState((now ?? DateTime.now)())).show,
+        );
+  }
+
+  /// What the alert poster should do now: [AlertPlan.show] is the list the
+  /// notifications mirror, [AlertPlan.newIds] the ones to post, and
+  /// [AlertPlan.clear] the posted ones to cancel (handled, or no longer today).
+  Future<AlertPlan> alertPlan({DateTime Function()? now}) async =>
+      (await _todayState((now ?? DateTime.now)())).plan;
+
+  Future<({List<TodayPayment> show, AlertPlan plan})> _todayState(
+    DateTime now,
+  ) async {
+    final rows = await _db.classifiedTransactions();
+    final entries = await _entriesOf(rows);
+    final custom = await _db.select(_db.customCategories).get();
+    final prompts = await _db.select(_db.paymentPrompts).get();
+    final handled = {
+      for (final p in prompts)
+        if (p.handledAt != null) p.txnId,
+    };
+    final notified = {
+      for (final p in prompts)
+        if (p.notifiedAt != null) p.txnId,
+    };
+    final show = buildTodayPayments(
+      entries: entries,
+      handled: handled,
+      notified: notified,
+      snoozes: {
+        for (final p in prompts)
+          if (p.snoozedAt != null) p.txnId: p.snoozedAt!,
+      },
+      payeeKeys: {
+        for (final (txn, _) in rows)
+          txn.id: ?payeeKeyOf(upiId: txn.upiId, counterparty: txn.counterparty),
+      },
+      categoryKeys: {...categoryKeys, for (final c in custom) c.id},
+      now: now,
+    );
+    final todayIds = {
+      for (final e in entries)
+        if (isTodayPayment(e, now)) e.id,
+    };
+    return (
+      show: show,
+      plan: AlertPlan(
+        show: show,
+        newIds: [
+          for (final p in show)
+            if (!p.notified) p.entry.id,
+        ],
+        clear: [
+          for (final p in prompts)
+            if (p.notifiedAt != null &&
+                p.clearedAt == null &&
+                (handled.contains(p.txnId) || !todayIds.contains(p.txnId)))
+              p.txnId,
+        ],
+      ),
+    );
+  }
+
+  /// The notifications for [txnIds] were posted.
+  Future<void> markNotified(List<int> txnIds) async {
+    final at = Value(DateTime.now().toUtc());
+    for (final id in txnIds) {
+      await _db.savePrompt(id, PaymentPromptsCompanion(notifiedAt: at));
+    }
+  }
+
+  /// The notifications for [txnIds] were cancelled.
+  Future<void> markCleared(List<int> txnIds) async {
+    final at = Value(DateTime.now().toUtc());
+    for (final id in txnIds) {
+      await _db.savePrompt(id, PaymentPromptsCompanion(clearedAt: at));
+    }
+  }
+
+  Future<void> markHandled(int txnId, HandledHow how) => _db.savePrompt(
+    txnId,
+    PaymentPromptsCompanion(
+      handledAt: Value(DateTime.now().toUtc()),
+      handledHow: Value(how.name),
+    ),
+  );
+
+  /// Undo of [markHandled]: the payment is a today payment again.
+  Future<void> clearHandled(int txnId) =>
+      (_db.update(
+        _db.paymentPrompts,
+      )..where((p) => p.txnId.equals(txnId))).write(
+        const PaymentPromptsCompanion(
+          handledAt: Value(null),
+          handledHow: Value(null),
+        ),
+      );
+
+  /// "Later" on a today payment: it goes behind the rest until the day ends.
+  Future<void> snoozeToday(int txnId) => _db.savePrompt(
+    txnId,
+    PaymentPromptsCompanion(snoozedAt: Value(DateTime.now().toUtc())),
+  );
 
   /// Scans that matched a payment, by that payment's id.
   Future<Map<int, ScanRow>> _matchedScans() async => {

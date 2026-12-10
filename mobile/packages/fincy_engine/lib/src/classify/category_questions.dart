@@ -58,12 +58,42 @@ bool _isUncategorised(LedgerEntry e) =>
     e.ledgerClass == LedgerClass.spend &&
     e.categorySource == CategorySource.none &&
     !e.excluded &&
-    !_isClubbedMember(e);
+    !isClubbedMember(e);
 
-bool _isClubbedMember(LedgerEntry e) =>
+bool isClubbedMember(LedgerEntry e) =>
     e.groupStatus == GroupStatus.clubbed && e.groupRole == GroupRole.member;
 
-int _newestFirst(LedgerEntry a, LedgerEntry b) {
+/// The categories the user sorted spend into in the last 90 days, most used
+/// first; only keys in [categoryKeys] (the ones that exist now).
+List<String> popularCategories(
+  List<LedgerEntry> entries,
+  Set<String> categoryKeys,
+  DateTime now,
+) {
+  final usage = <String, int>{};
+  for (final e in entries) {
+    if (e.ledgerClass == LedgerClass.spend &&
+        e.categorySource != CategorySource.none &&
+        !e.excluded &&
+        !isClubbedMember(e) &&
+        istDaysFrom(e.occurredAt, now) < _historyDays) {
+      usage[e.category] = (usage[e.category] ?? 0) + 1;
+    }
+  }
+  return [
+    for (final k in usage.keys)
+      if (categoryKeys.contains(k)) k,
+  ]..sort(
+    (a, b) => usage[b]! != usage[a]! ? usage[b]! - usage[a]! : a.compareTo(b),
+  );
+}
+
+/// Four unique category keys for the chips: [first] (a guess, or a payment's
+/// current category), then the [popular] ones, then the fillers.
+List<String> likelyCategories(String? first, List<String> popular) =>
+    <String>{?first, ...popular, ..._fillers}.take(_likelyCount).toList();
+
+int newestFirst(LedgerEntry a, LedgerEntry b) {
   final byTime = b.occurredAt.compareTo(a.occurredAt);
   return byTime != 0 ? byTime : b.id.compareTo(a.id);
 }
@@ -83,28 +113,14 @@ List<CategoryQuestion> buildCategoryQuestions({
   required DateTime now,
 }) {
   final groups = <String, List<LedgerEntry>>{};
-  final usage = <String, int>{};
   for (final e in entries) {
     if (_isUncategorised(e)) {
       final payee = payeeKeys[e.id];
       final key = payee == null ? 'txn:${e.id}' : normalizeRulePattern(payee);
       groups.putIfAbsent(key, () => []).add(e);
-    } else if (e.ledgerClass == LedgerClass.spend &&
-        e.categorySource != CategorySource.none &&
-        !e.excluded &&
-        !_isClubbedMember(e) &&
-        istDaysFrom(e.occurredAt, now) < _historyDays) {
-      usage[e.category] = (usage[e.category] ?? 0) + 1;
     }
   }
-  final popular =
-      [
-        for (final k in usage.keys)
-          if (categoryKeys.contains(k)) k,
-      ]..sort(
-        (a, b) =>
-            usage[b]! != usage[a]! ? usage[b]! - usage[a]! : a.compareTo(b),
-      );
+  final popular = popularCategories(entries, categoryKeys, now);
 
   final questions = <CategoryQuestion>[
     for (final MapEntry(:key, value: rows) in groups.entries)
@@ -122,10 +138,10 @@ List<CategoryQuestion> buildCategoryQuestions({
       rest.add(q);
     }
   }
-  recent.sort((a, b) => _newestFirst(a.shown, b.shown));
+  recent.sort((a, b) => newestFirst(a.shown, b.shown));
   rest.sort((a, b) {
     final byTotal = b.totalPaise.compareTo(a.totalPaise);
-    return byTotal != 0 ? byTotal : _newestFirst(a.shown, b.shown);
+    return byTotal != 0 ? byTotal : newestFirst(a.shown, b.shown);
   });
   later.sort((a, b) {
     final bySnooze = snoozes[a.key]!.compareTo(snoozes[b.key]!);
@@ -141,14 +157,13 @@ CategoryQuestion _questionOf(
   List<String> popular,
   Set<String> categoryKeys,
 ) {
-  rows.sort(_newestFirst);
+  rows.sort(newestFirst);
   final shown = rows.first;
   final guess = guessCategory(
     counterparty: shown.counterparty,
     upiId: shown.upiId,
   );
   final guessKey = guess.category;
-  final likely = <String>[?guessKey, ...popular, ..._fillers];
   return CategoryQuestion(
     key: key,
     rulePattern: key.startsWith('txn:') ? null : key,
@@ -159,7 +174,7 @@ CategoryQuestion _questionOf(
     guess: guessKey,
     guessReason: guess.reason,
     guessWord: guess.word,
-    likely: likely.toSet().take(_likelyCount).toList(),
+    likely: likelyCategories(guessKey, popular),
     snoozed: snoozedAt != null && snoozedAt.isAfter(shown.occurredAt),
   );
 }
