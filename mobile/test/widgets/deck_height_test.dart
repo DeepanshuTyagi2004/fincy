@@ -1,3 +1,4 @@
+import 'package:fincy/app/theme/swipe_tokens.dart';
 import 'package:fincy/widgets/deck_height.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,13 +77,21 @@ void main() {
     tester,
   ) async {
     await grow(tester, []);
-    final clipper = tester.widget<ClipRect>(find.byType(ClipRect)).clipper!;
-    final clip = clipper.getClip(const Size(100, 50));
-    expect(clip.bottom, 50);
-    expect(clip.left, lessThan(0));
-    expect(clip.top, lessThan(0));
-    expect(clip.right, greaterThan(100));
-    expect(clipper.shouldReclip(clipper), isFalse);
+    await tester.pump(_frame); // the box is moving
+    final moving = tester.widget<ClipRect>(find.byType(ClipRect)).clipper!;
+    final shut = moving.getClip(const Size(100, 50));
+    expect(shut.bottom, 50);
+    expect(shut.left, lessThan(0));
+    expect(shut.top, lessThan(0));
+    expect(shut.right, greaterThan(100));
     await tester.pumpAndSettle();
+    // At rest the clip reaches the card's shadow below the box.
+    final resting = tester.widget<ClipRect>(find.byType(ClipRect)).clipper!;
+    expect(
+      resting.getClip(const Size(100, 50)).bottom,
+      50 + SwipeTokens.shadowReach,
+    );
+    expect(resting.shouldReclip(moving), isTrue);
+    expect(resting.shouldReclip(resting), isFalse);
   });
 }

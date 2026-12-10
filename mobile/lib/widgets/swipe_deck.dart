@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
@@ -171,8 +172,13 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
         AnimationController(
           vsync: this,
           animationBehavior: AnimationBehavior.preserve,
+          // A spring may pass its ends a little; a curve may not.
+          lowerBound: -1,
+          upperBound: 2,
         )..addListener(() {
-          _offset = Offset.lerp(_from, _to, _curve.transform(_anim.value))!;
+          final v = _anim.value;
+          final t = v < 0 || v > 1 ? v : _curve.transform(v);
+          _offset = Offset.lerp(_from, _to, t)!;
         });
     widget.controller?._state = this;
   }
@@ -258,13 +264,15 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
       dir = v > 0 ? SwipeDirection.right : SwipeDirection.left;
     }
     if (dir == null) {
-      _springBack();
+      _springBack(v);
     } else {
       unawaited(_commit(dir, v));
     }
   }
 
-  void _springBack() {
+  /// Springs the card back to rest, carrying the release [velocity] (dp per
+  /// second, signed) so it does not pause where it was let go.
+  void _springBack([double velocity = 0]) {
     _crossed = 0;
     _fading = false;
     _flying = null;
@@ -272,15 +280,42 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
       _offset = Offset.zero;
       return;
     }
-    _animateTo(Offset.zero, SwipeTokens.springBackCurve, FincyDurations.m);
+    final distance = _offset.dx.abs();
+    // The simulation runs 0 (let go) to 1 (rest), so the speed toward rest
+    // is in "whole trips" per second.
+    final tripsPerSecond = distance == 0
+        ? 0.0
+        : -velocity * _offset.dx.sign / distance;
+    _from = _offset;
+    _to = Offset.zero;
+    _curve = Curves.linear;
+    _anim.value = 0;
+    final spring = SpringDescription.withDampingRatio(
+      mass: 1,
+      stiffness: SwipeTokens.springStiffness,
+      ratio: SwipeTokens.springDamping,
+    );
+    // A spring stops within its tolerance of rest, not exactly on it; an
+    // interrupted one (a new drag) never completes, so never snaps.
+    unawaited(
+      _anim
+          .animateWith(SpringSimulation(spring, 0, 1, tripsPerSecond))
+          .then((_) => _offset = Offset.zero),
+    );
   }
 
-  /// How long the card takes to travel from where it is to [awayDx] at
-  /// [speed] dp per second, kept within the flight bounds.
+  /// How long the card takes to travel from where it is to [awayDx] when it
+  /// starts at [speed] dp per second and slows down, kept within the flight
+  /// bounds.
   Duration _flightAt(double awayDx, double speed) {
     final travel = (awayDx - _offset.dx).abs();
     final flight = Duration(
-      microseconds: (travel / speed * Duration.microsecondsPerSecond).round(),
+      microseconds:
+          (SwipeTokens.decelerateSlope *
+                  travel /
+                  speed *
+                  Duration.microsecondsPerSecond)
+              .round(),
     );
     if (flight < SwipeTokens.minFlight) return SwipeTokens.minFlight;
     if (flight > SwipeTokens.maxFlight) return SwipeTokens.maxFlight;
@@ -291,8 +326,8 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
     _from = _offset;
     _to = to;
     _curve = curve;
-    _anim.duration = d;
-    return _anim.forward(from: 0);
+    _anim.value = 0;
+    return _anim.animateTo(1, duration: d);
   }
 
   void _showHint(T item, SwipeDirection dir) {
@@ -353,13 +388,27 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>>
       _fading = true;
       await _animateTo(_offset, Curves.linear, FincyDurations.s);
     } else {
-      if (speed >= SwipeTokens.flingVelocity) {
-        await _animateTo(away, Curves.linear, _flightAt(away.dx, speed));
-      } else {
+      if (fromRest && speed < SwipeTokens.flingVelocity) {
+        // A button: no finger to carry on from, so start gently.
         await _animateTo(
           away,
           SwipeTokens.restFlightCurve,
-          fromRest ? SwipeTokens.restFlight : SwipeTokens.dragFlight,
+          SwipeTokens.restFlight,
+        );
+      } else if (speed >= 0) {
+        // The finger was moving the way the card goes: carry on from there.
+        final start = math.max(speed, SwipeTokens.minFlightSpeed);
+        await _animateTo(
+          away,
+          SwipeTokens.flightCurve,
+          _flightAt(away.dx, start),
+        );
+      } else {
+        // Let go while moving back: ease up from a stop.
+        await _animateTo(
+          away,
+          SwipeTokens.restFlightCurve,
+          SwipeTokens.dragFlight,
         );
       }
     }

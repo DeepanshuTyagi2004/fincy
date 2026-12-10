@@ -29,7 +29,7 @@ class DeckHeight extends StatelessWidget {
       builder: (context, shown, child) => SizedBox(
         height: shown,
         child: ClipRect(
-          clipper: const _BottomClip(),
+          clipper: _BottomClip(settled: shown == height),
           child: OverflowBox(
             alignment: Alignment.topCenter,
             minHeight: height,
@@ -42,15 +42,22 @@ class DeckHeight extends StatelessWidget {
   }
 }
 
+/// Shut at the bottom edge while the box is still moving (a taller card must
+/// not draw over what is below). At rest the box has the card's size, so the
+/// clip reaches the card's shadow: nothing of the card is cut. The box takes
+/// no touches outside its own bounds either way.
 class _BottomClip extends CustomClipper<Rect> {
-  const _BottomClip();
+  const _BottomClip({required this.settled});
+
+  final bool settled;
 
   @override
   Rect getClip(Size size) {
     final reach = size.width * SwipeTokens.clipReach;
-    return Rect.fromLTRB(-reach, -reach, size.width + reach, size.height);
+    final bottom = size.height + (settled ? SwipeTokens.shadowReach : 0);
+    return Rect.fromLTRB(-reach, -reach, size.width + reach, bottom);
   }
 
   @override
-  bool shouldReclip(_BottomClip old) => false;
+  bool shouldReclip(_BottomClip old) => old.settled != settled;
 }

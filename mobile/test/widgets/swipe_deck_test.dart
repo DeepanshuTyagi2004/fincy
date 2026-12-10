@@ -71,6 +71,32 @@ Widget _deck(
   );
 }
 
+/// An item whose [label] can change while its [key] stays.
+class _Item {
+  const _Item(this.key, this.label);
+  final String key;
+  final String label;
+}
+
+Widget _dataDeck(
+  ValueNotifier<List<_Item>> items, {
+  SwipeDeckController? controller,
+}) => Scaffold(
+  body: ValueListenableBuilder<List<_Item>>(
+    valueListenable: items,
+    builder: (context, list, _) => SwipeDeck<_Item>(
+      items: list,
+      itemKey: (i) => i.key,
+      cardBuilder: (context, i) =>
+          Container(alignment: Alignment.center, child: Text(i.label)),
+      onSwiped: (i, d) async {},
+      leftLabel: 'Later',
+      rightLabel: 'Yes',
+      controller: controller,
+    ),
+  ),
+);
+
 double _scale(WidgetTester tester, Key preview) => tester
     .widget<Transform>(
       find.byKey(ValueKey('${(preview as ValueKey).value}Ring')),
@@ -898,7 +924,8 @@ void main() {
       await g.up();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(tester.getCenter(find.text('A')).dx, greaterThan(600));
+      // A quarter of the way in 100 ms: it starts fast and slows down.
+      expect(tester.getCenter(find.text('A')).dx, greaterThan(195 + 250 + 80));
       await tester.pumpAndSettle();
     });
 
@@ -1011,77 +1038,162 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('a let-go card eases back without a first-frame jump', (
-      tester,
+    /// Drags A by [steps] (dp per frame), lets go, and returns how far A
+    /// moves in the first frame after the release, in dp, positive to the
+    /// right. The last steps are the release velocity.
+    Future<double> springFirstFrame(
+      WidgetTester tester,
+      List<double> steps,
     ) async {
       await pumpFincy(tester, _deck(_Harness()));
       final g = await tester.startGesture(tester.getCenter(find.text('A')));
-      await g.moveBy(const Offset(120, 0));
-      await tester.pump();
-      await g.up(); // zero velocity: springs back
-      final far = x(tester) - 195;
-      var last = x(tester);
-      for (var i = 0; i < 30; i++) {
-        await tester.pump(frame);
-        final step = last - x(tester);
-        expect(step, greaterThanOrEqualTo(-0.01)); // never forward again
-        expect(step, lessThan(far * .3));
-        last = x(tester);
-        expect(last, greaterThanOrEqualTo(195 - .01)); // no overshoot
-      }
-      await tester.pumpAndSettle();
-    });
-
-    /// Flings A right by [dx] at [velocity] and returns the card's speed in
-    /// dp per second over two frames in the middle of the flight.
-    Future<double> flingSpeed(
-      WidgetTester tester,
-      double dx,
-      double velocity,
-    ) async {
-      await pumpFincy(tester, _deck(_Harness()));
-      await tester.fling(find.text('A'), Offset(dx, 0), velocity);
-      for (var i = 0; i < 3; i++) {
+      var at = Duration.zero; // a drag needs timestamps to have a velocity
+      for (final step in steps) {
+        at += frame;
+        await g.moveBy(Offset(step, 0), timeStamp: at);
         await tester.pump(frame);
       }
-      final a = x(tester);
+      await g.up();
+      await tester.pump(); // the spring starts
+      final before = x(tester);
       await tester.pump(frame);
-      await tester.pump(frame);
-      return (x(tester) - a) /
-          (frame * 2).inMicroseconds *
-          Duration.microsecondsPerSecond;
+      return x(tester) - before;
     }
 
-    testWidgets('a fling carries on at the speed it was let go at', (
+    testWidgets('a let-go card carries its speed toward rest, no pause', (
       tester,
     ) async {
-      final speed = await flingSpeed(tester, 100, 1500);
-      expect(speed, closeTo(1500, 1500 * .25));
+      // Out to about 72 dp, then back at about 500 dp/s.
+      final moved = await springFirstFrame(tester, [
+        ...List.filled(5, 24),
+        ...List.filled(6, -8),
+      ]);
+      expect(moved, lessThan(-4)); // at least half of 500 dp/s * 16 ms
       await tester.pumpAndSettle();
+      expect(x(tester), 195); // settles exactly at rest
     });
 
-    testWidgets('a fling is never slower than the shortest flight', (
+    testWidgets('let go past the threshold moving back: eases up, then goes', (
       tester,
     ) async {
-      await pumpFincy(tester, _deck(_Harness()));
-      await tester.fling(find.text('A'), const Offset(100, 0), 20000);
-      for (var i = 0; i < 6; i++) {
-        await tester.pump(frame);
-      }
-      expect(find.text('A'), findsOneWidget); // 96 ms: 120 ms is the least
+      // Out to about 232 dp, then back at about 375 dp/s: a drag that still
+      // counts as a swipe, with no speed to carry on from.
+      final moved = await springFirstFrame(tester, [
+        ...List.filled(5, 50),
+        ...List.filled(3, -6),
+      ]);
+      expect(moved, inInclusiveRange(0, 12)); // from a stop: no jump
       await tester.pumpAndSettle();
       expect(find.text('A'), findsNothing);
     });
 
-    testWidgets('a slow fling takes no longer than the longest flight', (
+    testWidgets('a let-go card moving outward keeps going, then returns', (
       tester,
     ) async {
+      // Out to about 96 dp at about 500 dp/s, under the fling speed.
+      final moved = await springFirstFrame(tester, List.filled(12, 8));
+      expect(moved, greaterThan(0)); // no pause, no sudden turn
+      var farthest = x(tester);
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(frame);
+        farthest = math.max(farthest, x(tester));
+      }
+      expect(farthest, lessThan(195 + 96 + 30)); // a small excursion
+      await tester.pumpAndSettle();
+      expect(x(tester), 195);
+    });
+
+    /// How far A moves in the first frame of a flight after a release at
+    /// [velocity] past the threshold, as a share of velocity * frame time.
+    Future<double> firstFrameShare(WidgetTester tester, double velocity) async {
       await pumpFincy(tester, _deck(_Harness()));
-      await tester.fling(find.text('A'), const Offset(100, 0), 800);
-      for (var i = 0; i < 36; i++) {
+      await tester.fling(find.text('A'), const Offset(200, 0), velocity);
+      await tester.pump(); // the flight starts
+      final before = x(tester);
+      await tester.pump(frame);
+      final moved = x(tester) - before;
+      await tester.pumpAndSettle();
+      return moved / (velocity * frame.inMicroseconds / 1e6);
+    }
+
+    for (final velocity in [200.0, 800.0, 3000.0]) {
+      testWidgets('a flight starts at the release speed ($velocity dp/s)', (
+        tester,
+      ) async {
+        // No stall: it covers at least about 70% of what the finger would.
+        expect(await firstFrameShare(tester, velocity), greaterThan(.7));
+      });
+    }
+
+    /// Frames until A has left, after a fling of [velocity] from a short drag.
+    Future<int> framesToLeave(WidgetTester tester, double velocity) async {
+      await pumpFincy(tester, _deck(_Harness()));
+      await tester.fling(find.text('A'), const Offset(100, 0), velocity);
+      var frames = 0;
+      while (find.text('A').evaluate().isNotEmpty && frames < 100) {
+        await tester.pump(frame);
+        frames++;
+      }
+      return frames;
+    }
+
+    // The flight lasts about 2 * distance / speed (the card slows down from
+    // the release speed), kept between 120 ms and 480 ms.
+    for (final (velocity, ms) in [
+      (3000.0, 300),
+      (6000.0, 150),
+      (40000.0, 120), // the least
+      (800.0, 480), // the most
+    ]) {
+      testWidgets('a $velocity dp/s fling flies for about $ms ms', (
+        tester,
+      ) async {
+        expect(await framesToLeave(tester, velocity) * 16, closeTo(ms, 45));
+        await tester.pumpAndSettle();
+      });
+    }
+
+    testWidgets('a card changed while it is dragged shows the change', (
+      tester,
+    ) async {
+      final items = ValueNotifier([
+        const _Item('a', 'A1'),
+        const _Item('b', 'B1'),
+      ]);
+      addTearDown(items.dispose);
+      await pumpFincy(tester, _dataDeck(items));
+      final g = await tester.startGesture(tester.getCenter(find.text('A1')));
+      await g.moveBy(const Offset(60, 0));
+      await tester.pump(frame);
+      items.value = [const _Item('a', 'A2'), const _Item('b', 'B2')];
+      await tester.pump(frame);
+      expect(find.text('A2'), findsOneWidget); // the top card
+      expect(find.text('B2'), findsOneWidget); // the card behind it
+      expect(find.text('A1'), findsNothing);
+      expect(find.text('B1'), findsNothing);
+      await g.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a card changed while it flies shows the change', (
+      tester,
+    ) async {
+      final controller = SwipeDeckController();
+      final items = ValueNotifier([
+        const _Item('a', 'A1'),
+        const _Item('b', 'B1'),
+      ]);
+      addTearDown(items.dispose);
+      await pumpFincy(tester, _dataDeck(items, controller: controller));
+      unawaited(controller.swipe(SwipeDirection.right));
+      await tester.pump();
+      for (var i = 0; i < 5; i++) {
         await tester.pump(frame);
       }
-      expect(find.text('A'), findsNothing); // 480 ms is the most
+      items.value = [const _Item('a', 'A2'), const _Item('b', 'B2')];
+      await tester.pump(frame);
+      expect(find.text('A2'), findsOneWidget);
+      expect(find.text('B2'), findsOneWidget);
       await tester.pumpAndSettle();
     });
   });

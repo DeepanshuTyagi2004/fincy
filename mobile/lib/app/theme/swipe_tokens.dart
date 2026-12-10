@@ -1,6 +1,7 @@
 import 'package:flutter/animation.dart';
 
 import 'fincy_motion.dart';
+import 'tokens.dart';
 
 /// The swipe card stack (#127, #129): when a drag counts as a swipe, how the
 /// cards tilt and stack, and the previews and edge glow the drag reveals. Left stays calm (neutral `text2`), right is the
@@ -42,10 +43,23 @@ abstract final class SwipeTokens {
   static const Duration minFlight = FincyDurations.xs;
   static const Duration maxFlight = FincyDurations.l;
 
-  /// A card let go short of the threshold eases back from where it is. A
-  /// bounce curve starts at about five times the average speed, which jumps
-  /// the card in its first frame.
-  static const Curve springBackCurve = FincyCurves.standard;
+  /// A flight that follows a release moving the same way starts at the
+  /// release speed (never below [minFlightSpeed]) and slows down: a
+  /// decelerate curve begins at [decelerateSlope] times its average speed, so
+  /// the flight lasts `decelerateSlope * distance / speed`.
+  static const Curve flightCurve = Curves.decelerate;
+  static const double decelerateSlope = 2;
+  static const double minFlightSpeed = 600;
+
+  /// A card let go short of the threshold springs back from where it is,
+  /// carrying the release velocity: critically damped, so it never swings
+  /// past the rest place, and settling in about 300 ms.
+  static const double springStiffness = 180;
+  static const double springDamping = 1;
+
+  /// How far below a card its shadow reaches (the raised card's blur and
+  /// offset), so a deck's box at rest does not cut it.
+  static const double shadowReach = LitTokens.raisedBlur + 6;
 
   /// How far, in deck widths, a flying card may paint beyond the deck's
   /// sides and top while the deck's height animates (see `DeckHeight`).
