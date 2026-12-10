@@ -23,6 +23,8 @@ interface AlertPort {
 
     fun closePopup()
 
+    fun openAppAt(route: String)
+
     /** No alerts wired: nothing posted, no receive permission. */
     object None : AlertPort {
         override fun post(batch: AlertBatchMsg) {}
@@ -31,5 +33,6 @@ interface AlertPort {
         override fun setEnabled(enabled: Boolean) {}
         override fun receiveSmsGranted() = false
         override fun closePopup() {}
+        override fun openAppAt(route: String) {}
     }
 }

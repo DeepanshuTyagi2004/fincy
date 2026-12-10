@@ -65,6 +65,7 @@ final class ContractHost: FincyHostApi {
   func backgroundReadDone() throws {}
   func ledgerChangedElsewhere() throws {}
   func closePopup() throws {}
+  func openAppAt(route: String) throws {}
 
   func consumeLaunchRoute() throws -> String? { ScanLaunchFlag.consume() ?? PaymentAlerts.consumeRoute() }
 

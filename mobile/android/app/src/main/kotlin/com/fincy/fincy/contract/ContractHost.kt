@@ -101,6 +101,8 @@ class ContractHost(
 
     override fun closePopup() = alerts.closePopup()
 
+    override fun openAppAt(route: String) = alerts.openAppAt(route)
+
     override fun consumeLaunchRoute(): String? = launchRoute.consume()
 
     override fun inboxPageBefore(beforeId: Long?, limit: Long): InboxPageMsg =

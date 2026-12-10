@@ -1336,6 +1336,27 @@ class FincyHostApi {
     )
     ;
   }
+
+  /// Android popup: opens the app, at [route] when it is one the app accepts
+  /// (the paywall, a payment page), and closes the popup. iOS: no-op (the
+  /// popup there is inside the app).
+  Future<void> openAppAt(String route) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.openAppAt$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[route]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
 }
 
 /// Signals from the platform to Dart while the app is open (#134). They carry

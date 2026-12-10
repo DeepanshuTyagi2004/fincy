@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/background_main.dart';
+import 'package:fincy/app/bootstrap.dart';
 import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/gmail/gmail_sync.dart';
 import 'package:fincy/app/import_controller.dart';
@@ -174,11 +175,26 @@ void _entryTests() {
   setUp(() => dir = Directory.systemTemp.createTempSync('fincy_bg'));
   tearDown(() => dir.deleteSync(recursive: true));
 
+  /// The ledger the app made on an earlier run: only the app creates one.
+  Future<MemoryKeyStore> seededKeys() async {
+    final keys = MemoryKeyStore();
+    final start = await bootstrap(
+      keys: keys,
+      dataDir: dir,
+      bundleJson: File('assets/parser/bundle.json').readAsStringSync(),
+      merchantsJson: File('assets/parser/merchants.json').readAsStringSync(),
+      host: FakeHostApi(),
+    );
+    await start.engine.close();
+    return keys;
+  }
+
   Future<ProviderContainer?> run(
     FakeHostApi host, {
     bool brokenBundle = false,
+    required MemoryKeyStore keys,
   }) => runBackgroundEntry(
-    keys: MemoryKeyStore(),
+    keys: keys,
     host: host,
     dataDir: () async => dir,
     bundleJson: () async => brokenBundle
@@ -191,7 +207,7 @@ void _entryTests() {
   test('the entry opens the ledger, reads once (signed out: nothing) and '
       'reports done', () async {
     final host = FakeHostApi();
-    final container = await run(host);
+    final container = await run(host, keys: await seededKeys());
     expect(container, isNotNull);
     addTearDown(() async {
       await container!.read(engineProvider).close();
@@ -202,9 +218,24 @@ void _entryTests() {
 
   test('a ledger that cannot be opened still reports done', () async {
     final host = FakeHostApi();
-    expect(await run(host, brokenBundle: true), isNull);
+    expect(
+      await run(host, brokenBundle: true, keys: await seededKeys()),
+      isNull,
+    );
     expect(host.alertCalls, ['bgDone']);
   });
+
+  test(
+    'missing keys never create a ledger: done, keys and folder untouched',
+    () async {
+      final host = FakeHostApi();
+      final keys = MemoryKeyStore();
+      expect(await run(host, keys: keys), isNull);
+      expect(host.alertCalls, ['bgDone']);
+      expect(keys.values, isEmpty);
+      expect(dir.listSync(), isEmpty);
+    },
+  );
 }
 
 class _Boom extends ImportController {

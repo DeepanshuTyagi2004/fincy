@@ -76,7 +76,6 @@
             android:theme="@style/Theme.Fincy.Popup"
             android:excludeFromRecents="true"
             android:taskAffinity=""
-            android:launchMode="singleTask"
             android:noHistory="true"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:windowSoftInputMode="adjustResize"

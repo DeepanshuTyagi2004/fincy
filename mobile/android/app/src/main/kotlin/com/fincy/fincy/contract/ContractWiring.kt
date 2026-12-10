@@ -27,6 +27,7 @@ object ContractWiring {
         launchRoute: LaunchRoutePort = LaunchRoutePort { null },
         leaseOwner: Any = Any(),
         onClosePopup: () -> Unit = {},
+        onOpenApp: (String) -> Unit = {},
     ) {
         val gate = IngestGate()
         val reader = InboxReader(ContentResolverInboxSource(context.contentResolver), gate)
@@ -43,6 +44,7 @@ object ContractWiring {
                     context,
                     onEnabled = { AlertsSwitch.set(context, it) },
                     onClosePopup = onClosePopup,
+                    onOpenApp = onOpenApp,
                 ),
                 AndroidLeasePort(leaseOwner),
             ),

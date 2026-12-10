@@ -43,6 +43,7 @@ Future<ProviderContainer?> runBackgroundEntry({
       merchantsJson: await merchantsJson(),
       host: host,
       headless: true,
+      allowFreshStart: false,
       signIn: signIn,
       authenticator: authenticator,
       notifications: notifications,

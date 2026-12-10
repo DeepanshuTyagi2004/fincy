@@ -33,6 +33,10 @@ class OpenedContainer {
 /// to it. It lives for the whole process on purpose: the OS ends the process,
 /// so it is never disposed.
 ///
+/// With [allowFreshStart] false (the popup and the background read) a missing
+/// key or unreadable database throws instead of creating or replacing the
+/// user's ledger; see [bootstrap].
+///
 /// With [headless] the app lock does not count: it covers the screen, and
 /// nobody looks at one here, so a locked user is read as Ready and the
 /// background read still runs.
@@ -43,6 +47,7 @@ Future<OpenedContainer> openContainer({
   required String merchantsJson,
   required FincyHostApi host,
   bool startOver = false,
+  bool allowFreshStart = true,
   bool headless = false,
   SignInService signIn = const UnavailableSignInService(),
   Authenticator authenticator = const UnavailableAuthenticator(),
@@ -57,6 +62,7 @@ Future<OpenedContainer> openContainer({
     merchantsJson: merchantsJson,
     host: host,
     startOver: startOver,
+    allowFreshStart: allowFreshStart,
   );
   final onboarded = await readOnboarded(keys);
   // The Keychain survives a reinstall: a first run starts without anyone's

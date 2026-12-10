@@ -929,6 +929,12 @@ interface FincyHostApi {
   fun ledgerChangedElsewhere()
   /** Android: closes the payment popup. iOS: no-op. */
   fun closePopup()
+  /**
+   * Android popup: opens the app, at [route] when it is one the app accepts
+   * (the paywall, a payment page), and closes the popup. iOS: no-op (the
+   * popup there is inside the app).
+   */
+  fun openAppAt(route: String)
 
   companion object {
     /** The codec used by FincyHostApi. */
@@ -1403,6 +1409,24 @@ interface FincyHostApi {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               api.closePopup()
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.openAppAt$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val routeArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              api.openAppAt(routeArg)
               listOf(null)
             } catch (exception: Throwable) {
               PlatformContractPigeonUtils.wrapError(exception)

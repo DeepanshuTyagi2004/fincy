@@ -66,6 +66,7 @@ Future<void> fincyPopupMain(List<String> args) async {
         'assets/parser/merchants.json',
       ),
       host: host,
+      allowFreshStart: false,
       signIn: PlatformSignInService(),
       authenticator: DeviceAuthenticator(),
       notifications: const PlatformNotificationPermission(),

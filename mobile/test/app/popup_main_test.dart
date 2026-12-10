@@ -6,7 +6,6 @@ import 'package:fincy/app/popup_launch.dart';
 import 'package:fincy/app/popup_main.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/alerts/payment_popup.dart';
-import 'package:fincy/platform/popup_bridge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -70,13 +69,7 @@ void main() {
       FakeHostApi host,
       Future<OpenedContainer> Function() open,
       List<Widget> shown,
-    ) => runPopupEntry(
-      args: args,
-      host: host,
-      open: open,
-      bridge: PopupBridge(const MethodChannel('test/popup')),
-      show: shown.add,
-    );
+    ) => runPopupEntry(args: args, host: host, open: open, show: shown.add);
 
     test('bad arguments close without opening the ledger', () async {
       final host = FakeHostApi();
@@ -122,18 +115,6 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      final calls = <MethodCall>[];
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(const MethodChannel('test/popup'), (
-            call,
-          ) async {
-            calls.add(call);
-            return null;
-          });
-      addTearDown(
-        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(const MethodChannel('test/popup'), null),
-      );
       final shown = <Widget>[];
       await opening(
         ['1', 'split'],
@@ -147,29 +128,8 @@ void main() {
       expect(find.text('Sign in to split'), findsOneWidget);
       await tester.tap(find.text('Open Fincy'));
       await tester.pumpAndSettle();
-      expect(calls.single.method, 'openApp');
-      expect(calls.single.arguments, '/home');
+      expect(host.openedAt, ['/home']);
       expect(host.alertCalls, ['closePopup']);
-    });
-  });
-
-  group('PopupBridge', () {
-    test('openApp sends the route on its channel', () async {
-      const channel = MethodChannel(PopupBridge.channelName);
-      final calls = <MethodCall>[];
-      TestWidgetsFlutterBinding.ensureInitialized();
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (call) async {
-            calls.add(call);
-            return null;
-          });
-      addTearDown(
-        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, null),
-      );
-      await const PopupBridge().openApp('/paywall');
-      expect(calls.single.method, 'openApp');
-      expect(calls.single.arguments, '/paywall');
     });
   });
 }

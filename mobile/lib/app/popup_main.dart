@@ -6,7 +6,6 @@ import '../features/alerts/payment_popup.dart';
 import '../features/profile/profile_providers.dart' show themeModeProvider;
 import '../l10n/gen/app_localizations.dart';
 import '../platform/contract.g.dart' show FincyHostApi;
-import '../platform/popup_bridge.dart';
 import 'engine_container.dart';
 import 'popup_launch.dart';
 import 'theme/fincy_theme.dart';
@@ -31,7 +30,6 @@ Future<void> runPopupEntry({
   required List<String> args,
   required FincyHostApi host,
   required Future<OpenedContainer> Function() open,
-  PopupBridge bridge = const PopupBridge(),
   void Function(Widget app) show = runApp,
 }) async {
   final launch = parsePopupArgs(args);
@@ -49,7 +47,7 @@ Future<void> runPopupEntry({
       child: PopupApp(
         launch: launch,
         onClose: () => _close(host),
-        onOpenApp: (route) => bridge.openApp(route).ignore(),
+        onOpenApp: (route) => host.openAppAt(route).ignore(),
       ),
     ),
   );

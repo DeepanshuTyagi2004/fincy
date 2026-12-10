@@ -79,6 +79,7 @@ class ContractHostTest {
             override fun setEnabled(enabled: Boolean) { calls += "enabled:$enabled" }
             override fun receiveSmsGranted() = true
             override fun closePopup() { calls += "closePopup" }
+            override fun openAppAt(route: String) { calls += "open:$route" }
         }
         val lease = object : LeasePort {
             override fun acquire(timeoutMs: Long): Boolean { calls += "acquire:$timeoutMs"; return false }
@@ -99,11 +100,12 @@ class ContractHostTest {
         host.backgroundReadDone()
         host.ledgerChangedElsewhere()
         host.closePopup()
+        host.openAppAt("/paywall")
         assertEquals(false, granted)
         assertEquals(
             listOf(
                 "post:1:g", "cancel:[7]", "cancelAll", "enabled:true", "acquire:250",
-                "release", "bgDone", "ledgerChanged", "closePopup",
+                "release", "bgDone", "ledgerChanged", "closePopup", "open:/paywall",
             ),
             calls,
         )

@@ -17,6 +17,7 @@ class AndroidAlertPort(
     private val context: Context,
     private val onEnabled: (Boolean) -> Unit = {},
     private val onClosePopup: () -> Unit = {},
+    private val onOpenApp: (String) -> Unit = {},
 ) : AlertPort {
     private val manager = NotificationManagerCompat.from(context)
 
@@ -49,6 +50,8 @@ class AndroidAlertPort(
         context.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
 
     override fun closePopup() = onClosePopup()
+
+    override fun openAppAt(route: String) = onOpenApp(route)
 
     private fun build(spec: AlertSpec): android.app.Notification {
         val public = NotificationCompat.Builder(context, CHANNEL_ID)
