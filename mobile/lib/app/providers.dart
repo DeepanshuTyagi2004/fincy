@@ -89,7 +89,8 @@ Future<void> untilSettled(Ref ref) {
 /// until the read settles (#115). One first built during a read has no value
 /// yet and stays loading until the settle. A provider using it also watches
 /// [ledgerProvider], whose one step at the settle rebuilds it with a fresh
-/// read.
+/// read, or (like `categoryQuestionsProvider`) invalidates itself when
+/// [settledProvider] turns true.
 Stream<T> whileSettled<T>(Ref ref, Stream<T> live) =>
     live.where((_) => ref.read(settledProvider).value == true);
 

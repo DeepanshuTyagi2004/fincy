@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fincy_engine/fincy_engine.dart';
@@ -133,6 +134,27 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
     _generation[key] = (_generation[key] ?? 0) + 1;
   }
 
+  /// Another card's pick is waiting for its card to fly off.
+  bool _waitsForOther(CategoryQuestion q) =>
+      _pending.isNotEmpty && !_pending.containsKey(q.key);
+
+  /// A screen-reader Later or Yes the deck refused. The front turns over to
+  /// the choices (it has no guess). The back acts like the front: Later sends
+  /// the card back, Yes takes the guess, and with no guess the deck says to
+  /// pick first.
+  void _readerBlocked(CategoryQuestion q, SwipeDirection dir) {
+    // A pick is on its way (this card's or another's): the deck is busy.
+    if (_pending.isNotEmpty) return;
+    if (!(_flipped[q.key] ?? false)) {
+      setState(() => _flipped[q.key] = true);
+      return;
+    }
+    if (dir == SwipeDirection.left || q.guess != null) {
+      setState(() => _flipped[q.key] = false);
+    }
+    unawaited(_controller.swipe(dir));
+  }
+
   /// Answers from the card (Yes, or a category on its back): the card flies
   /// off right like a swipe.
   Future<void> _answer(CategoryQuestion q, String category, bool always) async {
@@ -237,10 +259,16 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
                     (_pending.isEmpty &&
                         !(_flipped[q.key] ?? false) &&
                         (dir == SwipeDirection.left || q.guess != null)),
-                blockedHint: (q, _) =>
-                    (_flipped[q.key] ?? false) ? '' : l10n.justPaidPickFirst,
-                onBlockedAction: (q, _) =>
-                    setState(() => _flipped[q.key] = true),
+                // "Pick a category first" for a yes with nothing to say yes
+                // to; none for a Later, a card with a guess (it is only
+                // turned over), or while another card's pick waits.
+                blockedHint: (q, dir) =>
+                    dir == SwipeDirection.right &&
+                        q.guess == null &&
+                        !_waitsForOther(q)
+                    ? l10n.justPaidPickFirst
+                    : null,
+                onBlockedAction: _readerBlocked,
                 onSwiped: _onSwiped,
                 cardBuilder: (context, q) => QuestionCard(
                   question: q,

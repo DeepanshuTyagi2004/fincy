@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -126,6 +128,38 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
     }
     return !_flipped.contains(q.key) &&
         (dir == SwipeDirection.left || q.guess != null);
+  }
+
+  /// Another card's pick is waiting for its card to fly off.
+  bool _waitsForOther(_Slot slot) =>
+      _chosen.isNotEmpty && !_chosen.containsKey(slot.question.key);
+
+  /// "Pick a category first", for a yes with nothing to say yes to. None for
+  /// a Later, a card with a guess (it is only turned over), or while another
+  /// card's pick waits (picking is not the fix).
+  String? _blockedHint(_Slot slot, SwipeDirection dir, AppLocalizations l10n) =>
+      dir == SwipeDirection.right &&
+          slot.question.guess == null &&
+          !_waitsForOther(slot)
+      ? l10n.justPaidPickFirst
+      : null;
+
+  /// A screen-reader Later or Yes the deck refused. The front turns over to
+  /// the choices (it has no guess). The back acts like the front: Later sends
+  /// the card back, Yes takes the guess, and with no guess the deck says to
+  /// pick first.
+  void _readerBlocked(_Slot slot, SwipeDirection dir) {
+    final key = slot.question.key;
+    // A pick is on its way (this card's or another's): the deck is busy.
+    if (_chosen.isNotEmpty) return;
+    if (!_flipped.contains(key)) {
+      setState(() => _flipped.add(key));
+      return;
+    }
+    if (dir == SwipeDirection.left || slot.question.guess != null) {
+      setState(() => _flipped.remove(key));
+    }
+    unawaited(_controller.swipe(dir));
   }
 
   /// A pick on the card: remember it with the question the user saw and send
@@ -284,9 +318,8 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
                     )
                   : l10n.txnCategoryJustThis,
               canSwipe: _canSwipe,
-              blockedHint: (_, _) => l10n.justPaidPickFirst,
-              onBlockedAction: (s, _) =>
-                  setState(() => _flipped.add(s.question.key)),
+              blockedHint: (s, dir) => _blockedHint(s, dir, l10n),
+              onBlockedAction: _readerBlocked,
               onSwiped: _onSwiped,
               // Only the top card is built in full: the card behind it is an
               // empty surface until it moves up.

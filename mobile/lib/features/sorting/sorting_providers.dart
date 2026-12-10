@@ -7,14 +7,18 @@ import '../../app/providers.dart';
 /// recent first, snoozed last). Empty during the first read, and it never
 /// shows rows from a read that is still going (#115).
 ///
-/// It watches [ledgerProvider] like its siblings, so the read at the end of a
-/// read shows what changed meanwhile ([whileSettled] drops what the engine
-/// emits during it). A snooze or a custom category refreshes it through the
-/// engine stream itself.
+/// It does not watch [ledgerProvider]: that would build the list a second
+/// time for every write (the engine stream emits, then the ledger steps and
+/// the rebuild reads again). Instead it rebuilds once when the ledger turns
+/// settled, so a read that ends shows what changed meanwhile ([whileSettled]
+/// drops what the engine emits during it). A snooze or a custom category
+/// refreshes it through the engine stream itself.
 final categoryQuestionsProvider = StreamProvider<List<CategoryQuestion>>((ref) {
   if (ref.watch(firstReadProvider)) {
     return Stream.value(const <CategoryQuestion>[]);
   }
-  ref.watch(ledgerProvider);
+  ref.listen(settledProvider, (prev, next) {
+    if (prev?.value != true && next.value == true) ref.invalidateSelf();
+  });
   return whileSettled(ref, ref.watch(engineProvider).watchCategoryQuestions());
 }, retry: (_, _) => null);
