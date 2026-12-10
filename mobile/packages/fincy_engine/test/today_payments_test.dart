@@ -236,6 +236,19 @@ void main() {
       }
     });
 
+    test('paymentById: listed, handled, earlier day, missing', () async {
+      final a = await addSpend('Raju Kirana');
+      final old = await addSpend('Old Shop', at: ist(10, 0, 0, 8));
+      expect((await engine.paymentById(a, now: clock))!.entry.id, a);
+      await engine.markHandled(a, HandledHow.sorted);
+      expect((await engine.paymentById(a, now: clock))!.question.txnIds, [a]);
+      final p = (await engine.paymentById(old, now: clock))!;
+      expect(p.entry.id, old);
+      expect(p.question.likely, hasLength(4));
+      expect(p.question.rulePattern, 'old shop');
+      expect(await engine.paymentById(9999, now: clock), isNull);
+    });
+
     test('clearHandled on an unmarked payment writes nothing', () async {
       final id = await addSpend('Shop');
       await engine.clearHandled(id);

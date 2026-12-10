@@ -6259,5 +6259,33 @@
   "alertChangeCategory": "Change category",
   "@alertChangeCategory": {
     "description": "Payment alerts: notification action that changes the payment's category."
+  },
+  "popupUnlockReason": "Unlock to continue",
+  "@popupUnlockReason": {
+    "description": "Payment popup: the reason the phone's unlock prompt shows before the popup works on a payment (app lock is on)."
+  },
+  "popupSignInToSplit": "Sign in to split",
+  "@popupSignInToSplit": {
+    "description": "Payment popup: shown instead of the split form when nobody is signed in. A button to open Fincy follows."
+  },
+  "popupSignInToChange": "Sign in to change the category",
+  "@popupSignInToChange": {
+    "description": "Payment popup: shown instead of the category picker when nobody is signed in. A button to open Fincy follows."
+  },
+  "popupOpenFincy": "Open Fincy",
+  "@popupOpenFincy": {
+    "description": "Payment popup: button that opens the app on the sign-in screen."
+  },
+  "popupSaveFailed": "Could not save. Try again.",
+  "@popupSaveFailed": {
+    "description": "Payment popup: a category answer could not be written."
+  },
+  "popupDone": "Done",
+  "@popupDone": {
+    "description": "Payment popup: screen-reader label of the check mark shown after the payment was saved."
+  },
+  "popupClose": "Close",
+  "@popupClose": {
+    "description": "Payment popup: screen-reader label of the area outside the popup, which closes it."
   }
 }

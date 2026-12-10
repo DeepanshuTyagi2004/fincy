@@ -4814,4 +4814,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alertChangeCategory => 'Change category';
+
+  @override
+  String get popupUnlockReason => 'Unlock to continue';
+
+  @override
+  String get popupSignInToSplit => 'Sign in to split';
+
+  @override
+  String get popupSignInToChange => 'Sign in to change the category';
+
+  @override
+  String get popupOpenFincy => 'Open Fincy';
+
+  @override
+  String get popupSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String get popupDone => 'Done';
+
+  @override
+  String get popupClose => 'Close';
 }

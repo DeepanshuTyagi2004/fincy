@@ -82,6 +82,27 @@ List<TodayPayment> buildTodayPayments({
   return [...unsnoozed, ...later];
 }
 
+/// One payment as a [TodayPayment] whether or not it is today's or handled:
+/// the popup of a payment alert falls back to it when the payment has left the
+/// list. Null when no entry has [id].
+TodayPayment? buildPaymentById({
+  required List<LedgerEntry> entries,
+  required int id,
+  required Map<int, String> payeeKeys,
+  required Set<String> categoryKeys,
+  required DateTime now,
+}) {
+  final entry = entries.where((e) => e.id == id).firstOrNull;
+  if (entry == null) return null;
+  return _paymentOf(
+    entry,
+    payeeKeys[id],
+    popularCategories(entries, categoryKeys, now),
+    false,
+    null,
+  );
+}
+
 TodayPayment _paymentOf(
   LedgerEntry e,
   String? payeeKey,

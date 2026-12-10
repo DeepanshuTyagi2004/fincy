@@ -7823,6 +7823,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change category'**
   String get alertChangeCategory;
+
+  /// Payment popup: the reason the phone's unlock prompt shows before the popup works on a payment (app lock is on).
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock to continue'**
+  String get popupUnlockReason;
+
+  /// Payment popup: shown instead of the split form when nobody is signed in. A button to open Fincy follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to split'**
+  String get popupSignInToSplit;
+
+  /// Payment popup: shown instead of the category picker when nobody is signed in. A button to open Fincy follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to change the category'**
+  String get popupSignInToChange;
+
+  /// Payment popup: button that opens the app on the sign-in screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Fincy'**
+  String get popupOpenFincy;
+
+  /// Payment popup: a category answer could not be written.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get popupSaveFailed;
+
+  /// Payment popup: screen-reader label of the check mark shown after the payment was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get popupDone;
+
+  /// Payment popup: screen-reader label of the area outside the popup, which closes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get popupClose;
 }
 
 class _AppLocalizationsDelegate

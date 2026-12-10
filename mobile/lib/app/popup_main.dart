@@ -1,0 +1,100 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../features/alerts/payment_popup.dart';
+import '../features/profile/profile_providers.dart' show themeModeProvider;
+import '../l10n/gen/app_localizations.dart';
+import '../platform/contract.g.dart' show FincyHostApi;
+import '../platform/popup_bridge.dart';
+import 'engine_container.dart';
+import 'popup_launch.dart';
+import 'theme/fincy_theme.dart';
+
+/// The payment id and action in the popup entrypoint's arguments
+/// (`[txnId, action]`); null for anything else.
+PopupLaunch? parsePopupArgs(List<String> args) {
+  if (args.length != 2) return null;
+  return parsePopupRoute('fincy://popup/${args[1]}/${args[0]}');
+}
+
+/// The popup engine's whole run, behind the `fincyPopupMain` entrypoint in
+/// `main.dart` (it needs the plugins, so it stays there): parses [args] first
+/// (bad ones close without touching the ledger), opens the container through
+/// [open] (not headless: an app-locked user counts as locked, and the popup
+/// asks for the unlock), then shows the popup. The popup never reads
+/// messages, so it never takes the ingest lease.
+///
+/// Whatever goes wrong, the activity is closed: a popup with nothing on it
+/// must not stay over the user's app.
+Future<void> runPopupEntry({
+  required List<String> args,
+  required FincyHostApi host,
+  required Future<OpenedContainer> Function() open,
+  PopupBridge bridge = const PopupBridge(),
+  void Function(Widget app) show = runApp,
+}) async {
+  final launch = parsePopupArgs(args);
+  if (launch == null) return _close(host);
+  final ProviderContainer container;
+  try {
+    container = (await open()).container;
+  } on Object {
+    // The error text may carry paths or key material: never shown or logged.
+    return _close(host);
+  }
+  show(
+    UncontrolledProviderScope(
+      container: container,
+      child: PopupApp(
+        launch: launch,
+        onClose: () => _close(host),
+        onOpenApp: (route) => bridge.openApp(route).ignore(),
+      ),
+    ),
+  );
+}
+
+Future<void> _close(FincyHostApi host) async {
+  try {
+    await host.closePopup();
+  } on Object {
+    // Nothing else to do: the user's Back closes it.
+  }
+}
+
+/// The popup on a transparent app with the Fincy theme.
+class PopupApp extends ConsumerWidget {
+  const PopupApp({
+    super.key,
+    required this.launch,
+    required this.onClose,
+    required this.onOpenApp,
+  });
+
+  final PopupLaunch launch;
+  final VoidCallback onClose;
+  final ValueChanged<String> onOpenApp;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    onGenerateTitle: (context) => AppLocalizations.of(context).appName,
+    theme: FincyTheme.light(),
+    darkTheme: FincyTheme.dark(),
+    themeMode: ref.watch(themeModeProvider),
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: PaymentPopup(
+      txnId: launch.txnId,
+      action: launch.action,
+      onClose: onClose,
+      onOpenApp: onOpenApp,
+    ),
+  );
+}
