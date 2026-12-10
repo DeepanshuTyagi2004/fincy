@@ -41,10 +41,9 @@ class ReceiveSmsPrompt {
       return false;
     }
     if (!await needed()) return false;
+    final asked = await _ref.read(keyStoreProvider).read(receiveSmsAskedKey);
     // Empty counts as never asked (a wipe empties the flag).
-    return (await _ref.read(keyStoreProvider).read(receiveSmsAskedKey))
-            ?.isEmpty ??
-        true;
+    return asked == null || asked.isEmpty;
   }
 
   Future<void> markAsked() =>

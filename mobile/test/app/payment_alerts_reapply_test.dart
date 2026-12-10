@@ -52,9 +52,10 @@ Future<void> _open(
   TargetPlatform platform = TargetPlatform.android,
   AuthState auth = const Ready(),
   String stored = 'on',
+  MemoryKeyStore? withKeys,
 }) async {
   final engine = await openEngine(tester);
-  final keys = MemoryKeyStore();
+  final keys = withKeys ?? MemoryKeyStore();
   await keys.write('payment_alerts', utf8.encode(stored));
   await pumpApp(
     tester,
@@ -166,6 +167,15 @@ void main() {
       expect(host.receiveRequests, 0);
       await _resume(tester);
       expect(find.text('Read new bank SMS for alerts'), findsNothing);
+    });
+
+    shellTest('a wiped (empty) asked flag counts as never asked', (
+      tester,
+    ) async {
+      final keys = MemoryKeyStore();
+      await keys.write('receive_sms_asked', const []);
+      await _open(tester, _Host(), FakeNotifications(), withKeys: keys);
+      expect(find.text('Read new bank SMS for alerts'), findsOneWidget);
     });
 
     shellTest('not asked when alerts are off', (tester) async {
