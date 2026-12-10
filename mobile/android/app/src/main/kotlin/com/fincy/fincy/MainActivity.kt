@@ -1,17 +1,10 @@
 package com.fincy.fincy
 
-import com.fincy.fincy.alerts.AndroidAlertPort
-import com.fincy.fincy.contract.ContractHost
-import com.fincy.fincy.contract.FincyHostApi
-import com.fincy.fincy.gate.IngestGate
-import com.fincy.fincy.inbox.ContentResolverInboxSource
-import com.fincy.fincy.inbox.InboxReader
-import com.fincy.fincy.notify.AndroidNotificationPort
+import com.fincy.fincy.background.EngineHub
+import com.fincy.fincy.contract.ContractWiring
 import com.fincy.fincy.permission.SmsPermissions
-import com.fincy.fincy.scan.AndroidUpiLauncher
 import com.fincy.fincy.scan.LaunchRouteStore
 import com.fincy.fincy.scan.ScanLaunch
-import com.fincy.fincy.scan.UpiHandoff
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import com.fincy.fincy.contract.FincyEventsApi
@@ -58,12 +51,8 @@ class MainActivity : FlutterFragmentActivity() {
         // A second engine setup replaces the watcher and sink: release the old ones.
         sink?.let { LiveSignals.detach(it) }
         watcher?.unregister()
-        val gate = IngestGate()
-        val reader = InboxReader(ContentResolverInboxSource(contentResolver), gate)
-        FincyHostApi.setUp(
-            flutterEngine.dartExecutor.binaryMessenger,
-            ContractHost(gate, reader, permissions, UpiHandoff(AndroidUpiLauncher(this)), launchRoute, AndroidNotificationPort(this), AndroidAlertPort(this)),
-        )
+        ContractWiring.attach(this, flutterEngine, permissions, launchRoute)
+        EngineHub.registerApp(flutterEngine)
         val events = FincyEventsApi(flutterEngine.dartExecutor.binaryMessenger)
         val main = Handler(Looper.getMainLooper())
         // FlutterApi calls must run on the platform thread; the listener
@@ -83,6 +72,11 @@ class MainActivity : FlutterFragmentActivity() {
             main,
             Debounce(HandlerScheduler(main), INBOX_DEBOUNCE_MS) { LiveSignals.inboxChanged() },
         )
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        EngineHub.unregisterApp(flutterEngine)
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     // Live only while the app is in the foreground: no receiver, no background work.

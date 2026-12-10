@@ -11,7 +11,7 @@ import com.fincy.fincy.permission.SmsPermissionPort
 import com.fincy.fincy.scan.UpiHandoff
 
 /** Reads the pending scan launch route, once. */
-interface LaunchRoutePort {
+fun interface LaunchRoutePort {
     fun consume(): String?
 }
 
