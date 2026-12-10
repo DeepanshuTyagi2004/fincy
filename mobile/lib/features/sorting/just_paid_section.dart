@@ -278,6 +278,7 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
                   onScope: (v) => setState(() => _scope[q.key] = v),
                   onMeasured: (back, h) => _measured(q.key, back, h),
                   onAnswer: (category, always) => _answer(q, category, always),
+                  onSplit: () => splitFromQuestion(context, q),
                 ),
               ),
             ),

@@ -6048,6 +6048,14 @@
   "@justPaidChange": {
     "description": "Just paid card: flips the card to pick another category."
   },
+  "justPaidSplit": "Split",
+  "@justPaidSplit": {
+    "description": "Just paid card, Full view: opens a split of this payment with friends."
+  },
+  "justPaidSplitThis": "Split this",
+  "@justPaidSplitThis": {
+    "description": "Just paid card, Home: screen-reader label of the icon-only split pill."
+  },
   "justPaidPick": "Pick a category",
   "@justPaidPick": {
     "description": "Just paid card: flips the card when there is no guess."

@@ -7,6 +7,7 @@ import 'package:fincy/app/theme/fincy_theme.dart';
 import 'package:fincy/features/sorting/just_paid_section.dart';
 import 'package:fincy/features/sorting/question_card.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
+import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:fincy/widgets/swipe_deck.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -38,6 +39,7 @@ Future<void> _mount(
   Size size = const Size(390, 1600),
   double textScale = 1,
   bool masked = false,
+  void Function(Object? extra)? onSplitNew,
 }) async {
   t.view
     ..physicalSize = size
@@ -57,6 +59,13 @@ Future<void> _mount(
       GoRoute(
         path: Routes.justPaid,
         builder: (_, _) => const Scaffold(body: Text('full view page')),
+      ),
+      GoRoute(
+        path: Routes.splitNew,
+        builder: (_, state) {
+          onSplitNew?.call(state.extra);
+          return const Scaffold(body: Text('split page'));
+        },
       ),
     ],
   );
@@ -140,6 +149,24 @@ void main() {
     await t.tap(find.byKey(const ValueKey('just-paid-full-view')));
     await t.pumpAndSettle();
     expect(find.text('full view page'), findsOneWidget);
+  });
+
+  shellTest('Split this pushes the split page with the payment', (t) async {
+    final engine = await openEngine(t, messages: unbrandedMessages);
+    Object? extra;
+    await _mount(t, engine, onSplitNew: (e) => extra = e);
+    final shown = t.widget<QuestionCard>(_top).question.shown;
+    expect(
+      find.descendant(of: _top, matching: find.bySemanticsLabel('Split this')),
+      findsOneWidget,
+    );
+    await t.tap(_inTop(find.byKey(const ValueKey('pill-split'))));
+    await t.pumpAndSettle();
+    expect(find.text('split page'), findsOneWidget);
+    final args = extra! as SplitNewArgs;
+    expect(args.paise, shown.amount.value);
+    expect(args.txnId, shown.id);
+    expect(args.note, isNotEmpty);
   });
 
   shellTest('right swipe answers with the guess and the scope', (t) async {

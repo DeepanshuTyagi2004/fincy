@@ -25,11 +25,14 @@ import '../../widgets/fincy_segmented.dart';
 
 /// What the new-split screen starts with: a payment to split, or a group.
 class SplitNewArgs {
-  const SplitNewArgs({this.paise, this.note, this.groupId});
+  const SplitNewArgs({this.paise, this.note, this.groupId, this.txnId});
 
   final int? paise;
   final String? note;
   final String? groupId;
+
+  /// The payment being split, when the split starts from a Just paid card.
+  final int? txnId;
 }
 
 class _Who {
