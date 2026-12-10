@@ -5832,6 +5832,10 @@
       }
     }
   },
+  "categoryYours": "Your categories",
+  "@categoryYours": {
+    "description": "Small label above the row of the user's own categories in a category picker."
+  },
   "categoryNew": "New category",
   "@categoryNew": {
     "description": "Row that opens the new-category sheet."

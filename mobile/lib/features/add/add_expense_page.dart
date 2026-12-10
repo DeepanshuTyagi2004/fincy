@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/categories.dart';
+import '../../app/category_order.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
@@ -192,18 +193,18 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   }
 }
 
-class _CategoryChips extends StatelessWidget {
+class _CategoryChips extends ConsumerWidget {
   const _CategoryChips({required this.selected, required this.onChanged});
 
   final String selected;
   final ValueChanged<String> onChanged;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    final categories = allCategories();
+    final categories = customFirst(ref.watch(categoryOrderProvider));
     return Semantics(
       label: l10n.addCategoryLabel,
       container: true,

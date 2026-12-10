@@ -8,6 +8,7 @@ import 'budgets/budgets.dart' as budgets_;
 import 'categories/custom_categories.dart' as custom_;
 import 'categories/custom_categories.dart' show CustomCategory;
 import 'classify/category_questions.dart';
+import 'classify/category_rank.dart';
 import 'classify/classifier.dart';
 import 'classify/linked_groups.dart' show linkMaxSpan, linkMinMembers;
 import 'classify/merchants.dart';
@@ -874,6 +875,36 @@ final class FincyEngine {
             },
             snoozes: {for (final s in snoozes) s.key: s.snoozedAt},
             categoryKeys: {...categoryKeys, for (final c in custom) c.id},
+            now: (now ?? DateTime.now)(),
+          );
+        });
+  }
+
+  /// Every category key that exists now (built-in, then the user's own), best
+  /// first by how the user uses them (see `rankCategoriesByUse`). Emits again
+  /// whenever the ledger or the custom categories change. [now] defaults to
+  /// the real time.
+  Stream<List<String>> watchCategoryRanking({DateTime Function()? now}) {
+    return _db
+        .customSelect(
+          'SELECT 1 AS category_ranking',
+          readsFrom: {
+            _db.transactions,
+            _db.txnClassification,
+            _db.userDecisions,
+            _db.categoryRules,
+            _db.scanIntents,
+            _db.txnEvents,
+            _db.customCategories,
+          },
+        )
+        .watch()
+        .asyncMap((_) async {
+          final rows = await _db.classifiedTransactions();
+          final custom = await _db.select(_db.customCategories).get();
+          return rankCategoriesByUse(
+            entries: await _entriesOf(rows),
+            categoryKeys: [...categoryKeys, for (final c in custom) c.id],
             now: (now ?? DateTime.now)(),
           );
         });

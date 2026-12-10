@@ -59,6 +59,13 @@ Future<CategoryChoice?> showCategorySheet(
               onChanged: (value) => setState(() => query = value),
             ),
             const SizedBox(height: Space.s16),
+            CustomCategoryPills(
+              current: current,
+              query: query,
+              onPick: (category) => Navigator.of(
+                sheet,
+              ).pop((category: category, always: scopeAlways)),
+            ),
             if (canRemember) ...[
               FincySegmented(
                 keyPrefix: 'cat-scope',
@@ -103,9 +110,18 @@ Future<String?> showCategoryPicker(BuildContext context) {
   return showFincyBottomSheet<String>(
     context,
     title: l10n.splitsCategoryTitle,
-    builder: (sheet) => CategoryRows(
-      current: null,
-      onPick: (category) => Navigator.of(sheet).pop(category),
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CustomCategoryPills(
+          current: null,
+          onPick: (category) => Navigator.of(sheet).pop(category),
+        ),
+        CategoryRows(
+          current: null,
+          onPick: (category) => Navigator.of(sheet).pop(category),
+        ),
+      ],
     ),
   );
 }

@@ -7381,6 +7381,12 @@ abstract class AppLocalizations {
   /// **'For {payee} · {amount} · {date}'**
   String categorySheetFor(String payee, String amount, String date);
 
+  /// Small label above the row of the user's own categories in a category picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your categories'**
+  String get categoryYours;
+
   /// Row that opens the new-category sheet.
   ///
   /// In en, this message translates to:

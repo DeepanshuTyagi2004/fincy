@@ -424,6 +424,78 @@ void main() {
         expect(q.likely.first, 'fuel');
       });
 
+      bool rentBeforeFood(List<String> likely) =>
+          likely.indexOf('rent') < likely.indexOf('food');
+
+      List<LedgerEntry> rentHistory() => [
+        for (var i = 0; i < 3; i++)
+          e(
+            200 + i,
+            payee: 'Landlord $i',
+            source: CategorySource.userTxn,
+            category: 'rent',
+            paise: 2000000,
+          ),
+      ];
+
+      test('two different paytmqr merchants share no payee signal', () {
+        final q = build([
+          ...rentHistory(),
+          e(
+            1,
+            payee: 'Chai Stall',
+            upi: 'paytmqr1abc@paytm',
+            source: CategorySource.userTxn,
+            category: 'food',
+          ),
+          e(2, payee: 'Hardware Hub', upi: 'paytmqr9xyz@paytm', paise: 500000),
+        ]).single;
+        expect(rentBeforeFood(q.likely), isTrue);
+      });
+
+      test('generic words and common surnames are not payee signals', () {
+        final q = build([
+          ...rentHistory(),
+          mine(1, 'Kumar General Store', 'food'),
+          e(2, payee: 'Kumar Hardware Store', paise: 500000),
+        ]).single;
+        expect(rentBeforeFood(q.likely), isTrue);
+      });
+
+      test('a rare distinctive shared word still is a payee signal', () {
+        final q = build([
+          ...rentHistory(),
+          mine(1, 'Zyxwv Cafe', 'food'),
+          e(2, payee: 'Zyxwv Qwerty', paise: 500000),
+        ]).single;
+        expect(rentBeforeFood(q.likely), isFalse);
+      });
+
+      test('a word seen across many payees stops being a signal', () {
+        final q = build([
+          ...rentHistory(),
+          mine(1, 'Zyxwv Cafe', 'food'),
+          for (var i = 0; i < 6; i++) e(10 + i, payee: 'Zyxwv Shop$i'),
+          e(2, payee: 'Zyxwv Qwerty', paise: 500000),
+        ]);
+        expect(
+          rentBeforeFood(q.firstWhere((x) => x.shown.id == 2).likely),
+          isTrue,
+        );
+      });
+
+      test('a word filed under many categories stops being a signal', () {
+        final q = build([
+          ...rentHistory(),
+          mine(1, 'Zyxwv Cafe', 'food'),
+          mine(3, 'Zyxwv Gas', 'fuel'),
+          mine(4, 'Zyxwv Gym', 'health'),
+          mine(5, 'Zyxwv Tour', 'travel'),
+          e(2, payee: 'Zyxwv Qwerty', paise: 500000),
+        ]).single;
+        expect(rentBeforeFood(q.likely), isTrue);
+      });
+
       test('always four distinct valid chips, also with no history', () {
         final empty = build([e(1, payee: 'Zebra'), e(2, payee: 'Asha Rao')]);
         for (final q in empty) {

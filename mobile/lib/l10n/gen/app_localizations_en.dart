@@ -4529,6 +4529,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get categoryYours => 'Your categories';
+
+  @override
   String get categoryNew => 'New category';
 
   @override

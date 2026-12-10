@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
+import '../../app/category_order.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
@@ -58,6 +59,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
   /// Asks for a new category and saves the rule under it.
   Future<void> _edit(CategoryRule rule) async {
     final l10n = AppLocalizations.of(context);
+    final order = customFirst(ref.read(categoryOrderProvider));
     final picked = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -86,7 +88,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
                 spacing: Space.s8,
                 runSpacing: Space.s8,
                 children: [
-                  for (final key in allCategories())
+                  for (final key in order)
                     ChoiceChip(
                       label: Text(categoryLabel(l10n, key)),
                       selected: key == rule.category,
@@ -199,7 +201,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
               spacing: Space.s8,
               runSpacing: Space.s8,
               children: [
-                for (final key in allCategories())
+                for (final key in customFirst(ref.watch(categoryOrderProvider)))
                   ChoiceChip(
                     label: Text(
                       categoryLabel(AppLocalizations.of(context), key),

@@ -64,8 +64,10 @@ void main() {
     await settleReal(tester);
     await tester.tap(find.text('Change category'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(ValueKey('cat-${made.id}')));
-    await tester.tap(find.byKey(ValueKey('cat-${made.id}')));
+    // The user's own categories are a pill row under the search, not rows.
+    expect(find.byKey(ValueKey('cat-${made.id}')), findsNothing);
+    await tester.ensureVisible(find.byKey(ValueKey('cat-pill-${made.id}')));
+    await tester.tap(find.byKey(ValueKey('cat-pill-${made.id}')));
     await tester.pumpAndSettle();
     expect((await tester.runAsync(engine.rules))!.single.category, made.id);
   });
@@ -85,6 +87,14 @@ void main() {
     await _tap(tester, find.byKey(const ValueKey('add-cat-new')));
     await _save(tester, 'Gym');
     final made = (await tester.runAsync(engine.customCategories))!.single;
+    // The user's own categories come first in the row: scroll back to it.
+    await tester.scrollUntilVisible(
+      find.byKey(ValueKey('add-cat-${made.id}')),
+      -200,
+      scrollable: find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axis == Axis.horizontal,
+      ),
+    );
     expect(find.byKey(ValueKey('add-cat-${made.id}')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('key-5')));
     await tester.pump();
