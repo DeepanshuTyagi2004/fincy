@@ -457,6 +457,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Transaction details, never message text, may later leave your phone for sync and backup. A category for a UPI ID is shared only if you opt in.';
 
   @override
+  String get disclosureAlerts =>
+      'While payment alerts are on, Fincy reads new bank SMS in the background to notify you, and the messages never leave your phone.';
+
+  @override
   String get disclosureAllow => 'Allow SMS access';
 
   @override
@@ -4811,4 +4815,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alertChangeCategory => 'Change category';
+
+  @override
+  String get settingsPaymentAlerts => 'Payment alerts';
+
+  @override
+  String get settingsPaymentAlertsSub =>
+      'A notification for each payment, with Split and Change';
+
+  @override
+  String get settingsPaymentAlertsDenied => 'Allow notifications in Settings';
+
+  @override
+  String get settingsPaymentAlertsOpen => 'Open settings';
 }

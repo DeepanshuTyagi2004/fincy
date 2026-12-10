@@ -838,6 +838,12 @@ abstract class AppLocalizations {
   /// **'Transaction details, never message text, may later leave your phone for sync and backup. A category for a UPI ID is shared only if you opt in.'**
   String get disclosureLeaves;
 
+  /// Fifth point of the SMS disclosure: the background read for payment alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'While payment alerts are on, Fincy reads new bank SMS in the background to notify you, and the messages never leave your phone.'**
+  String get disclosureAlerts;
+
   /// The button that starts the system SMS permission prompt.
   ///
   /// In en, this message translates to:
@@ -7817,6 +7823,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change category'**
   String get alertChangeCategory;
+
+  /// Settings switch title: a notification for each payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment alerts'**
+  String get settingsPaymentAlerts;
+
+  /// Settings: subtitle of the Payment alerts switch.
+  ///
+  /// In en, this message translates to:
+  /// **'A notification for each payment, with Split and Change'**
+  String get settingsPaymentAlertsSub;
+
+  /// Snackbar when the system notification permission was refused while turning Payment alerts on.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications in Settings'**
+  String get settingsPaymentAlertsDenied;
+
+  /// Snackbar action that opens the app's system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get settingsPaymentAlertsOpen;
 }
 
 class _AppLocalizationsDelegate

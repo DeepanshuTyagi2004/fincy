@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,10 @@ import '../../app/import_controller.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/notification_ingest.dart';
 import '../../app/premium/purchase_controller.dart';
+import '../alerts/alerts_providers.dart';
+import '../alerts/payment_alerts.dart';
+import '../onboarding/notification_permission.dart';
+import '../shell/fincy_snack.dart';
 import '../../app/routes.dart';
 import '../../app/scan_to_pay.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -222,6 +228,7 @@ class SettingsPage extends ConsumerWidget {
               },
               route: Routes.settingsOf(SettingsSections.email),
             ),
+            const _PaymentAlertsRow(),
             // Android only: iPhone has no notification listener.
             if (ref.watch(platformProvider) == TargetPlatform.android)
               navRow(
@@ -267,6 +274,58 @@ class SettingsPage extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// The "Payment alerts" switch. Turning it on asks for the system
+/// notification permission and, on Android with SMS access, for the SMS
+/// receiver permission; a refused notification permission keeps it off.
+class _PaymentAlertsRow extends ConsumerWidget {
+  const _PaymentAlertsRow();
+
+  Future<void> _change(BuildContext context, WidgetRef ref, bool on) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    final flag = ref.read(paymentAlertsEnabledProvider.notifier);
+    final host = ref.read(hostApiProvider);
+    try {
+      if (!on) {
+        await flag.set(false);
+        return;
+      }
+      final permission = ref.read(notificationPermissionProvider);
+      if (!await permission.isGranted() && !await permission.request()) {
+        showFincySnack(
+          messenger,
+          l10n.settingsPaymentAlertsDenied,
+          actionLabel: l10n.settingsPaymentAlertsOpen,
+          onAction: () => unawaited(host.openAppSettings()),
+        );
+        return;
+      }
+      final android = ref.read(platformProvider) == TargetPlatform.android;
+      if (android &&
+          ref.read(smsPermissionGrantedProvider) == true &&
+          !await host.receiveSmsGranted()) {
+        await host.requestSmsPermission();
+      }
+      await flag.set(true);
+      await ref.read(paymentAlertsProvider).sync();
+    } on Object {
+      showFincySnack(messenger, l10n.profileActionFailed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return SwitchRow(
+      icon: Icons.notifications_none,
+      title: l10n.settingsPaymentAlerts,
+      subtitle: l10n.settingsPaymentAlertsSub,
+      value: ref.watch(paymentAlertsEnabledProvider),
+      onChanged: (v) => _change(context, ref, v),
     );
   }
 }

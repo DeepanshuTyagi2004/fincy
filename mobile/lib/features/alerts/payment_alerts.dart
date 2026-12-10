@@ -1,10 +1,12 @@
 import 'dart:ui' show Locale, PlatformDispatcher;
 
+import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/clock.dart';
 import '../../app/mask_amounts.dart';
-import '../../app/import_controller.dart' show hostApiProvider;
+import '../../app/import_controller.dart'
+    show hostApiProvider, platformProvider;
 import '../../app/providers.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../onboarding/notification_permission.dart';
@@ -26,6 +28,19 @@ class PaymentAlerts {
   PaymentAlerts(this._ref);
 
   final Ref _ref;
+
+  /// Tells the native side whether alerts may run: the switch is on, the
+  /// system notification permission is granted and, on Android, the SMS
+  /// receiver permission too. A revoked permission turns the background work
+  /// off. Call it when the app opens and resumes.
+  Future<void> applyNative() async {
+    final on = await _ref.read(paymentAlertsEnabledProvider.notifier).enabled();
+    final granted = await _ref.read(notificationPermissionProvider).isGranted();
+    final host = _ref.read(hostApiProvider);
+    final android = _ref.read(platformProvider) == TargetPlatform.android;
+    final receive = !android || await host.receiveSmsGranted();
+    await host.setPaymentAlerts(on && granted && receive);
+  }
 
   /// Cancels the alerts of handled or past payments, posts the ones never
   /// posted, and rebuilds the group summary. Does nothing while the switch is

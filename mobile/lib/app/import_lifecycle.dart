@@ -59,6 +59,7 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
       _scheduleMidnight();
       _gmailLive.setResumed(true);
       _auto();
+      _applyAlerts();
     });
   }
 
@@ -77,6 +78,7 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     if (state != AppLifecycleState.resumed) return;
     _refreshClock();
     _auto();
+    _applyAlerts();
     // The double-start guard may skip the catch-up, and a payment handled
     // elsewhere (the notification's own buttons) must clear at once.
     if (ref.read(authStateProvider) is Ready) {
@@ -95,6 +97,13 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     _midnight = Timer(nextIstMidnightUtc(now).difference(now), _refreshClock);
   }
 
+  /// Re-applies the native alerts state, off the UI path. Only for a ready
+  /// user, like the reads; a failure leaves the last state in place.
+  void _applyAlerts() {
+    if (ref.read(authStateProvider) is! Ready) return;
+    unawaited(ref.read(paymentAlertsProvider).applyNative().catchError((_) {}));
+  }
+
   void _auto() => unawaited(ref.read(catchUpProvider).auto());
 
   @override
@@ -105,6 +114,7 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     // after an unlock only when the last catch-up is old enough.
     ref.listen(authStateProvider, (prev, next) {
       if (next is! Ready || prev is Ready) return;
+      _applyAlerts();
       if (prev is Locked) {
         _auto();
       } else {
