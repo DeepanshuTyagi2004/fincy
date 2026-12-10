@@ -4,6 +4,7 @@ import android.content.Context
 import com.fincy.fincy.alerts.AndroidAlertPort
 import com.fincy.fincy.background.AlertsSwitch
 import com.fincy.fincy.background.AndroidLeasePort
+import com.fincy.fincy.background.GmailBackground
 import com.fincy.fincy.gate.IngestGate
 import com.fincy.fincy.inbox.ContentResolverInboxSource
 import com.fincy.fincy.inbox.InboxReader
@@ -51,6 +52,7 @@ object ContractWiring {
                 AndroidAlertPort(
                     context,
                     onEnabled = { AlertsSwitch.set(context, it) },
+                    onGmailBackground = { GmailBackground.of(context).set(it) },
                     onClosePopup = onClosePopup,
                     onOpenApp = onOpenApp,
                 ),

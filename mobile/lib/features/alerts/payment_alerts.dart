@@ -3,6 +3,7 @@ import 'dart:ui' show Locale, PlatformDispatcher;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/clock.dart';
+import '../../app/gmail/gmail_state.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/import_controller.dart' show hostApiProvider;
 import '../../app/providers.dart';
@@ -36,7 +37,20 @@ class PaymentAlerts {
   Future<void> applyNative() async {
     final on = await _ref.read(paymentAlertsEnabledProvider.notifier).enabled();
     final granted = await _ref.read(notificationPermissionProvider).isGranted();
-    await _ref.read(hostApiProvider).setPaymentAlerts(on && granted);
+    final host = _ref.read(hostApiProvider);
+    await host.setPaymentAlerts(on && granted);
+    // Gmail may wake the background read only while alerts can run and an
+    // account is linked (#159). Read from the store: the controller may not
+    // have loaded yet.
+    await host.setGmailBackground(on && granted && await _gmailLinked());
+  }
+
+  Future<bool> _gmailLinked() async {
+    try {
+      return await _ref.read(gmailStoreProvider).email() != null;
+    } on Object {
+      return false;
+    }
   }
 
   /// Cancels the alerts of handled or past payments, posts the ones never

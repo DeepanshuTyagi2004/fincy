@@ -21,6 +21,18 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class ReadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        // The periodic Gmail job never reads itself: it chains the one-shot unique read, so a
+        // periodic run and a kick never run two reads (one engine, one waiter) at once.
+        if (Schedules.PERIODIC_TAG in tags) {
+            // A permission revoked since the app last ran: stop instead of waking engines. The
+            // app's next open re-sends the flag and queues the job again.
+            if (GmailBackground.of(applicationContext).effective && AlertsSwitch.mayRead(applicationContext)) {
+                Schedules.kickRead(applicationContext)
+            } else {
+                WorkPeriodicRead(applicationContext).cancel()
+            }
+            return Result.success()
+        }
         var headless: Headless? = null
         try {
             ReadLoop.run {

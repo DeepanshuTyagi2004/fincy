@@ -1241,6 +1241,28 @@ class FincyHostApi {
     ;
   }
 
+  /// Android: whether Gmail may wake the background read (alerts on,
+  /// notifications granted and Gmail linked). While on, a notification posted
+  /// by the Gmail app kicks a read and a 15-minute periodic read runs; off
+  /// cancels both. iOS: no-op.
+  Future<void> setGmailBackground(bool enabled) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.setGmailBackground$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[enabled]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
   /// Android: whether RECEIVE_SMS is granted. iOS: false.
   Future<bool> receiveSmsGranted() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.fincy.FincyHostApi.receiveSmsGranted$pigeonVar_messageChannelSuffix';

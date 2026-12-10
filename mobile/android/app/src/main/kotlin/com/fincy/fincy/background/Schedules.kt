@@ -26,6 +26,11 @@ interface ReadQueue {
 object Schedules {
     const val UNIQUE_NAME = "fincy-read"
 
+    /** The periodic fallback read for Gmail. It only kicks [UNIQUE_NAME], so reads never overlap. */
+    const val PERIODIC_NAME = "fincy-read-periodic"
+    const val PERIODIC_TAG = "fincy-read-periodic"
+    const val PERIODIC_MINUTES = 15L
+
     fun kickRead(context: Context) = kick(workQueue(context.applicationContext))
 
     /**

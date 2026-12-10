@@ -23,6 +23,7 @@ class AlertsSwitch(
     private val toggler: ComponentToggler,
     private val store: FlagStore,
     private val canceller: ReadCanceller,
+    private val gmail: GmailBackground? = null,
 ) {
     val isOn: Boolean get() = store.get()
 
@@ -30,15 +31,24 @@ class AlertsSwitch(
         store.put(on)
         toggler.setReceiverEnabled(on)
         if (!on) canceller.cancelRead()
+        // Off cancels the periodic Gmail job; on starts it when Gmail is on too.
+        gmail?.sync()
     }
 
     companion object {
         private const val PREFS = "fincy_alerts"
         private const val KEY = "on"
 
+        internal fun flagStore(app: Context): FlagStore {
+            val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            return object : FlagStore {
+                override fun get() = prefs.getBoolean(KEY, false)
+                override fun put(on: Boolean) { prefs.edit().putBoolean(KEY, on).apply() }
+            }
+        }
+
         fun of(context: Context): AlertsSwitch {
             val app = context.applicationContext
-            val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             return AlertsSwitch(
                 toggler = object : ComponentToggler {
                     override fun setReceiverEnabled(on: Boolean) {
@@ -49,13 +59,11 @@ class AlertsSwitch(
                         )
                     }
                 },
-                store = object : FlagStore {
-                    override fun get() = prefs.getBoolean(KEY, false)
-                    override fun put(on: Boolean) { prefs.edit().putBoolean(KEY, on).apply() }
-                },
+                store = flagStore(app),
                 canceller = object : ReadCanceller {
                     override fun cancelRead() { WorkManager.getInstance(app).cancelUniqueWork(Schedules.UNIQUE_NAME) }
                 },
+                gmail = GmailBackground.of(app),
             )
         }
 
