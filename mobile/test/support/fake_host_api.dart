@@ -250,6 +250,10 @@ class FakeHostApi extends FincyHostApi {
       alertCalls.add('enabled:$enabled');
 
   @override
+  Future<void> setGmailBackground(bool enabled) async =>
+      alertCalls.add('gmail:$enabled');
+
+  @override
   Future<bool> receiveSmsGranted() async => receiveSms;
 
   @override

@@ -3,6 +3,7 @@ import 'dart:ui' show Locale, PlatformDispatcher;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/clock.dart';
+import '../../app/gmail/gmail_state.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/import_controller.dart' show hostApiProvider;
 import '../../app/providers.dart';
@@ -34,9 +35,26 @@ class PaymentAlerts {
   /// The SMS receiver permission is not part of it: without it the receiver
   /// never fires, which does no harm.
   Future<void> applyNative() async {
+    // Before any await: a cold container is still loading the link state.
+    final link = _ref.read(gmailStateProvider);
     final on = await _ref.read(paymentAlertsEnabledProvider.notifier).enabled();
     final granted = await _ref.read(notificationPermissionProvider).isGranted();
-    await _ref.read(hostApiProvider).setPaymentAlerts(on && granted);
+    final host = _ref.read(hostApiProvider);
+    await host.setPaymentAlerts(on && granted);
+    // Gmail may wake the background read only while alerts can run and an
+    // account is linked (#159). Read from the store: the controller may not
+    // have loaded yet.
+    await host.setGmailBackground(on && granted && await _gmailLinked(link));
+  }
+
+  Future<bool> _gmailLinked(GmailState state) async {
+    // A known state wins; while it is loading the store says (at app open).
+    if (state is! GmailLoading) return gmailLinkedForBackground(state);
+    try {
+      return await _ref.read(gmailStoreProvider).email() != null;
+    } on Object {
+      return false;
+    }
   }
 
   /// Cancels the alerts of handled or past payments, posts the ones never

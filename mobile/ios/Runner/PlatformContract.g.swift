@@ -842,6 +842,11 @@ protocol FincyHostApi {
   /// Android: the payment-alerts switch, so the native side knows whether to
   /// act on a received SMS while the app is closed. iOS: no-op.
   func setPaymentAlerts(enabled: Bool) throws
+  /// Android: whether Gmail may wake the background read (alerts on,
+  /// notifications granted and Gmail linked). While on, a notification posted
+  /// by the Gmail app kicks a read and a 15-minute periodic read runs; off
+  /// cancels both. iOS: no-op.
+  func setGmailBackground(enabled: Bool) throws
   /// Android: whether RECEIVE_SMS is granted. iOS: false.
   func receiveSmsGranted() throws -> Bool
   /// Android: takes the cross-process ingest lease, waiting up to [timeoutMs];
@@ -1264,6 +1269,25 @@ class FincyHostApiSetup {
       }
     } else {
       setPaymentAlertsChannel.setMessageHandler(nil)
+    }
+    /// Android: whether Gmail may wake the background read (alerts on,
+    /// notifications granted and Gmail linked). While on, a notification posted
+    /// by the Gmail app kicks a read and a 15-minute periodic read runs; off
+    /// cancels both. iOS: no-op.
+    let setGmailBackgroundChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.setGmailBackground\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setGmailBackgroundChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let enabledArg = args[0] as! Bool
+        do {
+          try api.setGmailBackground(enabled: enabledArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      setGmailBackgroundChannel.setMessageHandler(nil)
     }
     /// Android: whether RECEIVE_SMS is granted. iOS: false.
     let receiveSmsGrantedChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fincy.FincyHostApi.receiveSmsGranted\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)

@@ -253,6 +253,12 @@ abstract class FincyHostApi {
   /// act on a received SMS while the app is closed. iOS: no-op.
   void setPaymentAlerts(bool enabled);
 
+  /// Android: whether Gmail may wake the background read (alerts on,
+  /// notifications granted and Gmail linked). While on, a notification posted
+  /// by the Gmail app kicks a read and a 15-minute periodic read runs; off
+  /// cancels both. iOS: no-op.
+  void setGmailBackground(bool enabled);
+
   /// Android: whether RECEIVE_SMS is granted. iOS: false.
   bool receiveSmsGranted();
 

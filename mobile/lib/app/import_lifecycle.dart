@@ -8,6 +8,7 @@ import 'auth/auth_state.dart';
 import 'catch_up.dart';
 import 'engine_user_name.dart';
 import 'gmail/gmail_live.dart';
+import 'gmail/gmail_state.dart';
 import 'format.dart';
 import '../features/alerts/payment_alerts.dart';
 import '../features/today/today_providers.dart';
@@ -132,6 +133,18 @@ class _ImportLifecycleState extends ConsumerState<ImportLifecycle>
     // The first value is the list as it is on open, which open already syncs.
     ref.listen(todayPaymentsProvider, (prev, next) {
       if (prev?.hasValue ?? false) _syncAlertsSoon();
+    });
+    // A link or unlink changes whether Gmail may wake the background read.
+    ref.listen(gmailStateProvider, (prev, next) {
+      // At app open the stored address stands in for a Loading state, so the
+      // value sent then is "an account exists"; send again when the real state
+      // says otherwise (NeedsReconnect).
+      final sent = prev is GmailLoading
+          ? next is GmailAccount
+          : gmailLinkedForBackground(prev!);
+      if (sent != gmailLinkedForBackground(next)) {
+        _applyAlerts();
+      }
     });
     ref.listen(authStateProvider, (prev, next) {
       if (next is! Ready || prev is Ready) return;

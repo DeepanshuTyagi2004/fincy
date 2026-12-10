@@ -26,11 +26,18 @@ interface ReadQueue {
 object Schedules {
     const val UNIQUE_NAME = "fincy-read"
 
+    /** The periodic fallback read for Gmail. It only kicks [UNIQUE_NAME], so reads never overlap. */
+    const val PERIODIC_NAME = "fincy-read-periodic"
+    const val PERIODIC_TAG = "fincy-read-periodic"
+    const val PERIODIC_MINUTES = 15L
+
     fun kickRead(context: Context) = kick(workQueue(context.applicationContext))
 
     /**
-     * Always flags first, so a worker finishing right now still sees it, then chains a run.
-     * A chained run whose flag a running worker already took exits at once.
+     * Always flags first, so a worker finishing right now still sees it, then chains a worker.
+     * Every chained worker takes the flag ([ReadLoop.run]): the first takes it and reads, a kick
+     * during that read earns one more round in the same worker, and the workers chained behind
+     * find the flag taken and exit with no round. A burst is one read plus one follow-up.
      */
     fun kick(queue: ReadQueue) {
         ReadAgain.set()

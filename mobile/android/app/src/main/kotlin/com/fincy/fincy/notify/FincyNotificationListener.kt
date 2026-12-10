@@ -4,6 +4,7 @@ import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.fincy.fincy.background.AlertsSwitch
+import com.fincy.fincy.background.GmailBackground
 import com.fincy.fincy.background.Schedules
 import com.fincy.fincy.gate.IngestGate
 
@@ -24,6 +25,16 @@ class FincyNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        // Gmail only wakes the read: its extras are never touched and nothing is queued, so a
+        // bank mail is read from the mailbox (the Gmail query holds the bank filter), not here.
+        if (GmailWake.contains(sbn.packageName)) {
+            // The cheap flag first: the notification-manager check only when Gmail is on.
+            val gmailOn = GmailBackground.of(this).isOn
+            if (gmailOn && GmailBackground.shouldWake(sbn.packageName, AlertsSwitch.mayRead(this), true)) {
+                Schedules.kickRead(this)
+            }
+            return
+        }
         val current = intake ?: return
         // Cheapest check first: the extras of other apps are never read.
         if (!NotificationAllowlist.allows(sbn.packageName)) return

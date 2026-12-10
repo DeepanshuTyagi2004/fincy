@@ -18,6 +18,9 @@ interface AlertPort {
     /** The payment-alerts switch, kept for when the app is closed. */
     fun setEnabled(enabled: Boolean)
 
+    /** Whether Gmail may wake the background read (see GmailBackground). */
+    fun setGmailBackground(enabled: Boolean)
+
     /** Whether RECEIVE_SMS is granted. */
     fun receiveSmsGranted(): Boolean
 
@@ -31,6 +34,7 @@ interface AlertPort {
         override fun cancel(txnIds: List<Long>) {}
         override fun cancelAll() {}
         override fun setEnabled(enabled: Boolean) {}
+        override fun setGmailBackground(enabled: Boolean) {}
         override fun receiveSmsGranted() = false
         override fun closePopup() {}
         override fun openAppAt(route: String) {}

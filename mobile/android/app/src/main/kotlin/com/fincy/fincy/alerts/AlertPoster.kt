@@ -16,6 +16,7 @@ import com.fincy.fincy.contract.AlertBatchMsg
 class AndroidAlertPort(
     private val context: Context,
     private val onEnabled: (Boolean) -> Unit = {},
+    private val onGmailBackground: (Boolean) -> Unit = {},
     private val onClosePopup: () -> Unit = {},
     private val onOpenApp: (String) -> Unit = {},
 ) : AlertPort {
@@ -45,6 +46,8 @@ class AndroidAlertPort(
     }
 
     override fun setEnabled(enabled: Boolean) = onEnabled(enabled)
+
+    override fun setGmailBackground(enabled: Boolean) = onGmailBackground(enabled)
 
     override fun receiveSmsGranted(): Boolean =
         context.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED

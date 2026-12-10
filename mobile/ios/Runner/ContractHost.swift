@@ -61,6 +61,7 @@ final class ContractHost: FincyHostApi {
   func cancelPaymentAlerts(txnIds: [Int64]) throws { PaymentAlerts.cancel(txnIds: txnIds) }
   func cancelAllPaymentAlerts() throws { PaymentAlerts.cancelAll() }
   func setPaymentAlerts(enabled: Bool) throws { if !enabled { PaymentAlerts.cancelAll() } }
+  func setGmailBackground(enabled: Bool) throws {}
   func receiveSmsGranted() throws -> Bool { false }
   func acquireIngestLease(timeoutMs: Int64, completion: @escaping (Result<Bool, Error>) -> Void) {
     completion(.success(true))
