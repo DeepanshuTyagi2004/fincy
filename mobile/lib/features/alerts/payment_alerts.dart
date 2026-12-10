@@ -33,7 +33,9 @@ class PaymentAlerts {
   ///
   /// A payment is posted once: one the user swiped away is not posted again.
   Future<void> sync() async {
-    if (!_ref.read(paymentAlertsEnabledProvider)) return;
+    if (!await _ref.read(paymentAlertsEnabledProvider.notifier).enabled()) {
+      return;
+    }
     if (!await _ref.read(notificationPermissionProvider).isGranted()) return;
     final engine = _ref.read(engineProvider);
     final host = _ref.read(hostApiProvider);

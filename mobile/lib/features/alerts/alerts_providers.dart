@@ -15,14 +15,23 @@ const _alertsKey = 'payment_alerts';
 /// background job follow it); off also cancels every posted alert.
 class PaymentAlertsEnabled extends Notifier<bool> {
   bool _chosen = false;
+  late Future<bool> _loading;
 
   @override
   bool build() {
-    _load();
+    _loading = _load();
     return false;
   }
 
-  Future<void> _load() async {
+  /// The switch once its stored value is read. A headless engine that calls
+  /// this right after start sees the stored choice, not the initial false.
+  Future<bool> enabled() async {
+    if (_chosen) return state;
+    await _loading;
+    return state;
+  }
+
+  Future<bool> _load() async {
     var on = false;
     try {
       final stored = await ref.read(keyStoreProvider).read(_alertsKey);
@@ -34,6 +43,7 @@ class PaymentAlertsEnabled extends Notifier<bool> {
     }
     // A choice made while this read ran wins.
     if (ref.mounted && !_chosen) state = on;
+    return on;
   }
 
   Future<void> set(bool on) async {

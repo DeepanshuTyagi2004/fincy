@@ -30,7 +30,7 @@ List<IncomingSms> todaySms(List<int> hours) => [
 ];
 
 class AlertsRig {
-  AlertsRig(this.engine) {
+  AlertsRig(this.engine, this.host) {
     container = ProviderContainer(
       overrides: [
         engineProvider.overrideWithValue(engine),
@@ -45,14 +45,17 @@ class AlertsRig {
 
   final FincyEngine engine;
   final keys = MemoryKeyStore();
-  final host = FakeHostApi();
+  final FakeHostApi host;
   final notifications = FakeNotifications();
   late final ProviderContainer container;
 }
 
-Future<AlertsRig> openRig(List<IncomingSms> messages) async {
+Future<AlertsRig> openRig(
+  List<IncomingSms> messages, {
+  FakeHostApi? host,
+}) async {
   final engine = await openMemoryEngine();
   addTearDown(engine.close);
   await engine.ingest(messages);
-  return AlertsRig(engine);
+  return AlertsRig(engine, host ?? FakeHostApi());
 }

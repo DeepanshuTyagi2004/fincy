@@ -3,10 +3,31 @@ import 'dart:convert';
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/features/alerts/alerts_providers.dart';
 import 'package:fincy/features/alerts/payment_alerts.dart';
+import 'package:fincy/platform/contract.g.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fake_host_api.dart';
 import 'alerts_harness.dart';
+
+class _FailingHost extends FakeHostApi {
+  _FailingHost({this.post = false});
+
+  final bool post;
+  bool cancel = false;
+
+  @override
+  Future<void> postPaymentAlerts(AlertBatchMsg batch) async {
+    if (post) throw StateError('post');
+    await super.postPaymentAlerts(batch);
+  }
+
+  @override
+  Future<void> cancelPaymentAlerts(List<int> txnIds) async {
+    if (cancel) throw StateError('cancel');
+    await super.cancelPaymentAlerts(txnIds);
+  }
+}
 
 Future<void> _on(AlertsRig rig) async {
   await rig.container.read(paymentAlertsEnabledProvider.notifier).set(true);
@@ -37,14 +58,20 @@ void main() {
     });
 
     test('masks amounts when the user hides them', () async {
-      final rig = await openRig(todaySms([5]));
+      final rig = await openRig(todaySms([5, 6]));
       await _on(rig);
       await rig.container.read(maskAmountsProvider.notifier).set(true);
       await rig.container.read(paymentAlertsProvider).sync();
+      final batch = rig.host.postedBatches.single;
       expect(
-        rig.host.postedBatches.single.alerts.single.title,
-        startsWith('₹ ••••'),
+        batch.alerts.map((a) => a.title),
+        everyElement(startsWith('₹ ••••')),
       );
+      expect(batch.summaryTitle, '2 payments today · ₹ ••••');
+      expect(batch.summaryTitle, isNot(matches(RegExp(r'₹\s*\d'))));
+      expect(batch.summaryLines, hasLength(2));
+      expect(batch.summaryLines, everyElement(startsWith('₹ ••••')));
+      expect(batch.summaryLines.join(), isNot(matches(RegExp(r'\d'))));
     });
 
     test(
@@ -119,6 +146,45 @@ void main() {
         (await rig.engine.alertPlan(now: () => alertsNow)).newIds,
         hasLength(1),
       );
+    });
+  });
+
+  group('failures', () {
+    test('a failed post does not mark notified', () async {
+      final rig = await openRig(todaySms([5]), host: _FailingHost(post: true));
+      await _on(rig);
+      await expectLater(
+        rig.container.read(paymentAlertsProvider).sync(),
+        throwsA(isA<StateError>()),
+      );
+      expect(
+        (await rig.engine.alertPlan(now: () => alertsNow)).newIds,
+        hasLength(1),
+      );
+    });
+
+    test('a failed cancel does not mark cleared', () async {
+      final host = _FailingHost();
+      final rig = await openRig(todaySms([5]), host: host);
+      await _on(rig);
+      await rig.container.read(paymentAlertsProvider).sync();
+      final id = (await rig.engine.alertPlan(
+        now: () => alertsNow,
+      )).show.single.entry.id;
+      await rig.engine.markHandled(id, HandledHow.yes);
+      host.cancel = true;
+      await expectLater(
+        rig.container.read(paymentAlertsProvider).sync(),
+        throwsA(isA<StateError>()),
+      );
+      expect((await rig.engine.alertPlan(now: () => alertsNow)).clear, [id]);
+    });
+
+    test('the first sync of a fresh container reads the stored flag', () async {
+      final rig = await openRig(todaySms([5]));
+      rig.keys.values['payment_alerts'] = utf8.encode('on');
+      await rig.container.read(paymentAlertsProvider).sync();
+      expect(rig.host.alertCalls, ['post']);
     });
   });
 
