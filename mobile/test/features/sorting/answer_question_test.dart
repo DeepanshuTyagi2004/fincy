@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/sorting/answer_question.dart';
 import 'package:fincy/features/transaction/entry_display.dart';
@@ -37,6 +38,10 @@ Future<List<CategoryQuestion> Function()> _mount(
     ProviderScope(
       overrides: [
         engineProvider.overrideWithValue(engine),
+        // The fixtures are dated early Dec 2026: pin the Just paid window.
+        clockSourceProvider.overrideWithValue(
+          () => DateTime.utc(2026, 12, 10, 6),
+        ),
         if (settled == null)
           settledProvider.overrideWithValue(const AsyncData(true))
         else

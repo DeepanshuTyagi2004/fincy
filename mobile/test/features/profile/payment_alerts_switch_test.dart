@@ -27,6 +27,7 @@ class _Host extends FakeHostApi {
   @override
   Future<bool> requestReceiveSms() async {
     smsPrompts++;
+    receiveSms = true;
     return true;
   }
 }
@@ -112,7 +113,12 @@ void main() {
   shellTest('the switch shows its subtitle and follows the stored flag', (
     tester,
   ) async {
-    await _open(tester, perm: _Perm(granted: true), stored: 'on');
+    await _open(
+      tester,
+      perm: _Perm(granted: true),
+      stored: 'on',
+      receiveSms: true,
+    );
     await see(tester, find.text('Payment alerts'));
     expect(
       find.text('A notification for each payment, with Split and Change'),
@@ -198,13 +204,71 @@ void main() {
     await settleReal(tester);
     expect(rig.host.smsPrompts, 0);
     expect(rig.host.alertCalls, contains('enabled:true'));
+    // Alerts are on (email and app alerts still post); only bank SMS lack
+    // the permission, and the subtitle says so.
     expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+    expect(find.text('Bank SMS need SMS permission'), findsOneWidget);
+  });
+
+  Future<void> declineAppOpenPrompt(WidgetTester tester) async {
+    // The app-open disclosure is due once; the user declines it.
+    await see(tester, find.text('Not now'));
+    await tester.tap(find.text('Not now'));
+    await settleReal(tester);
+    await see(tester, find.text('Payment alerts'));
+  }
+
+  shellTest('with RECEIVE_SMS missing the switch stays on and the subtitle '
+      'offers Allow, which asks again', (tester) async {
+    final rig = await _open(tester, perm: _Perm(granted: true), stored: 'on');
+    await declineAppOpenPrompt(tester);
+    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+    expect(find.text('Bank SMS need SMS permission'), findsOneWidget);
+    expect(rig.host.smsPrompts, 0);
+    await tester.tap(find.byKey(const ValueKey('switch-row-action')));
+    await settleReal(tester);
+    expect(find.text('Read new bank SMS for alerts'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await settleReal(tester);
+    expect(rig.host.smsPrompts, 1);
+    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+    expect(find.text('Bank SMS need SMS permission'), findsNothing);
+    expect(
+      find.text('A notification for each payment, with Split and Change'),
+      findsOneWidget,
+    );
+  });
+
+  shellTest('Allow then Not now leaves alerts on and the subtitle', (
+    tester,
+  ) async {
+    final rig = await _open(tester, perm: _Perm(granted: true), stored: 'on');
+    await declineAppOpenPrompt(tester);
+    await tester.tap(find.byKey(const ValueKey('switch-row-action')));
+    await settleReal(tester);
+    await tester.tap(find.text('Not now'));
+    await settleReal(tester);
+    expect(rig.host.smsPrompts, 0);
+    expect(utf8.decode((await rig.keys.read('payment_alerts'))!), 'on');
+    expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
+    expect(find.text('Bank SMS need SMS permission'), findsOneWidget);
+  });
+
+  shellTest('tapping the switch while RECEIVE_SMS is missing turns alerts '
+      'off', (tester) async {
+    final rig = await _open(tester, perm: _Perm(granted: true), stored: 'on');
+    await declineAppOpenPrompt(tester);
+    await _tapSwitch(tester);
+    expect(tester.widget<Switch>(_alertsSwitch).value, isFalse);
+    expect(utf8.decode((await rig.keys.read('payment_alerts'))!), 'off');
+    expect(rig.host.alertCalls, contains('enabled:false'));
+    expect(find.text('Bank SMS need SMS permission'), findsNothing);
   });
 
   shellTest('the switch shows off while the permission is revoked, on again '
       'once it is allowed', (tester) async {
     final perm = _Perm(granted: true);
-    await _open(tester, perm: perm, stored: 'on');
+    await _open(tester, perm: perm, stored: 'on', receiveSms: true);
     await see(tester, find.text('Payment alerts'));
     expect(tester.widget<Switch>(_alertsSwitch).value, isTrue);
     perm.granted = false;

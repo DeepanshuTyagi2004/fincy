@@ -917,6 +917,13 @@ interface FincyHostApi {
    * act on a received SMS while the app is closed. iOS: no-op.
    */
   fun setPaymentAlerts(enabled: Boolean)
+  /**
+   * Android: whether Gmail may wake the background read (alerts on,
+   * notifications granted and Gmail linked). While on, a notification posted
+   * by the Gmail app kicks a read and a 15-minute periodic read runs; off
+   * cancels both. iOS: no-op.
+   */
+  fun setGmailBackground(enabled: Boolean)
   /** Android: whether RECEIVE_SMS is granted. iOS: false. */
   fun receiveSmsGranted(): Boolean
   /**
@@ -1334,6 +1341,24 @@ interface FincyHostApi {
             val enabledArg = args[0] as Boolean
             val wrapped: List<Any?> = try {
               api.setPaymentAlerts(enabledArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformContractPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.fincy.FincyHostApi.setGmailBackground$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val enabledArg = args[0] as Boolean
+            val wrapped: List<Any?> = try {
+              api.setGmailBackground(enabledArg)
               listOf(null)
             } catch (exception: Throwable) {
               PlatformContractPigeonUtils.wrapError(exception)

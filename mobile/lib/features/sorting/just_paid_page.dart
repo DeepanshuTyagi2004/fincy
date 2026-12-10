@@ -21,6 +21,7 @@ import '../transaction/entry_display.dart';
 import 'answer_question.dart';
 import 'deck_top_bar.dart';
 import 'full_question_card.dart';
+import 'period_label.dart';
 import 'sorting_providers.dart';
 
 /// The Just paid questions one at a time, full size (`/just-paid`).
@@ -29,11 +30,15 @@ import 'sorting_providers.dart';
 /// reshuffles it; a question that arrives meanwhile waits for the next visit.
 /// "Later" moves the card to the end of that list.
 class JustPaidPage extends ConsumerStatefulWidget {
-  const JustPaidPage({super.key, this.questionKey});
+  const JustPaidPage({super.key, this.questionKey, this.period});
 
   /// Opens the page with this question (`?q=`) first; the rest follow in
   /// their usual order. A key that is not in the list changes nothing.
   final String? questionKey;
+
+  /// Only this period's payments (`?from=&to=`, the month warning): the deck
+  /// and the title follow it. Null is the normal Home window.
+  final QuestionPeriod? period;
 
   @override
   ConsumerState<JustPaidPage> createState() => _JustPaidPageState();
@@ -188,7 +193,7 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
   }
 
   CategoryQuestion? _live(String key) => ref
-      .read(categoryQuestionsProvider)
+      .read(questionsFor(widget.period))
       .value
       ?.where((c) => c.key == key)
       .firstOrNull;
@@ -241,6 +246,7 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
         asked,
         choice.category,
         always: choice.always,
+        period: widget.period,
       );
     } catch (_) {
       // The deck springs the card back; a pick on the back is forgotten, so
@@ -265,7 +271,7 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final all = ref.watch(categoryQuestionsProvider);
+    final all = ref.watch(questionsFor(widget.period));
     return FincyScaffold(
       body: all.whenKept(
         loading: () => LoadingState(message: l10n.homeLoading),
@@ -273,7 +279,9 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
           title: l10n.homeErrorTitle,
           message: l10n.homeErrorMessage,
           actionLabel: l10n.homeErrorRetry,
-          onAction: () => ref.invalidate(categoryQuestionsProvider),
+          onAction: () => widget.period == null
+              ? ref.invalidate(categoryQuestionsProvider)
+              : ref.invalidate(periodQuestionsProvider(widget.period!)),
           pinAction: true,
         ),
         data: (current) {
@@ -313,6 +321,23 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
             answered: _answered.length,
             total: _total,
           ),
+          if (widget.period case final period?)
+            Padding(
+              padding: const EdgeInsets.only(
+                top: Space.s12,
+                left: Space.screen,
+                right: Space.screen,
+              ),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  l10n.justPaidPeriodTitle(periodLabel(l10n, period)),
+                  key: const ValueKey('just-paid-period-title'),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ),
           Expanded(
             key: const ValueKey('just-paid-deck'),
             child: Padding(

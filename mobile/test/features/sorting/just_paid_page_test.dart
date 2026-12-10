@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/format.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/app/theme/home_tokens.dart';
@@ -15,6 +16,7 @@ import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -30,14 +32,19 @@ Finder _labelled(String label) => find.byWidgetPredicate(
 
 Finder _text(String t) => find.text(t, findRichText: true);
 
-CategoryQuestion _q(int n, {String? guess = 'food', String? rulePattern}) =>
-    question(
-      key: 'payee$n',
-      rulePattern: rulePattern ?? 'payee$n',
-      guess: guess,
-      counterparty: 'Payee$n',
-      id: n,
-    );
+CategoryQuestion _q(
+  int n, {
+  String? guess = 'food',
+  String? rulePattern,
+  int count = 1,
+}) => question(
+  count: count,
+  key: 'payee$n',
+  rulePattern: rulePattern ?? 'payee$n',
+  guess: guess,
+  counterparty: 'Payee$n',
+  id: n,
+);
 
 /// Opens `/just-paid` on a real engine, with the questions fed by [stream].
 Future<FincyEngine> _open(
@@ -929,5 +936,109 @@ void main() {
         expect(tester.getRect(pills), before);
       });
     }
+  });
+
+  group('a period (the month warning)', () {
+    QuestionPeriod nov2026() => (
+      fromUtc: istDayStartUtc(2026, 11, 1),
+      toUtc: istDayStartUtc(2026, 12, 1),
+    );
+
+    /// `/just-paid` with the Home window showing [home] and Nov 2026 showing
+    /// [inPeriod].
+    Future<void> openPeriod(
+      WidgetTester tester, {
+      required List<CategoryQuestion> home,
+      required List<CategoryQuestion> inPeriod,
+      required String location,
+    }) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: location,
+        overrides: [
+          categoryQuestionsProvider.overrideWith((ref) => Stream.value(home)),
+          periodQuestionsProvider(
+            nov2026(),
+          ).overrideWith((ref) => Stream.value(inPeriod)),
+        ],
+      );
+      await settleReal(tester);
+    }
+
+    shellTest("only that period's cards show, with its title", (tester) async {
+      await openPeriod(
+        tester,
+        home: [_q(1)],
+        inPeriod: [_q(7, count: 3), _q(8, count: 2)],
+        location: Routes.justPaidIn(nov2026()),
+      );
+      expect(_text('Categorise Nov 2026'), findsOneWidget);
+      // 2 cards (3 + 2 payments): the same N the uncategorised line shows.
+      expect(_text('2 left'), findsOneWidget);
+      expect(
+        ProviderScope.containerOf(
+          tester.element(find.byType(Scaffold).first),
+        ).read(uncategorisedCountProvider(nov2026())).value,
+        2,
+      );
+      expect(find.byKey(const ValueKey('card-payee7')), findsOneWidget);
+      expect(find.byKey(const ValueKey('card-payee1')), findsNothing);
+    });
+
+    shellTest('a bad date opens the Home window, with no period title', (
+      tester,
+    ) async {
+      await openPeriod(
+        tester,
+        home: [_q(1)],
+        inPeriod: [_q(7)],
+        location: '/just-paid?from=nope&to=2026-12-01',
+      );
+      expect(
+        find.byKey(const ValueKey('just-paid-period-title')),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('card-payee1')), findsOneWidget);
+    });
+
+    shellTest('an answer reads the live question from the period', (
+      tester,
+    ) async {
+      await openPeriod(
+        tester,
+        home: const [],
+        inPeriod: [_q(7)],
+        location: Routes.justPaidIn(nov2026()),
+      );
+      await _swipe(tester, 700);
+      expect(
+        _text('Payee7 is Food. Every Payee7 payment from now on.'),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('a failed read retries the period list', (tester) async {
+      final engine = await openEngine(tester);
+      var reads = 0;
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: Routes.justPaidIn(nov2026()),
+        overrides: [
+          periodQuestionsProvider(nov2026()).overrideWith((ref) {
+            reads++;
+            return reads == 1
+                ? Stream<List<CategoryQuestion>>.error(StateError('x'))
+                : Stream.value([_q(7)]);
+          }),
+        ],
+      );
+      await settleReal(tester);
+      await tester.tap(find.byType(FincyButton));
+      await settleReal(tester);
+      expect(find.byKey(const ValueKey('card-payee7')), findsOneWidget);
+    });
   });
 }

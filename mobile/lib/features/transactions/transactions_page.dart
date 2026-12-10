@@ -29,6 +29,8 @@ import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import '../linked/linked_providers.dart';
 import '../transaction/transaction_row.dart';
+import '../sorting/sorting_providers.dart' show QuestionPeriod;
+import '../sorting/uncategorised_line.dart';
 import 'filter_chip.dart';
 import 'transaction_filter.dart';
 
@@ -92,6 +94,10 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     final ledger = ref.watch(ledgerProvider);
     Widget fill(Widget state) =>
         SliverFillRemaining(hasScrollBody: true, child: state);
+    final period = _warningPeriod(
+      ref.watch(nowProvider),
+      ref.watch(entitlementProvider).premium,
+    );
     // The header is the first sliver in every state and scrolls with the
     // list (prototype), so rows never slide under a fixed bar and get cut.
     return FincyScaffold(
@@ -104,6 +110,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
             SliverToBoxAdapter(
               child: FincyScreenHeader(title: l10n.transactionsTitle),
             ),
+            // Pinned under the header: it stays put while the list scrolls (#156).
+            if (period != null)
+              PinnedHeaderSliver(child: UncategorisedLine(period: period)),
             ...ledger.whenKept(
               loading: () => [fill(LoadingState(message: l10n.homeLoading))],
               error: (_, _) => [
@@ -122,6 +131,38 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         ),
       ),
     );
+  }
+
+  /// The period the uncategorised line covers: the date filter's range when it
+  /// starts before this IST month (Last month, or a range with a start), clipped to
+  /// the Free window for Free. Null when there is no line: any, week, this
+  /// month, or nothing left after the clip.
+  QuestionPeriod? _warningPeriod(DateTime now, bool premium) {
+    final monthStart = istMonthStartUtc(now);
+    final DateTime from;
+    final DateTime to;
+    if (_filter.date == DatePreset.lastMonth) {
+      from = istMonthStartUtc(now, monthsBack: 1);
+      to = monthStart;
+    } else if (_filter.from case final f?) {
+      // An open end runs to the end of today.
+      final today = istNow(now);
+      final tomorrow = istDayStartUtc(today.year, today.month, today.day + 1);
+      from = istDayStartUtc(f.year, f.month, f.day);
+      to = _filter.to == null
+          ? tomorrow
+          : istDayStartUtc(
+              _filter.to!.year,
+              _filter.to!.month,
+              _filter.to!.day + 1,
+            );
+    } else {
+      return null;
+    }
+    if (!from.isBefore(monthStart)) return null;
+    final cutoff = freeHistoryStartUtc(now);
+    final clipped = premium || from.isAfter(cutoff) ? from : cutoff;
+    return clipped.isBefore(to) ? (fromUtc: clipped, toUtc: to) : null;
   }
 
   /// Entries with a day label (a [String]) before each new IST day.

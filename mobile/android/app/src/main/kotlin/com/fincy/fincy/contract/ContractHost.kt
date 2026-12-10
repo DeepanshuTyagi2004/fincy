@@ -94,6 +94,8 @@ class ContractHost(
 
     override fun setPaymentAlerts(enabled: Boolean) = alerts.setEnabled(enabled)
 
+    override fun setGmailBackground(enabled: Boolean) = alerts.setGmailBackground(enabled)
+
     override fun receiveSmsGranted(): Boolean = alerts.receiveSmsGranted()
 
     // The wait can last seconds, and the holder's release needs the main thread: wait on

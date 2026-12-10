@@ -31,6 +31,7 @@ import '../support/entries.dart';
 import '../support/fake_host_api.dart';
 import '../support/pump_fincy.dart' show smallPhone;
 import '../support/shell_harness.dart';
+import 'today/today_harness.dart' show guessed, noGuess;
 
 /// Tall enough that the rows clear the floating nav bar.
 const _tall = Size(390, 2400);
@@ -592,16 +593,33 @@ void main() {
   });
 
   group('just paid', () {
-    shellTest('Just paid sits between the actions and the calendar', (
+    shellTest('Home runs actions, calendar, Today, Just paid, then Recent', (
       tester,
     ) async {
-      final engine = await openEngine(tester, messages: unbrandedMessages);
-      await pumpApp(tester, engine, size: _tall);
-      final actions = tester.getTopLeft(find.text('Add')).dy;
-      final section = tester.getTopLeft(find.text('Just paid')).dy;
-      final calendar = tester.getTopLeft(find.byType(MonthCalendarCard)).dy;
-      expect(actions, lessThan(section));
-      expect(section, lessThan(calendar));
+      final engine = await openEngine(
+        tester,
+        messages: [guessed(), noGuess(hour: 4), ...unbrandedMessages],
+      );
+      await pumpApp(
+        tester,
+        engine,
+        size: _tall,
+        now: DateTime.utc(2026, 12, 10, 6),
+      );
+      double top(Finder f) {
+        expect(f, findsWidgets);
+        return tester.getTopLeft(f.first).dy;
+      }
+
+      final order = [
+        top(find.text('Add')),
+        top(find.byType(MonthCalendarCard)),
+        top(find.text("Today's transactions")),
+        top(find.text('Just paid')),
+        top(find.text('Recent')),
+      ];
+      expect(order, orderedEquals([...order]..sort()));
+      expect(order.toSet(), hasLength(order.length));
     });
 
     shellTest('no section when nothing is asked', (tester) async {

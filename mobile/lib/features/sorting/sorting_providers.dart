@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/clock.dart';
+import '../../app/format.dart';
 import '../../app/providers.dart';
 
-/// The payments Fincy asks about, in the order to show them (engine order:
-/// recent first, snoozed last). Empty during the first read, and it never
+/// The payments Fincy asks about (this IST month and the 2 before it, #156),
+/// in the order to show them (engine order: recent first, snoozed last).
+/// Empty during the first read, and it never
 /// shows rows from a read that is still going (#115).
 ///
 /// It does not watch [ledgerProvider]: that would build the list a second
@@ -20,5 +25,71 @@ final categoryQuestionsProvider = StreamProvider<List<CategoryQuestion>>((ref) {
   ref.listen(settledProvider, (prev, next) {
     if (prev?.value != true && next.value == true) ref.invalidateSelf();
   });
-  return whileSettled(ref, ref.watch(engineProvider).watchCategoryQuestions());
+  final clock = ref.watch(clockSourceProvider);
+  final now = clock();
+  _refreshAtIstMidnight(ref, now);
+  return whileSettled(
+    ref,
+    ref
+        .watch(engineProvider)
+        .watchCategoryQuestions(now: clock, period: justPaidPeriod(now)),
+  );
 }, retry: (_, _) => null);
+
+/// Re-reads [ref]'s provider at the next IST midnight: the questions leave out
+/// today's payments and the window ends at the IST month change, so both move
+/// then. The timer is cancelled when the provider goes.
+///
+/// This timer is the source of truth for the question lists. The other
+/// midnight timer is `todayRolloverProvider` (today_providers.dart), for the
+/// Today list; it also invalidates [categoryQuestionsProvider], and both fire
+/// at the same instant.
+void _refreshAtIstMidnight(Ref ref, DateTime now) {
+  final timer = Timer(
+    nextIstMidnightUtc(now).difference(now),
+    ref.invalidateSelf,
+  );
+  ref.onDispose(timer.cancel);
+}
+
+/// A span of time, `fromUtc` inclusive and `toUtc` exclusive (the same shape
+/// as the insights `PeriodRange`).
+typedef QuestionPeriod = ({DateTime fromUtc, DateTime toUtc});
+
+/// The Just paid window: the start of the IST month 2 months back up to the
+/// start of the next IST month (this month and the 2 before it, #156).
+QuestionPeriod justPaidPeriod(DateTime nowUtc) => (
+  fromUtc: istMonthStartUtc(nowUtc, monthsBack: 2),
+  toUtc: istMonthStartUtc(nowUtc, monthsBack: -1),
+);
+
+/// The questions about the payments inside [period] only, for the month
+/// warning and the Full view it opens (#156, #157). Same settled rules as
+/// [categoryQuestionsProvider].
+final periodQuestionsProvider = StreamProvider.autoDispose
+    .family<List<CategoryQuestion>, QuestionPeriod>((ref, period) {
+      if (ref.watch(firstReadProvider)) {
+        return Stream.value(const <CategoryQuestion>[]);
+      }
+      ref.listen(settledProvider, (prev, next) {
+        if (prev?.value != true && next.value == true) ref.invalidateSelf();
+      });
+      final clock = ref.watch(clockSourceProvider);
+      _refreshAtIstMidnight(ref, clock());
+      return whileSettled(
+        ref,
+        ref
+            .watch(engineProvider)
+            .watchCategoryQuestions(now: clock, period: period),
+      );
+    }, retry: (_, _) => null);
+
+/// How many cards (questions) [period]'s Full view shows, so the warning and
+/// the deck's "N left" always agree. It counts cards, not the payments behind
+/// them (one payee with 3 payments is 1 card).
+final uncategorisedCountProvider = Provider.autoDispose
+    .family<AsyncValue<int>, QuestionPeriod>(
+      (ref, period) => ref
+          .watch(periodQuestionsProvider(period))
+          .whenData((qs) => qs.length),
+    );

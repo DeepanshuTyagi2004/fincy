@@ -145,6 +145,17 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Trap:** the current first-run step was stored as its enum index (one byte). Inserting `banks` after `sms` would resume a user mid-onboarding at the wrong screen after an update.
 - **Fix:** the step is stored as its name in UTF-8 (`onboarding_flow.dart`). A one-byte value is a legacy index and is read through the old order (name, swipes, sms, shortcuts, notif, import). Never reorder or reuse a step name; the test `a legacy one-byte index still resumes` pins it.
 
+## Deck sizing and period routes (2026-12-10)
+
+- **Trap:** a host sized a `SwipeDeck` by the first card of the deck's own older list or a stale state, so the deck resized after the write instead of with the flight, or the next card drew at the fly-away offset.
+- **Fix:** size by `controller.shownOf(items, itemKey)` on the list the host passes in, never by deck state, and rebuild on `onShownChanged`. At flight end the deck hides the answered card and rests the stack in the same frame.
+- **Trap:** a period whose `toUtc` is "now" (not an IST midnight) turned into a route `to` that dropped part of the last day.
+- **Fix:** `Routes.justPaidIn` rounds a part-day `to` up to the next IST day start; `periodOf` rejects missing, unreal and empty spans.
+
+## A locked app still owes the payment alerts (2026-12-10)
+
+The background read (`CatchUp.background()`) accepts Ready or Locked, but the live app engine reads through `ImportController` and `NotificationAccess.sync`, which used to accept Ready or Onboarding only. A locked app then read nothing and posted no alert (the headless engine hid it by mapping Locked to Ready). Both now accept Locked too; foreground callers stay gated by `CatchUp` and the unlocked screens, and nothing reads while signed out. A gate in one layer must match the gate of the layer above it. Likewise the Payment alerts switch shows off while RECEIVE_SMS is missing, because the app-open prompt asks only once.
+
 ## Smart ledger traps (2026-12-07)
 
 - **Hyphenless senders.** About 2,400 of the owner's 3,600 bank SMS arrive from senders like `ADHDFCBKS` or `JDSLCBNKT` with no hyphen, and a hyphen-only gate dropped them silently. Accept the header (2 letters) plus code with or without hyphens, and look the code up with and without one trailing category letter. A hyphenless header needs at least 6 characters after the 2 letters (TRAI headers are 6), or a bare `HDFCBK` slips in. Numeric senders stay rejected. Gate fixtures cover both shapes in Dart and Kotlin.
@@ -329,3 +340,9 @@ A normal `AnimationController` runs about 20 times faster under reduced motion, 
 - **A launch route the old code dropped.** `consumeScanLaunch` ignored every route except `/scan`, so a notification body tap never navigated. `consumeLaunch` now accepts `/txn/<digits>` and `/paywall` too, and runs on the first frame and on every resume (iOS cold start races the first frame).
 - **`FlutterActivity` cannot host `local_auth`.** `PopupActivity` is a `FlutterFragmentActivity`. An engine you provide yourself is not destroyed for you: destroy it in `onDestroy`.
 - **The Settings switch shows the stored flag AND the OS permission.** If the user revokes notifications in system settings, the row must show off, and re-granting shows it on again, without a toggle. Refresh `osNotificationsGrantedProvider` on resume. `applyNative` sends the same pair (flag and OS permission), not `RECEIVE_SMS`.
+
+## Background Gmail kick traps (2026-12-10, #159)
+
+- **Unique work appended on every kick turns a burst into N reads.** Enqueueing a worker per kick with `APPEND` queues one read per mail. Coalesce with an owed flag (`ReadAgain`): a kick sets it, a worker with nothing owed runs 0 rounds (except the first worker in a cold process), so a burst is one read plus at most one follow-up.
+- **An owed flag consumed before a round must be restored if the round throws or is cancelled.** Otherwise the kick that arrived is lost and its mail waits for the next unrelated kick. Re-set the flag in the failure and cancellation paths.
+- **A background run must be bounded under `ReadWorker`'s 60 s timeout.** Use an overall budget (Gmail poll: 30 s, saves no progress on timeout) and a per-request timeout (`gmailRequestTimeout`, 15 s), or one hung request makes the worker time out and the run is killed with work half done. A silent token also needs its own timeout (10 s).

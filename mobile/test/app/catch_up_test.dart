@@ -182,6 +182,9 @@ class _FakeGmail extends GmailSync {
     calls.add('poll');
     await hold?.future;
   }
+
+  @override
+  Future<void> pollBackground() async => calls.add('background');
 }
 
 class _FailingKeys implements KeyStore {
@@ -264,6 +267,23 @@ void main() {
       expect(host.alertCalls.where((e) => e == 'release'), hasLength(3));
       expect(host.alertCalls.first, 'acquire:15000');
     });
+
+    test(
+      'a background read does not join a queued pull and skips Gmail',
+      () async {
+        final c = open();
+        import.startHold = Completer<void>();
+        final catchUp = c.read(catchUpProvider);
+        final first = catchUp.live(LiveSource.sms);
+        await Future<void>.delayed(Duration.zero);
+        final pulled = catchUp.pull();
+        final background = catchUp.background();
+        import.startHold!.complete();
+        await Future.wait([first, pulled, background]);
+        final gmail = c.read(gmailSyncProvider) as _FakeGmail;
+        expect(gmail.calls, contains('background'));
+      },
+    );
 
     test(
       'background() reads for a Locked app, not for a signed-out one',

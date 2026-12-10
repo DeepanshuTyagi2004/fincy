@@ -88,13 +88,16 @@ int newestFirst(LedgerEntry a, LedgerEntry b) {
 /// of the stored row itself (`payeeKeyOf` on its own UPI id and name), which
 /// is what rules match on; a payment missing from it has no rule key even if
 /// a scan gave it a payee to show. [categoryKeys] are the keys that exist now
-/// (built-in and live custom ones); nothing else is ever suggested.
+/// (built-in and live custom ones); nothing else is ever suggested. With
+/// [period] only payments inside it (`fromUtc` inclusive, `toUtc` exclusive)
+/// are asked about; the learning still uses every payment.
 List<CategoryQuestion> buildCategoryQuestions({
   required List<LedgerEntry> entries,
   required Map<String, DateTime> snoozes,
   required Map<int, String> payeeKeys,
   required Set<String> categoryKeys,
   required DateTime now,
+  ({DateTime fromUtc, DateTime toUtc})? period,
 }) {
   final groups = <String, List<LedgerEntry>>{};
   final profile = _Profile(
@@ -105,6 +108,11 @@ List<CategoryQuestion> buildCategoryQuestions({
   );
   for (final e in entries) {
     if (_isUncategorised(e, now)) {
+      if (period != null &&
+          (e.occurredAt.isBefore(period.fromUtc) ||
+              !e.occurredAt.isBefore(period.toUtc))) {
+        continue;
+      }
       final payee = payeeKeys[e.id];
       final key = payee == null ? 'txn:${e.id}' : normalizeRulePattern(payee);
       groups.putIfAbsent(key, () => []).add(e);

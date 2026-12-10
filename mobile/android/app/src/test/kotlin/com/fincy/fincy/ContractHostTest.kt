@@ -78,6 +78,7 @@ class ContractHostTest {
             override fun cancel(txnIds: List<Long>) { calls += "cancel:$txnIds" }
             override fun cancelAll() { calls += "cancelAll" }
             override fun setEnabled(enabled: Boolean) { calls += "enabled:$enabled" }
+            override fun setGmailBackground(enabled: Boolean) { calls += "gmail:$enabled" }
             override fun receiveSmsGranted() = true
             override fun closePopup() { calls += "closePopup" }
             override fun openAppAt(route: String) { calls += "open:$route" }
@@ -94,6 +95,7 @@ class ContractHostTest {
         host.cancelPaymentAlerts(listOf(7L))
         host.cancelAllPaymentAlerts()
         host.setPaymentAlerts(true)
+        host.setGmailBackground(true)
         assertEquals(true, host.receiveSmsGranted())
         var granted: Boolean? = null
         host.acquireIngestLease(250L) { granted = it.getOrNull() }
@@ -105,7 +107,7 @@ class ContractHostTest {
         assertEquals(false, granted)
         assertEquals(
             listOf(
-                "post:1:g", "cancel:[7]", "cancelAll", "enabled:true", "acquire:250",
+                "post:1:g", "cancel:[7]", "cancelAll", "enabled:true", "gmail:true", "acquire:250",
                 "release", "bgDone", "ledgerChanged", "closePopup", "open:/paywall",
             ),
             calls,

@@ -279,13 +279,14 @@ class SettingsPage extends ConsumerWidget {
   }
 }
 
-/// The "Payment alerts" switch. It shows on only while alerts can work: the
-/// stored flag is on and the system notification permission is granted (read
-/// again on resume, so allowing it in system settings brings alerts back).
+/// The "Payment alerts" switch. It shows on while the stored flag is on and
+/// the system notification permission is granted (read again on resume, so
+/// allowing it in system settings brings alerts back).
 ///
 /// Turning it on asks for the system notification permission and, on Android
 /// with SMS access, for the SMS receiver permission after a short disclosure;
-/// a refused notification permission keeps it off.
+/// a refused notification permission keeps it off. With alerts on and the SMS
+/// receiver permission missing, the subtitle says so and offers Allow.
 class _PaymentAlertsRow extends ConsumerStatefulWidget {
   const _PaymentAlertsRow();
 
@@ -312,7 +313,9 @@ class _PaymentAlertsRowState extends ConsumerState<_PaymentAlertsRow>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      ref.invalidate(osNotificationsGrantedProvider);
+      ref
+        ..invalidate(osNotificationsGrantedProvider)
+        ..invalidate(receiveSmsMissingProvider);
     }
   }
 
@@ -346,6 +349,7 @@ class _PaymentAlertsRowState extends ConsumerState<_PaymentAlertsRow>
       if (await prompt.needed() && mounted) {
         await prompt.discloseAndRequest(context);
       }
+      ref.invalidate(receiveSmsMissingProvider);
       await flag.set(true);
     } on Object {
       showFincySnack(messenger, l10n.profileActionFailed);
@@ -362,15 +366,38 @@ class _PaymentAlertsRowState extends ConsumerState<_PaymentAlertsRow>
     }
   }
 
+  /// The Allow action: the same disclosure and system prompt as the app-open
+  /// one (which is asked only once). A decline leaves alerts on.
+  Future<void> _allowSms() async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      await ref.read(receiveSmsPromptProvider).discloseAndRequest(context);
+    } finally {
+      _busy = false;
+      ref.invalidate(receiveSmsMissingProvider);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final granted = ref.watch(osNotificationsGrantedProvider).value ?? false;
+    final on = ref.watch(paymentAlertsEnabledProvider) && granted;
+    // Alerts also post as email and app notifications, so the switch shows
+    // the choice. Without RECEIVE_SMS only the bank SMS part is missing: say
+    // so and offer the permission. Nothing is said until the check answers,
+    // so the line never flashes.
+    final needsSms = on && ref.watch(receiveSmsMissingProvider).value == true;
     return SwitchRow(
       icon: Icons.notifications_none,
       title: l10n.settingsPaymentAlerts,
-      subtitle: l10n.settingsPaymentAlertsSub,
-      value: ref.watch(paymentAlertsEnabledProvider) && granted,
+      subtitle: needsSms
+          ? l10n.settingsPaymentAlertsNeedsSms
+          : l10n.settingsPaymentAlertsSub,
+      action: needsSms ? l10n.settingsPaymentAlertsAllow : null,
+      onAction: () => unawaited(_allowSms()),
+      value: on,
       onChanged: (v) => unawaited(_change(v)),
     );
   }

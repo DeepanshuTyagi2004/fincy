@@ -22,6 +22,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/rings.dart';
 import '../../widgets/states.dart';
+import '../sorting/uncategorised_line.dart';
 import 'premium_header.dart';
 import 'premium_previews.dart';
 import 'trends_data.dart';
@@ -36,35 +37,43 @@ class TrendsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final premium = ref.watch(entitlementProvider).premium;
-    // The header scrolls with the content (prototype), so the rings never
-    // slide under a fixed bar and get cut off.
+    // The header and the line stay put; the rings scroll under them.
     return FincyScaffold(
-      body: SingleChildScrollView(
-        padding: EdgeInsets.only(
-          left: Space.screen,
-          right: Space.screen,
-          bottom: FincyContentInset.of(context) + Space.s16,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PremiumHeader(
-              title: l10n.trendsTitle,
-              padding: PremiumHeader.scrollPadding,
-            ),
-            const SizedBox(height: Space.s16),
-            if (premium)
-              const _TrendsBody()
-            else
-              LockedCard(
-                title: l10n.trendsLockedTitle,
-                benefit: l10n.trendsLockedBenefit,
-                onUnlock: () => context.push(Routes.paywall),
-                preview: const TrendsLockPreview(),
-                compare: (l10n.trendsCompareFree, l10n.trendsComparePremium),
+      body: Column(
+        children: [
+          PremiumHeader(title: l10n.trendsTitle),
+          // Premium only, and not before the ledger is read (#95).
+          if (premium && !ref.watch(firstReadProvider))
+            UncategorisedLine(period: trendsRange(ref.watch(nowProvider))),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(
+                left: Space.screen,
+                right: Space.screen,
+                bottom: FincyContentInset.of(context) + Space.s16,
               ),
-          ],
-        ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: Space.s8),
+                  if (premium)
+                    const _TrendsBody()
+                  else
+                    LockedCard(
+                      title: l10n.trendsLockedTitle,
+                      benefit: l10n.trendsLockedBenefit,
+                      onUnlock: () => context.push(Routes.paywall),
+                      preview: const TrendsLockPreview(),
+                      compare: (
+                        l10n.trendsCompareFree,
+                        l10n.trendsComparePremium,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

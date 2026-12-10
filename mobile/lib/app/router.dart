@@ -272,8 +272,10 @@ GoRouter createRouter({
     ),
     GoRoute(
       path: Routes.justPaid,
-      builder: (_, state) =>
-          JustPaidPage(questionKey: state.uri.queryParameters['q']),
+      builder: (_, state) => JustPaidPage(
+        questionKey: state.uri.queryParameters['q'],
+        period: Routes.periodOf(state.uri),
+      ),
     ),
     GoRoute(
       path: Routes.today,

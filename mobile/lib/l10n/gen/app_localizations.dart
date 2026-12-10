@@ -6727,6 +6727,12 @@ abstract class AppLocalizations {
   /// **'The text of notifications never leaves your phone. You can switch this off any time in Android settings.'**
   String get notifAccessStays;
 
+  /// Notification-access disclosure: Gmail's notification only wakes a check of the linked mailbox; the notification text is never read. Shown wherever the disclosure is shown.
+  ///
+  /// In en, this message translates to:
+  /// **'When the Gmail app shows a new email, Fincy checks your linked Gmail for bank emails. It does not read the Gmail notification itself.'**
+  String get notifAccessGmail;
+
   /// Notification-access disclosure: the button that opens Android Notification access.
   ///
   /// In en, this message translates to:
@@ -7932,6 +7938,18 @@ abstract class AppLocalizations {
   /// **'Continue'**
   String get settingsPaymentAlertsContinue;
 
+  /// Subtitle of the Payment alerts switch while alerts are on but the SMS receiver permission is missing, so bank SMS cannot raise an alert with the app closed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank SMS need SMS permission'**
+  String get settingsPaymentAlertsNeedsSms;
+
+  /// Action under the Payment alerts subtitle that asks for the SMS receiver permission (a short disclosure first, then the system prompt).
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get settingsPaymentAlertsAllow;
+
   /// Payment popup: the reason the phone's unlock prompt shows before the popup works on a payment (app lock is on).
   ///
   /// In en, this message translates to:
@@ -7973,6 +7991,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get popupClose;
+
+  /// A span of time written from one end to the other, for months (Sep–Nov 2026) and for days (3–20 Nov 2026). The en dash joins the two ends.
+  ///
+  /// In en, this message translates to:
+  /// **'{from}–{to}'**
+  String periodRange(String from, String to);
+
+  /// A day and a short month name, one end of a day span (3 Nov).
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month}'**
+  String periodDayMonth(int day, String month);
+
+  /// Full view of one period (opened from the uncategorised line): title naming the period, such as Nov 2026 or Sep–Nov 2026.
+  ///
+  /// In en, this message translates to:
+  /// **'Categorise {period}'**
+  String justPaidPeriodTitle(String period);
+
+  /// The slim warning line under a screen header: how many cards (payees still to categorise, as in the Full view top bar) are left in the period shown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} left to categorise in {period}'**
+  String uncategorisedLineMessage(int count, String period);
+
+  /// The uncategorised line: action that opens the Full view of the period's questions.
+  ///
+  /// In en, this message translates to:
+  /// **'Categorise'**
+  String get uncategorisedLineAction;
 }
 
 class _AppLocalizationsDelegate

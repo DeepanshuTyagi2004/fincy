@@ -859,9 +859,12 @@ final class FincyEngine {
   /// One question per payee for every uncategorised spend payment, in the
   /// order the stack shows them. Emits again whenever the ledger, a snooze or
   /// a custom category changes. [now] is the clock for the recency and
-  /// history windows; it defaults to the real time.
+  /// history windows; it defaults to the real time. With [period] only the
+  /// payments inside it (`fromUtc` inclusive, `toUtc` exclusive) are asked
+  /// about; the learning still uses every payment.
   Stream<List<CategoryQuestion>> watchCategoryQuestions({
     DateTime Function()? now,
+    ({DateTime fromUtc, DateTime toUtc})? period,
   }) {
     return _db
         .customSelect(
@@ -895,6 +898,7 @@ final class FincyEngine {
             snoozes: {for (final s in snoozes) s.key: s.snoozedAt},
             categoryKeys: {...categoryKeys, for (final c in custom) c.id},
             now: (now ?? DateTime.now)(),
+            period: period,
           );
         });
   }

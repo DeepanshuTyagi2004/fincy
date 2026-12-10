@@ -88,8 +88,8 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
         rethrow;
       }
       final alone = ref.read(categoryQuestionsProvider).value?.length == 1;
-      // The deck marks the card done after this returns; a new key once it
-      // has, so the only card comes straight back.
+      // The deck already marked the card done when it flew off; a new key
+      // after the frame, so the only card comes straight back.
       if (alone) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) setState(() => _bump(q.key));
@@ -195,8 +195,9 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
       SortingTokens.homeDeckMaxScale,
     );
     // The deck is as tall as the card on show: its measured face, the card's
-    // padding and the hint slot under it; the card scrolls past the cap.
-    final topKey = questions.first.key;
+    // padding and the hint slot under it; the card scrolls past the cap. The
+    // card on show is the next one as soon as an answer's flight starts.
+    final topKey = _controller.shownOf(questions, _keyOf).key;
     final onBack = _flipped[topKey] ?? false;
     final face = (onBack ? _back : _front)[topKey];
     final cap = SortingTokens.homeDeckHeight * scale;
@@ -248,6 +249,7 @@ class _JustPaidSectionState extends ConsumerState<JustPaidSection> {
               height: height,
               child: SwipeDeck<CategoryQuestion>(
                 controller: _controller,
+                onShownChanged: () => setState(() {}),
                 items: questions,
                 itemKey: _keyOf,
                 rightTone: SwipeTone.accent,

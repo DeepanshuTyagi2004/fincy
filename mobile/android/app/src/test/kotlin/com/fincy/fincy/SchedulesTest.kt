@@ -7,6 +7,7 @@ import com.fincy.fincy.background.ReadSignal
 import com.fincy.fincy.background.Schedules
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -16,6 +17,12 @@ class SchedulesTest {
     private class FakeQueue : ReadQueue {
         var enqueued = 0
         override fun enqueue() { enqueued++ }
+    }
+
+    @Before
+    fun cold() {
+        ReadAgain.consume()
+        ReadLoop.resetForTest()
     }
 
     @After
@@ -50,10 +57,77 @@ class SchedulesTest {
     }
 
     @Test
-    fun chainedRunWithFlagAlreadyTakenReadsOnceMore() {
+    fun aChainedWorkerWithNothingOwedRunsNoRound() {
         Schedules.kick(FakeQueue())
         assertEquals(1, rounds())
+        // Warm process, the kick was taken by the first worker.
+        assertEquals(0, rounds())
+    }
+
+    @Test
+    fun aBurstOfKicksQueuesManyWorkersButReadsTwiceAtMost() {
+        // Ten kicks before the first worker starts: it takes the flag and reads once.
+        repeat(10) { Schedules.kick(FakeQueue()) }
+        var total = rounds()
+        // The nine workers chained behind it find nothing owed.
+        repeat(9) { total += rounds() }
+        assertEquals(1, total)
+    }
+
+    @Test
+    fun aBurstDuringARunningReadEarnsOneFollowUpAndTheChainedWorkersNone() {
+        Schedules.kick(FakeQueue())
+        var n = 0
+        runBlocking {
+            ReadLoop.run {
+                n++
+                if (n == 1) repeat(9) { Schedules.kick(FakeQueue()) }
+                true
+            }
+        }
+        assertEquals(2, n)
+        repeat(9) { n += rounds() }
+        assertEquals(2, n)
+    }
+
+    @Test
+    fun aKickAfterTheLastRoundStillEarnsAWorkerRound() {
+        Schedules.kick(FakeQueue())
         assertEquals(1, rounds())
+        Schedules.kick(FakeQueue())
+        assertEquals(1, rounds())
+        assertEquals(0, rounds())
+    }
+
+    @Test
+    fun aRoundThatThrowsLeavesTheKickOwed() {
+        Schedules.kick(FakeQueue())
+        try {
+            runBlocking { ReadLoop.run { throw IllegalStateException("boom") } }
+            org.junit.Assert.fail("expected the throw")
+        } catch (e: IllegalStateException) {
+            // rethrown
+        }
+        assertEquals(1, rounds())
+        assertEquals(0, rounds())
+    }
+
+    @Test
+    fun aCancelledRoundLeavesTheKickOwed() {
+        Schedules.kick(FakeQueue())
+        try {
+            runBlocking { ReadLoop.run { throw kotlinx.coroutines.CancellationException("stop") } }
+            org.junit.Assert.fail("expected the cancellation")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // rethrown
+        }
+        assertEquals(1, rounds())
+    }
+
+    @Test
+    fun aColdProcessRunsOneRoundEvenWithNoFlag() {
+        assertEquals(1, rounds())
+        assertEquals(0, rounds())
     }
 
     @Test

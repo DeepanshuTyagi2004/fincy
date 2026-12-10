@@ -1,5 +1,7 @@
 # Payment alerts, quick popups and Today's transactions: design
 
+> Superseded in part by #159: background Gmail reading now exists (silent, incremental, wake by Gmail notification or a 15 min job); the "No background Gmail" lines below no longer hold.
+
 **Date:** 2026-12-10 · **Status:** owner asked for autonomous mode, Claude's calls are marked · **Branch:** `feat/payment-notifications`
 **Decisions:** #143 (payment notifications), #144 (background reading only while alerts are on; supersedes #134), #145 (#75 stays for in-app screens; notification flows are popups), #146 (Today's transactions on Home), #147 (Split this on Just paid cards).
 

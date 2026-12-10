@@ -342,6 +342,23 @@ void main() {
       }
     });
 
+    test('a request that never completes times out and is retried', () async {
+      var calls = 0;
+      final waits = <Duration>[];
+      final client = GmailClient(
+        MockClient((_) async {
+          if (++calls == 1) return Completer<http.Response>().future;
+          return http.Response('{"emailAddress":"a@b.c","historyId":"1"}', 200);
+        }),
+        delay: (d) async => waits.add(d),
+        requestTimeout: const Duration(milliseconds: 10),
+      );
+      final p = await client.profile('tok');
+      expect(p.email, 'a@b.c');
+      expect(calls, 2);
+      expect(waits, [gmailBackoff.first]);
+    });
+
     test('a dropped connection on get succeeds on the retry', () async {
       for (final error in <Object>[
         http.ClientException('x'),

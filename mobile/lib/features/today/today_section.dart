@@ -178,7 +178,8 @@ class _TodaySectionState extends ConsumerState<TodaySection> {
       MediaQuery.textScalerOf(context).scale(1),
       SortingTokens.homeDeckMaxScale,
     );
-    final topKey = payments.first.question.key;
+    // The card on show is the next one as soon as an answer's flight starts.
+    final topKey = _controller.shownOf(payments, _keyOf).question.key;
     final onBack = _flipped[topKey] ?? false;
     final face = (onBack ? _back : _front)[topKey];
     final cap = SortingTokens.homeDeckHeight * scale;
@@ -236,6 +237,7 @@ class _TodaySectionState extends ConsumerState<TodaySection> {
               height: height,
               child: SwipeDeck<TodayPayment>(
                 controller: _controller,
+                onShownChanged: () => setState(() {}),
                 items: payments,
                 itemKey: _keyOf,
                 rightTone: SwipeTone.accent,

@@ -128,4 +128,37 @@ void main() {
     expect(dotsFor(const Paise(150000), 25000, 8), 6);
     expect(dotsFor(const Paise(900000), 25000, 8), 8);
   });
+
+  group('pastSide', () {
+    test('one past range is returned as it is', () {
+      final r = compareRanges(ComparePeriod.fullMonth, now);
+      expect(pastSide(r, now), r.b.single);
+    });
+
+    test('several ranges span the earliest start to the latest end', () {
+      final r = compareRanges(ComparePeriod.average3, now);
+      expect(pastSide(r, now), (
+        fromUtc: istDayStartUtc(2026, 9, 1),
+        toUtc: istDayStartUtc(2026, 11, 10),
+      ));
+    });
+
+    test('a custom range wholly in the past is itself the past side', () {
+      final custom = (
+        fromUtc: istDayStartUtc(2026, 8, 1),
+        toUtc: istDayStartUtc(2026, 8, 11),
+      );
+      final r = compareRanges(ComparePeriod.custom, now, custom: custom);
+      expect(pastSide(r, now), custom);
+    });
+
+    test('a custom range in this month leaves the range before it', () {
+      final custom = (
+        fromUtc: istDayStartUtc(2026, 12, 3),
+        toUtc: istDayStartUtc(2026, 12, 8),
+      );
+      final r = compareRanges(ComparePeriod.custom, now, custom: custom);
+      expect(pastSide(r, now), r.b.single);
+    });
+  });
 }

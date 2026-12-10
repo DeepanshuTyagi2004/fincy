@@ -63,6 +63,7 @@ Future<void> _releaseLease(Ref ref) async {
 Future<void> _stopAlerts(Ref ref) async {
   try {
     await ref.read(paymentAlertsEnabledProvider.notifier).set(false);
+    await ref.read(hostApiProvider).setGmailBackground(false);
     final keys = ref.read(keyStoreProvider);
     // The store cannot delete a key; empty counts as never chosen.
     await keys.write(paymentAlertsKey, const []);

@@ -122,7 +122,7 @@ void main() {
     expect(apps, contains('Paytm'));
   });
 
-  shellTest('Settings shows the same three disclosure strings as onboarding', (
+  shellTest('Settings shows the same disclosure strings as onboarding', (
     tester,
   ) async {
     await _open(
@@ -135,11 +135,16 @@ void main() {
       l10n.notifAccessReads(l10n.notifAccessApps),
       l10n.notifAccessIgnores,
       l10n.notifAccessStays,
+      l10n.notifAccessGmail,
     ]) {
       expect(find.text(text), findsOneWidget);
     }
     expect(l10n.notifAccessIgnores, contains('does not read SMS'));
     expect(l10n.notifAccessStays, contains('switch this off any time'));
+    expect(
+      l10n.notifAccessGmail,
+      contains('does not read the Gmail notification'),
+    );
   });
 
   const emailRows = <(GmailState, String?)>[

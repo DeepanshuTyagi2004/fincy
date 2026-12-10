@@ -5,6 +5,8 @@ import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/premium/recurring_page.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/premium/trends_data.dart';
+import 'package:fincy/features/sorting/sorting_providers.dart';
+import 'package:fincy/app/format.dart';
 import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/fincy_card.dart';
@@ -13,6 +15,7 @@ import 'package:fincy/widgets/rings.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -94,6 +97,38 @@ Future<void> _open(
 
 void main() {
   group('trends', () {
+    const line = ValueKey('uncategorised-line');
+    Override count(int n, [List<QuestionPeriod>? asked]) =>
+        uncategorisedCountProvider.overrideWith((ref, period) {
+          asked?.add(period);
+          return AsyncData(n);
+        });
+
+    shellTest('not categorised line covers the twelve months', (tester) async {
+      final asked = <QuestionPeriod>[];
+      await _open(
+        tester,
+        '/trends',
+        months: _months(),
+        extra: [count(4, asked)],
+      );
+      expect(find.byKey(line), findsOneWidget);
+      expect(asked.last, (
+        fromUtc: istDayStartUtc(2026, 1, 1),
+        toUtc: istDayStartUtc(2027, 1, 1),
+      ));
+    });
+
+    shellTest('not categorised line is hidden at 0', (tester) async {
+      await _open(tester, '/trends', months: _months(), extra: [count(0)]);
+      expect(find.byKey(line), findsNothing);
+    });
+
+    shellTest('not categorised line is hidden for Free', (tester) async {
+      await _open(tester, '/trends', premium: false, extra: [count(4)]);
+      expect(find.byKey(line), findsNothing);
+    });
+
     shellTest('Free sees a locked card that opens the paywall', (tester) async {
       await _open(tester, '/trends', premium: false);
       expect(find.byType(LockedCard), findsOneWidget);
@@ -205,13 +240,13 @@ void main() {
       expect(find.textContaining('+₹0'), findsNothing);
     });
 
-    shellTest('the header scrolls away with the content', (tester) async {
+    shellTest('the header stays put while the content scrolls', (tester) async {
       await _open(tester, '/trends', months: _months());
       final back = find.byKey(const ValueKey('premium-back'));
       final top = tester.getTopLeft(back).dy;
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
       await tester.pumpAndSettle();
-      expect(tester.getTopLeft(back).dy, lessThan(top));
+      expect(tester.getTopLeft(back).dy, top);
     });
 
     shellTest('the caption stays inside the inner ring', (tester) async {

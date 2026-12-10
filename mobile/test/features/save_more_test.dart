@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:fincy/app/format.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
+import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/features/transactions/transactions_page.dart';
 import 'package:fincy/features/insights/insights_providers.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
@@ -12,6 +14,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:fincy_engine/src/store/database.dart'
     show TransactionsCompanion;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -495,6 +498,64 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(find.text('₹99,99,999'), findsOneWidget);
+    });
+  });
+
+  group('uncategorised line', () {
+    final line = find.byKey(const ValueKey('uncategorised-line'));
+
+    Future<List<QuestionPeriod>> open(WidgetTester tester, int count) async {
+      final seen = <QuestionPeriod>[];
+      await _open(
+        tester,
+        overrides: [
+          _reportOf(_report([_food])),
+          uncategorisedCountProvider.overrideWith((ref, p) {
+            seen.add(p);
+            return AsyncData(count);
+          }),
+        ],
+      );
+      return seen;
+    }
+
+    shellTest('covers the last complete IST month', (tester) async {
+      final seen = await open(tester, 4);
+      expect(line, findsOneWidget);
+      // The test clock is 9 Dec 2026, so the last complete month is November.
+      expect(seen.last, (
+        fromUtc: istDayStartUtc(2026, 11, 1),
+        toUtc: istDayStartUtc(2026, 12, 1),
+      ));
+      expect(find.textContaining('4 left to categorise in Nov 2026'), findsOneWidget);
+    });
+
+    shellTest('stays pinned at the top of the page while it scrolls', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        size: const Size(390, 600),
+        premium: true,
+        overrides: [
+          _reportOf(_report(five)),
+          uncategorisedCountProvider.overrideWith(
+            (ref, p) => const AsyncData(4),
+          ),
+        ],
+      );
+      final viewportTop = tester.getTopLeft(find.byType(CustomScrollView)).dy;
+      // Under the header at first, not yet at the top.
+      expect(tester.getTopLeft(line).dy, greaterThan(viewportTop));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
+      await tester.pump();
+      expect(line, findsOneWidget);
+      expect(tester.getTopLeft(line).dy, viewportTop);
+    });
+
+    shellTest('hides at 0', (tester) async {
+      await open(tester, 0);
+      expect(line, findsNothing);
     });
   });
 }

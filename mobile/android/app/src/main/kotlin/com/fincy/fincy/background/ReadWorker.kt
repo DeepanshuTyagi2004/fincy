@@ -21,6 +21,18 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class ReadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        // The periodic Gmail job never reads itself: it chains the one-shot unique read, so a
+        // periodic run and a kick never run two reads (one engine, one waiter) at once.
+        if (Schedules.PERIODIC_TAG in tags) {
+            // A permission revoked since the app last ran: stop instead of waking engines. The
+            // app's next open re-sends the flag and queues the job again.
+            if (GmailBackground.of(applicationContext).effective && AlertsSwitch.mayRead(applicationContext)) {
+                Schedules.kickRead(applicationContext)
+            } else {
+                WorkPeriodicRead(applicationContext).cancel()
+            }
+            return Result.success()
+        }
         var headless: Headless? = null
         try {
             ReadLoop.run {
@@ -82,21 +94,35 @@ class ReadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
 /** The worker's round logic, apart from engines so the JVM can test it. */
 object ReadLoop {
+    @Volatile
+    private var started = false
+
+    /** Back to a cold process; for tests. */
+    internal fun resetForTest() { started = false }
+
     /**
      * Runs [round] at least once, then once more per kick that arrived meanwhile ([ReadAgain]); [round] returns false on a timeout. A
      * timeout is retried once, then given up (the next kick or app open reads again).
      */
     suspend fun run(round: suspend () -> Boolean) {
-        // The flag is memory only, so a worker in a fresh process finds it unset: the first
-        // round always runs (a read is idempotent under the lease), and takes the kick that
-        // started this run.
-        ReadAgain.consume()
+        // The flag is memory only, so the first worker of a fresh process finds it unset: it
+        // still runs a round (a read is idempotent under the lease). Later workers run only for
+        // a kick nobody has taken yet: a worker chained behind a burst finds the flag taken.
+        val owed = ReadAgain.consume()
+        if (!owed && started) return
+        started = true
         var retried = false
-        do {
-            if (!round() && !retried) {
-                retried = true
-                ReadAgain.set()
-            }
-        } while (ReadAgain.consume())
+        try {
+            do {
+                if (!round() && !retried) {
+                    retried = true
+                    ReadAgain.set()
+                }
+            } while (ReadAgain.consume())
+        } catch (e: Throwable) {
+            // Also a cancellation: the kick taken above is still owed, so the next worker reads.
+            ReadAgain.set()
+            throw e
+        }
     }
 }
