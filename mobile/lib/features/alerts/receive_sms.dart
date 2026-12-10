@@ -65,6 +65,16 @@ final receiveSmsPromptProvider = Provider<ReceiveSmsPrompt>(
   ReceiveSmsPrompt.new,
 );
 
+/// READ_SMS is granted but RECEIVE_SMS is not: the background read is never
+/// woken by an incoming SMS, so the payment alerts do not run with the app
+/// closed. Read again (invalidate) on resume and after a prompt. Null while
+/// the SMS permission is not known yet. It watches that permission and is
+/// dropped with its last listener, so a first answer never goes stale.
+final receiveSmsMissingProvider = FutureProvider.autoDispose<bool>((ref) {
+  ref.watch(smsPermissionGrantedProvider);
+  return ref.read(receiveSmsPromptProvider).needed();
+});
+
 /// The disclosure before the system prompt for the SMS receiver permission.
 /// True on Continue.
 Future<bool> confirmReceiveSmsDisclosure(BuildContext context) async {

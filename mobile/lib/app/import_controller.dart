@@ -150,11 +150,14 @@ class ImportController extends Notifier<ImportStatus> {
   }
 
   /// Whether an import may run now: only for a signed-in user whose app is
-  /// open (Ready) or finishing first-run setup. Never while signed out or
-  /// locked, and so never after the account was deleted.
+  /// open (Ready), locked, or finishing first-run setup. Never while signed
+  /// out, and so never after the account was deleted. A locked app still reads
+  /// for the background alerts (the read needs no key the lock withholds);
+  /// every foreground caller is gated by the unlocked screens or by
+  /// `CatchUp`, which reads for Ready and Onboarding only.
   bool get _allowed {
     final auth = ref.read(authStateProvider);
-    return auth is Ready || auth is Onboarding;
+    return auth is Ready || auth is Locked || auth is Onboarding;
   }
 
   /// Ends the run in flight and waits until it has stopped writing, so a
@@ -212,9 +215,9 @@ class ImportController extends Notifier<ImportStatus> {
       _again = true;
       return _requests!;
     }
-    return _requests = _runRequested(_epoch).whenComplete(
-      () => _requests = null,
-    );
+    return _requests = _runRequested(
+      _epoch,
+    ).whenComplete(() => _requests = null);
   }
 
   /// Stops for good once [stop] has run since the request came in (a wipe or

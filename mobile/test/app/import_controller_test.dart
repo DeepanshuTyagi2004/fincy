@@ -517,15 +517,21 @@ void main() {
     expect(keys.values, isEmpty);
   });
 
-  test('nothing runs while signed out or locked', () async {
+  test('nothing runs while signed out', () async {
     host.permission = SmsPermissionStateMsg.granted;
-    for (final auth in [const SignedOut(), const Locked()]) {
-      container = open(auth: auth);
-      await controller().start();
-      expect(status(), isA<ImportIdle>());
-      expect(await ledger(), isEmpty);
-      expect(host.pageCalls, 0);
-    }
+    container = open(auth: const SignedOut());
+    await controller().start();
+    expect(status(), isA<ImportIdle>());
+    expect(await ledger(), isEmpty);
+    expect(host.pageCalls, 0);
+  });
+
+  test('a locked app still reads (the background alerts need it)', () async {
+    host.permission = SmsPermissionStateMsg.granted;
+    container = open(auth: const Locked());
+    await controller().start();
+    expect(status(), isA<ImportDone>());
+    expect(await ledger(), hasLength(5));
   });
 
   test('signing out ends a run and clears its status', () async {
